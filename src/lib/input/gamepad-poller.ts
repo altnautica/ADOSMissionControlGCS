@@ -39,6 +39,7 @@ import {
   pilotAxes,
 } from "./gamepad-axes";
 import { patchPadStatus, usePadStatusStore } from "./pad-status";
+import { isRcPad, readRcPad } from "./rc-pad";
 import {
   PAD_STALE_MS,
   PILOT_INPUT_PERIOD_MS,
@@ -144,7 +145,7 @@ function startPolling(): void {
       activeGamepadIndex = null;
       lastPadUsable = false;
       lastPilotAxes = [0, 0, 0, 0];
-      patchPadStatus({ connected: false, usable: false, needsCalibration: false, name: null });
+      patchPadStatus({ connected: false, usable: false, needsCalibration: false, name: null, rc: false });
       return;
     }
 
@@ -163,15 +164,17 @@ function startPolling(): void {
     // A non-standard layout's axis order is unknown (a calibration records
     // centre and travel, not which axis is which stick), so such a pad is
     // shown but never streamed.
+    if (isRcPad(gp.id)) {
+      const { channels, axes } = readRcPad(gp, inputStore.rc);
+      lastPilotAxes = axes;
+      lastPadUsable = true;
+      patchPadStatus({ connected: true, seen: true, name: gp.id, usable: true, needsCalibration: false, rc: true });
+      inputStore.publishGamepadFrame({ gamepadId: gp.id, padAxes, axes, rawAxes: axes, rightStick: [0, 0], buttons: [], triggers: [0, 0], live: gp.connected !== false, rcChannels: channels });
+      return;
+    }
     const standard = gp.mapping === "standard";
     lastPadUsable = standard;
-    patchPadStatus({
-      connected: true,
-      seen: true,
-      name: gp.id,
-      usable: lastPadUsable,
-      needsCalibration: !lastPadUsable,
-    });
+    patchPadStatus({ connected: true, seen: true, name: gp.id, usable: standard, needsCalibration: !standard, rc: false });
     const physical = (i: number): number => {
       const v = padAxes[i] ?? 0;
       return cal && i < cal.center.length
@@ -218,6 +221,7 @@ function startPolling(): void {
       // Linux advances it only when a value changes, so a stick held still
       // (centred or pinned) would read as a lost pad.
       live: gp.connected !== false,
+      rcChannels: null,
     });
   }
 
