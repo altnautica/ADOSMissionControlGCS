@@ -6,7 +6,7 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-This release covers 3 commits from 2026-12-01 to 2026-12-09, since 0.67.0.
+This release covers 5 commits from 2026-12-01 to 2026-12-09, since 0.67.0.
 Two threads run through it.
 
 The first is a second controller family beside the DualShock 4: an EdgeTX or
@@ -33,6 +33,8 @@ Windows and macOS in CI.
 ### Security
 
 - **`cross-spawn` 7.1.2**, for the advisory on Windows batch-file arguments.
+- **DOMPurify 3.5.1**, for two advisories where a template expression could reassemble after sanitized output was parsed again (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j).
+- **`ws` 8.23.1**, for the advisory on memory exhaustion through unbounded automatic pong replies (GHSA-37g9-w4hg-h9qr).
 
 ### Notes
 
