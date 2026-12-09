@@ -6,6 +6,8 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-09
+
 This release covers 5 commits from 2026-12-01 to 2026-12-09, since 0.67.0.
 Two threads run through it.
 
