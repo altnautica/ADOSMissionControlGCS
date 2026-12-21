@@ -1,331 +1,155 @@
 # AGENTS.md - ADOS Mission Control
 
-Agentic coding instructions for ADOS Mission Control, the open-source browser
-and desktop ground control station.
-
-## Purpose
-
-Work in this repository as an engineering agent for the GCS application. Keep
-changes practical, typed, demo-compatible, and focused on the operator workflow
-being touched.
-
-## Read First
-
-- Check `git status --short` before edits and preserve unrelated changes.
-- Inspect the nearest existing component, store, hook, protocol type, or test
-  before introducing a new pattern.
-- Use `npm run demo` for UI work unless the task needs real hardware behavior.
-- Keep demo mode working for new features. Add mock params, mock telemetry, or
-  mock protocol stubs when the changed UI needs them.
-- Prefer targeted verification over broad checks when a focused command proves
-  the change.
+Agent instructions for ADOS Mission Control, the open-source browser and
+desktop ground control station. Keep changes typed, demo-compatible and
+focused on the operator workflow being touched.
 
 ## Stack and Commands
 
 - Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4, Zustand 5,
   Electron 44. License GPL-3.0-only. No backend: all data is local to the
-  browser or the desktop app.
-- Dev server port: `4000` for dev, demo, and production.
+  browser or the desktop app. Port `4000` for dev, demo and production.
 - Protocol: custom MAVLink v2 binary parser and encoder behind the
   `DroneProtocol` abstraction, plus an MSPv1/MSPv2 codec with iNav decoders and
-  a name-based settings client.
-- Surface: Zustand stores with ring-buffered telemetry, FC configuration panels
-  under `src/components/fc/<domain>/`, MAVLink message decoders under
-  `src/lib/protocol/messages/`, and `MAV_CMD` handlers.
-- Firmware support: ArduPilot, PX4, Betaflight, and iNav.
-- Common commands:
+  a name-based settings client. Firmware: ArduPilot, PX4, Betaflight, iNav.
 
 ```bash
 npm run dev
-npm run demo
-npm run build
+npm run demo                       # UI work, unless the task needs real hardware
+npm run build                      # routing, dynamic imports, generated types, production-only behavior
 npm run lint
-npm test -- --run
-npm run desktop:dev
-```
-
-- Useful focused commands:
-
-```bash
-npm test -- --run path/to/test
-npx eslint path/to/file.ts path/to/file.tsx
 npm run typecheck
+npm test -- --run [path/to/test]
+npx eslint path/to/file.ts path/to/file.tsx
+npm run desktop:dev
+npm run electron:compile           # Electron-only changes
 ```
 
-Use the focused commands first when they cover the touched surface. Run
-`npm run build` for changes that affect routing, dynamic imports, generated
-types, or production-only behavior.
+Use the focused commands first when they cover the touched surface.
 
-## Architecture Map
+## Architecture
 
-- App routes: `src/app/`
-- Shared UI: `src/components/ui/`
-- FC panels: `src/components/fc/<domain>/*Panel.tsx`
-- Indicators: `src/components/indicators/*Indicator.tsx`
-- Stores: `src/stores/*-store.ts`, with large stores split into domain slices.
-- Agent connection: `src/stores/agent-connection/` and `src/lib/agent/`
-- Ground station state: `src/stores/ground-station/`
-- Protocol types: `src/lib/protocol/types/`
-- MAVLink messages: `src/lib/protocol/messages/`
-- Encoders: `src/lib/protocol/encoders/`
-- Pattern generators: `src/lib/patterns/*-generator.ts`
-- Simulation: `src/components/simulation/`, `src/app/simulate/`,
-  `src/lib/terrain/`, and related stores.
-- Electron wrapper: `electron/`
+Source map: `CONTRIBUTING.md` § Project Structure; recipes for a new FC panel,
+MAVLink decoder, store, indicator, board profile, pattern generator or file
+format: `CONTRIBUTING.md` § Recipes. Fixed points:
+
+- Protocol abstraction `src/lib/protocol/types/core.ts`; connection lifecycle
+  `src/stores/drone-manager.ts` (`ManagedDrone`, `bridgeTelemetry()`); demo
+  mode `src/mock/`.
 - Local-first data: paired nodes (`src/stores/local-nodes-store.ts`), flight
-  history, logs, signing keys and settings persist in browser storage. File
-  backup: `src/lib/backup/` (exporter, importer).
+  history, logs, signing keys and settings persist in browser storage; file
+  backup in `src/lib/backup/`.
 - Node reach: `src/lib/nodes/target-reach.ts` decides how a node base URL is
   reached (direct, the `/api/lan-pair/*` proxy on http pages, or refused on
   https pages). Remote reach is the operator's Tailscale network at
-  `https://<node>.<tailnet>.ts.net`; the Remote access page lives in
+  `https://<node>.<tailnet>.ts.net`; the Remote access page is
   `src/components/command/settings/remote-access/`.
-
-Keep code files near 300 lines when practical. Split files before they become
-hard to review, except generated files, fixtures, data tables, and vendored
-code.
 
 ## Coding Rules
 
-- Keep TypeScript strict. Avoid `any`; use explicit domain types or `unknown`
-  with narrowing at boundaries.
-- Interactive App Router components need `"use client"` at the top.
-- Flight-controller operations go through the `DroneProtocol` interface.
-  Components should not call protocol-specific MAVLink or MSP helpers directly.
+- Avoid `any`; use domain types or `unknown` with narrowing at boundaries.
+  Interactive App Router components need `"use client"`.
+- Flight-controller operations go through `DroneProtocol`; components never
+  call MAVLink or MSP helpers directly.
 - FC panels that read or write parameters use `usePanelParams`, shared panel UI,
-  armed-state locking, and unsaved-change guards. Save to RAM and commit to
+  armed-state locking and unsaved-change guards. Save to RAM and commit to
   flash through `useParamPanelActions` (`src/hooks/use-param-panel-actions.ts`).
   An ESLint `no-restricted-syntax` rule under `src/components/fc/**` rejects a
   raw `await saveAllToRam()` or `await commitToFlash()`; only
   `CompassPreflightChecks.tsx`, `useCalibrationEngine.ts` and
   `use-flight-mode-params.ts` are exempt.
-- Telemetry time series use bounded ring buffers. Do not store unbounded arrays
-  for live telemetry.
-- Subscribe to Zustand stores with selectors. Avoid broad `useStore()` calls in
-  React components.
-- Keep generated API types generated. The Drone Agent serves no OpenAPI;
-  `src/lib/agent/agent-api.generated.ts` is emitted by the agent's
-  `ados-capabilities-codegen` from `ADOSDroneAgent/schemas/api/*.schema.json`.
-  Change the schema and rerun the codegen instead of hand-editing the file.
+- Telemetry time series use bounded ring buffers (`RingBuffer<T>`), never
+  unbounded arrays. Subscribe to Zustand with selectors, never a broad
+  `useStore()`.
+- `src/lib/agent/agent-api.generated.ts` is emitted by the agent's
+  `ados-capabilities-codegen` from `ADOSDroneAgent/schemas/api/*.schema.json`
+  (the agent serves no OpenAPI): change the schema and rerun the codegen.
 - ArduPilot writes `PARAM_SET` straight to EEPROM. `commitParamsToFlash()`
   fires `MAV_CMD_PREFLIGHT_STORAGE` as a belt-and-braces step and is
   fire-and-forget; never block on its ACK.
-- Real hardware is the primary test target. Demo mode exists for UI
-  development, not as the assumed environment.
-- Persisted Zustand stores wrapped in `persist({ name, version, ... })` also
-  export a `migrate(persisted, version)` handler. Bump `version` and add a
-  branch the moment the persisted shape changes.
-- Extension installs verify the archive signature against the first-party
-  keys plus the signer keys enrolled on the paired node. Unsigned archives
-  install only with Developer mode on (Settings > Extensions, persisted
+- Real hardware is the primary test target; demo mode is for UI development.
+  Keep demo mode working: add mock params, mock telemetry or protocol stubs
+  when the changed UI needs them.
+- Persisted Zustand stores wrapped in `persist({ name, version, ... })` export a
+  `migrate(persisted, version)` handler. Bump `version` and add a branch the
+  moment the persisted shape changes.
+- Extension installs verify the archive signature against the first-party keys
+  plus the signer keys enrolled on the paired node. Unsigned archives install
+  only with Developer mode on (Settings > Extensions, persisted
   `pluginDeveloperMode`, default off).
-
-## UI Rules
-
-- Use the shared `<Select>` component for dropdowns, not native `<select>`.
-- Use design tokens and dark-theme variables. Avoid hardcoded colors.
-- Keep operator workflows dense, readable, and stable under live telemetry
-  updates.
-- Guard destructive or flight-affecting actions with clear disabled states,
-  armed-state locks, or confirmation flows matching nearby panels.
-- Keep loading, empty, disconnected, and demo states explicit.
-- Avoid layout shifts from changing telemetry values. Use stable dimensions for
-  gauges, counters, maps, video panes, and toolbars.
-
-## File Conventions
-
-| Type | Naming | Location |
-|---|---|---|
-| FC panel component | `PascalCase` + `Panel` | `src/components/fc/<domain>/` |
-| Indicator component | `PascalCase` + `Indicator` | `src/components/indicators/` |
-| Zustand store | `kebab-case` + `-store` | `src/stores/` |
-| Store sub-slices | `kebab-case-(slice\|store).ts` | `src/stores/<domain>/` |
-| Custom hook | `use-kebab-case` | `src/hooks/` |
-| Protocol types | per-concern files | `src/lib/protocol/types/` |
-| MAVLink decoder | `decodeX(dv)` per message | `src/lib/protocol/messages/`, dispatched from `src/lib/protocol/handlers/` via `mavlink-adapter-frame-handlers.ts` |
-| MAVLink encoder | per-concern files | `src/lib/protocol/encoders/`, re-exported via the `src/lib/protocol/encoders/index.ts` barrel |
-| Firmware handler | `<name>.ts` | `src/lib/protocol/firmware/` |
-| Board profile | entry in `board-profiles.ts` | `src/lib/board-profiles.ts` |
-| Mock params / protocol | entries in the mock modules | `src/mock/mock-params.ts`, `src/mock/mock-protocol.ts` |
-| Drawing, patterns, terrain, formats, validation, transforms | `kebab-case` | `src/lib/<area>/` |
-
-Decomposition examples to follow: `src/stores/ground-station-store.ts` and
-`src/stores/settings-store.ts` are barrels re-exporting per-concern slices,
-`src/components/command/SystemTab.tsx` composes sub-panels, and
-`src/components/onboarding/WelcomeModal.tsx` composes per-step components.
-Mark an intentional exemption with `// Exempt from 300 LOC soft rule: <reason>`.
-
-## Key Files
-
-| To understand | Read |
-|---|---|
-| Protocol abstraction | `src/lib/protocol/types/core.ts` |
-| MAVLink parsing and encoding | `src/lib/protocol/mavlink-parser.ts`, `encoders/index.ts`, `mavlink-adapter.ts` |
-| Firmware behavior | `src/lib/protocol/firmware/{ardupilot,px4,betaflight,inav}.ts` |
-| FC panel param loading | `src/hooks/use-panel-params.ts` |
-| Connection lifecycle | `src/stores/drone-manager.ts` (`ManagedDrone`, `bridgeTelemetry()`) |
-| Telemetry and ring buffer | `src/stores/telemetry-store.ts`, `src/lib/ring-buffer.ts` |
-| Demo mode | `src/mock/engine.ts`, `src/mock/mock-protocol.ts`, `src/mock/mock-params.ts` |
-| Board profiles and timer groups | `src/lib/board-profiles.ts`, `src/components/fc/motors/TimerGroupDiagram.tsx` |
-| Shared panel UI and utilities | `src/components/fc/shared/PanelHeader.tsx`, `src/lib/utils.ts` |
-| Planning and patterns | `src/lib/drawing/`, `src/lib/patterns/`, `src/lib/terrain/terrain-provider.ts` |
-| Mission I/O and validation | `src/lib/formats/`, `src/lib/validation/mission-validator.ts`, `src/lib/transforms/` |
-| Fences and rally points | `src/stores/geofence-store.ts`, `src/stores/rally-store.ts` |
-| Pairing, sharing, and video | `src/app/pair/page.tsx`, `src/components/command/nodes/ShareNodeDialog.tsx`, `src/hooks/use-video-transport-cascade.ts` |
-| Agent connection state | `src/stores/agent-connection-store.ts` and siblings |
-
-## Checklists
-
-**New FC panel.** Create `src/components/fc/<domain>/MyNewPanel.tsx` with
-`"use client"`. Every panel lives in a domain subdirectory, none at the top
-level of `src/components/fc/`.
-Define module-level `paramNames` (and optional `optionalParams`) constants, call
-`usePanelParams({ paramNames, optionalParams, panelId, autoLoad: false })`,
-render through `PanelHeader`, edit with `setLocalValue()`, save and flash
-through `useParamPanelActions(params)`. Add one `{ name, value, type: 9 }` mock
-param per parameter, wire the panel into the configuration tab navigation, add
-`useArmedLock()`, and smoke it in `npm run demo`.
-
-**New MAVLink decoder.** List the message in the agent's
-`crates/ados-protocol/mavlink-wire.toml` and run its codegen (it regenerates
-`src/lib/protocol/mavlink-wire.generated.ts` with the `CRC_EXTRA` and payload
-length), and add a `decodeX(dv)` in the matching
-`src/lib/protocol/messages/*.ts` file. Define the callback type under
-`src/lib/protocol/types/`, add `onMyNew()` to `DroneProtocol`, add the handler
-in `src/lib/protocol/handlers/`, wire it in
-`mavlink-adapter-frame-handlers.ts` with its callback array in
-`mavlink-adapter-callbacks.ts`, add a stub in `src/mock/mock-protocol.ts`, add
-an encoder when the message is outbound, and bridge telemetry through
-`bridgeTelemetry()`.
-
-**New Zustand store.** Create `src/stores/my-new-store.ts`, define state and
-action interfaces, use plain `create<State>()` unless middleware is genuinely
-needed, use `RingBuffer<T>` with a fixed capacity for telemetry, add `clear()`
-for connection reset, wire into `bridgeTelemetry()` if it receives protocol
-callbacks, and consume it with selectors.
-
-**New indicator.** Create `src/components/indicators/MyNewIndicator.tsx` with
-`"use client"`, subscribe with a selector, use `useTelemetryFreshness()` for
-stale-data detection, keep it small and single-concern, and use the
-`text-status-{success,warning,error}` tokens.
-
-**New board profile.** Add a `BoardProfile` entry in `src/lib/board-profiles.ts`,
-set `boardIds` from the ArduPilot hwdef board config for auto-detection, map
-every output to its STM32 timer group in `timerGroups`, set `protocols` per
-group (`PWM`, `DShot`, or `Both`), add `outputNotes` for special pads, and
-verify the timer-group diagram renders correctly.
-
-**New pattern generator.** Create a pure function in
-`src/lib/patterns/my-pattern-generator.ts`, define its config in
-`src/lib/patterns/types.ts`, return a `PatternResult`, register it in
-`src/lib/patterns/index.ts`, and add controls plus preview rendering in the
-planner components.
-
-**New file format.** Add a parser (and exporter) in `src/lib/formats/`, register
-detection and export in `src/lib/mission-io.ts`, surface it in the plan
-library (`src/components/library/FlightPlanLibrary.tsx` for import,
-`PlanContextMenu.tsx` for export), and handle coordinate order: KML is
-`lon,lat,alt` while waypoints are `lat,lon`.
+- UI: the shared `<Select>`, not native `<select>`; design tokens and dark-theme
+  variables, no hardcoded colors; guard flight-affecting actions with disabled
+  states, armed-state locks or confirmations matching nearby panels; stable
+  dimensions so live telemetry never shifts layout.
+- Files near 300 lines (generated files, fixtures, data tables and vendored code
+  excepted); mark an exemption with `// Exempt from 300 LOC soft rule: <reason>`.
+  Barrels re-exporting per-concern slices: `src/stores/ground-station-store.ts`,
+  `src/stores/settings-store.ts`.
+- Naming: panels `PascalCase` + `Panel`, indicators `PascalCase` + `Indicator`,
+  stores `kebab-case-store.ts` (slices `src/stores/<domain>/`), hooks
+  `use-kebab-case` in `src/hooks/`, decoders `decodeX(dv)` dispatched from
+  `src/lib/protocol/handlers/` via `mavlink-adapter-frame-handlers.ts`.
 
 ## Gotchas
 
 - `getParameter()` returns `{ value, type, index, count }`, not a number.
-- All mock params use `type: 9` (`MAV_PARAM_TYPE_REAL32`), matching real
-  ArduPilot behavior even for integer-valued params.
-- `paramNames` must be a stable module-level constant. `usePanelParams`
-  memoizes on the array reference, so an inline array causes infinite
-  re-renders. `readonly string[]` means `as const` works without spreading.
-- `optionalParams` fail silently and do not set error state. Use them for
-  params that exist only on some firmware builds.
+- All mock params use `type: 9` (`MAV_PARAM_TYPE_REAL32`), matching ArduPilot
+  even for integer-valued params.
+- `paramNames` must be a stable module-level constant: `usePanelParams`
+  memoizes on the array reference, so an inline array re-renders forever.
+  `readonly string[]` means `as const` works without spreading.
+- `optionalParams` fail silently and set no error state; use them for params
+  that exist only on some firmware builds.
 - A wrong `CRC_EXTRA` makes every frame for that message fail CRC silently.
-- `RingBuffer.toArray()` allocates a new array on every call. Do not call it in
-  a render path without memoization.
+- `RingBuffer.toArray()` allocates on every call; memoize it in render paths.
 - `isDemoMode()` checks both `NEXT_PUBLIC_DEMO_MODE=true` and `?demo=true`.
   Never import from `src/mock/` in a production code path.
 - On an https page only `https:` node addresses (a Tailscale `.ts.net` URL)
   are reachable; http pages and the desktop app reach LAN agents directly.
-- WebSerial is Chromium-only. Feature-detect `navigator.serial` before offering
-  it.
+- WebSerial is Chromium-only; feature-detect `navigator.serial`.
 - Zustand `getState()` is synchronous: use it in callbacks and event handlers,
-  and selectors in components.
+  selectors in components.
 - Electron uses `127.0.0.1` everywhere, never `localhost`: macOS can resolve
-  `localhost` to `::1` and the standalone server listens on IPv4 only. No proxy
-  layer is needed for the standalone build.
+  `localhost` to `::1` and the standalone server listens on IPv4 only.
 - The terrain provider caches by lat/lon rounded to four decimals and falls back
   to elevation 0 offline. Pattern generators are pure functions with no store
-  access. The drawing manager is not a React component; it talks to the Leaflet
-  map instance directly and is cleaned up on unmount.
-
-## Working in the Open
-
-This is a public, open-source repository. Every commit, diff, and branch is
-visible the moment it is pushed and stays in history permanently, so a mistake
-cannot be un-published by deleting it later. Review what a change actually
-contains before committing.
-
-- **Never commit secrets.** API keys, tokens, deploy keys, passwords, private
-  certificates, and `.env` files stay out of the tree. Generated secrets belong
-  only in gitignored files. If a secret does land in a commit, treat it as
-  compromised and rotate it.
-- **Never commit real deployment detail.** Hostnames, IP addresses, tunnel
-  names, device identifiers, and account names from a live setup are an attack
-  surface. Use placeholders such as `example-oem`, `cloud.example.com`,
-  `192.168.1.50`, and `mycompany-fleet`.
-- **Never commit other people's data.** Personal names, email addresses,
-  customer or employer names, real flight logs and GPS traces, and raw log
-  dumps that contain any of the above do not belong in a public repository.
-- **Tests are published too.** Fixtures, mock payloads, golden and snapshot
-  files, sample JSON, and locale strings get the same care as source.
-- **Respect licensing when bringing in outside code.** Third-party source is
-  vendored into a vendor directory with its license intact and is never pasted
-  into our own modules.
-- **Keep contributions technical.** Architecture, APIs, commands, schemas,
-  configuration, hardware interfaces, deployment, and troubleshooting.
-  Commercial, pricing, or roadmap commentary does not belong in the codebase.
-- **Comments, log strings, commit messages, and PR titles are public too.** Keep
-  them bland, factual, and technical.
+  access. The drawing manager is not a React component; it drives the Leaflet
+  map directly and is cleaned up on unmount.
 
 ## Verification
 
-- UI-only change: run focused ESLint for touched files and focused Vitest when
-  behavior changed.
-- Store, hook, parser, protocol, terrain, or simulation logic: add or update
-  focused Vitest coverage and run it.
-- Route, build config, dynamic import, or Electron change: run
-  `npm run build`; add `npm run electron:compile` for Electron-only changes.
-- Demo-visible workflow: smoke with `npm run demo` when practical.
-- Browser flow with real interactions: use Playwright only for the affected
-  route or workflow.
+- UI-only change: focused ESLint on touched files, focused Vitest when behavior
+  changed. Store, hook, parser, protocol, terrain or simulation logic: add or
+  update focused Vitest coverage. Keep coverage at or above the thresholds in
+  `vitest.config.ts`.
+- Route, build config, dynamic import or Electron change: `npm run build`
+  (plus `npm run electron:compile` for Electron).
+- Demo-visible workflow: smoke with `npm run demo`; real browser flows use
+  Playwright for the affected route only.
+- Before finalizing, run `git diff --check` and report skipped checks.
+- Cross-repo: agent API or telemetry shape changes need regenerated types here;
+  node settings pages (`src/components/command/settings/`) have counterparts in
+  the agent web dashboard and terminal UI; extension host changes preserve
+  declared slots, permissions and host contracts for `ADOSExtensions`; setup or
+  workflow changes may need the public Documentation updated.
 
-Before finalizing, run `git diff --check` and report any skipped checks.
+## Working in the Open
 
-## Review Expectations
+This is a public repository: every commit, diff and branch is visible once
+pushed and stays in history. Review what a change contains before committing.
 
-When reviewing, list findings first and focus on behavior regressions,
-performance leaks, memory leaks, missing demo coverage, unsafe flight-control
-flows, state churn, and missing tests. Cite file and line references.
-
-For implementation work, keep changes scoped to the touched workflow and verify
-the smallest surface that proves the fix.
-
-## Cross-Repo Impact
-
-- Drone Agent API or telemetry shape changes may require generated API type
-  updates and UI state handling here.
-- Node settings pages (`src/components/command/settings/`) have counterparts in
-  the agent web dashboard and the agent terminal UI; a settings change here is
-  checked against both.
-- Documentation changes may be needed when setup, API behavior, operator
-  workflows, or troubleshooting steps change.
-- Extension host changes must preserve declared slots, permissions, and stable
-  host contracts for `ADOSExtensions`.
-
-## Related Public Projects
-
-- [ADOS Drone Agent](https://github.com/altnautica/ADOSDroneAgent) - companion
-  and ground-node agent that Mission Control can connect to.
-- [ADOS Documentation](https://github.com/altnautica/Documentation) - public
-  docs for user and developer workflows.
+- No secrets (keys, tokens, passwords, certificates, `.env` files); generated
+  secrets live only in gitignored files, and a committed secret is rotated.
+- No real deployment detail (hostnames, IPs, tunnel names, device ids, account
+  names); use `example-oem`, `cloud.example.com`, `192.168.1.50`,
+  `mycompany-fleet`.
+- No other people's data: personal names, emails, customer or employer names,
+  real flight logs or GPS traces. Fixtures, mocks, snapshots, sample JSON and
+  locale strings are published too.
+- Third-party source is vendored with its license intact, never pasted into our
+  modules. Keep contributions technical: no commercial, pricing or roadmap
+  commentary. Comments, log strings, commit messages and PR titles stay bland
+  and factual.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

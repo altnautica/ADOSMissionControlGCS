@@ -35,23 +35,40 @@ Open [http://localhost:4000](http://localhost:4000) in Chrome.
 
 ## Project Structure
 
-```
-ADOSMissionControlGCS/
-├── src/
-│   ├── app/                  # Next.js App Router pages
-│   ├── components/
-│   │   ├── fc/               # Flight controller panels (CalibrationPanel, PidTuningPanel, etc.)
-│   │   ├── indicators/       # Telemetry indicator widgets
-│   │   ├── planner/          # Mission planner components
-│   │   ├── map/              # Map components (Leaflet)
-│   │   └── library/          # Shared UI primitives
-│   ├── hooks/                # Custom React hooks
-│   ├── lib/
-│   │   └── protocol/         # MAVLink parser, encoder, adapter, messages
-│   └── stores/               # Zustand stores
-├── public/
-└── ...
-```
+- App routes `src/app/`; shared UI `src/components/ui/`; Electron wrapper `electron/`.
+- FC panels `src/components/fc/<domain>/*Panel.tsx` (shared panel UI in
+  `src/components/fc/shared/`, param loading `src/hooks/use-panel-params.ts`);
+  indicators `src/components/indicators/*Indicator.tsx`.
+- Protocol: abstraction `src/lib/protocol/types/core.ts`, other types
+  `src/lib/protocol/types/`, parser `mavlink-parser.ts`, adapter
+  `mavlink-adapter.ts`, decoders `src/lib/protocol/messages/`, encoders
+  `src/lib/protocol/encoders/` (barrel `index.ts`), firmware behavior
+  `src/lib/protocol/firmware/{ardupilot,px4,betaflight,inav}.ts`, firmware
+  handlers `src/lib/protocol/firmware/<name>.ts`.
+- Stores `src/stores/*-store.ts`, large stores split into domain slices
+  (`kebab-case-(slice|store).ts` under `src/stores/<domain>/`); connection
+  lifecycle `src/stores/drone-manager.ts` (`ManagedDrone`, `bridgeTelemetry()`);
+  telemetry `src/stores/telemetry-store.ts` with `src/lib/ring-buffer.ts`; agent
+  connection `src/stores/agent-connection/` and `src/lib/agent/`; ground
+  station `src/stores/ground-station/`; fences and rally points
+  `src/stores/geofence-store.ts`, `src/stores/rally-store.ts`.
+- Demo mode: `src/mock/engine.ts`, `src/mock/mock-protocol.ts`,
+  `src/mock/mock-params.ts`.
+- Planning: `src/lib/drawing/`, `src/lib/patterns/*-generator.ts`,
+  `src/lib/terrain/terrain-provider.ts`; mission I/O `src/lib/formats/`,
+  `src/lib/validation/mission-validator.ts`, `src/lib/transforms/`.
+  Simulation: `src/components/simulation/`, `src/app/simulate/`.
+- Board profiles and timer groups: `src/lib/board-profiles.ts`,
+  `src/components/fc/motors/TimerGroupDiagram.tsx`.
+- Pairing, sharing and video: `src/app/pair/page.tsx`,
+  `src/components/command/nodes/ShareNodeDialog.tsx`,
+  `src/hooks/use-video-transport-cascade.ts`.
+- Utilities `src/lib/utils.ts`; drawing, patterns, terrain, formats, validation
+  and transforms use `kebab-case` files under `src/lib/<area>/`.
+- Decomposition examples: `src/stores/ground-station-store.ts` and
+  `src/stores/settings-store.ts` are barrels re-exporting per-concern slices,
+  `src/components/command/SystemTab.tsx` composes sub-panels, and
+  `src/components/onboarding/WelcomeModal.tsx` composes per-step components.
 
 ---
 
@@ -79,48 +96,64 @@ ADOSMissionControlGCS/
 - ArduPilot auto-saves parameters to EEPROM on `PARAM_SET` (confirmed from `GCS_Param.cpp`). You do not need to call `commitParamsToFlash()` for ArduPilot, but the call is retained as a belt-and-suspenders measure for non-ArduPilot firmware.
 
 ### FC Panels
-- Every FC panel uses the **`usePanelParams` hook** to load parameters.
-- Split param lists into `requiredParams` and `optionalParams` — panels must not fail to load when optional params are absent from the firmware.
-- Use `PanelHeader`, `PanelLoadingSkeleton`, and `PanelErrorState` shared components.
+- Every FC panel uses the **`usePanelParams` hook** with a stable module-level `paramNames` constant (an inline array re-renders forever) and an `optionalParams` list for params only some firmware builds have; optional params fail silently.
+- Use `PanelHeader`, save and flash through `useParamPanelActions`, and guard unsaved changes.
 - Wrap write operations in `DisconnectGuard` (prevents writes when connection is lost) and `useArmedLock` (prevents writes when vehicle is armed) where appropriate.
 
 ---
 
-## How to Add an FC Panel
+## Recipes
 
-1. Create `src/components/fc/YourPanel.tsx`.
-2. Use the `usePanelParams` hook with separate `requiredParams` and `optionalParams` arrays:
-   ```tsx
-   const { params, loading, error } = usePanelParams({
-     required: ['PARAM_ONE', 'PARAM_TWO'],
-     optional: ['OPTIONAL_PARAM'],
-   });
-   ```
-3. Render `<PanelLoadingSkeleton />` while `loading`, `<PanelErrorState />` on `error`.
-4. Use `<PanelHeader title="Your Panel" />` at the top.
-5. Write parameters with `protocol.setParameter('PARAM_NAME', value)`.
-6. Add your panel to the sidebar navigation in the FC configure tab.
-7. Wrap destructive or safety-critical writes with `<DisconnectGuard>` and check `useArmedLock`.
+**New FC panel.** Create `src/components/fc/<domain>/MyNewPanel.tsx` with
+`"use client"`. Every panel lives in a domain subdirectory, none at the top
+level of `src/components/fc/`.
+Define module-level `paramNames` (and optional `optionalParams`) constants, call
+`usePanelParams({ paramNames, optionalParams, panelId, autoLoad: false })`,
+render through `PanelHeader`, edit with `setLocalValue()`, save and flash
+through `useParamPanelActions(params)`. Add one `{ name, value, type: 9 }` mock
+param per parameter, wire the panel into the configuration tab navigation, add
+`useArmedLock()`, and smoke it in `npm run demo`.
 
----
+**New MAVLink decoder.** List the message in the agent's
+`crates/ados-protocol/mavlink-wire.toml` and run its codegen (it regenerates
+`src/lib/protocol/mavlink-wire.generated.ts` with the `CRC_EXTRA` and payload
+length), and add a `decodeX(dv)` in the matching
+`src/lib/protocol/messages/*.ts` file. Define the callback type under
+`src/lib/protocol/types/`, add `onMyNew()` to `DroneProtocol`, add the handler
+in `src/lib/protocol/handlers/`, wire it in
+`mavlink-adapter-frame-handlers.ts` with its callback array in
+`mavlink-adapter-callbacks.ts`, add a stub in `src/mock/mock-protocol.ts`, add
+an encoder when the message is outbound, and bridge telemetry through
+`bridgeTelemetry()`.
 
-## How to Add a MAVLink Message Decoder
+**New Zustand store.** Create `src/stores/my-new-store.ts`, define state and
+action interfaces, use plain `create<State>()` unless middleware is genuinely
+needed, use `RingBuffer<T>` with a fixed capacity for telemetry, add `clear()`
+for connection reset, wire into `bridgeTelemetry()` if it receives protocol
+callbacks, and consume it with selectors.
 
-1. **CRC_EXTRA** — Add the message ID and CRC_EXTRA byte to the lookup table in `src/lib/protocol/mavlink-parser.ts`.
-2. **Decode** — Add a `decode<MessageName>()` function in `src/lib/protocol/mavlink-messages.ts`. Return a typed object matching the MAVLink field layout.
-3. **Dispatch** — Add a `case MSG_ID:` branch to the dispatch switch in `src/lib/protocol/mavlink-adapter.ts`. Emit to the appropriate Zustand store or invoke a callback.
-4. **Encode** (if sending) — Add an `encode<MessageName>()` function in `src/lib/protocol/mavlink-encoder.ts`. Follow the existing byte-packing pattern using `DataView`.
+**New indicator.** Create `src/components/indicators/MyNewIndicator.tsx` with
+`"use client"`, subscribe with a selector, use `useTelemetryFreshness()` for
+stale-data detection, keep it small and single-concern, and use the
+`text-status-{success,warning,error}` tokens.
 
-Test by enabling the MAVLink Inspector panel in the UI — it shows all incoming raw messages.
+**New board profile.** Add a `BoardProfile` entry in `src/lib/board-profiles.ts`,
+set `boardIds` from the ArduPilot hwdef board config for auto-detection, map
+every output to its STM32 timer group in `timerGroups`, set `protocols` per
+group (`PWM`, `DShot`, or `Both`), add `outputNotes` for special pads, and
+verify the timer-group diagram renders correctly.
 
----
+**New pattern generator.** Create a pure function in
+`src/lib/patterns/my-pattern-generator.ts`, define its config in
+`src/lib/patterns/types.ts`, return a `PatternResult`, register it in
+`src/lib/patterns/index.ts`, and add controls plus preview rendering in the
+planner components.
 
-## How to Add a New Indicator
-
-1. Create the component in `src/components/indicators/YourIndicator.tsx`.
-2. Read state from the appropriate Zustand store (`telemetry-store`, `sensor-health-store`, `diagnostics-store`, etc.). Do not accept telemetry data as props.
-3. Keep indicators stateless and reactive — they should re-render automatically when store state changes.
-4. Export from `src/components/indicators/index.ts`.
+**New file format.** Add a parser (and exporter) in `src/lib/formats/`, register
+detection and export in `src/lib/mission-io.ts`, surface it in the plan
+library (`src/components/library/FlightPlanLibrary.tsx` for import,
+`PlanContextMenu.tsx` for export), and handle coordinate order: KML is
+`lon,lat,alt` while waypoints are `lat,lon`.
 
 ---
 
