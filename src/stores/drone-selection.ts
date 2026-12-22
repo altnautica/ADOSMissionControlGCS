@@ -9,7 +9,7 @@
  */
 
 import type { DroneProtocol } from "@/lib/protocol/types";
-import type { DroneManagerState } from "./drone-manager";
+import type { DroneManagerState } from "./drone-manager-state";
 
 export type DroneSelection = Pick<DroneManagerState, "drones" | "selectedDroneId">;
 

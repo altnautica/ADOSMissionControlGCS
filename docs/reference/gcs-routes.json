@@ -50,10 +50,6 @@
       "dynamic": false
     },
     {
-      "path": "/config/video",
-      "dynamic": false
-    },
-    {
       "path": "/flight-logs",
       "dynamic": false
     },
