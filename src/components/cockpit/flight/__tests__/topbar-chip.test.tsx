@@ -7,7 +7,6 @@
  * text alone). Its action button reads the spec's words.
  */
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
@@ -18,6 +17,7 @@ import { demoPilotWire } from "@/mock/mock-pilot";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import { FlightStateChip } from "../../v2/FlightStateChip";
+import { appCss } from "../../../../../tests/helpers/app-css";
 
 const DRONE = "topbar-chip";
 
@@ -51,7 +51,7 @@ describe("flight-state chip in the top bar", () => {
 
     const text = screen.getByTestId("flight-state-chip-text");
     expect(text.className).toBe("fs-chip-text");
-    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const css = appCss();
     const textRule = css.match(/\.ados-cockpit \.fs-chip-text \{([^}]*)\}/)?.[1] ?? "";
     expect(textRule).toContain("text-overflow: ellipsis");
     expect(textRule).toContain("overflow: hidden");
@@ -94,7 +94,7 @@ describe("flight-state chip in the top bar", () => {
     renderWithIntl(<FlightStateChip droneId={DRONE} barWidth={1000} />);
     const text = screen.getByTestId("flight-state-chip-text").textContent!;
     expect(screen.getByTestId("flight-state-chip-sub").textContent).toBe(fullText().slice(text.length));
-    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const css = appCss();
     // Every rule for exactly this selector, joined.
     const rule = (sel: string) =>
       [...css.matchAll(new RegExp(`\\.ados-cockpit ${sel} \\{([^}]*)\\}`, "g"))].map((m) => m[1]).join(";");
@@ -104,7 +104,7 @@ describe("flight-state chip in the top bar", () => {
   });
 
   it("keeps the chip's hit-area border and a wrap at least the chip's height", () => {
-    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const css = appCss();
     const rules = (sel: string) =>
       [...css.matchAll(new RegExp(`\\.ados-cockpit ${sel} \\{([^}]*)\\}`, "g"))].map((m) => m[1]);
     // A later shorthand `border: 0` would drop the transparent block border
@@ -118,7 +118,7 @@ describe("flight-state chip in the top bar", () => {
     renderWithIntl(<FlightStateChip droneId={DRONE} barWidth={1000} />);
     expect(screen.getByTestId("flight-state-chip-dot").className).toBe("fs-dot");
     expect(screen.getByTestId("flight-state-chip-text").getAttribute("style")).toBeNull();
-    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const css = appCss();
     const chip = [...css.matchAll(/\.ados-cockpit \.fs-chip \{([^}]*)\}/g)].map((m) => m[1]).join(";");
     expect(chip).toContain("background: transparent");
     expect(chip).toContain("color-mix(in srgb, var(--chip-color) 60%, transparent)");

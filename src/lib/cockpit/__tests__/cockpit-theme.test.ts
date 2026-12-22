@@ -17,8 +17,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { appCss } from "../../../../tests/helpers/app-css";
 
-const GLOBALS = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+const GLOBALS = appCss();
 const TOKENS = readFileSync(
   join(process.cwd(), "src/styles/tokens.generated.css"),
   "utf8",

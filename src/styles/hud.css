@@ -1,0 +1,399 @@
+/* HUD (center instruments) */
+.ados-cockpit .hud { position: absolute; inset: 0; z-index: 15; pointer-events: none; color: var(--hud-primary); }
+.ados-cockpit .hud svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 4px color-mix(in oklch, var(--hud-primary) 40%, transparent)); }
+.ados-cockpit .hud line, .ados-cockpit .hud path, .ados-cockpit .hud circle, .ados-cockpit .hud rect, .ados-cockpit .hud polyline { vector-effect: non-scaling-stroke; }
+.ados-cockpit .hud text { font-family: var(--mono); font-size: 12px; }
+
+/* speed / alt tapes */
+.ados-cockpit .tape { position: absolute; top: 50%; transform: translateY(-50%); width: 78px; z-index: 16; font-family: var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; }
+.ados-cockpit .tape.l { left: 30px; } .ados-cockpit .tape.r { right: 30px; }
+.ados-cockpit .tape .rail { border: 1px solid var(--hud-hair); background: color-mix(in oklch, var(--hud-glass) 72%, transparent); border-radius: 10px; -webkit-backdrop-filter: var(--cockpit-backdrop); backdrop-filter: var(--cockpit-backdrop); box-shadow: 0 8px 24px var(--cockpit-shadow), inset 0 1px 0 color-mix(in oklch, var(--hud-ink) 5%, transparent); overflow: hidden; }
+
+/* instrument HUD layer */
+.ados-cockpit .hud-layer { position: absolute; inset: 0; z-index: 15; pointer-events: none; }
+.ados-cockpit .hud-layer [data-stale="true"] { opacity: .45; }
+.ados-cockpit .hud-hdg svg, .ados-cockpit .tape svg, .ados-cockpit .hud-vsi svg { display: block; overflow: visible; }
+.ados-cockpit .hud-hdg { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); width: min(480px, 60%); pointer-events: none; }
+.ados-cockpit .tape-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 4px; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--hud-muted); }
+.ados-cockpit .tape-cap small { font-size: 8.5px; letter-spacing: .04em; text-transform: none; }
+.ados-cockpit .alt-ref { pointer-events: auto; margin-top: 6px; width: 100%; height: 22px; border: 1px solid var(--hud-hair); border-radius: var(--radius-md, .375rem); background: var(--hud-glass); color: var(--hud-primary); font-family: var(--mono); font-size: 10px; letter-spacing: .12em; cursor: pointer; transition: border-color .2s ease-out; }
+.ados-cockpit .alt-ref:hover { border-color: var(--hud-primary); }
+.ados-cockpit .alt-ref:focus-visible { outline: 2px solid var(--hud-primary); outline-offset: 2px; }
+.ados-cockpit .hud-vsi { position: absolute; top: 50%; right: 114px; transform: translateY(-50%); width: 34px; z-index: 16; pointer-events: none; }
+.ados-cockpit .hud-wind { position: absolute; top: 50px; left: calc(50% + min(240px, 30%) + 12px); display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; font-family: var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; background: var(--hud-glass); border: 1px solid var(--hud-hair); border-radius: var(--radius-md, .375rem); }
+.ados-cockpit .hud-wind .k { font-size: 9px; letter-spacing: .12em; color: var(--hud-muted); }
+.ados-cockpit .hud-wind .v { font-size: 12px; color: var(--hud-ink); }
+.ados-cockpit .hud-wind .v small { font-size: 9px; color: var(--hud-muted); margin-left: 2px; }
+.ados-cockpit .hud-readouts { display: none; }
+.ados-cockpit .hud-readouts .ro { position: absolute; display: flex; flex-direction: column; gap: 2px; padding: 6px 9px; background: var(--hud-glass); border: 1px solid var(--hud-hair); border-radius: var(--radius-md, .375rem); font-family: var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; }
+.ados-cockpit .hud-readouts .ro .k { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--hud-muted); }
+.ados-cockpit .hud-readouts .ro .v { font-size: 16px; font-weight: 700; color: var(--hud-ink); }
+.ados-cockpit .hud-readouts .ro .v small { font-size: 9px; font-weight: 400; color: var(--hud-muted); margin-left: 2px; }
+.ados-cockpit .hud-readouts .ro.spd { left: 12px; top: 50%; transform: translateY(-50%); }
+.ados-cockpit .hud-readouts .ro.alt { right: 12px; top: 50%; transform: translateY(-50%); }
+.ados-cockpit .hud-readouts .ro.vs { right: 12px; top: calc(50% + 64px); }
+.ados-cockpit .hud-readouts .alt-ref { margin-top: 4px; height: 20px; }
+/* Zoned widget wrappers: an empty wrapper takes no space in its zone. */
+.ados-cockpit .cockpit-zone > [data-widget]:empty { display: none; }
+
+/* ══ HUD target layer ══
+   Host target marks over every video surface: cockpit main video, PiP and
+   the node-detail previews, so the rules are scoped under `.tgt-layer`, not
+   `.ados-cockpit`. A state is carried by shape and word; colour only
+   reinforces it. Every line is painted twice: `.tgt-o` (outline colour at
+   stroke + 2·outline) under `.tgt-s` (state colour at stroke). Marks move
+   only with data: there is no idle pulse. */
+.tgt-layer { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.tgt-layer .tgt { position: absolute; inset: 0; pointer-events: none; color: var(--hud-ink); }
+.tgt-layer .tgt-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tgt-layer .tgt-svg path, .tgt-layer .tgt-svg rect, .tgt-layer .tgt-svg circle, .tgt-layer .tgt-svg polyline { fill: none; stroke-linecap: butt; stroke-linejoin: miter; }
+.tgt-layer .tgt-o { stroke: var(--hud-target-outline-color); stroke-width: calc(var(--hud-target-stroke) + 2 * var(--hud-target-outline)); }
+.tgt-layer .tgt-s { stroke: currentColor; stroke-width: var(--hud-target-stroke); }
+.tgt-layer .tgt[data-kind="TRACKED"] { color: var(--hud-primary); }
+.tgt-layer .tgt[data-kind="LOCKED"], .tgt-layer .tgt[data-kind="ACQUIRING"], .tgt-layer .tgt[data-kind="FOLLOWING"], .tgt-layer .tgt[data-kind="HOLDING"] { color: var(--hud-track); }
+.tgt-layer .tgt[data-kind="PREDICTING"], .tgt-layer .tgt[data-kind="SEARCHING"], .tgt-layer .tgt[data-kind="SEARCHING_OFFFRAME"] { color: var(--hud-coast); }
+.tgt-layer .tgt[data-kind="AWAIT_OPERATOR"] { color: var(--hud-crit); animation: tgt-fade 900ms linear forwards; }
+.tgt-layer .tgt[data-kind="AWAIT_OPERATOR"][data-reduced-motion] { animation: none; }
+.tgt-layer .tgt[data-kind="GT"] { color: var(--hud-gt); }
+/* Hairline (candidate, ground truth): 1 px with a 1 px outline. */
+.tgt-layer .tgt-hairline .tgt-o { stroke-width: calc(1px + 2 * var(--hud-target-outline)); }
+.tgt-layer .tgt-hairline .tgt-s { stroke-width: 1px; }
+.tgt-layer .tgt[data-kind="CANDIDATE"] .tgt-hairline { opacity: .7; }
+.tgt-layer .tgt[data-kind="GT"] .tgt-hairline path, .tgt-layer .tgt[data-kind="GT"] .tgt-hairline rect { stroke-dasharray: 1.5 3; stroke-linecap: round; }
+.tgt-layer .tgt[data-kind="GT"] .tgt-hairline .tgt-s { stroke-width: 1.5px; }
+.tgt-layer .tgt[data-kind="PREDICTING"] .tgt-brackets path { stroke-dasharray: 4 3; }
+.tgt-layer .tgt[data-uncertain] .tgt-brackets { opacity: .55; }
+/* Re-acquired: the new track's brackets settle from 1.15× to 1×. */
+.tgt-layer .tgt-snap { transform-box: fill-box; transform-origin: center; animation: tgt-snap 320ms ease-out both; }
+/* Centre reticle: 2 px ink, 1 px outline. Feet tick: outlined track stroke. */
+.tgt-layer .tgt-reticle { color: var(--hud-ink); }
+.tgt-layer .tgt-reticle .tgt-o { stroke-width: calc(2px + 2 * var(--hud-target-outline)); }
+.tgt-layer .tgt-reticle .tgt-s { stroke-width: 2px; }
+/* Search ring: 1.5 px outlined, 90° sweep at 1.2 s; dashed and still under
+   reduced motion. */
+.tgt-layer .tgt-ring .tgt-o { stroke-width: calc(1.5px + 2 * var(--hud-target-outline)); }
+.tgt-layer .tgt-ring .tgt-s { stroke-width: 1.5px; }
+.tgt-layer .tgt-ring[data-static] circle { stroke-dasharray: 4 3; }
+.tgt-layer .tgt-sweep { transform-box: view-box; animation: tgt-sweep 1.2s linear infinite; }
+.tgt-layer .tgt-sweep .tgt-s { stroke-width: var(--hud-target-stroke); }
+.tgt-layer .tgt-svg .tgt-arrow { fill: currentColor; stroke: var(--hud-target-outline-color); stroke-width: calc(2 * var(--hud-target-outline)); paint-order: stroke; }
+/* Ghost path: 1.5 px dotted at 60 %; dropped in minimal density and low power. */
+.tgt-layer .tgt-svg .tgt-ghost { stroke: currentColor; stroke-width: 1.5px; stroke-dasharray: 1.5 3; stroke-linecap: round; opacity: .6; }
+/* Keyboard focus ring: 2 px dashed ink, 3 px outside the box. */
+.tgt-layer .tgt-focus { stroke: var(--hud-ink); stroke-width: 2px; stroke-dasharray: 4 3; }
+/* Tags: mono plates on glass; filled TRACK and HOLD plates use black text.
+   Tag copy mixes words with units (`m`, `s`) that must stay lowercase, so
+   the tag renders its text as given; no text-transform is applied here. */
+.tgt-layer .tgt-tag {
+  position: absolute; box-sizing: border-box; display: inline-flex; align-items: center; white-space: nowrap;
+  padding: calc(var(--hud-target-tag-pad) / 2) var(--hud-target-tag-pad); border-radius: var(--radius-sm, 4px);
+  font-family: var(--hud-target-tag-font); font-weight: var(--hud-target-tag-weight); text-transform: none;
+  letter-spacing: var(--hud-target-tag-tracking); font-size: var(--tgt-font, 11px); line-height: 1; font-variant-numeric: tabular-nums;
+  background: var(--hud-glass); color: var(--hud-ink);
+  -webkit-backdrop-filter: blur(var(--hud-blur)); backdrop-filter: blur(var(--hud-blur));
+}
+.tgt-layer .tgt-tag[data-tone="primary"] { color: var(--hud-primary); }
+.tgt-layer .tgt-tag[data-tone="track"] { color: var(--hud-track); }
+.tgt-layer .tgt-tag[data-tone="coast"] { color: var(--hud-coast); }
+.tgt-layer .tgt-tag[data-tone="crit"] { color: var(--hud-crit); }
+.tgt-layer .tgt-tag[data-tone="warn"] { color: var(--hud-warn); }
+.tgt-layer .tgt-tag[data-tone="muted"] { color: var(--hud-muted); }
+.tgt-layer .tgt-tag[data-tone="gt"] { color: var(--hud-gt); }
+.tgt-layer .tgt-tag[data-tone="trackFilled"] { background: var(--hud-track); color: var(--color-media); }
+.tgt-layer .tgt-tag[data-tone="warnFilled"] { background: color-mix(in oklch, var(--hud-warn) 85%, transparent); color: var(--color-media); }
+html[data-power="low"] .tgt-layer .tgt-tag,
+.ados-cockpit[data-density="minimal"] .tgt-layer .tgt-tag { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-power="low"] .tgt-layer .tgt-tag:not([data-tone$="Filled"]),
+.ados-cockpit[data-density="minimal"] .tgt-layer .tgt-tag:not([data-tone$="Filled"]) { background: var(--hud-glass-strong); }
+html[data-power="low"] .tgt-layer .tgt-ghost,
+.ados-cockpit[data-density="minimal"] .tgt-layer .tgt-ghost { display: none; }
+/* Hit areas: transparent buttons, at least 44 px square. */
+.tgt-layer .tgt-hit { position: absolute; pointer-events: auto; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.tgt-layer .tgt-hit:focus-visible { outline: 2px solid var(--fs-text, var(--hud-ink)); outline-offset: 2px; }
+/* Drag-to-designate selection: 1 px dashed ink with a 12 % ink fill. */
+.tgt-layer .tgt-select { position: absolute; border: 1px dashed var(--hud-ink); background: color-mix(in oklch, var(--hud-ink) 12%, transparent); }
+@keyframes tgt-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes tgt-snap { from { transform: scale(1.15); } to { transform: scale(1); } }
+@keyframes tgt-sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .tgt-layer .tgt[data-kind="AWAIT_OPERATOR"], .tgt-layer .tgt-snap, .tgt-layer .tgt-sweep { animation: none; }
+}
+/* ══ end HUD target layer ══ */
+
+/* Alert stack borders: critical flashes at 4 Hz for 3 s, then holds steady;
+   warning pulses at 2 Hz. Only the border moves, never the text. */
+@keyframes ados-alert-flash { 0%, 49% { border-color: var(--hud-crit); } 50%, 100% { border-color: transparent; } }
+@keyframes ados-alert-pulse { 0%, 100% { border-color: var(--hud-warn); } 50% { border-color: color-mix(in oklch, var(--hud-warn) 25%, transparent); } }
+.ados-cockpit .cockpit-alert.crit { animation: ados-alert-flash 250ms steps(1, end) 12; }
+.ados-cockpit .cockpit-alert.warn { animation: ados-alert-pulse 500ms ease-in-out infinite; }
+.ados-cockpit .lead { position: absolute; z-index: 18; width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.ados-cockpit .lead::before, .ados-cockpit .lead::after { content:""; position: absolute; background: var(--hud-warn); }
+.ados-cockpit .lead::before { left: 7px; top: 0; width: 2px; height: 16px; }
+.ados-cockpit .lead::after { top: 7px; left: 0; height: 2px; width: 16px; }
+
+/* "what's locked" chip: border, icon and state word in the track colour. */
+.ados-cockpit .lockchip { position: relative; z-index: 19; display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 10px; border-radius: 10px; background: var(--hud-glass-strong); border: 1px solid color-mix(in oklch, var(--hud-track) 50%, transparent); -webkit-backdrop-filter: var(--cockpit-backdrop); backdrop-filter: var(--cockpit-backdrop); }
+.ados-cockpit .lockchip .ic { width: 24px; height: 24px; border-radius: 6px; background: color-mix(in oklch, var(--hud-track) 16%, transparent); display: grid; place-items: center; color: var(--hud-track); }
+.ados-cockpit .lockchip .who { font-family: var(--mono); }
+.ados-cockpit .lockchip .who b { font-size: 12px; color: var(--hud-ink); letter-spacing: .02em; }
+.ados-cockpit .lockchip .who span { display: block; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--hud-track); margin-top: 1px; }
+.ados-cockpit .lockchip .rng { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--hud-ink); padding-left: 10px; border-left: 1px solid var(--hud-hair); }
+.ados-cockpit .lockchip .rng small { display: block; font-size: 8.5px; letter-spacing: .1em; color: var(--hud-muted); text-transform: uppercase; }
+
+/* perception-health chip (tier + feed freshness; escalates when a live feed goes stale) */
+.ados-cockpit .perchip { position: relative; z-index: 19; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--fs-radius-sm); background: var(--fs-bg); border: var(--fs-border-px) solid var(--fs-border); -webkit-backdrop-filter: blur(var(--fs-blur)); backdrop-filter: blur(var(--fs-blur)); font-family: var(--font-sans, inherit); font-size: 11px; }
+.ados-cockpit .perchip.warn { border-color: color-mix(in oklch, var(--hud-warn) 60%, transparent); }
+.ados-cockpit .perchip.crit { border-color: color-mix(in oklch, var(--hud-crit) 60%, transparent); }
+.ados-cockpit .perchip .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--hud-muted); }
+.ados-cockpit .perchip.fresh .dot { background: var(--hud-good); box-shadow: 0 0 8px color-mix(in oklch, var(--hud-good) 50%, transparent); }
+.ados-cockpit .perchip.warn .dot { background: var(--hud-warn); box-shadow: 0 0 8px color-mix(in oklch, var(--hud-warn) 50%, transparent); }
+.ados-cockpit .perchip.crit .dot { background: var(--hud-crit); box-shadow: 0 0 8px color-mix(in oklch, var(--hud-crit) 55%, transparent); }
+.ados-cockpit .perchip .body { display: flex; flex-direction: column; line-height: 1.25; }
+.ados-cockpit .perchip .tier { font-size: 11px; letter-spacing: .1em; color: var(--hud-ink); }
+.ados-cockpit .perchip .tier .tgt { color: var(--hud-ink-2); }
+.ados-cockpit .perchip .reason { font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; margin-top: 1px; }
+.ados-cockpit .perchip.warn .reason { color: var(--hud-warn); }
+.ados-cockpit .perchip.crit .reason { color: var(--hud-crit); }
+
+/* minimap + local frame: fills the bottom-left card face, which the flight
+   grid sizes per width class (a round chip on a compact cockpit). The card
+   face centres its child, so the map must take the face's box itself: an
+   auto-sized map with only absolutely placed children collapses to 0x0. */
+.ados-cockpit .mmap { position: absolute; inset: 0; overflow: hidden; }
+.ados-cockpit .mmap .cap { position: absolute; top: 6px; left: 8px; z-index: 2; }
+.ados-cockpit .mmap .seg button { padding: 3px 6px; font-size: 9px; }
+/* The card's 24 px corner buttons keep a 48 px hit area (spec touch_target.min). */
+.ados-cockpit .mmap .mmap-hit { position: relative; }
+.ados-cockpit .mmap .mmap-hit::after { content: ""; position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+/* The expand button sits 4 px right of the frame toggle: its hit area grows
+   only right, toward the card edge, never over the toggle's MAP segment. */
+.ados-cockpit .mmap .mmap-hit-end::after { left: 0; width: 36px; margin: -24px 0 0 0; }
+/* Compact minimap toggle, shown in place of the map on narrow cockpits. */
+.ados-cockpit .mmap-chip { display: none; }
+/* Follow target on the tile minimap: outlined diamond + 1 s velocity tick,
+   dashed in the coast colour while the lock is lost and the subject is sought. */
+.ados-cockpit .mmap .mmap-tgt path { fill: none; }
+.ados-cockpit .mmap .mmap-tgt .halo { stroke: var(--hud-glass-strong); stroke-width: 3.5; }
+.ados-cockpit .mmap .mmap-tgt .mark { stroke: var(--hud-track); stroke-width: 1.5; }
+.ados-cockpit .mmap .mmap-tgt.coast .mark { stroke: var(--hud-coast); stroke-dasharray: 3 2; }
+.ados-cockpit .mmap .mmap-tgt-tick { stroke: var(--hud-track); }
+.ados-cockpit .mmap .mmap-tgt-tick.coast { stroke: var(--hud-coast); }
+.ados-cockpit .mmap .mmap-tgt-search { stroke: var(--hud-coast); fill: var(--hud-coast); }
+.ados-cockpit .mmap .mmap-tgt-predicted { stroke: var(--hud-coast); }
+
+/* local-frame map (cockpit minimap local mode and the node-detail Map tab);
+   not cockpit-scoped, so it carries its own type rules. */
+.lfmap { overflow: hidden; touch-action: none; }
+.lfmap .lfmap-canvas { position: absolute; inset: 0; display: block; cursor: grab; }
+.lfmap .lfmap-canvas:active { cursor: grabbing; }
+.lfmap .lfmap-head { position: absolute; top: 5px; left: 7px; right: 5px; display: flex; align-items: center; gap: 6px; pointer-events: none; }
+.lfmap .lfmap-head > * { pointer-events: auto; }
+.lfmap .lfmap-title, .lfmap .lfmap-fcpos, .lfmap .lfmap-scale { font-family: var(--mono, ui-monospace, monospace); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--hud-muted); }
+.lfmap .lfmap-title { color: var(--hud-ink-2); }
+.lfmap .lfmap-fcpos { color: var(--hud-warn); border: 1px solid color-mix(in oklch, var(--hud-warn) 50%, transparent); border-radius: 4px; padding: 0 4px; }
+.lfmap .lfmap-spacer { flex: 1; pointer-events: none; }
+/* Zoom: each button is a 48 px transparent hit area (touch_target.min) with
+   the 20 px glyph box drawn inside it; the column steps 48 px. */
+.lfmap .lfmap-zoom { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 0; }
+.lfmap .lfmap-zoom button { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: var(--hud-ink-2); cursor: pointer; }
+.lfmap .lfmap-zoom button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; box-sizing: border-box; border-radius: 5px; border: 1px solid var(--hud-hair); background: var(--hud-glass); }
+.lfmap .lfmap-zoom button > svg { position: relative; }
+.lfmap .lfmap-zoom button:hover { color: var(--hud-ink); }
+.lfmap .lfmap-zoom button:focus-visible { outline: none; }
+.lfmap .lfmap-zoom button:focus-visible::before { outline: 2px solid var(--hud-primary); outline-offset: 1px; }
+/* A compact card too short for the zoom column under the header keeps wheel
+   zoom only, so the + button never sits on the frame toggle. */
+.lfmap.lfmap-compact { container-type: size; }
+@container (max-height: 159px) { .lfmap.lfmap-compact .lfmap-zoom { display: none; } }
+.lfmap .lfmap-scale { position: absolute; left: 7px; bottom: 6px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+.lfmap .lfmap-scale .bar { display: block; height: 4px; border: 1px solid var(--hud-ink-2); border-top: 0; }
+
+/* proximity radar: the dial size follows the width class (88/100/140/176). */
+.ados-cockpit .radar { position: relative; display: flex; flex-direction: column; align-items: center; padding: 4px 0 5px; cursor: pointer; }
+.ados-cockpit .radar:focus-visible { outline: 2px solid var(--hud-primary); outline-offset: 2px; }
+.ados-cockpit .radar[data-stale="true"] svg { opacity: .5; }
+.ados-cockpit .radar .rhead, .ados-cockpit .radar .rscale { font-size: 8.5px; letter-spacing: .1em; }
+.ados-cockpit .radar .rlabel { text-align: center; font-variant-numeric: tabular-nums; }
+
+/* the legacy telemetry strip is gone: the bottom row carries D/H/H.S/V.S/AGL */
+
+/* skill bar */
+.ados-cockpit .skillbar { position: relative; display: flex; align-items: flex-end; gap: 8px; padding: 9px 11px 27px; background: var(--hud-glass-strong); border: 1px solid var(--hud-hair); border-radius: 14px; -webkit-backdrop-filter: var(--cockpit-backdrop); backdrop-filter: var(--cockpit-backdrop); }
+.ados-cockpit .skill { position: relative; width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--hud-hair); background: color-mix(in oklch, var(--hud-ink) 3%, transparent); display: grid; place-items: center; }
+.ados-cockpit .skill .ic { color: var(--hud-ink-2); }
+.ados-cockpit .skill .kbd { position: absolute; top: 3px; right: 4px; font-family: var(--mono); font-size: 8.5px; color: var(--hud-muted); }
+/* The slot name gets its own reserved 2-line strip below the tile (housed by the
+   skillbar's bottom padding), so a long label ("Return to Home", "Kill Motors")
+   wraps + clamps instead of clipping at the cockpit's bottom edge or colliding
+   with its neighbour. */
+.ados-cockpit .skill .nm { position: absolute; top: calc(100% + 3px); left: -3px; right: -3px; height: 20px; text-align: center; font-family: var(--mono); font-size: 8.5px; line-height: 1.02; letter-spacing: .03em; color: var(--hud-muted); white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ados-cockpit .skill.active { border-color: var(--hud-good); background: color-mix(in oklch, var(--hud-good) 12%, transparent); box-shadow: 0 0 14px color-mix(in oklch, var(--hud-good) 28%, transparent); }
+.ados-cockpit .skill.active .ic { color: var(--hud-good); }
+.ados-cockpit .skill.cool { color: var(--hud-ink); }
+.ados-cockpit .skill .cd { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--mono); font-size: 15px; font-variant-numeric: tabular-nums; color: var(--hud-ink); border-radius: 10px; pointer-events: none; }
+/* Cooldown: the slot sets --cd-dur / --cd-delay (negative = already elapsed) /
+   --cd-secs inline; the sweep and the seconds countdown run on the compositor
+   with no per-frame React work. */
+@property --cd-p { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --cd-s { syntax: '<integer>'; inherits: false; initial-value: 0; }
+@keyframes cd-sweep { from { --cd-p: 1; } to { --cd-p: 0; } }
+@keyframes cd-count { from { --cd-s: var(--cd-secs); } to { --cd-s: 0; } }
+.ados-cockpit .skill.cool .cd {
+  --cd-p: 0; --cd-s: 0;
+  animation: cd-sweep var(--cd-dur) linear var(--cd-delay) forwards, cd-count var(--cd-dur) linear var(--cd-delay) forwards;
+  counter-reset: cds var(--cd-s);
+  background: conic-gradient(color-mix(in oklch, var(--hud-glass-strong) 85%, transparent) calc(var(--cd-p) * 360deg), transparent 0);
+}
+.ados-cockpit .skill.cool .cd::after { content: counter(cds); }
+.ados-cockpit .skill.dis { opacity: .42; }
+.ados-cockpit .skill.dis .ic { color: var(--hud-muted); }
+.ados-cockpit .skdiv { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--hud-hair-2); }
+/* Narrow-cockpit overflow: the toggle and drawer appear only under the
+   container query below; slots past the sixth move into the drawer. */
+.ados-cockpit .skillbar-overflow { display: none; }
+/* Wide cockpit: the drawer's slots sit inline in the bar. */
+.ados-cockpit .skillbar-drawer { display: contents; }
+
+/* segmented control (minimap frame toggle) */
+.ados-cockpit .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--hud-glass); border: 1px solid var(--hud-hair); border-radius: 9px; }
+.ados-cockpit .seg button { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-muted); background: transparent; border: 0; padding: 5px 9px; border-radius: 6px; cursor: pointer; }
+.ados-cockpit .seg button[aria-pressed="true"] { color: var(--cockpit-on-hud); background: var(--hud-primary); }
+.ados-cockpit .seg button:focus-visible { outline: 2px solid var(--hud-primary); outline-offset: 2px; }
+
+/* multi-camera roster PiP: the other cameras beside the main feed */
+.ados-cockpit .camroster { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; min-width: 156px; max-width: 208px; }
+.ados-cockpit .camroster .rhead { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--hud-muted); }
+.ados-cockpit .camroster .crow { display: flex; align-items: center; gap: 7px; }
+.ados-cockpit .camroster .crow .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--hud-muted); }
+.ados-cockpit .camroster .crow.live .dot { background: var(--hud-good); box-shadow: 0 0 7px color-mix(in oklch, var(--hud-good) 50%, transparent); }
+.ados-cockpit .camroster .crow .meta { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; flex: 1; }
+.ados-cockpit .camroster .crow .nm { font-family: var(--mono); font-size: 11px; color: var(--hud-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ados-cockpit .camroster .crow .sub { font-family: var(--mono); font-size: 8.5px; letter-spacing: .04em; color: var(--hud-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ados-cockpit .camroster .crow .badge { font-family: var(--mono); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: var(--hud-muted); flex: none; }
+.ados-cockpit .camroster .crow.live .badge { color: var(--hud-good); }
+
+/* top-left stream switcher: sleek 1..N tabs that toggle the main video view */
+.ados-cockpit .strmtabs { display: inline-flex; align-items: stretch; gap: 5px; padding: 5px 6px; max-width: min(46vw, 520px); overflow-x: auto; }
+.ados-cockpit .strmtab { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 42px; padding: 4px 8px 5px; border: 1px solid var(--hud-hair); border-radius: 9px; background: color-mix(in oklch, var(--hud-ink) 3%, transparent); color: var(--hud-ink-2); cursor: pointer; font-family: var(--mono); line-height: 1; transition: color .2s ease-out, border-color .2s ease-out, background .2s ease-out, box-shadow .2s ease-out; animation: ados-stream-slidein .2s ease-out both; }
+.ados-cockpit .strmtab .kbd { font-size: 12px; font-weight: 600; color: var(--hud-ink); font-variant-numeric: tabular-nums; }
+.ados-cockpit .strmtab .lbl { font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--hud-muted); max-width: 84px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ados-cockpit .strmtab:hover { color: var(--hud-ink); background: color-mix(in oklch, var(--hud-ink) 6%, transparent); }
+.ados-cockpit .strmtab:focus-visible { outline: 2px solid var(--hud-primary); outline-offset: 2px; }
+.ados-cockpit .strmtab.active { border-color: var(--hud-primary); background: color-mix(in oklch, var(--hud-primary) 14%, transparent); box-shadow: 0 0 10px color-mix(in oklch, var(--hud-primary) 28%, transparent); }
+.ados-cockpit .strmtab.active .lbl { color: var(--hud-primary); }
+/* Optimistic "switching…" pulse while a single-encoder node restarts. A ::after
+   overlay so it never fights the tab's own slide-in reveal on a class toggle. */
+.ados-cockpit .strmtab.switching::after { content: ""; position: absolute; inset: 0; border-radius: 9px; background: color-mix(in oklch, var(--hud-primary) 18%, transparent); pointer-events: none; animation: strm-shimmer 1s ease-in-out infinite; }
+/* Sleek left-to-right reveal when the switcher appears (staggered per tab via an
+   inline animation-delay). Neutralized for reduced-motion below + globally. */
+@keyframes ados-stream-slidein { from { transform: translateX(-12px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes strm-shimmer { 0%, 100% { opacity: .25; } 50% { opacity: .7; } }
+
+/* picture-in-picture inset: a second stream over the main video, draggable.
+   Default corner: the top-right of the centre zone, clear of the columns and
+   the bars. A drag stores an explicit left/top instead. */
+.ados-cockpit .pipinset { position: absolute; top: calc(var(--fs-cy) + 8px); left: calc(var(--fs-cx) + var(--fs-cw) - 216px); z-index: 25; width: 208px; padding: 0; overflow: hidden; }
+.ados-cockpit .pipinset .piphead { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; padding: 0 5px 0 9px; cursor: move; touch-action: none; background: var(--hud-glass-strong); border-bottom: 1px solid var(--hud-hair); }
+.ados-cockpit .pipinset .piphead .lbl { font-family: var(--mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: var(--hud-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ados-cockpit .pipinset .pipclose { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 5px; border: 0; background: transparent; color: var(--hud-muted); cursor: pointer; flex: none; }
+.ados-cockpit .pipinset .pipclose:hover { color: var(--hud-ink); background: color-mix(in oklch, var(--hud-ink) 6%, transparent); }
+.ados-cockpit .pipinset .pipbody { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--color-media); }
+
+/* density hiding */
+/* Density for the remaining CSS-positioned chrome. The registry now owns the
+   density decision for widgets (`minDensity`), because a widget composed into
+   a shared zone container has no wrapper of its own to carry a class; these
+   rules stay for the fixtures that still bring their own. */
+.ados-cockpit[data-density="minimal"] .d-std,
+.ados-cockpit[data-density="minimal"] .d-full { display: none; }
+.ados-cockpit[data-density="standard"] .d-full { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ados-cockpit .cockpit-alert { animation: none; }
+  .ados-cockpit .strmtab,
+  .ados-cockpit .strmtab.switching::after { animation: none; }
+  /* Keep the seconds countdown (information, not decoration); drop the sweep.
+     Overrides the global reduced-motion duration collapse for this one timer. */
+  .ados-cockpit .skill.cool .cd {
+    animation: cd-count var(--cd-dur) linear var(--cd-delay) forwards !important;
+    background: color-mix(in oklch, var(--hud-glass-strong) 85%, transparent);
+  }
+}
+
+/* ══ Following-mode chrome: range panel, follow controls, re-acquire toggle,
+   follow skill popover, nav-source chip + popover ══ */
+.ados-cockpit { --rail-btn: 40px; }
+
+/* range panel (read-only): one line in the follow dock, the full panel in its sheet */
+.ados-cockpit .frp {
+  pointer-events: none; display: flex; flex-direction: column; gap: 5px; width: 280px; padding: 8px 12px;
+  font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--hud-ink-2);
+}
+.ados-cockpit .frp[data-width-class="compact"] { width: auto; max-width: 100%; padding: 0 4px; }
+.ados-cockpit .frp[data-width-class="expanded"] { width: 320px; }
+.ados-cockpit .frp[data-width-class="tv"] { width: 400px; font-size: 13px; }
+.ados-cockpit .frp[data-stale="true"] { opacity: .5; }
+.ados-cockpit .frp-row, .ados-cockpit .frp-line { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ados-cockpit .frp-head { align-items: baseline; }
+.ados-cockpit .frp-range { font-size: 28px; font-weight: 600; line-height: 1; color: var(--hud-ink); }
+.ados-cockpit .frp[data-width-class="tv"] .frp-range { font-size: 34px; }
+.ados-cockpit .frp[data-width-class="compact"] .frp-range { font-size: var(--fs-value-px); }
+.ados-cockpit .frp-phase { margin-left: auto; padding-left: 8px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.ados-cockpit .frp-sep { color: var(--hud-muted); }
+.ados-cockpit .frp-track { position: relative; flex: none; width: 160px; height: 6px; border-radius: 3px; background: var(--hud-hair); }
+.ados-cockpit .frp-fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: color-mix(in oklch, var(--hud-track) 55%, transparent); }
+.ados-cockpit .frp-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--hud-ink); }
+.ados-cockpit .frp-cue { padding: 1px 5px; border: 1px solid var(--hud-hair); border-radius: 4px; font-size: 9.5px; letter-spacing: .1em; }
+.ados-cockpit .frp-cue[data-lit="true"] { color: var(--hud-ink); background: var(--hud-glass); }
+.ados-cockpit .frp-cue[data-lit="false"] { color: var(--hud-muted); text-decoration: line-through; }
+
+/* follow controls: one row in the follow dock */
+.ados-cockpit .frail { flex: none; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.ados-cockpit .frail-btn {
+  flex: none; height: var(--rail-btn); padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--fs-border); border-radius: var(--fs-radius-sm); background: color-mix(in srgb, var(--fs-text) 6%, transparent);
+  color: var(--fs-text); cursor: pointer; transition: border-color .15s ease-out, background-color .15s ease-out;
+}
+.ados-cockpit .frail-btn.frail-icon-only { width: var(--rail-btn); padding: 0; justify-content: center; }
+.ados-cockpit .frail-btn:hover { background: color-mix(in srgb, var(--fs-text) 12%, transparent); }
+.ados-cockpit .frail-btn:focus-visible { outline: 2px solid var(--fs-text); outline-offset: 2px; }
+.ados-cockpit .frail-btn[aria-disabled="true"] { opacity: .42; cursor: not-allowed; }
+.ados-cockpit .frail-btn.tone-track { border-color: var(--hud-track); color: var(--hud-track); }
+.ados-cockpit .frail-btn.tone-crit { color: var(--fs-text-crit); }
+.ados-cockpit .frail-word { font-size: var(--fs-label-px); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+
+/* STRICT | SMART (rail and follow skill popover). Pending = 1 px dashed outline. */
+.ados-cockpit .reacq { display: inline-flex; gap: 2px; padding: 3px; background: var(--hud-glass); border: 1px solid var(--hud-hair); border-radius: 8px; }
+.ados-cockpit .reacq-v { flex-direction: column; width: var(--rail-btn); }
+.ados-cockpit .reacq button {
+  padding: 5px 6px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-muted);
+}
+.ados-cockpit .reacq button[aria-pressed="true"] { color: var(--cockpit-on-hud); background: var(--hud-primary); }
+.ados-cockpit .reacq button[data-pending="true"] { outline: 1px dashed var(--hud-primary); outline-offset: 1px; }
+.ados-cockpit .reacq button:focus-visible { outline: 2px solid var(--hud-primary); outline-offset: 2px; }
+
+.ados-cockpit .navpop-k { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--hud-muted); }
+
+/* nav-source chip (safety band item 6) + its popover (modal layer) */
+.ados-cockpit .navchip-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; pointer-events: auto; }
+.ados-cockpit .navchip-btn svg { width: var(--fs-icon); height: var(--fs-icon); }
+.ados-cockpit .navchip-btn:focus-visible { outline: 2px solid var(--fs-text); outline-offset: 2px; border-radius: var(--fs-radius-sm); }
+.ados-cockpit .navchip-q { font-family: inherit; font-size: 11px; font-weight: 500; letter-spacing: normal; color: var(--fs-text-dim); }
+.ados-cockpit .navpop {
+  position: absolute; z-index: 50; pointer-events: auto; user-select: text;
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 11px;
+}
+.ados-cockpit .navpop-head { display: flex; align-items: center; justify-content: space-between; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--hud-ink-2); }
+.ados-cockpit .navpop-x { border: 0; background: none; color: var(--hud-muted); cursor: pointer; }
+.ados-cockpit .navpop-sets { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ados-cockpit .navpop-sets th, .ados-cockpit .navpop-sets td { padding: 3px 4px; text-align: left; font-weight: 400; }
+.ados-cockpit .navpop-sets thead th { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--hud-muted); }
+.ados-cockpit .navpop-sets tr[data-active="true"] { background: color-mix(in oklch, var(--hud-good) 10%, transparent); }
+.ados-cockpit .navpop-active { font-size: 9.5px; font-weight: 600; letter-spacing: .12em; color: var(--hud-good); }
+.ados-cockpit .navpop-use { padding: 2px 6px; border: 1px solid var(--hud-hair); border-radius: 5px; background: transparent; color: var(--hud-ink-2); font: inherit; font-size: 9.5px; white-space: nowrap; cursor: pointer; }
+.ados-cockpit .navpop-use[aria-pressed="true"] { border-color: var(--hud-primary); color: var(--hud-primary); }
+.ados-cockpit .navpop-readouts { display: flex; flex-direction: column; gap: 3px; color: var(--hud-ink); }
+.ados-cockpit .navpop-readouts > div { display: flex; gap: 8px; }
+.ados-cockpit .navpop-note { font-size: 10px; line-height: 1.35; color: var(--hud-warn); }
+/* ══ end following-mode chrome ══ */

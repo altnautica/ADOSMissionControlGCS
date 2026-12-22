@@ -7,7 +7,7 @@
  * arrow, ghost path and focus ring as SVG, and its tags as HTML plates so the
  * plate blur applies. Every line is painted twice (outline, then state
  * colour). Colours, dash patterns and fades come from the `.tgt-layer` rules
- * in `globals.css`, keyed on `data-kind` and the modifier attributes. The
+ * in `styles/hud.css`, keyed on `data-kind` and the modifier attributes. The
  * glyph is purely visual: hit areas belong to the overlay.
  *
  * @license GPL-3.0-only

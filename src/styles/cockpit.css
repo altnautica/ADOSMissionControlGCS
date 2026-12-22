@@ -1,0 +1,51 @@
+/* ══ ADOS Cockpit ══
+   A committed dark, immersive piloting world. Every rule is scoped under the
+   .ados-cockpit root so the cockpit's generic class names never touch app
+   styles. Colours come only from the generated HUD roles (`--hud-*`), which
+   are defined per theme, so night-vision and light themes need no overrides
+   here; alpha is applied with color-mix. */
+.ados-cockpit {
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* One switch for every glass surface: low-power mode and minimal density
+     drop the backdrop blur (the most expensive compositing step). */
+  --cockpit-backdrop: blur(var(--hud-blur, 9px));
+  --cockpit-shadow: color-mix(in oklch, var(--color-media) 40%, transparent);
+  --cockpit-on-hud: color-mix(in oklch, var(--hud-primary) 12%, var(--color-media));
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  color: var(--hud-ink);
+  container-type: inline-size;
+  container-name: cockpit;
+}
+html[data-power="low"] .ados-cockpit,
+.ados-cockpit[data-density="minimal"] {
+  --cockpit-backdrop: none;
+}
+
+/* Glass panel language for cockpit sheets and pickers (editor, palette, quick
+   settings, radial, drawer). The app's text/border/surface roles are re-pointed
+   at the HUD roles inside the panel so utility classes stay legible on glass. */
+.ados-cockpit .glass-panel {
+  --color-text-primary: var(--hud-ink);
+  --color-text-secondary: var(--hud-ink-2);
+  --color-text-tertiary: var(--hud-muted);
+  --color-border-default: var(--hud-hair);
+  --color-border-strong: var(--hud-hair);
+  --color-bg-primary: var(--hud-glass-strong);
+  --color-bg-secondary: color-mix(in oklch, var(--hud-ink) 4%, transparent);
+  --color-bg-tertiary: color-mix(in oklch, var(--hud-ink) 8%, transparent);
+  background: var(--hud-glass-strong);
+  border: 1px solid var(--hud-hair);
+  border-radius: var(--radius-xl, 0.75rem);
+  color: var(--hud-ink);
+  -webkit-backdrop-filter: var(--cockpit-backdrop); backdrop-filter: var(--cockpit-backdrop);
+  box-shadow: 0 12px 32px var(--cockpit-shadow);
+}
+.ados-cockpit .glass-pill {
+  background: var(--hud-glass);
+  border: 1px solid var(--hud-hair);
+  border-radius: var(--radius-md, 0.375rem);
+  color: var(--hud-ink);
+  -webkit-backdrop-filter: var(--cockpit-backdrop); backdrop-filter: var(--cockpit-backdrop);
+}

@@ -6,7 +6,6 @@
  * map face they sit clear of the local map's zoom column.
  */
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
@@ -29,13 +28,14 @@ import { useTelemetryStore } from "@/stores/telemetry-store";
 import { BottomLeftCard, CARD_FACES } from "../BottomLeftCard";
 import { FlightGridContext } from "../flight-context";
 import { flightGrid, type FlightGrid } from "../flight-grid";
+import { appCss } from "../../../../../tests/helpers/app-css";
 
 const DRONE = "node:card-hit-targets";
 const MIN = layoutSpec.touch_target.min;
 
 /** The stylesheet's flight-screen and local-map rules (no conditional blocks). */
 function flightCss(): string {
-  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8")
+  const css = appCss()
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/@(?:supports|media|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
   const rules: string[] = [];

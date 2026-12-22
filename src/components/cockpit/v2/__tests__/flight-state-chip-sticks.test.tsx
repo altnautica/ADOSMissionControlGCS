@@ -8,8 +8,6 @@
  * room for them.
  */
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
 
@@ -23,6 +21,7 @@ import { useTelemetryStore } from "@/stores/telemetry-store";
 import type { VfrData } from "@/lib/types/telemetry";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import { FlightStateChip } from "../FlightStateChip";
+import { appCss } from "../../../../../tests/helpers/app-css";
 
 const DRONE = "chip-sticks";
 const WIDE = flightGrid({ width: 1280, height: 720, widthClass: "expanded" });
@@ -110,7 +109,7 @@ describe("flight-state chip under the sticks", () => {
   });
 
   it("lets the compact and portrait cockpits show the parts the compact face keeps", () => {
-    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const css = appCss();
     const hiding = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
       ([, sel, body]) => /data-grid="(compact|portrait)"[^,]*\.fs-chip-sub/.test(sel) && /display:\s*none/.test(body),
     );

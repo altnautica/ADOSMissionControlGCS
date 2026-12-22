@@ -1,0 +1,210 @@
+/* Leaflet tile images must not be constrained by Tailwind preflight (img { max-width: 100%; height: auto }) */
+.leaflet-container img {
+  max-width: none !important;
+  max-height: none !important;
+  height: auto;
+}
+.leaflet-tile {
+  width: 256px !important;
+  height: 256px !important;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--alt-bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--alt-border-strong);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--alt-text-tertiary);
+}
+
+/* Opt-in: keep a container scrollable but hide the scrollbar chrome
+   (tab strips, ribbons). Overrides the global ::-webkit-scrollbar above. */
+@utility scrollbar-hide {
+  -ms-overflow-style: none; /* legacy Edge */
+  scrollbar-width: none;    /* Firefox */
+  &::-webkit-scrollbar {
+    display: none;          /* Chromium/WebKit/Electron */
+  }
+}
+
+/* The single focus-ring recipe for every focusable control.
+
+   `outline` rather than a `ring-*`/box-shadow: an outline is painted outside
+   the border box, so it stays visible on a control whose own background is the
+   accent colour. `focus-visible:ring-2 focus-visible:ring-accent-primary` —
+   the pattern used ad hoc across the app — renders an invisible ring on a
+   primary button, which is exactly the control a keyboard operator most needs
+   to locate.
+
+   `:focus-visible` (not `:focus`) so a pointer click never paints a ring.
+   Applied via the `focus-ring` class from `src/components/ui/*`; app surfaces
+   that already hand-rolled a ring keep theirs. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--alt-accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Same ring drawn inside the border box, for a control that is flush against
+   a container edge (table header cell, tab strip leg, list row) where a 2px
+   outset ring would be clipped by the parent's `overflow`. */
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: 2px solid var(--alt-accent-primary);
+    outline-offset: -2px;
+  }
+}
+
+/* Range input behind `ui/slider`. `--slider-fill` is the filled share. */
+.slider-input {
+  appearance: none;
+  height: 100%;
+  background: transparent;
+  cursor: pointer;
+}
+.slider-input:disabled { cursor: not-allowed; }
+.slider-input:focus-visible { outline: none; }
+.slider-input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--alt-accent-primary) var(--slider-fill), var(--alt-bg-tertiary) var(--slider-fill));
+}
+.slider-input::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--alt-accent-primary) var(--slider-fill), var(--alt-bg-tertiary) var(--slider-fill));
+}
+.slider-input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 2px solid var(--alt-accent-primary);
+  border-radius: 9999px;
+  background: var(--alt-text-primary);
+  transition: transform var(--alt-dur-press) var(--alt-easing-out);
+}
+.slider-input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--alt-accent-primary);
+  border-radius: 9999px;
+  background: var(--alt-text-primary);
+}
+.slider-input:active:not(:disabled)::-webkit-slider-thumb { transform: scale(1.12); }
+.slider-input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--alt-accent-primary); outline-offset: 2px; }
+.slider-input:focus-visible::-moz-range-thumb { outline: 2px solid var(--alt-accent-primary); outline-offset: 2px; }
+
+/* Selection */
+::selection {
+  background-color: var(--alt-accent-primary);
+  color: var(--alt-text-primary);
+}
+
+/* GCS marker pulse — GPU-composited (transform+opacity on compositor thread) */
+@keyframes gcs-pulse {
+  0%, 100% { transform: scale(0.6); opacity: 0.6; }
+  50% { transform: scale(1); opacity: 0.2; }
+}
+
+/* Mode change pulse animation */
+@keyframes mode-pulse {
+  0% { opacity: 1; }
+  25% { opacity: 0.4; }
+  50% { opacity: 1; }
+  75% { opacity: 0.6; }
+  100% { opacity: 1; }
+}
+
+/* Reboot banner fade-out */
+@keyframes fade-out-down {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(8px); }
+}
+
+/* Fleet mesh map — a proven relay stream flows toward the sink. The dash
+   marches along the edge (leaf → sink). Reduced motion is handled twice: the
+   graph withholds this class under a reduced-motion preference, and the global
+   reduced-motion rule below stops the animation regardless. */
+.mesh-flow {
+  animation: mesh-flow 1s linear infinite;
+}
+@keyframes mesh-flow {
+  to { stroke-dashoffset: -18; }
+}
+
+/* Relay-streams list — a proven, live funnel's status dot breathes. Reduced
+   motion is handled twice: the list withholds this class under a reduced-motion
+   preference, and the global reduced-motion rule below stops it regardless. */
+.relay-live-pulse {
+  animation: relay-live-pulse 1.4s ease-in-out infinite;
+}
+@keyframes relay-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* MCP activity watch — the "watch it work" cues. GPU-composited (box-shadow +
+   opacity + background) so there is no layout shift; both inherit the global
+   prefers-reduced-motion collapse. */
+@keyframes ados-mcp-arrive {
+  0%   { box-shadow: inset 0 0 0 3px color-mix(in oklch, var(--alt-accent-primary) 55%, transparent), inset 0 0 44px color-mix(in oklch, var(--alt-accent-primary) 22%, transparent); opacity: 1; }
+  100% { box-shadow: inset 0 0 0 3px transparent, inset 0 0 44px transparent; opacity: 0; }
+}
+.ados-mcp-arrive { animation: ados-mcp-arrive 1s ease-out forwards; }
+@keyframes ados-mcp-flash {
+  0%   { background-color: color-mix(in oklch, var(--alt-accent-primary) 22%, transparent); }
+  100% { background-color: transparent; }
+}
+.ados-mcp-flash { animation: ados-mcp-flash 1.4s ease-out forwards; }
+
+/* Changelog markdown body */
+.changelog-body strong { font-weight: 600; color: var(--alt-text-primary); }
+.changelog-body ul, .changelog-body ol { padding-left: 1.25rem; margin: 0.375rem 0; }
+.changelog-body li { list-style: disc; margin: 0.25rem 0; }
+.changelog-body code { font-family: var(--font-mono); background: var(--alt-bg-tertiary); padding: 0.125rem 0.25rem; border-radius: 2px; font-size: 0.9em; }
+.changelog-body a { color: var(--alt-accent-primary); text-decoration: underline; }
+.changelog-body p { margin: 0.375rem 0; }
+.changelog-body h3, .changelog-body h4 { font-weight: 600; color: var(--alt-text-primary); margin-top: 0.75rem; }
+
+/* Map data attribution. The tile and terrain providers' terms require it on
+   every map; keep it small and dark so it stays readable without competing
+   with the map. */
+.leaflet-container .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--alt-bg-primary) 70%, transparent);
+  color: var(--alt-text-tertiary);
+  font-size: 9px;
+  line-height: 1.5;
+  padding: 0 4px;
+}
+.leaflet-container .leaflet-control-attribution a { color: var(--alt-text-secondary); }
+.cesium-widget .cesium-widget-credits {
+  opacity: 0.6;
+  font-size: 9px;
+}
+.cesium-widget .cesium-widget-credits:hover { opacity: 1; }

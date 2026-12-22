@@ -20,7 +20,6 @@
  * @license GPL-3.0-only
  */
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { lazy, Suspense, type ComponentType } from "react";
 import { cleanup, waitFor } from "@testing-library/react";
@@ -69,6 +68,7 @@ import { widthClassFor } from "@/lib/cockpit/width-class";
 import { BottomLeftCard } from "../BottomLeftCard";
 import { FlightGridContext } from "../flight-context";
 import { flightGrid, type Rect } from "../flight-grid";
+import { appCss } from "../../../../../tests/helpers/app-css";
 
 const DRONE = "node:map-card-test";
 const LAT = 12.9716;
@@ -76,7 +76,7 @@ const LON = 77.5946;
 
 /** Every `.ados-cockpit` rule of the real stylesheet. */
 function cockpitCss(): string {
-  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  const css = appCss();
   const rules: string[] = [];
   for (const m of css.matchAll(/([^{}]*\.ados-cockpit[^{}]*)\{([^{}]*)\}/g)) {
     rules.push(`${m[1].trim()} { ${m[2]} }`);

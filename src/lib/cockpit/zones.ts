@@ -55,7 +55,7 @@ const ZONE_SUFFIX: Record<CockpitZone, string> = {
 /**
  * The container class for a zone: `cockpit-zone <suffix>`. The host wraps a
  * zone's widgets in `<div className={zoneContainerClass(zone)}>`; the anchoring
- * lives in `globals.css` (`.ados-cockpit .cockpit-zone.<suffix>`).
+ * lives in `styles/flight.css` (`.ados-cockpit .cockpit-zone.<suffix>`).
  */
 export function zoneContainerClass(zone: CockpitZone): string {
   return `cockpit-zone ${ZONE_SUFFIX[zone]}`;

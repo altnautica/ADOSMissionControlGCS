@@ -12,7 +12,7 @@ import type { CSSProperties } from "react";
 
 /**
  * Distinct series colours in series order (`--chart-series-1..10` in
- * globals.css): compared flights, overlaid tracks, custom-chart traces.
+ * styles/themes.css): compared flights, overlaid tracks, custom-chart traces.
  */
 export const SERIES_COLORS = [
   "var(--chart-series-1)",

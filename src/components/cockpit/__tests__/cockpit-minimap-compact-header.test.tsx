@@ -7,8 +7,6 @@
  * The full map pane keeps its title.
  */
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -26,6 +24,7 @@ import { CockpitMinimap } from "@/components/cockpit/CockpitMinimap";
 import { LocalFrameMap } from "@/components/map/local/LocalFrameMap";
 import { useMinimapModeStore } from "@/stores/minimap-mode-store";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import { appCss } from "../../../../tests/helpers/app-css";
 
 const DRONE = "node:minimap-compact";
 
@@ -56,7 +55,7 @@ describe("compact minimap header", () => {
   });
 
   it("hides the zoom column in a compact card too short for it", () => {
-    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const css = appCss();
     expect(css).toMatch(/\.lfmap\.lfmap-compact\s*\{\s*container-type:\s*size;/);
     expect(css).toMatch(/@container \(max-height: 159px\) \{ \.lfmap\.lfmap-compact \.lfmap-zoom \{ display: none; \} \}/);
   });

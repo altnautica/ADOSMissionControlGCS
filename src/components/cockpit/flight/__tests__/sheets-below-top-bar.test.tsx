@@ -8,7 +8,6 @@
  * the command palette and the extension settings drawer.
  */
 
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 
@@ -22,6 +21,7 @@ import { LayerLevelButton } from "../../layers/LayerLevelButton";
 import { NavSourceChip } from "../../NavSourceChip";
 import { CockpitCommandPalette } from "../../CockpitCommandPalette";
 import { CockpitQuickSettings } from "../../CockpitQuickSettings";
+import { appCss } from "../../../../../tests/helpers/app-css";
 
 const CLASSES = [
   [580, 360, "compact"],
@@ -48,7 +48,7 @@ function resolveTop(top: unknown, grid: FlightGrid): number {
 
 /** The flight-screen rules of the real stylesheet. */
 function cockpitCss(): string {
-  return readFileSync("src/app/globals.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  return appCss().replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
 describe("sheets start below the top bar and leave STOP's centre uncovered", () => {

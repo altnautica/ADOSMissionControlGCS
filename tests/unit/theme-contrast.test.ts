@@ -4,7 +4,7 @@
  *
  * `Button`'s primary variant hardcoded `text-white` on `bg-accent-primary`.
  * That is theme-invariant, and the accent is not: measured across the 22
- * palettes in `globals.css`, white failed WCAG AA (4.5:1) on 18 of them. The
+ * palettes in `themes.css`, white failed WCAG AA (4.5:1) on 18 of them. The
  * worst is `nvg` at 1.37:1 — a bright-green button with white text, on the
  * night-vision theme whose entire purpose is preserving an operator's dark
  * adaptation. `light` and `github-dark` were the only ones with real margin.
@@ -19,13 +19,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { appCss } from "../helpers/app-css";
 
 // The brand themes (default `:root`, `light`, `nvg`) are generated into
 // `src/styles/tokens.generated.css`; the community themes are hand-written in
-// `globals.css`. Both files are read so every palette is measured.
-const CSS = ["src/styles/tokens.generated.css", "src/app/globals.css"]
-  .map((file) => readFileSync(join(process.cwd(), file), "utf8"))
-  .join("\n");
+// `themes.css`. Both are read so every palette is measured.
+const CSS = `${readFileSync(join(process.cwd(), "src/styles/tokens.generated.css"), "utf8")}\n${appCss()}`;
 
 /** WCAG 2.x relative luminance. */
 function luminance(hex: string): number {
@@ -81,7 +80,7 @@ function readPalettes(): Palette[] {
 describe("theme accent contrast", () => {
   const palettes = readPalettes();
 
-  it("finds every palette in globals.css", () => {
+  it("finds every palette in the stylesheets", () => {
     // A regex that silently matches nothing would make every assertion below
     // vacuously true, which is the failure mode this whole pass keeps finding.
     expect(palettes.length).toBeGreaterThanOrEqual(20);

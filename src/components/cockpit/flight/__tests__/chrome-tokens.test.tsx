@@ -8,17 +8,17 @@
  * hit areas stepping 48 px, with the 20 px glyph box drawn inside.
  */
 
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import tokens from "@/lib/cockpit-spec/tokens.json";
 import { chromeVars } from "../flight-context";
+import { appCss } from "../../../../../tests/helpers/app-css";
 
 /** The real stylesheet's flight-screen and local-map rules, without the
  * conditional blocks (no-blur fallback, reduced motion, container queries). */
 function flightCss(): string {
-  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8")
+  const css = appCss()
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/@(?:supports|media|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
   const rules: string[] = [];

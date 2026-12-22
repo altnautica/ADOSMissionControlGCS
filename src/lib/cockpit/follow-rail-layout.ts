@@ -8,7 +8,7 @@
  * drops its word and shows its icon only (the word stays its accessible
  * name). The follow button, the camera swap and REC are never folded, the
  * same priority the agent cockpit's rail keeps. DOM-free, sized from the CSS
- * minimums in `globals.css` (`.frail`, `.reacq`, `.fs-follow`), so the rule
+ * minimums in `styles/hud.css` (`.frail`, `.reacq`, `.fs-follow`), so the rule
  * is unit-tested.
  *
  * @license GPL-3.0-only

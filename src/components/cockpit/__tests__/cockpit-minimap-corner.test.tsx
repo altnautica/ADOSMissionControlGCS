@@ -7,8 +7,6 @@
  * from the frame toggle on its left.
  */
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 
@@ -21,8 +19,9 @@ import { CockpitMinimap } from "../CockpitMinimap";
 import { useCockpitViewStore } from "@/lib/cockpit/views";
 import { useUiStore } from "@/stores/ui-store";
 import messages from "../../../../locales/en.json";
+import { appCss } from "../../../../tests/helpers/app-css";
 
-const CSS = readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
+const CSS = appCss();
 
 /** The `::after` hit box of a corner button in px relative to its left edge,
  *  cascading the card's hit-area rules in file order for its classes. */
@@ -64,7 +63,7 @@ describe("cockpit minimap corner buttons", () => {
     for (const id of ["minimap-open-map", "minimap-layers"]) {
       expect(screen.getByTestId(id).classList.contains("mmap-hit")).toBe(true);
     }
-    const css = readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
+    const css = appCss();
     const rule = css.match(/\.mmap \.mmap-hit::after \{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toContain("width: 48px");
     expect(rule).toContain("height: 48px");
