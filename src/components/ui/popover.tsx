@@ -6,7 +6,7 @@
  * owns `open` and the trigger; the popover positions itself beside the anchor
  * (`useAnchoredPosition`), closes on an outside press or Escape, and puts
  * focus back on the anchor when it closes with focus inside it. It grows out
- * of the trigger side: 150 ms from `scale(0.97)` and transparent, opacity only
+ * of the trigger side: 180 ms from `scale(0.97)` and transparent, opacity only
  * under reduced motion.
  * @license GPL-3.0-only
  */
@@ -128,8 +128,8 @@ export function Popover({
         tabIndex={-1}
         style={{ transformOrigin: transformOrigin(placement, align) }}
         className={cn(
-          "min-h-0 overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-lg outline-none",
-          "transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+          "min-h-0 overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-popover outline-none",
+          "transition-[opacity,transform] duration-popover ease-out",
           "starting:scale-[0.97] starting:opacity-0 motion-reduce:starting:scale-100",
           className,
         )}

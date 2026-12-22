@@ -75,7 +75,7 @@ export function Table<T extends Record<string, unknown>>({
                     : undefined
                 }
                 className={cn(
-                  "px-3 py-2 text-left font-semibold text-text-secondary uppercase tracking-wider",
+                  "px-3 py-2 text-left font-semibold text-text-secondary",
                   col.sortable && "select-none"
                 )}
                 style={col.width ? { width: col.width } : undefined}
@@ -87,7 +87,7 @@ export function Table<T extends Record<string, unknown>>({
                   <button
                     type="button"
                     onClick={() => handleSort(col.key)}
-                    className="flex w-full items-center gap-1 text-left uppercase tracking-wider cursor-pointer hover:text-text-primary focus-ring-inset"
+                    className="flex w-full items-center gap-1 text-left cursor-pointer hover:text-text-primary focus-ring-inset"
                   >
                     {col.label}
                     {sortKey === col.key &&

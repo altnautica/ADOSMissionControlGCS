@@ -55,18 +55,18 @@ export function CollapsibleSection({
           ) : (
             <ChevronRight size={12} className="text-text-tertiary shrink-0" />
           )}
-          <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary flex-1 text-left">
+          <span className="text-xs font-semibold text-text-secondary flex-1 text-left">
             {title}
           </span>
           {count !== undefined && (
-            <span className="text-[10px] font-mono text-text-tertiary">({count})</span>
+            <span className="text-2xs font-mono text-text-tertiary">({count})</span>
           )}
         </button>
         {trailing && <div className="shrink-0">{trailing}</div>}
       </div>
       <div
         className={cn(
-          "grid transition-all duration-200 ease-in-out",
+          "grid transition-[grid-template-rows,opacity] duration-200 ease-in-out",
           open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         )}
       >

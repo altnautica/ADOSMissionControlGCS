@@ -25,19 +25,18 @@ export function Toggle({ label, checked, onChange, disabled, className }: Toggle
         disabled={disabled}
         onClick={() => { if (!disabled) onChange(!checked) }}
         className={cn(
-          "relative w-8 h-4 border transition-colors focus-ring",
-          disabled ? "opacity-50 cursor-not-allowed" : "",
-          checked ? "bg-accent-primary border-accent-primary" : "bg-bg-tertiary border-border-default"
+          "relative h-5 w-9 shrink-0 rounded-full border transition-colors duration-press ease-out focus-ring",
+          disabled ? "cursor-not-allowed" : "cursor-pointer",
+          checked ? "border-accent-primary bg-accent-primary" : "border-border-strong bg-bg-tertiary"
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 w-2.5 h-2.5 transition-transform",
+            "absolute top-0.5 left-0.5 size-3.5 rounded-full transition-transform duration-press ease-out",
             // Thumb colour is per-state, not a fixed white: on `bg-bg-tertiary`
             // (light in the four light themes) a white thumb was invisible, so
             // the operator could not tell the switch was off.
-            checked ? "bg-accent-foreground" : "bg-text-secondary",
-            checked ? "left-[14px]" : "left-0.5"
+            checked ? "translate-x-4 bg-accent-foreground" : "bg-text-secondary"
           )}
         />
       </button>

@@ -49,7 +49,7 @@ export function PropertySection({
   };
 
   const titleText = (
-    <span className="truncate font-body text-[11px] font-semibold text-text-tertiary">{title}</span>
+    <span className="truncate font-body text-2xs font-semibold text-text-tertiary">{title}</span>
   );
 
   return (

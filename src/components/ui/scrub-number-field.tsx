@@ -215,7 +215,7 @@ export function ScrubNumberField({
           {...handleProps}
           data-scrub-handle=""
           aria-hidden
-          className={cn("shrink-0 pl-2 text-[11px] text-text-tertiary", handleClass)}
+          className={cn("shrink-0 pl-2 text-2xs text-text-tertiary", handleClass)}
         >
           {label}
         </span>
@@ -246,7 +246,7 @@ export function ScrubNumberField({
           {...(label ? {} : handleProps)}
           {...(label ? {} : { "data-scrub-handle": "" })}
           aria-hidden
-          className={cn("shrink-0 pr-2 font-mono text-[11px] text-text-tertiary", !label && handleClass)}
+          className={cn("shrink-0 pr-2 font-mono text-2xs text-text-tertiary", !label && handleClass)}
         >
           {unit}
         </span>

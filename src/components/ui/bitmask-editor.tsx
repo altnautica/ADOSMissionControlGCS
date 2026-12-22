@@ -132,7 +132,7 @@ export function BitmaskEditor({
   return (
     <Modal open={open} onClose={onClose} title={title} size="md" footer={footer}>
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between text-[11px] text-text-tertiary">
+        <div className="flex items-center justify-between text-2xs text-text-tertiary">
           <span>{t("bitmaskBitsSet", { count: setCount, total: bitmask.size })}</span>
           {!readOnly && (
             <div className="flex items-center gap-2">
@@ -186,12 +186,12 @@ export function BitmaskEditor({
         </div>
 
         {unknownBits.length > 0 && (
-          <p className="text-[11px] text-status-warning">{t("unknownBitsKept", { count: unknownBits.length })}</p>
+          <p className="text-2xs text-status-warning">{t("unknownBitsKept", { count: unknownBits.length })}</p>
         )}
 
         <div className="flex flex-col gap-1 border-t border-border-default pt-3">
           <div className="flex items-center gap-2">
-            <label htmlFor="bitmask-raw-value" className="text-[11px] text-text-tertiary">{t("rawValue")}</label>
+            <label htmlFor="bitmask-raw-value" className="text-2xs text-text-tertiary">{t("rawValue")}</label>
             <input
               id="bitmask-raw-value"
               type="text"
@@ -206,10 +206,10 @@ export function BitmaskEditor({
                 rawValid ? "border-border-default focus:border-accent-primary" : "border-status-error",
               )}
             />
-            <span className="text-[11px] text-text-tertiary font-mono">0x{intVal.toString(16).toUpperCase()}</span>
+            <span className="text-2xs text-text-tertiary font-mono">0x{intVal.toString(16).toUpperCase()}</span>
           </div>
           {!rawValid && (
-            <p role="alert" className="text-[11px] text-status-error">{t("bitmaskRawInvalid")}</p>
+            <p role="alert" className="text-2xs text-status-error">{t("bitmaskRawInvalid")}</p>
           )}
         </div>
       </div>

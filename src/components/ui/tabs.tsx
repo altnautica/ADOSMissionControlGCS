@@ -101,10 +101,10 @@ export function Tabs({ tabs, activeTab, onChange, label, className }: TabsProps)
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "px-4 py-2 text-xs font-medium transition-colors cursor-pointer -mb-px border-b-2",
+              "h-8 shrink-0 px-3 text-ui font-medium transition-colors duration-press cursor-pointer -mb-px border-b-2",
               "focus-ring-inset",
               isActive
-                ? "text-accent-primary border-accent-primary"
+                ? "text-text-primary border-accent-primary"
                 : "text-text-secondary hover:text-text-primary border-transparent",
             )}
           >

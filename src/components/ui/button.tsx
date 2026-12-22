@@ -17,7 +17,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variantStyles: Record<string, string> = {
   // `text-accent-foreground`, not `text-white`: white failed WCAG AA against 18
   // of the 22 accent palettes (worst is nvg at 1.37:1, where white also breaks
-  // night-vision discipline). The token resolves per theme in globals.css.
+  // night-vision discipline). The token resolves per theme in styles/themes.css.
   primary: "bg-accent-primary text-accent-foreground hover:bg-accent-primary-hover",
   secondary: "bg-bg-tertiary text-text-primary border border-border-default hover:border-border-strong",
   ghost: "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary",
@@ -48,8 +48,9 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center font-medium transition-colors cursor-pointer",
-        "disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center rounded-md font-medium cursor-pointer",
+        "transition-[background-color,border-color,color,transform] duration-press ease-out active:scale-[0.98]",
+        "disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100",
         "focus-ring",
         variantStyles[variant],
         sizeStyles[size],

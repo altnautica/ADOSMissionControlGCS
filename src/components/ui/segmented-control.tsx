@@ -127,7 +127,7 @@ export function SegmentedControl<T extends string>({
               // almost no padding and gives the width to its text.
               stretch ? "flex-1 min-w-0 px-0.5" : "px-2",
               size === "sm" ? "h-6" : "h-7",
-              segmentClassName ?? (size === "sm" ? "text-[11px] font-medium" : "text-xs font-medium"),
+              segmentClassName ?? (size === "sm" ? "text-2xs font-medium" : "text-xs font-medium"),
               selected
                 ? "bg-accent-primary text-accent-foreground"
                 : cn("border border-border-default text-text-secondary", !o.disabled && "hover:text-text-primary"),

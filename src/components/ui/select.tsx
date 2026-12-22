@@ -148,8 +148,8 @@ export function Select({
           !isFocused && !opt.disabled && "hover:bg-bg-tertiary/50",
         )}>
         <div className="flex-1 min-w-0">
-          <div className="text-sm text-text-primary truncate">{opt.label}</div>
-          {opt.description && <div className="text-[11px] text-text-tertiary mt-0.5 leading-tight">{opt.description}</div>}
+          <div className="text-ui text-text-primary truncate">{opt.label}</div>
+          {opt.description && <div className="text-2xs text-text-tertiary mt-0.5 leading-tight">{opt.description}</div>}
         </div>
         {isSelected && <Check size={14} className="text-accent-primary shrink-0 mt-0.5" />}
       </div>
@@ -163,7 +163,7 @@ export function Select({
       if (groups.length === 0) return <div className="px-3 py-4 text-xs text-text-tertiary text-center">{tk("noMatchesFound")}</div>;
       return groups.map((group) => (
         <div key={group.label}>
-          <div className="px-2 py-1.5 text-[11px] font-semibold text-text-tertiary sticky top-0 bg-bg-secondary">{group.label}</div>
+          <div className="px-2 py-1.5 text-2xs font-semibold text-text-tertiary sticky top-0 bg-bg-secondary">{group.label}</div>
           {group.options.map((opt) => { const el = renderOption(opt, flatIdx); flatIdx++; return el; })}
         </div>
       ));
@@ -187,15 +187,15 @@ export function Select({
         // without it assistive tech cannot find the popup it opens.
         aria-controls={`${selectId}-listbox`}
         disabled={disabled} onClick={toggle} onKeyDown={handleKeyDown}
-        className={cn("relative w-full px-2 pr-7 bg-bg-tertiary border border-border-default text-text-primary text-left",
-          compact ? "h-7 text-xs" : "h-8 text-sm",
+        className={cn("relative w-full rounded-md px-2 pr-7 bg-bg-tertiary border border-border-default text-text-primary text-left",
+          compact ? "h-7 text-xs" : "h-8 text-ui",
           "focus:outline-none focus:border-accent-primary focus-ring transition-colors cursor-pointer",
           "disabled:opacity-50 disabled:cursor-not-allowed", className)}>
         <span className="block truncate">{selectedOption ? selectedOption.label : placeholder || "\u00A0"}</span>
         <ChevronDown size={14} className={cn("absolute right-2 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none transition-transform", isOpen && "rotate-180")} />
       </button>
       {isOpen && typeof document !== "undefined" && createPortal(
-        <div ref={listboxRef} id={`${selectId}-listbox`} role="listbox" aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)} style={dropdownStyle} className="bg-bg-secondary border border-border-default shadow-lg" onKeyDown={handleKeyDown}>
+        <div ref={listboxRef} id={`${selectId}-listbox`} role="listbox" aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)} style={dropdownStyle} className="overflow-hidden rounded-md border border-border-default bg-bg-secondary shadow-popover" onKeyDown={handleKeyDown}>
           {searchable && (
             <div className="sticky top-0 bg-bg-secondary border-b border-border-default p-1.5 z-10">
               <div className="relative">
@@ -205,7 +205,7 @@ export function Select({
                 <input ref={searchRef} type="text" value={search}
                   onChange={(e) => { setSearch(e.target.value); setFocusedIndex(0); }}
                   placeholder={searchText}
-                  className="w-full h-7 pl-7 pr-2 bg-bg-tertiary border border-border-default text-xs text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary focus-ring" />
+                  className="w-full h-7 rounded-sm pl-7 pr-2 bg-bg-tertiary border border-border-default text-xs text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary focus-ring" />
               </div>
             </div>
           )}

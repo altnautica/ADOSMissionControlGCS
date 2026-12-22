@@ -22,7 +22,7 @@ const variantStyles: Record<string, string> = {
 };
 
 const sizeStyles: Record<string, string> = {
-  sm: "h-5 px-1.5 text-[11px]",
+  sm: "h-5 px-1.5 text-2xs",
   md: "h-6 px-2 text-xs",
 };
 

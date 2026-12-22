@@ -33,12 +33,12 @@ export function ProgressBar({ value, color, showLabel, className, label }: Progr
         aria-label={label}
       >
         <div
-          className="h-full transition-all duration-300"
+          className="h-full transition-[width] duration-300"
           style={{ width: `${clamped}%`, backgroundColor: color || defaultColor }}
         />
       </div>
       {showLabel && (
-        <span className="text-[10px] font-mono text-text-secondary tabular-nums w-8 text-right">
+        <span className="text-2xs font-mono text-text-secondary tabular-nums w-8 text-right">
           {Math.round(clamped)}%
         </span>
       )}

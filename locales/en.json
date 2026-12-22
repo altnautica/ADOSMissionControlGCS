@@ -12037,6 +12037,14 @@
   "ui": {
     "select": {
       "noMatchesFound": "No matches found"
+    },
+    "helpTip": {
+      "about": "About {subject}"
+    },
+    "card": {
+      "loading": "Loading",
+      "stale": "Not current",
+      "empty": "Nothing to show"
     }
   },
   "onboarding": {
