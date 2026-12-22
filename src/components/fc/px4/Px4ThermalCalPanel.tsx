@@ -17,14 +17,13 @@ import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
 import { Thermometer, Save, HardDrive, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import {
   SENSOR_TYPES, INSTANCES, ENABLE_OPTIONS, TRIGGER_OPTIONS, LIMITS, PARAM_NAMES, OPTIONAL_NAMES,
@@ -43,7 +42,6 @@ export function Px4ThermalCalPanel() {
     paramNames: PARAM_NAMES,
     optionalParams: OPTIONAL_NAMES,
     panelId: "px4-thermal",
-    autoLoad: true,
   });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
@@ -52,13 +50,11 @@ export function Px4ThermalCalPanel() {
   } = panelParams;
   const { saving, save: handleSave, flashing, flash: handleFlash } =
     useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
   const has = (name: string) => params.has(name);
   const num = (name: string, fallback = 0) => params.get(name) ?? fallback;
-  const str = (name: string, fallback = "0") => String(params.get(name) ?? fallback);
 
   return (
     <ArmedWarningBanner>
@@ -81,12 +77,12 @@ export function Px4ThermalCalPanel() {
           <FcSection title={tr("compensation")}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {ol(SENSOR_TYPES).map((t) => (
-                <Select
+                <ParamSelect
                   key={t.enable}
                   label={`${t.label} (${t.enable})`}
                   options={ENABLE_OPTIONS}
-                  value={str(t.enable)}
-                  onChange={(v) => setLocalValue(t.enable, Number(v))}
+                  value={params.get(t.enable)} loaded={hasLoaded}
+                  onChange={(v) => setLocalValue(t.enable, v)}
                 />
               ))}
             </div>
@@ -96,23 +92,22 @@ export function Px4ThermalCalPanel() {
           <FcSection title={tr("runCalibration")}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {ol(SENSOR_TYPES).map((t) => (
-                <Select
+                <ParamSelect
                   key={t.trigger}
                   label={`${t.label} (${t.trigger})`}
                   options={ol(TRIGGER_OPTIONS)}
-                  value={str(t.trigger)}
-                  onChange={(v) => setLocalValue(t.trigger, Number(v))}
+                  value={params.get(t.trigger)} loaded={hasLoaded}
+                  onChange={(v) => setLocalValue(t.trigger, v)}
                 />
               ))}
               {ol(LIMITS).map((l) => (
-                <Input
+                <ParamNumberField
                   key={l.name}
                   label={`${l.label} (${l.name})`}
-                  type="number"
                   step="1"
                   unit={l.unit}
-                  value={str(l.name)}
-                  onChange={(e) => setLocalValue(l.name, Number(e.target.value) || 0)}
+                  value={params.get(l.name)} loaded={hasLoaded}
+                  onStage={(v) => setLocalValue(l.name, v)}
                 />
               ))}
             </div>
@@ -139,32 +134,29 @@ export function Px4ThermalCalPanel() {
                   <div key={i} className="space-y-2 border-t border-border-default first:border-t-0 pt-3 first:pt-0">
                     <div className="text-[11px] text-text-tertiary">
                       Instance {i} — sensor ID{" "}
-                      <span className="font-mono text-text-secondary">{num(`TC_${t.key}${i}_ID`)}</span>
+                      <span className="font-mono text-text-secondary">{params.get(`TC_${t.key}${i}_ID`) ?? "—"}</span>
                     </div>
                     <div className="grid grid-cols-3 gap-3">
-                      <Input
+                      <ParamNumberField
                         label={tr("minTemp")}
-                        type="number"
                         step="1"
                         unit="°C"
-                        value={str(`TC_${t.key}${i}_TMIN`)}
-                        onChange={(e) => setLocalValue(`TC_${t.key}${i}_TMIN`, Number(e.target.value) || 0)}
+                        value={params.get(`TC_${t.key}${i}_TMIN`)} loaded={hasLoaded}
+                        onStage={(v) => setLocalValue(`TC_${t.key}${i}_TMIN`, v)}
                       />
-                      <Input
+                      <ParamNumberField
                         label={tr("refTemp")}
-                        type="number"
                         step="1"
                         unit="°C"
-                        value={str(`TC_${t.key}${i}_TREF`)}
-                        onChange={(e) => setLocalValue(`TC_${t.key}${i}_TREF`, Number(e.target.value) || 0)}
+                        value={params.get(`TC_${t.key}${i}_TREF`)} loaded={hasLoaded}
+                        onStage={(v) => setLocalValue(`TC_${t.key}${i}_TREF`, v)}
                       />
-                      <Input
+                      <ParamNumberField
                         label={tr("maxTemp")}
-                        type="number"
                         step="1"
                         unit="°C"
-                        value={str(`TC_${t.key}${i}_TMAX`)}
-                        onChange={(e) => setLocalValue(`TC_${t.key}${i}_TMAX`, Number(e.target.value) || 0)}
+                        value={params.get(`TC_${t.key}${i}_TMAX`)} loaded={hasLoaded}
+                        onStage={(v) => setLocalValue(`TC_${t.key}${i}_TMAX`, v)}
                       />
                     </div>
                   </div>

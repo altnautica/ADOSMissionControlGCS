@@ -19,7 +19,7 @@ vi.mock("@/hooks/use-unsaved-guard", () => ({ useUnsavedGuard: () => {} }));
 vi.mock("@/hooks/use-armed-lock", () => ({ useArmedLock: () => ({ isHardBlocked: false, hardBlockMessage: "" }) }));
 vi.mock("@/hooks/use-panel-params", () => ({
   usePanelParams: () => ({
-    params: new Map<string, number>(), loading: false, dirtyParams: new Set<string>(), hasRamWrites: false,
+    params: new Map([["SERVO3_MIN", 1000], ["SERVO3_MAX", 2000], ["SERVO3_TRIM", 1500], ["SERVO3_FUNCTION", 0]]), loading: false, dirtyParams: new Set<string>(), hasRamWrites: false,
     hasLoaded: true, refresh: vi.fn(), setLocalValue: vi.fn(), saveAllToRam: vi.fn(), commitToFlash: vi.fn(),
   }),
 }));

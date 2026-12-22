@@ -4,7 +4,6 @@
  * @license GPL-3.0-only
  */
 
-import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import type { FlashCommitOutcome } from "./use-flash-commit-toast";
 
 export interface PanelParamEvent {
@@ -19,7 +18,8 @@ export interface PanelParamOptions {
   optionalParams?: readonly string[];
   /** Panel identifier for tracking */
   panelId: string;
-  /** Whether to auto-load on mount (default: false) */
+  /** Read on mount and on a drone switch (default: true). False only for a
+   *  section that opens collapsed and reads when it is opened. */
   autoLoad?: boolean;
   /** Max retry attempts (default: 3) */
   maxRetries?: number;
@@ -27,8 +27,6 @@ export interface PanelParamOptions {
   batchSize?: number;
   /** Optional callback for logging parameter operations */
   onEvent?: (event: PanelParamEvent) => void;
-  /** Optional param metadata map — used to detect rebootRequired params on write */
-  metadata?: Map<string, ParamMetadata>;
 }
 
 export interface UndoEntry {
@@ -39,8 +37,11 @@ export interface UndoEntry {
 export const MAX_UNDO_STACK = 50;
 
 export interface PanelParamState {
+  /** Values read from the vehicle or edited here. A parameter that is absent or
+   *  could not be read has no entry: it is undefined, never 0. */
   params: Map<string, number>;
   loading: boolean;
+  /** Why the last read or save did not finish. */
   error: string | null;
   /** Which params have been modified but not saved to RAM */
   dirtyParams: Set<string>;
@@ -59,13 +60,18 @@ export interface PanelParamState {
 }
 
 export interface PanelParamActions {
-  /** Reload all params from FC */
+  /** Whether the vehicle answered for this parameter. */
+  isPresent: (name: string) => boolean;
+  /** Why the last `saveAllToRam` returned false, naming the parameter. */
+  lastSaveError: () => string | null;
+  /** Re-read every param from the vehicle, bypassing the protocol's cache */
   refresh: () => Promise<void>;
-  /** Update a param value locally (marks as dirty) */
+  /** Stage a value. A non-number is ignored; the vehicle's own value unstages. */
   setLocalValue: (name: string, value: number) => void;
   /** Write a single param to RAM on the FC */
   saveToRam: (name: string, value: number) => Promise<boolean>;
-  /** Write all dirty params to RAM */
+  /** Write all dirty params to RAM. Nothing is written when any of them is
+   *  outside its documented range. */
   saveAllToRam: () => Promise<boolean>;
   /** Commit all RAM writes to flash. Reports whether the command reached the
    *  vehicle AND whether the vehicle acknowledged it — a sent-but-unacked

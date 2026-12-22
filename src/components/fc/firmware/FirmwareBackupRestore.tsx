@@ -50,7 +50,7 @@ export function FirmwareBackupRestore({
 
     onMessage(tk("downloading"));
     try {
-      const params = await protocol.getAllParameters();
+      const params = (await protocol.getAllParameters()).filter((p) => p.text === undefined);
       const text = serializeParamFile(
         params.map((p) => ({ name: p.name, value: p.value, type: p.type })),
         { format: "mp" },

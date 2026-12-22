@@ -274,6 +274,14 @@
       "armedUnknownTitle": "Disconnect a drone that may be armed?",
       "armedUnknownMessage": "{name}'s arm state is unknown, so it may still be flying. Disconnecting stops telemetry and may trigger its GCS failsafe.",
       "armedConfirm": "Disconnect"
+    },
+    "unsavedDialog": {
+      "title": "Unsaved changes",
+      "message": "{count, plural, one {# change is} other {# changes are}} not on the flight controller yet.",
+      "stay": "Stay",
+      "discard": "Discard",
+      "save": "Save",
+      "saveFailed": "Not everything was saved. Your changes are still here."
     }
   },
   "nodeConsole": {
@@ -4393,7 +4401,6 @@
     "maxAltitudeRequired": "Enter a max altitude above 0 m",
     "clearFenceConfirm": "Delete the fence geometry? Undo restores it.",
     "panel": {
-      "px4Note": "PX4 geofence action and limits (GF_ACTION, GF_MAX_HOR_DIST, GF_MAX_VER_DIST) are set in the Failsafe panel.",
       "savedToRam": "Geofence parameters saved to RAM",
       "saveFailed": "Failed to save some parameters",
       "breachNone": "None",
@@ -4447,7 +4454,9 @@
       "breachActiveTitle": "Breach Active",
       "breachActiveDesc": "Current fence breach information",
       "breach": "Breach: {label}",
-      "totalBreaches": "Total breaches: {count}"
+      "totalBreaches": "Total breaches: {count}",
+      "positionSource": "Position source",
+      "preemptive": "Act before the fence is crossed"
     }
   },
   "rally": {
@@ -5423,7 +5432,9 @@
     "apply": "Apply",
     "cancel": "Cancel",
     "bitmaskRawInvalid": "Enter a whole decimal number or 0x hex value that fits in 32 bits.",
-    "incompleteDownload": "{received} of {total} received. Retry missing"
+    "incompleteDownload": "{received} of {total} received. Retry missing",
+    "incompleteDownloadUnknownTotal": "The flight controller stopped answering after {received} parameters. This list is incomplete; read again.",
+    "defaultsUnknown": "Defaults unknown: this vehicle did not provide them"
   },
   "preArm": {
     "title": "Pre-Arm Checks",
@@ -10252,7 +10263,12 @@
     "maxEph": "Max EPH (m)",
     "maxEvh": "Max EVH (m/s)",
     "throttleHint": "When throttle PWM drops below this value, the radio failsafe action triggers. Set this ~10μs below your RC transmitter's minimum throttle output.",
-    "px4BattFractionHint": "Fraction of charge remaining (0.15 = 15 % left), not volts."
+    "px4BattFractionHint": "Fraction of charge remaining (0.15 = 15 % left), not volts.",
+    "roverFailsafe": "Failsafe action",
+    "roverFailsafeDescription": "What the vehicle does once any enabled failsafe has lasted for the timeout",
+    "pilotInputFailsafe": "Pilot input failsafe",
+    "pilotInputFailsafeDescription": "Triggered when no pilot input arrives for the timeout",
+    "ekfThreshold": "EKF variance threshold"
   },
   "fcPower": {
     "powerBattery": "Power / Battery",
@@ -10498,7 +10514,11 @@
       "barometer": "Barometer",
       "absolutePressure": "Absolute Pressure",
       "groundTemperature": "Ground Temperature",
-      "primaryBarometer": "Primary Barometer"
+      "primaryBarometer": "Primary Barometer",
+      "orientation": "Orientation",
+      "useAirspeed": "Use airspeed",
+      "noRangefinderDrivers": "This build has no rangefinder driver parameters.",
+      "rangefinderN": "Rangefinder {n}"
     },
     "preArmPanel": {
       "healthCheck": "Health Check",
@@ -10654,11 +10674,11 @@
       "saveChanges": "Save Changes",
       "serialPortChangesRequireA": "Serial port changes require a reboot to take effect.",
       "clickQuotReadFromFC": "Click \"Read from FC\" to load serial parameters.",
-      "px4AutoDetectsPortProtocols": "PX4 auto-detects port protocols. Configure baud rates below.",
       "port": "Port",
       "label": "Label",
       "protocol": "Protocol",
-      "baudRate": "Baud Rate"
+      "baudRate": "Baud Rate",
+      "px4PortAssignment": "Choose the port each service runs on. A port takes one service, and a change needs a reboot."
     },
     "auxModesPanel": {
       "auxiliaryModes": "Auxiliary Modes",
@@ -10710,10 +10730,24 @@
       "xFwd": "X (fwd)",
       "yRight": "Y (right)",
       "zDown": "Z (down)",
-      "pwmOutputFunctions": "PWM Output Functions",
       "controlSurfaces": "Control Surfaces",
       "surfaceCount": "Surface Count",
-      "actuatorTest": "Actuator Test"
+      "actuatorTest": "Actuator Test",
+      "bank": {
+        "main": "Main outputs",
+        "aux": "AUX outputs",
+        "can": "CAN ESCs"
+      },
+      "timerN": "Timer {n} protocol",
+      "output": "Output",
+      "function": "Function",
+      "limit": {
+        "MIN": "Min",
+        "MAX": "Max",
+        "DIS": "Disarmed",
+        "FAIL": "Failsafe"
+      },
+      "limitHint": "A disarmed or failsafe value of -1 uses the default for the output's function."
     },
     "pX4CalibrationsSection": {
       "px4OnlyCalibrations": "PX4-Only Calibrations",
@@ -10751,7 +10785,9 @@
       "readingStorageInfo": "Reading storage info...",
       "downloadLogs": "Download Logs",
       "erase": "Erase",
-      "downloadingBlackboxLog": "Downloading blackbox log…"
+      "downloadingBlackboxLog": "Downloading blackbox log…",
+      "eraseTitle": "Erase all blackbox logs?",
+      "eraseMessage": "Every log on this storage is deleted from the flight controller. This cannot be undone."
     },
     "adjustmentsPanel": {
       "adjustments": "Adjustments",
@@ -10997,7 +11033,8 @@
       "initialBootModeINITIALMODE": "Initial boot mode (INITIAL_MODE)",
       "currentPWM": "Current PWM:",
       "noModeChannelAssignedSo": "No mode channel assigned, so the six mode slots are inactive.",
-      "px4SetsItsBootMode": "PX4 sets its boot mode with a dedicated boot-mode parameter, not from this panel."
+      "px4SetsItsBootMode": "PX4 sets its boot mode with a dedicated boot-mode parameter, not from this panel.",
+      "setOnTheFlightController": "Set on the flight controller"
     },
     "cliPanel": {
       "fcConsole": "FC Console",
@@ -11262,7 +11299,11 @@
       "currentMode": "Current Mode:",
       "notRead": "Flight modes not read from the vehicle yet.",
       "readingModes": "Reading flight modes…",
-      "readFailed": "Flight modes could not be read. Read again before editing them."
+      "readFailed": "Flight modes could not be read. Read again before editing them.",
+      "unassigned": "Unassigned",
+      "rawSlot": "Mode {value}",
+      "noChannel": "None",
+      "channel": "Channel {n}"
     },
     "flightModesHeader": {
       "flightModes": "Flight Modes",
@@ -11516,7 +11557,13 @@
       "parameter": "Parameter",
       "current": "Current",
       "default": "Default",
-      "diff": "Diff"
+      "diff": "Diff",
+      "nonDefaultCount": "{count} non-default",
+      "atDefaultCount": "{count} at default",
+      "knownCount": "({count} params with known defaults)",
+      "allAtDefault": "Every parameter with a known default is at it.",
+      "noMatch": "No matching parameters.",
+      "unknown": "Defaults unknown"
     },
     "motorMixerTable": {
       "throttle": "Throttle",
@@ -11892,6 +11939,9 @@
       "descendAlt": "Descend-to altitude (m)",
       "landDelay": "Hover before landing (s, -1 = never land)",
       "coneAngle": "Return cone half-angle"
+    },
+    "iNavPortsPage": {
+      "subtitle": "iNav function and baud rate for each UART"
     }
   },
   "diagnostics": {

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
+import { selectDroneAsOperator, useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import type { Transport } from "@/lib/protocol/types";
 import { formatDuration } from "@/lib/utils";
 import { Unplug, Plane, SquareIcon, Waves, Truck, HelpCircle } from "lucide-react";
@@ -104,7 +104,6 @@ export function ActiveConnections() {
   const t = useTranslations("connect");
   const drones = useDroneManager((s) => s.drones);
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
-  const selectDrone = useDroneManager((s) => s.selectDrone);
 
   const droneList = Array.from(drones.values());
 
@@ -129,7 +128,7 @@ export function ActiveConnections() {
           key={drone.id}
           drone={drone}
           isSelected={drone.id === selectedDroneId}
-          onSelect={() => selectDrone(drone.id)}
+          onSelect={() => selectDroneAsOperator(drone.id)}
           onDisconnect={() => handleDisconnect(drone)}
         />
       ))}

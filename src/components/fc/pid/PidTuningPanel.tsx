@@ -5,10 +5,9 @@ import { useState, useMemo, useLayoutEffect } from "react";
 
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedDrone, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
@@ -71,6 +70,7 @@ export function PidTuningPanel() {
   }, [drone?.vehicleInfo?.vehicleClass, isPx4]);
 
   const [vehicleType, setVehicleType] = useState<TuningVehicleType>(detectedVehicle ?? "copter");
+  const isSub = drone?.vehicleInfo?.vehicleClass === "sub";
   const [showFilters, setShowFilters] = useState(false);
 
   // PX4 has no counterpart for a canonical name outside the PX4 map; those rows are hidden there.
@@ -87,8 +87,10 @@ export function PidTuningPanel() {
   const secondaryParams = useMemo(
     () => (vehicleType === "rover" ? ol(ROVER_NAV_PARAMS)
       : vehicleType === "plane" ? ol(PLANE_ACRO_PARAMS)
+      // A Sub flies the copter rate loop but has no acro rates.
+      : isSub ? []
       : ol(COPTER_ACRO_PARAMS)).filter(available),
-    [vehicleType, available, ol],
+    [vehicleType, isSub, available, ol],
   );
   const filterParams = useMemo(() => ol(FILTER_PARAMS).filter(available), [available, ol]);
 
@@ -102,9 +104,8 @@ export function PidTuningPanel() {
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
-    refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames, panelId: "pid", autoLoad: true });
-  useUnsavedGuard(dirtyParams.size > 0);
+    refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames, panelId: "pid" });
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
@@ -117,7 +118,7 @@ export function PidTuningPanel() {
     setLocalValue,
   }), [vehicleType, params, dirtyParams, setLocalValue]);
 
-  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
+  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
   function applyPreset(preset: PidPreset) {
     for (const [param, value] of Object.entries(preset.values)) {
@@ -179,7 +180,8 @@ export function PidTuningPanel() {
           </div>
         )}
 
-        {vehicleType === "copter" && (
+        {/* The presets are ArduCopter gains; PX4 scales its rate gains differently. */}
+        {!isPx4 && vehicleType === "copter" && (
           <div className="border border-border-default bg-bg-secondary p-4">
             <div className="flex items-center gap-2 mb-3">
               <Zap size={14} className="text-accent-primary" />

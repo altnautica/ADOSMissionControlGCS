@@ -4,15 +4,16 @@ import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import { useToast } from "@/components/ui/toast";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,7 @@ import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { withCurrent } from "../frame/enum-options";
 import {
-  GIMBAL_PARAMS, OPTIONAL_GIMBAL_PARAMS,
-  RC_INPUT_CHANNEL_OPTIONS, PX4_MAN_INPUT_OPTIONS,
+  AP_GIMBAL_PARAMS, PX4_GIMBAL_PARAMS, PX4_MAN_INPUT_OPTIONS,
   MNT_TYPE_OPTIONS, PX4_MNT_MODE_IN_OPTIONS, MNT_MODE_OPTIONS,
   LiveStat,
 } from "./gimbal-constants";
@@ -50,6 +50,7 @@ export function GimbalPanel() {
   const g = useTranslations("fcGimbal");
   const { firmwareType } = useFirmwareCapabilities();
   const isPx4 = firmwareType === "px4";
+  const gimbalParams = isPx4 ? PX4_GIMBAL_PARAMS : AP_GIMBAL_PARAMS;
   const { label: pl } = useParamLabel();
   const metadata = useParamMetadataMap();
   const lbl = (raw: string) => <ParamFieldLabel raw={pl(raw)} metadata={metadata} />;
@@ -68,10 +69,9 @@ export function GimbalPanel() {
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
-    refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames: GIMBAL_PARAMS, optionalParams: OPTIONAL_GIMBAL_PARAMS, panelId: "gimbal" });
-  const { saving, save: handleSave, flashing, flash: handleFlash } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
-  useUnsavedGuard(dirtyParams.size > 0);
+    refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames: gimbalParams, optionalParams: gimbalParams, panelId: "gimbal" });
+  const { saving, save: handleSave, flashing, flash: handleFlash } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
   const connected = protocol !== null;
   const hasDirty = dirtyParams.size > 0;
@@ -79,11 +79,8 @@ export function GimbalPanel() {
   // disables the mount with -1 and uses 0 for Auto.
   const mountType = params.get("MNT1_TYPE");
   const mountEnabled = mountType !== undefined && mountType !== (isPx4 ? -1 : 0);
-  const rcInputOptions = isPx4 ? PX4_MAN_INPUT_OPTIONS : RC_INPUT_CHANNEL_OPTIONS;
   const hasRcInputs = RC_INPUTS.some(({ param }) => params.has(param));
 
-  const p = (name: string) => String(params.get(name) ?? "");
-  const set = (name: string, v: string) => setLocalValue(name, Number(v) || 0);
 
   // Manual aim range: the mount's configured limits when reported, else the
   // full mechanical range the command accepts.
@@ -136,14 +133,14 @@ export function GimbalPanel() {
 
           {params.has("MNT1_TYPE") && (
             <FcSection icon={<Move3D size={14} />} title={g("configTitle")} description={g("configDesc")}>
-              <Select
+              <ParamSelect
                 label={lbl(`MNT1_TYPE — ${isPx4 ? g("inputMode") : g("mountType")}`)}
                 options={withCurrent(isPx4 ? PX4_MNT_MODE_IN_OPTIONS : ol(MNT_TYPE_OPTIONS), mountType)}
-                value={p("MNT1_TYPE")}
-                onChange={(v) => set("MNT1_TYPE", v)}
+                value={params.get("MNT1_TYPE")} loaded={hasLoaded}
+                onChange={(v) => setLocalValue("MNT1_TYPE", v)}
               />
               {mountEnabled && params.has("MNT1_DEFLT_MODE") && (
-                <Select label={lbl(`MNT1_DEFLT_MODE — ${g("defaultMode")}`)} options={withCurrent(ol(MNT_MODE_OPTIONS), params.get("MNT1_DEFLT_MODE"))} value={p("MNT1_DEFLT_MODE")} onChange={(v) => set("MNT1_DEFLT_MODE", v)} />
+                <ParamSelect label={lbl(`MNT1_DEFLT_MODE — ${g("defaultMode")}`)} options={withCurrent(ol(MNT_MODE_OPTIONS), params.get("MNT1_DEFLT_MODE"))} value={params.get("MNT1_DEFLT_MODE")} loaded={hasLoaded} onChange={(v) => setLocalValue("MNT1_DEFLT_MODE", v)} />
               )}
             </FcSection>
           )}
@@ -155,13 +152,13 @@ export function GimbalPanel() {
                   <div key={axis}>
                     <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">{g(`axis.${axis}`)}</span>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
-                      {params.has(min) && <Input label={g("min")} type="number" step="1" unit="°" value={p(min)} onChange={(e) => set(min, e.target.value)} />}
-                      {params.has(max) && <Input label={g("max")} type="number" step="1" unit="°" value={p(max)} onChange={(e) => set(max, e.target.value)} />}
+                      {params.has(min) && <ParamNumberField label={g("min")} step="1" unit="°" value={params.get(min)} loaded={hasLoaded} onStage={(v) => setLocalValue(min, v)} />}
+                      {params.has(max) && <ParamNumberField label={g("max")} step="1" unit="°" value={params.get(max)} loaded={hasLoaded} onStage={(v) => setLocalValue(max, v)} />}
                     </div>
                   </div>
                 ))}
                 {params.has("MNT1_RC_RATE") && (
-                  <Input label={lbl(`MNT1_RC_RATE — ${g("rcRate")}`)} type="number" step="1" min="0" unit="deg/s" value={p("MNT1_RC_RATE")} onChange={(e) => set("MNT1_RC_RATE", e.target.value)} />
+                  <ParamNumberField label={lbl(`MNT1_RC_RATE — ${g("rcRate")}`)} step="1" min="0" unit="deg/s" value={params.get("MNT1_RC_RATE")} loaded={hasLoaded} onStage={(v) => setLocalValue("MNT1_RC_RATE", v)} />
                 )}
               </div>
             </FcSection>
@@ -171,7 +168,7 @@ export function GimbalPanel() {
             <FcSection icon={<Move3D size={14} />} title={g("rcTitle")} description={g("rcDesc")}>
               <div className="space-y-3">
                 {RC_INPUTS.filter(({ param }) => params.has(param)).map(({ param, labelKey }) => (
-                  <Select key={param} label={lbl(`${param} — ${g(labelKey)}`)} options={withCurrent(rcInputOptions, params.get(param))} value={p(param)} onChange={(v) => set(param, v)} />
+                  <ParamSelect key={param} label={lbl(`${param} — ${g(labelKey)}`)} options={withCurrent(PX4_MAN_INPUT_OPTIONS, params.get(param))} value={params.get(param)} loaded={hasLoaded} onChange={(v) => setLocalValue(param, v)} />
                 ))}
                 {!isPx4 && !hasRcInputs && (
                   <p className="text-[10px] text-text-tertiary">{g("rcAssignHint")}</p>

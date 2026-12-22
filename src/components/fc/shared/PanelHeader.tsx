@@ -53,7 +53,7 @@ export function PanelHeader({
           <div className="flex items-center gap-1.5">
             <Loader2 size={12} className="animate-spin text-accent-primary" />
             <span className="text-[10px] font-mono text-text-secondary">
-              {loadProgress.loaded}/{loadProgress.total}
+              {loadProgress.total > 0 ? `${loadProgress.loaded}/${loadProgress.total}` : loadProgress.loaded}
             </span>
           </div>
         )}

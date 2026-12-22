@@ -9,6 +9,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, memo } from "react";
+import { ParamNumberInput } from "../../shared/ParamNumberInput";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useProgrammingStore, LOGIC_CONDITION_MAX } from "@/stores/programming-store";
 import type { INavLogicCondition } from "@/lib/protocol/types/inav";
@@ -58,16 +60,16 @@ const LogicConditionRow = memo(function LogicConditionRow({ idx, cond, status, s
     setCondition(idx, { operandAType: parseInt(v) });
   }, [idx, setCondition]);
 
-  const handleOperandAValue = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setCondition(idx, { operandAValue: parseInt(e.target.value) || 0 });
+  const handleOperandAValue = useCallback((value: number) => {
+    setCondition(idx, { operandAValue: value });
   }, [idx, setCondition]);
 
   const handleOperandBType = useCallback((v: string) => {
     setCondition(idx, { operandBType: parseInt(v) });
   }, [idx, setCondition]);
 
-  const handleOperandBValue = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setCondition(idx, { operandBValue: parseInt(e.target.value) || 0 });
+  const handleOperandBValue = useCallback((value: number) => {
+    setCondition(idx, { operandBValue: value });
   }, [idx, setCondition]);
 
   return (
@@ -129,11 +131,11 @@ const LogicConditionRow = memo(function LogicConditionRow({ idx, cond, status, s
             disabled={isArmed}
           />
         </div>
-        <input
+        <ParamNumberInput
           disabled={isArmed}
-          type="number"
           value={cond.operandAValue}
-          onChange={handleOperandAValue}
+          onStage={handleOperandAValue}
+          integer
           className="w-16 text-[10px] font-mono bg-bg-tertiary border border-border-default rounded px-1 py-0.5 text-text-primary"
         />
       </div>
@@ -149,11 +151,11 @@ const LogicConditionRow = memo(function LogicConditionRow({ idx, cond, status, s
             disabled={isArmed}
           />
         </div>
-        <input
+        <ParamNumberInput
           disabled={isArmed}
-          type="number"
           value={cond.operandBValue}
-          onChange={handleOperandBValue}
+          onStage={handleOperandBValue}
+          integer
           className="w-16 text-[10px] font-mono bg-bg-tertiary border border-border-default rounded px-1 py-0.5 text-text-primary"
         />
       </div>
@@ -189,7 +191,6 @@ export function LogicConditionsPanel() {
   const loading = useProgrammingStore((s) => s.loading);
   const error = useProgrammingStore((s) => s.error);
   const conditionsDirty = useProgrammingStore((s) => s.conditionsDirty);
-  useUnsavedGuard(conditionsDirty);
   const setCondition = useProgrammingStore((s) => s.setCondition);
   const loadFromFc = useProgrammingStore((s) => s.loadFromFc);
   const uploadConditions = useProgrammingStore((s) => s.uploadConditions);
@@ -211,26 +212,28 @@ export function LogicConditionsPanel() {
     return () => stopPolling();
   }, [isArmed, selectedProtocol, startPolling, stopPolling]);
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ auto, isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
       return;
     }
     await loadFromFc(protocol);
+    if (!isCurrent()) return;
     const err = useProgrammingStore.getState().error;
     if (err) {
-      toast(err, "error");
+      if (!auto) toast(err, "error");
     } else {
-      toast(t("logicConditionsLoaded"), "success");
+      if (!auto) toast(t("logicConditionsLoaded"), "success");
     }
-  }, [selectedProtocol, loadFromFc, toast, t]);
+  }, !conditionsDirty);
 
-  const handleWrite = useCallback(async () => {
+  const handleWrite = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
-      return;
+      return false;
     }
     await uploadConditions(protocol);
     const err = useProgrammingStore.getState().error;
@@ -238,12 +241,25 @@ export function LogicConditionsPanel() {
       toast(err, "error");
     } else {
       toast(t("logicConditionsWritten"), "success");
+      ok = true;
     }
+    return ok;
   }, [selectedProtocol, uploadConditions, toast, t]);
 
   // Live values are shown only while the last status read is recent.
   const statusLive = useIsFresh(conditionsStatusAt);
   const statusFor = (idx: number) => (statusLive ? conditionsStatus[idx] : undefined);
+
+  useUnsavedGuard({
+    panelId: "inav-logic-conditions",
+    count: conditionsDirty ? 1 : 0,
+    save: async () => {
+      const ok = await handleWrite();
+      return { ok, message: useProgrammingStore.getState().error ?? undefined };
+    },
+    // The next visit reads the flight controller's own table again.
+    discard: () => useProgrammingStore.getState().clear(),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">

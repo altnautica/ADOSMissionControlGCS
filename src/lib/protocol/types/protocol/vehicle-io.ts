@@ -11,11 +11,17 @@ import type { MissionItem, LogEntry, LogDownloadProgressCallback, MissionUploadP
 import type { CommandQueueSnapshot } from './base';
 import type { FirmwareHandler } from '../firmware';
 
+export interface ParameterReadOptions {
+  /** Bypass every cached copy and read the vehicle. */
+  fresh?: boolean;
+}
+
 /** Stored-state and maintenance members of {@link DroneProtocol}. */
 export interface DroneProtocolVehicleIo {
   // ── Parameters ──────────────────────────────────────────
   getAllParameters(): Promise<ParameterValue[]>;
-  getParameter(name: string): Promise<ParameterValue>;
+  /** Read one parameter. `fresh` asks the vehicle even when a recent value is cached. */
+  getParameter(name: string, opts?: ParameterReadOptions): Promise<ParameterValue>;
   /**
    * Write one parameter. The MAV_PARAM_TYPE (and, on firmware that packs
    * integers bytewise, the value encoding) comes from the vehicle's own last

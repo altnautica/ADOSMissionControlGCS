@@ -27,7 +27,8 @@ export function exportParamFile(
   options: ExportParamFileOptions = {},
 ): void {
   const format = options.format ?? "mp";
-  const rows = parameters.map((p) => ({
+  // A text setting has no number to put in the file.
+  const rows = parameters.filter((p) => p.text === undefined).map((p) => ({
     name: p.name,
     value: modified.has(p.name) ? modified.get(p.name)! : p.value,
     type: p.type,

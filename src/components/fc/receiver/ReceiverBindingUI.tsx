@@ -15,10 +15,10 @@ interface ReceiverBindingUIProps {
   /** Live channel values; zeros when no fresh RC frame is available. */
   channels: number[];
   hasRcData: boolean;
-  getChannelTrim: (i: number) => number;
-  rollCh: number;
-  pitchCh: number;
-  yawCh: number;
+  /** Mapped axis channels; undefined until the map was read. */
+  rollCh: number | undefined;
+  pitchCh: number | undefined;
+  yawCh: number | undefined;
   currentParams: ReadonlyMap<string, number>;
   /** Called after any write reached the vehicle, so the panel re-reads. */
   onWritten: () => void;
@@ -32,7 +32,6 @@ interface ReceiverBindingUIProps {
 export function ReceiverBindingUI({
   channels,
   hasRcData,
-  getChannelTrim,
   rollCh,
   pitchCh,
   yawCh,
@@ -48,11 +47,13 @@ export function ReceiverBindingUI({
   const [showTrimPreview, setShowTrimPreview] = useState(false);
   const [settingTrims, setSettingTrims] = useState(false);
 
+  // Only channels the vehicle maps to an axis: a guessed channel would take the
+  // stick position of some other control as its trim.
   const trimTargets = useMemo(() => [
     { role: "Roll", ch: rollCh },
     { role: "Pitch", ch: pitchCh },
     { role: "Yaw", ch: yawCh },
-  ], [rollCh, pitchCh, yawCh]);
+  ].filter((t): t is { role: string; ch: number } => t.ch !== undefined), [rollCh, pitchCh, yawCh]);
 
   async function handleSetTrims() {
     const protocol = selectedProtocol;
@@ -62,7 +63,7 @@ export function ReceiverBindingUI({
       .filter(({ ch }) => (channels[ch - 1] ?? 0) > 0)
       .map(({ ch }) => {
         const name = `RC${ch}_TRIM`;
-        return { name, value: channels[ch - 1], oldValue: currentParams.get(name) ?? 0 };
+        return { name, value: channels[ch - 1], oldValue: currentParams.get(name) };
       });
     if (entries.length === 0) {
       toast(t("trimsNoRcData"), "error");
@@ -94,7 +95,7 @@ export function ReceiverBindingUI({
             <div className="space-y-0.5">
               {trimTargets.map(({ role, ch }) => {
                 const current = channels[ch - 1] ?? 0;
-                const oldTrim = getChannelTrim(ch - 1);
+                const oldTrim = currentParams.get(`RC${ch}_TRIM`) ?? "—";
                 return (
                   <div key={ch} className="flex items-center gap-2 text-[10px] font-mono">
                     <span className="text-text-secondary w-10">{role}</span>

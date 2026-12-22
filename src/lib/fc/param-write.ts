@@ -23,6 +23,8 @@ import { droneSelection } from "@/stores/drone-selection";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { usePanelCacheStore } from "@/stores/panel-cache-store";
+import { noteParamWritten } from "@/stores/param-list-cache";
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
 import type { CommandResult } from "@/lib/protocol/types";
 import { isParamValueRefused } from "@/lib/protocol/param-fixed-limits";
@@ -36,8 +38,8 @@ export interface ParamWriteRequest {
   writer: ParamWriter;
   name: string;
   value: number;
-  /** Value on the vehicle before this write, for the pending-write record. */
-  oldValue: number;
+  /** Value on the vehicle before this write, for the pending-write record; undefined when it was never read. */
+  oldValue: number | undefined;
   /** Panel the pending-write record is attributed to. */
   panelId: string;
   /** True when this parameter needs an FC restart to take effect. */
@@ -94,6 +96,9 @@ export async function writeParamToFc(
   // power cycle loses it, which is exactly what the grid's highlight means.
   safety.trackWrite(name, oldValue, value, panelId);
   if (rebootRequired) safety.trackRebootParam(name);
+  // Every cached copy of this parameter now holds the old value.
+  usePanelCacheStore.getState().invalidateParam(name);
+  noteParamWritten(writer, name, value);
   useDiagnosticsStore.getState().logEvent("param_write", `${name} = ${value}`);
   return result;
 }
@@ -106,7 +111,8 @@ export interface ParamBatchWriter extends ParamWriter {
 export interface ParamBatchEntry {
   name: string;
   value: number;
-  oldValue: number;
+  /** Undefined when the vehicle's value was never read. */
+  oldValue: number | undefined;
   rebootRequired?: boolean;
 }
 

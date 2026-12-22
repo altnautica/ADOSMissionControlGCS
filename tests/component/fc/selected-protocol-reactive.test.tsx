@@ -14,7 +14,7 @@ import { ControlProfilePanel } from "@/components/fc/inav/ControlProfilePanel";
 afterEach(() => selectTestProtocol(null));
 
 describe("FC panel selection", () => {
-  it("offers the read once a drone connects after the panel mounted", async () => {
+  it("reads once a drone connects after the panel mounted, and again on request", async () => {
     selectTestProtocol(null);
     renderWithIntl(<ControlProfilePanel />);
     expect(screen.queryByRole("button", { name: /read/i })).toBeNull();
@@ -22,8 +22,9 @@ describe("FC panel selection", () => {
     const getActiveProfiles = vi.fn(async () => ({ controlProfile: 1, batteryProfile: 0, mixerProfile: 0 }));
     act(() => selectTestProtocol({ facets: { inav: { getActiveProfiles } } }));
 
-    fireEvent.click(screen.getByRole("button", { name: /read/i }));
     await waitFor(() => expect(getActiveProfiles).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole("button", { name: /read|refresh/i }));
+    await waitFor(() => expect(getActiveProfiles).toHaveBeenCalledTimes(2));
   });
 
   it("drops the read controls when the drone disconnects", () => {

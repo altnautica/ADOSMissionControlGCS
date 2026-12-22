@@ -22,6 +22,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useDroneManager } from "@/stores/drone-manager";
+import { guardLeave } from "@/stores/dirty-panels-store";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
@@ -275,7 +276,7 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
               surfaces={surfaces}
               pluginIds={pluginIds}
               visibleTab={visibleTab}
-              onSelect={setActiveTab}
+              onSelect={(tab) => guardLeave(() => setActiveTab(tab))}
               bareDeviceId={bareDeviceId}
               nodeProfile={drone.profile}
             />

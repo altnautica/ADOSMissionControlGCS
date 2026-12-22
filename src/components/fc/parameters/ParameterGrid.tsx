@@ -14,7 +14,8 @@ import { MAV_PARAM_TYPE_LABELS } from "@/lib/protocol/param-value-codec";
 import { EnumSelect } from "./EnumSelect";
 import { BitmaskEditor } from "@/components/ui/bitmask-editor";
 import { getParamDocUrlFromContext, type ParamDocContext } from "@/lib/protocol/param-docs";
-import { formatParamDisplayValue } from "@/lib/protocol/param-display";
+import { formatParamDisplayValue, formatParamNumber } from "@/lib/protocol/param-display";
+import { differsFromDefault as isNonDefault } from "@/lib/protocol/param-defaults";
 import type { ParameterValue } from "@/lib/protocol/types";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import type { ParamColumnVisibility } from "@/stores/settings-store";
@@ -26,6 +27,8 @@ interface ParameterGridProps {
   filter: string;
   showModifiedOnly: boolean;
   metadata?: Map<string, ParamMetadata>;
+  /** Defaults by name; null or absent means unknown, and nothing is marked. */
+  defaults?: ReadonlyMap<string, number> | null;
   columnVisibility: ParamColumnVisibility;
   docContext?: ParamDocContext | null;
   docsLinkLabel?: string;
@@ -41,7 +44,7 @@ const ROW_HEIGHT = 32;
 
 const HEADER_CLASS = "px-3 py-2 text-left font-semibold text-text-secondary uppercase tracking-wider whitespace-nowrap text-xs";
 
-export function ParameterGrid({ parameters, modified, onModify, filter, showModifiedOnly, metadata, columnVisibility, docContext = null, docsLinkLabel, focusParam = null, focusRequest = 0 }: ParameterGridProps) {
+export function ParameterGrid({ parameters, modified, onModify, filter, showModifiedOnly, metadata, defaults = null, columnVisibility, docContext = null, docsLinkLabel, focusParam = null, focusRequest = 0 }: ParameterGridProps) {
   const tr = useTranslations("fcPanels.parameterGrid");
   const t = useTranslations("parameters");
   const [editingParam, setEditingParam] = useState<string | null>(null);
@@ -114,12 +117,12 @@ export function ParameterGrid({ parameters, modified, onModify, filter, showModi
 
   const startEdit = useCallback((param: ParameterValue) => {
     const meta = metadata?.get(param.name);
-    if (isReadOnly(param.name, meta)) return;
+    if (param.text !== undefined || isReadOnly(param.name, meta)) return;
     // Bitmask params edit in a modal, not inline.
     if (meta?.bitmask && meta.bitmask.size > 0) { setBitmaskEditParam(param.name); return; }
     const current = modified.has(param.name) ? modified.get(param.name)! : param.value;
     setEditingParam(param.name);
-    setEditValue(String(current));
+    setEditValue(formatParamNumber(current));
     requestAnimationFrame(() => { inputRef.current?.focus(); });
   }, [modified, metadata]);
 
@@ -173,9 +176,9 @@ export function ParameterGrid({ parameters, modified, onModify, filter, showModi
               const hasBitmask = meta?.bitmask && meta.bitmask.size > 0;
               const outOfRange = isModified && isValueOutOfRange(displayValue, meta, param.name);
               const editOutOfRange = isEditing && !isNaN(parseFloat(editValue)) && isValueOutOfRange(parseFloat(editValue), meta, param.name);
-              const hasDefault = meta?.defaultValue !== undefined;
-              const differsFromDefault = hasDefault && displayValue !== meta!.defaultValue;
-              const readOnly = isReadOnly(param.name, meta);
+              const defaultValue = param.text === undefined ? defaults?.get(param.name) : undefined;
+              const differsFromDefault = defaultValue !== undefined && isNonDefault(displayValue, defaultValue);
+              const readOnly = param.text !== undefined || isReadOnly(param.name, meta);
               const isFav = favSet.has(param.name);
 
               return (
@@ -235,7 +238,7 @@ export function ParameterGrid({ parameters, modified, onModify, filter, showModi
                         ) : (
                           <>
                             <button onClick={() => !readOnly && startEdit(param)} title={readOnly ? "Read-only parameter" : outOfRange && meta?.range ? `Out of range: expected ${meta.range.min} .. ${meta.range.max}` : isPendingRam && !isModified ? "Written to RAM — not yet committed to flash" : undefined} className={cn("flex-1 h-6 px-1.5 text-left font-mono transition-colors flex items-center gap-1 min-w-0", readOnly ? "text-text-tertiary cursor-not-allowed" : outOfRange ? "text-status-warning border border-status-warning/60 bg-status-warning/5 cursor-pointer hover:bg-bg-tertiary" : isModified ? "text-status-warning border border-status-warning/40 cursor-pointer hover:bg-bg-tertiary" : isPendingRam ? "text-status-serious border border-status-serious/40 cursor-pointer hover:bg-bg-tertiary" : "text-text-primary border border-transparent cursor-pointer hover:bg-bg-tertiary")}>
-                              <span className="truncate">{formatParamDisplayValue(displayValue, meta)}</span>
+                              <span className="truncate">{param.text ?? formatParamDisplayValue(displayValue, meta)}</span>
                               {outOfRange && <span className="text-[10px]" title={`Range: ${meta?.range?.min} .. ${meta?.range?.max}`}>!</span>}
                               {isPendingRam && !isModified && <span className="flex-shrink-0" title={tr("ramOnlyNotFlashed")}><HardDrive size={10} className="text-status-serious" /></span>}
                             </button>
@@ -245,8 +248,8 @@ export function ParameterGrid({ parameters, modified, onModify, filter, showModi
                                 <button onClick={() => { const newVal = displayValue - meta.increment!; if (meta.range && newVal < meta.range.min) return; onModify(param.name, parseFloat(newVal.toFixed(10))); }} className="text-text-tertiary hover:text-text-primary p-0 leading-none cursor-pointer" title={`-${meta.increment}`}><ChevronDown size={10} /></button>
                               </div>
                             )}
-                            {differsFromDefault && !readOnly && <button onClick={() => onModify(param.name, meta!.defaultValue!)} title={`Reset to default: ${meta!.defaultValue}`} className="flex-shrink-0 p-0.5 text-text-tertiary hover:text-accent-primary transition-colors cursor-pointer"><RotateCw size={10} /></button>}
-                            {hasDefault && <span className="flex-shrink-0 text-[10px] text-text-tertiary font-mono" title={`Default: ${meta!.defaultValue}`}>d:{meta!.defaultValue}</span>}
+                            {differsFromDefault && !readOnly && <button onClick={() => onModify(param.name, defaultValue)} title={`Reset to default: ${formatParamNumber(defaultValue)}`} className="flex-shrink-0 p-0.5 text-text-tertiary hover:text-accent-primary transition-colors cursor-pointer"><RotateCw size={10} /></button>}
+                            {defaultValue !== undefined && <span className="flex-shrink-0 text-[10px] text-text-tertiary font-mono" title={`Default: ${formatParamNumber(defaultValue)}`}>d:{formatParamNumber(defaultValue)}</span>}
                           </>
                         )}
                       </div>

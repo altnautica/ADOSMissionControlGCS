@@ -56,6 +56,20 @@ export function summarizeBitmask(
 }
 
 /**
+ * Shortest decimal that reads back as the same stored value. Vehicles keep
+ * floats in 32 bits, so 0.15 arrives as 0.15000000596046448 and shows as 0.15.
+ */
+export function formatParamNumber(value: number): string {
+  if (Number.isInteger(value) || !Number.isFinite(value)) return String(value);
+  const stored = Math.fround(value);
+  for (let digits = 1; digits <= 9; digits++) {
+    const short = Number(value.toPrecision(digits));
+    if (Math.fround(short) === stored) return String(short);
+  }
+  return String(value);
+}
+
+/**
  * Format a numeric param value for read-only display.
  * Bitmask params become a decoded summary; enum params become "5 — Loiter";
  * others return the numeric string.
@@ -79,5 +93,5 @@ export function formatParamDisplayValue(
       return `${shown} — ${label}`;
     }
   }
-  return String(value);
+  return formatParamNumber(value);
 }

@@ -12,6 +12,7 @@ import type {
   LogDownloadProgressCallback,
   LogEntry,
 } from "@/lib/protocol/types";
+import { PARAM_PACK_DEFAULTS_PATH } from "@/lib/protocol/param-defaults";
 import { getMockLogList } from "./mock-protocol-data";
 
 /** MAVLink FTP burst payload size, the chunk progress is reported in. */
@@ -24,6 +25,9 @@ function delay(ms: number): Promise<void> {
 }
 
 export class MockFcFiles {
+  /** `packedParams` serves the vehicle's own parameters as its packed file, or null where it has none. */
+  constructor(private readonly packedParams: () => Uint8Array | null) {}
+
   /** Path → size of the files on the FC's SD card. */
   private ftpFiles = new Map<string, number>([
     ["APM/scripts/rangefinder_test.lua", 1420],
@@ -43,7 +47,13 @@ export class MockFcFiles {
     const data = new Uint8Array(total); data[0] = 0xa3; data[1] = 0x95; return data;
   }
 
-  async downloadFileViaFtp(_path: string, onProgress?: FtpDownloadProgressCallback): Promise<Uint8Array> {
+  async downloadFileViaFtp(path: string, onProgress?: FtpDownloadProgressCallback): Promise<Uint8Array> {
+    if (path === PARAM_PACK_DEFAULTS_PATH) {
+      const packed = this.packedParams();
+      if (!packed) throw new Error("FTP NAK (FileNotFound)");
+      await delay(120);
+      return packed;
+    }
     const total = 2048;
     const data = new Uint8Array(total);
     for (let i = 0; i < total; i++) data[i] = i & 0xff;

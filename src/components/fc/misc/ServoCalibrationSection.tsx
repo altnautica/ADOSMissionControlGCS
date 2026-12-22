@@ -3,18 +3,18 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useTelemetryVersion } from "@/hooks/use-telemetry-latest";
 import { useToast } from "@/components/ui/toast";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { Save, HardDrive, Play, ChevronDown, ChevronRight, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 const SERVO_COUNT = 16;
 
@@ -98,34 +98,31 @@ function ServoRow({ index, min, max, trim, func, livePwm, onSetLocal, onTest, co
           <div className="grid grid-cols-3 gap-3 mb-3">
             <div>
               <label className="text-[10px] text-text-tertiary block mb-1">{tm("minPWM")}</label>
-              <input
-                type="number"
+              <ParamNumberInput
                 min={PWM_ABS_MIN}
                 max={PWM_ABS_MAX}
                 value={min}
-                onChange={(e) => onSetLocal(`SERVO${n}_MIN`, Number(e.target.value))}
+                onStage={(v) => onSetLocal(`SERVO${n}_MIN`, v)}
                 className="w-full h-7 px-2 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
               />
             </div>
             <div>
               <label className="text-[10px] text-text-tertiary block mb-1">{tm("trimPWM")}</label>
-              <input
-                type="number"
+              <ParamNumberInput
                 min={PWM_ABS_MIN}
                 max={PWM_ABS_MAX}
                 value={trim}
-                onChange={(e) => onSetLocal(`SERVO${n}_TRIM`, Number(e.target.value))}
+                onStage={(v) => onSetLocal(`SERVO${n}_TRIM`, v)}
                 className="w-full h-7 px-2 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
               />
             </div>
             <div>
               <label className="text-[10px] text-text-tertiary block mb-1">{tm("maxPWM")}</label>
-              <input
-                type="number"
+              <ParamNumberInput
                 min={PWM_ABS_MIN}
                 max={PWM_ABS_MAX}
                 value={max}
-                onChange={(e) => onSetLocal(`SERVO${n}_MAX`, Number(e.target.value))}
+                onStage={(v) => onSetLocal(`SERVO${n}_MAX`, v)}
                 className="w-full h-7 px-2 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
               />
             </div>
@@ -180,12 +177,11 @@ function ServoRow({ index, min, max, trim, func, livePwm, onSetLocal, onTest, co
           {connected && (
             <div className="flex items-center gap-2">
               <span className="text-[10px] text-text-tertiary shrink-0">{tm("testPWM")}</span>
-              <input
-                type="number"
+              <ParamNumberInput
                 min={PWM_ABS_MIN}
                 max={PWM_ABS_MAX}
                 value={testPwm}
-                onChange={(e) => setTestPwm(Number(e.target.value))}
+                onStage={(v) => setTestPwm(v)}
                 className="w-20 h-7 px-2 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
               />
               <input
@@ -222,13 +218,12 @@ export function ServoCalibrationSection() {
 
   const {
     params, loading, dirtyParams, hasRamWrites,
-    hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames: SERVO_PARAMS, panelId: "servo-cal", autoLoad: false });
-  const { saving, save: handleSave, flashing, flash: handleFlash } = usePanelCommit(
-    { saveAllToRam, commitToFlash, revertAll },
-    { saved: t("servoEndpointsSaved"), flash: { successMessage: t("flashWritten") } },
+    hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames: SERVO_PARAMS, panelId: "servo-cal" });
+  const { saving, save: handleSave, flashing, flash: handleFlash } = useParamPanelActions(
+    { saveAllToRam, lastSaveError, commitToFlash, revertAll },
+    { successMessage: t("servoEndpointsSaved"), flashSuccessMessage: t("flashWritten") },
   );
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
@@ -327,14 +322,20 @@ export function ServoCalibrationSection() {
             </div>
             {Array.from({ length: SERVO_COUNT }, (_, i) => {
               const n = i + 1;
+              const min = params.get(`SERVO${n}_MIN`);
+              const max = params.get(`SERVO${n}_MAX`);
+              const trim = params.get(`SERVO${n}_TRIM`);
+              const func = params.get(`SERVO${n}_FUNCTION`);
+              // A row needs the vehicle's own limits: a stand-in would be saved over them.
+              if (min === undefined || max === undefined || trim === undefined || func === undefined) return null;
               return (
                 <ServoRow
                   key={i}
                   index={i}
-                  min={params.get(`SERVO${n}_MIN`) ?? 1000}
-                  max={params.get(`SERVO${n}_MAX`) ?? 2000}
-                  trim={params.get(`SERVO${n}_TRIM`) ?? 1500}
-                  func={params.get(`SERVO${n}_FUNCTION`) ?? 0}
+                  min={min}
+                  max={max}
+                  trim={trim}
+                  func={func}
                   livePwm={liveServos[i] ?? 0}
                   onSetLocal={setLocalValue}
                   onTest={handleTest}

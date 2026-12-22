@@ -10,6 +10,8 @@ import type { INavCommonSetting, INavSettingInfo, INavPgList } from "@/lib/proto
 
 /** MODE_LOOKUP flag in the setting mode byte (firmware setting_mode_e bit 6). */
 const MODE_LOOKUP = 1 << 6; // 0x40
+/** Firmware setting_type_e VAR_STRING. */
+const TYPE_STRING = 6;
 /** Defensive cap so a non-lookup setting wrongly flagged can't loop forever. */
 const MAX_ENUM_LABELS = 512;
 
@@ -80,7 +82,8 @@ export function decodeCommonSettingInfo(dv: DataView): INavSettingInfo {
   }
 
   const value = decodeValueAt(dv, off, type);
-  return { name, pgId, type, section, mode, min, max, index, profileCurrent, profileCount, enumValues, value };
+  const text = type === TYPE_STRING ? readCString(dv, off)[0] : undefined;
+  return { name, pgId, type, section, mode, min, max, index, profileCurrent, profileCount, enumValues, value, text };
 }
 
 /**

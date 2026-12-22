@@ -8,12 +8,14 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { BatteryCharging, Upload } from "lucide-react";
@@ -70,20 +72,20 @@ export function BatteryProfilePanel() {
   const [cfg, setCfg] = useState<INavBatteryConfig>(DEFAULT_CFG);
 
   const { isArmed, lockMessage } = useArmedLock();
-  useUnsavedGuard(dirty);
 
   function updateCfg<K extends keyof INavBatteryConfig>(key: K, value: INavBatteryConfig[K]) {
     setCfg((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
   }
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) { setError("Battery config not supported"); return; }
     setLoading(true); setError(null);
     try {
       // The FC edits the battery profile it is flying, so both are read together.
       const [profiles, data] = await Promise.all([protocol.facets.inav.getActiveProfiles(), protocol.facets.inav.getBatteryConfig()]);
+      if (!isCurrent()) return;
       setActiveProfile(profiles.batteryProfile);
       setCfg(data); setHasLoaded(true); setDirty(false);
     } catch (err) {
@@ -91,21 +93,24 @@ export function BatteryProfilePanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
-  const handleWrite = useCallback(async () => {
+  const handleWrite = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) { setError("Battery config not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Battery config not supported"); return false; }
     setLoading(true); setError(null);
     try {
       const result = await protocol.facets.inav.setBatteryConfig(cfg);
-      if (!result.success) { setError(result.message); return; }
+      if (!result.success) { setError(result.message); return false; }
       setDirty(false);
+      ok = true;
     } catch (err) {
       setError(String(err));
     } finally {
       setLoading(false);
     }
+    return ok;
   }, [selectedProtocol, cfg]);
 
   const handleSwitchProfile = useCallback(async (idx: number) => {
@@ -131,6 +136,13 @@ export function BatteryProfilePanel() {
   }, [selectedProtocol]);
 
   const capacityUnit = cfg.capacityUnit === 1 ? "mWh" : "mAh";
+
+  useUnsavedGuard({
+    panelId: "inav-battery-profile",
+    count: dirty ? 1 : 0,
+    save: async () => ({ ok: await handleWrite() }),
+    discard: () => setDirty(false),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
@@ -188,10 +200,9 @@ export function BatteryProfilePanel() {
                     <span className="text-[10px] text-text-tertiary font-mono capitalize">
                       {key === "cellMin" ? "Min" : key === "cellMax" ? "Max" : "Warning"}
                     </span>
-                    <input
-                      type="number"
-                      value={cfg[key]}
-                      onChange={(e) => updateCfg(key, parseInt(e.target.value) || 0)}
+                    <ParamNumberInput
+                      value={cfg[key]} integer
+                      onStage={(v) => updateCfg(key, v)}
                       className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                     />
                   </label>
@@ -207,10 +218,9 @@ export function BatteryProfilePanel() {
                     <span className="text-[10px] text-text-tertiary font-mono">
                       {key === "capacityMah" ? `Total (${capacityUnit})` : key === "capacityWarningMah" ? `Warning (${capacityUnit})` : `Critical (${capacityUnit})`}
                     </span>
-                    <input
-                      type="number"
-                      value={cfg[key]}
-                      onChange={(e) => updateCfg(key, parseInt(e.target.value) || 0)}
+                    <ParamNumberInput
+                      value={cfg[key]} integer
+                      onStage={(v) => updateCfg(key, v)}
                       className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                     />
                   </label>
@@ -232,19 +242,17 @@ export function BatteryProfilePanel() {
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1">
                   <span className="text-[10px] text-text-tertiary font-mono">{tr("scaleMVAX10")}</span>
-                  <input
-                    type="number"
-                    value={cfg.currentScale}
-                    onChange={(e) => updateCfg("currentScale", parseInt(e.target.value) || 0)}
+                  <ParamNumberInput
+                    value={cfg.currentScale} integer
+                    onStage={(v) => updateCfg("currentScale", v)}
                     className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-[10px] text-text-tertiary font-mono">{tr("offsetMA")}</span>
-                  <input
-                    type="number"
-                    value={cfg.currentOffset}
-                    onChange={(e) => updateCfg("currentOffset", parseInt(e.target.value) || 0)}
+                  <ParamNumberInput
+                    value={cfg.currentOffset} integer
+                    onStage={(v) => updateCfg("currentOffset", v)}
                     className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                   />
                 </label>

@@ -23,7 +23,7 @@ interface WireRow {
 }
 
 describe("demo roster", () => {
-  it("flies eleven drones", () => {
+  it("has thirteen drones", () => {
     expect(DEMO_DRONES.map((d) => d.id)).toEqual([
       "alpha-1",
       "bravo-2",
@@ -34,7 +34,9 @@ describe("demo roster", () => {
       "hotel-8",
       "india-9",
       "juliet-10",
+      "kilo-11",
       "lima-12",
+      "mike-13",
       "november-14",
     ]);
   });

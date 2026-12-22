@@ -42,7 +42,7 @@ function setup() {
 
 async function stageThenArm(name: string, armState: ArmState) {
   const hook = renderHook(() =>
-    usePanelParams({ paramNames: NAMES, panelId: "geometry-armed", autoLoad: true }),
+    usePanelParams({ paramNames: NAMES, panelId: "geometry-armed" }),
   );
   await waitFor(() => expect(hook.result.current.hasLoaded).toBe(true));
   act(() => hook.result.current.setLocalValue(name, 6));
@@ -81,7 +81,7 @@ describe("staged frame geometry once the vehicle may be armed", () => {
     const save = useFcPanelActionsStore.getState().saveToRam;
     let outcome: { attempted: number; ok: boolean } | undefined;
     await act(async () => { outcome = await save?.(); });
-    expect(outcome).toEqual({ attempted: 1, ok: false });
+    expect(outcome).toMatchObject({ attempted: 1, ok: false });
     expect(setParameter).not.toHaveBeenCalled();
   });
 

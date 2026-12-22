@@ -3,7 +3,6 @@
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
@@ -34,7 +33,7 @@ export function AirframePanel() {
   // The airframe awaiting the danger confirmation; nothing is staged before it.
   const [confirmId, setConfirmId] = useState<number | null>(null);
 
-  const panelParams = usePanelParams({ paramNames: AIRFRAME_PARAMS, panelId: "airframe", autoLoad: true });
+  const panelParams = usePanelParams({ paramNames: AIRFRAME_PARAMS, panelId: "airframe" });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
@@ -45,7 +44,6 @@ export function AirframePanel() {
     warningMessage: t("airframeSaveFailed"),
     flashSuccessMessage: t("flashWritten"),
   });
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = useDroneManager(selectSelectedProtocol) !== null;
   const hasDirty = dirtyParams.size > 0;

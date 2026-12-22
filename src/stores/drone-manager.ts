@@ -25,6 +25,8 @@ import {
   resetSelectedFlightState,
 } from "./drone-selection-reset";
 import { useReconnectStore } from "./reconnect-store";
+import { guardLeave } from "./dirty-panels-store";
+import { beginParamDownload, commitParamDownload } from "./param-list-cache";
 import { confirmPilotLeave } from "@/lib/input/pilot-stream";
 
 export interface ManagedDrone {
@@ -263,8 +265,14 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     // attached to the registry above; no bare fleet row is written here —
     // that was the source of the FC bare-row race that locked the agent tabs.
 
-    // Background bulk param download — seeds paramCache for instant panel reads
-    protocol.getAllParameters().catch(() => {});
+    // Background bulk param download: seeds the adapter's cache for instant
+    // panel reads, and the Parameters page's list, so opening that page does
+    // not download everything a second time.
+    const generation = beginParamDownload(id);
+    protocol.getAllParameters().then(
+      (params) => { commitParamDownload(id, protocol, generation, params); },
+      () => {},
+    );
 
     // Auto-select if this is the first drone, unless a background session
     // opted out: the selection is the operator's, not the bridge's.
@@ -465,6 +473,17 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
 }));
 
 bindDroneSelection(() => useDroneManager.getState());
+
+/**
+ * Select a node because the operator picked it: unsaved edits on the page being
+ * left are asked about first. Code that moves the selection itself (connect,
+ * removal, link loss, plugins) calls `selectDrone`, which never waits.
+ */
+export function selectDroneAsOperator(id: string | null): void {
+  const { selectedDroneId, selectDrone } = useDroneManager.getState();
+  if (id === selectedDroneId) selectDrone(id);
+  else guardLeave(() => selectDrone(id));
+}
 
 /**
  * The selected node's managed FC session, or null. Use as a selector:

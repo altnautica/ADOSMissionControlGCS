@@ -7,6 +7,7 @@
 
 import { makeBuffer, push8, push16, push32 } from "./helpers";
 import type { BfRxConfig } from "../decoders/config/rx";
+import { INAV_SERIAL_PORT_BYTES, type MspSerialPort } from "../decoders/config/serial";
 
 /**
  * MSP_SET_FEATURE_CONFIG (37)
@@ -93,6 +94,23 @@ export function encodeMspSetSerialConfig2(
   return buf;
 }
 
+/**
+ * iNav's MSP2_COMMON_SET_SERIAL_CONFIG: nine bytes per port and no count. iNav
+ * refuses a payload that is not a whole number of ports.
+ */
+export function encodeINavSetSerialConfig(ports: readonly MspSerialPort[]): Uint8Array {
+  const { buf, dv } = makeBuffer(ports.length * INAV_SERIAL_PORT_BYTES);
+  ports.forEach((port, i) => {
+    const off = i * INAV_SERIAL_PORT_BYTES;
+    push8(dv, off, port.identifier);
+    push32(dv, off + 1, port.functions >>> 0);
+    push8(dv, off + 5, port.mspBaudRate);
+    push8(dv, off + 6, port.gpsBaudRate);
+    push8(dv, off + 7, port.telemetryBaudRate);
+    push8(dv, off + 8, port.blackboxBaudRate);
+  });
+  return buf;
+}
 
 /**
  * MSP_SET_RX_CONFIG (45)

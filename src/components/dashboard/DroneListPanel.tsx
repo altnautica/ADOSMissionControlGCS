@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { useDroneManager } from "@/stores/drone-manager";
+import { selectDroneAsOperator, useDroneManager } from "@/stores/drone-manager";
 import { useConnectDialogStore } from "@/stores/connect-dialog-store";
 import { Plus, Search, ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,6 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
   const t = useTranslations("fleet");
   const nodes = useFleetNodes();
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
-  const selectDrone = useDroneManager((s) => s.selectDrone);
   const openDialog = useConnectDialogStore((s) => s.openDialog);
   const { unpair, fallbackDialog } = useUnpairNode();
   // 1 Hz tick so freshness (live / stale / offline) transitions without needing
@@ -84,10 +83,10 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
   }, []);
   const pick = useCallback(
     (id: string | null) => {
-      selectDrone(id);
+      selectDroneAsOperator(id);
       onPicked?.();
     },
-    [selectDrone, onPicked],
+    [onPicked],
   );
   const selectNode = useCallback((n: FleetNodeEntry) => pick(n._id), [pick]);
 

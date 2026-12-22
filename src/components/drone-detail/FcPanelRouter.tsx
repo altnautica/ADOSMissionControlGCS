@@ -93,6 +93,7 @@ const TempSensorsPanel = dynamic(() => import("@/components/fc/inav/TempSensorsP
 const McBrakingPanel = dynamic(() => import("@/components/fc/inav/McBrakingPanel").then(m => ({ default: m.McBrakingPanel })), { ssr: false, ...panelLoading });
 const RateDynamicsPanel = dynamic(() => import("@/components/fc/inav/RateDynamicsPanel").then(m => ({ default: m.RateDynamicsPanel })), { ssr: false, ...panelLoading });
 const INavMissionPanel = dynamic(() => import("@/components/fc/inav/INavMissionPanel").then(m => ({ default: m.INavMissionPanel })), { ssr: false, ...panelLoading });
+const INavPortsPage = dynamic(() => import("@/components/fc/inav/INavPortsPage").then(m => ({ default: m.INavPortsPage })), { ssr: false, ...panelLoading });
 const EzTunePanel = dynamic(() => import("@/components/fc/inav/EzTunePanel").then(m => ({ default: m.EzTunePanel })), { ssr: false, ...panelLoading });
 const FwApproachPanel = dynamic(() => import("@/components/fc/inav/FwApproachPanel").then(m => ({ default: m.FwApproachPanel })), { ssr: false, ...panelLoading });
 const INavOsdPanel = dynamic(() => import("@/components/fc/inav/INavOsdPanel").then(m => ({ default: m.INavOsdPanel })), { ssr: false, ...panelLoading });
@@ -141,8 +142,9 @@ export function FcPanelRouter({ activePanel, firmwareType, droneId, droneName }:
     return <GpsPanel />;
   }
   if (activePanel === "ports") {
-    // Betaflight uses a binary function-mask serial config; ArduPilot/iNav use
-    // the SERIALn_* parameter panel.
+    // Betaflight and iNav use a binary function-mask serial config; ArduPilot
+    // and PX4 use parameters.
+    if (firmwareType === "inav") return <INavPortsPage />;
     return firmwareType === "betaflight" ? <BfPortsPanel /> : <PortsPanel />;
   }
   if (activePanel === "osd") {

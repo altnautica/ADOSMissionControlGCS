@@ -3,14 +3,13 @@
 import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 
 import { Cog, AlertTriangle, Gauge, Timer, Zap, Radio } from "lucide-react";
 import { BfMotorTest } from "./BfMotorTest";
@@ -32,26 +31,23 @@ export function BfMotorsPanel() {
 
   const {
     params, loading, error, dirtyParams, hasRamWrites,
-    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames: PARAM_NAMES, panelId: "bf-motors", autoLoad: true });
-  const { saving, save: handleSave, flashing, flash: handleFlash } = usePanelCommit(
-    { saveAllToRam, commitToFlash, revertAll },
-    { flash: { successMessage: t("flashWritten") } },
+    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames: PARAM_NAMES, panelId: "bf-motors" });
+  const { saving, save: handleSave, flashing, flash: handleFlash } = useParamPanelActions(
+    { saveAllToRam, lastSaveError, commitToFlash, revertAll },
+    { flashSuccessMessage: t("flashWritten") },
   );
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
 
-  const p = (name: string, fallback = "0") => String(params.get(name) ?? fallback);
-  const set = (name: string, v: string) => setLocalValue(name, Number(v) || 0);
 
   const escProtocol = params.get("BF_MOTOR_PWM_PROTOCOL") ?? 0;
   const isDshot = isDshotProtocol(escProtocol);
   const isPwmLike = usesPwmRate(escProtocol);
 
-  const idleRaw = params.get("BF_MOTOR_IDLE_PCT") ?? 0;
-  const idleDisplay = (idleRaw / 100).toFixed(2);
+  const idleRaw = params.get("BF_MOTOR_IDLE_PCT");
+  const idleLabel = idleRaw === undefined ? "Idle" : `Idle (${(idleRaw / 100).toFixed(2)}%)`;
 
   const pidDenom = params.get("BF_PID_PROCESS_DENOM") ?? 1;
   // The FC reports its gyro sample rate in MSP_BOARD_INFO (API 1.43+); without
@@ -71,20 +67,20 @@ export function BfMotorsPanel() {
 
           <FcSection icon={<Zap size={14} />} title={tr("escProtocol")} description={tr("communicationProtocolBetweenFCAnd")}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Select label={tr("protocol")} options={ol(ESC_PROTOCOLS)} value={String(escProtocol)} onChange={(v) => set("BF_MOTOR_PWM_PROTOCOL", v)} />
-              {isPwmLike && <Input label={tr("pwmRate")} type="number" step="10" min="50" max="32000" unit="Hz" value={p("BF_MOTOR_PWM_RATE", "480")} onChange={(e) => set("BF_MOTOR_PWM_RATE", e.target.value)} />}
+              <ParamSelect label={tr("protocol")} options={ol(ESC_PROTOCOLS)} value={params.get("BF_MOTOR_PWM_PROTOCOL")} loaded={hasLoaded} onChange={(v) => setLocalValue("BF_MOTOR_PWM_PROTOCOL", v)} />
+              {isPwmLike && <ParamNumberField label={tr("pwmRate")} step="10" min="50" max="32000" unit="Hz" value={params.get("BF_MOTOR_PWM_RATE")} loaded={hasLoaded} onStage={(v) => setLocalValue("BF_MOTOR_PWM_RATE", v)} />}
             </div>
             {isDshot && <p className="text-[10px] text-status-success mt-1">{tr("dshotIsADigitalProtocol")}</p>}
           </FcSection>
 
           <FcSection icon={<Gauge size={14} />} title={tr("throttle")} description={tr("motorThrottleRangeAndIdle")}>
             <div className="grid grid-cols-2 gap-4">
-              <Input label={tr("minThrottle")} type="number" step="10" min="1000" max="2000" unit={"\u00B5s"} value={p("BF_MOTOR_MIN_THROTTLE", "1070")} onChange={(e) => set("BF_MOTOR_MIN_THROTTLE", e.target.value)} />
-              <Input label={tr("maxThrottle")} type="number" step="10" min="1000" max="2000" unit={"\u00B5s"} value={p("BF_MOTOR_MAX_THROTTLE", "2000")} onChange={(e) => set("BF_MOTOR_MAX_THROTTLE", e.target.value)} />
-              <Input label={tr("minCommand")} type="number" step="10" min="0" max="2000" unit={"\u00B5s"} value={p("BF_MOTOR_MIN_COMMAND", "1000")} onChange={(e) => set("BF_MOTOR_MIN_COMMAND", e.target.value)} />
+              <ParamNumberField label={tr("minThrottle")} step="10" min="1000" max="2000" unit={"\u00B5s"} value={params.get("BF_MOTOR_MIN_THROTTLE")} loaded={hasLoaded} onStage={(v) => setLocalValue("BF_MOTOR_MIN_THROTTLE", v)} />
+              <ParamNumberField label={tr("maxThrottle")} step="10" min="1000" max="2000" unit={"\u00B5s"} value={params.get("BF_MOTOR_MAX_THROTTLE")} loaded={hasLoaded} onStage={(v) => setLocalValue("BF_MOTOR_MAX_THROTTLE", v)} />
+              <ParamNumberField label={tr("minCommand")} step="10" min="0" max="2000" unit={"\u00B5s"} value={params.get("BF_MOTOR_MIN_COMMAND")} loaded={hasLoaded} onStage={(v) => setLocalValue("BF_MOTOR_MIN_COMMAND", v)} />
               <div>
-                <Input label={`Idle (${idleDisplay}%)`} type="number" step="10" min="0" max="3000" value={String(idleRaw)}
-                  onChange={(e) => setLocalValue("BF_MOTOR_IDLE_PCT", Number(e.target.value) || 0)} />
+                <ParamNumberField label={idleLabel} step="10" min="0" max="3000" value={params.get("BF_MOTOR_IDLE_PCT")} loaded={hasLoaded}
+                  onStage={(v) => setLocalValue("BF_MOTOR_IDLE_PCT", v)} />
                 <p className="text-[9px] text-text-tertiary mt-0.5">Value x100 (550 = 5.50%)</p>
               </div>
             </div>
@@ -102,8 +98,8 @@ export function BfMotorsPanel() {
 
           <FcSection icon={<Timer size={14} />} title={tr("timing")} description={tr("gyroAndPIDLoopRate")}>
             <div className="grid grid-cols-2 gap-4">
-              <Input label={tr("gyroSyncDenom")} type="number" step="1" min="1" max="32" value={p("BF_GYRO_SYNC_DENOM", "1")} onChange={(e) => set("BF_GYRO_SYNC_DENOM", e.target.value)} />
-              <Input label={tr("pidProcessDenom")} type="number" step="1" min="1" max="16" value={p("BF_PID_PROCESS_DENOM", "1")} onChange={(e) => set("BF_PID_PROCESS_DENOM", e.target.value)} />
+              <ParamNumberField label={tr("gyroSyncDenom")} step="1" min="1" max="32" value={params.get("BF_GYRO_SYNC_DENOM")} loaded={hasLoaded} onStage={(v) => setLocalValue("BF_GYRO_SYNC_DENOM", v)} />
+              <ParamNumberField label={tr("pidProcessDenom")} step="1" min="1" max="16" value={params.get("BF_PID_PROCESS_DENOM")} loaded={hasLoaded} onStage={(v) => setLocalValue("BF_PID_PROCESS_DENOM", v)} />
             </div>
             <div className="mt-3 p-2 bg-bg-tertiary rounded space-y-1">
               <div className="flex justify-between text-xs"><span className="text-text-secondary">{tr("gyroSampleRateFC")}</span><span className="font-mono text-text-primary">{gyroRateHz ? formatRate(gyroRateHz) : "\u2014"}</span></div>

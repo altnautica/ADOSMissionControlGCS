@@ -13,6 +13,7 @@ import { useMixerStore } from "@/stores/mixer-store";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 import type { MotorMixerRule } from "@/lib/protocol/types/inav";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 const INPUT_CLASS =
   "bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary w-full";
@@ -54,23 +55,15 @@ export function MotorMixerTable({ isArmed, lockMessage }: MotorMixerTableProps) 
                   <td className="py-1 pr-2 text-text-tertiary">{idx}</td>
                   {(["throttle", "roll", "pitch", "yaw"] as (keyof MotorMixerRule)[]).map((field) => (
                     <td key={field} className="py-1 pr-2">
-                      <input
-                        type="number"
+                      <ParamNumberInput
                         min={-2}
                         max={2}
                         step={0.01}
                         value={rule[field]}
                         disabled={isArmed}
                         className={INPUT_CLASS}
-                        onChange={(e) =>
-                          setMotorRule(idx, { [field]: parseFloat(e.target.value) || 0 })
-                        }
-                        onBlur={() => {
-                          // The FC stores weights in [-2, 2]; clamp only a value the
-                          // operator actually pushed outside that range.
-                          const v = Math.min(2, Math.max(-2, rule[field]));
-                          if (v !== rule[field]) setMotorRule(idx, { [field]: v });
-                        }}
+                        onStage={(v) =>
+                          setMotorRule(idx, { [field]: Math.min(2, Math.max(-2, v)) })}
                       />
                     </td>
                   ))}

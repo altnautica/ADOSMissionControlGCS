@@ -23,6 +23,14 @@ import type { MspParser, ParsedMspFrame } from './msp-parser';
 /** True when a reply frame answers this particular request. */
 export type MspReplyMatcher = (frame: ParsedMspFrame) => boolean;
 
+/** The flight controller answered the request with an MSP error frame. */
+export class MspErrorReply extends Error {
+  constructor(readonly command: number) {
+    super(`MSP error for command ${command}`);
+    this.name = 'MspErrorReply';
+  }
+}
+
 interface PendingRequest {
   command: number;
   payload: Uint8Array | undefined;
@@ -153,7 +161,7 @@ export class MspSerialQueue {
       // An MSP error frame ($X!/$M!) means the FC rejected the command — reject
       // so a failed setting write surfaces instead of reading as saved.
       if (frame.direction === 'error') {
-        req.reject(new Error(`MSP error for command ${frame.command}`));
+        req.reject(new MspErrorReply(frame.command));
       } else {
         req.resolve(frame);
       }

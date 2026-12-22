@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Select, type SelectOptionGroup } from "@/components/ui/select";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { SERVO_FUNCTION_GROUPS } from "@/lib/servo-functions";
 import {
   getTimerGroupForOutput,
@@ -27,6 +28,14 @@ const SERVO_FUNCTION_SELECT_GROUPS: SelectOptionGroup[] = SERVO_FUNCTION_GROUPS.
     label: `${fn.value} — ${fn.label}`,
   })),
 }));
+
+/**
+ * Motor 1-8, 9-12 and 13-32. A second output on the same motor is a wiring
+ * mistake; paired ailerons, flaps or elevators share a function on purpose.
+ */
+export function isMotorFunction(fn: number): boolean {
+  return (fn >= 33 && fn <= 40) || (fn >= 82 && fn <= 85) || (fn >= 160 && fn <= 179);
+}
 
 interface ServoMappingTableProps {
   /** One entry per output, null where the output's parameters were not read. */
@@ -75,7 +84,7 @@ export function ServoMappingTable({
                   </tr>
                 );
               }
-              const hasDuplicateFn = row.function > 0 && outputs.some(
+              const hasDuplicateFn = isMotorFunction(row.function) && outputs.some(
                 (other, j) => j !== i && other !== null && other.function === row.function
               );
               const isGpio = gpioOutputs.has(n);
@@ -125,10 +134,9 @@ export function ServoMappingTable({
                     />
                   </td>
                   <td className="px-3 py-1.5">
-                    <input
-                      type="number"
+                    <ParamNumberInput
                       value={row.min}
-                      onChange={(e) => setLocalValue(`SERVO${n}_MIN`, Number(e.target.value))}
+                      onStage={(v) => setLocalValue(`SERVO${n}_MIN`, v)}
                       className={`w-16 h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary ${
                         row.min < PWM_ABS_MIN || row.min > PWM_ABS_MAX || row.min >= row.max
                           ? "border-status-warning"
@@ -137,10 +145,9 @@ export function ServoMappingTable({
                     />
                   </td>
                   <td className="px-3 py-1.5">
-                    <input
-                      type="number"
+                    <ParamNumberInput
                       value={row.max}
-                      onChange={(e) => setLocalValue(`SERVO${n}_MAX`, Number(e.target.value))}
+                      onStage={(v) => setLocalValue(`SERVO${n}_MAX`, v)}
                       className={`w-16 h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary ${
                         row.max < PWM_ABS_MIN || row.max > PWM_ABS_MAX || row.min >= row.max
                           ? "border-status-warning"
@@ -149,10 +156,9 @@ export function ServoMappingTable({
                     />
                   </td>
                   <td className="px-3 py-1.5">
-                    <input
-                      type="number"
+                    <ParamNumberInput
                       value={row.trim}
-                      onChange={(e) => setLocalValue(`SERVO${n}_TRIM`, Number(e.target.value))}
+                      onStage={(v) => setLocalValue(`SERVO${n}_TRIM`, v)}
                       className={`w-16 h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary ${
                         row.trim < row.min || row.trim > row.max
                           ? "border-status-warning"

@@ -421,6 +421,8 @@ export interface INavSettingInfo {
   enumValues?: string[];
   /** Current value (the response's trailing value, decoded by type). */
   value?: number;
+  /** Current value of a STRING setting. */
+  text?: string;
 }
 
 export interface INavPgList {

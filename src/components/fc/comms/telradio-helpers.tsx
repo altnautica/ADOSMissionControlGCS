@@ -1,9 +1,10 @@
 import React from "react";
+import { withPreviousNames } from "@/lib/fc/param-renames";
 
 export const TELRADIO_PARAMS = [
   "SERIAL1_PROTOCOL", "SERIAL1_BAUD",
   "SERIAL2_PROTOCOL", "SERIAL2_BAUD",
-  "SYSID_THISMAV", "SYSID_MYGCS",
+  ...withPreviousNames(["MAV_SYSID", "MAV_GCS_SYSID"]),
 ];
 
 export const OPTIONAL_TELRADIO_PARAMS = [

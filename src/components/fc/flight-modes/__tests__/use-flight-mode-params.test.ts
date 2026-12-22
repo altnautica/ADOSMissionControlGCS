@@ -79,7 +79,7 @@ describe("useFlightModeParams · armed guard", () => {
     useDroneStore.setState({ armState: "armed", connectionState: "connected" });
     setTargetArmState("drone-1", "armed");
     act(() => result.current.updateGlobal({ modeChannel: "7" }));
-    let pending!: Promise<void>;
+    let pending!: Promise<unknown>;
     act(() => {
       pending = result.current.saveParams();
     });

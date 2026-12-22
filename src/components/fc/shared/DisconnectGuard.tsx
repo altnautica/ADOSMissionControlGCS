@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useRef } from "react";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { isCriticalParam } from "@/lib/protocol/critical-params";
+import { formatParamNumber } from "@/lib/protocol/param-display";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -120,11 +121,11 @@ export function DisconnectGuard({
                       {entry.paramName}
                     </td>
                     <td className="px-2 py-1 text-right font-mono text-text-tertiary">
-                      {entry.oldValue}
+                      {entry.oldValue === undefined ? "—" : formatParamNumber(entry.oldValue)}
                     </td>
                     <td className="px-2 py-1 text-center text-text-tertiary">{"\u2192"}</td>
                     <td className="px-2 py-1 text-right font-mono text-text-primary">
-                      {entry.newValue}
+                      {formatParamNumber(entry.newValue)}
                     </td>
                   </tr>
                 );

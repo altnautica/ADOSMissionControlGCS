@@ -11,6 +11,7 @@
  */
 
 import { useState, useCallback, useRef } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
 import { useDroneManager, selectSelectedDrone } from "@/stores/drone-manager";
@@ -61,7 +62,6 @@ export function BfOsdEditorPanel() {
   // Layout snapshot of what the FC holds, for the unsaved-change guard.
   const [baseline, setBaseline] = useState<string | null>(null);
   const dirty = baseline !== null && layoutSnapshot(elements, videoSystem) !== baseline;
-  useUnsavedGuard(dirty);
 
   // ── Element operations ──────────────────────────────────────
 
@@ -89,7 +89,7 @@ export function BfOsdEditorPanel() {
 
   // ── Read from FC ────────────────────────────────────────────
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ auto, isCurrent }) => {
     const protocol = selectedDrone?.protocol;
     if (!protocol?.facets.msp) {
       setError("This connection cannot read the Betaflight OSD configuration");
@@ -99,6 +99,7 @@ export function BfOsdEditorPanel() {
     setError(null);
     try {
       const cfg = await protocol.facets.msp.getOsdConfig();
+      if (!isCurrent()) return;
       // Positions arrive in `osd_items_e` order: the index is the element id.
       const loaded = cfg.items.map((item, id) => decodePosition(item.position, id));
       const loadedVideo = videoSystemFromCode(cfg.videoSystem);
@@ -109,26 +110,27 @@ export function BfOsdEditorPanel() {
       fcConfig.current = cfg;
       setBaseline(layoutSnapshot(loaded, loadedVideo));
       setHasLoaded(true);
-      toast(t("osdConfigLoaded"), "success");
+      if (!auto) toast(t("osdConfigLoaded"), "success");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to read OSD config");
     } finally {
       setLoading(false);
     }
-  }, [selectedDrone, toast, t]);
+  });
 
   // ── Save to FC ──────────────────────────────────────────────
 
-  const handleSave = useCallback(async () => {
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedDrone?.protocol;
     if (!protocol?.facets.msp) {
       toast(t("osdWriteUnavailable"), "error");
-      return;
+      return false;
     }
     const fc = fcConfig.current;
     if (!fc) {
       toast(t("osdReadBeforeSave"), "error");
-      return;
+      return false;
     }
     const items = elements
       .map((el) => ({ index: el.id, position: encodePosition(el) }))
@@ -142,7 +144,7 @@ export function BfOsdEditorPanel() {
       : undefined;
     if (items.length === 0 && !general) {
       toast(t("osdNoChanges"), "info");
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -153,6 +155,7 @@ export function BfOsdEditorPanel() {
         fcConfig.current = { ...fc, items: nextItems, videoSystem: videoCode };
         setBaseline(layoutSnapshot(elements, videoSystem));
         toast(t("osdElementsSaved", { count: items.length }), "success");
+        ok = true;
       } else {
         toast(r.message, "error");
       }
@@ -161,6 +164,7 @@ export function BfOsdEditorPanel() {
     } finally {
       setSaving(false);
     }
+    return ok;
   }, [selectedDrone, elements, videoSystem, toast, t]);
 
   // ── Font upload (.mcm) ──────────────────────────────────────
@@ -184,6 +188,13 @@ export function BfOsdEditorPanel() {
   }, [selectedDrone, toast, t]);
 
   // ── Render ────────────────────────────────────────────────
+
+  useUnsavedGuard({
+    panelId: "bf-osd",
+    count: dirty ? 1 : 0,
+    save: async () => ({ ok: await handleSave() }),
+    discard: () => setBaseline(null),
+  });
 
   return (
     <ArmedWarningBanner>

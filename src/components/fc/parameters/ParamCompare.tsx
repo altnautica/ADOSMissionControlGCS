@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { STATUS_STYLES, STATUS_KEYS, FILTER_KEYS, FILTER_MODES, TH, type FilterMode } from "./param-compare-helpers";
 import { isValueOutOfRange } from "@/lib/protocol/param-fixed-limits";
+import { formatParamNumber } from "@/lib/protocol/param-display";
+import { isIdentityParam, isReadOnly } from "./parameter-grid-utils";
 
 /** Pending-write records from this surface are attributed to the grid it opens from. */
 const PANEL_ID = "parameters";
@@ -50,11 +52,15 @@ export function ParamCompare({ fcParams, metadata, onApplied }: ParamCompareProp
   const [applying, setApplying] = useState(false);
   const [applyProgress, setApplyProgress] = useState({ current: 0, total: 0 });
 
-  // A file value outside the parameter's documented range is never offered
-  // for writing, the same rule the write confirmation enforces.
+  // Never offered for writing: a read-only parameter, a sensor's identity
+  // (another board's file would mark this one's calibration as stale), and a
+  // value outside the documented range, as the write confirmation enforces.
   const isSelectable = useCallback(
     (d: ParamDiff) =>
-      (d.status === "changed" || d.status === "added") && !isValueOutOfRange(d.fileValue, metadata.get(d.name), d.name),
+      (d.status === "changed" || d.status === "added")
+      && !isReadOnly(d.name, metadata.get(d.name))
+      && !isIdentityParam(d.name, metadata.get(d.name))
+      && !isValueOutOfRange(d.fileValue, metadata.get(d.name), d.name),
     [metadata],
   );
 
@@ -154,7 +160,7 @@ export function ParamCompare({ fcParams, metadata, onApplied }: ParamCompareProp
       entries.map((d) => ({
         name: d.name,
         value: d.fileValue,
-        oldValue: d.fcValue ?? 0,
+        oldValue: d.fcValue ?? undefined,
         rebootRequired: metadata.get(d.name)?.rebootRequired,
       })),
       PANEL_ID,
@@ -294,13 +300,13 @@ export function ParamCompare({ fcParams, metadata, onApplied }: ParamCompareProp
                       </td>
                       <td className="px-2 py-1.5 font-mono text-text-primary">{d.name}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-text-secondary">
-                        {d.fcValue !== null ? d.fcValue : <span className="text-text-tertiary">&mdash;</span>}
+                        {d.fcValue !== null ? formatParamNumber(d.fcValue) : <span className="text-text-tertiary">&mdash;</span>}
                       </td>
                       <td className={cn(
                         "px-2 py-1.5 text-right font-mono",
                         d.status === "changed" ? "text-status-warning" : "text-text-secondary"
                       )}>
-                        {d.fileValue}
+                        {formatParamNumber(d.fileValue)}
                         {range && isValueOutOfRange(d.fileValue, metadata.get(d.name), d.name) && (
                           <div className="text-[10px] font-sans text-status-error">
                             {tw("outOfRange", { min: range.min, max: range.max })}

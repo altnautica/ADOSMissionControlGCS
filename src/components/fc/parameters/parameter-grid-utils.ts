@@ -20,6 +20,13 @@ export function isReadOnly(name: string, meta: ParamMetadata | undefined): boole
   return READ_ONLY_PATTERNS.some((p) => p.test(name));
 }
 
+/** A sensor's hardware identity, written by the vehicle itself when it is calibrated. */
+export function isIdentityParam(name: string, meta: ParamMetadata | undefined): boolean {
+  return /^(INS|COMPASS|GND|BARO|ARSPD)\d?_\w*(DEVID|DEV_ID|_ID)\w*$/.test(name)
+    || /^CAL_(ACC|GYRO|MAG|BARO)\d_ID$/.test(name)
+    || (meta?.calibration === true && /ID\d*$/.test(name));
+}
+
 /** Dangerous value validation rules for specific parameter patterns. */
 interface DangerousRule {
   test: (name: string) => boolean;

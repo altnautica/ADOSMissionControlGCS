@@ -25,7 +25,6 @@ import { LOW_POWER_DISARM_OPTIONS, PIT_MODE_OPTIONS } from "@/components/fc/misc
 import { ESC_PROTOCOLS } from "@/components/fc/motors/bf-motor-protocols";
 import { COPTER_ACRO_PARAMS, FILTER_PARAMS, PLANE_ACRO_PARAMS, ROVER_NAV_PARAMS } from "@/components/fc/pid/pid-constants";
 import { LIMITS, SENSOR_TYPES, TRIGGER_OPTIONS } from "@/components/fc/px4/px4-thermal-params";
-import { FS_OPTION_BITS } from "@/components/fc/safety/failsafe-constants";
 import { AP_GPS_AUTO_CONFIG_OPTIONS, AP_GPS_AUTO_SWITCH_OPTIONS, AP_GPS_MB_TYPE_OPTIONS, AP_GPS_NAVFILTER_OPTIONS, AP_GPS_PRIMARY_OPTIONS, AP_GPS_RATE_OPTIONS, AP_GPS_SBAS_OPTIONS, AP_GPS_TYPE_OPTIONS } from "@/components/fc/sensors/ap-gps-constants";
 import { SANITY_CHECK_OPTIONS, SBAS_MODE_OPTIONS } from "@/components/fc/sensors/gps-constants";
 import { STREAM_GROUPS } from "@/components/fc/streams/stream-rate-params";
@@ -53,7 +52,6 @@ const LISTS: Record<string, readonly { label?: string; description?: string }[]>
   EZ_TUNE_FIELDS,
   FILTER_PARAMS,
   FIRMWARE_STACKS,
-  FS_OPTION_BITS,
   GYRO_STEPS,
   LEVEL_STEPS,
   LIMITS,

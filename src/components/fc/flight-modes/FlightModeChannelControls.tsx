@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import type { UnifiedFlightMode } from "@/lib/protocol/types";
 import type { FirmwareHandler } from "@/lib/protocol/types/firmware";
+import type { PwmBand } from "@/lib/protocol/firmware/px4-mode-channel";
 import { PwmRangeBar } from "./PwmRangeBar";
 import type { FlightModeGlobalConfig } from "./flight-mode-constants";
 
@@ -15,6 +16,7 @@ interface FlightModeChannelControlsProps {
   firmwareHandler: FirmwareHandler | null;
   currentPwm: number;
   activeSlot: number;
+  bands: readonly PwmBand[];
   onUpdate: (partial: Partial<FlightModeGlobalConfig>) => void;
 }
 
@@ -25,6 +27,7 @@ export function FlightModeChannelControls({
   firmwareHandler,
   currentPwm,
   activeSlot,
+  bands,
   onUpdate,
 }: FlightModeChannelControlsProps) {
   const tr = useTranslations("fcPanels.flightModeChannelControls");
@@ -33,8 +36,8 @@ export function FlightModeChannelControls({
   // PX4 and the ArduPilot custom_mode option values do not apply there.
   const isPx4 = firmwareHandler?.firmwareType === "px4";
 
-  const initialModeOptions = isPx4
-    ? [{ value: globalConfig.initialMode, label: "Set on the flight controller" }]
+  const initialModeOptions = isPx4 || globalConfig.initialMode === null
+    ? [{ value: "", label: tr("setOnTheFlightController") }]
     : [
         { value: "0", label: "0, use mode switch" },
         ...availableModes
@@ -77,10 +80,10 @@ export function FlightModeChannelControls({
               </p>
             )}
           </div>
-          <div className="space-y-1">
+          {(isPx4 || globalConfig.initialMode !== null) && <div className="space-y-1">
             <Select
               label={tr("initialBootModeINITIALMODE")}
-              value={globalConfig.initialMode}
+              value={globalConfig.initialMode ?? ""}
               onChange={(v) => onUpdate({ initialMode: v })}
               options={initialModeOptions}
               disabled={isPx4}
@@ -90,10 +93,10 @@ export function FlightModeChannelControls({
                 {tr("px4SetsItsBootMode")}
               </p>
             )}
-          </div>
+          </div>}
         </div>
 
-        <PwmRangeBar currentPwm={currentPwm} activeSlot={activeSlot} />
+        <PwmRangeBar currentPwm={currentPwm} activeSlot={activeSlot} bands={bands} />
 
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-text-secondary">{tr("currentPWM")}</span>

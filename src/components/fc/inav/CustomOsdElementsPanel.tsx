@@ -11,6 +11,7 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
@@ -27,10 +28,6 @@ interface OsdElement {
   index: number;
   visible: boolean;
   text: string;
-}
-
-function defaultElement(index: number): OsdElement {
-  return { index, visible: false, text: "" };
 }
 
 /** The wire value one row becomes: parts untouched, visibility = always/toggle. */
@@ -65,15 +62,13 @@ export function CustomOsdElementsPanel() {
   const [elements, setElements] = useState<OsdElement[]>([]);
   // What the FC holds for each row: set on read and on each row's save.
   const [baseline, setBaseline] = useState<OsdElement[]>([]);
-  const dirty = useMemo(
-    () =>
-      elements.some((el, i) => {
-        const base = baseline[i];
-        return !base || base.visible !== el.visible || base.text !== el.text;
-      }),
+  const dirtyRows = useMemo(
+    () => elements.flatMap((el, i) => {
+      const base = baseline[i];
+      return !base || base.visible !== el.visible || base.text !== el.text ? [i] : [];
+    }),
     [elements, baseline],
   );
-  useUnsavedGuard(dirty);
 
   const { isArmed, lockMessage } = useArmedLock();
 
@@ -85,12 +80,13 @@ export function CustomOsdElementsPanel() {
     setError(null);
   }, []);
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) { setError("Custom OSD elements not available on this firmware"); return; }
     setLoading(true); setError(null);
     try {
       const { info: fcInfo, elements: fcElements } = await protocol.facets.inav.getCustomOsdElements();
+      if (!isCurrent()) return;
       setInfo(fcInfo);
       const rows = fcElements.map(fromWire);
       setElements(rows);
@@ -101,7 +97,7 @@ export function CustomOsdElementsPanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
   function updateElement(idx: number, key: keyof OsdElement, value: unknown) {
     setElements((prev) =>
@@ -109,23 +105,37 @@ export function CustomOsdElementsPanel() {
     );
   }
 
-  const handleSave = useCallback(async (idx: number) => {
+  const handleSave = useCallback(async (idx: number): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) { setError("Custom OSD elements not available on this firmware"); return; }
+    if (!protocol?.facets.inav) { setError("Custom OSD elements not available on this firmware"); return false; }
     setSavingIdx(idx); setError(null);
     try {
       const row = elements[idx];
       const result = await protocol.facets.inav.setCustomOsdElement(toWire(row));
-      if (!result.success) setError(result.message);
-      else setBaseline((prev) => prev.map((b, i) => (i === idx ? row : b)));
+      if (!result.success) { setError(result.message); return false; }
+      setBaseline((prev) => prev.map((b, i) => (i === idx ? row : b)));
+      ok = true;
     } catch (err) {
       setError(String(err));
     } finally {
       setSavingIdx(null);
     }
+    return ok;
   }, [selectedProtocol, elements]);
 
   const textLength = info?.textLength ?? MAX_TEXT_LEN;
+
+  useUnsavedGuard({
+    panelId: "inav-custom-osd",
+    count: dirtyRows.length,
+    save: async () => {
+      let ok = true;
+      for (const idx of dirtyRows) ok = (await handleSave(idx)) && ok;
+      return { ok };
+    },
+    discard: () => setElements(baseline),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">

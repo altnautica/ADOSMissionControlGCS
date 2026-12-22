@@ -6,6 +6,7 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { HardDrive, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { formatParamNumber } from "@/lib/protocol/param-display";
 import { useFlashCommitToast } from "@/hooks/use-flash-commit-toast";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,7 @@ export function FlashCommitBanner() {
           {Array.from(pendingWrites.entries()).map(([name, info]) => (
             <div key={name} className="flex items-center gap-2 text-[10px] font-mono text-text-secondary">
               <span className="text-text-primary">{name}</span>
-              <span>{info.oldValue} → {info.newValue}</span>
+              <span>{info.oldValue === undefined ? "—" : formatParamNumber(info.oldValue)} → {formatParamNumber(info.newValue)}</span>
               <span className="text-text-tertiary">({info.panel})</span>
             </div>
           ))}

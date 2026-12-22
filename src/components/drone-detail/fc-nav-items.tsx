@@ -80,6 +80,9 @@ export interface FcNavItem {
    *  that either configure it over MSP or have their own dedicated surface. This
    *  is the firmware-scope escape hatch the capability gate can't express. */
   excludeFirmware?: FirmwareType[];
+  /** Hide the item for some vehicle classes of one firmware: PX4 planes and
+   *  rovers have none of the multicopter rate gains the PID page edits. */
+  excludeVehicleClasses?: Partial<Record<FirmwareType, VehicleClass[]>>;
   /** The panel writes the COMPANION AGENT's configuration, not the flight
    *  controller's. It therefore stays selectable while the FC link is down —
    *  it is how the operator fixes a down link — and needs a reachable agent
@@ -134,7 +137,7 @@ export const FC_NAV_ITEMS: FcNavItem[] = [
   { id: "adsb", labelKey: "adsb", icon: <Radar size={14} />, requiredCapability: "supportsEkfConfig", vehicleClasses: ["copter", "plane", "vtol"], section: "Safety" },
   { id: "sailboat", labelKey: "sailboat", icon: <Sailboat size={14} />, requiredCapability: "supportsEkfConfig", vehicleClasses: ["rover"], section: "Flight" },
   // Tuning
-  { id: "pid", labelKey: "pidTuning", icon: <Activity size={14} />, requiredCapability: "supportsPidTuning", excludeFirmware: ["betaflight", "inav"], section: "Tuning" },
+  { id: "pid", labelKey: "pidTuning", icon: <Activity size={14} />, requiredCapability: "supportsPidTuning", excludeFirmware: ["betaflight", "inav"], excludeVehicleClasses: { px4: ["plane", "rover"] }, section: "Tuning" },
   { id: "tecs", labelKey: "tecs", icon: <Wind size={14} />, requiredCapability: "supportsTecsConfig", vehicleClasses: ["plane", "vtol"], section: "Tuning" },
   { id: "px4-flight-behavior", labelKey: "px4FlightBehavior", icon: <Gauge size={14} />, requiredCapability: "supportsPx4Tuning", vehicleClasses: ["copter", "vtol"], section: "Tuning" },
   { id: "px4-fw-tuning", labelKey: "px4FwTuning", icon: <Plane size={14} />, requiredCapability: "supportsPx4Tuning", vehicleClasses: ["plane", "vtol"], section: "Tuning" },
@@ -197,3 +200,26 @@ export const FC_NAV_ITEMS: FcNavItem[] = [
   { id: "inav-js-programming", labelKey: "inavJsProgramming", icon: <Braces size={14} />, requiredFacet: "inav", section: "Programming" },
   { id: "inav-nav-pid", labelKey: "inavNavPid", icon: <Activity size={14} />, requiredFacet: "inav", section: "Tuning" },
 ];
+
+/** The connected vehicle, as far as the nav needs it. */
+export interface NavVehicle {
+  supports: (capability: keyof ProtocolCapabilities) => boolean;
+  hasFacet: (facet: keyof ProtocolFacets) => boolean;
+  firmwareType: FirmwareType | null;
+  vehicleClass: VehicleClass | null | undefined;
+  vehicleType: number | null | undefined;
+}
+
+export function isNavItemVisible(item: FcNavItem, v: NavVehicle): boolean {
+  if (item.requiredCapability && !v.supports(item.requiredCapability)) return false;
+  if (item.requiredFacet && !v.hasFacet(item.requiredFacet)) return false;
+  if (item.vehicleClasses && (v.vehicleClass == null || !item.vehicleClasses.includes(v.vehicleClass))) return false;
+  if (item.requiredVehicleType != null && v.vehicleType !== item.requiredVehicleType) return false;
+  // An excludeFirmware list needs a KNOWN firmware to clear. Treating `null` as
+  // "passes" showed the ArduPilot-only Scripts panel on a Betaflight board for
+  // the whole connect window, and again on every reconnect blip (firmwareType
+  // returns to null while disconnected).
+  if (item.excludeFirmware && (v.firmwareType == null || item.excludeFirmware.includes(v.firmwareType))) return false;
+  const excluded = v.firmwareType && item.excludeVehicleClasses?.[v.firmwareType];
+  return !(excluded && v.vehicleClass != null && excluded.includes(v.vehicleClass));
+}

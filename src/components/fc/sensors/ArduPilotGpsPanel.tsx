@@ -3,19 +3,18 @@
 import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
 
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { useParamEnums } from "../shared/ParamEnumSelect";
 import { GnssConstellationEditor } from "./GnssConstellationEditor";
-import { MapPin, Navigation, Satellite, Compass, Save, Info } from "lucide-react";
+import { MapPin, Navigation, Satellite, Compass, Info } from "lucide-react";
 import {
   apGpsParamNames,
   apGpsOptionalParamNames,
@@ -53,7 +52,6 @@ export function ArduPilotGpsPanel() {
     paramNames: apGpsParamNames,
     optionalParams: apGpsOptionalParamNames,
     panelId: "ap-gps",
-    autoLoad: true,
   });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
@@ -61,14 +59,12 @@ export function ArduPilotGpsPanel() {
     refresh, setLocalValue,
   } = panelParams;
   const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
 
   const has = (name: string) => params.has(name);
   const p = (name: string, fallback = "0") => String(params.get(name) ?? fallback);
-  const set = (name: string, v: string) => setLocalValue(name, Number(v) || 0);
   // Per-receiver params carry a different name before and after ArduPilot
   // 4.6; each resolves to the spelling this vehicle reported, or null.
   const type1 = resolveApGpsName("type1", params);
@@ -105,48 +101,47 @@ export function ArduPilotGpsPanel() {
         {/* Receivers */}
         <FcSection icon={<Satellite size={14} />} title={tk("receivers")}>
           {type1 ? (
-            <Select
+            <ParamSelect
               label={tk("gps1Type")}
               searchable
               options={ol(AP_GPS_TYPE_OPTIONS)}
-              value={p(type1)}
-              onChange={(v) => set(type1, v)}
+              value={params.get(type1)} loaded={hasLoaded}
+              onChange={(v) => setLocalValue(type1, v)}
             />
           ) : hasLoaded && notOnFirmware("GPS 1 type")}
           {type2 && (
-            <Select
+            <ParamSelect
               label={tk("gps2Type")}
               searchable
               options={ol(AP_GPS_TYPE_OPTIONS)}
-              value={p(type2)}
-              onChange={(v) => set(type2, v)}
+              value={params.get(type2)} loaded={hasLoaded}
+              onChange={(v) => setLocalValue(type2, v)}
             />
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Select
+            <ParamSelect
               label={tk("autoSwitch")}
               options={ol(AP_GPS_AUTO_SWITCH_OPTIONS)}
-              value={p("GPS_AUTO_SWITCH", "1")}
-              onChange={(v) => set("GPS_AUTO_SWITCH", v)}
+              value={params.get("GPS_AUTO_SWITCH")} loaded={hasLoaded}
+              onChange={(v) => setLocalValue("GPS_AUTO_SWITCH", v)}
             />
             {has("GPS_PRIMARY") && (
-              <Select
+              <ParamSelect
                 label={tk("primaryGPS")}
                 options={ol(AP_GPS_PRIMARY_OPTIONS)}
-                value={p("GPS_PRIMARY")}
-                onChange={(v) => set("GPS_PRIMARY", v)}
+                value={params.get("GPS_PRIMARY")} loaded={hasLoaded}
+                onChange={(v) => setLocalValue("GPS_PRIMARY", v)}
               />
             )}
           </div>
           {has("GPS_BLEND_MASK") && (
-            <Input
+            <ParamNumberField
               label={tk("blendMask")}
-              type="number"
               step="1"
               min="0"
               max="7"
-              value={p("GPS_BLEND_MASK", "5")}
-              onChange={(e) => set("GPS_BLEND_MASK", e.target.value)}
+              value={params.get("GPS_BLEND_MASK")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("GPS_BLEND_MASK", v)}
             />
           )}
           <p className="text-[10px] text-text-tertiary">
@@ -158,42 +153,41 @@ export function ArduPilotGpsPanel() {
         <FcSection icon={<Navigation size={14} />} title={tk("constellationsRate")}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {rateMs ? (
-              <Select
+              <ParamSelect
                 label={tk("updateRate")}
                 options={ol(AP_GPS_RATE_OPTIONS)}
-                value={p(rateMs)}
-                onChange={(v) => set(rateMs, v)}
+                value={params.get(rateMs)} loaded={hasLoaded}
+                onChange={(v) => setLocalValue(rateMs, v)}
               />
             ) : hasLoaded && notOnFirmware("GPS update rate")}
-            <Select
+            <ParamSelect
               label={tk("sbasMode")}
               options={ol(AP_GPS_SBAS_OPTIONS)}
-              value={p("GPS_SBAS_MODE", "2")}
-              onChange={(v) => set("GPS_SBAS_MODE", v)}
+              value={params.get("GPS_SBAS_MODE")} loaded={hasLoaded}
+              onChange={(v) => setLocalValue("GPS_SBAS_MODE", v)}
             />
-            <Select
+            <ParamSelect
               label={tk("autoConfig")}
               options={ol(AP_GPS_AUTO_CONFIG_OPTIONS)}
-              value={p("GPS_AUTO_CONFIG", "1")}
-              onChange={(v) => set("GPS_AUTO_CONFIG", v)}
+              value={params.get("GPS_AUTO_CONFIG")} loaded={hasLoaded}
+              onChange={(v) => setLocalValue("GPS_AUTO_CONFIG", v)}
             />
             {has("GPS_NAVFILTER") && (
-              <Select
+              <ParamSelect
                 label={tk("navFilter")}
                 options={ol(AP_GPS_NAVFILTER_OPTIONS)}
-                value={p("GPS_NAVFILTER", "8")}
-                onChange={(v) => set("GPS_NAVFILTER", v)}
+                value={params.get("GPS_NAVFILTER")} loaded={hasLoaded}
+                onChange={(v) => setLocalValue("GPS_NAVFILTER", v)}
               />
             )}
-            <Input
+            <ParamNumberField
               label={tk("minElevation")}
-              type="number"
               step="1"
               min="-100"
               max="90"
               unit="deg"
-              value={p("GPS_MIN_ELEV", "-100")}
-              onChange={(e) => set("GPS_MIN_ELEV", e.target.value)}
+              value={params.get("GPS_MIN_ELEV")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("GPS_MIN_ELEV", v)}
             />
           </div>
           {gnssMode ? (
@@ -213,11 +207,11 @@ export function ArduPilotGpsPanel() {
         {(mbType || posNames.some(Boolean) || has("GPS_DRV_OPTIONS")) && (
           <FcSection icon={<Compass size={14} />} title={tk("gpsForYawAntennaOffsets")}>
             {mbType && (
-              <Select
+              <ParamSelect
                 label={tk("movingBaselineType")}
                 options={ol(AP_GPS_MB_TYPE_OPTIONS)}
-                value={p(mbType)}
-                onChange={(v) => set(mbType, v)}
+                value={params.get(mbType)} loaded={hasLoaded}
+                onChange={(v) => setLocalValue(mbType, v)}
               />
             )}
             {posNames.some(Boolean) && (
@@ -225,7 +219,7 @@ export function ArduPilotGpsPanel() {
                 {posNames.map((name, i) => {
                   const axis = ["X", "Y", "Z"][i];
                   return name ? (
-                    <Input key={axis} label={`Antenna ${axis}`} type="number" step="0.01" min="-5" max="5" unit="m" value={p(name)} onChange={(e) => set(name, e.target.value)} />
+                    <ParamNumberField key={axis} label={`Antenna ${axis}`} step="0.01" min="-5" max="5" unit="m" value={params.get(name)} loaded={hasLoaded} onStage={(v) => setLocalValue(name, v)} />
                   ) : (
                     <div key={axis} />
                   );
@@ -233,13 +227,12 @@ export function ArduPilotGpsPanel() {
               </div>
             )}
             {has("GPS_DRV_OPTIONS") && (
-              <Input
+              <ParamNumberField
                 label={tk("driverOptions")}
-                type="number"
                 step="1"
                 min="0"
-                value={p("GPS_DRV_OPTIONS")}
-                onChange={(e) => set("GPS_DRV_OPTIONS", e.target.value)}
+                value={params.get("GPS_DRV_OPTIONS")} loaded={hasLoaded}
+                onStage={(v) => setLocalValue("GPS_DRV_OPTIONS", v)}
               />
             )}
             <div className="flex items-start gap-2 mt-1 p-2 bg-accent-primary/5 border border-accent-primary/20">

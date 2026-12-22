@@ -5,73 +5,54 @@ import { useMemo, useState } from "react";
 import { Waves, Gamepad2, ShieldAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { withPreviousNames } from "@/lib/fc/param-renames";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { cn } from "@/lib/utils";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { EnumSelect } from "../parameters/EnumSelect";
-import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
+import { ParamFieldRow, type ParamRowContext, type ParamRowField } from "../shared/ParamFieldRow";
 
 import { PanelSaveBar } from "@/components/fc/shared/PanelSaveBar";
 
-/**
- * `params` lists the names the firmware may use, newest first. The position
- * controller gains were renamed (PSC_POSZ_P -> PSC_D_POS_P, PSC_VELXY_P ->
- * PSC_NE_VEL_P, ...) and their scale changed, so the field binds to whichever
- * name the vehicle reports and takes its range from that param's metadata.
- */
-interface Field {
-  params: string[];
-  label: string;
-  kind: "enum" | "number";
-  min?: number;
-  max?: number;
-  step?: number;
-}
 
-const DEPTH: Field[] = [
-  { params: ["PSC_D_POS_P", "PSC_POSZ_P"], label: "Position Z P", kind: "number", step: 0.05 },
-  { params: ["PSC_D_VEL_P", "PSC_VELZ_P"], label: "Velocity Z P", kind: "number", step: 0.1 },
-  { params: ["PSC_D_VEL_I", "PSC_VELZ_I"], label: "Velocity Z I", kind: "number", step: 0.01 },
-  { params: ["PSC_D_ACC_P", "PSC_ACCZ_P"], label: "Accel Z P", kind: "number", step: 0.005 },
-  { params: ["PSC_D_ACC_I", "PSC_ACCZ_I"], label: "Accel Z I", kind: "number", step: 0.005 },
-  { params: ["PSC_D_ACC_D", "PSC_ACCZ_D"], label: "Accel Z D", kind: "number", step: 0.001 },
-  { params: ["SURFACE_DEPTH"], label: "Surface Depth (cm)", kind: "number", min: -100, max: 0, step: 1 },
+const DEPTH: ParamRowField[] = [
+  { param: "PSC_D_POS_P", label: "Position Z P", step: 0.05 },
+  { param: "PSC_D_VEL_P", label: "Velocity Z P", step: 0.1 },
+  { param: "PSC_D_VEL_I", label: "Velocity Z I", step: 0.01 },
+  { param: "PSC_D_ACC_P", label: "Accel Z P", step: 0.005 },
+  { param: "PSC_D_ACC_I", label: "Accel Z I", step: 0.005 },
+  { param: "PSC_D_ACC_D", label: "Accel Z D", step: 0.001 },
+  { param: "SURFACE_DEPTH", label: "Surface Depth (cm)", min: -100, max: 0, step: 1 },
 ];
 
-const HORIZ: Field[] = [
-  { params: ["PSC_NE_POS_P", "PSC_POSXY_P"], label: "Position XY P", kind: "number", step: 0.05 },
-  { params: ["PSC_NE_VEL_P", "PSC_VELXY_P"], label: "Velocity XY P", kind: "number", step: 0.1 },
-  { params: ["PSC_NE_VEL_I", "PSC_VELXY_I"], label: "Velocity XY I", kind: "number", step: 0.01 },
-  { params: ["PSC_NE_VEL_D", "PSC_VELXY_D"], label: "Velocity XY D", kind: "number", step: 0.01 },
+const HORIZ: ParamRowField[] = [
+  { param: "PSC_NE_POS_P", label: "Position XY P", step: 0.05 },
+  { param: "PSC_NE_VEL_P", label: "Velocity XY P", step: 0.1 },
+  { param: "PSC_NE_VEL_I", label: "Velocity XY I", step: 0.01 },
+  { param: "PSC_NE_VEL_D", label: "Velocity XY D", step: 0.01 },
 ];
 
 // FS_PRESS_* and FS_TEMP_* watch the sealed electronics enclosure (default
 // limit 105 kPa), not the water around the vehicle; they set no depth limit.
-const FAILSAFE: Field[] = [
-  { params: ["FS_LEAK_ENABLE"], label: "Leak Failsafe", kind: "enum" },
-  { params: ["FS_PRESS_ENABLE"], label: "Enclosure Pressure Failsafe", kind: "enum" },
-  { params: ["FS_PRESS_MAX"], label: "Max Enclosure Pressure (Pa)", kind: "number", step: 100 },
-  { params: ["FS_TEMP_ENABLE"], label: "Enclosure Temperature Failsafe", kind: "enum" },
-  { params: ["FS_TEMP_MAX"], label: "Max Enclosure Temp (°C)", kind: "number", step: 1 },
+const FAILSAFE: ParamRowField[] = [
+  { param: "FS_LEAK_ENABLE", label: "Leak Failsafe" },
+  { param: "FS_PRESS_ENABLE", label: "Enclosure Pressure Failsafe" },
+  { param: "FS_PRESS_MAX", label: "Max Enclosure Pressure (Pa)", step: 100 },
+  { param: "FS_TEMP_ENABLE", label: "Enclosure Temperature Failsafe" },
+  { param: "FS_TEMP_MAX", label: "Max Enclosure Temp (°C)", step: 1 },
 ];
 
 // ArduSub supports 16 joystick buttons, each with a primary + shifted function.
-const BUTTONS: Field[] = Array.from({ length: 16 }, (_, i) => ({
-  params: [`BTN${i}_FUNCTION`],
+const BUTTONS: ParamRowField[] = Array.from({ length: 16 }, (_, i) => ({
+  param: `BTN${i}_FUNCTION`,
   label: `Button ${i}`,
-  kind: "enum" as const,
 }));
-const SHIFT_BUTTONS: Field[] = Array.from({ length: 16 }, (_, i) => ({
-  params: [`BTN${i}_SFUNCTION`],
+const SHIFT_BUTTONS: ParamRowField[] = Array.from({ length: 16 }, (_, i) => ({
+  param: `BTN${i}_SFUNCTION`,
   label: `Button ${i} (shifted)`,
-  kind: "enum" as const,
 }));
 
 const ALL_FIELDS = [...DEPTH, ...HORIZ, ...FAILSAFE, ...BUTTONS, ...SHIFT_BUTTONS];
@@ -79,54 +60,28 @@ const ALL_FIELDS = [...DEPTH, ...HORIZ, ...FAILSAFE, ...BUTTONS, ...SHIFT_BUTTON
 export function SubConfigPanel() {
   const tr = useTranslations("fcPanels.subConfigPanel");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
-  const { paramName: pn } = useParamLabel();
   const paramMeta = useParamMetadataMap();
   const scrollRef = usePanelScroll("sub-config");
   const [showButtons, setShowButtons] = useState(false);
 
-  const paramNames = useMemo(() => ALL_FIELDS.flatMap((f) => f.params), []);
+  const paramNames = useMemo(() => withPreviousNames(ALL_FIELDS.map((f) => f.param)), []);
   // Buttons + failsafe params can vary by build; keep them optional so a partial
   // set never errors the panel.
   const {
     params, loading, error, dirtyParams, hasRamWrites,
-    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames, optionalParams: paramNames, panelId: "sub-config", autoLoad: true });
-  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
-  useUnsavedGuard(dirtyParams.size > 0);
+    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames, optionalParams: paramNames, panelId: "sub-config" });
+  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
 
-  const renderField = (f: Field) => {
-    // Bind to the name this vehicle reports; before a read, or on firmware
-    // that has none of them, the field is unknown rather than a live 0.
-    const name = f.params.find((n) => params.has(n));
-    if (name === undefined) {
-      return (
-        <div key={f.params[0]} className="grid grid-cols-[200px_1fr] items-center gap-3">
-          <ParamFieldLabel label={f.label} param={pn(f.params[0])} meta={paramMeta.get(f.params[0])} />
-          <span className="h-7 px-1.5 flex items-center justify-end text-xs font-mono text-text-tertiary">—</span>
-        </div>
-      );
-    }
-    const value = params.get(name) ?? 0;
-    const isDirty = dirtyParams.has(name);
-    const meta = paramMeta.get(name);
-    return (
-      <div key={name} className="grid grid-cols-[200px_1fr] items-center gap-3">
-        <ParamFieldLabel label={f.label} param={pn(name)} meta={meta} />
-        {f.kind === "enum" && meta?.values && meta.values.size > 0 ? (
-          <EnumSelect values={meta.values} value={value} onChange={(v) => setLocalValue(name, v)} />
-        ) : (
-          <input type="number" min={meta?.range?.min ?? f.min} max={meta?.range?.max ?? f.max} step={meta?.increment ?? f.step} value={value}
-            onChange={(e) => setLocalValue(name, parseFloat(e.target.value) || 0)}
-            className={cn("w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right focus:outline-none focus:border-accent-primary transition-colors", isDirty ? "border-status-warning" : "border-border-default")} />
-        )}
-      </div>
-    );
-  };
+  const page: ParamRowContext = { params, dirtyParams, metadata: paramMeta, hasLoaded, setLocalValue };
+  const renderField = (f: ParamRowField) => (
+    <ParamFieldRow key={f.param} {...f} page={page} />
+  );
 
-  const section = (title: string, icon: React.ReactNode, fields: Field[]) => (
+  const section = (title: string, icon: React.ReactNode, fields: ParamRowField[]) => (
     <div className="border border-border-default bg-bg-secondary p-4">
       <div className="flex items-center gap-2 mb-3">{icon}<h2 className="text-sm font-medium text-text-primary">{title}</h2></div>
       <div className="space-y-3">{fields.map(renderField)}</div>

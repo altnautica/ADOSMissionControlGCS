@@ -6,6 +6,8 @@ import { create } from "zustand";
 export interface PanelSaveOutcome {
   attempted: number;
   ok: boolean;
+  /** Why the save did not finish, naming the parameter. */
+  message?: string;
 }
 
 interface FcPanelActionsState {

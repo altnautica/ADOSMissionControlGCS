@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { SettingType, SettingsClient, SettingsError } from '@/lib/protocol/msp/settings'
-import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
+import { SettingType, SettingsClient, SettingsError, SettingsListIncompleteError } from '@/lib/protocol/msp/settings'
+import { MspErrorReply, type MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
 import type { ParsedMspFrame } from '@/lib/protocol/msp/msp-parser'
-import { INAV_MSP } from '@/lib/protocol/msp/msp-decoders-inav'
 
 // ── Firmware-accurate MSP2_COMMON_SETTING_INFO frame builder ──
 // Mirrors iNav fc/fc_msp.c mspSettingInfoCommand serialization:
@@ -131,11 +130,22 @@ describe('SettingsClient.getInfoByIndex / enumerateAllSettings', () => {
     const names = ['acc_hardware', 'mag_hardware', 'baro_hardware']
     const queue = mockQueue((cmd, payload) => {
       const idx = payload![1] | (payload![2] << 8)
-      if (idx >= names.length) throw new Error('out of range')
+      if (idx >= names.length) throw new MspErrorReply(cmd)
       return makeFrame(cmd, buildSettingInfo({ name: names[idx], index: idx }))
     })
     const all = await new SettingsClient(queue).enumerateAllSettings()
     expect(all.map((s) => s.name)).toEqual(names)
+  })
+
+  it('reports a list the link stopped answering as incomplete, not as the end', async () => {
+    const queue = mockQueue((cmd, payload) => {
+      const idx = payload![1] | (payload![2] << 8)
+      if (idx === 2) throw new Error('MSP timeout')
+      return makeFrame(cmd, buildSettingInfo({ name: `setting_${idx}`, index: idx }))
+    })
+    const err = await new SettingsClient(queue).enumerateAllSettings().catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(SettingsListIncompleteError)
+    expect((err as SettingsListIncompleteError).settings.map((s) => s.name)).toEqual(['setting_0', 'setting_1'])
   })
 })
 

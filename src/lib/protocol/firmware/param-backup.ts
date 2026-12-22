@@ -45,7 +45,8 @@ export async function saveFlashParamBackup(
     key: `${PARAM_BACKUP_KEY_PREFIX}${board}:${createdAt}`,
     board,
     createdAt,
-    params: params.map((p) => ({ name: p.name, value: p.value, type: p.type })),
+    // A text setting has no number to put back.
+    params: params.filter((p) => p.text === undefined).map((p) => ({ name: p.name, value: p.value, type: p.type })),
   };
   await set(backup.key, backup);
   const text = serializeParamFile(backup.params, { format: "mp" });

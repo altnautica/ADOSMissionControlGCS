@@ -18,7 +18,7 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }
 vi.mock("@/hooks/use-flash-commit-toast", () => ({ useFlashCommitToast: () => ({ showFlashResult: vi.fn() }) }));
 vi.mock("@/hooks/use-unsaved-guard", () => ({ useUnsavedGuard: () => {} }));
 vi.mock("@/hooks/use-param-metadata", () => ({ useParamMetadataMap: () => new Map() }));
-vi.mock("@/hooks/use-param-label", () => ({ useParamLabel: () => ({ label: (c: string) => c }) }));
+vi.mock("@/hooks/use-param-label", () => ({ useParamLabel: () => ({ label: (c: string) => c, paramName: (c: string) => c, firmwareType }) }));
 vi.mock("@/hooks/use-firmware-capabilities", () => ({ useFirmwareCapabilities: () => ({ firmwareType }) }));
 vi.mock("@/hooks/use-panel-params", () => ({
   usePanelParams: () => ({
@@ -36,10 +36,7 @@ vi.mock("@/components/indicators/ArmedWarningBanner", () => ({
   ArmedWarningBanner: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock("../../shared/PanelHeader", () => ({ PanelHeader: () => null }));
-vi.mock("../../shared/ParamEnumSelect", () => ({
-  ParamEnumSelect: ({ value }: { value: number }) => <div data-testid="enum">{value}</div>,
-  useParamEnums: () => ({ enumValues: () => [] }),
-}));
+vi.mock("../../parameters/EnumSelect", () => ({ EnumSelect: ({ value }: { value: number }) => <div data-testid="enum">{value}</div> }));
 vi.mock("../../parameters/ParamFieldLabel", () => ({ ParamFieldLabel: ({ raw }: { raw: string }) => <span>{raw}</span> }));
 
 import { TelRadioPanel } from "../TelRadioPanel";
@@ -51,11 +48,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("TelRadioPanel parameters", () => {
-  it("shows unread SERIAL and SYSID parameters as not present", () => {
+  it("shows unread SERIAL and system ID parameters as not present", () => {
     params = new Map([["SERIAL1_PROTOCOL", 2]]);
     renderWithIntl(<TelRadioPanel />);
     expect(screen.getAllByTestId("enum").map((e) => e.textContent)).toEqual(["2"]);
-    expect(screen.getAllByText("not present")).toHaveLength(5);
+    expect(screen.getAllByText("not present on this board")).toHaveLength(5);
     expect(screen.queryByDisplayValue("255")).toBeNull();
   });
 

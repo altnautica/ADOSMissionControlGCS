@@ -4,37 +4,31 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Satellite } from "lucide-react";
 
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { cn } from "@/lib/utils";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { EnumSelect } from "../parameters/EnumSelect";
-import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
+import { ParamFieldRow, type ParamRowContext, type ParamRowField } from "../shared/ParamFieldRow";
 
 import { PanelSaveBar } from "@/components/fc/shared/PanelSaveBar";
 
-interface Field { param: string; label: string; kind: "enum" | "number"; min?: number; max?: number; step?: number }
-
 // Verified against PX4 GPS driver params (gps/params.yaml). GNSS-system fields
 // are bitmasks (bit0 GPS, 1 SBAS, 2 Galileo, 3 BeiDou, 4 GLONASS, 5 NAVIC).
-const PRIMARY: Field[] = [
-  { param: "GPS_1_PROTOCOL", label: "Protocol", kind: "enum" },
-  { param: "GPS_1_GNSS", label: "GNSS Systems (bitmask)", kind: "number", min: 0, max: 63, step: 1 },
-  { param: "GPS_UBX_DYNMODEL", label: "u-blox Dynamic Model", kind: "enum" },
-  { param: "GPS_UBX_MODE", label: "u-blox Mode (RTK/heading)", kind: "enum" },
-  { param: "GPS_YAW_OFFSET", label: "Dual-antenna Yaw Offset (deg)", kind: "number", min: 0, max: 360, step: 1 },
-  { param: "GPS_SAT_INFO", label: "Publish Satellite Info", kind: "enum" },
+const PRIMARY: ParamRowField[] = [
+  { param: "GPS_1_PROTOCOL", label: "Protocol" },
+  { param: "GPS_1_GNSS", label: "GNSS Systems (bitmask)", min: 0, max: 63, step: 1 },
+  { param: "GPS_UBX_DYNMODEL", label: "u-blox Dynamic Model" },
+  { param: "GPS_UBX_MODE", label: "u-blox Mode (RTK/heading)" },
+  { param: "GPS_YAW_OFFSET", label: "Dual-antenna Yaw Offset (deg)", min: 0, max: 360, step: 1 },
+  { param: "GPS_SAT_INFO", label: "Publish Satellite Info" },
 ];
 
-const SECONDARY: Field[] = [
-  { param: "GPS_2_PROTOCOL", label: "Protocol", kind: "enum" },
-  { param: "GPS_2_GNSS", label: "GNSS Systems (bitmask)", kind: "number", min: 0, max: 63, step: 1 },
+const SECONDARY: ParamRowField[] = [
+  { param: "GPS_2_PROTOCOL", label: "Protocol" },
+  { param: "GPS_2_GNSS", label: "GNSS Systems (bitmask)", min: 0, max: 63, step: 1 },
 ];
 
 const ALL_FIELDS = [...PRIMARY, ...SECONDARY];
@@ -43,7 +37,6 @@ const SECONDARY_PARAMS = SECONDARY.map((f) => f.param);
 export function Px4GpsPanel() {
   const tr = useTranslations("fcPanels.px4GpsPanel");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
-  const { paramName: pn } = useParamLabel();
   const paramMeta = useParamMetadataMap();
   const scrollRef = usePanelScroll("px4-gps");
   const [showSecondary, setShowSecondary] = useState(false);
@@ -51,32 +44,18 @@ export function Px4GpsPanel() {
   const paramNames = useMemo(() => ALL_FIELDS.map((f) => f.param), []);
   const {
     params, loading, error, dirtyParams, hasRamWrites,
-    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames, optionalParams: SECONDARY_PARAMS, panelId: "px4-gps", autoLoad: true });
-  useUnsavedGuard(dirtyParams.size > 0);
+    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames, optionalParams: SECONDARY_PARAMS, panelId: "px4-gps" });
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
 
-  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
+  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
-  const renderField = (f: Field) => {
-    const value = params.get(f.param) ?? 0;
-    const isDirty = dirtyParams.has(f.param);
-    const meta = paramMeta.get(f.param);
-    return (
-      <div key={f.param} className="grid grid-cols-[220px_1fr] items-center gap-3">
-        <ParamFieldLabel label={f.label} param={pn(f.param)} meta={meta} />
-        {f.kind === "enum" && meta?.values && meta.values.size > 0 ? (
-          <EnumSelect values={meta.values} value={value} onChange={(v) => setLocalValue(f.param, v)} />
-        ) : (
-          <input type="number" min={f.min} max={f.max} step={f.step} value={value}
-            onChange={(e) => setLocalValue(f.param, parseFloat(e.target.value) || 0)}
-            className={cn("w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right focus:outline-none focus:border-accent-primary transition-colors", isDirty ? "border-status-warning" : "border-border-default")} />
-        )}
-      </div>
-    );
-  };
+  const page: ParamRowContext = { params, dirtyParams, metadata: paramMeta, hasLoaded, setLocalValue };
+  const renderField = (f: ParamRowField) => (
+    <ParamFieldRow key={f.param} {...f} page={page} labelWidth={220} />
+  );
 
   return (
     <ArmedWarningBanner>

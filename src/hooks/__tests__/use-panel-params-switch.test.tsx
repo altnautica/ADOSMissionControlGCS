@@ -50,7 +50,7 @@ describe("usePanelParams across a drone switch", () => {
     });
 
     const { result } = renderHook(() =>
-      usePanelParams({ paramNames: NAMES, panelId: "pid-switch", autoLoad: true }),
+      usePanelParams({ paramNames: NAMES, panelId: "pid-switch" }),
     );
 
     await act(async () => {
@@ -64,5 +64,21 @@ describe("usePanelParams across a drone switch", () => {
 
     expect(result.current.params.get("ATC_RAT_RLL_P")).toBe(0.2);
     expect(usePanelCacheStore.getState().getCachedPanel("pid-switch")?.params.get("ATC_RAT_RLL_P")).toBe(0.2);
+  });
+
+  it("does not carry an unsaved edit to the next drone", async () => {
+    useDroneManager.setState({
+      drones: new Map([drone("A", protocolAnswering(async () => 0.1)), drone("B", protocolAnswering(async () => 0.2))]),
+      selectedDroneId: "A",
+    });
+    const { result } = renderHook(() => usePanelParams({ paramNames: NAMES, panelId: "pid-switch" }));
+    await act(async () => {});
+    act(() => result.current.setLocalValue("ATC_RAT_RLL_P", 0.7));
+    expect(result.current.dirtyParams.size).toBe(1);
+
+    await act(async () => { useDroneManager.setState({ selectedDroneId: "B" }); });
+
+    expect(result.current.params.get("ATC_RAT_RLL_P")).toBe(0.2);
+    expect(result.current.dirtyParams.size).toBe(0);
   });
 });

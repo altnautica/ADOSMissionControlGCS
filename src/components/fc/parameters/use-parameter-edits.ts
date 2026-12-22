@@ -13,8 +13,10 @@ import { useCallback, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { useDroneManager } from "@/stores/drone-manager";
 import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
+import type { PanelSaveResult } from "@/stores/dirty-panels-store";
 import type { ParameterValue } from "@/lib/protocol/types";
 import { exportParamFile } from "./param-file-io";
+import { describeRefusal } from "@/lib/protocol/param-fixed-limits";
 import { vehicleMayBeArmed } from "../shared/RebootFcButton";
 import { useParameterList, type ParameterListState } from "./use-parameter-list";
 
@@ -32,13 +34,13 @@ export interface ParameterEditsState extends Omit<ParameterListState, "applyWrit
   saving: boolean;
   writeProgress: { current: number; total: number };
   /** The staged batch as old/new pairs, for the write confirmation. */
-  writeChanges: { name: string; oldValue: number; newValue: number }[];
+  writeChanges: { name: string; oldValue: number | undefined; newValue: number }[];
   showRebootPrompt: boolean;
   setShowRebootPrompt: (show: boolean) => void;
   stage: (name: string, value: number) => void;
   revert: () => void;
   /** Write every staged value; what landed leaves the staged set. */
-  writeStaged: () => Promise<void>;
+  writeStaged: () => Promise<PanelSaveResult>;
   resetToDefaults: () => Promise<void>;
   reboot: () => Promise<void>;
   exportMissionPlanner: () => void;
@@ -80,12 +82,20 @@ export function useParameterEdits(): ParameterEditsState {
     });
   }, [paramsByName]);
 
-  const writeStaged = useCallback(async () => {
+  const writeStaged = useCallback(async (): Promise<PanelSaveResult> => {
     const { selectedDroneId } = useDroneManager.getState();
     const protocol = useDroneManager.getState().getSelectedProtocol();
-    if (!protocol || !selectedDroneId || modified.size === 0) return;
+    if (!protocol || !selectedDroneId) return { ok: false, message: t("noDroneConnected") };
+    if (modified.size === 0) return { ok: true };
 
     const entries = Array.from(modified.entries());
+    // The write dialog refuses these too; leaving the page with Save skips it.
+    const refusals = entries.flatMap(([name, value]) => describeRefusal(name, value, metadata.get(name)) ?? []);
+    if (refusals.length > 0) {
+      const message = `Not saved: ${refusals.join("; ")}`;
+      setError(message);
+      return { ok: false, message };
+    }
     // Armed-write guard, the same one every FC panel pops: an armed vehicle
     // gets an explicit confirmation naming the parameters about to change.
     const confirmed = await confirmArmedParamWrite(
@@ -93,7 +103,7 @@ export function useParameterEdits(): ParameterEditsState {
       PANEL_ID,
       entries.map(([name]) => name),
     );
-    if (!confirmed) return;
+    if (!confirmed) return { ok: false };
 
     setSaving(true); setError(null);
     // Which names the FC actually acknowledged. A lossy link makes a batch
@@ -108,7 +118,7 @@ export function useParameterEdits(): ParameterEditsState {
       entries.map(([name, value]) => ({
         name,
         value,
-        oldValue: paramsByName.get(name)?.value ?? 0,
+        oldValue: paramsByName.get(name)?.value,
         rebootRequired: metadata.get(name)?.rebootRequired,
       })),
       PANEL_ID,
@@ -131,19 +141,21 @@ export function useParameterEdits(): ParameterEditsState {
       });
     }
 
-    if (failures.length > 0) {
-      setError(`Failed to write ${failures.length} of ${entries.length} param(s): ${failures.join(", ")}`);
-    }
+    const failure = failures.length > 0
+      ? `Failed to write ${failures.length} of ${entries.length} param(s): ${failures.join(", ")}`
+      : undefined;
+    if (failure) setError(failure);
 
     const summary = describeParamBatch(outcome);
     toast(summary.message, summary.level);
     // Only the parameters that landed can require a reboot.
     if (outcome.rebootRequired) setShowRebootPrompt(true);
     setSaving(false); setWriteProgress({ current: 0, total: 0 });
-  }, [modified, paramsByName, metadata, toast, applyWritten, setError]);
+    return { ok: failure === undefined, message: failure };
+  }, [modified, paramsByName, metadata, toast, applyWritten, setError, t]);
 
   const writeChanges = useMemo(() => Array.from(modified.entries()).map(([name, newValue]) => ({
-    name, oldValue: paramsByName.get(name)?.value ?? 0, newValue,
+    name, oldValue: paramsByName.get(name)?.value, newValue,
   })), [modified, paramsByName]);
 
   /** The reboot the "parameters need a restart" prompt offers. The FC can

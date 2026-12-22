@@ -143,7 +143,7 @@ export function RcCalibrationWizard({ connected, currentParams, onWritten }: RcC
     try {
       const entries = Array.from({ length: RC_CHANNEL_COUNT }, (_, i) => {
         const name = `RC${i + 1}_TRIM`;
-        return { name, value: RC_CENTER_VALUE, oldValue: currentParams?.get(name) ?? 0 };
+        return { name, value: RC_CENTER_VALUE, oldValue: currentParams?.get(name) };
       });
       const { failed, message, level } = await writeBatch(entries);
       toast(failed ?? message, failed ? "error" : level);

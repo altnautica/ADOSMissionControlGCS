@@ -1,14 +1,16 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { MODE_PWM_RANGES } from "./flight-mode-constants";
+import type { PwmBand } from "@/lib/protocol/firmware/px4-mode-channel";
 
 interface PwmRangeBarProps {
   currentPwm: number;
   activeSlot: number;
+  /** The PWM band that selects each slot. */
+  bands: readonly PwmBand[];
 }
 
-export function PwmRangeBar({ currentPwm, activeSlot }: PwmRangeBarProps) {
+export function PwmRangeBar({ currentPwm, activeSlot, bands }: PwmRangeBarProps) {
   const barMin = 800;
   const barMax = 2100;
   const barRange = barMax - barMin;
@@ -20,7 +22,7 @@ export function PwmRangeBar({ currentPwm, activeSlot }: PwmRangeBarProps) {
   return (
     <div className="space-y-1">
       <div className="relative h-6 bg-bg-tertiary border border-border-default overflow-hidden">
-        {MODE_PWM_RANGES.map((range, i) => {
+        {bands.map((range, i) => {
           const left = ((Math.max(range.min, barMin) - barMin) / barRange) * 100;
           const right = ((Math.min(range.max, barMax) - barMin) / barRange) * 100;
           const width = right - left;

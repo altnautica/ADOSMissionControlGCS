@@ -8,7 +8,9 @@
 
 "use client";
 
+import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useState } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useProgrammingStore } from "@/stores/programming-store";
 import { compileToLogicConditions, type CompiledProgram } from "@/lib/inav/lc-transpiler";
 import { LOGIC_OPERATIONS } from "./programming-constants";
@@ -38,8 +40,16 @@ export function LcProgrammingPanel() {
   const [source, setSource] = useState(EXAMPLE);
   const [result, setResult] = useState<CompiledProgram | null>(null);
   const placeProgram = useProgrammingStore((s) => s.placeProgram);
+  const conditionsDirty = useProgrammingStore((s) => s.conditionsDirty);
   const { toast } = useToast();
   const t = useTranslations("fcToasts.inav");
+  const selectedProtocol = useDroneManager(selectSelectedProtocol);
+
+  // A program is placed into the flight controller's free slots, so the table
+  // has to be read before anything can be loaded into it.
+  useLinkRead(async () => {
+    if (selectedProtocol) await useProgrammingStore.getState().loadFromFc(selectedProtocol);
+  }, !conditionsDirty);
 
   const compiled = result && !result.error ? result.conditions.filter((c) => c.enabled) : [];
 

@@ -4,72 +4,58 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Compass, Layers } from "lucide-react";
 
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { cn } from "@/lib/utils";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { EnumSelect } from "../parameters/EnumSelect";
-import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
+import { ParamFieldRow, type ParamRowContext, type ParamRowField } from "../shared/ParamFieldRow";
 
 import { PanelSaveBar } from "@/components/fc/shared/PanelSaveBar";
 
-interface Field {
-  param: string;
-  label: string;
-  /** enum → dropdown (from metadata); number → free numeric input. */
-  kind: "enum" | "number";
-  min?: number;
-  max?: number;
-  step?: number;
-}
-
-const GENERAL: Field[] = [
-  { param: "AHRS_EKF_TYPE", label: "Primary Estimator", kind: "enum" },
-  { param: "EK3_ENABLE", label: "EKF3 Enable", kind: "enum" },
-  { param: "EK3_IMU_MASK", label: "IMU Mask", kind: "number", min: 0, max: 127, step: 1 },
-  { param: "EK3_PRIMARY", label: "Primary Core", kind: "number", min: 0, max: 2, step: 1 },
+const GENERAL: ParamRowField[] = [
+  { param: "AHRS_EKF_TYPE", label: "Primary Estimator" },
+  { param: "EK3_ENABLE", label: "EKF3 Enable" },
+  { param: "EK3_IMU_MASK", label: "IMU Mask", min: 0, max: 127, step: 1 },
+  { param: "EK3_PRIMARY", label: "Primary Core", min: 0, max: 2, step: 1 },
 ];
 
-const SOURCE_SET_1: Field[] = [
-  { param: "EK3_SRC1_POSXY", label: "Position XY", kind: "enum" },
-  { param: "EK3_SRC1_VELXY", label: "Velocity XY", kind: "enum" },
-  { param: "EK3_SRC1_POSZ", label: "Position Z", kind: "enum" },
-  { param: "EK3_SRC1_VELZ", label: "Velocity Z", kind: "enum" },
-  { param: "EK3_SRC1_YAW", label: "Yaw", kind: "enum" },
+const SOURCE_SET_1: ParamRowField[] = [
+  { param: "EK3_SRC1_POSXY", label: "Position XY" },
+  { param: "EK3_SRC1_VELXY", label: "Velocity XY" },
+  { param: "EK3_SRC1_POSZ", label: "Position Z" },
+  { param: "EK3_SRC1_VELZ", label: "Velocity Z" },
+  { param: "EK3_SRC1_YAW", label: "Yaw" },
 ];
 
-const SOURCE_SET_2: Field[] = [
-  { param: "EK3_SRC2_POSXY", label: "Position XY", kind: "enum" },
-  { param: "EK3_SRC2_VELXY", label: "Velocity XY", kind: "enum" },
-  { param: "EK3_SRC2_POSZ", label: "Position Z", kind: "enum" },
-  { param: "EK3_SRC2_VELZ", label: "Velocity Z", kind: "enum" },
-  { param: "EK3_SRC2_YAW", label: "Yaw", kind: "enum" },
+const SOURCE_SET_2: ParamRowField[] = [
+  { param: "EK3_SRC2_POSXY", label: "Position XY" },
+  { param: "EK3_SRC2_VELXY", label: "Velocity XY" },
+  { param: "EK3_SRC2_POSZ", label: "Position Z" },
+  { param: "EK3_SRC2_VELZ", label: "Velocity Z" },
+  { param: "EK3_SRC2_YAW", label: "Yaw" },
 ];
 
-const SOURCE_SET_3: Field[] = [
-  { param: "EK3_SRC3_POSXY", label: "Position XY", kind: "enum" },
-  { param: "EK3_SRC3_VELXY", label: "Velocity XY", kind: "enum" },
-  { param: "EK3_SRC3_POSZ", label: "Position Z", kind: "enum" },
-  { param: "EK3_SRC3_VELZ", label: "Velocity Z", kind: "enum" },
-  { param: "EK3_SRC3_YAW", label: "Yaw", kind: "enum" },
+const SOURCE_SET_3: ParamRowField[] = [
+  { param: "EK3_SRC3_POSXY", label: "Position XY" },
+  { param: "EK3_SRC3_VELXY", label: "Velocity XY" },
+  { param: "EK3_SRC3_POSZ", label: "Position Z" },
+  { param: "EK3_SRC3_VELZ", label: "Velocity Z" },
+  { param: "EK3_SRC3_YAW", label: "Yaw" },
 ];
 
-const OPTIONS: Field[] = [
-  { param: "EK3_SRC_OPTIONS", label: "Source Options", kind: "number", min: 0, max: 1, step: 1 },
+const OPTIONS: ParamRowField[] = [
+  { param: "EK3_SRC_OPTIONS", label: "Source Options", min: 0, max: 1, step: 1 },
 ];
 
-const NOISE: Field[] = [
-  { param: "EK3_POSNE_M_NSE", label: "Horiz. Position Noise (m)", kind: "number", min: 0.1, max: 10, step: 0.1 },
-  { param: "EK3_ALT_M_NSE", label: "Altitude Noise (m)", kind: "number", min: 0.1, max: 10, step: 0.1 },
-  { param: "EK3_VELNE_M_NSE", label: "Horiz. Velocity Noise (m/s)", kind: "number", min: 0.05, max: 5, step: 0.05 },
-  { param: "EK3_VELD_M_NSE", label: "Vertical Velocity Noise (m/s)", kind: "number", min: 0.05, max: 5, step: 0.05 },
-  { param: "EK3_MAG_M_NSE", label: "Compass Noise", kind: "number", min: 0.01, max: 0.5, step: 0.01 },
+const NOISE: ParamRowField[] = [
+  { param: "EK3_POSNE_M_NSE", label: "Horiz. Position Noise (m)", min: 0.1, max: 10, step: 0.1 },
+  { param: "EK3_ALT_M_NSE", label: "Altitude Noise (m)", min: 0.1, max: 10, step: 0.1 },
+  { param: "EK3_VELNE_M_NSE", label: "Horiz. Velocity Noise (m/s)", min: 0.05, max: 5, step: 0.05 },
+  { param: "EK3_VELD_M_NSE", label: "Vertical Velocity Noise (m/s)", min: 0.05, max: 5, step: 0.05 },
+  { param: "EK3_MAG_M_NSE", label: "Compass Noise", min: 0.01, max: 0.5, step: 0.01 },
 ];
 
 const ALL_FIELDS = [
@@ -79,7 +65,6 @@ const ALL_FIELDS = [
 export function Ekf3Panel() {
   const tr = useTranslations("fcPanels.ekf3Panel");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
-  const { paramName: pn } = useParamLabel();
   const paramMeta = useParamMetadataMap();
   const scrollRef = usePanelScroll("ekf3");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -87,36 +72,19 @@ export function Ekf3Panel() {
   const paramNames = useMemo(() => ALL_FIELDS.map((f) => f.param), []);
   const {
     params, loading, error, dirtyParams, hasRamWrites,
-    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames, panelId: "ekf3", autoLoad: true });
-  useUnsavedGuard(dirtyParams.size > 0);
-  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
+    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames, panelId: "ekf3" });
+  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
 
-  const renderField = (f: Field) => {
-    const value = params.get(f.param);
-    const isDirty = dirtyParams.has(f.param);
-    const meta = paramMeta.get(f.param);
-    return (
-      <div key={f.param} className="grid grid-cols-[200px_1fr] items-center gap-3">
-        <ParamFieldLabel label={f.label} param={pn(f.param)} meta={meta} />
-        {value === undefined ? (
-          // Never an editable 0 for a parameter that was not read.
-          <span className="text-xs font-mono text-text-tertiary">{hasLoaded ? "not present" : "—"}</span>
-        ) : f.kind === "enum" && meta?.values && meta.values.size > 0 ? (
-          <EnumSelect values={meta.values} value={value} onChange={(v) => setLocalValue(f.param, v)} />
-        ) : (
-          <input type="number" min={f.min} max={f.max} step={f.step} value={value}
-            onChange={(e) => setLocalValue(f.param, parseFloat(e.target.value) || 0)}
-            className={cn("w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right focus:outline-none focus:border-accent-primary transition-colors", isDirty ? "border-status-warning" : "border-border-default")} />
-        )}
-      </div>
-    );
-  };
+  const page: ParamRowContext = { params, dirtyParams, metadata: paramMeta, hasLoaded, setLocalValue };
+  const renderField = (f: ParamRowField) => (
+    <ParamFieldRow key={f.param} {...f} page={page} />
+  );
 
-  const section = (title: string, fields: Field[], hint?: string) => (
+  const section = (title: string, fields: ParamRowField[], hint?: string) => (
     <div className="border border-border-default bg-bg-secondary p-4">
       <div className="flex items-center gap-2 mb-3">
         <Compass size={14} className="text-accent-primary" />

@@ -5,7 +5,7 @@
  */
 
 import type {
-  DroneProtocol, Transport, VehicleInfo, CommandResult, ParameterValue,
+  DroneProtocol, Transport, VehicleInfo, CommandResult, ParameterValue, ParameterReadOptions,
   ProtocolFacets, MspFacet, FtpFacet, CameraFacet,
   ProtocolCapabilities, CommandQueueSnapshot, FirmwareHandler, MissionItem, UnifiedFlightMode,
   LogEntry, LogDownloadProgressCallback, FtpDownloadProgressCallback, AccelCalPosition, MissionUploadProgressCallback,
@@ -24,7 +24,10 @@ import { betaflightHandler } from "@/lib/protocol/firmware/betaflight";
 import { inavHandler } from "@/lib/protocol/firmware/inav";
 import { ParamAbsentError } from "@/lib/protocol/mavlink-adapter/params";
 import { decodeBoardId } from "@/lib/protocol/handlers/info-handlers";
-import { MOCK_PARAMS, ARDUPLANE_MOCK_PARAMS, HELI_MOCK_PARAMS, QUADPLANE_MOCK_PARAMS, TAILSITTER_MOCK_PARAMS, TILTROTOR_MOCK_PARAMS, ROVER_MOCK_PARAMS, BOAT_MOCK_PARAMS, type MockParam } from "./mock-params";
+import type { MockParam } from "./mock-param";
+import { ARDUSUB_MOCK_PARAMS, HELI_MOCK_PARAMS, MOCK_PARAMS } from "./mock-params";
+import { ARDUPLANE_MOCK_PARAMS, QUADPLANE_MOCK_PARAMS, TAILSITTER_MOCK_PARAMS, TILTROTOR_MOCK_PARAMS } from "./mock-params-plane";
+import { BOAT_MOCK_PARAMS, ROVER_MOCK_PARAMS } from "./mock-params-rover";
 import { PX4_MOCK_PARAMS, PX4_VTOL_MOCK_PARAMS } from "./mock-params-px4";
 import { BETAFLIGHT_MOCK_PARAMS } from "./mock-params-betaflight";
 import { createMockBfRx } from "./mock-bf-rx";
@@ -42,6 +45,7 @@ import { startMockDisplayPort } from "./mock-protocol-bf-storage";
 import { MockMission } from "./mock-protocol-mission";
 import { MockProtocolPeripherals } from "./mock-protocol-peripherals";
 import { px4MissionRejection } from "./mock-px4-mission-rules";
+import { encodePackedParams } from "./mock-param-pack";
 import { MockFcFiles } from "./mock-protocol-files";
 import { createMockFrameFeed } from "./mock-mavlink-frames";
 import type { LinkInfo } from "@/lib/protocol/types";
@@ -97,7 +101,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
       case 'ardupilot-boat':
         this.handler = new ArduRoverHandler(); this.defaults = BOAT_MOCK_PARAMS; this._vehicleInfo = ARDUBOAT_VEHICLE_INFO; break;
       case 'ardupilot-sub':
-        this.handler = new ArduSubHandler(); this.defaults = MOCK_PARAMS; this._vehicleInfo = ARDUSUB_VEHICLE_INFO; break;
+        this.handler = new ArduSubHandler(); this.defaults = ARDUSUB_MOCK_PARAMS; this._vehicleInfo = ARDUSUB_VEHICLE_INFO; break;
       case 'betaflight':
         this.handler = betaflightHandler; this.defaults = BETAFLIGHT_MOCK_PARAMS; this._vehicleInfo = BETAFLIGHT_VEHICLE_INFO; break;
       case 'inav-plane':
@@ -275,7 +279,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   // The real adapter resolves a canonical name to the firmware's own (PX4
   // FENCE_ENABLE is GF_ACTION) and reports the value under the canonical name.
   // The mock holds each firmware's own names, so it resolves the same way.
-  async getParameter(name: string): Promise<ParameterValue> {
+  async getParameter(name: string, _opts?: ParameterReadOptions): Promise<ParameterValue> {
     const fwName = this.handler.mapParameterName(name);
     const p = this.params.get(fwName);
     // Hardware rejects an absent parameter with ParamAbsentError and
@@ -349,7 +353,8 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   private clearCalTimers(): void { for (const t of this.calTimers) clearTimeout(t as ReturnType<typeof setTimeout>); this.calTimers.length = 0; }
 
   // ── Log Download / FTP (delegated) ─────────────────────
-  private files = new MockFcFiles();
+  private files = new MockFcFiles(() =>
+    this._vehicleInfo.firmwareType.startsWith("ardupilot-") ? encodePackedParams(this.params.values()) : null);
   getLogList(): Promise<LogEntry[]> { return this.files.getLogList(); }
   downloadLog(id: number, onProgress?: LogDownloadProgressCallback): Promise<Uint8Array> { return this.files.downloadLog(id, onProgress); }
   async eraseAllLogs(): Promise<CommandResult> { this.emitStatusText(6, "All logs erased"); return ok("Logs erased"); }

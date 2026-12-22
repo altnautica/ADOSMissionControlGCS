@@ -3,14 +3,15 @@
 import { useState, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useTranslations } from "next-intl";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
+import { rssiPercent } from "../comms/telradio-helpers";
+import { ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { PanelHeader } from "../shared/PanelHeader";
 import { RcChannelBar } from "./RcChannelBar";
 import { ReceiverBindingUI } from "./ReceiverBindingUI";
@@ -47,18 +48,16 @@ export function ReceiverPanel() {
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
-    refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames, panelId: "receiver", autoLoad: true });
+    refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames, panelId: "receiver" });
   const t = useTranslations("fcToasts.receiver");
-  const { saving, save: handleSave, flashing, flash: handleFlash } = usePanelCommit(
-    { saveAllToRam, commitToFlash, revertAll },
-    { saved: t("receiverParamsSaved"), flash: { successMessage: t("paramsWrittenToFlash") } },
+  const { saving, save: handleSave, flashing, flash: handleFlash } = useParamPanelActions(
+    { saveAllToRam, lastSaveError, commitToFlash, revertAll },
+    { successMessage: t("receiverParamsSaved"), flashSuccessMessage: t("paramsWrittenToFlash") },
   );
-  useUnsavedGuard(dirtyParams.size > 0);
 
   // ── Helpers to read/write params from flat Map ──────────────
 
-  const getMapping = (role: string) => String(params.get(`RCMAP_${role}`) ?? { ROLL: 1, PITCH: 2, THROTTLE: 3, YAW: 4 }[role] ?? 1);
   const getChannelMin = (i: number) => params.get(`RC${i + 1}_MIN`) ?? 1000;
   const getChannelMax = (i: number) => params.get(`RC${i + 1}_MAX`) ?? 2000;
   const getChannelTrim = (i: number) => params.get(`RC${i + 1}_TRIM`) ?? 1500;
@@ -68,7 +67,8 @@ export function ReceiverPanel() {
   // ── RC_PROTOCOLS bitmask ───────────────────────────────────
 
   const [protocolsEditOpen, setProtocolsEditOpen] = useState(false);
-  const rcProtocolsValue = Number(params.get("RC_PROTOCOLS") ?? 1) >>> 0;
+  const rcProtocols = params.get("RC_PROTOCOLS");
+  const rcProtocolsValue = (rcProtocols ?? 0) >>> 0;
   const rcProtocolsLabel = useMemo(() => {
     const set: string[] = [];
     for (const [bit, label] of RC_PROTOCOLS_BITMASK) {
@@ -84,16 +84,14 @@ export function ReceiverPanel() {
   const hasRcData = latestRc != null && channels.some((c) => c > 0);
 
   // Primary axis channels from RCMAP
-  const rollCh = Number(params.get("RCMAP_ROLL") ?? 1);
-  const pitchCh = Number(params.get("RCMAP_PITCH") ?? 2);
-  const yawCh = Number(params.get("RCMAP_YAW") ?? 4);
+  const rollCh = params.get("RCMAP_ROLL");
+  const pitchCh = params.get("RCMAP_PITCH");
+  const yawCh = params.get("RCMAP_YAW");
 
   // ── RSSI percentage ────────────────────────────────────────
 
-  const rssiPct = useMemo(
-    () => (rssi != null ? Math.round((rssi / 255) * 100) : undefined),
-    [rssi],
-  );
+  // RC_CHANNELS.rssi runs 0-254; 255 means the receiver does not report it.
+  const rssiPct = rssi === undefined ? null : rssiPercent(rssi);
 
   const hasDirty = dirtyParams.size > 0;
 
@@ -164,14 +162,14 @@ export function ReceiverPanel() {
           <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border-default">
             <Radio size={12} className="text-text-tertiary" />
             <span className="text-[10px] text-text-secondary">RSSI:</span>
-            {rssi != null && rssiPct != null ? (
+            {rssiPct !== null ? (
               <>
                 <span className="text-[10px] font-mono text-text-primary">{rssi}</span>
-                <span className="text-[10px] text-text-tertiary">({rssiPct}%)</span>
+                <span className="text-[10px] text-text-tertiary">({Math.round(rssiPct)}%)</span>
               </>
             ) : (
               <span className="text-[10px] font-mono text-text-tertiary">
-                -- (no RC telemetry)
+                {rssi === undefined ? "-- (no RC telemetry)" : "-- (not reported by the receiver)"}
               </span>
             )}
           </div>
@@ -181,28 +179,32 @@ export function ReceiverPanel() {
 
         <Card title={tl("channelMapping")}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Select
+            <ParamSelect
               label={tl("roll")}
-              value={getMapping("ROLL")}
-              onChange={(v) => setLocalValue("RCMAP_ROLL", Number(v))}
+              value={params.get("RCMAP_ROLL")}
+              loaded={hasLoaded}
+              onChange={(v) => setLocalValue("RCMAP_ROLL", v)}
               options={CHANNEL_OPTIONS}
             />
-            <Select
+            <ParamSelect
               label={tl("pitch")}
-              value={getMapping("PITCH")}
-              onChange={(v) => setLocalValue("RCMAP_PITCH", Number(v))}
+              value={params.get("RCMAP_PITCH")}
+              loaded={hasLoaded}
+              onChange={(v) => setLocalValue("RCMAP_PITCH", v)}
               options={CHANNEL_OPTIONS}
             />
-            <Select
+            <ParamSelect
               label={tl("throttle")}
-              value={getMapping("THROTTLE")}
-              onChange={(v) => setLocalValue("RCMAP_THROTTLE", Number(v))}
+              value={params.get("RCMAP_THROTTLE")}
+              loaded={hasLoaded}
+              onChange={(v) => setLocalValue("RCMAP_THROTTLE", v)}
               options={CHANNEL_OPTIONS}
             />
-            <Select
+            <ParamSelect
               label={tl("yaw")}
-              value={getMapping("YAW")}
-              onChange={(v) => setLocalValue("RCMAP_YAW", Number(v))}
+              value={params.get("RCMAP_YAW")}
+              loaded={hasLoaded}
+              onChange={(v) => setLocalValue("RCMAP_YAW", v)}
               options={CHANNEL_OPTIONS}
             />
           </div>
@@ -224,22 +226,24 @@ export function ReceiverPanel() {
               </div>
               <button
                 type="button"
+                disabled={rcProtocols === undefined}
                 onClick={() => setProtocolsEditOpen(true)}
                 className="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-xs font-mono
                   text-text-primary border border-border-default hover:bg-bg-tertiary transition-colors cursor-pointer"
               >
-                <span>{rcProtocolsLabel}</span>
-                <span className="text-text-tertiary">{rcProtocolsValue}</span>
+                <span>{rcProtocols === undefined ? "—" : rcProtocolsLabel}</span>
+                <span className="text-text-tertiary">{rcProtocols === undefined ? "" : rcProtocolsValue}</span>
               </button>
             </div>
             <p className="text-[10px] text-text-tertiary">
               {tl("bitmaskOfAllowedRCInput")}
             </p>
-            <Select
+            <ParamSelect
               label={tl("rssiTYPERSSISource")}
               options={RSSI_TYPE_OPTIONS}
-              value={String(params.get("RSSI_TYPE") ?? "0")}
-              onChange={(v) => setLocalValue("RSSI_TYPE", Number(v))}
+              value={params.get("RSSI_TYPE")}
+              loaded={hasLoaded}
+              onChange={(v) => setLocalValue("RSSI_TYPE", v)}
             />
           </div>
         </Card>
@@ -265,35 +269,31 @@ export function ReceiverPanel() {
                   <tr key={i} className="border-b border-border-default last:border-0 hover:bg-bg-tertiary/50">
                     <td className="px-3 py-1.5 font-mono text-text-secondary">{i + 1}</td>
                     <td className="px-3 py-1.5">
-                      <input
-                        type="number"
-                        value={getChannelMin(i)}
-                        onChange={(e) => setLocalValue(`RC${i + 1}_MIN`, Number(e.target.value))}
+                      <ParamNumberInput
+                        value={params.get(`RC${i + 1}_MIN`)}
+                        onStage={(v) => setLocalValue(`RC${i + 1}_MIN`, v)}
                         className="w-16 h-7 px-1.5 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                       />
                     </td>
                     <td className="px-3 py-1.5">
-                      <input
-                        type="number"
-                        value={getChannelMax(i)}
-                        onChange={(e) => setLocalValue(`RC${i + 1}_MAX`, Number(e.target.value))}
+                      <ParamNumberInput
+                        value={params.get(`RC${i + 1}_MAX`)}
+                        onStage={(v) => setLocalValue(`RC${i + 1}_MAX`, v)}
                         className="w-16 h-7 px-1.5 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                       />
                     </td>
                     <td className="px-3 py-1.5">
-                      <input
-                        type="number"
-                        value={getChannelTrim(i)}
-                        onChange={(e) => setLocalValue(`RC${i + 1}_TRIM`, Number(e.target.value))}
+                      <ParamNumberInput
+                        value={params.get(`RC${i + 1}_TRIM`)}
+                        onStage={(v) => setLocalValue(`RC${i + 1}_TRIM`, v)}
                         className="w-16 h-7 px-1.5 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                       />
                     </td>
                     {!isPx4 && (
                     <td className="px-3 py-1.5">
-                      <input
-                        type="number"
-                        value={getChannelDz(i)}
-                        onChange={(e) => setLocalValue(`RC${i + 1}_DZ`, Number(e.target.value))}
+                      <ParamNumberInput
+                        value={params.get(`RC${i + 1}_DZ`)}
+                        onStage={(v) => setLocalValue(`RC${i + 1}_DZ`, v)}
                         className="w-14 h-7 px-1.5 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                       />
                     </td>
@@ -301,6 +301,7 @@ export function ReceiverPanel() {
                     <td className="px-3 py-1.5">
                       <Toggle
                         label=""
+                        disabled={params.get(reversal.param(i + 1)) === undefined}
                         checked={getChannelReversed(i)}
                         onChange={(v) => setLocalValue(reversal.param(i + 1), reversal.encode(v))}
                       />
@@ -317,7 +318,6 @@ export function ReceiverPanel() {
         <ReceiverBindingUI
           channels={channels}
           hasRcData={hasRcData}
-          getChannelTrim={getChannelTrim}
           rollCh={rollCh}
           pitchCh={pitchCh}
           yawCh={yawCh}

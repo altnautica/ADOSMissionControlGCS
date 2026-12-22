@@ -33,7 +33,7 @@ import {
  */
 export function seedDemoNodes(now: number): void {
   const registry = useNodeRegistryStore.getState();
-  // Demo vehicles boot armed in their missions; the operator's own armed
+  // Most demo vehicles boot armed in their missions; the operator's own armed
   // vehicles are what the shell's modals wait for.
   markDemoVehicles(DEMO_DRONES.map((cfg) => resolveNodeId(cfg.id)));
   for (const cfg of DEMO_DRONES) {
@@ -133,9 +133,8 @@ export function seedDemoNodes(now: number): void {
  * tick loop takes over.
  */
 function seedTelemetry(cfg: DemoDroneConfig, now: number): Partial<NodeFc> {
-  const flying = cfg.pathIndex >= 0;
   const armed = cfg.status === "in_mission";
-  const alt = flying ? 50 : 0;
+  const alt = armed ? 50 : 0;
   return {
     status: cfg.status,
     flightMode: cfg.flightMode,

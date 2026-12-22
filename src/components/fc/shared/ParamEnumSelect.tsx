@@ -10,10 +10,12 @@
  * @license GPL-3.0-only
  */
 
-import { useCallback, type ReactNode } from "react";
+import { useCallback, type ComponentProps, type ReactNode } from "react";
+import { Select } from "@/components/ui/select";
 import { useParamLabel } from "@/hooks/use-param-label";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { EnumSelect } from "../parameters/EnumSelect";
+import { ParamAbsent } from "./ParamNumberInput";
 import { resolveParamBitmask, resolveParamEnum } from "./param-enum-fallbacks";
 
 export interface ParamEnums {
@@ -42,19 +44,36 @@ export function useParamEnums(metadata: Map<string, ParamMetadata>): ParamEnums 
 }
 
 export function ParamEnumSelect({
-  label, values, value, onChange, className, disabled,
+  label, values, value, loaded = true, onChange, className, disabled,
 }: {
   label?: ReactNode;
   values: ReadonlyMap<number, string>;
-  value: number;
+  /** Undefined when the vehicle has not reported the parameter. */
+  value: number | undefined;
+  /** The page finished reading, so a missing value means the vehicle lacks it. */
+  loaded?: boolean;
   onChange: (next: number) => void;
   className?: string;
   disabled?: boolean;
 }) {
+  if (value === undefined) return <ParamAbsent label={label} loaded={loaded} />;
   return (
     <div className="flex min-w-0 flex-col gap-1">
       {label && <div className="text-xs text-text-secondary">{label}</div>}
       <EnumSelect values={values} value={value} onChange={onChange} className={className} disabled={disabled} />
     </div>
   );
+}
+
+/** A choice whose options the page lists itself (a protocol with no metadata). */
+export function ParamSelect({
+  value, loaded, onChange, ...rest
+}: Omit<ComponentProps<typeof Select>, "value" | "onChange"> & {
+  /** Undefined when the vehicle has not reported the parameter. */
+  value: number | undefined;
+  loaded: boolean;
+  onChange: (next: number) => void;
+}) {
+  if (value === undefined) return <ParamAbsent label={rest.label} loaded={loaded} />;
+  return <Select {...rest} value={String(value)} onChange={(v) => onChange(Number(v))} />;
 }

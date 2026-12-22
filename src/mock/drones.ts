@@ -28,9 +28,10 @@ export interface DemoDroneConfig {
  * baseline (a direct MAVLink connection, no companion → the node console's
  * FC-only overview + "add a companion computer" CTA). The airframe/firmware
  * flavors span PX4, PX4-VTOL, ArduPlane and its tailsitter / tiltrotor
- * variants, ArduRover, ArduBoat (sailboat), ArduHeli and iNav — each lighting
- * up a different config panel set (the MSP flavor runs its FC
- * through the agent as a byte-pipe). The workstation (compute) and ground-station
+ * variants, ArduRover, ArduBoat (sailboat), ArduHeli, ArduSub, Betaflight and
+ * iNav — each lighting up a different config panel set (the MSP flavors run
+ * their FC through the agent as a byte-pipe). The `idle` ones sit disarmed on
+ * the ground, so their configuration can be edited. The workstation (compute) and ground-station
  * nodes are defined below.
  */
 export const DEMO_DRONES: DemoDroneConfig[] = [
@@ -61,7 +62,7 @@ export const DEMO_DRONES: DemoDroneConfig[] = [
     hasAgent: true, firmware: "px4-vtol",
   },
   {
-    id: "echo-5", name: "Echo-05", status: "in_mission", flightMode: "AUTO",
+    id: "echo-5", name: "Echo-05", status: "idle", flightMode: "MANUAL",
     homeLat: 12.920, homeLon: 77.595, homeAlt: 0, batteryStart: 84, pathIndex: 4, healthScore: 93,
     hasAgent: true, firmware: "ardupilot-plane",
   },
@@ -86,12 +87,22 @@ export const DEMO_DRONES: DemoDroneConfig[] = [
     hasAgent: true, firmware: "ardupilot-boat",
   },
   {
+    id: "kilo-11", name: "Kilo-11", status: "idle", flightMode: "ACRO",
+    homeLat: 12.948, homeLon: 77.671, homeAlt: 0, batteryStart: 97, pathIndex: 1, healthScore: 96,
+    hasAgent: true, firmware: "betaflight",
+  },
+  {
     id: "lima-12", name: "Lima-12", status: "in_mission", flightMode: "AUTO",
     homeLat: 12.958, homeLon: 77.652, homeAlt: 0, batteryStart: 88, pathIndex: 3, healthScore: 93,
     hasAgent: true, firmware: "ardupilot-heli",
   },
   {
-    id: "november-14", name: "November-14", status: "in_mission", flightMode: "AUTO",
+    id: "mike-13", name: "Mike-13", status: "idle", flightMode: "MANUAL",
+    homeLat: 12.931, homeLon: 77.648, homeAlt: 0, batteryStart: 91, pathIndex: 6, healthScore: 92,
+    hasAgent: true, firmware: "ardupilot-sub",
+  },
+  {
+    id: "november-14", name: "November-14", status: "idle", flightMode: "MANUAL",
     homeLat: 12.925, homeLon: 77.600, homeAlt: 0, batteryStart: 82, pathIndex: 4, healthScore: 90,
     hasAgent: true, firmware: "inav-plane",
   },

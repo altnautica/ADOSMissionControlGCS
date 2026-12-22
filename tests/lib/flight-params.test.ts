@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { readVehicleFlightParams } from "@/lib/mission/flight-params";
-import { ARDUPLANE_MOCK_PARAMS, MOCK_PARAMS, type MockParam } from "@/mock/mock-params";
+import type { MockParam } from "@/mock/mock-param";
+import { MOCK_PARAMS } from "@/mock/mock-params";
+import { ARDUPLANE_MOCK_PARAMS } from "@/mock/mock-params-plane";
 import { PX4_MOCK_PARAMS } from "@/mock/mock-params-px4";
 
 /** A protocol answering from a parameter list (later entries win), throwing for unknown names. */
@@ -19,7 +21,12 @@ function protocolFrom(firmwareType: string, params: MockParam[]): DroneProtocol 
 
 describe("readVehicleFlightParams", () => {
   it("reads ArduCopter's vertical speeds under the old cm/s names when the new ones are absent", async () => {
-    const params = await readVehicleFlightParams(protocolFrom("ardupilot-copter", MOCK_PARAMS), "copter");
+    const renamed = new Map([["WP_SPD_UP", "WPNAV_SPEED_UP"], ["WP_SPD_DN", "WPNAV_SPEED_DN"], ["LAND_SPD_MS", "LAND_SPEED"], ["LAND_ALT_LOW_M", "LAND_ALT_LOW"]]);
+    const older = MOCK_PARAMS.map((p) => {
+      const previous = renamed.get(p.name);
+      return previous ? { ...p, name: previous, value: p.value * 100 } : p;
+    });
+    const params = await readVehicleFlightParams(protocolFrom("ardupilot-copter", older), "copter");
     expect(params.climbRateMps).toBeCloseTo(2.5, 6);
     expect(params.descentRateMps).toBeCloseTo(1.5, 6);
     expect(params.landSpeedMps).toBeCloseTo(0.5, 6);

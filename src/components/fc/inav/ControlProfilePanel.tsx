@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
@@ -45,12 +46,13 @@ export function ControlProfilePanel() {
 
   const { isArmed } = useArmedLock();
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) { setError("Control profiles are not available on this firmware"); return; }
     setLoading(true); setError(null);
     try {
       const { controlProfile } = await protocol.facets.inav.getActiveProfiles();
+      if (!isCurrent()) return;
       setInfo({ activeProfile: controlProfile, profileCount: 3 });
       setHasLoaded(true);
     } catch (err) {
@@ -58,7 +60,7 @@ export function ControlProfilePanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
   const handleSwitchRequested = useCallback((idx: number) => {
     if (idx === info.activeProfile) return;

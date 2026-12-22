@@ -21,6 +21,7 @@ import type { ProtocolFacets } from './facets';
 
 export type { LinkInfo, GuidedGotoOptions, CommandQueueSnapshot } from './base';
 export type { ArmingFlagsCallback, NavStatusCallback } from './subscriptions';
+export type { ParameterReadOptions } from './vehicle-io';
 export type { ProtocolFacets, MspFacet, InavFacet, FtpFacet, CameraFacet, FtpDirEntry } from './facets';
 
 /** The members every link carries: connection, commands, stored state, telemetry. */

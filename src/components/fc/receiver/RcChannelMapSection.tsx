@@ -1,14 +1,13 @@
 "use client";
 
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useTranslations } from "next-intl";
-import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Save, HardDrive } from "lucide-react";
 import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
+import { ParamSelect } from "../shared/ParamEnumSelect";
 
 const RCMAP_PARAMS = ["RCMAP_ROLL", "RCMAP_PITCH", "RCMAP_THROTTLE", "RCMAP_YAW"];
 
@@ -30,14 +29,13 @@ export function RcChannelMapSection() {
 
   const {
     params, loading, dirtyParams, hasRamWrites,
-    hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames: RCMAP_PARAMS, panelId: "rc-channel-map", autoLoad: false });
+    hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames: RCMAP_PARAMS, panelId: "rc-channel-map" });
   const t = useTranslations("fcToasts.receiver");
-  const { saving, save: handleSave, flashing, flash: handleFlash } = usePanelCommit(
-    { saveAllToRam, commitToFlash, revertAll },
-    { saved: t("rcMappingSaved"), flash: { successMessage: t("writtenToFlash") } },
+  const { saving, save: handleSave, flashing, flash: handleFlash } = useParamPanelActions(
+    { saveAllToRam, lastSaveError, commitToFlash, revertAll },
+    { successMessage: t("rcMappingSaved"), flashSuccessMessage: t("writtenToFlash") },
   );
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
@@ -66,10 +64,10 @@ export function RcChannelMapSection() {
                 <span className="text-xs text-text-secondary w-16 shrink-0">
                   {RCMAP_LABELS[param]}
                 </span>
-                <Select
+                <ParamSelect
                   options={CHANNEL_OPTIONS}
-                  value={String(params.get(param) ?? 1)}
-                  onChange={(v) => setLocalValue(param, Number(v))}
+                  value={params.get(param)} loaded={hasLoaded}
+                  onChange={(v) => setLocalValue(param, v)}
                 />
               </div>
             ))}

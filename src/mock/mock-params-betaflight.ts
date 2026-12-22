@@ -2,7 +2,7 @@
  * @license GPL-3.0-only
  */
 
-import type { MockParam } from "./mock-params";
+import type { MockParam } from "./mock-param";
 
 /**
  * Betaflight parameters for demo mode.
@@ -69,6 +69,10 @@ export const BETAFLIGHT_MOCK_PARAMS: MockParam[] = [
   // ── Failsafe ───────────────────────────────────────────
   { name: "BF_FS_DELAY", value: 4, type: 9 },
   { name: "BF_FS_PROCEDURE", value: 0, type: 9 },
+  { name: "BF_FS_OFF_DELAY", value: 10, type: 9 },
+  { name: "BF_FS_THROTTLE", value: 1000, type: 9 },
+  { name: "BF_FS_THROTTLE_LOW_DELAY", value: 100, type: 9 },
+  { name: "BF_FS_SWITCH_MODE", value: 0, type: 9 },
   // ── GPS ────────────────────────────────────────────────
   { name: "BF_GPS_PROVIDER", value: 1, type: 9 },
   { name: "BF_GPS_SBAS_MODE", value: 0, type: 9 },
@@ -97,11 +101,4 @@ export const BETAFLIGHT_MOCK_PARAMS: MockParam[] = [
   { name: "BF_VTX_FREQUENCY", value: 0, type: 9 },
   { name: "BF_VTX_LOW_POWER_DISARM", value: 0, type: 9 },
 
-  // ── Scripting (SCR_*) ────────────────────────────────
-  { name: "SCR_ENABLE", value: 1, type: 9 },
-  { name: "SCR_HEAP_SIZE", value: 102400, type: 9 },
-  { name: "SCR_VM_I_COUNT", value: 10000, type: 9 },
-  { name: "SCR_DEBUG_OPTS", value: 0, type: 9 },
-  { name: "SCR_DIR_DISABLE", value: 0, type: 9 },
-  { name: "SCR_THD_PRIORITY", value: 0, type: 9 },
 ];

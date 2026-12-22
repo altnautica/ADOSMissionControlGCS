@@ -12,7 +12,7 @@
  * @module protocol/msp/settings
  */
 
-import type { MspSerialQueue } from './msp-serial-queue'
+import { MspErrorReply, type MspSerialQueue } from './msp-serial-queue'
 import { INAV_MSP } from './msp-decoders-inav'
 import { decodeCommonSetting, decodeCommonSettingInfo } from './msp-decoders-inav'
 import {
@@ -59,6 +59,8 @@ export interface SettingInfo {
   profileCount: number
   enumValues?: string[]
   value?: number
+  /** Current value of a STRING setting, which has no numeric value. */
+  text?: string
 }
 
 /** A decoded, typed setting value. */
@@ -85,6 +87,20 @@ export class SettingsError extends Error {
     this.name = 'SettingsError'
   }
 }
+
+/**
+ * The link stopped answering part-way through the settings list. Carries what
+ * was read, which must never pass as the complete list.
+ */
+export class SettingsListIncompleteError extends Error {
+  constructor(readonly settings: SettingInfo[], readonly cause?: unknown) {
+    super(`Settings list incomplete: ${settings.length} read`)
+    this.name = 'SettingsListIncompleteError'
+  }
+}
+
+/** Extra tries for one index, on top of the queue's own resends. */
+const ENUMERATE_RETRIES = 2
 
 // ── SettingsClient ────────────────────────────────────────────
 
@@ -130,22 +146,32 @@ export class SettingsClient {
 
   /**
    * Enumerate every named setting by requesting indices 0,1,2,… until the FC
-   * stops returning a valid named setting (error or empty name). Bounded to
-   * guard a misbehaving link.
+   * refuses an index (an MSP error reply) or returns an empty name. No answer
+   * is not the end of the list: the index is asked again, and a link that
+   * stays silent rejects with {@link SettingsListIncompleteError}. Bounded to
+   * guard a misbehaving link. `onSetting` hears each setting as it arrives.
    */
-  async enumerateAllSettings(maxIndex = 2000): Promise<SettingInfo[]> {
+  async enumerateAllSettings(onSetting?: (info: SettingInfo) => void, maxIndex = 2000): Promise<SettingInfo[]> {
     const out: SettingInfo[] = []
     for (let i = 0; i < maxIndex; i++) {
-      let info: SettingInfo
-      try {
-        info = await this.getInfoByIndex(i)
-      } catch {
-        break // FC returned an error → end of the settings array
-      }
-      if (!info.name) break // empty name → no more settings
+      const info = await this.readListEntry(i, out)
+      if (!info?.name) break
       out.push(info)
+      onSetting?.(info)
     }
     return out
+  }
+
+  /** One list entry, or null past the end of the FC's settings table. */
+  private async readListEntry(index: number, read: SettingInfo[]): Promise<SettingInfo | null> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.getInfoByIndex(index)
+      } catch (err) {
+        if (err instanceof MspErrorReply) return null
+        if (attempt >= ENUMERATE_RETRIES) throw new SettingsListIncompleteError(read, err)
+      }
+    }
   }
 
   /**
@@ -195,6 +221,9 @@ export class SettingsClient {
    */
   async set(name: string, value: number | string): Promise<void> {
     const info = await this.getInfo(name)
+    if (info.type === SettingType.STRING && typeof value === 'number') {
+      throw new SettingsError(`"${name}" is a text setting`, name)
+    }
     const raw = encodeSettingValue(value, info.type)
     await this.setRaw(name, raw)
   }

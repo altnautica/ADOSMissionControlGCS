@@ -11,9 +11,9 @@
 import type { CommandResult } from '../types'
 import type { MspSerialQueue } from '../msp/msp-serial-queue'
 import { MSP, MSP2 } from '../msp/msp-constants'
-import { decodeMspSerialConfig, decodeMspSerialConfig2, type MspSerialPort } from '../msp/decoders/config/serial'
+import { decodeINavSerialConfig, decodeMspSerialConfig, decodeMspSerialConfig2, type MspSerialPort } from '../msp/decoders/config/serial'
 import { decodeMspRxConfig, decodeMspRxMap, type BfRxConfig } from '../msp/decoders/config/rx'
-import { encodeMspSetSerialConfig, encodeMspSetSerialConfig2, encodeMspSendDshotCommand, encodeMspSetRxConfig, encodeMspSetRxMap } from '../msp/encoders/config'
+import { encodeINavSetSerialConfig, encodeMspSetSerialConfig, encodeMspSetSerialConfig2, encodeMspSendDshotCommand, encodeMspSetRxConfig, encodeMspSetRxMap } from '../msp/encoders/config'
 import { decodeMspOsdConfig, type MspOsdConfig, type MspOsdGeneralConfig } from '../msp/decoders/config/osd'
 import { decodeMspLedStripConfig, decodeMspLedColors, decodeMspLedStripModeColors } from '../msp/decoders/config/led'
 import type { HsvColor, BfLedModeColor } from '@/lib/protocol/types/betaflight'
@@ -53,6 +53,16 @@ export async function bfSetSerialConfig(queue: MspSerialQueue | null, ports: Msp
   const q = requireQueue(queue)
   if (extended) await q.send(MSP2.MSP2_COMMON_SET_SERIAL_CONFIG, encodeMspSetSerialConfig2(ports))
   else await q.send(MSP.MSP_SET_CF_SERIAL_CONFIG, encodeMspSetSerialConfig(ports))
+  return OK
+}
+
+/** iNav's serial ports: MSP2 only, framed without a port count. */
+export async function inavGetSerialConfig(queue: MspSerialQueue | null): Promise<MspSerialPort[]> {
+  return decodeINavSerialConfig(await read(queue, MSP2.MSP2_COMMON_SERIAL_CONFIG)).ports
+}
+
+export async function inavSetSerialConfig(queue: MspSerialQueue | null, ports: MspSerialPort[]): Promise<CommandResult> {
+  await requireQueue(queue).send(MSP2.MSP2_COMMON_SET_SERIAL_CONFIG, encodeINavSetSerialConfig(ports))
   return OK
 }
 

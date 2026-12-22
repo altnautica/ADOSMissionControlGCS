@@ -8,8 +8,9 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useIsFresh } from "@/stores/clock-store";
 import { PanelHeader } from "../shared/PanelHeader";
@@ -78,19 +79,20 @@ export function TempSensorsPanel() {
     return v === null || v === undefined ? "no valid reading" : `${(v / 10).toFixed(1)}°C`;
   };
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) { setError("Temperature sensor config not supported"); return; }
     setLoading(true); setError(null);
     try {
       const data = await protocol.facets.inav.getTempSensorConfigs();
+      if (!isCurrent()) return;
       setSensors(data); setHasLoaded(true);
     } catch (err) {
       setError(String(err));
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
   const activeSensors = sensors.filter((s) => s.type !== 0);
 

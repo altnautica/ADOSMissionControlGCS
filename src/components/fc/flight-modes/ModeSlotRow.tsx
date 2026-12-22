@@ -7,6 +7,7 @@ import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MODE_DESCRIPTIONS } from "./flight-mode-constants";
 import type { ModeSlotConfig } from "./flight-mode-constants";
+import type { PwmBand } from "@/lib/protocol/firmware/px4-mode-channel";
 import type { UnifiedFlightMode } from "@/lib/protocol/types";
 
 interface ModeSlotRowProps {
@@ -16,7 +17,7 @@ interface ModeSlotRowProps {
   isDirty: boolean;
   isCopter: boolean;
   availableModes: { value: string; label: string }[];
-  range: { label: string; min: number; max: number };
+  range: PwmBand;
   onUpdate: (idx: number, partial: Partial<ModeSlotConfig>) => void;
   onReset: (idx: number) => void;
 }
@@ -101,7 +102,7 @@ export function ModeSlotRow({
 
         {/* PWM range */}
         <span className="text-[10px] font-mono text-text-tertiary shrink-0 w-28 text-right">
-          {range.label}
+          {`PWM ${range.min}–${range.max}`}
         </span>
 
         {/* Reset button (only when dirty) */}

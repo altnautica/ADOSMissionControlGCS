@@ -10,6 +10,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useProgrammingStore, GVAR_MAX } from "@/stores/programming-store";
 import { useIsFresh } from "@/stores/clock-store";
@@ -62,7 +63,7 @@ export function GlobalVariablesPanel() {
     return () => stopPolling();
   }, [isArmed, connected, selectedProtocol, startPolling, stopPolling]);
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ auto, isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
@@ -73,13 +74,14 @@ export function GlobalVariablesPanel() {
       return;
     }
     const outcome = await pollStatus(protocol);
+    if (!isCurrent()) return;
     if (outcome.gvars !== "ok") {
       toast(t("gvarReadFailed"), "error");
       return;
     }
     setEdits({}); // fresh live values supersede any drafts
-    toast(t("gvarStatusRefreshed"), "success");
-  }, [selectedProtocol, pollStatus, toast, t]);
+    if (!auto) toast(t("gvarStatusRefreshed"), "success");
+  });
 
   const handleSet = useCallback(
     async (index: number) => {

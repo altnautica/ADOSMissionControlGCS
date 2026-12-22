@@ -13,34 +13,23 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
+import { withPreviousNames } from "@/lib/fc/param-renames";
 import type { VehicleClass } from "@/lib/protocol/types";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { cn } from "@/lib/utils";
 import { PanelHeader } from "./PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { EnumSelect } from "../parameters/EnumSelect";
-import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
-import { BitmaskEditor } from "@/components/ui/bitmask-editor";
+import { ParamFieldRow, type ParamRowContext, type ParamRowField } from "./ParamFieldRow";
 
 import { PanelSaveBar } from "@/components/fc/shared/PanelSaveBar";
 
-export interface ParamField {
-  param: string;
-  label: string;
+export interface ParamField extends Omit<ParamRowField, "asNumber"> {
+  /** "number" types a number even when the metadata names some values (a pin). */
   kind: "enum" | "number" | "bitmask";
-  min?: number;
-  max?: number;
-  step?: number;
-  /** Enum labels for a parameter with no metadata of its own (an MSP
-   *  virtual parameter, for one). Metadata labels win when present. */
-  values?: Map<number, string>;
 }
 
 export interface ParamSection {
@@ -77,13 +66,11 @@ export function ParamFieldsPanel({
 }: ParamFieldsPanelProps) {
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const { vehicleClass } = useFirmwareCapabilities();
-  const { paramName: pn } = useParamLabel();
   const paramMeta = useParamMetadataMap();
   const scrollRef = usePanelScroll(panelId);
   const [open, setOpen] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(sections.map((s) => [s.title, s.defaultOpen ?? true])),
   );
-  const [bitmaskEdit, setBitmaskEdit] = useState<string | null>(null);
 
   // Sections gated to other vehicle classes are dropped so their params are
   // neither loaded nor rendered as raw numbers on a vehicle that lacks them.
@@ -97,67 +84,26 @@ export function ParamFieldsPanel({
     [sections, vehicleClass],
   );
   const allParams = useMemo(
-    () => visibleSections.flatMap((s) => s.fields.map((f) => f.param)),
+    () => withPreviousNames(visibleSections.flatMap((s) => s.fields.map((f) => f.param))),
     [visibleSections],
   );
   const {
     params, loading, error, dirtyParams, hasRamWrites, loadProgress, hasLoaded,
-    refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames: allParams, optionalParams: allParams, panelId, autoLoad: true });
-  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
-  useUnsavedGuard(dirtyParams.size > 0);
+    refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames: allParams, optionalParams: allParams, panelId });
+  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
 
-  const renderField = (f: ParamField) => {
-    const value = params.get(f.param);
-    const isDirty = dirtyParams.has(f.param);
-    const meta = paramMeta.get(f.param);
-    const enumValues = meta?.values && meta.values.size > 0 ? meta.values : f.values;
-    if (value === undefined) {
-      // Not read yet, the read failed, or the vehicle has no such param:
-      // never present a stand-in 0 as the vehicle's value.
-      return (
-        <div key={f.param} className="grid grid-cols-[200px_1fr] items-center gap-3">
-          <ParamFieldLabel label={f.label} param={pn(f.param)} meta={meta} />
-          <span className="text-xs font-mono text-text-tertiary">{hasLoaded ? "not present" : "—"}</span>
-        </div>
-      );
-    }
-    return (
-      <div key={f.param} className="grid grid-cols-[200px_1fr] items-center gap-3">
-        <ParamFieldLabel label={f.label} param={pn(f.param)} meta={meta} />
-        {f.kind === "enum" && enumValues && enumValues.size > 0 ? (
-          <EnumSelect values={enumValues} value={value} onChange={(v) => setLocalValue(f.param, v)} />
-        ) : f.kind === "bitmask" && meta?.bitmask && meta.bitmask.size > 0 ? (
-          <button
-            onClick={() => setBitmaskEdit(f.param)}
-            className={cn(
-              "w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-left focus:outline-none hover:border-accent-primary transition-colors",
-              isDirty ? "border-status-warning" : "border-border-default",
-            )}
-          >
-            0x{(value >>> 0).toString(16).toUpperCase()} · edit bits…
-          </button>
-        ) : (
-          <input
-            type="number" min={f.min} max={f.max} step={f.step} value={value}
-            onChange={(e) => setLocalValue(f.param, parseFloat(e.target.value) || 0)}
-            className={cn(
-              "w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right focus:outline-none focus:border-accent-primary transition-colors",
-              isDirty ? "border-status-warning" : "border-border-default",
-            )}
-          />
-        )}
-      </div>
-    );
-  };
+  const page: ParamRowContext = { params, dirtyParams, metadata: paramMeta, hasLoaded, setLocalValue };
+  const renderField = ({ kind, ...field }: ParamField) => (
+    <ParamFieldRow key={field.param} {...field} asNumber={kind === "number"} page={page} />
+  );
 
   // Only a gate value actually read from the vehicle can say the feature is off.
   const gateValue = gate ? params.get(gate.param) : undefined;
   const gateOff = gate !== undefined && gateValue !== undefined && gate.off(gateValue);
-  const bitmaskMeta = bitmaskEdit ? paramMeta.get(bitmaskEdit) : undefined;
 
   return (
     <ArmedWarningBanner>
@@ -213,17 +159,6 @@ export function ParamFieldsPanel({
           />
         </div>
       </div>
-
-      {bitmaskEdit && bitmaskMeta?.bitmask && (
-        <BitmaskEditor
-          open
-          onClose={() => setBitmaskEdit(null)}
-          title={pn(bitmaskEdit)}
-          bitmask={bitmaskMeta.bitmask}
-          value={params.get(bitmaskEdit) ?? 0}
-          onApply={(v) => { setLocalValue(bitmaskEdit, v); setBitmaskEdit(null); }}
-        />
-      )}
     </ArmedWarningBanner>
   );
 }

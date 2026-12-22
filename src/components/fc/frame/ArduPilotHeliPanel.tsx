@@ -12,28 +12,25 @@
  */
 
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
 import { Fan, Save, HardDrive, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { EnumSelect } from "../parameters/EnumSelect";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { isFrameGeometryParam } from "../shared/frame-geometry-params";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
+import { resolveParamName, withPreviousNames } from "@/lib/fc/param-renames";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import { ParamFieldRow, type ParamRowContext } from "../shared/ParamFieldRow";
 import { FcSection } from "@/components/fc/shared/FcSection";
 import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
 
 const SWASH_PARAMS = [
-  "H_SW_TYPE", "H_COL_MIN", "H_COL_MAX", "H_COL_MID",
-  "H_COL_ANG_MIN", "H_COL_ANG_MAX", "H_CYC_MAX", "H_PHANG", "H_FLYBAR_MODE",
+  "H_SW_TYPE", "H_COL_MIN", "H_COL_MAX",
+  "H_COL_ANG_MIN", "H_COL_ANG_MAX", "H_CYC_MAX", "H_SW_PHANG",
 ];
 const RSC_PARAMS = [
   "H_RSC_MODE", "H_RSC_SETPOINT", "H_RSC_RAMP_TIME", "H_RSC_RUNUP_TIME",
@@ -41,7 +38,10 @@ const RSC_PARAMS = [
 ];
 const THRCRV_PARAMS = ["H_RSC_THRCRV_0", "H_RSC_THRCRV_25", "H_RSC_THRCRV_50", "H_RSC_THRCRV_75", "H_RSC_THRCRV_100"];
 const GOV_PARAMS = ["H_RSC_GOV_RPM", "H_RSC_GOV_DROOP", "H_RSC_GOV_RANGE", "H_RSC_GOV_COMP", "H_RSC_GOV_TORQUE"];
-const AROT_PARAMS = ["AROT_ENABLE", "AROT_HS_SET", "AROT_RSC_IDLE", "AROT_TAIL_ALT", "AROT_ENTRY_ALT", "AROT_BAIL_TIME"];
+const AROT_PARAMS = [
+  "AROT_ENABLE", "AROT_HS_SET_PT", "AROT_FWD_SP_TARG", "AROT_XY_ACC_MAX",
+  "H_RSC_AROT_ENBL", "H_RSC_AROT_IDLE", "H_RSC_AROT_RAMP", "H_RSC_AROT_RUNUP",
+];
 
 const CORE_PARAMS = ["FRAME_CLASS", "H_SW_TYPE", "H_RSC_MODE"];
 const OPTIONAL_PARAMS = [
@@ -49,41 +49,7 @@ const OPTIONAL_PARAMS = [
   ...RSC_PARAMS.filter((n) => n !== "H_RSC_MODE"),
   ...THRCRV_PARAMS, ...GOV_PARAMS, ...AROT_PARAMS,
 ];
-
-function MetaField({
-  name, label, metadata, params, setLocalValue, locked = false,
-}: {
-  name: string;
-  label: string;
-  metadata: Map<string, ParamMetadata>;
-  params: Map<string, number>;
-  setLocalValue: (name: string, value: number) => void;
-  /** Frame geometry while the vehicle may be armed: shown, not editable. */
-  locked?: boolean;
-}): ReactNode {
-  if (!params.has(name)) return null;
-  const meta = metadata.get(name);
-  const value = params.get(name) ?? 0;
-  return (
-    <div>
-      <label className="text-xs text-text-secondary mb-1 block">
-        {label} <span className="font-mono text-text-tertiary">({name})</span>
-      </label>
-      {meta?.values && meta.values.size > 0 ? (
-        <EnumSelect values={meta.values} value={value} onChange={(v) => setLocalValue(name, v)} disabled={locked} />
-      ) : (
-        <Input
-          type="number"
-          step="any"
-          unit={meta?.units}
-          value={String(value)}
-          disabled={locked}
-          onChange={(e) => setLocalValue(name, Number(e.target.value) || 0)}
-        />
-      )}
-    </div>
-  );
-}
+const OPTIONAL_READS = withPreviousNames(OPTIONAL_PARAMS);
 
 export function ArduPilotHeliPanel() {
   const tm = useTranslations("fcPanels.arduPilotHeliPanel");
@@ -93,9 +59,8 @@ export function ArduPilotHeliPanel() {
 
   const panelParams = usePanelParams({
     paramNames: CORE_PARAMS,
-    optionalParams: OPTIONAL_PARAMS,
+    optionalParams: OPTIONAL_READS,
     panelId: "ap-heli",
-    autoLoad: true,
   });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
@@ -104,26 +69,26 @@ export function ArduPilotHeliPanel() {
   } = panelParams;
   const { saving, save: handleSave, flashing, flash: handleFlash } =
     useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = useDroneManager(selectSelectedProtocol) !== null;
   const hasDirty = dirtyParams.size > 0;
   // A staged swashplate edit is refused while the vehicle may be armed: say
   // so on Save rather than let the whole batch fail as "some parameters failed".
   const geometryBlocked = isHardBlocked && [...dirtyParams].some(isFrameGeometryParam);
+  const page: ParamRowContext = { params, dirtyParams, metadata, hasLoaded, setLocalValue };
   const field = (name: string, label: string) => (
-    <MetaField key={name} name={name} label={label} metadata={metadata} params={params} setLocalValue={setLocalValue} locked={isHardBlocked && isFrameGeometryParam(name)} />
+    <ParamFieldRow key={name} param={name} label={label} page={page} locked={isHardBlocked && isFrameGeometryParam(name)} lockedReason={hardBlockMessage} />
   );
 
   const frameClass = params.get("FRAME_CLASS");
   const isHeliFrame = frameClass === 6 || frameClass === 13;
 
   const section = (title: string, names: [string, string][]) => {
-    const present = names.filter(([n]) => params.has(n));
+    const present = names.filter(([n]) => params.has(resolveParamName(n, params).name));
     if (present.length === 0) return null;
     return (
       <FcSection title={title}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="space-y-3">
           {present.map(([n, l]) => field(n, l))}
         </div>
       </FcSection>
@@ -161,12 +126,10 @@ export function ArduPilotHeliPanel() {
             ["H_SW_TYPE", "Swashplate Type"],
             ["H_COL_MIN", "Collective Min"],
             ["H_COL_MAX", "Collective Max"],
-            ["H_COL_MID", "Collective Mid"],
             ["H_COL_ANG_MIN", "Collective Angle Min"],
             ["H_COL_ANG_MAX", "Collective Angle Max"],
             ["H_CYC_MAX", "Cyclic Max"],
-            ["H_PHANG", "Phase Angle"],
-            ["H_FLYBAR_MODE", "Flybar Mode"],
+            ["H_SW_PHANG", "Phase Angle"],
           ])}
 
           {section("Rotor Speed Control", [
@@ -197,11 +160,13 @@ export function ArduPilotHeliPanel() {
 
           {section("Autorotation", [
             ["AROT_ENABLE", "Enable"],
-            ["AROT_HS_SET", "Target Head Speed"],
-            ["AROT_RSC_IDLE", "RSC Idle"],
-            ["AROT_TAIL_ALT", "Tail Altitude"],
-            ["AROT_ENTRY_ALT", "Entry Altitude"],
-            ["AROT_BAIL_TIME", "Bail-out Time"],
+            ["AROT_HS_SET_PT", "Target Head Speed"],
+            ["AROT_FWD_SP_TARG", "Glide Speed"],
+            ["AROT_XY_ACC_MAX", "Max Horizontal Accel"],
+            ["H_RSC_AROT_ENBL", "RSC Bail-out Enable"],
+            ["H_RSC_AROT_IDLE", "RSC Idle in Autorotation"],
+            ["H_RSC_AROT_RAMP", "RSC Bail-out Ramp"],
+            ["H_RSC_AROT_RUNUP", "RSC Bail-out Run-up"],
           ])}
 
           <div className="flex items-center gap-3 pt-1 pb-4">

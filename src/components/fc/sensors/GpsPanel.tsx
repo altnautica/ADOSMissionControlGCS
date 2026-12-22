@@ -3,20 +3,25 @@
 import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
 
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { MapPin, Navigation, ShieldAlert, Save, Info } from "lucide-react";
+import { MapPin, Navigation, ShieldAlert, Info } from "lucide-react";
 import { gpsParamNames, GPS_PROVIDER_OPTIONS, SBAS_MODE_OPTIONS, SANITY_CHECK_OPTIONS } from "./gps-constants";
 import { FcSection } from "@/components/fc/shared/FcSection";
 
 import { PanelSaveBar } from "@/components/fc/shared/PanelSaveBar";
+
+const GPS_SWITCHES = [
+  { param: "BF_GPS_AUTO_CONFIG", labelKey: "autoConfig" },
+  { param: "BF_GPS_AUTO_BAUD", labelKey: "autoBaud" },
+  { param: "BF_GPS_USE_GALILEO", labelKey: "galileoSupport" },
+] as const;
 
 export function GpsPanel() {
   const ol = useOptionLabels();
@@ -24,20 +29,17 @@ export function GpsPanel() {
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const scrollRef = usePanelScroll("gps");
 
-  const panelParams = usePanelParams({ paramNames: gpsParamNames, panelId: "gps", autoLoad: true });
+  const panelParams = usePanelParams({ paramNames: gpsParamNames, panelId: "gps" });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
     refresh, setLocalValue,
   } = panelParams;
   const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
 
-  const p = (name: string, fallback = "0") => String(params.get(name) ?? fallback);
-  const set = (name: string, v: string) => setLocalValue(name, Number(v) || 0);
 
   return (
     <ArmedWarningBanner>
@@ -57,61 +59,34 @@ export function GpsPanel() {
 
         {/* GPS Protocol */}
         <FcSection icon={<Navigation size={14} />} title={tk("gpsProtocol")}>
-          <Select
+          <ParamSelect
             label={tk("provider")}
             options={GPS_PROVIDER_OPTIONS}
-            value={p("BF_GPS_PROVIDER")}
-            onChange={(v) => set("BF_GPS_PROVIDER", v)}
+            value={params.get("BF_GPS_PROVIDER")} loaded={hasLoaded}
+            onChange={(v) => setLocalValue("BF_GPS_PROVIDER", v)}
           />
-          <Select
+          <ParamSelect
             label={tk("sbasMode")}
             options={ol(SBAS_MODE_OPTIONS)}
-            value={p("BF_GPS_SBAS_MODE")}
-            onChange={(v) => set("BF_GPS_SBAS_MODE", v)}
+            value={params.get("BF_GPS_SBAS_MODE")} loaded={hasLoaded}
+            onChange={(v) => setLocalValue("BF_GPS_SBAS_MODE", v)}
           />
           <div className="flex flex-wrap gap-x-6 gap-y-2 mt-2">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Number(params.get("BF_GPS_AUTO_CONFIG") ?? 0) === 1}
-                onChange={() =>
-                  setLocalValue(
-                    "BF_GPS_AUTO_CONFIG",
-                    Number(params.get("BF_GPS_AUTO_CONFIG") ?? 0) === 1 ? 0 : 1,
-                  )
-                }
-                className="accent-accent-primary"
-              />
-              <span className="text-xs text-text-secondary">{tk("autoConfig")}</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Number(params.get("BF_GPS_AUTO_BAUD") ?? 0) === 1}
-                onChange={() =>
-                  setLocalValue(
-                    "BF_GPS_AUTO_BAUD",
-                    Number(params.get("BF_GPS_AUTO_BAUD") ?? 0) === 1 ? 0 : 1,
-                  )
-                }
-                className="accent-accent-primary"
-              />
-              <span className="text-xs text-text-secondary">{tk("autoBaud")}</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Number(params.get("BF_GPS_USE_GALILEO") ?? 0) === 1}
-                onChange={() =>
-                  setLocalValue(
-                    "BF_GPS_USE_GALILEO",
-                    Number(params.get("BF_GPS_USE_GALILEO") ?? 0) === 1 ? 0 : 1,
-                  )
-                }
-                className="accent-accent-primary"
-              />
-              <span className="text-xs text-text-secondary">{tk("galileoSupport")}</span>
-            </label>
+            {GPS_SWITCHES.map(({ param, labelKey }) => {
+              const value = params.get(param);
+              return (
+                <label key={param} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={value === 1}
+                    disabled={value === undefined}
+                    onChange={() => setLocalValue(param, value === 1 ? 0 : 1)}
+                    className="accent-accent-primary"
+                  />
+                  <span className="text-xs text-text-secondary">{tk(labelKey)}</span>
+                </label>
+              );
+            })}
           </div>
         </FcSection>
 
@@ -119,88 +94,80 @@ export function GpsPanel() {
         <FcSection icon={<ShieldAlert size={14} />} title={tk("gpsRescue")} actions={<span className="text-[10px] text-text-tertiary ml-auto">{tk("betaflightReturnToHome")}</span>}>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Input
+            <ParamNumberField
               label={tk("maxRescueAngle")}
-              type="number"
               step="1"
               min="0"
               max="60"
               unit="deg"
-              value={p("BF_GPS_RESCUE_ANGLE", "30")}
-              onChange={(e) => set("BF_GPS_RESCUE_ANGLE", e.target.value)}
+              value={params.get("BF_GPS_RESCUE_ANGLE")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("BF_GPS_RESCUE_ANGLE", v)}
             />
-            <Input
+            <ParamNumberField
               label={tk("initialAltitude")}
-              type="number"
               step="1"
               min="1"
               max="200"
               unit="m"
-              value={p("BF_GPS_RESCUE_INITIAL_ALT", "30")}
-              onChange={(e) => set("BF_GPS_RESCUE_INITIAL_ALT", e.target.value)}
+              value={params.get("BF_GPS_RESCUE_INITIAL_ALT")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("BF_GPS_RESCUE_INITIAL_ALT", v)}
             />
-            <Input
+            <ParamNumberField
               label={tk("descentDistance")}
-              type="number"
               step="10"
               min="0"
               max="500"
               unit="m"
-              value={p("BF_GPS_RESCUE_DESCENT_DIST", "200")}
-              onChange={(e) => set("BF_GPS_RESCUE_DESCENT_DIST", e.target.value)}
+              value={params.get("BF_GPS_RESCUE_DESCENT_DIST")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("BF_GPS_RESCUE_DESCENT_DIST", v)}
             />
-            <Input
+            <ParamNumberField
               label={tk("groundSpeed")}
-              type="number"
               step="50"
               min="0"
               max="3000"
               unit="cm/s"
-              value={p("BF_GPS_RESCUE_GROUND_SPEED", "750")}
-              onChange={(e) => set("BF_GPS_RESCUE_GROUND_SPEED", e.target.value)}
+              value={params.get("BF_GPS_RESCUE_GROUND_SPEED")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("BF_GPS_RESCUE_GROUND_SPEED", v)}
             />
-            <Input
+            <ParamNumberField
               label={tk("throttleMin")}
-              type="number"
               step="10"
               min="1000"
               max="2000"
-              value={p("BF_GPS_RESCUE_THROTTLE_MIN", "1100")}
-              onChange={(e) => set("BF_GPS_RESCUE_THROTTLE_MIN", e.target.value)}
+              value={params.get("BF_GPS_RESCUE_THROTTLE_MIN")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("BF_GPS_RESCUE_THROTTLE_MIN", v)}
             />
-            <Input
+            <ParamNumberField
               label={tk("throttleMax")}
-              type="number"
               step="10"
               min="1000"
               max="2000"
-              value={p("BF_GPS_RESCUE_THROTTLE_MAX", "1600")}
-              onChange={(e) => set("BF_GPS_RESCUE_THROTTLE_MAX", e.target.value)}
+              value={params.get("BF_GPS_RESCUE_THROTTLE_MAX")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("BF_GPS_RESCUE_THROTTLE_MAX", v)}
             />
-            <Input
+            <ParamNumberField
               label={tk("throttleHover")}
-              type="number"
               step="10"
               min="1000"
               max="2000"
-              value={p("BF_GPS_RESCUE_THROTTLE_HOVER", "1280")}
-              onChange={(e) => set("BF_GPS_RESCUE_THROTTLE_HOVER", e.target.value)}
+              value={params.get("BF_GPS_RESCUE_THROTTLE_HOVER")} loaded={hasLoaded}
+              onStage={(v) => setLocalValue("BF_GPS_RESCUE_THROTTLE_HOVER", v)}
             />
-            <Select
+            <ParamSelect
               label={tk("sanityChecks")}
               options={ol(SANITY_CHECK_OPTIONS)}
-              value={p("BF_GPS_RESCUE_SANITY_CHECKS", "1")}
-              onChange={(v) => set("BF_GPS_RESCUE_SANITY_CHECKS", v)}
+              value={params.get("BF_GPS_RESCUE_SANITY_CHECKS")} loaded={hasLoaded}
+              onChange={(v) => setLocalValue("BF_GPS_RESCUE_SANITY_CHECKS", v)}
             />
           </div>
-          <Input
+          <ParamNumberField
             label={tk("minSatellites")}
-            type="number"
             step="1"
             min="0"
             max="20"
-            value={p("BF_GPS_RESCUE_MIN_SATS", "8")}
-            onChange={(e) => set("BF_GPS_RESCUE_MIN_SATS", e.target.value)}
+            value={params.get("BF_GPS_RESCUE_MIN_SATS")} loaded={hasLoaded}
+            onStage={(v) => setLocalValue("BF_GPS_RESCUE_MIN_SATS", v)}
           />
 
           {/* Info note */}

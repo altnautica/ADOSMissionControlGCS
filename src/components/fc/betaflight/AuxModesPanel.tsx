@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback, useMemo, useRef, useEffect } from "react";
+import { useState, useCallback, useMemo } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -60,12 +61,10 @@ export function AuxModesPanel() {
 
   const isDirty = useMemo(() => JSON.stringify(ranges) !== JSON.stringify(originalRanges), [ranges, originalRanges]);
 
-  useUnsavedGuard(isDirty);
-
   // Re-renders on every RC frame and blanks once the stream goes stale.
   const latestRc = useFreshTelemetry("rc");
 
-  const readFromFc = useCallback(async () => {
+  const readFromFc = useLinkRead(async ({ auto, isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol || !protocol.isConnected) { setError("Not connected to flight controller"); return; }
     if (!protocol.facets.msp) {
@@ -76,39 +75,39 @@ export function AuxModesPanel() {
     setError(null);
     try {
       const [fcBoxes, slots] = await Promise.all([protocol.facets.msp.getModeBoxes(), protocol.facets.msp.getModeRanges()]);
+      if (!isCurrent()) return;
       const loaded = slots.filter(isConfigured);
       setBoxes(fcBoxes);
       setRanges(loaded);
       setOriginalRanges(loaded.map((r) => ({ ...r })));
       setHasLoaded(true);
-      toast(t("auxModesLoaded"), "success");
+      if (!auto) toast(t("auxModesLoaded"), "success");
     } catch {
       // A read failure leaves the panel empty and unloaded; nothing is
       // adopted as the vehicle's configuration.
       setError("Could not read mode ranges from the flight controller");
-      toast(t("auxModesReadFailed"), "error");
+      if (!auto) toast(t("auxModesReadFailed"), "error");
     } finally { setLoading(false); }
-  }, [selectedProtocol, toast, t]);
+  });
 
-  const readRef = useRef(readFromFc);
-  readRef.current = readFromFc;
-  useEffect(() => { readRef.current(); }, []);
-
-  const saveToFc = useCallback(async () => {
+  const saveToFc = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
-    if (!protocol || !protocol.isConnected || !protocol.facets.msp) return;
+    if (!protocol || !protocol.isConnected || !protocol.facets.msp) return false;
     setSaving(true);
     try {
       const result = await protocol.facets.msp.setModeRanges(ranges);
       if (result.success) {
         setOriginalRanges(ranges.map((r) => ({ ...r })));
         toast(t("modeRangesSaved"), "success");
+        ok = true;
       } else {
         toast(result.message || t("modeRangesSaveFailed"), "error");
       }
     } catch (err) {
       toast(err instanceof Error ? err.message : t("modeRangesSaveFailed"), "error");
     } finally { setSaving(false); }
+    return ok;
   }, [selectedProtocol, ranges, toast, t]);
 
   const addRange = useCallback((boxId: number) => {
@@ -146,6 +145,13 @@ export function AuxModesPanel() {
 
   const [addModeId, setAddModeId] = useState<string>("");
   const selectedAddMode = addModeOptions.some((o) => o.value === addModeId) ? addModeId : addModeOptions[0]?.value ?? "";
+
+  useUnsavedGuard({
+    panelId: "aux-modes",
+    count: isDirty ? 1 : 0,
+    save: async () => ({ ok: await saveToFc() }),
+    discard: () => setRanges(originalRanges),
+  });
 
   return (
     <ArmedWarningBanner>

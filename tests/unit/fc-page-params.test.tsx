@@ -1,0 +1,234 @@
+/**
+ * Every parameter a configuration page reads must exist on the vehicle that
+ * shows the page. The pages are mounted exactly as the Setup tab mounts them,
+ * once per demo vehicle, and every name they ask the flight controller for is
+ * checked against the bundled firmware metadata. A name that is in neither the
+ * metadata, the rename table nor PX4's board-generated families is a mistake:
+ * the page would show it as "not present" on every aircraft.
+ *
+ * Page specs under `src/components/fc/pages/` are picked up by name.
+ *
+ * @license GPL-3.0-only
+ */
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { act, cleanup, render } from "@testing-library/react";
+import { ungzip } from "pako";
+import { Suspense, lazy, type ComponentType } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { IntlWrapper } from "../helpers/intl-wrapper";
+
+vi.mock("next/dynamic", () => ({
+  default: (load: () => Promise<{ default: ComponentType<object> }>) => {
+    const Page = lazy(load);
+    return function DynamicPage(props: object) {
+      return <Suspense fallback={null}><Page {...props} /></Suspense>;
+    };
+  },
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+import { FC_NAV_ITEMS, isNavItemVisible, type NavVehicle } from "@/components/drone-detail/fc-nav-items";
+import { FcPanelRouter } from "@/components/drone-detail/FcPanelRouter";
+import * as pidConstants from "@/components/fc/pid/pid-constants";
+import { PARAM_RENAMES } from "@/lib/fc/param-renames";
+import { isPx4BoardParam } from "@/lib/fc/px4-board-params";
+import { VIRTUAL_PARAMS } from "@/lib/protocol/msp/virtual-params";
+import type { DroneProtocol, FirmwareType, VehicleClass } from "@/lib/protocol/types";
+import type { ParameterReadOptions } from "@/lib/protocol/types/protocol";
+import { INavMockProtocol } from "@/mock/inav-mock-protocol";
+import type { MockFirmware } from "@/mock/mock-firmware";
+import { MockProtocol } from "@/mock/mock-protocol";
+import { useDroneManager } from "@/stores/drone-manager";
+
+const VEHICLES: readonly MockFirmware[] = [
+  "ardupilot-copter", "ardupilot-heli", "ardupilot-plane", "ardupilot-plane-tailsitter", "ardupilot-plane-tiltrotor",
+  "ardupilot-rover", "ardupilot-boat", "ardupilot-sub", "px4", "px4-vtol", "betaflight",
+];
+
+/** Pages that talk to the companion or read no flight-controller parameter. */
+const NOT_PARAMETER_PAGES: Record<string, true> = {
+  "aircraft-setup": true, "fc-source": true, firmware: true, mavlink: true, logs: true, cli: true, scripts: true,
+  "sensor-graphs": true, diagnostics: true, debug: true, signing: true,
+};
+
+const previousNames = new Set(PARAM_RENAMES.map((r) => r.previous));
+const currentNames = new Set(PARAM_RENAMES.map((r) => r.current));
+
+function metadataNames(firmware: string): Set<string> {
+  const file = path.resolve(__dirname, `../../public/param-metadata/${firmware}.json.gz`);
+  const snapshot = JSON.parse(ungzip(readFileSync(file), { to: "string" })) as { params: { name: string }[] };
+  return new Set(snapshot.params.map((p) => p.name));
+}
+
+const knownByFirmware = new Map<FirmwareType, Set<string>>();
+
+/** Names the vehicle cannot have, as `NAME` or `canonical -> NATIVE`. */
+function unknownNames(protocol: DroneProtocol, names: Iterable<string>): string[] {
+  const firmware = protocol.getVehicleInfo()!.firmwareType;
+  const known = knownByFirmware.get(firmware)!;
+  const handler = protocol.getFirmwareHandler()!;
+  const bad: string[] = [];
+  for (const name of names) {
+    const native = handler.mapParameterName(name);
+    if (known.has(native) || (firmware === "px4" && isPx4BoardParam(native))) continue;
+    // A previous spelling is asked for only beside its current one.
+    if (firmware.startsWith("ardupilot") && previousNames.has(native)) continue;
+    bad.push(native === name ? name : `${name} -> ${native}`);
+  }
+  return bad.sort();
+}
+
+function navVehicle(protocol: DroneProtocol): NavVehicle {
+  const info = protocol.getVehicleInfo()!;
+  return {
+    supports: (cap) => !!protocol.getCapabilities()[cap],
+    hasFacet: (facet) => !!protocol.facets[facet],
+    firmwareType: info.firmwareType,
+    vehicleClass: info.vehicleClass as VehicleClass,
+    vehicleType: info.vehicleType,
+  };
+}
+
+const shownPages = (protocol: DroneProtocol) =>
+  FC_NAV_ITEMS.filter((item) => isNavItemVisible(item, navVehicle(protocol))).map((item) => item.id);
+
+/** Mount one page and return every parameter name it asked the vehicle for. */
+async function namesReadBy(page: string, protocol: MockProtocol | INavMockProtocol): Promise<Set<string>> {
+  const asked = new Set<string>();
+  const real = protocol.getParameter.bind(protocol) as DroneProtocol["getParameter"];
+  protocol.getParameter = (name: string, opts?: ParameterReadOptions) => {
+    asked.add(name);
+    return real(name, opts);
+  };
+  if (protocol instanceof INavMockProtocol) {
+    const { getSetting } = protocol.settings;
+    protocol.settings.getSetting = (name) => {
+      asked.add(name);
+      return getSetting(name);
+    };
+  }
+  const info = protocol.getVehicleInfo()!;
+  await act(async () => {
+    render(
+      <IntlWrapper>
+        <FcPanelRouter activePanel={page} firmwareType={info.firmwareType} droneId="d1" droneName="Drone" />
+      </IntlWrapper>,
+    );
+  });
+  // The page module loads, then its parameters.
+  await vi.waitFor(() => expect(document.body.textContent).not.toBe(""), { timeout: 10_000 });
+  await act(async () => { await sleep(30); });
+  return asked;
+}
+
+function select(protocol: MockProtocol | INavMockProtocol): void {
+  useDroneManager.setState({
+    drones: new Map([["d1", { id: "d1", name: "Drone", protocol, vehicleInfo: protocol.getVehicleInfo()! } as never]]),
+    selectedDroneId: "d1",
+  });
+}
+
+beforeAll(() => {
+  for (const fw of ["ardupilot-copter", "ardupilot-plane", "ardupilot-rover", "ardupilot-sub", "px4"] as const) {
+    knownByFirmware.set(fw, metadataNames(fw));
+  }
+  // Betaflight has no named parameters over MSP; these are the ones the adapter defines.
+  knownByFirmware.set("betaflight", new Set(VIRTUAL_PARAMS.keys()));
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (!String(url).startsWith("/param-metadata/")) throw new Error("offline");
+    return new Response(readFileSync(path.resolve(__dirname, `../../public${url}`)));
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
+});
+
+describe("rename table", () => {
+  it("names only current parameters as current", () => {
+    const all = new Set([...knownByFirmware.values()].flatMap((names) => [...names]));
+    expect([...currentNames].filter((n) => !all.has(n))).toEqual([]);
+  });
+});
+
+describe.each(VEHICLES)("%s", (firmware) => {
+  it("carries only parameters its firmware has in the demo", async () => {
+    const protocol = new MockProtocol(firmware);
+    expect(unknownNames(protocol, protocol.getCachedParameterNames())).toEqual([]);
+  });
+
+  const pages = shownPages(new MockProtocol(firmware)).filter((id) => !NOT_PARAMETER_PAGES[id]);
+  it.each(pages)("%s asks only for parameters the vehicle has", async (page) => {
+    const protocol = new MockProtocol(firmware);
+    select(protocol);
+    const asked = await namesReadBy(page, protocol);
+    expect(unknownNames(protocol, asked), `${page} on ${firmware}`).toEqual([]);
+  }, 20_000);
+});
+
+describe("inav", () => {
+  const settingNames = metadataNames("inav");
+  const pages = shownPages(new INavMockProtocol({ vehicleClass: "plane" })).filter((id) => !NOT_PARAMETER_PAGES[id]);
+
+  it.each(pages)("%s asks only for settings iNav has", async (page) => {
+    const protocol = new INavMockProtocol({ vehicleClass: "plane" });
+    select(protocol);
+    const asked = await namesReadBy(page, protocol);
+    expect([...asked].filter((name) => !settingNames.has(name)).sort(), page).toEqual([]);
+  }, 20_000);
+});
+
+describe("PID page tables", () => {
+  const tables: [MockFirmware, string[]][] = [
+    ["ardupilot-copter", [
+      ...pidConstants.COPTER_AXES.flatMap((a) => a.params), ...pidConstants.COPTER_ACRO_PARAMS, ...pidConstants.FILTER_PARAMS,
+    ].map((p) => p.param)],
+    ["ardupilot-plane", [
+      ...pidConstants.PLANE_AXES.flatMap((a) => a.params), ...pidConstants.PLANE_ACRO_PARAMS, ...pidConstants.FILTER_PARAMS,
+    ].map((p) => p.param)],
+    ["ardupilot-rover", [
+      ...pidConstants.ROVER_AXES.flatMap((a) => a.params), ...pidConstants.ROVER_NAV_PARAMS, ...pidConstants.FILTER_PARAMS,
+    ].map((p) => p.param)],
+  ];
+  it.each(tables)("%s", (firmware, names) => {
+    expect(unknownNames(new MockProtocol(firmware), names)).toEqual([]);
+  });
+});
+
+/** The part of a page spec that names parameters. */
+interface SpecNames {
+  id: string;
+  groups: { fields?: { param: string }[]; vehicleClasses?: VehicleClass[] }[];
+}
+
+const specModules = import.meta.glob<Record<string, unknown>>("../../src/components/fc/pages/*.{ts,tsx}", { eager: true });
+const specs = Object.values(specModules).flatMap((module) =>
+  Object.values(module).filter((v): v is SpecNames =>
+    typeof v === "object" && v !== null && "id" in v && Array.isArray((v as Partial<SpecNames>).groups)));
+
+describe("page specs", () => {
+  it("name only parameters each vehicle that shows the page has", () => {
+    const wrong = VEHICLES.flatMap((firmware) => {
+      const protocol = new MockProtocol(firmware);
+      const shown = new Set(shownPages(protocol));
+      const vehicleClass = protocol.getVehicleInfo()!.vehicleClass as VehicleClass;
+      return specs.filter((spec) => shown.has(spec.id)).flatMap((spec) => {
+        const names = spec.groups
+          .filter((g) => !g.vehicleClasses || g.vehicleClasses.includes(vehicleClass))
+          .flatMap((g) => (g.fields ?? []).map((f) => f.param));
+        return unknownNames(protocol, names).map((name) => `${spec.id} on ${firmware}: ${name}`);
+      });
+    });
+    expect(wrong).toEqual([]);
+  });
+});

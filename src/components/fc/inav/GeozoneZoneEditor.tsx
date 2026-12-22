@@ -17,6 +17,7 @@ import { GeozoneCircleFields } from "./GeozoneCircleFields";
 import type { INavGeozoneVertex } from "@/lib/protocol/types/inav";
 import { Plus, Trash2, ChevronDown, ChevronRight, Map } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 const ZONE_TYPE_OPTIONS = [
   { value: String(GEOZONE_TYPE.EXCLUSIVE), label: "Exclusive (no-fly)" },
@@ -148,29 +149,25 @@ export function GeozoneZoneEditor({
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1">
               <span className="text-[10px] text-text-tertiary font-mono">{tr("minAltitudeM")}</span>
-              <input
-                type="number"
+              <ParamNumberInput
                 step="1"
                 value={zone.minAlt / 100}
-                onChange={(e) =>
+                onStage={(v) =>
                   updateZone(zone.number, {
-                    minAlt: Math.round((parseFloat(e.target.value) || 0) * 100),
-                  })
-                }
+                    minAlt: Math.round(v * 100),
+                  })}
                 className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
               />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-[10px] text-text-tertiary font-mono">{tr("maxAltitudeM")}</span>
-              <input
-                type="number"
+              <ParamNumberInput
                 step="1"
                 value={zone.maxAlt / 100}
-                onChange={(e) =>
+                onStage={(v) =>
                   updateZone(zone.number, {
-                    maxAlt: Math.round((parseFloat(e.target.value) || 0) * 100),
-                  })
-                }
+                    maxAlt: Math.round(v * 100),
+                  })}
                 className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
               />
             </label>
@@ -256,33 +253,29 @@ export function GeozoneZoneEditor({
                   <span className="text-[10px] font-mono text-text-tertiary w-4 shrink-0">
                     {vert.vertexIdx}
                   </span>
-                  <input
-                    type="number"
+                  <ParamNumberInput
                     step="0.0000001"
-                    value={formatCoord(vert.lat)}
-                    onChange={(e) =>
+                    value={vert.lat} format={formatCoord}
+                    onStage={(v) =>
                       updateVertex(
                         zone.number,
                         vert.vertexIdx,
-                        parseFloat(e.target.value) || 0,
+                        v,
                         vert.lon,
-                      )
-                    }
+                      )}
                     placeholder={tr("lat")}
                     className="flex-1 bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                   />
-                  <input
-                    type="number"
+                  <ParamNumberInput
                     step="0.0000001"
-                    value={formatCoord(vert.lon)}
-                    onChange={(e) =>
+                    value={vert.lon} format={formatCoord}
+                    onStage={(v) =>
                       updateVertex(
                         zone.number,
                         vert.vertexIdx,
                         vert.lat,
-                        parseFloat(e.target.value) || 0,
-                      )
-                    }
+                        v,
+                      )}
                     placeholder={tr("lon")}
                     className="flex-1 bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                   />

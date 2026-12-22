@@ -34,7 +34,7 @@ vi.mock("@/stores/drone-manager", async (importOriginal) => {
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: h.toast }) }));
 vi.mock("@/hooks/use-panel-params", () => ({
   usePanelParams: () => ({
-    params: new Map<string, number>([["RC1_MIN", 1000], ["RC1_TRIM", 1500]]),
+    params: new Map<string, number>([["RCMAP_ROLL", 1], ["RCMAP_PITCH", 2], ["RCMAP_YAW", 4], ["RC1_MIN", 1000], ["RC1_TRIM", 1500]]),
     loading: false,
     error: null,
     dirtyParams: new Set<string>(),

@@ -9,11 +9,13 @@
 "use client";
 
 import { useCallback } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useSafehomeStore, SAFEHOME_MAX } from "@/stores/safehome-store";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
@@ -40,31 +42,32 @@ export function SafehomePanel() {
   const uploadToFc = useSafehomeStore((s) => s.uploadToFc);
 
   const { isArmed, lockMessage } = useArmedLock();
-  useUnsavedGuard(dirty);
 
   const hasLoaded = useSafehomeStore((s) => s.loaded);
   const connected = !!selectedProtocol;
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ auto, isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
       return;
     }
     await loadFromFc(protocol);
+    if (!isCurrent()) return;
     const err = useSafehomeStore.getState().error;
     if (err) {
-      toast(err, "error");
+      if (!auto) toast(err, "error");
     } else {
-      toast(t("safehomesLoaded"), "success");
+      if (!auto) toast(t("safehomesLoaded"), "success");
     }
-  }, [selectedProtocol, loadFromFc, toast, t]);
+  }, !dirty);
 
-  const handleWrite = useCallback(async () => {
+  const handleWrite = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
-      return;
+      return false;
     }
     await uploadToFc(protocol);
     const err = useSafehomeStore.getState().error;
@@ -72,10 +75,23 @@ export function SafehomePanel() {
       toast(err, "error");
     } else {
       toast(t("safehomesWritten"), "success");
+      ok = true;
     }
+    return ok;
   }, [selectedProtocol, uploadToFc, toast, t]);
 
   const formatCoord = (val: number) => val.toFixed(7);
+
+  useUnsavedGuard({
+    panelId: "inav-safehome",
+    count: dirty ? 1 : 0,
+    save: async () => {
+      const ok = await handleWrite();
+      return { ok, message: useSafehomeStore.getState().error ?? undefined };
+    },
+    // The next visit reads the flight controller's own table again.
+    discard: () => useSafehomeStore.getState().clear(),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
@@ -170,25 +186,21 @@ export function SafehomePanel() {
                     <div className="grid grid-cols-2 gap-2 mt-2">
                       <label className="flex flex-col gap-1">
                         <span className="text-[10px] text-text-tertiary font-mono">{tr("latitude")}</span>
-                        <input
-                          type="number"
+                        <ParamNumberInput
                           step="0.0000001"
-                          value={sh.lat}
-                          onChange={(e) =>
-                            setSlot(idx, { lat: parseFloat(e.target.value) || 0 })
-                          }
+                          value={sh.lat} format={(n) => n.toFixed(7)}
+                          onStage={(v) =>
+                            setSlot(idx, { lat: v })}
                           className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                         />
                       </label>
                       <label className="flex flex-col gap-1">
                         <span className="text-[10px] text-text-tertiary font-mono">{tr("longitude")}</span>
-                        <input
-                          type="number"
+                        <ParamNumberInput
                           step="0.0000001"
-                          value={sh.lon}
-                          onChange={(e) =>
-                            setSlot(idx, { lon: parseFloat(e.target.value) || 0 })
-                          }
+                          value={sh.lon} format={(n) => n.toFixed(7)}
+                          onStage={(v) =>
+                            setSlot(idx, { lon: v })}
                           className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                         />
                       </label>

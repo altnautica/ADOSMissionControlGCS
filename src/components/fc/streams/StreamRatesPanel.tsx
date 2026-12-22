@@ -7,18 +7,15 @@ import { Gauge } from "lucide-react";
 
 import { Select } from "@/components/ui/select";
 import type { SelectOption } from "@/components/ui/select";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useSettingsStore } from "@/stores/settings-store";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { cn } from "@/lib/utils";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
+import { ParamFieldRow } from "../shared/ParamFieldRow";
 import {
   STREAM_GROUPS,
   detectStreamFamily,
@@ -37,7 +34,6 @@ export function StreamRatesPanel() {
   const ol = useOptionLabels();
   const tr = useTranslations("fcPanels.streamRatesPanel");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
-  const { paramName: pn } = useParamLabel();
   const paramMeta = useParamMetadataMap();
   const scrollRef = usePanelScroll("stream-rates");
   const [channel, setChannel] = useState(1);
@@ -50,10 +46,9 @@ export function StreamRatesPanel() {
   const paramNames = useMemo(() => streamRateLoadNames(channel), [channel]);
   const {
     params, loading, error, dirtyParams, hasRamWrites,
-    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames, optionalParams: paramNames, panelId: "stream-rates", autoLoad: true });
-  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
-  useUnsavedGuard(dirtyParams.size > 0);
+    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames, optionalParams: paramNames, panelId: "stream-rates" });
+  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
@@ -98,27 +93,9 @@ export function StreamRatesPanel() {
               <div className="space-y-3">
                 {ol(STREAM_GROUPS).map((g) => {
                   const param = streamRateParam(family, channel, g.suffix);
-                  const value = params.get(param);
-                  const isDirty = dirtyParams.has(param);
                   return (
-                    <div key={g.suffix} className="grid grid-cols-[240px_1fr_80px] items-center gap-3">
-                      <ParamFieldLabel label={g.label} param={pn(param)} meta={paramMeta.get(param)} />
-                      {value === undefined ? (
-                        <span className="col-span-2 text-[10px] font-mono text-text-tertiary">{tr("notPresent")}</span>
-                      ) : (
-                        <>
-                          <div className="relative">
-                            <input type="range" min={0} max={50} step={1} value={value}
-                              onChange={(e) => setLocalValue(param, parseFloat(e.target.value))}
-                              className="w-full h-1.5 bg-bg-tertiary appearance-none cursor-pointer accent-accent-primary [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-accent-primary [&::-webkit-slider-thumb]:cursor-pointer" />
-                            <div className="flex justify-between text-[8px] text-text-tertiary font-mono mt-0.5"><span>0</span><span>50 Hz</span></div>
-                          </div>
-                          <input type="number" min={0} max={50} step={1} value={value}
-                            onChange={(e) => setLocalValue(param, parseFloat(e.target.value) || 0)}
-                            className={cn("w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right focus:outline-none focus:border-accent-primary transition-colors", isDirty ? "border-status-warning" : "border-border-default")} />
-                        </>
-                      )}
-                    </div>
+                    <ParamFieldRow key={g.suffix} param={param} label={g.label} page={{ params, dirtyParams, metadata: paramMeta, hasLoaded, setLocalValue }}
+                      slider min={0} max={50} step={1} labelWidth={240} />
                   );
                 })}
               </div>

@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, Circle, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ParamAbsent } from "../shared/ParamNumberInput";
 
 // ── Fence enable / type ───────────────────────────────────────
 
@@ -24,11 +25,18 @@ const FENCE_TYPE_CHIPS = [
  * FENCE_TYPE as its bitmask: one chip per fence type, each toggling only its
  * own bit so the other enforced fences are never silently changed.
  */
-export function FenceTypeBits({ value, onChange }: { value: number; onChange: (next: number) => void }) {
+export function FenceTypeBits({ bits, value, loaded, onChange }: {
+  /** The fence types this vehicle supports, by bit; a rover has no altitude fence. */
+  bits: ReadonlyMap<number, string>;
+  value: number | undefined;
+  loaded: boolean;
+  onChange: (next: number) => void;
+}) {
+  if (value === undefined) return <ParamAbsent label="FENCE_TYPE" loaded={loaded} />;
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap gap-2">
-        {FENCE_TYPE_CHIPS.map(({ bit, label, icon }) => {
+        {FENCE_TYPE_CHIPS.filter(({ bit }) => bits.size === 0 || bits.has(Math.log2(bit))).map(({ bit, label, icon }) => {
           const active = (value & bit) !== 0;
           return (
             <button
@@ -55,9 +63,11 @@ export function FenceTypeBits({ value, onChange }: { value: number; onChange: (n
 }
 
 /** FENCE_ENABLE as the 0/1 switch it is. */
-export function FenceEnableToggle({ label, enabled, onChange }: {
-  label: string; enabled: boolean; onChange: (next: 0 | 1) => void;
+export function FenceEnableToggle({ label, value, loaded, onChange }: {
+  label: string; value: number | undefined; loaded: boolean; onChange: (next: 0 | 1) => void;
 }) {
+  if (value === undefined) return <ParamAbsent label={label} loaded={loaded} />;
+  const enabled = value !== 0;
   return (
     <div className="flex items-center gap-3">
       <span className="text-xs text-text-secondary">{label}</span>
@@ -66,44 +76,6 @@ export function FenceEnableToggle({ label, enabled, onChange }: {
         <div className={cn("absolute top-0.5 w-4 h-4 rounded-full bg-text-primary transition-transform", enabled ? "translate-x-5" : "translate-x-0.5")} />
       </button>
       <span className="text-[10px] font-mono text-text-tertiary">{enabled ? "ENABLED" : "DISABLED"}</span>
-    </div>
-  );
-}
-
-// ── ParamInput ────────────────────────────────────────────────
-
-export function ParamInput({
-  label,
-  value,
-  unit,
-  min,
-  max,
-  step,
-  onChange,
-}: {
-  label: React.ReactNode;
-  value: number;
-  unit: string;
-  min?: number;
-  max?: number;
-  step?: number;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label className="text-xs text-text-secondary">{label}</label>
-      <div className="flex items-center gap-1.5">
-        <input
-          type="number"
-          value={value}
-          min={min}
-          max={max}
-          step={step}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="w-24 h-7 px-1.5 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
-        />
-        <span className="text-[10px] text-text-tertiary">{unit}</span>
-      </div>
     </div>
   );
 }

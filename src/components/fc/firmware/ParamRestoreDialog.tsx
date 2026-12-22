@@ -85,7 +85,7 @@ export function ParamRestoreDialog({
     try {
       const outcome = await writeParamBatch(
         protocol,
-        chosen.map((d) => ({ name: d.name, value: d.fileValue, oldValue: d.fcValue ?? 0 })),
+        chosen.map((d) => ({ name: d.name, value: d.fileValue, oldValue: d.fcValue ?? undefined })),
         PANEL_ID,
       );
       const summary = describeParamBatch(outcome);

@@ -35,7 +35,7 @@ export function compassSaveEntries(
     const push = (group: string, x: number, y: number, z: number) => {
       for (const [axis, value] of [["X", x], ["Y", y], ["Z", z]] as const) {
         const name = `COMPASS_${group}${suffix}_${axis}`;
-        entries.push({ name, value, oldValue: current?.get(name) ?? 0 });
+        entries.push({ name, value, oldValue: current?.get(name) });
       }
     };
     push("OFS", r.ofsX, r.ofsY, r.ofsZ);

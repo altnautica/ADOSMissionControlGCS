@@ -12,20 +12,17 @@
  */
 
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
 import { Compass, Save, HardDrive, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { EnumSelect } from "../parameters/EnumSelect";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
+import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import { ParamFieldRow, type ParamRowContext } from "../shared/ParamFieldRow";
 import { FcSection } from "@/components/fc/shared/FcSection";
 import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
 
@@ -38,7 +35,6 @@ const SRC_FIELDS = [
   { field: "YAW", label: "Yaw" },
 ] as const;
 
-const SRC_PARAMS = SRC_SETS.flatMap((n) => SRC_FIELDS.map((f) => `EK3_SRC${n}_${f.field}`));
 const VISO_PARAMS = [
   "VISO_TYPE", "VISO_DELAY_MS", "VISO_POS_M_NSE", "VISO_YAW_M_NSE",
   "VISO_ORIENT", "VISO_SCALE",
@@ -49,58 +45,21 @@ const CORE_PARAMS = [...SRC_FIELDS.map((f) => `EK3_SRC1_${f.field}`), "EK3_SRC_O
 const OPTIONAL_PARAMS = [
   ...SRC_SETS.filter((n) => n !== 1).flatMap((n) => SRC_FIELDS.map((f) => `EK3_SRC${n}_${f.field}`)),
   ...VISO_PARAMS,
-  ...BCN_PARAMS,
 ];
-
-/** A parameter field that renders an enum picker when the FC metadata supplies
- * value labels, and a numeric input otherwise. */
-function MetaField({
-  name,
-  label,
-  metadata,
-  params,
-  setLocalValue,
-}: {
-  name: string;
-  label: string;
-  metadata: Map<string, ParamMetadata>;
-  params: Map<string, number>;
-  setLocalValue: (name: string, value: number) => void;
-}): ReactNode {
-  if (!params.has(name)) return null;
-  const meta = metadata.get(name);
-  const value = params.get(name) ?? 0;
-  return (
-    <div>
-      <label className="text-xs text-text-secondary mb-1 block">
-        {label} <span className="font-mono text-text-tertiary">({name})</span>
-      </label>
-      {meta?.values && meta.values.size > 0 ? (
-        <EnumSelect values={meta.values} value={value} onChange={(v) => setLocalValue(name, v)} />
-      ) : (
-        <Input
-          type="number"
-          step="any"
-          unit={meta?.units}
-          value={String(value)}
-          onChange={(e) => setLocalValue(name, Number(e.target.value) || 0)}
-        />
-      )}
-    </div>
-  );
-}
+/** Beacon positioning exists on copters and rovers only. */
+const OPTIONAL_WITH_BEACON = [...OPTIONAL_PARAMS, ...BCN_PARAMS];
 
 export function ArduPilotNonGpsPanel() {
   const tm = useTranslations("fcPanels.arduPilotNonGpsPanel");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const scrollRef = usePanelScroll("ap-nongps");
   const metadata = useParamMetadataMap();
+  const { vehicleClass } = useFirmwareCapabilities();
 
   const panelParams = usePanelParams({
     paramNames: CORE_PARAMS,
-    optionalParams: OPTIONAL_PARAMS,
+    optionalParams: vehicleClass === "copter" || vehicleClass === "rover" ? OPTIONAL_WITH_BEACON : OPTIONAL_PARAMS,
     panelId: "ap-nongps",
-    autoLoad: true,
   });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
@@ -109,19 +68,12 @@ export function ArduPilotNonGpsPanel() {
   } = panelParams;
   const { saving, save: handleSave, flashing, flash: handleFlash } =
     useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
+  const page: ParamRowContext = { params, dirtyParams, metadata, hasLoaded, setLocalValue };
   const field = (name: string, label: string) => (
-    <MetaField
-      key={name}
-      name={name}
-      label={label}
-      metadata={metadata}
-      params={params}
-      setLocalValue={setLocalValue}
-    />
+    <ParamFieldRow key={name} param={name} label={label} page={page} />
   );
 
   const hasViso = VISO_PARAMS.some((n) => params.has(n));
@@ -159,7 +111,7 @@ export function ArduPilotNonGpsPanel() {
             if (!present) return null;
             return (
               <FcSection key={n} title={tm("sourceSet", { n })}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="space-y-3">
                   {SRC_FIELDS.map((f) => field(`EK3_SRC${n}_${f.field}`, f.label))}
                 </div>
               </FcSection>
@@ -175,7 +127,7 @@ export function ArduPilotNonGpsPanel() {
           {/* External nav */}
           {hasViso && (
             <FcSection title={tm("externalNavigationVISO")}>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 {field("VISO_TYPE", "Type")}
                 {field("VISO_DELAY_MS", "Delay")}
                 {field("VISO_POS_M_NSE", "Position Noise")}
@@ -189,7 +141,7 @@ export function ArduPilotNonGpsPanel() {
           {/* Beacon */}
           {hasBcn && (
             <FcSection title={tm("beaconBCN")}>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 {field("BCN_TYPE", "Type")}
                 {field("BCN_LATITUDE", "Origin Latitude")}
                 {field("BCN_LONGITUDE", "Origin Longitude")}

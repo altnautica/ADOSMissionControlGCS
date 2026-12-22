@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { renderHook, waitFor, act } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 
 const { protocol } = vi.hoisted(() => ({
   protocol: {
@@ -21,7 +21,7 @@ vi.mock("@/stores/drone-manager", () => {
   const state = { getSelectedProtocol: () => protocol, selectedDroneId: "d1" };
   const useDroneManager = (sel: (s: typeof state) => unknown) => sel(state);
   useDroneManager.getState = () => state;
-  return { useDroneManager };
+  return { useDroneManager, selectSelectedDrone: () => undefined, selectSelectedProtocol: () => protocol };
 });
 vi.mock("@/lib/param-cache-idb", () => ({
   cachePanelToIDB: () => Promise.resolve(),
@@ -49,7 +49,7 @@ describe("usePanelParams", () => {
       usePanelParams({ paramNames: REQUIRED, optionalParams: OPTIONAL, panelId: "test-optional" }),
     );
 
-    await act(async () => { await result.current.refresh(); });
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
 
     const requested = protocol.getParameter.mock.calls.map((c) => c[0]);
     expect(requested).toEqual(expect.arrayContaining(["BARO_ALT_OFFSET", "RNGFND1_TYPE", "RNGFND2_TYPE"]));
@@ -64,7 +64,7 @@ describe("usePanelParams", () => {
     const { result } = renderHook(() =>
       usePanelParams({ paramNames: REQUIRED, optionalParams: REQUIRED, panelId: "test-dedupe" }),
     );
-    await act(async () => { await result.current.refresh(); });
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
     expect(protocol.getParameter).toHaveBeenCalledTimes(1);
   });
 });

@@ -9,10 +9,12 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useIsFresh } from "@/stores/clock-store";
 import { useProgrammingStore, PROGRAMMING_PID_MAX } from "@/stores/programming-store";
 import { PanelHeader } from "../../shared/PanelHeader";
+import { ParamNumberInput } from "../../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useTranslations } from "next-intl";
@@ -41,7 +43,6 @@ export function ProgrammingPidPanel() {
   const loading = useProgrammingStore((s) => s.loading);
   const error = useProgrammingStore((s) => s.error);
   const pidsDirty = useProgrammingStore((s) => s.pidsDirty);
-  useUnsavedGuard(pidsDirty);
   const setPid = useProgrammingStore((s) => s.setPid);
   const loadFromFc = useProgrammingStore((s) => s.loadFromFc);
   const uploadPids = useProgrammingStore((s) => s.uploadPids);
@@ -60,26 +61,28 @@ export function ProgrammingPidPanel() {
     return () => stopPolling();
   }, [isArmed, connected, selectedProtocol, startPolling, stopPolling]);
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ auto, isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
       return;
     }
     await loadFromFc(protocol);
+    if (!isCurrent()) return;
     const err = useProgrammingStore.getState().error;
     if (err) {
-      toast(err, "error");
+      if (!auto) toast(err, "error");
     } else {
-      toast(t("programmingPidsLoaded"), "success");
+      if (!auto) toast(t("programmingPidsLoaded"), "success");
     }
-  }, [selectedProtocol, loadFromFc, toast, t]);
+  }, !pidsDirty);
 
-  const handleWrite = useCallback(async () => {
+  const handleWrite = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
-      return;
+      return false;
     }
     await uploadPids(protocol);
     const err = useProgrammingStore.getState().error;
@@ -87,7 +90,9 @@ export function ProgrammingPidPanel() {
       toast(err, "error");
     } else {
       toast(t("programmingPidsWritten"), "success");
+      ok = true;
     }
+    return ok;
   }, [selectedProtocol, uploadPids, toast, t]);
 
   // An output is live only while the last status read is recent; a failed or
@@ -98,6 +103,17 @@ export function ProgrammingPidPanel() {
   const setGain = (idx: number, key: "P" | "I" | "D" | "FF", val: number) => {
     setPid(idx, { gains: { ...pids[idx].gains, [key]: val } });
   };
+
+  useUnsavedGuard({
+    panelId: "inav-programming-pid",
+    count: pidsDirty ? 1 : 0,
+    save: async () => {
+      const ok = await handleWrite();
+      return { ok, message: useProgrammingStore.getState().error ?? undefined };
+    },
+    // The next visit reads the flight controller's own table again.
+    discard: () => useProgrammingStore.getState().clear(),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
@@ -192,11 +208,10 @@ export function ProgrammingPidPanel() {
                         disabled={isArmed}
                       />
                     </div>
-                    <input
+                    <ParamNumberInput
                       disabled={isArmed}
-                      type="number"
-                      value={pid.setpointValue}
-                      onChange={(e) => setPid(idx, { setpointValue: parseInt(e.target.value) || 0 })}
+                      value={pid.setpointValue} integer
+                      onStage={(v) => setPid(idx, { setpointValue: v })}
                       className="w-20 text-[10px] font-mono bg-bg-tertiary border border-border-default rounded px-1 py-0.5 text-text-primary"
                     />
                   </div>
@@ -213,11 +228,10 @@ export function ProgrammingPidPanel() {
                         disabled={isArmed}
                       />
                     </div>
-                    <input
+                    <ParamNumberInput
                       disabled={isArmed}
-                      type="number"
-                      value={pid.measurementValue}
-                      onChange={(e) => setPid(idx, { measurementValue: parseInt(e.target.value) || 0 })}
+                      value={pid.measurementValue} integer
+                      onStage={(v) => setPid(idx, { measurementValue: v })}
                       className="w-20 text-[10px] font-mono bg-bg-tertiary border border-border-default rounded px-1 py-0.5 text-text-primary"
                     />
                   </div>
@@ -228,13 +242,12 @@ export function ProgrammingPidPanel() {
                     {(["P", "I", "D", "FF"] as const).map((key) => (
                       <div key={key} className="flex items-center gap-1">
                         <span className="text-[9px] font-mono text-text-tertiary">{key}</span>
-                        <input
+                        <ParamNumberInput
                           disabled={isArmed}
-                          type="number"
                           min={0}
                           max={255}
-                          value={pid.gains[key]}
-                          onChange={(e) => setGain(idx, key, Math.min(255, Math.max(0, parseInt(e.target.value) || 0)))}
+                          value={pid.gains[key]} integer
+                          onStage={(v) => setGain(idx, key, Math.min(255, Math.max(0, v)))}
                           className="w-14 text-[10px] font-mono bg-bg-tertiary border border-border-default rounded px-1 py-0.5 text-text-primary"
                         />
                       </div>

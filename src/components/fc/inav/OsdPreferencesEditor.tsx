@@ -20,6 +20,7 @@ import {
   VOLTAGE_DECIMALS_MAX,
   VOLTAGE_DECIMALS_MIN,
 } from "./osd-preference-options";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 interface OsdPreferencesEditorProps {
   preferences: INavOsdPreferences | null;
@@ -93,16 +94,11 @@ export function OsdPreferencesEditor({
         />
       </Row>
       <Row label={tm("voltageDecimals")}>
-        <input
-          type="number"
+        <ParamNumberInput
           min={VOLTAGE_DECIMALS_MIN}
           max={VOLTAGE_DECIMALS_MAX}
-          value={preferences.mainVoltageDecimals}
-          onChange={(e) => {
-            const v = parseInt(e.target.value, 10);
-            if (!Number.isFinite(v)) return;
-            onUpdate("mainVoltageDecimals", Math.min(VOLTAGE_DECIMALS_MAX, Math.max(VOLTAGE_DECIMALS_MIN, v)));
-          }}
+          value={preferences.mainVoltageDecimals} integer
+          onStage={(v) => onUpdate("mainVoltageDecimals", Math.min(VOLTAGE_DECIMALS_MAX, Math.max(VOLTAGE_DECIMALS_MIN, v)))}
           className="w-28 bg-bg-tertiary border border-border-default rounded px-2 py-1 text-[11px] font-mono text-text-primary text-right"
         />
       </Row>

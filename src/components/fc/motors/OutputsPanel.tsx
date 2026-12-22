@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useBoardId } from "@/hooks/use-board-id";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
@@ -15,11 +15,11 @@ import {
   UNKNOWN_BOARD, type BoardProfile, type TimerGroupConflict,
 } from "@/lib/board-profiles";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
+import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { PanelHeader } from "../shared/PanelHeader";
 import { OutputTimerGroupConfig, type PwmWarning } from "./OutputTimerGroupConfig";
-import { ServoMappingTable, type OutputRow } from "../misc/ServoMappingTable";
+import { ServoMappingTable, isMotorFunction, type OutputRow } from "../misc/ServoMappingTable";
 import { MotorTestSection } from "./MotorTestSection";
 import { ServoTestSection } from "./ServoTestSection";
 import { Save, HardDrive } from "lucide-react";
@@ -36,7 +36,9 @@ const OUTPUT_PARAMS: string[] = [
   }).flat(),
 ];
 
-const OPTIONAL_OUTPUT_PARAMS = ['MOT_PWM_TYPE'];
+/** The motor output protocol: the QuadPlane library's own copy on a plane. */
+const COPTER_PWM_TYPE = "MOT_PWM_TYPE";
+const PLANE_PWM_TYPE = "Q_M_PWM_TYPE";
 
 function validateOutputs(rows: (OutputRow | null)[]): { pwmWarnings: PwmWarning[]; conflicts: string[] } {
   const pwmWarnings: PwmWarning[] = [];
@@ -51,7 +53,7 @@ function validateOutputs(rows: (OutputRow | null)[]): { pwmWarnings: PwmWarning[
     if (row.max < PWM_ABS_MIN || row.max > PWM_ABS_MAX) pwmWarnings.push({ output: n, message: `Max (${row.max}) outside ${PWM_ABS_MIN}-${PWM_ABS_MAX}` });
     if (row.min >= row.max) pwmWarnings.push({ output: n, message: `Min (${row.min}) >= Max (${row.max})` });
     if (row.trim < row.min || row.trim > row.max) pwmWarnings.push({ output: n, message: `Trim (${row.trim}) outside Min/Max range` });
-    if (row.function > 0) {
+    if (isMotorFunction(row.function)) {
       const existing = fnAssignments.get(row.function) ?? [];
       existing.push(n);
       fnAssignments.set(row.function, existing);
@@ -73,17 +75,19 @@ export function OutputsPanel() {
   const { toast } = useToast();
   const t = useTranslations("fcToasts.motors");
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
+  const { vehicleClass } = useFirmwareCapabilities();
+  const pwmTypeParam = vehicleClass === "plane" || vehicleClass === "vtol" ? PLANE_PWM_TYPE : COPTER_PWM_TYPE;
+  const optionalParams = useMemo(() => [pwmTypeParam], [pwmTypeParam]);
 
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
-    refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames: OUTPUT_PARAMS, optionalParams: OPTIONAL_OUTPUT_PARAMS, panelId: "outputs", autoLoad: true });
-  const { saving, save, flashing, flash: handleFlash } = usePanelCommit(
-    { saveAllToRam, commitToFlash, revertAll },
-    { saved: t("outputsSaved"), flash: { successMessage: t("paramsFlashWritten") } },
+    refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames: OUTPUT_PARAMS, optionalParams, panelId: "outputs" });
+  const { saving, save, flashing, flash: handleFlash } = useParamPanelActions(
+    { saveAllToRam, lastSaveError, commitToFlash, revertAll },
+    { successMessage: t("outputsSaved"), flashSuccessMessage: t("paramsFlashWritten") },
   );
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const gpioOutputs = useMemo(() => {
     const set = new Set<number>();
@@ -113,7 +117,7 @@ export function OutputsPanel() {
   }), [params]);
   const { pwmWarnings, conflicts } = useMemo(() => validateOutputs(outputs), [outputs]);
 
-  const motPwmType = params.get('MOT_PWM_TYPE') ?? 0;
+  const motPwmType = params.get(pwmTypeParam) ?? 0;
   // 0 (unknown board) until AUTOPILOT_VERSION names one.
   const boardId = useBoardId(protocol) ?? 0;
   const [manualBoardOverride, setManualBoardOverride] = useState<BoardProfile | null>(null);

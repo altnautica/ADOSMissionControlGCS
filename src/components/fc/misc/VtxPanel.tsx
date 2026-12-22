@@ -4,16 +4,16 @@ import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
 import { useMemo, useCallback, useEffect, useState } from "react";
 
-import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { Radio, Save, AlertTriangle } from "lucide-react";
+import { Radio, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   vtxParamNames, VTX_BANDS, BAND_INDEX_TO_LETTER, BAND_LETTER_TO_INDEX,
@@ -31,20 +31,16 @@ export function VtxPanel() {
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const scrollRef = usePanelScroll("vtx");
 
-  const panelParams = usePanelParams({ paramNames: vtxParamNames, panelId: "vtx", autoLoad: true });
+  const panelParams = usePanelParams({ paramNames: vtxParamNames, panelId: "vtx" });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
     refresh, setLocalValue,
   } = panelParams;
   const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
-
-  const p = (name: string, fallback = "0") => String(params.get(name) ?? fallback);
-  const set = (name: string, v: string) => setLocalValue(name, Number(v) || 0);
 
   const vtxType = params.get("BF_VTX_TYPE");
 
@@ -72,13 +68,14 @@ export function VtxPanel() {
     }
     return options;
   }, [powerLevels, powerValue]);
-  const selectedBand = Number(params.get("BF_VTX_BAND") ?? 1);
-  const selectedChannel = Number(params.get("BF_VTX_CHANNEL") ?? 1);
+  const selectedBand = params.get("BF_VTX_BAND");
+  const selectedChannel = params.get("BF_VTX_CHANNEL");
 
-  const selectedBandLetter = BAND_INDEX_TO_LETTER[selectedBand] ?? "A";
+  const selectedBandLetter = selectedBand === undefined ? undefined : BAND_INDEX_TO_LETTER[selectedBand];
   const selectedFrequency = useMemo(() => {
+    // Band 0 is a frequency set directly, not one of the table's channels.
+    if (selectedBandLetter === undefined || selectedChannel === undefined) return 0;
     const bandFreqs = VTX_BANDS[selectedBandLetter];
-    if (!bandFreqs) return 0;
     const chIdx = selectedChannel - 1;
     return bandFreqs[chIdx] ?? 0;
   }, [selectedBandLetter, selectedChannel]);
@@ -205,34 +202,33 @@ export function VtxPanel() {
                   label={tk("powerLevel")}
                   options={powerOptions}
                   value={powerValue === undefined ? "" : String(powerValue)}
-                  onChange={(v) => set("BF_VTX_POWER", v)}
+                  onChange={(v) => setLocalValue("BF_VTX_POWER", Number(v))}
                 />
               )}
-              <Select
+              <ParamSelect
                 label={tk("pitMode")}
                 options={ol(PIT_MODE_OPTIONS)}
-                value={p("BF_VTX_PIT_MODE")}
-                onChange={(v) => set("BF_VTX_PIT_MODE", v)}
+                value={params.get("BF_VTX_PIT_MODE")} loaded={hasLoaded}
+                onChange={(v) => setLocalValue("BF_VTX_PIT_MODE", v)}
               />
-              <Select
+              <ParamSelect
                 label={tk("lowPowerOnDisarm")}
                 options={ol(LOW_POWER_DISARM_OPTIONS)}
-                value={p("BF_VTX_LOW_POWER_DISARM")}
-                onChange={(v) => set("BF_VTX_LOW_POWER_DISARM", v)}
+                value={params.get("BF_VTX_LOW_POWER_DISARM")} loaded={hasLoaded}
+                onChange={(v) => setLocalValue("BF_VTX_LOW_POWER_DISARM", v)}
               />
             </FcSection>
 
             {/* Frequency Override */}
             <FcSection icon={<Radio size={14} />} title={tk("frequencyOverride")}>
-              <Input
+              <ParamNumberField
                 label={tk("manualFrequencyMHz")}
-                type="number"
                 step="1"
                 min="0"
                 max="6000"
                 unit="MHz"
-                value={p("BF_VTX_FREQUENCY")}
-                onChange={(e) => set("BF_VTX_FREQUENCY", e.target.value)}
+                value={params.get("BF_VTX_FREQUENCY")} loaded={hasLoaded}
+                onStage={(v) => setLocalValue("BF_VTX_FREQUENCY", v)}
               />
               <p className="text-[10px] text-text-tertiary">
                 {tk("setTo0ToUse")}

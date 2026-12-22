@@ -11,12 +11,13 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { FcDisconnectedPlaceholder } from "@/components/fc/shared/FcDisconnectedPlaceholder";
 import { FlashCommitBanner } from "@/components/fc/shared/FlashCommitBanner";
 import { RebootRequiredBanner } from "@/components/indicators/RebootRequiredBanner";
+import { guardLeave } from "@/stores/dirty-panels-store";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { Puzzle } from "lucide-react";
 import { PluginSlot } from "@/components/plugins/PluginSlot";
 import { PluginHostProvider } from "@/components/plugins/PluginHostProvider";
 import { useFleetPluginContributions } from "@/hooks/use-fleet-plugin-contributions";
-import { FC_NAV_ITEMS, type FcNavItem } from "./fc-nav-items";
+import { FC_NAV_ITEMS, isNavItemVisible, type FcNavItem } from "./fc-nav-items";
 import { FcPanelRouter } from "./FcPanelRouter";
 import { FcPanelErrorBoundary } from "./FcPanelErrorBoundary";
 import { FcSourcePicker } from "@/components/command/shared/FcSourcePicker";
@@ -96,25 +97,15 @@ export function DroneConfigureTab({
   const rebootParamsList = useMemo(() => Array.from(rebootRequiredParams), [rebootRequiredParams]);
 
   const visibleItems = useMemo(
-    () =>
-      FC_NAV_ITEMS.filter(
-        (item) =>
-          (!item.requiredCapability || supports(item.requiredCapability)) &&
-          (!item.requiredFacet || hasFacet(item.requiredFacet)) &&
-          (!item.vehicleClasses ||
-            (vehicleClass != null && item.vehicleClasses.includes(vehicleClass))) &&
-          (item.requiredVehicleType == null ||
-            vehicleType === item.requiredVehicleType) &&
-          // An excludeFirmware list needs a KNOWN firmware to clear. Treating
-          // `null` as "passes" showed the ArduPilot-only Scripts panel on a
-          // Betaflight board for the whole connect window, and again on every
-          // reconnect blip (firmwareType returns to null while disconnected).
-          (!item.excludeFirmware ||
-            (firmwareType != null &&
-              !item.excludeFirmware.includes(firmwareType))),
-      ),
+    () => FC_NAV_ITEMS.filter((item) =>
+      isNavItemVisible(item, { supports, hasFacet, firmwareType, vehicleClass, vehicleType })),
     [supports, hasFacet, vehicleClass, vehicleType, firmwareType],
   );
+  // The operator's own page changes ask about unsaved edits first. The effect
+  // that leaves a page the vehicle no longer has does not: it cannot wait.
+  const openPanel = (id: string) => {
+    if (id !== activePanel) guardLeave(() => setActivePanel(id));
+  };
 
   const sections = useMemo(() => {
     const map = new Map<string, FcNavItem[]>();
@@ -225,7 +216,7 @@ export function DroneConfigureTab({
           ariaLabel={tk("flightController")}
           options={panelOptions}
           value={activePanel}
-          onChange={setActivePanel}
+          onChange={openPanel}
           searchable
           maxHeight={420}
           className="h-11"
@@ -276,7 +267,7 @@ export function DroneConfigureTab({
                 return (
                   <button
                     key={item.id}
-                    onClick={() => selectable && setActivePanel(item.id)}
+                    onClick={() => selectable && openPanel(item.id)}
                     disabled={!selectable}
                     title={selectable ? undefined : t("navDisabledHint")}
                     className={cn(
@@ -311,7 +302,7 @@ export function DroneConfigureTab({
                 return (
                   <button
                     key={panelId}
-                    onClick={() => isConnected && setActivePanel(panelId)}
+                    onClick={() => isConnected && openPanel(panelId)}
                     disabled={!isConnected}
                     className={cn(
                       "flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer w-full",
@@ -349,7 +340,7 @@ export function DroneConfigureTab({
               </p>
               <button
                 type="button"
-                onClick={() => setActivePanel("fc-source")}
+                onClick={() => openPanel("fc-source")}
                 className="text-xs font-medium text-accent-primary hover:underline cursor-pointer"
               >
                 {t("fcSourceCta")}
@@ -365,7 +356,7 @@ export function DroneConfigureTab({
                 <div className="pb-6 text-center">
                   <button
                     type="button"
-                    onClick={() => setActivePanel("fc-source")}
+                    onClick={() => openPanel("fc-source")}
                     className="text-xs font-medium text-accent-primary hover:underline cursor-pointer"
                   >
                     {t("fcSourceCta")}

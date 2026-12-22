@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useMemo } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -10,7 +11,7 @@ import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { SlidersHorizontal, Save, Radio, Plus, Trash2 } from "lucide-react";
+import { SlidersHorizontal, Radio, Plus, Trash2 } from "lucide-react";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
 import type { MspAdjustmentRange } from "@/lib/protocol/types";
 import { PwmRangeSlider, stepToPwm, pwmToStep } from "./PwmRangeSlider";
@@ -42,11 +43,10 @@ export function AdjustmentsPanel() {
   const connected = !!selectedProtocol;
   const canSave = !!selectedProtocol?.facets.msp;
   const hasDirty = useMemo(() => JSON.stringify(ranges) !== JSON.stringify(original), [ranges, original]);
-  useUnsavedGuard(hasDirty);
 
   const latestRc = useFreshTelemetry("rc");
 
-  const read = useCallback(async () => {
+  const read = useLinkRead(async ({ auto, isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.msp) {
       setError("Adjustment ranges are not available on this connection");
@@ -56,6 +56,7 @@ export function AdjustmentsPanel() {
     setError(null);
     try {
       const slots = (await protocol.facets.msp.getAdjustmentRanges()).filter((r) => r.rangeStart < r.rangeEnd);
+      if (!isCurrent()) return;
       setRanges(slots);
       setOriginal(slots.map((r) => ({ ...r })));
       setHasLoaded(true);
@@ -64,21 +65,19 @@ export function AdjustmentsPanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
-  const readRef = useRef(read);
-  readRef.current = read;
-  useEffect(() => { readRef.current(); }, []);
-
-  async function handleSave() {
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.msp) return;
+    if (!protocol?.facets.msp) return false;
     setSaving(true);
     try {
       const result = await protocol.facets.msp.setAdjustmentRanges(ranges);
       if (result.success) {
         setOriginal(ranges.map((r) => ({ ...r })));
         toast(t("adjustmentsSaved"), "success");
+        ok = true;
       } else {
         toast(result.message || t("adjustmentsSaveFailed"), "error");
       }
@@ -87,7 +86,8 @@ export function AdjustmentsPanel() {
     } finally {
       setSaving(false);
     }
-  }
+    return ok;
+  }, [selectedProtocol, ranges, toast, t]);
 
   function handleRevert() {
     setRanges(original.map((r) => ({ ...r })));
@@ -108,6 +108,13 @@ export function AdjustmentsPanel() {
     if (!latestRc) return 0;
     return latestRc.channels[auxChannelIndex + 4] ?? 0;
   }, [latestRc]);
+
+  useUnsavedGuard({
+    panelId: "adjustments",
+    count: hasDirty ? 1 : 0,
+    save: async () => ({ ok: await handleSave() }),
+    discard: () => setRanges(original),
+  });
 
   return (
     <ArmedWarningBanner>

@@ -10,6 +10,7 @@
 
 import { useTranslations } from "next-intl";
 import type { INavOsdAlarms } from "@/lib/protocol/types/inav";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 /**
  * Bounds are the firmware setting ranges (osd_*_alarm in the iNav settings
@@ -59,17 +60,13 @@ export function AlarmFieldsEditor({ alarms, onUpdate }: AlarmFieldsEditorProps) 
           <span className="text-[11px] text-text-secondary shrink-0 w-44">
             {f.label} ({f.unit})
           </span>
-          <input
-            type="number"
+          <ParamNumberInput
             min={f.min}
             max={f.max}
-            value={alarms[f.key] as number}
+            value={alarms[f.key] as number} integer
             disabled={f.readOnly}
             title={f.readOnly ? "Read-only: the OSD alarms write frame has no field for this value" : undefined}
-            onChange={(e) => {
-              const n = parseInt(e.target.value, 10);
-              onUpdate(f.key, Number.isFinite(n) ? Math.max(f.min, Math.min(f.max, n)) : 0);
-            }}
+            onStage={(v) => onUpdate(f.key, Math.max(f.min, Math.min(f.max, v)))}
             className="w-28 bg-bg-tertiary border border-border-default rounded px-2 py-1 text-[11px] font-mono text-text-primary text-right disabled:opacity-50"
           />
         </div>

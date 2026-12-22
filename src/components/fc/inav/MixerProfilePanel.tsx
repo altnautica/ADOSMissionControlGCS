@@ -9,6 +9,7 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
@@ -60,9 +61,8 @@ export function MixerProfilePanel() {
   const { loadFromFc, uploadToFc } = useMixerStore.getState();
 
   const { isArmed, lockMessage } = useArmedLock();
-  useUnsavedGuard(dirty);
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) {
       setProfileError("Mixer config not supported");
@@ -72,6 +72,7 @@ export function MixerProfilePanel() {
     setProfileError(null);
     try {
       const [data, profiles] = await Promise.all([protocol.facets.inav.getMixerConfig(), protocol.facets.inav.getActiveProfiles()]);
+      if (!isCurrent()) return;
       setMixer(data);
       setActiveProfile(profiles.mixerProfile);
       setProfileLoaded(true);
@@ -80,7 +81,7 @@ export function MixerProfilePanel() {
     } finally {
       setProfileLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
   const handleSwitchProfile = useCallback(
     async (idx: number) => {
@@ -121,12 +122,12 @@ export function MixerProfilePanel() {
     [selectedProtocol, loadFromFc],
   );
 
-  const handleMixerRead = useCallback(async () => {
+  const handleMixerRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol) return;
     await loadFromFc(protocol);
-    if (useMixerStore.getState().error === null) setTablesStale(false);
-  }, [selectedProtocol, loadFromFc]);
+    if (isCurrent() && useMixerStore.getState().error === null) setTablesStale(false);
+  }, !dirty);
 
   const handleMixerWrite = useCallback(async () => {
     const protocol = selectedProtocol;
@@ -139,6 +140,19 @@ export function MixerProfilePanel() {
     : "";
   const loading = profileLoading || mixerLoading;
   const error = profileError || mixerError;
+
+  useUnsavedGuard({
+    panelId: "inav-mixer",
+    count: dirty ? 1 : 0,
+    save: async () => {
+      if (tablesStale) return { ok: false, message: tr("theMixerProfileChangedAnd") };
+      await handleMixerWrite();
+      const { error: failed } = useMixerStore.getState();
+      return { ok: failed === null, message: failed ?? undefined };
+    },
+    // The next visit reads the flight controller's own tables again.
+    discard: () => useMixerStore.getState().clear(),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">

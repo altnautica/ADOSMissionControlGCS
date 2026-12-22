@@ -85,7 +85,7 @@ export abstract class INavMockSettings extends INavMockExtras {
       min: entry?.min ?? 0,
       max: entry?.max ?? (type === SettingType.STRING ? 0 : 0xffffffff),
       index, profileCurrent: 0, profileCount: 1,
-      value: entry ? Number(entry.value) : 0,
+      ...(type === SettingType.STRING ? { text: String(entry?.value ?? "") } : { value: Number(entry?.value ?? 0) }),
     };
   }
 

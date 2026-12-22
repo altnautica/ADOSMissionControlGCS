@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, afterEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe("useSettingsParams across a drone switch", () => {
-  it("drops a read that settles after the switch and returns to the unread state", async () => {
+  it("drops a read that settles after the switch and reads the new drone", async () => {
     const a = protocolFor();
     const b = protocolFor();
     useDroneManager.setState({
@@ -57,18 +57,14 @@ describe("useSettingsParams across a drone switch", () => {
       { wrapper },
     );
 
-    let pending!: Promise<void>;
-    act(() => {
-      pending = result.current.read();
-    });
+    // The page reads A when it opens; the operator switches before it answers.
     act(() => useDroneManager.setState({ selectedDroneId: "B" }));
     await act(async () => {
       resolve({ rate: 7 });
-      await pending;
     });
 
-    expect(result.current.values).toEqual(INITIAL);
-    expect(result.current.hasLoaded).toBe(false);
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+    expect(result.current.values).toEqual({ rate: 2 });
     expect(result.current.dirty).toBe(false);
   });
 

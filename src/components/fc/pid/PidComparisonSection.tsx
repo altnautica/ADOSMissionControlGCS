@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
 import { useTelemetryStore } from "@/stores/telemetry-store";
@@ -15,6 +14,7 @@ import { ParamTooltip } from "../parameters/ParamTooltip";
 import { AXIS_COLORS } from "@/lib/theme/chart-palette";
 import { Copy, BarChart3, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 
 // ── Autotune Section ─────────────────────────────────────────
 
@@ -259,13 +259,12 @@ export function Px4GainMultipliers({
         {["MC_ROLLRATE_K", "MC_PITCHRATE_K", "MC_YAWRATE_K"].map((param) => (
           <div key={param}>
             <label className="text-xs text-text-secondary mb-1 block">{param.replace("MC_", "").replace("RATE_K", "")}</label>
-            <Input
-              type="number"
+            <ParamNumberField
               step={0.1}
               min={0}
               max={5}
-              value={String(params.get(param) ?? 1.0)}
-              onChange={(e) => setLocalValue(param, Number(e.target.value) || 0)}
+              value={params.get(param)} loaded={hasLoaded}
+              onStage={(v) => setLocalValue(param, v)}
               className="h-8 text-xs"
             />
           </div>

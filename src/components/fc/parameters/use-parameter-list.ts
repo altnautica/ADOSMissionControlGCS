@@ -20,6 +20,7 @@ import {
   updateCachedParamList,
 } from "@/stores/param-list-cache";
 import { loadParamMetadata, type ParamMetadata } from "@/lib/protocol/param-metadata";
+import { loadParamDefaults } from "@/lib/protocol/param-defaults";
 import type { ParameterValue } from "@/lib/protocol/types";
 import { ParamDownloadIncompleteError } from "@/lib/protocol/mavlink-adapter/params";
 
@@ -28,6 +29,8 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 export interface ParameterListState {
   parameters: ParameterValue[];
   metadata: Map<string, ParamMetadata>;
+  /** Default values by name; null while they are unknown for this vehicle. */
+  defaults: ReadonlyMap<string, number> | null;
   loading: boolean;
   progress: { current: number; total: number };
   error: string | null;
@@ -46,6 +49,7 @@ export function useParameterList(onReset: () => void): ParameterListState {
   const t = useTranslations("parameters");
   const [parameters, setParameters] = useState<ParameterValue[]>([]);
   const [metadata, setMetadata] = useState<Map<string, ParamMetadata>>(new Map());
+  const [defaults, setDefaults] = useState<ReadonlyMap<string, number> | null>(null);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
@@ -84,16 +88,17 @@ export function useParameterList(onReset: () => void): ParameterListState {
     // a real indexed parameter always satisfies 0 <= index < count.
     const unsub = protocol.onParameter((param) => {
       if (activeGeneration.current !== generation) return;
-      if (param.index < 0 || param.index >= param.count) return;
+      // A count of 0 means the link cannot say how many there are.
+      if (param.index < 0 || (param.count > 0 && param.index >= param.count)) return;
       receivedByIndex.set(param.index, param);
       const now = Date.now();
       if (now - lastProgressUpdate.current >= 100 || receivedByIndex.size === param.count) {
         lastProgressUpdate.current = now;
-        setProgress({ current: receivedByIndex.size, total: param.count || receivedByIndex.size });
+        setProgress({ current: receivedByIndex.size, total: param.count });
       }
     });
     try {
-      const params = await protocol.getAllParameters();
+      const params = [...await protocol.getAllParameters()];
       params.sort((a, b) => collator.compare(a.name, b.name));
       const current = commitParamDownload(droneId, protocol, generation, params);
       if (current && activeGeneration.current === generation) setParameters(params);
@@ -103,7 +108,9 @@ export function useParameterList(onReset: () => void): ParameterListState {
         // Show what arrived, flagged as partial; never cache it as the board's
         // list. Read re-runs the download for the missing indices.
         setParameters([...err.params].sort((a, b) => collator.compare(a.name, b.name)));
-        setError(tRef.current("incompleteDownload", { received: err.received, total: err.total }));
+        setError(err.total > 0
+          ? tRef.current("incompleteDownload", { received: err.received, total: err.total })
+          : tRef.current("incompleteDownloadUnknownTotal", { received: err.received }));
       } else {
         setError(err instanceof Error ? err.message : tRef.current("downloadFailed"));
       }
@@ -121,7 +128,7 @@ export function useParameterList(onReset: () => void): ParameterListState {
       ? getCachedParamList(selectedDroneId, selectedProtocol)
       : null;
     if (cached) {
-      setParameters(cached);
+      setParameters([...cached].sort((a, b) => collator.compare(a.name, b.name)));
       onResetRef.current();
     } else {
       setParameters([]);
@@ -145,6 +152,21 @@ export function useParameterList(onReset: () => void): ParameterListState {
     };
   }, [selectedDroneId, selectedProtocol, downloadParams]);
 
+  // Read once the list is in, so the defaults never compete with it for the
+  // link. Unknown defaults stay null: "at default" is then not claimed.
+  const listReady = parameters.length > 0 && !loading;
+  useEffect(() => {
+    setDefaults(null);
+    if (!listReady || !selectedProtocol) return;
+    const firmwareType = useDroneManager.getState().getSelectedDrone()?.vehicleInfo?.firmwareType;
+    if (!firmwareType) return;
+    let cancelled = false;
+    void loadParamDefaults(selectedProtocol, firmwareType, metadata).then((next) => {
+      if (!cancelled) setDefaults(next);
+    });
+    return () => { cancelled = true; };
+  }, [listReady, selectedProtocol, metadata]);
+
   const applyWritten = useCallback((values: Map<string, number>) => {
     const manager = useDroneManager.getState();
     const droneId = manager.selectedDroneId;
@@ -159,5 +181,5 @@ export function useParameterList(onReset: () => void): ParameterListState {
     });
   }, []);
 
-  return { parameters, metadata, loading, progress, error, setError, downloadParams, applyWritten };
+  return { parameters, metadata, defaults, loading, progress, error, setError, downloadParams, applyWritten };
 }

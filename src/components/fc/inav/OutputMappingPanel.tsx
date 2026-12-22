@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
@@ -37,9 +38,8 @@ export function OutputMappingPanel() {
   const [timerModes, setTimerModes] = useState<INavTimerOutputModeEntry[]>([]);
 
   const { isArmed, lockMessage } = useArmedLock();
-  useUnsavedGuard(dirty);
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) {
       setError("Output mapping not supported"); return;
@@ -50,6 +50,7 @@ export function OutputMappingPanel() {
         protocol.facets.inav.getOutputMapping(),
         protocol.facets.inav.getTimerOutputModes(),
       ]);
+      if (!isCurrent()) return;
       setMapping(map); setTimerModes(modes);
       setHasLoaded(true); setDirty(false);
     } catch (err) {
@@ -57,21 +58,24 @@ export function OutputMappingPanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
-  const handleWrite = useCallback(async () => {
+  const handleWrite = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) { setError("Timer mode write not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Timer mode write not supported"); return false; }
     setLoading(true); setError(null);
     try {
       const result = await protocol.facets.inav.setTimerOutputMode(timerModes);
-      if (!result.success) { setError(result.message); return; }
+      if (!result.success) { setError(result.message); return false; }
       setDirty(false);
+      ok = true;
     } catch (err) {
       setError(String(err));
     } finally {
       setLoading(false);
     }
+    return ok;
   }, [selectedProtocol, timerModes]);
 
   function updateTimerMode(timerId: number, mode: number) {
@@ -80,6 +84,13 @@ export function OutputMappingPanel() {
     );
     setDirty(true);
   }
+
+  useUnsavedGuard({
+    panelId: "inav-output-mapping",
+    count: dirty ? 1 : 0,
+    save: async () => ({ ok: await handleWrite() }),
+    discard: () => setDirty(false),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">

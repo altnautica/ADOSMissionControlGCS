@@ -23,6 +23,7 @@ import {
 } from "./calibration-subscriptions";
 import { subscribePx4CalStatus } from "./px4-cal-parser";
 import { compassSaveEntries } from "./compass-save-entries";
+import { withPreviousNames } from "@/lib/fc/param-renames";
 import { describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
 
 // ── Calibration snapshot params (before/after comparison) ──
@@ -31,7 +32,7 @@ const CAL_SNAPSHOT_PARAMS: Record<string, string[]> = {
   gyro: ["INS_GYROFFS_X", "INS_GYROFFS_Y", "INS_GYROFFS_Z"],
   compass: ["COMPASS_OFS_X", "COMPASS_OFS_Y", "COMPASS_OFS_Z", "COMPASS_DIA_X", "COMPASS_DIA_Y", "COMPASS_DIA_Z"],
   level: ["AHRS_TRIM_X", "AHRS_TRIM_Y", "AHRS_TRIM_Z"],
-  baro: ["GND_ABS_PRESS", "GND_TEMP"],
+  baro: withPreviousNames(["BARO1_GND_PRESS", "BARO_GND_TEMP"]),
   airspeed: ["ARSPD_OFFSET"],
 };
 
@@ -120,17 +121,17 @@ export function useCalibrationEngine() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPx4, selectedProtocol, notifyCalOutcome]);
 
-  // Fetch compass params. A failed read is `null` ("unavailable"), not a
+  // Fetch ArduPilot's compass params. A failed read is `null` ("unavailable"), not a
   // permanent "loading".
   useEffect(() => {
     const protocol = selectedProtocol;
-    if (!protocol) return;
+    if (!protocol || !firmwareType?.startsWith("ardupilot-")) return;
     Promise.allSettled(COMPASS_PARAM_NAMES.map((n) => protocol.getParameter(n))).then((results) => {
       const vals: CompassParams = { COMPASS_USE: null, COMPASS_ORIENT: null, COMPASS_AUTO_ROT: null, COMPASS_OFFS_MAX: null, COMPASS_LEARN: null, COMPASS_EXTERNAL: null };
       COMPASS_PARAM_NAMES.forEach((n, i) => { const r = results[i]; vals[n] = r.status === "fulfilled" ? r.value.value : null; });
       setCompassParams(vals);
     });
-  }, [selectedProtocol]);
+  }, [selectedProtocol, firmwareType]);
 
   // Subscribe to SCALED_PRESSURE
   useEffect(() => {

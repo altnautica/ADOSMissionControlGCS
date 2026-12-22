@@ -26,6 +26,8 @@ import { useDisconnectGuard } from "@/hooks/use-disconnect-guard";
 import { DisconnectGuard } from "@/components/fc/shared/DisconnectGuard";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArmedWriteConfirmDialog } from "@/components/indicators/ArmedWriteConfirmDialog";
+import { UnsavedChangesDialog } from "@/components/fc/shared/UnsavedChangesDialog";
+import { guardLeave } from "@/stores/dirty-panels-store";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
@@ -159,7 +161,7 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const handler = (e: Event) => {
       const path = (e as CustomEvent<string>).detail;
-      if (typeof path === "string" && path) router.push(path);
+      if (typeof path === "string" && path) guardLeave(() => router.push(path));
     };
     window.addEventListener("ados:navigate", handler);
     return () => window.removeEventListener("ados:navigate", handler);
@@ -185,6 +187,9 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
 
       {/* Armed-state parameter write confirmation dialog */}
       <ArmedWriteConfirmDialog />
+
+      {/* Save, Discard or Stay before leaving a page with unsaved edits */}
+      <UnsavedChangesDialog />
 
       {/* Top bar */}
       {!immersiveMode && <header className={cn(

@@ -35,6 +35,8 @@ interface ParameterSearchFilterProps {
   onToggleModified: () => void;
   showNonDefault: boolean;
   onToggleNonDefault: () => void;
+  /** False while the vehicle's defaults are unknown: the filter cannot run. */
+  defaultsKnown: boolean;
   showFavorites: boolean;
   onToggleFavorites: () => void;
   paramCount: number;
@@ -66,6 +68,7 @@ export function ParameterSearchFilter({
   onToggleModified,
   showNonDefault,
   onToggleNonDefault,
+  defaultsKnown,
   showFavorites,
   onToggleFavorites,
   paramCount,
@@ -86,6 +89,8 @@ export function ParameterSearchFilter({
 }: ParameterSearchFilterProps) {
   const tr = useTranslations("fcPanels.parameterSearchFilter");
   const tShared = useTranslations("fcShared");
+  const tParams = useTranslations("parameters");
+  const tDiff = useTranslations("fcPanels.paramDefaultsDiff");
   // Clamped defensively: current is meant to never exceed total (both sides
   // dedupe by parameter index), but a status surface must never display an
   // impossible reading if some future edge case lets it happen anyway.
@@ -129,11 +134,16 @@ export function ParameterSearchFilter({
             size="sm"
             icon={<Zap size={12} />}
             onClick={onToggleNonDefault}
-            title={tr("showParametersThatDifferFrom")}
+            disabled={!defaultsKnown}
+            title={defaultsKnown ? tr("showParametersThatDifferFrom") : tParams("defaultsUnknown")}
             className={cn(showNonDefault && "bg-accent-primary text-bg-primary hover:bg-accent-primary/90")}
           >
             {tr("nonDefault")}
           </Button>
+
+          {!defaultsKnown && paramCount > 0 && !loading && (
+            <span className="text-[10px] text-text-tertiary">{tDiff("unknown")}</span>
+          )}
 
           {showNonDefault && (
             <button
@@ -197,11 +207,11 @@ export function ParameterSearchFilter({
         <div className="flex-shrink-0 px-4 py-2 bg-bg-secondary border-b border-border-default">
           <div className="flex items-center gap-3">
             <RefreshCw size={12} className="text-accent-primary animate-spin flex-shrink-0" />
-            <span className="text-xs text-text-secondary">Downloading parameters... {progressCurrent}/{progress.total}</span>
+            <span className="text-xs text-text-secondary">Downloading parameters... {progress.total > 0 ? `${progressCurrent}/${progress.total}` : progressCurrent}</span>
             <div className="flex-1 h-1.5 bg-bg-tertiary rounded-full overflow-hidden">
               <div className="h-full bg-accent-primary transition-all duration-200" style={{ width: `${progressPercent}%` }} />
             </div>
-            <span className="text-xs text-text-tertiary font-mono">{progressPercent}%</span>
+            {progress.total > 0 && <span className="text-xs text-text-tertiary font-mono">{progressPercent}%</span>}
           </div>
         </div>
       )}

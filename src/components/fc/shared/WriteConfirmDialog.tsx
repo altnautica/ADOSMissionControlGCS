@@ -6,7 +6,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Check, X, ShieldAlert } from "lucide-react";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
-import { decodeBitmaskFlags, summarizeBitmask } from "@/lib/protocol/param-display";
+import { decodeBitmaskFlags, formatParamNumber, summarizeBitmask } from "@/lib/protocol/param-display";
 import { isCriticalParam } from "@/lib/protocol/critical-params";
 import { isValueOutOfRange } from "@/lib/protocol/param-fixed-limits";
 
@@ -30,7 +30,7 @@ interface WriteConfirmDialogProps {
   open: boolean;
   onCancel: () => void;
   onConfirm: () => void;
-  changes: { name: string; oldValue: number; newValue: number }[];
+  changes: { name: string; oldValue: number | undefined; newValue: number }[];
   metadata?: Map<string, ParamMetadata>;
 }
 
@@ -111,21 +111,21 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
                       )}
                     </td>
                     <td className="px-3 py-1.5 text-right align-top">
-                      <div className="font-mono text-text-tertiary">{oldValue}</div>
-                      {enumLabel(oldValue, meta) && (
+                      <div className="font-mono text-text-tertiary">{oldValue === undefined ? "—" : formatParamNumber(oldValue)}</div>
+                      {oldValue !== undefined && enumLabel(oldValue, meta) && (
                         <div className="text-[10px] text-text-tertiary">{enumLabel(oldValue, meta)}</div>
                       )}
-                      {meta?.bitmask?.size ? (
+                      {oldValue !== undefined && meta?.bitmask?.size ? (
                         <div className="text-[10px] text-text-tertiary">{summarizeBitmask(oldValue, meta.bitmask)}</div>
                       ) : null}
                     </td>
                     <td className="px-3 py-1.5 text-right align-top">
-                      <div className="font-mono text-status-warning">{newValue}</div>
+                      <div className="font-mono text-status-warning">{formatParamNumber(newValue)}</div>
                       {enumLabel(newValue, meta) && (
                         <div className="text-[10px] text-text-secondary">{enumLabel(newValue, meta)}</div>
                       )}
                       {meta?.bitmask?.size ? (() => {
-                        const { added, removed } = bitmaskDiff(oldValue, newValue, meta.bitmask);
+                        const { added, removed } = bitmaskDiff(oldValue ?? 0, newValue, meta.bitmask);
                         return (
                           <div className="text-[10px] flex flex-col items-end">
                             {added.map((l) => <span key={`a${l}`} className="text-status-success">+ {l}</span>)}

@@ -62,8 +62,8 @@ export const PX4_PARAM_MAP: Record<string, string> = {
   BATT_FS_LOW_ACT: 'COM_LOW_BAT_ACT',
   // BAT_LOW_THR / BAT_CRIT_THR are remaining-charge FRACTIONS (0.15 = 15 %),
   // not volts; PX4 panels render them as such.
-  BATT_FS_LOW_VOLT: 'BAT_LOW_THR',
-  BATT_FS_CRT_VOLT: 'BAT_CRIT_THR',
+  BATT_LOW_VOLT: 'BAT_LOW_THR',
+  BATT_CRT_VOLT: 'BAT_CRIT_THR',
 
   // ── Geofence ──────────────────────────────────────────
   FENCE_ENABLE: 'GF_ACTION',
@@ -105,7 +105,6 @@ export const PX4_PARAM_MAP: Record<string, string> = {
   PILOT_ACCEL_Z: 'MPC_ACC_UP_MAX',
 
   // ── General config ────────────────────────────────────
-  ARMING_CHECK: 'COM_ARM_CHK_MODE',
   ARMING_REQUIRE: 'COM_ARM_AUTH_REQ',
   LAND_SPEED: 'MPC_LAND_SPEED',
   RTL_ALT: 'RTL_RETURN_ALT',
@@ -123,7 +122,6 @@ export const PX4_PARAM_MAP: Record<string, string> = {
   SENS_EN_MB12XX: 'SENS_EN_MB12XX',
   SENS_EN_LL40LS: 'SENS_EN_LL40LS',
   SENS_EN_SF1XX: 'SENS_EN_SF1XX',
-  EKF2_RNG_AID: 'EKF2_RNG_AID',
   EKF2_RNG_A_HMAX: 'EKF2_RNG_A_HMAX',
   EKF2_RNG_NOISE: 'EKF2_RNG_NOISE',
   EKF2_RNG_SFE: 'EKF2_RNG_SFE',
@@ -156,7 +154,6 @@ export const PX4_PARAM_MAP: Record<string, string> = {
 
   // ── EKF2 top-level — PX4-only, passthrough ──
   EKF2_HGT_REF: 'EKF2_HGT_REF',
-  EKF2_AID_MASK: 'EKF2_AID_MASK',
   SENS_FLOW_MAXR: 'SENS_FLOW_MAXR',
 
   // ── Optical flow orientation ──────────────────────────
@@ -189,7 +186,6 @@ export const PX4_PARAM_MAP: Record<string, string> = {
   COM_VEL_FS_EVH: 'COM_VEL_FS_EVH',
 
   // ── Geofence extras ─────────────────────────────────────────
-  GF_ALTMODE: 'GF_ALTMODE',
   GF_SOURCE: 'GF_SOURCE',
 
   // ── Serial ports ────────────────────────────────
@@ -211,7 +207,7 @@ export const PX4_PARAM_MAP: Record<string, string> = {
   //                         not a min/max pair.
   //   BATT_FS_CRT_ACT ..... PX4 has a single COM_LOW_BAT_ACT (already used by
   //                         BATT_FS_LOW_ACT); no separate critical-action param.
-  //   BATT_FS_{LOW,CRT}_MAH, BATT2_FS_* ... PX4 has no mAh-based or per-battery
+  //   BATT_{LOW,CRT}_MAH, BATT2_FS_* ... PX4 has no mAh-based or per-battery
   //                         failsafe actions.
   //   BATT2_AMP_OFFSET .... PX4 has one current-sensor offset for every analog
   //                         battery (BAT_V_OFFS_CURR, mapped from BATT_AMP_OFFSET).

@@ -48,7 +48,8 @@ export function ArduPilotCalibrations({
   const tr = useTranslations("fcPanels.arduPilotCalibrations");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   // Airspeed calibration needs a pitot tube: only planes and VTOLs carry one.
-  const { vehicleClass } = useFirmwareCapabilities();
+  const { firmwareType, vehicleClass } = useFirmwareCapabilities();
+  const isPx4 = firmwareType === "px4";
   const hasAirspeed = vehicleClass === "plane" || vehicleClass === "vtol";
 
   return (
@@ -110,8 +111,9 @@ export function ArduPilotCalibrations({
 
       <AgentSetupStep setup={setup} wizard="ground" step="radio"><RcCalibrationWizard connected={connected} /></AgentSetupStep>
       <RcChannelMapSection />
-      <GpsConfigSection />
-      <ServoCalibrationSection />
+      {/* GPS1_* and SERVOn_*: PX4 has its own GPS and actuator pages. */}
+      {!isPx4 && <GpsConfigSection />}
+      {!isPx4 && <ServoCalibrationSection />}
 
       <CalibrationWizard
         title={tr("escCalibration")}

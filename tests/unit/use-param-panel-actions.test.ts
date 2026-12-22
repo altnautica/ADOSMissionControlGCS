@@ -7,24 +7,25 @@ vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ toast: toastSpy }),
 }));
 
-import { usePanelCommit, type PanelCommitSource } from "@/hooks/use-panel-commit";
+import { useParamPanelActions, type ParamActionSource } from "@/hooks/use-param-panel-actions";
+import type { FlashCommitOutcome } from "@/hooks/use-flash-commit-toast";
 import { IntlWrapper } from "../helpers/intl-wrapper";
 import messages from "../../locales/en.json";
 
 const m = messages.panelCommit;
 
-function setup(overrides: Partial<PanelCommitSource> = {}) {
+function setup(overrides: Partial<ParamActionSource> = {}) {
   const source = {
     saveAllToRam: vi.fn(async () => true),
     commitToFlash: vi.fn(async () => ({ sent: true, acknowledged: true })),
     revertAll: vi.fn(),
     ...overrides,
   };
-  const hook = renderHook(() => usePanelCommit(source), { wrapper: IntlWrapper });
+  const hook = renderHook(() => useParamPanelActions(source), { wrapper: IntlWrapper });
   return { source, hook };
 }
 
-describe("usePanelCommit", () => {
+describe("useParamPanelActions", () => {
   beforeEach(() => toastSpy.mockClear());
 
   it("reports a full save as saved and clears the saving flag", async () => {
@@ -82,19 +83,20 @@ describe("usePanelCommit", () => {
   it("holds the flashing flag during a commit and ignores a second press", async () => {
     const { promise, resolve } = Promise.withResolvers<{ sent: boolean; acknowledged: boolean }>();
     const commitToFlash = vi.fn(() => promise);
-    const { hook } = setup({ commitToFlash } as unknown as Partial<PanelCommitSource>);
-    let first: Promise<void> = Promise.resolve();
+    const { hook } = setup({ commitToFlash } as unknown as Partial<ParamActionSource>);
+    let first: Promise<FlashCommitOutcome> | undefined;
     act(() => {
       first = hook.result.current.flash();
     });
     expect(hook.result.current.flashing).toBe(true);
-    await act(async () => {
-      await hook.result.current.flash();
+    let second: Promise<FlashCommitOutcome> | undefined;
+    act(() => {
+      second = hook.result.current.flash();
     });
     expect(commitToFlash).toHaveBeenCalledTimes(1);
     await act(async () => {
       resolve({ sent: true, acknowledged: true });
-      await first;
+      expect(await second).toEqual(await first);
     });
     expect(hook.result.current.flashing).toBe(false);
   });

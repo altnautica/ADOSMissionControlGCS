@@ -3,7 +3,6 @@
 /**
  * Composite hook that combines the common FC panel boilerplate:
  * - usePanelParams (param loading, dirty tracking, save/flash)
- * - useUnsavedGuard (beforeunload warning when dirty)
  * - useDroneManager (getSelectedProtocol accessor)
  * - usePanelScroll (optional scroll position persistence)
  *
@@ -14,7 +13,6 @@
  */
 
 import { usePanelParams } from "./use-panel-params";
-import { useUnsavedGuard } from "./use-unsaved-guard";
 import { usePanelScroll } from "./use-panel-scroll";
 import { useDroneManager } from "@/stores/drone-manager";
 import type { PanelParamOptions, PanelParamState, PanelParamActions } from "./use-panel-params-types";
@@ -38,8 +36,6 @@ export function useFcPanelState(options: FcPanelStateOptions): FcPanelStateRetur
   const getProtocol = useDroneManager((s) => s.getSelectedProtocol);
 
   const panelState = usePanelParams(panelParamOptions);
-
-  useUnsavedGuard(panelState.dirtyParams.size > 0);
 
   const scrollRef = usePanelScroll(scroll ? panelParamOptions.panelId : "__noop__");
 

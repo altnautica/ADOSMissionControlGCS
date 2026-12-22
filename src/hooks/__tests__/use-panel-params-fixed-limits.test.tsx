@@ -45,7 +45,7 @@ function setup() {
 
 async function stage(yaw: number) {
   const hook = renderHook(() =>
-    usePanelParams({ paramNames: NAMES, panelId: "fixed-limits", autoLoad: true }),
+    usePanelParams({ paramNames: NAMES, panelId: "fixed-limits" }),
   );
   await waitFor(() => expect(hook.result.current.hasLoaded).toBe(true));
   act(() => {
@@ -69,7 +69,7 @@ describe("an invalid FLOW_ORIENT_YAW in an FC panel save", () => {
     const save = useFcPanelActionsStore.getState().saveToRam;
     let outcome: { attempted: number; ok: boolean } | undefined;
     await act(async () => { outcome = await save?.(); });
-    expect(outcome).toEqual({ attempted: 2, ok: false });
+    expect(outcome).toMatchObject({ attempted: 2, ok: false, message: expect.stringContaining("FLOW_ORIENT_YAW") });
     expect(setParameter).not.toHaveBeenCalled();
     expect(result.current.dirtyParams.has("FLOW_ORIENT_YAW")).toBe(true);
   });

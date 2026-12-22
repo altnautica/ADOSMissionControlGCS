@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MOCK_PARAMS, ARDUPLANE_MOCK_PARAMS, QUADPLANE_MOCK_PARAMS, TAILSITTER_MOCK_PARAMS, TILTROTOR_MOCK_PARAMS, ROVER_MOCK_PARAMS, BOAT_MOCK_PARAMS } from "@/mock/mock-params";
+import { MOCK_PARAMS } from "@/mock/mock-params";
+import { ARDUPLANE_MOCK_PARAMS, QUADPLANE_MOCK_PARAMS, TAILSITTER_MOCK_PARAMS, TILTROTOR_MOCK_PARAMS } from "@/mock/mock-params-plane";
+import { BOAT_MOCK_PARAMS, ROVER_MOCK_PARAMS } from "@/mock/mock-params-rover";
 import { PX4_MOCK_PARAMS, PX4_VTOL_MOCK_PARAMS } from "@/mock/mock-params-px4";
 import { MockProtocol } from "@/mock/mock-protocol";
 

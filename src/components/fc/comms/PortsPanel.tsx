@@ -10,10 +10,10 @@ import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager"
 import { useToast } from "@/components/ui/toast";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
-import { useParamEnums } from "../shared/ParamEnumSelect";
+import { ParamEnumSelect, useParamEnums } from "../shared/ParamEnumSelect";
+import { withCurrent } from "../frame/enum-options";
 import { EnumSelect } from "../parameters/EnumSelect";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import {
@@ -21,13 +21,12 @@ import {
   Usb,
   HardDrive,
   Info,
-  AlertTriangle,
 } from "lucide-react";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 
 import {
   NUM_PORTS, HARDWARE_LABELS,
-  PORT_PARAMS, PX4_PORTS, PX4_PORT_PARAMS, PX4_BAUD_OPTIONS,
+  PORT_PARAMS, PX4_PORTS, PX4_PORT_PARAMS, PX4_PORT_SERVICES, PX4_SERIAL_PORTS, PX4_BAUD_OPTIONS,
 } from "./ports-constants";
 import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
 import { RebootFcButton } from "@/components/fc/shared/RebootFcButton";
@@ -50,11 +49,9 @@ export function PortsPanel() {
     [isPx4],
   );
 
-  // autoLoad: read the moment the panel is opened (params come straight from
-  // the cache seeded by the connect-time full download). optionalParams: serial
-  // ports vary by board, so a port this board lacks is silently absent, never a
-  // hard load error that blocks the panel.
-  const panelParams = usePanelParams({ paramNames: portParamNames, optionalParams: portParamNames, panelId: "ports", autoLoad: true });
+  // Serial ports vary by board, so a port this board lacks is absent, never a
+  // load error that blocks the panel.
+  const panelParams = usePanelParams({ paramNames: portParamNames, optionalParams: portParamNames, panelId: "ports" });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
@@ -69,16 +66,9 @@ export function PortsPanel() {
     [params],
   );
   const { saving, save, flashing, flash: handleFlash } = useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!protocol;
   const hasDirty = dirtyParams.size > 0;
-
-  // ── Helpers to read param values from flat Map ──────────────
-
-  const getProtocolValue = (i: number) => params.get(`SERIAL${i}_PROTOCOL`) ?? -1;
-
-  const getBaudValue = (i: number) => params.get(`SERIAL${i}_BAUD`) ?? 57;
 
   // ── Save / Flash / Reboot ───────────────────────────────────
 
@@ -190,20 +180,32 @@ export function PortsPanel() {
               </div>
             ) : isPx4 ? (
               <div className="space-y-3">
-                <p className="text-xs text-text-tertiary">
-                  {tr("px4AutoDetectsPortProtocols")}
-                </p>
-                {PX4_PORTS.map((port) => (
-                  <div key={port.baudParam} className="flex items-center gap-4 p-3 rounded-md bg-bg-tertiary">
-                    <span className="text-xs font-medium text-text-primary w-20">{port.label}</span>
-                    <Select
-                      value={String(params.get(port.baudParam) ?? "0")}
-                      onChange={(v) => setLocalValue(port.baudParam, Number(v))}
-                      options={ol(PX4_BAUD_OPTIONS)}
-                      className="flex-1"
+                <p className="text-xs text-text-tertiary">{tr("px4PortAssignment")}</p>
+                {PX4_PORT_SERVICES.filter((s) => params.has(s.param)).map((service) => (
+                  <div key={service.param} className="flex items-center gap-4 p-3 rounded-md bg-bg-tertiary">
+                    <span className="text-xs font-medium text-text-primary w-20">{service.label}</span>
+                    <EnumSelect
+                      values={PX4_SERIAL_PORTS}
+                      value={params.get(service.param) ?? 0}
+                      onChange={(v) => setLocalValue(service.param, v)}
                     />
                   </div>
                 ))}
+                <p className="text-xs text-text-tertiary">{tr("baudRate")}</p>
+                {PX4_PORTS.map((port) => {
+                  const baud = params.get(port.baudParam);
+                  return baud !== undefined && (
+                    <div key={port.baudParam} className="flex items-center gap-4 p-3 rounded-md bg-bg-tertiary">
+                      <span className="text-xs font-medium text-text-primary w-20">{port.label}</span>
+                      <Select
+                        value={String(baud)}
+                        onChange={(v) => setLocalValue(port.baudParam, Number(v))}
+                        options={withCurrent(ol(PX4_BAUD_OPTIONS), baud)}
+                        className="flex-1"
+                      />
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <>
@@ -237,15 +239,15 @@ export function PortsPanel() {
                         <span className="text-xs text-text-tertiary">
                           {HARDWARE_LABELS[i]}
                         </span>
-                        <EnumSelect
+                        <ParamEnumSelect
                           values={enumValues(`SERIAL${i}_PROTOCOL`)}
-                          value={getProtocolValue(i)}
+                          value={params.get(`SERIAL${i}_PROTOCOL`)}
                           onChange={(v) => setLocalValue(`SERIAL${i}_PROTOCOL`, v)}
                           className={protocolDirty ? "border-status-warning/60" : undefined}
                         />
-                        <EnumSelect
+                        <ParamEnumSelect
                           values={enumValues(`SERIAL${i}_BAUD`)}
-                          value={getBaudValue(i)}
+                          value={params.get(`SERIAL${i}_BAUD`)}
                           onChange={(v) => setLocalValue(`SERIAL${i}_BAUD`, v)}
                           className={baudDirty ? "border-status-warning/60" : undefined}
                         />

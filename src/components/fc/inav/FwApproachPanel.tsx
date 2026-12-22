@@ -9,12 +9,15 @@
 
 "use client";
 
+import { useInavPlatformType } from "./use-inav-platform";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { Select } from "@/components/ui/select";
 import { Plane } from "lucide-react";
 import type { INavFwApproach } from "@/lib/protocol/types/inav";
@@ -40,7 +43,7 @@ export function FwApproachPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savingIdx, setSavingIdx] = useState<number | null>(null);
-  const [platformType, setPlatformType] = useState<number | null>(null);
+  const platformType = useInavPlatformType();
   // The slots as the FC last reported (or accepted) them, and the edited copy.
   const [fcSlots, setFcSlots] = useState<INavFwApproach[] | null>(null);
   const [slots, setSlots] = useState<INavFwApproach[]>([]);
@@ -51,24 +54,14 @@ export function FwApproachPanel() {
     () => new Set(slots.flatMap((s, i) => (JSON.stringify(s) !== JSON.stringify(fcSlots?.[i]) ? [i] : []))),
     [slots, fcSlots],
   );
-  useUnsavedGuard(dirtySlots.size > 0);
 
-  useEffect(() => {
-    const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) return;
-    protocol.facets.inav.getMixerConfig().then((m) => {
-      setPlatformType(m.platformType);
-    }).catch(() => {
-      // Leave platformType null on unsupported firmware.
-    });
-  }, [selectedProtocol]);
-
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) { setError("FW approach config not available on this firmware"); return; }
     setLoading(true); setError(null);
     try {
       const data = await protocol.facets.inav.getFwApproach();
+      if (!isCurrent()) return;
       setFcSlots(data.map((s) => ({ ...s })));
       setSlots(data.map((s) => ({ ...s })));
     } catch (err) {
@@ -77,34 +70,48 @@ export function FwApproachPanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
   function updateSlot<K extends keyof INavFwApproach>(idx: number, key: K, value: INavFwApproach[K]) {
     setSlots((prev) => prev.map((s, i) => (i === idx ? { ...s, [key]: value } : s)));
   }
 
-  const handleSave = useCallback(async (idx: number) => {
+  const handleSave = useCallback(async (idx: number): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) { setError("FW approach write not available on this firmware"); return; }
+    if (!protocol?.facets.inav) { setError("FW approach write not available on this firmware"); return false; }
     const slot = slots[idx];
     if ([slot.landHeading1, slot.landHeading2].some((h) => h < HEADING_MIN || h > HEADING_MAX)) {
       setError(`Land headings must be ${HEADING_MIN} to ${HEADING_MAX}`);
-      return;
+      return false;
     }
     setSavingIdx(idx); setError(null);
     try {
       const result = await protocol.facets.inav.setFwApproach(slot);
-      if (!result.success) { setError(result.message); return; }
+      if (!result.success) { setError(result.message); return false; }
       setFcSlots((prev) => prev && prev.map((s, i) => (i === idx ? { ...slot } : s)));
+      ok = true;
     } catch (err) {
       setError(String(err));
     } finally {
       setSavingIdx(null);
     }
+    return ok;
   }, [selectedProtocol, slots]);
 
   const isMultirotor = platformType === PLATFORM_MULTIROTOR;
   const hasLoaded = fcSlots !== null;
+
+  useUnsavedGuard({
+    panelId: "inav-fw-approach",
+    count: dirtySlots.size,
+    save: async () => {
+      let ok = true;
+      for (const idx of dirtySlots) ok = (await handleSave(idx)) && ok;
+      return { ok };
+    },
+    discard: () => setSlots((fcSlots ?? []).map((slot) => ({ ...slot }))),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
@@ -200,12 +207,11 @@ function NumInput({
   return (
     <div className="flex flex-col gap-1">
       <span className="text-[11px] text-text-secondary">{label}</span>
-      <input
-        type="number"
-        value={value}
+      <ParamNumberInput
+        value={value} integer
         min={min}
         max={max}
-        onChange={(e) => onChange(parseInt(e.target.value, 10) || 0)}
+        onStage={(v) => onChange(v)}
         className="w-full bg-bg-tertiary border border-border-default rounded px-2 py-1 text-[11px] text-text-primary font-mono"
       />
     </div>

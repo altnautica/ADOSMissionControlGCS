@@ -146,6 +146,7 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
 
   // ── Mode and adjustment ranges (Betaflight / iNav) ───────────
   private get isBetaflight(): boolean { return this.vehicleInfo?.firmwareType === 'betaflight' }
+  private get isINav(): boolean { return this.vehicleInfo?.firmwareType === 'inav' }
   async getModeBoxes(): Promise<MspModeBox[]> { return ranges.mspGetModeBoxes(this.queue) }
   async getModeRanges(): Promise<MspModeRange[]> { return ranges.mspGetModeRanges(this.queue, this.isBetaflight) }
   async setModeRanges(r: MspModeRange[]): Promise<CommandResult> {
@@ -195,13 +196,20 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
   private _serialUsesV2: boolean | null = null
 
   async getSerialConfig(): Promise<MspSerialPort[]> {
+    if (this.isINav) {
+      const ports = await bf.inavGetSerialConfig(this.queue)
+      this._serialUsesV2 = true
+      return ports
+    }
     const { ports, extended } = await bf.bfGetSerialConfig(this.queue)
     this._serialUsesV2 = extended
     return ports
   }
   /** Whether the current serial config carries the 32-bit (MSP2) function mask. */
   serialConfigExtended(): boolean { return this._serialUsesV2 === true }
-  async setSerialConfig(ports: MspSerialPort[]): Promise<CommandResult> { return this.persist(() => bf.bfSetSerialConfig(this.queue, ports, this._serialUsesV2 !== false)) }
+  async setSerialConfig(ports: MspSerialPort[]): Promise<CommandResult> { return this.persist(() => (this.isINav
+    ? bf.inavSetSerialConfig(this.queue, ports)
+    : bf.bfSetSerialConfig(this.queue, ports, this._serialUsesV2 !== false))) }
   async sendDshotCommand(commandType: number, motorIndex: number, commands: number[]): Promise<CommandResult> { return bf.bfSendDshotCommand(this.queue, commandType, motorIndex, commands) }
   async getOsdConfig(): Promise<MspOsdConfig> { return bf.bfGetOsdConfig(this.queue) }
   async writeOsdLayout(items: Array<{ index: number; position: number }>, general?: MspOsdGeneralConfig): Promise<CommandResult> { return this.persist(() => bf.bfWriteOsdLayout(this.queue, items, general)) }

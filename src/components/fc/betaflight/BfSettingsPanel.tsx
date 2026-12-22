@@ -11,6 +11,7 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { Sliders, Upload, Save, RotateCcw } from "lucide-react";
@@ -29,7 +30,7 @@ export function BfSettingsPanel() {
   const tr = useTranslations("fcPanels.bfSettingsPanel");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const connected = !!selectedProtocol;
-  const { isArmed, lockMessage } = useArmedLock();
+  const { isArmed, isHardBlocked, lockMessage } = useArmedLock();
 
   const [settings, setSettings] = useState<CliSetting[]>([]);
   const [metadata, setMetadata] = useState<Map<string, ParamMetadata>>(new Map());
@@ -40,7 +41,9 @@ export function BfSettingsPanel() {
   const [filter, setFilter] = useState("");
   const [showModifiedOnly, setShowModifiedOnly] = useState(false);
 
-  const read = useCallback(async () => {
+  // Reading goes through the CLI, which pauses telemetry, so the page does not
+  // start it by itself while the vehicle may be armed.
+  const read = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     const cli = protocol?.facets.msp?.cliSettings;
     if (!protocol || !cli) {
@@ -54,6 +57,7 @@ export function BfSettingsPanel() {
         cli.enumerate(),
         loadBfSettingsMetadata(protocol.getVehicleInfo()?.firmwareVersionString),
       ]);
+      if (!isCurrent()) return;
       setSettings(dumped);
       setMetadata(meta);
       setModified(new Map());
@@ -63,7 +67,7 @@ export function BfSettingsPanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  }, !isHardBlocked);
 
   const onModify = useCallback((name: string, value: string) => {
     setModified((prev) => {
@@ -75,9 +79,10 @@ export function BfSettingsPanel() {
     });
   }, [settings]);
 
-  const write = useCallback(async (persist: boolean) => {
+  const write = useCallback(async (persist: boolean): Promise<boolean> => {
+    let ok = false;
     const cli = selectedProtocol?.facets.msp?.cliSettings;
-    if (!cli || modified.size === 0) return;
+    if (!cli || modified.size === 0) return false;
     setLoading(true);
     setError(null);
     const changes = [...modified.entries()].map(([name, value]) => ({ name, value }));
@@ -86,6 +91,7 @@ export function BfSettingsPanel() {
       if (r.success) {
         setSettings((prev) => prev.map((s) => (modified.has(s.name) ? { ...s, value: modified.get(s.name)! } : s)));
         setModified(new Map());
+        ok = true;
       } else {
         setError(r.message);
       }
@@ -94,11 +100,18 @@ export function BfSettingsPanel() {
     } finally {
       setLoading(false);
     }
+    return ok;
   }, [selectedProtocol, modified]);
 
   const revert = useCallback(() => setModified(new Map()), []);
   const dirty = modified.size > 0;
-  useUnsavedGuard(dirty);
+
+  useUnsavedGuard({
+    panelId: "bf-settings",
+    count: modified.size,
+    save: async () => ({ ok: await write(true) }),
+    discard: revert,
+  });
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden p-6">

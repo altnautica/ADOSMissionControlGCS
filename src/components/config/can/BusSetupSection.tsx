@@ -107,7 +107,6 @@ export function BusSetupSection() {
     paramNames,
     optionalParams,
     panelId: "can-bus-setup",
-    autoLoad: true,
   });
   const {
     params,

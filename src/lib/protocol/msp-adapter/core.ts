@@ -4,6 +4,7 @@
  */
 
 import type { Transport, VehicleInfo, CommandResult, FirmwareHandler, ProtocolCapabilities, UnifiedFlightMode, MissionItem, SettingsCapability, CliSettingsCapability, SerialDataCallback } from '../types'
+import type { ParameterReadOptions } from '../types/protocol'
 import { MspParser } from '../msp/msp-parser'
 import { MspSerialQueue } from '../msp/msp-serial-queue'
 import { MspTelemetryPoller } from '../msp/msp-telemetry-poller'
@@ -251,7 +252,7 @@ export class MspAdapterCore {
 
   // ── Parameters ──────────────────────────────────────────────
   async getAllParameters() { const c = this.prmCtx; const r = await prm.mspGetAllParameters(c); this.paramNameCache = c.paramNameCache; return r }
-  async getParameter(name: string) { return prm.mspGetParameter(this.prmCtx, name) }
+  async getParameter(name: string, opts?: ParameterReadOptions) { return prm.mspGetParameter(this.prmCtx, name, opts) }
   async setParameter(name: string, value: number) { return prm.mspSetParameter(this.prmCtx, name, value) }
   getCachedParameterNames(): string[] { return this.paramNameCache }
 

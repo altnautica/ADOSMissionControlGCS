@@ -7,7 +7,8 @@ const DEFAULT_STALE_MS = 5 * 60 * 1000; // 5 minutes
 interface PendingWrite {
   panel: string;
   paramName: string;
-  oldValue: number;
+  /** Undefined when the vehicle's value was never read. */
+  oldValue: number | undefined;
   newValue: number;
   timestamp: number;
 }
@@ -25,7 +26,7 @@ interface ParamSafetyStoreState {
   panelStaleness: Map<string, number>;
   rebootRequiredParams: Set<string>;
 
-  trackWrite: (paramName: string, oldValue: number, newValue: number, panel: string) => void;
+  trackWrite: (paramName: string, oldValue: number | undefined, newValue: number, panel: string) => void;
   removeWrite: (paramName: string) => void;
   commitFlash: (success?: boolean) => void;
   getPendingCount: () => number;

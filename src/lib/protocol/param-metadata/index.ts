@@ -4,8 +4,8 @@
  * `loadParamMetadata` returns a usable metadata Map for ANY firmware, keyed on
  * the full FirmwareType (never collapsed to an ArduPilot vehicle): the bundled
  * metadata (instant, offline), with the FC-served live overlay merged over it
- * for a live PX4 connection (exact to the connected vehicle, re-fetched
- * best-effort, never cached). Never throws.
+ * for a live PX4 connection (exact to the connected vehicle, fetched
+ * best-effort once per connection). Never throws.
  *
  * @module protocol/param-metadata/index
  * @license GPL-3.0-only
@@ -55,6 +55,10 @@ export function firmwareTypeToVehicle(ft: FirmwareType): ArduPilotVehicle | null
 /** Bundled metadata, keyed by firmwareType. */
 const memoryCache = new Map<FirmwareType, Map<string, ParamMetadata>>();
 
+/** Bundled metadata with the vehicle's own over it, for one connection. Every
+ *  configuration page asks, and the vehicle serves the file over a slow link. */
+const liveCache = new WeakMap<DroneProtocol, Promise<Map<string, ParamMetadata>>>();
+
 async function loadCoreParamMetadata(
   q: ParamMetadataQuery,
 ): Promise<Map<string, ParamMetadata>> {
@@ -74,17 +78,26 @@ async function loadCoreParamMetadata(
  * When `q.protocol` is a live PX4 connection, the FC-served live overlay
  * (COMPONENT_METADATA -> general metadata -> parameter metadata, see
  * `px4-live-overlay.ts`) is layered on top as the highest-precedence tier.
- * That fetch is deliberately NOT cached: it is exact to the connected vehicle
- * instance (a custom board or firmware fork), so it is re-fetched
- * (best-effort) on every call.
+ * It is exact to the connected vehicle (a custom board or firmware fork), so
+ * it is kept per connection and never shared; an empty answer is asked for
+ * again next time.
  */
 export async function loadParamMetadata(
   q: ParamMetadataQuery,
 ): Promise<Map<string, ParamMetadata>> {
   const core = await loadCoreParamMetadata(q);
   if (!q.protocol || q.firmwareType !== "px4") return core;
-  const live = await fetchPx4LiveParamMetadata(q.protocol);
-  return live.size > 0 ? mergeMetaMaps(core, live) : core;
+  const protocol = q.protocol;
+  let pending = liveCache.get(protocol);
+  if (!pending) {
+    pending = fetchPx4LiveParamMetadata(protocol).then((live) => {
+      if (live.size > 0) return mergeMetaMaps(core, live);
+      liveCache.delete(protocol);
+      return core;
+    });
+    liveCache.set(protocol, pending);
+  }
+  return pending;
 }
 
 /** Drop the cached metadata for a firmware and load it again. */
@@ -92,5 +105,6 @@ export async function refreshParamMetadata(
   q: ParamMetadataQuery,
 ): Promise<Map<string, ParamMetadata>> {
   memoryCache.delete(q.firmwareType);
+  if (q.protocol) liveCache.delete(q.protocol);
   return loadParamMetadata(q);
 }

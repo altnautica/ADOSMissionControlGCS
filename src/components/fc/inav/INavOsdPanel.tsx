@@ -9,6 +9,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
@@ -57,7 +58,6 @@ export function INavOsdPanel() {
   const { isArmed, lockMessage } = useArmedLock();
   const { toast } = useToast();
   const t = useTranslations("fcToasts.inav");
-  useUnsavedGuard(alarmsDirty || prefsDirty);
 
   const fontInputRef = useRef<HTMLInputElement>(null);
   const [fontProgress, setFontProgress] = useState<{ done: number; total: number } | null>(null);
@@ -80,7 +80,7 @@ export function INavOsdPanel() {
     }
   }, [selectedProtocol, toast, t]);
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) {
       setError("OSD config not available on this firmware");
@@ -94,6 +94,7 @@ export function INavOsdPanel() {
         protocol.facets.inav.getOsdAlarms(),
         protocol.facets.inav.getOsdPreferences(),
       ]);
+      if (!isCurrent()) return;
       setLayoutsHeader(header);
       setAlarms(al);
       setPreferences(pref);
@@ -105,46 +106,52 @@ export function INavOsdPanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
-  const handleSaveAlarms = useCallback(async () => {
-    if (!alarms) return;
+  const handleSaveAlarms = useCallback(async (): Promise<boolean> => {
+    let ok = false;
+    if (!alarms) return false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) return;
+    if (!protocol?.facets.inav) return false;
     setSaving(true);
     setError(null);
     try {
       const result = await protocol.facets.inav.setOsdAlarms(alarms);
       if (!result.success) {
         setError(result.message);
-        return;
+        return false;
       }
       setAlarmsDirty(false);
+      ok = true;
     } catch (err) {
       setError(String(err));
     } finally {
       setSaving(false);
     }
+    return ok;
   }, [selectedProtocol, alarms]);
 
-  const handleSavePrefs = useCallback(async () => {
-    if (!preferences) return;
+  const handleSavePrefs = useCallback(async (): Promise<boolean> => {
+    let ok = false;
+    if (!preferences) return false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) return;
+    if (!protocol?.facets.inav) return false;
     setSaving(true);
     setError(null);
     try {
       const result = await protocol.facets.inav.setOsdPreferences(preferences);
       if (!result.success) {
         setError(result.message);
-        return;
+        return false;
       }
       setPrefsDirty(false);
+      ok = true;
     } catch (err) {
       setError(String(err));
     } finally {
       setSaving(false);
     }
+    return ok;
   }, [selectedProtocol, preferences]);
 
   function updateAlarm<K extends keyof INavOsdAlarms>(key: K, value: INavOsdAlarms[K]) {
@@ -161,6 +168,17 @@ export function INavOsdPanel() {
     setPreferences({ ...preferences, [key]: value });
     setPrefsDirty(true);
   }
+
+  useUnsavedGuard({
+    panelId: "inav-osd",
+    count: Number(alarmsDirty) + Number(prefsDirty),
+    save: async () => {
+      const alarmsOk = !alarmsDirty || (await handleSaveAlarms());
+      const prefsOk = !prefsDirty || (await handleSavePrefs());
+      return { ok: alarmsOk && prefsOk };
+    },
+    discard: () => { setAlarmsDirty(false); setPrefsDirty(false); },
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">

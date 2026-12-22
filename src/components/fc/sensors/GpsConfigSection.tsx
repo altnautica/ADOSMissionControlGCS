@@ -1,9 +1,8 @@
 "use client";
 
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Save, HardDrive } from "lucide-react";
@@ -13,6 +12,7 @@ import { useParamEnums } from "../shared/ParamEnumSelect";
 import { GnssConstellationEditor } from "./GnssConstellationEditor";
 import { AP_GPS_RENAMED, resolveApGpsName, type ApGpsRenamedField } from "./ap-gps-constants";
 import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 const OFFSET_FIELDS: readonly { field: ApGpsRenamedField; label: string }[] = [
   { field: "posX", label: "Forward (X)" },
@@ -34,14 +34,13 @@ export function GpsConfigSection() {
 
   const {
     params, loading, dirtyParams, hasRamWrites,
-    hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames: GPS_CONFIG_PARAMS, optionalParams: GPS_CONFIG_PARAMS, panelId: "gps-config", autoLoad: false });
+    hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames: GPS_CONFIG_PARAMS, optionalParams: GPS_CONFIG_PARAMS, panelId: "gps-config" });
   const t = useTranslations("fcToasts.sensors");
-  const { saving, save: handleSave, flashing, flash: handleFlash } = usePanelCommit(
-    { saveAllToRam, commitToFlash, revertAll },
-    { saved: t("gpsConfigSaved"), flash: { successMessage: t("writtenToFlash") } },
+  const { saving, save: handleSave, flashing, flash: handleFlash } = useParamPanelActions(
+    { saveAllToRam, lastSaveError, commitToFlash, revertAll },
+    { successMessage: t("gpsConfigSaved"), flashSuccessMessage: t("writtenToFlash") },
   );
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
@@ -80,11 +79,10 @@ export function GpsConfigSection() {
                     <label className="text-[10px] text-text-tertiary block mb-1">{label}</label>
                     {param ? (
                       <>
-                        <input
-                          type="number"
+                        <ParamNumberInput
                           step="0.01"
-                          value={params.get(param) ?? 0}
-                          onChange={(e) => setLocalValue(param, Number(e.target.value) || 0)}
+                          value={params.get(param)}
+                          onStage={(v) => setLocalValue(param, v)}
                           className="w-full h-7 px-2 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                         />
                         <span className="text-[9px] text-text-tertiary font-mono">{param}</span>

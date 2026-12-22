@@ -1,16 +1,14 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
 import {
   Settings,
@@ -41,17 +39,16 @@ export function BetaflightConfigPanel() {
     refresh,
     setLocalValue,
     saveAllToRam,
+    lastSaveError,
     commitToFlash,
     revertAll,
   } = usePanelParams({
     paramNames: bfConfigParamNames,
     panelId: "bf-config",
-    autoLoad: true,
   });
-  useUnsavedGuard(dirtyParams.size > 0);
-  const { saving, save: handleSave, flashing, flash: handleFlash } = usePanelCommit(
-    { saveAllToRam, commitToFlash, revertAll },
-    { flash: { successMessage: t("writtenToFlash") } },
+  const { saving, save: handleSave, flashing, flash: handleFlash } = useParamPanelActions(
+    { saveAllToRam, lastSaveError, commitToFlash, revertAll },
+    { flashSuccessMessage: t("writtenToFlash") },
   );
 
   const connected = !!selectedProtocol;
@@ -61,47 +58,25 @@ export function BetaflightConfigPanel() {
 
   // ── Feature mask helpers ───────────────────────────────────
 
-  const featureMask = params.get("BF_FEATURE_MASK") ?? 0;
-
-  const toggleFeature = useCallback(
-    (bit: number) => {
-      const mask = 1 << bit;
-      const current = params.get("BF_FEATURE_MASK") ?? 0;
-      const next = current & mask ? current & ~mask : current | mask;
-      setLocalValue("BF_FEATURE_MASK", next >>> 0);
-    },
-    [params, setLocalValue]
-  );
-
-  // ── Beeper mask helpers (inverted: bit=1 means disabled) ───
-
-  const beeperMask = params.get("BF_BEEPER_DISABLED_MASK") ?? 0;
-
-  const toggleBeeper = useCallback(
-    (bit: number) => {
-      const mask = 1 << bit;
-      const current = params.get("BF_BEEPER_DISABLED_MASK") ?? 0;
-      // Inverted: checking the box means the beeper is ENABLED (bit is cleared)
-      const next = current & mask ? current & ~mask : current | mask;
-      setLocalValue("BF_BEEPER_DISABLED_MASK", next >>> 0);
-    },
-    [params, setLocalValue]
-  );
+  // A mask that was not read has no bits to flip: writing one bit over an
+  // assumed 0 would clear every other one on the flight controller.
+  const featureMask = params.get("BF_FEATURE_MASK");
+  // Inverted: a set bit means the beeper is disabled.
+  const beeperMask = params.get("BF_BEEPER_DISABLED_MASK");
+  const toggleBit = (name: string, mask: number | undefined, bit: number) => {
+    if (mask !== undefined) setLocalValue(name, (mask ^ (1 << bit)) >>> 0);
+  };
 
   // Count enabled features and beepers
   const enabledFeatureCount = useMemo(
-    () => featureDefs.filter((f) => (featureMask & (1 << f.bit)) !== 0).length,
+    () => featureMask === undefined ? 0 : featureDefs.filter((f) => (featureMask & (1 << f.bit)) !== 0).length,
     [featureDefs, featureMask]
   );
   const enabledBeeperCount = useMemo(
-    () => BEEPER_DEFS.filter((b) => (beeperMask & (1 << b.bit)) === 0).length,
+    () => beeperMask === undefined ? 0 : BEEPER_DEFS.filter((b) => (beeperMask & (1 << b.bit)) === 0).length,
     [beeperMask]
   );
 
-  const p = (name: string, fallback = "0") =>
-    String(params.get(name) ?? fallback);
-  const set = (name: string, v: string) =>
-    setLocalValue(name, Number(v) || 0);
 
   return (
     <ArmedWarningBanner>
@@ -127,7 +102,7 @@ export function BetaflightConfigPanel() {
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {featureDefs.map((feat) => {
-                const checked = (featureMask & (1 << feat.bit)) !== 0;
+                const checked = featureMask !== undefined && (featureMask & (1 << feat.bit)) !== 0;
                 return (
                   <label
                     key={feat.bit}
@@ -136,7 +111,8 @@ export function BetaflightConfigPanel() {
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={() => toggleFeature(feat.bit)}
+                      disabled={featureMask === undefined}
+                      onChange={() => toggleBit("BF_FEATURE_MASK", featureMask, feat.bit)}
                       className="w-3.5 h-3.5 mt-0.5 rounded border-border-default bg-bg-tertiary accent-accent-primary"
                     />
                     <div className="min-w-0">
@@ -152,8 +128,7 @@ export function BetaflightConfigPanel() {
               })}
             </div>
             <div className="mt-2 text-[10px] text-text-tertiary font-mono">
-              Mask: {featureMask} (0x
-              {featureMask.toString(16).toUpperCase().padStart(8, "0")})
+              {featureMask === undefined ? "—" : `Mask: ${featureMask} (0x${featureMask.toString(16).toUpperCase().padStart(8, "0")})`}
             </div>
           </FcSection>
 
@@ -164,25 +139,23 @@ export function BetaflightConfigPanel() {
             description={tr("autoDisarmTimeoutAndSmall")}
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
+              <ParamNumberField
                 label={tr("autoDisarmDelay")}
-                type="number"
                 step="1"
                 min="0"
                 max="60"
                 unit="s"
-                value={p("BF_AUTO_DISARM_DELAY", "5")}
-                onChange={(e) => set("BF_AUTO_DISARM_DELAY", e.target.value)}
+                value={params.get("BF_AUTO_DISARM_DELAY")} loaded={hasLoaded}
+                onStage={(v) => setLocalValue("BF_AUTO_DISARM_DELAY", v)}
               />
-              <Input
+              <ParamNumberField
                 label={tr("smallAngleLimit")}
-                type="number"
                 step="1"
                 min="0"
                 max="180"
                 unit="deg"
-                value={p("BF_SMALL_ANGLE", "25")}
-                onChange={(e) => set("BF_SMALL_ANGLE", e.target.value)}
+                value={params.get("BF_SMALL_ANGLE")} loaded={hasLoaded}
+                onStage={(v) => setLocalValue("BF_SMALL_ANGLE", v)}
               />
             </div>
             <p className="text-[10px] text-text-tertiary mt-2">
@@ -200,7 +173,7 @@ export function BetaflightConfigPanel() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
               {BEEPER_DEFS.map((beep) => {
                 // Inverted: bit=1 in mask means DISABLED, so checkbox enabled = bit NOT set
-                const isEnabled = (beeperMask & (1 << beep.bit)) === 0;
+                const isEnabled = beeperMask !== undefined && (beeperMask & (1 << beep.bit)) === 0;
                 return (
                   <label
                     key={beep.bit}
@@ -209,7 +182,8 @@ export function BetaflightConfigPanel() {
                     <input
                       type="checkbox"
                       checked={isEnabled}
-                      onChange={() => toggleBeeper(beep.bit)}
+                      disabled={beeperMask === undefined}
+                      onChange={() => toggleBit("BF_BEEPER_DISABLED_MASK", beeperMask, beep.bit)}
                       className="w-3.5 h-3.5 rounded border-border-default bg-bg-tertiary accent-accent-primary"
                     />
                     <span className="text-xs text-text-secondary group-hover:text-text-primary transition-colors">
@@ -220,8 +194,7 @@ export function BetaflightConfigPanel() {
               })}
             </div>
             <div className="mt-2 text-[10px] text-text-tertiary font-mono">
-              Disabled mask: {beeperMask} (0x
-              {beeperMask.toString(16).toUpperCase().padStart(8, "0")})
+              {beeperMask === undefined ? "—" : `Disabled mask: ${beeperMask} (0x${beeperMask.toString(16).toUpperCase().padStart(8, "0")})`}
             </div>
           </FcSection>
 

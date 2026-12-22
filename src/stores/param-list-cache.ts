@@ -90,6 +90,14 @@ export function updateCachedParamList(
   entry.storedAt = now;
 }
 
+/** Record one written value in the list read over the same link. */
+export function noteParamWritten(protocol: object, name: string, value: number): void {
+  for (const entry of entries.values()) {
+    if (entry.protocol !== protocol || !entry.params) continue;
+    entry.params = entry.params.map((p) => (p.name === name ? { ...p, value } : p));
+  }
+}
+
 /** Forget one drone's list (its link went away), or every drone's list. Any
  * download in flight for the forgotten drones is superseded. */
 export function invalidateParamList(droneId?: string): void {

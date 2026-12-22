@@ -62,10 +62,17 @@ beforeEach(() => {
 
 describe("ReceiverPanel RSSI readout", () => {
   it("shows the reported signal strength and its percentage", () => {
+    seedRc(254);
+    const { container } = renderWithIntl(<ReceiverPanel />);
+    expect(container.textContent).toContain("254");
+    expect(container.textContent).toContain("100%");
+  });
+
+  it("reads 255 as not reported, never as full strength", () => {
     seedRc(255);
     const { container } = renderWithIntl(<ReceiverPanel />);
-    expect(container.textContent).toContain("255");
-    expect(container.textContent).toContain("100%");
+    expect(container.textContent).toContain("not reported by the receiver");
+    expect(container.textContent).not.toContain("100%");
   });
 
   it("reads unknown when no RC frame has arrived", () => {

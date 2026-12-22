@@ -34,10 +34,10 @@ export function useFcKeyboardShortcuts(
       if (isCtrl && !e.shiftKey && e.key === "s") {
         e.preventDefault();
         if (onSaveToRam) {
-          const { attempted, ok } = await onSaveToRam();
+          const { attempted, ok, message } = await onSaveToRam();
           if (attempted === 0) toast(t("noUnsaved"), "info");
           else if (ok) toast(t("savedToRam", { count: attempted }), "success");
-          else toast(t("partialSave"), "error");
+          else toast(message ?? t("partialSave"), "error");
         }
         return;
       }

@@ -66,6 +66,7 @@ export const usePanelCacheStore = create<PanelCacheState>((set, get) => ({
   },
 
   invalidateParam: (paramName) => {
+    if (![...get().cache.values()].some((entry) => entry.params.has(paramName))) return;
     const cache = new Map(get().cache);
     for (const [key, entry] of cache) {
       if (entry.params.has(paramName)) {

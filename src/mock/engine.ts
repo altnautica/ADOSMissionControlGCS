@@ -100,14 +100,15 @@ class MockFlightEngine {
       }
       const protocol = createDemoProtocol(cfg.firmware);
       // The loop this drone flies is the mission it holds onboard, and it
-      // boots airborne in its configured arm state and mode.
+      // boots airborne on it, or parked and disarmed when it has no mission.
       const missionSeqs: number[] = [];
       let missionTotal = 0;
       if (path && path.length >= 2 && protocol instanceof MockProtocol) {
         const homeSlot = holdsHomeSlot(protocol);
         const items = pathMissionItems(path, homeSlot);
         protocol.loadMission(items);
-        protocol.flight.init({ armed: cfg.status === "in_mission", airborne: true, mode: cfg.flightMode });
+        const flying = cfg.status === "in_mission";
+        protocol.flight.init({ armed: flying, airborne: flying, mode: cfg.flightMode });
         for (let i = 0; i < path.length; i++) missionSeqs.push(missionSeqForTarget(path, i, homeSlot));
         missionTotal = items.length - (homeSlot ? 1 : 0);
         protocol.flight.missionProgress = { seq: missionSeqs[1], total: missionTotal };
@@ -276,7 +277,8 @@ class MockFlightEngine {
         }
       }
 
-      if (cfg.pathIndex < 0) {
+      const parkedINav = state.protocol instanceof INavMockProtocol && cfg.status !== "in_mission";
+      if (cfg.pathIndex < 0 || parkedINav) {
         // A parked demo FC still heartbeats; without this its seeded arm state
         // ages past the staleness window and projects as a lost link.
         registry.updateFcTelemetry(nid(cfg.id), { lastHeartbeat: now });

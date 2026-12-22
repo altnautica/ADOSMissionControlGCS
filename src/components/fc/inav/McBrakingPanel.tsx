@@ -8,12 +8,15 @@
 
 "use client";
 
+import { useInavPlatformType } from "./use-inav-platform";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
 import { Braces, Upload } from "lucide-react";
 import type { INavMcBraking } from "@/lib/protocol/types/inav";
@@ -47,61 +50,54 @@ export function McBrakingPanel() {
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [braking, setBraking] = useState<INavMcBraking>(DEFAULT);
-  const [platformType, setPlatformType] = useState<number | null>(null);
+  const platformType = useInavPlatformType();
 
   const { isArmed, lockMessage } = useArmedLock();
-  useUnsavedGuard(dirty);
-
-  useEffect(() => {
-    const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) return;
-    protocol.facets.inav.getMixerConfig().then((m) => {
-      setPlatformType(m.platformType);
-    }).catch(() => {
-      // Leave platformType null on unsupported firmware.
-    });
-  }, [selectedProtocol]);
 
   function update<K extends keyof INavMcBraking>(key: K, value: INavMcBraking[K]) {
     setBraking((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
   }
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) { setError("MC braking config not supported"); return; }
     setLoading(true); setError(null);
     try {
       const data = await protocol.facets.inav.getMcBraking();
+      if (!isCurrent()) return;
       setBraking(data); setHasLoaded(true); setDirty(false);
     } catch (err) {
       setError(String(err));
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
-  const handleWrite = useCallback(async () => {
+  const handleWrite = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) { setError("MC braking write not supported"); return; }
+    if (!protocol?.facets.inav) { setError("MC braking write not supported"); return false; }
     // Values outside the firmware range would wrap on the wire (bank angle 300
     // arrives as 44), so they are brought into range and shown before writing.
     const { value, adjusted } = clampMcBraking(braking);
     if (adjusted.length > 0) {
       setBraking(value);
       setError(`Adjusted to the flight controller's range: ${adjusted.join(", ")}. Review and write again.`);
-      return;
+      return false;
     }
     setLoading(true); setError(null);
     try {
       const result = await protocol.facets.inav.setMcBraking(value);
-      if (!result.success) { setError(result.message); return; }
+      if (!result.success) { setError(result.message); return false; }
       setDirty(false);
+      ok = true;
     } catch (err) {
       setError(String(err));
     } finally {
       setLoading(false);
     }
+    return ok;
   }, [selectedProtocol, braking]);
 
   const fields: Array<{ key: keyof INavMcBraking; label: string; unit: string }> = [
@@ -116,6 +112,13 @@ export function McBrakingPanel() {
   ];
 
   const isNonMultirotor = platformType !== null && platformType !== PLATFORM_MULTIROTOR;
+
+  useUnsavedGuard({
+    panelId: "inav-mc-braking",
+    count: dirty ? 1 : 0,
+    save: async () => ({ ok: await handleWrite() }),
+    discard: () => setDirty(false),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
@@ -164,12 +167,11 @@ export function McBrakingPanel() {
                 <span className="text-[10px] text-text-tertiary font-mono">
                   {label} ({unit})
                 </span>
-                <input
-                  type="number"
+                <ParamNumberInput
                   min={MC_BRAKING_RANGES[key].min}
                   max={MC_BRAKING_RANGES[key].max}
-                  value={braking[key]}
-                  onChange={(e) => update(key, parseInt(e.target.value) || 0)}
+                  value={braking[key]} integer
+                  onStage={(v) => update(key, v)}
                   className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                 />
               </label>

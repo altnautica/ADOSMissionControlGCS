@@ -10,12 +10,14 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMissionStore } from "@/stores/mission-store";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { PanelHeader } from "../shared/PanelHeader";
+import { FC_ITEM_COUNT_LIMITS } from "@/lib/validation/fc-item-count";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Route, ArrowRight } from "lucide-react";
 
@@ -89,6 +91,10 @@ export function INavMissionPanel() {
     setLoading(false);
   }, [selectedProtocol, downloadMission]);
 
+  // The page opens on the flight controller's mission, except over a plan that
+  // is already open: a read replaces it, so that one waits for the operator.
+  useLinkRead(readFromFc, waypoints.length === 0);
+
   // A read replaces the plan in the Plan tab, so a non-empty plan is confirmed first.
   const handleRead = useCallback(() => {
     if (useMissionStore.getState().waypoints.length > 0) setConfirmReplace(true);
@@ -121,7 +127,7 @@ export function INavMissionPanel() {
         <div className="border border-border-default rounded p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-text-secondary">{tr("totalWaypoints")}</span>
-            <span className="text-[14px] font-mono text-text-primary">{itemCount} / 60</span>
+            <span className="text-[14px] font-mono text-text-primary">{itemCount} / {FC_ITEM_COUNT_LIMITS.inav}</span>
           </div>
 
           {waypoints.length === 0 ? (

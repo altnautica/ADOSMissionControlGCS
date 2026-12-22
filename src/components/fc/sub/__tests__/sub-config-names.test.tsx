@@ -62,6 +62,6 @@ describe("SubConfigPanel position-controller names", () => {
   it("shows unread gains as unknown instead of 0", () => {
     render(<SubConfigPanel />);
     expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
-    expect(screen.getAllByText("—").length).toBeGreaterThan(10);
+    expect(screen.getAllByText("notPresent").length).toBeGreaterThan(10);
   });
 });

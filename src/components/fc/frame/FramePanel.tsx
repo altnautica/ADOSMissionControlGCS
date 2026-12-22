@@ -1,11 +1,10 @@
 "use client";
 
 import { useOptionLabels } from "@/lib/i18n/option-labels";
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
@@ -18,7 +17,7 @@ import {
   FRAME_CLASS_NAMES, FRAME_CLASS_DESCRIPTIONS, FRAME_CLASS_NOTES, FRAME_TYPE_DESCRIPTIONS,
 } from "@/lib/motor-layouts";
 import { Select } from "@/components/ui/select";
-import { Save, Box, Zap, Info } from "lucide-react";
+import { Box, Zap, Info } from "lucide-react";
 import { FrameConfigLog, type ConfigLogEntry } from "./FrameConfigLog";
 import {
   ROVER_FRAME_CLASS_OPTIONS,
@@ -82,7 +81,6 @@ export function FramePanel() {
     loadProgress, hasLoaded, missingOptional,
     refresh, setLocalValue,
   } = panelParams;
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams, {
     successMessage: t("frameSaved"),

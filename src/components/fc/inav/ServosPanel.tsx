@@ -8,12 +8,15 @@
 
 "use client";
 
+import { useInavPlatformType } from "./use-inav-platform";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
 import { Sliders, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -35,56 +38,56 @@ export function ServosPanel() {
   const [dirty, setDirty] = useState(false);
   const [servos, setServos] = useState<INavServoConfig[]>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [platformType, setPlatformType] = useState<number | null>(null);
+  const platformType = useInavPlatformType();
 
   const { isArmed, lockMessage } = useArmedLock();
-  useUnsavedGuard(dirty);
-
-  useEffect(() => {
-    const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) return;
-    protocol.facets.inav.getMixerConfig().then((m) => {
-      setPlatformType(m.platformType);
-    }).catch(() => {
-      // Leave platformType null so the panel shows normally on unsupported firmware.
-    });
-  }, [selectedProtocol]);
 
   function updateServo(idx: number, partial: Partial<INavServoConfig>) {
     setServos((prev) => prev.map((s, i) => (i === idx ? { ...s, ...partial } : s)));
     setDirty(true);
   }
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol?.facets.inav) { setError("Servo config not supported"); return; }
     setLoading(true); setError(null);
     try {
       const data = await protocol.facets.inav.getServoConfigs();
+      if (!isCurrent()) return;
       setServos(data); setHasLoaded(true); setDirty(false);
     } catch (err) {
       setError(String(err));
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
-  const handleWrite = useCallback(async () => {
+  const handleWrite = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
-    if (!protocol?.facets.inav) { setError("Servo write not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Servo write not supported"); return false; }
     setLoading(true); setError(null);
     try {
       const result = await protocol.facets.inav.setServoConfigs(servos);
-      if (!result.success) { setError(result.message); return; }
+      if (!result.success) { setError(result.message); return false; }
       setDirty(false);
+      ok = true;
     } catch (err) {
       setError(String(err));
     } finally {
       setLoading(false);
     }
+    return ok;
   }, [selectedProtocol, servos]);
 
   const isMultirotor = platformType === PLATFORM_MULTIROTOR;
+
+  useUnsavedGuard({
+    panelId: "inav-servos",
+    count: dirty ? 1 : 0,
+    save: async () => ({ ok: await handleWrite() }),
+    discard: () => setDirty(false),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
@@ -156,10 +159,9 @@ export function ServosPanel() {
                       {(["min", "middle", "max"] as const).map((key) => (
                         <label key={key} className="flex flex-col gap-1">
                           <span className="text-[10px] text-text-tertiary font-mono capitalize">{key} (µs)</span>
-                          <input
-                            type="number"
-                            value={sv[key]}
-                            onChange={(e) => updateServo(idx, { [key]: parseInt(e.target.value) || 0 })}
+                          <ParamNumberInput
+                            value={sv[key]} integer
+                            onStage={(v) => updateServo(idx, { [key]: v })}
                             className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                           />
                         </label>
@@ -167,14 +169,12 @@ export function ServosPanel() {
                     </div>
                     <label className="flex flex-col gap-1">
                       <span className="text-[10px] text-text-tertiary font-mono">{tr("rate")}</span>
-                      <input
-                        type="number"
+                      <ParamNumberInput
                         min={-125}
                         max={125}
-                        value={sv.rate}
-                        onChange={(e) =>
-                          updateServo(idx, { rate: Math.max(-125, Math.min(125, parseInt(e.target.value) || 0)) })
-                        }
+                        value={sv.rate} integer
+                        onStage={(v) =>
+                          updateServo(idx, { rate: Math.max(-125, Math.min(125, v)) })}
                         className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
                       />
                     </label>

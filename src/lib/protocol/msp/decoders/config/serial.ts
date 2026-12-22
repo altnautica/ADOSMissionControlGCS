@@ -69,3 +69,25 @@ export function decodeMspSerialConfig2(dv: DataView): MspSerialConfig {
   }
   return { ports };
 }
+
+/**
+ * iNav's MSP2_COMMON_SERIAL_CONFIG: the same nine bytes per port with no count
+ * in front, so the port count is the payload length.
+ */
+export function decodeINavSerialConfig(dv: DataView): MspSerialConfig {
+  const ports: MspSerialPort[] = [];
+  for (let off = 0; off + INAV_SERIAL_PORT_BYTES <= dv.byteLength; off += INAV_SERIAL_PORT_BYTES) {
+    ports.push({
+      identifier: readU8(dv, off),
+      functions: readU32(dv, off + 1),
+      mspBaudRate: readU8(dv, off + 5),
+      gpsBaudRate: readU8(dv, off + 6),
+      telemetryBaudRate: readU8(dv, off + 7),
+      blackboxBaudRate: readU8(dv, off + 8),
+    });
+  }
+  return { ports };
+}
+
+/** U8 identifier, U32 functionMask, U8 msp, U8 gps, U8 telemetry, U8 peripheral. */
+export const INAV_SERIAL_PORT_BYTES = 9;

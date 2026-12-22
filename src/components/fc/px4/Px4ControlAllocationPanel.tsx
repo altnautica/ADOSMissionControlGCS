@@ -14,20 +14,17 @@ import { useMemo, useState } from "react";
 import { Sliders } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { cn } from "@/lib/utils";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { EnumSelect } from "../parameters/EnumSelect";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { isFrameGeometryParam } from "../shared/frame-geometry-params";
-import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
+import { ParamFieldRow, type ParamRowContext, type ParamRowField } from "../shared/ParamFieldRow";
 import { BitmaskEditor } from "@/components/ui/bitmask-editor";
 import {
   type CaField,
@@ -55,9 +52,8 @@ export function Px4ControlAllocationPanel() {
   const paramNames = useMemo(() => CA_ALL_PARAM_NAMES, []);
   const {
     params, loading, error, dirtyParams, hasRamWrites,
-    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames, optionalParams: paramNames, panelId: "px4-control-allocation", autoLoad: true });
-  useUnsavedGuard(dirtyParams.size > 0);
+    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames, optionalParams: paramNames, panelId: "px4-control-allocation" });
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
@@ -65,42 +61,21 @@ export function Px4ControlAllocationPanel() {
   const rotorCount = Math.min(CA_MAX_ROTORS, Math.max(0, Math.trunc(params.get("CA_ROTOR_COUNT") ?? 0)));
   const surfaceCount = Math.min(CA_MAX_SURFACES, Math.max(0, Math.trunc(params.get("CA_SV_CS_COUNT") ?? 0)));
   const tiltCount = Math.min(CA_MAX_TILTS, Math.max(0, Math.trunc(params.get("CA_SV_TL_COUNT") ?? 0)));
-  const revValue = Math.trunc(params.get("CA_R_REV") ?? 0);
+  const reversible = params.get("CA_R_REV");
+  const revValue = Math.trunc(reversible ?? 0);
 
-  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
+  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
 
   // Staged geometry edits stay unsaved while the vehicle may be armed.
 
   const geometryBlocked = isHardBlocked && [...dirtyParams].some(isFrameGeometryParam);
-  const tShared = useTranslations("fcShared");
-  const renderField = (f: CaField) => {
-    const read = params.get(f.param);
-    const value = read ?? 0;
-    const locked = isHardBlocked && isFrameGeometryParam(f.param);
-    const isDirty = dirtyParams.has(f.param);
-    const meta = paramMeta.get(f.param);
-    return (
-      <div key={f.param} className="grid grid-cols-[180px_1fr] items-center gap-3">
-        <ParamFieldLabel label={f.label} param={pn(f.param)} meta={meta} />
-        {read === undefined && hasLoaded ? (
-          <span className="text-xs font-mono text-text-tertiary">{tShared("notPresent")}</span>
-        ) : f.kind === "enum" && meta?.values && meta.values.size > 0 ? (
-          <EnumSelect values={meta.values} value={value} onChange={(v) => setLocalValue(f.param, v)} disabled={locked} />
-        ) : (
-          <input disabled={locked} title={locked ? hardBlockMessage : undefined}
-            type="number" min={meta?.range?.min} max={meta?.range?.max} step="any" value={value}
-            onChange={(e) => setLocalValue(f.param, parseFloat(e.target.value) || 0)}
-            className={cn(
-              "w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right focus:outline-none focus:border-accent-primary transition-colors",
-              isDirty ? "border-status-warning" : "border-border-default",
-            )}
-          />
-        )}
-      </div>
-    );
-  };
+  const page: ParamRowContext = { params, dirtyParams, metadata: paramMeta, hasLoaded, setLocalValue };
+  const renderField = (f: ParamRowField) => (
+    <ParamFieldRow key={f.param} {...f} page={page} labelWidth={180}
+      locked={isHardBlocked && isFrameGeometryParam(f.param)} lockedReason={hardBlockMessage} />
+  );
 
   const indexedCards = (count: number, fields: (i: number) => CaField[], label: (n: number) => string) =>
     Array.from({ length: count }, (_, i) => (
@@ -122,33 +97,33 @@ export function Px4ControlAllocationPanel() {
           />
 
           <FcSection title={tr("airframe")}>
-            {renderField({ param: "CA_AIRFRAME", label: tr("airframe"), kind: "enum" })}
-            {renderField({ param: "CA_METHOD", label: tr("allocationMethod"), kind: "enum" })}
+            {renderField({ param: "CA_AIRFRAME", label: tr("airframe") })}
+            {renderField({ param: "CA_METHOD", label: tr("allocationMethod") })}
             <div className="grid grid-cols-[180px_1fr] items-center gap-3">
               <div>
                 <span className="text-xs text-text-secondary">{tr("reversibleMotors")}</span>
                 <span className="text-[9px] text-text-tertiary block font-mono">{pn("CA_R_REV")}</span>
               </div>
-              <Button variant="secondary" size="sm" disabled={isHardBlocked} onClick={() => setRevEditor(true)}>
-                {revValue === 0 ? tr("reversibleNone") : tr("reversibleBits", { value: revValue })}
+              <Button variant="secondary" size="sm" disabled={isHardBlocked || reversible === undefined} onClick={() => setRevEditor(true)}>
+                {reversible === undefined ? "—" : revValue === 0 ? tr("reversibleNone") : tr("reversibleBits", { value: revValue })}
               </Button>
             </div>
           </FcSection>
 
           <FcSection title={tr("rotors")}>
-            {renderField({ param: "CA_ROTOR_COUNT", label: tr("rotorCount"), kind: "enum" })}
+            {renderField({ param: "CA_ROTOR_COUNT", label: tr("rotorCount") })}
             {rotorCount > 0
               ? indexedCards(rotorCount, caRotorFields, (n) => tr("rotorN", { n }))
               : hasLoaded && <p className="text-[10px] text-text-tertiary">{tr("setARotorCountTo")}</p>}
           </FcSection>
 
           <FcSection title={tr("controlSurfaces")}>
-            {renderField({ param: "CA_SV_CS_COUNT", label: tr("surfaceCount"), kind: "enum" })}
+            {renderField({ param: "CA_SV_CS_COUNT", label: tr("surfaceCount") })}
             {surfaceCount > 0 && indexedCards(surfaceCount, caSurfaceFields, (n) => tr("surfaceN", { n }))}
           </FcSection>
 
           <FcSection title={tr("tiltServos")}>
-            {renderField({ param: "CA_SV_TL_COUNT", label: tr("tiltServoCount"), kind: "enum" })}
+            {renderField({ param: "CA_SV_TL_COUNT", label: tr("tiltServoCount") })}
             {tiltCount > 0 && indexedCards(tiltCount, caTiltFields, (n) => tr("tiltN", { n }))}
           </FcSection>
 

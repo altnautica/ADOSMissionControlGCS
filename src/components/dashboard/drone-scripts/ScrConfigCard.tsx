@@ -21,7 +21,6 @@ import { useToast } from "@/components/ui/toast";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "@/components/fc/shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import {
@@ -52,7 +51,6 @@ export function ScrConfigCard() {
     paramNames: PARAM_NAMES,
     optionalParams: OPTIONAL_NAMES,
     panelId: "scr-config",
-    autoLoad: true,
   });
   const {
     params,
@@ -68,7 +66,6 @@ export function ScrConfigCard() {
   } = panelParams;
   const { saving, save: handleSave, flashing, flash: handleFlash } =
     useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;

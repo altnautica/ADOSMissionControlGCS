@@ -4,7 +4,7 @@ import { Suspense, useCallback, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Tabs, tabButtonId } from "@/components/ui/tabs";
-import { useDroneManager } from "@/stores/drone-manager";
+import { selectDroneAsOperator, useDroneManager } from "@/stores/drone-manager";
 import { resolveFleetRowId } from "@/lib/nodes/fleet-row";
 import { useUiStore } from "@/stores/ui-store";
 import { useConnectDialogStore } from "@/stores/connect-dialog-store";
@@ -129,7 +129,7 @@ export default function DashboardPage() {
       {selectedDroneId ? (
         <NodeDetailPanel
           droneId={selectedDroneId}
-          onClose={() => selectDrone(null)}
+          onClose={() => selectDroneAsOperator(null)}
           fleetToggle={<FleetDrawerButton open={fleetOpen} onOpen={openFleet} />}
         />
       ) : (

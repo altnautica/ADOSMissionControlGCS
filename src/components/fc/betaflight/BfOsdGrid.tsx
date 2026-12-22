@@ -2,10 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { BfOsdElement, VideoSystem } from "./bf-osd-constants";
 import { VIDEO_COLS, VIDEO_ROWS, CELL_WIDTH, CELL_HEIGHT, isVisibleInProfile } from "./bf-osd-constants";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 
 interface BfOsdGridProps {
   elements: BfOsdElement[];
@@ -177,31 +177,27 @@ export function BfOsdGrid({
           </span>
           <div className="flex items-center gap-2">
             <div className="w-16">
-              <Input
+              <ParamNumberField
                 label="X"
-                type="number"
                 min={0}
                 max={cols - 1}
-                value={selectedElement.x}
-                onChange={(e) =>
+                value={selectedElement.x} loaded integer
+                onStage={(v) =>
                   onUpdateElement(selectedElement.id, {
-                    x: Math.min(cols - 1, Math.max(0, parseInt(e.target.value) || 0)),
-                  })
-                }
+                    x: Math.min(cols - 1, Math.max(0, v)),
+                  })}
               />
             </div>
             <div className="w-16">
-              <Input
+              <ParamNumberField
                 label="Y"
-                type="number"
                 min={0}
                 max={rows - 1}
-                value={selectedElement.y}
-                onChange={(e) =>
+                value={selectedElement.y} loaded integer
+                onStage={(v) =>
                   onUpdateElement(selectedElement.id, {
-                    y: Math.min(rows - 1, Math.max(0, parseInt(e.target.value) || 0)),
-                  })
-                }
+                    y: Math.min(rows - 1, Math.max(0, v)),
+                  })}
               />
             </div>
             <div className="flex items-center gap-2" role="group" aria-label={tr("visibleInOSDProfiles")}>

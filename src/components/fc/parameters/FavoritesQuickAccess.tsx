@@ -14,6 +14,7 @@ export function FavoritesQuickAccess({
   modified,
   onModify,
   metadata,
+  defaults,
   columnVisibility,
 }: {
   parameters: ParameterValue[];
@@ -21,6 +22,7 @@ export function FavoritesQuickAccess({
   modified: Map<string, number>;
   onModify: (name: string, value: number) => void;
   metadata: Map<string, ParamMetadata>;
+  defaults: ReadonlyMap<string, number> | null;
   columnVisibility: ParamColumnVisibility;
 }) {
   const tk = useTranslations("fcPanels.favoritesQuickAccess");
@@ -55,6 +57,7 @@ export function FavoritesQuickAccess({
             filter=""
             showModifiedOnly={false}
             metadata={metadata}
+            defaults={defaults}
             columnVisibility={columnVisibility}
           />
         </div>

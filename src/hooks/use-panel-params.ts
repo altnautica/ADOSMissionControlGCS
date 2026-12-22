@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
 import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
 import { confirmArmedParamWrite, writeParamToFc } from "@/lib/fc/param-write";
-import { isParamValueRefused } from "@/lib/protocol/param-fixed-limits";
+import { describeRefusal } from "@/lib/protocol/param-fixed-limits";
 import { useDroneStore } from "@/stores/drone-store";
 import { isFrameGeometryParam } from "@/components/fc/shared/frame-geometry-params";
 import { cachePanelToIDB, getCachedPanelFromIDB } from "@/lib/param-cache-idb";
@@ -18,7 +20,8 @@ export type { PanelParamOptions, PanelParamState, PanelParamActions, PanelParamE
 export function usePanelParams(
   options: PanelParamOptions,
 ): PanelParamState & PanelParamActions {
-  const { paramNames, optionalParams = EMPTY_ARRAY, panelId, autoLoad = false, maxRetries = 3, batchSize = DEFAULT_BATCH_SIZE, onEvent, metadata: externalMetadata } = options;
+  const { paramNames, optionalParams = EMPTY_ARRAY, panelId, autoLoad = true, maxRetries = 3, batchSize = DEFAULT_BATCH_SIZE, onEvent } = options;
+  const metadata = useParamMetadataMap();
   const optionalSet = useMemo(() => new Set(optionalParams), [optionalParams]);
   // Every name the panel renders is read: required names first, then any
   // optional-only name. `optionalParams` only decides whether a failed read
@@ -31,6 +34,12 @@ export function usePanelParams(
   const [params, setParams] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveErrorState] = useState<string | null>(null);
+  const saveErrorRef = useRef<string | null>(null);
+  const setSaveError = useCallback((message: string | null) => {
+    saveErrorRef.current = message;
+    setSaveErrorState(message);
+  }, []);
   const [dirtyParams, setDirtyParams] = useState<Set<string>>(new Set());
   const [hasRamWrites, setHasRamWrites] = useState(false);
   const [loadProgress, setLoadProgress] = useState<{ loaded: number; total: number } | null>(null);
@@ -46,6 +55,12 @@ export function usePanelParams(
   // not write its values, originals or cache entry: they describe what the
   // panel asked of another drone or another parameter set.
   const loadGenRef = useRef(0);
+  // Names edited since the running load started. Those edits outlive it: a
+  // page that is still refreshing from its cache must not drop what the
+  // operator has just typed.
+  const editedDuringLoad = useRef<Set<string>>(new Set());
+  const dirtyRef = useRef(dirtyParams);
+  useEffect(() => { dirtyRef.current = dirtyParams; });
 
   const getProtocol = useDroneManager((s) => s.getSelectedProtocol);
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
@@ -54,9 +69,9 @@ export function usePanelParams(
   const cachePanel = usePanelCacheStore((s) => s.cachePanel);
   const getCachedPanel = usePanelCacheStore((s) => s.getCachedPanel);
 
-  const loadParams = useCallback(async () => {
-    const gen = ++loadGenRef.current;
-    const stale = () => gen !== loadGenRef.current;
+  /** `fresh` asks the vehicle itself; otherwise a value the protocol heard
+   *  recently is good enough to paint the page. */
+  const loadParams = useCallback(async (fresh: boolean) => {
     const protocol = getProtocol();
     if (!protocol || !protocol.isConnected) {
       const msg = "Not connected to flight controller";
@@ -65,8 +80,14 @@ export function usePanelParams(
       return;
     }
 
+    const gen = ++loadGenRef.current;
+    const stale = () => gen !== loadGenRef.current;
+    // The Refresh button starts from the vehicle's values; any other load (the
+    // page opened, a section added its parameters) keeps what is staged.
+    editedDuringLoad.current = new Set(fresh ? [] : dirtyRef.current);
     setLoading(true);
     setError(null);
+    setSaveError(null);
     setLoadProgress({ loaded: 0, total: loadNames.length });
     onEvent?.({ type: "info", message: `Loading ${loadNames.length} parameters...` });
 
@@ -81,7 +102,9 @@ export function usePanelParams(
       for (let attempt = 0; attempt < maxRetries && !success; attempt++) {
         if (stale()) return;
         try {
-          const result = await protocol.getParameter(name);
+          const result = fresh
+            ? await protocol.getParameter(name, { fresh: true })
+            : await protocol.getParameter(name);
           loaded.set(name, result.value);
           success = true;
           onEvent?.({ type: "read", message: `${name} = ${result.value}` });
@@ -115,18 +138,37 @@ export function usePanelParams(
         await Promise.allSettled(batch.map((name) => fetchOne(name)));
         completedCount = Math.min(i + batchSize, loadNames.length);
         if (stale()) return;
-        setParams(new Map(loaded));
+        // Over what is already shown (cached values, edits), never instead of it.
+        setParams((prev) => {
+          const next = new Map(prev);
+          for (const [name, value] of loaded) {
+            if (!editedDuringLoad.current.has(name)) next.set(name, value);
+          }
+          return next;
+        });
         setLoadProgress({ loaded: completedCount, total: loadNames.length });
       }
 
       if (stale()) return;
 
-      originalValues.current = new Map(loaded);
+      const originals = new Map(loaded);
+      for (const name of editedDuringLoad.current) {
+        const before = originalValues.current.get(name);
+        if (!originals.has(name) && before !== undefined) originals.set(name, before);
+      }
+      originalValues.current = originals;
       undoStack.current = [];
       setUndoCount(0);
-      setParams(new Map(loaded));
-      setDirtyParams(new Set());
-      setHasRamWrites(false);
+      const kept = editedDuringLoad.current;
+      setParams((prev) => {
+        const next = new Map(loaded);
+        for (const name of kept) {
+          const value = prev.get(name);
+          if (value !== undefined) next.set(name, value);
+        }
+        return next;
+      });
+      setDirtyParams((prev) => new Set([...prev].filter((name) => kept.has(name))));
       setLoadProgress(null);
 
       setMissingOptional(new Set(failed.filter((f) => optionalSet.has(f))));
@@ -150,7 +192,7 @@ export function usePanelParams(
     } finally {
       if (!stale()) setLoading(false);
     }
-  }, [getProtocol, selectedDroneId, loadNames, optionalSet, panelId, maxRetries, batchSize, markPanelLoaded, cachePanel, onEvent]);
+  }, [getProtocol, selectedDroneId, loadNames, optionalSet, panelId, maxRetries, batchSize, markPanelLoaded, cachePanel, onEvent, setSaveError]);
 
   const loadParamsRef = useRef(loadParams);
   loadParamsRef.current = loadParams;
@@ -186,6 +228,7 @@ export function usePanelParams(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The first paint comes from the cache above; the read below replaces it.
   // Auto-load on mount AND whenever the requested parameter set changes.
   //
   // `paramNames` used to be absent from this dep array while `loadParams`
@@ -200,7 +243,7 @@ export function usePanelParams(
   // flight controller with PARAM_REQUEST_READ.
   const paramSetKey = loadNames.join("\u0000");
   useEffect(() => {
-    if (autoLoad) loadParamsRef.current();
+    if (autoLoad) void loadParamsRef.current(false);
     return () => { loadGenRef.current += 1; };
   }, [autoLoad, paramSetKey]);
 
@@ -221,6 +264,8 @@ export function usePanelParams(
     setParams(new Map());
     originalValues.current = new Map();
     setDirtyParams(new Set());
+    // The load below keeps staged edits; the previous drone's must not be among them.
+    dirtyRef.current = new Set();
     setHasRamWrites(false);
     setHasLoaded(false);
     setLoading(false);
@@ -230,10 +275,16 @@ export function usePanelParams(
     undoStack.current = [];
     setUndoCount(0);
     setIdbCacheTimestamp(null);
-    if (autoLoad) loadParamsRef.current();
-  }, [selectedDroneId, autoLoad]);
+    setSaveError(null);
+    if (autoLoad) void loadParamsRef.current(false);
+  }, [selectedDroneId, autoLoad, setSaveError]);
+
+  const refresh = useCallback(() => loadParams(true), [loadParams]);
 
   const setLocalValue = useCallback((name: string, value: number) => {
+    if (!Number.isFinite(value)) return;
+    setSaveError(null);
+    editedDuringLoad.current.add(name);
     setParams((prev) => {
       const previousValue = prev.get(name);
       if (previousValue !== undefined) {
@@ -246,13 +297,36 @@ export function usePanelParams(
       next.set(name, value);
       return next;
     });
-    setDirtyParams((prev) => { const next = new Set(prev); next.add(name); return next; });
-  }, []);
+    // Setting a value back to what the vehicle holds is no change at all.
+    const unchanged = originalValues.current.get(name) === value;
+    setDirtyParams((prev) => {
+      if (prev.has(name) !== unchanged) return prev;
+      const next = new Set(prev);
+      if (unchanged) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }, [setSaveError]);
+
+  /** The parameter's metadata; panels use canonical names, metadata the vehicle's own. */
+  const metaFor = useCallback((name: string) => {
+    const native = getProtocol()?.getFirmwareHandler?.()?.mapParameterName(name) ?? name;
+    return metadata.get(native) ?? metadata.get(name);
+  }, [getProtocol, metadata]);
 
   const saveToRam = useCallback(async (name: string, value: number): Promise<boolean> => {
     const protocol = getProtocol();
     if (!protocol || !protocol.isConnected) {
-      onEvent?.({ type: "error", message: `Cannot save ${name}: not connected` });
+      const message = `Cannot save ${name}: not connected`;
+      setSaveError(message);
+      onEvent?.({ type: "error", message });
+      return false;
+    }
+    const meta = metaFor(name);
+    const refusal = describeRefusal(name, value, meta);
+    if (refusal) {
+      setSaveError(`Not saved: ${refusal}`);
+      onEvent?.({ type: "error", message: `Not saved: ${refusal}` });
       return false;
     }
     try {
@@ -261,26 +335,42 @@ export function usePanelParams(
         writer: protocol,
         name,
         value,
-        oldValue: originalValues.current.get(name) ?? 0,
+        oldValue: originalValues.current.get(name),
         panelId,
-        rebootRequired: externalMetadata?.get(name)?.rebootRequired,
+        rebootRequired: meta?.rebootRequired,
       });
       if (result.success) {
         setDirtyParams((prev) => { const next = new Set(prev); next.delete(name); return next; });
         originalValues.current.set(name, value);
         setHasRamWrites(true);
+        // The write dropped every cached copy of this parameter; put this
+        // page's own back, so returning here shows what was saved.
+        if (getProtocol() === protocol) {
+          cachePanel(panelId, originalValues.current, originalValues.current);
+          if (selectedDroneId) {
+            cachePanelToIDB(selectedDroneId, panelId, originalValues.current).catch(() => {});
+          }
+        }
         onEvent?.({ type: "write", message: `Saved ${name} = ${value} to RAM` });
         return true;
       }
+      setSaveError(`Not saved: ${name}: ${result.message}`);
       onEvent?.({ type: "error", message: `Failed to save ${name}` });
       return false;
-    } catch {
+    } catch (err) {
+      setSaveError(`Not saved: ${name}: ${err instanceof Error ? err.message : String(err)}`);
       onEvent?.({ type: "error", message: `Error saving ${name}` });
       return false;
     }
-  }, [getProtocol, panelId, externalMetadata, onEvent]);
+  }, [getProtocol, panelId, selectedDroneId, cachePanel, metaFor, onEvent, setSaveError]);
 
   const saveAllToRam = useCallback(async (): Promise<boolean> => {
+    setSaveError(null);
+    const refuse = (message: string, type: "error" | "info" = "error"): false => {
+      setSaveError(message);
+      onEvent?.({ type, message });
+      return false;
+    };
     // Frame and actuator geometry is hard-blocked while the vehicle may be
     // armed: an edit staged before arming is refused, not merely confirmed.
     // Checked again after the confirm, since the vehicle can arm meanwhile.
@@ -289,44 +379,30 @@ export function usePanelParams(
       if (connectionState === "disconnected" || armState === "disarmed") return false;
       const blocked = Array.from(dirtyParams).filter(isFrameGeometryParam);
       if (blocked.length === 0) return false;
-      onEvent?.({
-        type: "error",
-        message: `Frame geometry not written while the vehicle may be armed: ${blocked.join(", ")}`,
-      });
+      refuse(`Frame geometry not written while the vehicle may be armed: ${blocked.join(", ")}`);
       return true;
     };
     if (refuseGeometry()) return false;
 
-    // A value outside its parameter's fixed limits blocks the whole save, by
-    // the button or by Ctrl+S, so nothing in the batch is written.
-    const refused = Array.from(dirtyParams).filter((n) => {
+    // A value outside its parameter's range blocks the whole save, by the
+    // button or by Ctrl+S, so nothing in the batch is written.
+    const refusals = Array.from(dirtyParams).flatMap((n) => {
       const v = params.get(n);
-      return v !== undefined && isParamValueRefused(n, v);
+      const reason = v === undefined ? null : describeRefusal(n, v, metaFor(n));
+      return reason ? [reason] : [];
     });
-    if (refused.length > 0) {
-      onEvent?.({ type: "error", message: `Not saved, invalid value: ${refused.join(", ")}` });
-      return false;
-    }
+    if (refusals.length > 0) return refuse(`Not saved: ${refusals.join("; ")}`);
 
     // Armed-write guard, shared with the raw Parameters grid so both surfaces
     // ask the same question in the same words, about the drone this panel
     // writes to.
-    if (!selectedDroneId) {
-      onEvent?.({ type: "error", message: "Cannot save: not connected" });
-      return false;
-    }
+    if (!selectedDroneId) return refuse("Cannot save: not connected");
     const confirmed = await confirmArmedParamWrite(
       selectedDroneId,
       panelId,
       Array.from(dirtyParams),
     );
-    if (!confirmed) {
-      onEvent?.({
-        type: "info",
-        message: "Save cancelled — vehicle is armed",
-      });
-      return false;
-    }
+    if (!confirmed) return refuse("Save cancelled: the vehicle is armed", "info");
     if (refuseGeometry()) return false;
 
     let allOk = true;
@@ -335,7 +411,7 @@ export function usePanelParams(
       if (value !== undefined) { const ok = await saveToRam(name, value); if (!ok) allOk = false; }
     }
     return allOk;
-  }, [dirtyParams, params, saveToRam, panelId, selectedDroneId, onEvent]);
+  }, [dirtyParams, params, saveToRam, metaFor, panelId, selectedDroneId, onEvent, setSaveError]);
 
   const commitToFlash = useCallback(async (): Promise<FlashCommitOutcome> => {
     const protocol = getProtocol();
@@ -384,9 +460,11 @@ export function usePanelParams(
   const revertAll = useCallback(() => {
     setParams(new Map(originalValues.current));
     setDirtyParams(new Set());
+    editedDuringLoad.current = new Set();
+    setSaveError(null);
     undoStack.current = [];
     setUndoCount(0);
-  }, []);
+  }, [setSaveError]);
 
   const undo = useCallback(() => {
     const stack = undoStack.current;
@@ -410,12 +488,12 @@ export function usePanelParams(
       // "saved" from "there was nothing to save".
       const attempted = dirtyParams.size;
       const ok = await saveAllToRam();
-      return { attempted, ok };
+      return ok ? { attempted, ok } : { attempted, ok, message: saveErrorRef.current ?? undefined };
     };
-    const wrappedRefresh = async () => { await loadParams(); };
+    const wrappedRefresh = async () => { await refresh(); };
     registerActions(wrappedSave, wrappedRefresh);
     return () => unregisterActions(wrappedSave);
-  }, [registerActions, unregisterActions, saveAllToRam, loadParams, dirtyParams]);
+  }, [registerActions, unregisterActions, saveAllToRam, refresh, dirtyParams]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -430,10 +508,23 @@ export function usePanelParams(
     return () => window.removeEventListener("keydown", handler);
   }, [undo]);
 
+  const isPresent = useCallback((name: string) => params.has(name), [params]);
+  const lastSaveError = useCallback(() => saveErrorRef.current, []);
+
+  useUnsavedGuard({
+    panelId,
+    count: dirtyParams.size,
+    save: async () => {
+      const ok = await saveAllToRam();
+      return { ok, message: ok ? undefined : saveErrorRef.current ?? undefined };
+    },
+    discard: revertAll,
+  });
+
   return {
-    params, loading, error, dirtyParams, hasRamWrites, loadProgress, hasLoaded,
+    params, loading, error: saveError ?? error, dirtyParams, hasRamWrites, loadProgress, hasLoaded,
     missingOptional, undoCount, idbCacheTimestamp,
-    refresh: loadParams, setLocalValue, saveToRam, saveAllToRam, commitToFlash,
+    isPresent, lastSaveError, refresh, setLocalValue, saveToRam, saveAllToRam, commitToFlash,
     revert, revertAll, undo,
   };
 }

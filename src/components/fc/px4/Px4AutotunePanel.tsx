@@ -4,44 +4,38 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { Wand2, AlertTriangle } from "lucide-react";
 
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { useDroneManager, selectSelectedDrone, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { cn } from "@/lib/utils";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
-import { EnumSelect } from "../parameters/EnumSelect";
-import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
+import { ParamFieldRow, type ParamRowContext, type ParamRowField } from "../shared/ParamFieldRow";
 import { AgentSetupStep } from "../calibration/AgentSetupStep";
 import { useAgentFcSetup } from "@/lib/fc-setup/use-fc-setup";
 
 import { PanelSaveBar } from "@/components/fc/shared/PanelSaveBar";
 
-interface Field { param: string; label: string; kind: "enum" | "number"; min?: number; max?: number; step?: number }
-
 // Verified against PX4 v1.16.2 parameters.json.
-const MC_FIELDS: Field[] = [
-  { param: "MC_AT_EN", label: "Autotune Module", kind: "enum" },
-  { param: "MC_AT_START", label: "Start Autotune", kind: "enum" },
-  { param: "MC_AT_APPLY", label: "Apply Gains", kind: "enum" },
-  { param: "MC_AT_RISE_TIME", label: "Rise Time (s)", kind: "number", min: 0.01, max: 0.5, step: 0.01 },
-  { param: "MC_AT_SYSID_AMP", label: "SysID Amplitude", kind: "number", min: 0.1, max: 6, step: 0.1 },
+const MC_FIELDS: ParamRowField[] = [
+  { param: "MC_AT_EN", label: "Autotune Module" },
+  { param: "MC_AT_START", label: "Start Autotune" },
+  { param: "MC_AT_APPLY", label: "Apply Gains" },
+  { param: "MC_AT_RISE_TIME", label: "Rise Time (s)", min: 0.01, max: 0.5, step: 0.01 },
+  { param: "MC_AT_SYSID_AMP", label: "SysID Amplitude", min: 0.1, max: 6, step: 0.1 },
 ];
 
-const FW_FIELDS: Field[] = [
-  { param: "FW_AT_START", label: "Start Autotune", kind: "enum" },
-  { param: "FW_AT_APPLY", label: "Apply Gains", kind: "enum" },
-  { param: "FW_AT_AXES", label: "Tuning Axes (bitmask)", kind: "number", min: 1, max: 7, step: 1 },
-  { param: "FW_AT_MAN_AUX", label: "RC Trigger Channel", kind: "enum" },
-  { param: "FW_AT_SYSID_AMP", label: "SysID Amplitude", kind: "number", min: 0.1, max: 6, step: 0.1 },
-  { param: "FW_AT_SYSID_F0", label: "Start Frequency (Hz)", kind: "number", min: 0.1, max: 30, step: 0.1 },
-  { param: "FW_AT_SYSID_F1", label: "End Frequency (Hz)", kind: "number", min: 0.1, max: 30, step: 0.1 },
-  { param: "FW_AT_SYSID_TIME", label: "Maneuver Time (s)", kind: "number", min: 5, max: 120, step: 1 },
-  { param: "FW_AT_SYSID_TYPE", label: "Signal Type", kind: "enum" },
+const FW_FIELDS: ParamRowField[] = [
+  { param: "FW_AT_START", label: "Start Autotune" },
+  { param: "FW_AT_APPLY", label: "Apply Gains" },
+  { param: "FW_AT_AXES", label: "Tuning Axes (bitmask)", min: 1, max: 7, step: 1 },
+  { param: "FW_AT_MAN_AUX", label: "RC Trigger Channel" },
+  { param: "FW_AT_SYSID_AMP", label: "SysID Amplitude", min: 0.1, max: 6, step: 0.1 },
+  { param: "FW_AT_SYSID_F0", label: "Start Frequency (Hz)", min: 0.1, max: 30, step: 0.1 },
+  { param: "FW_AT_SYSID_F1", label: "End Frequency (Hz)", min: 0.1, max: 30, step: 0.1 },
+  { param: "FW_AT_SYSID_TIME", label: "Maneuver Time (s)", min: 5, max: 120, step: 1 },
+  { param: "FW_AT_SYSID_TYPE", label: "Signal Type" },
 ];
 
 export function Px4AutotunePanel() {
@@ -49,7 +43,6 @@ export function Px4AutotunePanel() {
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const selectedDrone = useDroneManager(selectSelectedDrone);
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
-  const { paramName: pn } = useParamLabel();
   const paramMeta = useParamMetadataMap();
   const scrollRef = usePanelScroll("px4-autotune");
 
@@ -68,33 +61,19 @@ export function Px4AutotunePanel() {
   const paramNames = useMemo(() => fields.map((f) => f.param), [fields]);
   const {
     params, loading, error, dirtyParams, hasRamWrites,
-    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
-  } = usePanelParams({ paramNames, panelId: "px4-autotune", autoLoad: true });
-  useUnsavedGuard(dirtyParams.size > 0);
+    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
+  } = usePanelParams({ paramNames, panelId: "px4-autotune" });
 
   const connected = !!selectedProtocol;
   const setup = useAgentFcSetup(selectedDroneId);
   const hasDirty = dirtyParams.size > 0;
 
-  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
+  const { saving, save: handleSave, flashing, flash: handleFlash, revert: handleRevert } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
 
-  const renderField = (f: Field) => {
-    const value = params.get(f.param) ?? 0;
-    const isDirty = dirtyParams.has(f.param);
-    const meta = paramMeta.get(f.param);
-    return (
-      <div key={f.param} className="grid grid-cols-[200px_1fr] items-center gap-3">
-        <ParamFieldLabel label={f.label} param={pn(f.param)} meta={meta} />
-        {f.kind === "enum" && meta?.values && meta.values.size > 0 ? (
-          <EnumSelect values={meta.values} value={value} onChange={(v) => setLocalValue(f.param, v)} />
-        ) : (
-          <input type="number" min={f.min} max={f.max} step={f.step} value={value}
-            onChange={(e) => setLocalValue(f.param, parseFloat(e.target.value) || 0)}
-            className={cn("w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right focus:outline-none focus:border-accent-primary transition-colors", isDirty ? "border-status-warning" : "border-border-default")} />
-        )}
-      </div>
-    );
-  };
+  const page: ParamRowContext = { params, dirtyParams, metadata: paramMeta, hasLoaded, setLocalValue };
+  const renderField = (f: ParamRowField) => (
+    <ParamFieldRow key={f.param} {...f} page={page} />
+  );
 
   return (
     <ArmedWarningBanner>

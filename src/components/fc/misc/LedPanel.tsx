@@ -9,9 +9,9 @@ import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { PanelHeader } from "../shared/PanelHeader";
-import { Input } from "@/components/ui/input";
+import { ParamNumberField } from "../shared/ParamNumberInput";
 
-import { Lightbulb, Save, Palette } from "lucide-react";
+import { Lightbulb, Palette } from "lucide-react";
 import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
 import { EnumSelect } from "../parameters/EnumSelect";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
@@ -42,7 +42,7 @@ const BRIGHTNESS_KEYS = ["brightnessOff", "brightnessLow", "brightnessMedium", "
 export function LedPanel() {
   const tr = useTranslations("fcPanels.ledPanel");
   const tShared = useTranslations("fcShared");
-  const panelState = useFcPanelState({ paramNames: LED_PARAMS, panelId: "led", autoLoad: true });
+  const panelState = useFcPanelState({ paramNames: LED_PARAMS, panelId: "led" });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded, getProtocol,
@@ -151,15 +151,14 @@ export function LedPanel() {
                     {unread}
                   </div>
                 ) : (
-                  <Input
+                  <ParamNumberField
                     label={lbl(`NTF_LED_LEN — ${tr("stripLength")}`)}
-                    type="number"
                     step="1"
                     min="1"
                     max="64"
                     unit={tr("unitLeds")}
-                    value={String(ledLen)}
-                    onChange={(e) => setLocalValue("NTF_LED_LEN", Number(e.target.value) || 1)}
+                    value={ledLen} loaded={hasLoaded}
+                    onStage={(v) => setLocalValue("NTF_LED_LEN", v)}
                   />
                 )}
                 <div>
@@ -196,11 +195,10 @@ export function LedPanel() {
                       onChange={(v) => setLocalValue("NTF_LED_OVERRIDE", v)}
                     />
                   ) : (
-                    <Input
-                      type="number"
+                    <ParamNumberField
                       step="1"
-                      value={String(override)}
-                      onChange={(e) => setLocalValue("NTF_LED_OVERRIDE", Math.trunc(Number(e.target.value) || 0))}
+                      value={override} loaded={hasLoaded}
+                      onStage={(v) => setLocalValue("NTF_LED_OVERRIDE", Math.trunc(v))}
                     />
                   )}
                 </FcSection>

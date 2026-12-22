@@ -11,6 +11,7 @@
 import { useTranslations } from "next-intl";
 import { useGeozoneStore } from "@/stores/geozone-store";
 import type { INavGeozoneVertex } from "@/lib/protocol/types/inav";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 const INPUT_CLASS =
   "bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary";
@@ -32,34 +33,30 @@ export function GeozoneCircleFields({ zoneId, centre }: GeozoneCircleFieldsProps
       <div className="grid grid-cols-3 gap-2">
         <label className="flex flex-col gap-1">
           <span className="text-[10px] text-text-tertiary font-mono">{tr("centreLat")}</span>
-          <input
-            type="number"
+          <ParamNumberInput
             step="0.0000001"
-            value={lat.toFixed(7)}
-            onChange={(e) => setCircle(zoneId, parseFloat(e.target.value) || 0, lon, radiusCm)}
+            value={lat} format={(n) => n.toFixed(7)}
+            onStage={(v) => setCircle(zoneId, v, lon, radiusCm)}
             className={INPUT_CLASS}
           />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-[10px] text-text-tertiary font-mono">{tr("centreLon")}</span>
-          <input
-            type="number"
+          <ParamNumberInput
             step="0.0000001"
-            value={lon.toFixed(7)}
-            onChange={(e) => setCircle(zoneId, lat, parseFloat(e.target.value) || 0, radiusCm)}
+            value={lon} format={(n) => n.toFixed(7)}
+            onStage={(v) => setCircle(zoneId, lat, v, radiusCm)}
             className={INPUT_CLASS}
           />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-[10px] text-text-tertiary font-mono">{tr("radiusM")}</span>
-          <input
-            type="number"
+          <ParamNumberInput
             step="1"
             min="0"
             value={radiusCm / 100}
-            onChange={(e) =>
-              setCircle(zoneId, lat, lon, Math.max(0, Math.round((parseFloat(e.target.value) || 0) * 100)))
-            }
+            onStage={(v) =>
+              setCircle(zoneId, lat, lon, Math.max(0, Math.round(v * 100)))}
             className={INPUT_CLASS}
           />
         </label>

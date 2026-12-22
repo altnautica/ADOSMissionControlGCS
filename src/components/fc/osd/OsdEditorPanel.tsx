@@ -15,7 +15,6 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import { knownRemainingPct } from "@/lib/battery";
 import { usePanelParams } from "@/hooks/use-panel-params";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { OsdElementGrid } from "./OsdElementGrid";
@@ -77,15 +76,14 @@ function ScreenEditor({ screen, onScreenChange, videoFormat, onFormatChange, cli
 
   const optionalParams = useMemo(() => osdScreenParamNames(screen), [screen]);
   const panelParams = usePanelParams({
-    paramNames: NO_REQUIRED_PARAMS, optionalParams, panelId: `ap-osd-${screen}`, autoLoad: true,
+    paramNames: NO_REQUIRED_PARAMS, optionalParams, panelId: `ap-osd-${screen}`,
   });
-  const { params, dirtyParams, hasRamWrites, hasLoaded, setLocalValue } = panelParams;
+  const { params, hasRamWrites, hasLoaded, setLocalValue } = panelParams;
   const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams, {
     successMessage: t("screenSaved", { screen }),
     warningMessage: t("saveFailed"),
     flashSuccessMessage: t("flashWritten"),
   });
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const elements = useMemo<OsdElement[]>(() => AP_OSD_ELEMENTS.flatMap((def) => {
     const p = osdElementParams(screen, def.id);

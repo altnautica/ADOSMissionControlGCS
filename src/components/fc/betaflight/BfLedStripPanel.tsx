@@ -11,10 +11,12 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { Lightbulb, Upload } from "lucide-react";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
@@ -46,7 +48,7 @@ export function BfLedStripPanel() {
   const [error, setError] = useState<string | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
 
-  const read = useCallback(async () => {
+  const read = useLinkRead(async ({ isCurrent }) => {
     const msp = selectedProtocol?.facets.msp;
     if (!msp) {
       setError("LED-strip config is not available on this connection");
@@ -56,12 +58,13 @@ export function BfLedStripPanel() {
     setError(null);
     try {
       const parsed = (await msp.getLedStripConfig()).map(unpackLed);
+      const palette = await msp.getLedColors();
+      const mc = await msp.getLedStripModeColors();
+      if (!isCurrent()) return;
       setLeds(parsed);
       setBaseline(JSON.stringify(parsed));
-      const palette = await msp.getLedColors();
       setColors(palette);
       setColorsBaseline(JSON.stringify(palette));
-      const mc = await msp.getLedStripModeColors();
       setModeColors(mc);
       setModeColorsBaseline(JSON.stringify(mc));
       setHasLoaded(true);
@@ -70,36 +73,39 @@ export function BfLedStripPanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
-  const write = useCallback(async () => {
+  const write = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const msp = selectedProtocol?.facets.msp;
-    if (!msp) return;
+    if (!msp) return false;
     setLoading(true);
     setError(null);
     try {
       if (JSON.stringify(leds) !== baseline) {
         const r = await msp.setLedStripConfig(leds.map(packLed));
-        if (!r.success) { setError(r.message); return; }
+        if (!r.success) { setError(r.message); return false; }
         setBaseline(JSON.stringify(leds));
       }
       if (colors.length > 0 && JSON.stringify(colors) !== colorsBaseline) {
         const r = await msp.setLedColors(colors);
-        if (!r.success) { setError(r.message); return; }
+        if (!r.success) { setError(r.message); return false; }
         setColorsBaseline(JSON.stringify(colors));
       }
       if (modeColors.length > 0 && JSON.stringify(modeColors) !== modeColorsBaseline) {
         const base: BfLedModeColor[] = modeColorsBaseline ? JSON.parse(modeColorsBaseline) : [];
         const changed = modeColors.filter((mc) => base.find((b) => b.mode === mc.mode && b.fun === mc.fun)?.color !== mc.color);
         const r = await msp.setLedStripModeColors(changed);
-        if (!r.success) { setError(r.message); return; }
+        if (!r.success) { setError(r.message); return false; }
         setModeColorsBaseline(JSON.stringify(modeColors));
       }
+      ok = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
+    return ok;
   }, [selectedProtocol, leds, baseline, colors, colorsBaseline, modeColors, modeColorsBaseline]);
 
   const update = useCallback((idx: number, patch: Partial<BfLed>) => {
@@ -123,8 +129,18 @@ export function BfLedStripPanel() {
     (JSON.stringify(leds) !== baseline ||
       JSON.stringify(colors) !== colorsBaseline ||
       JSON.stringify(modeColors) !== modeColorsBaseline);
-  useUnsavedGuard(dirty);
   const disabled = loading || isArmed;
+
+  useUnsavedGuard({
+    panelId: "bf-led",
+    count: dirty ? 1 : 0,
+    save: async () => ({ ok: await write() }),
+    discard: () => {
+      setLeds(JSON.parse(baseline) as BfLed[]);
+      setColors(JSON.parse(colorsBaseline) as HsvColor[]);
+      setModeColors(JSON.parse(modeColorsBaseline) as BfLedModeColor[]);
+    },
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
@@ -161,10 +177,10 @@ export function BfLedStripPanel() {
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="text-xs font-mono font-semibold text-text-primary w-12">LED {idx}</span>
                 <label className="flex items-center gap-1 text-[10px] text-text-tertiary font-mono">
-                  X <input type="number" min={0} max={15} value={led.x} disabled={disabled} onChange={(e) => update(idx, { x: Math.min(15, Math.max(0, parseInt(e.target.value) || 0)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
+                  X <ParamNumberInput min={0} max={15} value={led.x} integer disabled={disabled} onStage={(v) => update(idx, { x: Math.min(15, Math.max(0, v)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
                 </label>
                 <label className="flex items-center gap-1 text-[10px] text-text-tertiary font-mono">
-                  Y <input type="number" min={0} max={15} value={led.y} disabled={disabled} onChange={(e) => update(idx, { y: Math.min(15, Math.max(0, parseInt(e.target.value) || 0)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
+                  Y <ParamNumberInput min={0} max={15} value={led.y} integer disabled={disabled} onStage={(v) => update(idx, { y: Math.min(15, Math.max(0, v)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
                 </label>
                 <div className="w-28"><Select options={COLOR_OPTIONS} value={String(led.color)} onChange={(v) => update(idx, { color: parseInt(v) })} disabled={disabled} /></div>
                 <div className="w-36"><Select options={FUNCTION_OPTIONS} value={String(led.fn)} onChange={(v) => update(idx, { fn: parseInt(v) })} disabled={disabled} searchable={false} /></div>
@@ -199,13 +215,13 @@ export function BfLedStripPanel() {
                 <span className="w-6 h-6 rounded shrink-0 border border-border-default" style={{ backgroundColor: hsvToHex(c) }} />
                 <span className="text-[10px] font-mono text-text-tertiary w-6">{idx}</span>
                 <label className="flex flex-col text-[9px] text-text-tertiary font-mono">H
-                  <input type="number" min={0} max={359} value={c.h} disabled={disabled} onChange={(e) => updateColor(idx, { h: Math.min(359, Math.max(0, parseInt(e.target.value) || 0)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
+                  <ParamNumberInput min={0} max={359} value={c.h} integer disabled={disabled} onStage={(v) => updateColor(idx, { h: Math.min(359, Math.max(0, v)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
                 </label>
                 <label className="flex flex-col text-[9px] text-text-tertiary font-mono">S
-                  <input type="number" min={0} max={255} value={c.s} disabled={disabled} onChange={(e) => updateColor(idx, { s: Math.min(255, Math.max(0, parseInt(e.target.value) || 0)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
+                  <ParamNumberInput min={0} max={255} value={c.s} integer disabled={disabled} onStage={(v) => updateColor(idx, { s: Math.min(255, Math.max(0, v)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
                 </label>
                 <label className="flex flex-col text-[9px] text-text-tertiary font-mono">V
-                  <input type="number" min={0} max={255} value={c.v} disabled={disabled} onChange={(e) => updateColor(idx, { v: Math.min(255, Math.max(0, parseInt(e.target.value) || 0)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
+                  <ParamNumberInput min={0} max={255} value={c.v} integer disabled={disabled} onStage={(v) => updateColor(idx, { v: Math.min(255, Math.max(0, v)) })} className="w-12 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary" />
                 </label>
               </div>
             ))}

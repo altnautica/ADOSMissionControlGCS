@@ -114,20 +114,20 @@ describe("retryMissingParams convergence", () => {
     expect(dl.lastMissingCount).toBe(30);
   });
 
-  it("gives up after six consecutive rounds with no progress, not a fixed round count", async () => {
+  it("gives up after twenty consecutive rounds with no answer, not a fixed round count", async () => {
     const ctx = makeCtx();
     const download = getAllParameters(ctx);
     const dl = ctx.parameterDownload!;
     dl.total = 10;
     dl.params.set(0, param(0, 10)); // 9 missing, never closes
 
-    // Six consecutive stalls are tolerated (grace window for a lossy link
-    // that's still inside the 120s hard backstop); the seventh stall gives up.
-    for (let round = 1; round <= 6; round++) {
+    // Twenty silent rounds are tolerated (a lossy link still inside the hard
+    // backstop); the next one gives up.
+    for (let round = 1; round <= 20; round++) {
       retryMissingParams(ctx);
       expect(ctx.parameterDownload).not.toBeNull();
     }
-    retryMissingParams(ctx); // round 7: six consecutive stalls — give up
+    retryMissingParams(ctx);
     expect(ctx.parameterDownload).toBeNull();
     // Giving up is an incomplete download, never a complete list.
     const err = await download.catch((e: unknown) => e);

@@ -121,7 +121,7 @@ describe("PX4 geofence", () => {
     render(<GeofencePanel />);
 
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.getByText("px4Note")).toBeTruthy();
+    expect(screen.getByText("GF_ACTION — breachAction")).toBeTruthy();
     expect(setLocalValue).not.toHaveBeenCalled();
   });
 });
@@ -131,7 +131,7 @@ describe("PX4 power panel", () => {
     firmwareType = "px4";
     params = new Map([
       ["BATT_MONITOR", 0], ["BATT_CAPACITY", 5000], ["BAT1_N_CELLS", 4], ["BAT1_R_INTERNAL", -1],
-      ["BATT_FS_LOW_VOLT", 0.15], ["BATT_FS_CRT_VOLT", 0.07], ["BAT_EMERGEN_THR", 0.05], ["BATT_FS_LOW_ACT", 2],
+      ["BATT_LOW_VOLT", 0.15], ["BATT_CRT_VOLT", 0.07], ["BAT_EMERGEN_THR", 0.05], ["BATT_FS_LOW_ACT", 2],
     ]);
     render(<PowerPanel />);
 

@@ -1,53 +1,49 @@
 // ── Failsafe Constants ───────────────────────────────────────
+// Each firmware and vehicle reads only the failsafe parameters it has, so a
+// Rover never asks for an altitude fence and a Sub never asks for FS_OPTIONS.
+
+import type { VehicleClass } from "@/lib/protocol/types";
 
 export const RC_CHANNEL_COUNT = 8;
 
-/** ArduCopter FS_OPTIONS bitmask bits */
-export const FS_OPTION_BITS = [
-  { mask: 1 << 0, label: "Bit 0 — Continue if in auto mode on RC failsafe" },
-  { mask: 1 << 1, label: "Bit 1 — Continue if in auto mode on GCS failsafe" },
-  { mask: 1 << 2, label: "Bit 2 — Continue if in guided mode on RC failsafe" },
-  { mask: 1 << 3, label: "Bit 3 — Continue if landing on any failsafe" },
-  { mask: 1 << 4, label: "Bit 4 — Continue if in pilot controlled mode on GCS failsafe" },
-  { mask: 1 << 5, label: "Bit 5 — Release gripper" },
-];
+/** The ArduPilot failsafe sets that differ in shape. */
+export type ApFailsafeSet = "copter" | "plane" | "rover" | "sub";
 
-// ── Per-vehicle param sets ───────────────────────────────────
-// Each firmware/vehicle loads only its own failsafe params, so a Copter never
-// requests Plane-only names (and vice versa).
+export function apFailsafeSet(vehicleClass: VehicleClass | null | undefined): ApFailsafeSet {
+  if (vehicleClass === "plane" || vehicleClass === "vtol") return "plane";
+  if (vehicleClass === "rover" || vehicleClass === "sub") return vehicleClass;
+  return "copter";
+}
 
-/** ArduCopter (and the Copter-shaped Rover/Sub failsafe surface). */
-export const COPTER_FS_PARAMS = [
+const ALTITUDE_FENCE = ["FENCE_ALT_MAX", "FENCE_ALT_MIN"];
+const RC_GCS_EKF = [
   "FS_THR_ENABLE", "FS_THR_VALUE", "FS_GCS_ENABLE", "FS_GCS_TIMEOUT",
-  "FS_EKF_ACTION", "FS_CRASH_CHECK", "FS_OPTIONS", "TERRAIN_ENABLE",
+  "FS_EKF_ACTION", "FS_EKF_THRESH", "FS_CRASH_CHECK",
 ];
 
-/** ArduPlane. */
-export const PLANE_FS_PARAMS = [
-  "FS_SHORT_ACTN", "FS_LONG_ACTN", "FS_LONG_TIMEOUT", "FS_GCS_ENABL",
-  "THR_FAILSAFE", "THR_FS_VALUE", "TERRAIN_ENABLE",
-];
+export const AP_FS_PARAMS: Record<ApFailsafeSet, readonly string[]> = {
+  copter: [...RC_GCS_EKF, "FS_OPTIONS", "TERRAIN_ENABLE", ...ALTITUDE_FENCE],
+  plane: [
+    "FS_SHORT_ACTN", "FS_LONG_ACTN", "FS_LONG_TIMEOUT", "FS_GCS_ENABL",
+    "THR_FAILSAFE", "THR_FS_VALUE", "TERRAIN_ENABLE", ...ALTITUDE_FENCE,
+  ],
+  rover: [...RC_GCS_EKF, "FS_ACTION", "FS_TIMEOUT", "FS_OPTIONS"],
+  sub: [...RC_GCS_EKF, "FS_PILOT_INPUT", "FS_PILOT_TIMEOUT", "FS_TERRAIN_ENAB", "TERRAIN_ENABLE", ...ALTITUDE_FENCE],
+};
 
-/**
- * Plane params that only some firmware carries: FS_SHORT_TIMEOUT on older
- * ArduPlane, RC_FS_TIMEOUT (RC_Channels, the RC failsafe timeout) on current.
- */
-export const PLANE_FS_OPTIONAL_PARAMS = ["FS_SHORT_TIMEOUT", "RC_FS_TIMEOUT"];
+/** RC_FS_TIMEOUT is the RC_Channels failsafe timeout of current releases. */
+export const AP_FS_OPTIONAL_PARAMS = ["RC_FS_TIMEOUT"];
 
 /** ArduPilot params common to every vehicle. */
 export const AP_SHARED_FS_PARAMS = [
-  "BATT_FS_VOLTSRC", "BATT_FS_LOW_VOLT", "BATT_FS_LOW_ACT",
-  "FENCE_ENABLE", "FENCE_TYPE", "FENCE_ACTION", "FENCE_ALT_MAX", "FENCE_RADIUS", "FENCE_ALT_MIN",
+  "BATT_FS_VOLTSRC", "BATT_LOW_VOLT", "BATT_FS_LOW_ACT",
+  "FENCE_ENABLE", "FENCE_TYPE", "FENCE_ACTION", "FENCE_RADIUS",
   ...Array.from({ length: RC_CHANNEL_COUNT }, (_, i) => `RC${i + 1}_OPTION`),
 ];
 
 /**
  * PX4, by the canonical names the PX4 handler maps (BATT_FS_LOW_ACT is
- * COM_LOW_BAT_ACT, BATT_FS_LOW_VOLT is the BAT_LOW_THR fraction, FENCE_ENABLE
- * is GF_ACTION) plus the PX4-native EKF limits.
+ * COM_LOW_BAT_ACT, BATT_LOW_VOLT is the BAT_LOW_THR fraction) plus the
+ * PX4-native EKF limits. Its fence is on the Geofence page.
  */
-export const PX4_FS_PARAMS = [
-  "BATT_FS_LOW_VOLT", "BATT_FS_LOW_ACT",
-  "FENCE_ENABLE", "FENCE_ALT_MAX", "FENCE_RADIUS",
-  "COM_POS_FS_EPH", "COM_VEL_FS_EVH",
-];
+export const PX4_FS_PARAMS = ["BATT_LOW_VOLT", "BATT_FS_LOW_ACT", "COM_POS_FS_EPH", "COM_VEL_FS_EVH"];

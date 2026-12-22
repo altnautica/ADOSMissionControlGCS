@@ -6,8 +6,8 @@
  *
  * FC panels that read/write iNav name-based settings (or a dedicated iNav MSP2
  * config block) get the same lifecycle as numeric-parameter panels — loading,
- * error, has-loaded, dirty tracking, read retry, armed-write confirmation, and
- * an unsaved-changes guard — while going through the `DroneProtocol` contract
+ * a read on mount and on a drone switch, error, has-loaded, dirty tracking,
+ * read retry, armed-write confirmation, and an unsaved-changes guard — while going through the `DroneProtocol` contract
  * (never a concrete adapter cast). The panel supplies typed `read`/`write`
  * callbacks that operate on the protocol; the hook owns the lifecycle.
  *
@@ -21,7 +21,9 @@ import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
 import { RETRY_DELAYS } from "@/hooks/use-panel-params-types";
+import { withLinkLock } from "@/lib/protocol/link-lock";
 import type { DroneProtocol } from "@/lib/protocol/types";
+import type { PanelSaveResult } from "@/stores/dirty-panels-store";
 
 export interface SettingsPanelOptions<T> {
   /** Stable panel id, used as the armed-confirm dialog context. */
@@ -56,7 +58,7 @@ export interface SettingsPanelResult<T> {
   /** Read values from the FC, retrying transient failures. */
   read: () => Promise<void>;
   /** Write the current values to the FC and save them to EEPROM (armed-write confirm gated). */
-  write: () => Promise<void>;
+  write: () => Promise<PanelSaveResult>;
 }
 
 /**
@@ -88,8 +90,6 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
   const [dirty, setDirty] = useState(false);
 
   const { isArmed, lockMessage } = useArmedLock();
-  useUnsavedGuard(dirty);
-
   // Bumped on a drone switch and on unmount: a read or write that settles
   // afterwards belongs to a drone this panel no longer shows.
   const sessionRef = useRef(0);
@@ -123,12 +123,12 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
     setDirty(true);
   }, []);
 
-  const read = useCallback(async () => {
-    const protocol = getSelectedProtocol();
-    if (!protocol) { setError("Not connected to flight controller"); return; }
-    if (!supported(protocol)) { setError(unsupportedMessage); return; }
+  // What the FC last reported or accepted, for Discard.
+  const savedRef = useRef(initial);
 
+  const readOnce = useCallback(async (protocol: DroneProtocol) => {
     const session = sessionRef.current;
+    const edit = editRef.current;
     setLoading(true);
     setError(null);
     let lastErr: unknown = null;
@@ -136,9 +136,13 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
       try {
         const result = await readFn(protocol);
         if (session !== sessionRef.current) return;
-        setValuesState(result);
+        savedRef.current = result;
+        // An edit made while the read was in flight is kept.
+        if (editRef.current === edit) {
+          setValuesState(result);
+          setDirty(false);
+        }
         setHasLoaded(true);
-        setDirty(false);
         setLoading(false);
         return;
       } catch (err) {
@@ -152,12 +156,32 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
     }
     setError(lastErr instanceof Error ? lastErr.message : String(lastErr));
     setLoading(false);
-  }, [getSelectedProtocol, supported, unsupportedMessage, readFn, maxRetries]);
+  }, [readFn, maxRetries]);
 
-  const write = useCallback(async () => {
+  const read = useCallback(async () => {
     const protocol = getSelectedProtocol();
     if (!protocol) { setError("Not connected to flight controller"); return; }
     if (!supported(protocol)) { setError(unsupportedMessage); return; }
+    const session = sessionRef.current;
+    await withLinkLock(protocol, () => readOnce(protocol), () => session === sessionRef.current);
+  }, [getSelectedProtocol, supported, unsupportedMessage, readOnce]);
+
+  // Read when the page opens and again for another drone. Declared after the
+  // reset above, so a switch clears the old values first.
+  const readRef = useRef(read);
+  useEffect(() => { readRef.current = read; });
+  useEffect(() => {
+    if (connected) void readRef.current();
+  }, [connected, selectedDroneId]);
+
+  const write = useCallback(async (): Promise<PanelSaveResult> => {
+    const fail = (message: string): PanelSaveResult => {
+      setError(message);
+      return { ok: false, message };
+    };
+    const protocol = getSelectedProtocol();
+    if (!protocol) return fail("Not connected to flight controller");
+    if (!supported(protocol)) return fail(unsupportedMessage);
 
     const session = sessionRef.current;
     // Armed-write guard : identical flow to usePanelParams.saveAllToRam. The
@@ -170,7 +194,7 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
         .requestConfirm({ panelId, paramNames: [] });
       // The panel moved to another drone while the dialog was open: these
       // values were read from the previous one.
-      if (!confirmed || session !== sessionRef.current) return;
+      if (!confirmed || session !== sessionRef.current) return { ok: false };
     }
 
     const edit = editRef.current;
@@ -182,20 +206,27 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
       // EEPROM write is what makes them survive a power cycle, so the panel
       // stays dirty until it succeeds.
       const saved = await protocol.commitParamsToFlash();
-      if (session !== sessionRef.current) return;
+      if (session !== sessionRef.current) return { ok: false };
       if (!saved.success) {
-        setError(`Written to the flight controller's RAM but not saved: ${saved.message}`);
-        return;
+        return fail(`Written to the flight controller's RAM but not saved: ${saved.message}`);
       }
+      savedRef.current = values;
       // An edit made while the write was in flight was not written.
       if (editRef.current === edit) setDirty(false);
+      return { ok: true };
     } catch (err) {
-      if (session !== sessionRef.current) return;
-      setError(err instanceof Error ? err.message : String(err));
+      if (session !== sessionRef.current) return { ok: false };
+      return fail(err instanceof Error ? err.message : String(err));
     } finally {
       if (session === sessionRef.current) setLoading(false);
     }
   }, [getSelectedProtocol, supported, unsupportedMessage, writeFn, values, panelId]);
+
+  const discard = useCallback(() => {
+    setValuesState(savedRef.current);
+    setDirty(false);
+  }, []);
+  useUnsavedGuard({ panelId, count: dirty ? 1 : 0, save: write, discard });
 
   return {
     values, setValues, loading, error, hasLoaded, dirty,

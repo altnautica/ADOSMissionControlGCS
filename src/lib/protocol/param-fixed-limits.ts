@@ -9,6 +9,7 @@
  */
 
 import type { ParamMetadata } from "./param-metadata";
+import { formatParamNumber } from "./param-display";
 import { validateFlowOrientYaw } from "@/lib/sensors/flow-orient-yaw";
 
 const FIXED: Record<string, (value: number) => boolean> = {
@@ -23,9 +24,20 @@ export function isParamValueRefused(name: string, value: number): boolean {
   return check !== undefined && !check(value);
 }
 
+/** Why `value` may not be written, naming the parameter and its range, or null. */
+export function describeRefusal(name: string, value: number, meta: ParamMetadata | undefined): string | null {
+  if (!isValueOutOfRange(value, meta, name)) return null;
+  const shown = formatParamNumber(value);
+  if (isParamValueRefused(name, value) || !meta?.range) return `${name} = ${shown} is not a valid value`;
+  const units = meta.units ? ` ${meta.units}` : "";
+  return `${name} = ${shown} is outside ${meta.range.min} to ${meta.range.max}${units}`;
+}
+
 /** Outside the documented range, or outside the parameter's fixed limits. */
 export function isValueOutOfRange(value: number, meta: ParamMetadata | undefined, name: string): boolean {
   if (isParamValueRefused(name, value)) return true;
-  if (!meta?.range) return false;
+  // A documented option is valid wherever the numeric range ends (0 = Disabled
+  // below a minimum of 1, for one).
+  if (!meta?.range || meta.values?.has(value)) return false;
   return value < meta.range.min || value > meta.range.max;
 }

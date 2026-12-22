@@ -13,6 +13,7 @@ import { useMixerStore } from "@/stores/mixer-store";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Plus, Trash2 } from "lucide-react";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 const INPUT_CLASS =
   "bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary w-full";
@@ -78,26 +79,16 @@ export function ServoMixerTable({ isArmed, lockMessage }: ServoMixerTableProps) 
                 <tr key={idx} className="border-b border-border-default/40">
                   <td className="py-1 pr-2 text-text-tertiary">{idx}</td>
                   <td className="py-1 pr-2">
-                    <input
-                      type="number"
+                    <ParamNumberInput
                       min={0}
                       max={17}
-                      value={rule.targetChannel}
+                      value={rule.targetChannel} integer
                       disabled={isArmed}
                       className={INPUT_CLASS}
-                      onChange={(e) =>
+                      onStage={(v) =>
                         setServoRule(idx, {
-                          targetChannel: parseInt(e.target.value) || 0,
-                        })
-                      }
-                      onBlur={(e) =>
-                        setServoRule(idx, {
-                          targetChannel: Math.min(
-                            17,
-                            Math.max(0, parseInt(e.target.value) || 0),
-                          ),
-                        })
-                      }
+                          targetChannel: Math.min(17, Math.max(0, v)),
+                        })}
                     />
                   </td>
                   <td className="py-1 pr-2 min-w-[140px]">
@@ -110,45 +101,25 @@ export function ServoMixerTable({ isArmed, lockMessage }: ServoMixerTableProps) 
                     />
                   </td>
                   <td className="py-1 pr-2">
-                    <input
-                      type="number"
+                    <ParamNumberInput
                       min={-1000}
                       max={1000}
-                      value={rule.rate}
+                      value={rule.rate} integer
                       disabled={isArmed}
                       className={INPUT_CLASS}
-                      onChange={(e) =>
-                        setServoRule(idx, { rate: parseInt(e.target.value) || 0 })
-                      }
-                      onBlur={(e) =>
-                        setServoRule(idx, {
-                          rate: Math.min(
-                            1000,
-                            Math.max(-1000, parseInt(e.target.value) || 0),
-                          ),
-                        })
-                      }
+                      onStage={(v) =>
+                        setServoRule(idx, { rate: Math.min(1000, Math.max(-1000, v)) })}
                     />
                   </td>
                   <td className="py-1 pr-2">
-                    <input
-                      type="number"
+                    <ParamNumberInput
                       min={0}
                       max={10}
-                      value={rule.speed}
+                      value={rule.speed} integer
                       disabled={isArmed}
                       className={INPUT_CLASS}
-                      onChange={(e) =>
-                        setServoRule(idx, { speed: parseInt(e.target.value) || 0 })
-                      }
-                      onBlur={(e) =>
-                        setServoRule(idx, {
-                          speed: Math.min(
-                            10,
-                            Math.max(0, parseInt(e.target.value) || 0),
-                          ),
-                        })
-                      }
+                      onStage={(v) =>
+                        setServoRule(idx, { speed: Math.min(10, Math.max(0, v)) })}
                     />
                   </td>
                   <td className="py-1 pr-2 min-w-[150px]">

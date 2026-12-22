@@ -30,6 +30,7 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
 import { resolveParamDocContext, type ParamDocContext } from "@/lib/protocol/param-docs";
+import { differsFromDefault } from "@/lib/protocol/param-defaults";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { PanelHeader } from "../shared/PanelHeader";
@@ -59,7 +60,7 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 export function ParametersPanel() {
   const t = useTranslations("parameters");
   const {
-    parameters, metadata, loading, progress, error, downloadParams,
+    parameters, metadata, defaults, loading, progress, error, downloadParams,
     modified, fcParamMap, saving, writeProgress, writeChanges,
     showRebootPrompt, setShowRebootPrompt,
     stage: handleModify, revert: handleRevert, writeStaged, resetToDefaults, reboot: handleReboot,
@@ -100,7 +101,12 @@ export function ParametersPanel() {
   // exactly as in every other panel. `PanelHeader` and the shared write path
   // are used below.
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
-  useUnsavedGuard(modified.size > 0);
+  useUnsavedGuard({
+    panelId: "parameters",
+    count: modified.size,
+    save: writeStaged,
+    discard: handleRevert,
+  });
 
   const docContext = useMemo((): ParamDocContext | null => {
     if (!vehicleInfo) return null;
@@ -136,17 +142,15 @@ export function ParametersPanel() {
   const filteredParams = useMemo(() => {
     let result = parameters;
     if (category) result = result.filter((p) => getCategory(p.name) === category);
-    if (showNonDefault) {
+    if (showNonDefault && defaults) {
       result = result.filter((p) => {
-        const meta = metadata.get(p.name);
-        if (meta?.defaultValue === undefined) return false;
-        const current = modified.has(p.name) ? modified.get(p.name)! : p.value;
-        return current !== meta.defaultValue;
+        const defaultValue = p.text === undefined ? defaults.get(p.name) : undefined;
+        return defaultValue !== undefined && differsFromDefault(modified.get(p.name) ?? p.value, defaultValue);
       });
     }
     if (showFavorites) result = result.filter((p) => favoriteParams.includes(p.name));
     return result;
-  }, [parameters, category, showNonDefault, showFavorites, favoriteParams, modified, metadata]);
+  }, [parameters, category, showNonDefault, showFavorites, favoriteParams, modified, defaults]);
 
   const handleSave = useCallback(() => {
     if (modified.size > 0) setShowWriteConfirm(true);
@@ -178,7 +182,7 @@ export function ParametersPanel() {
           icon={<SlidersHorizontal size={16} />}
           loading={loading}
           loadProgress={
-            progress.total > 0
+            progress.current > 0
               ? { loaded: progress.current, total: progress.total }
               : null
           }
@@ -198,7 +202,7 @@ export function ParametersPanel() {
 
       <ParameterSearchFilter filter={filter} onFilterChange={changeFilter}
         showModifiedOnly={showModifiedOnly} onToggleModified={() => setShowModifiedOnly(!showModifiedOnly)}
-        showNonDefault={showNonDefault} onToggleNonDefault={() => setShowNonDefault(!showNonDefault)}
+        showNonDefault={showNonDefault && defaults !== null} onToggleNonDefault={() => setShowNonDefault(!showNonDefault)} defaultsKnown={defaults !== null}
         showFavorites={showFavorites} onToggleFavorites={() => setShowFavorites(!showFavorites)}
         paramCount={parameters.length} modifiedCount={modified.size}
         loading={loading} saving={saving} progress={progress} writeProgress={writeProgress}
@@ -241,10 +245,10 @@ export function ParametersPanel() {
             <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
               {favoriteParams.length > 0 && !showFavorites && (
                 <FavoritesQuickAccess parameters={parameters} favoriteParams={favoriteParams}
-                  modified={modified} onModify={handleModify} metadata={metadata} columnVisibility={columnVisibility} />
+                  modified={modified} onModify={handleModify} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility} />
               )}
               <ParameterGrid parameters={filteredParams} modified={modified} onModify={handleModify}
-                filter={debouncedFilter} showModifiedOnly={showModifiedOnly} metadata={metadata} columnVisibility={columnVisibility}
+                filter={debouncedFilter} showModifiedOnly={showModifiedOnly} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility}
                 docContext={docContext} docsLinkLabel={t("docsLink")} focusParam={focusParam} focusRequest={focusRequest} />
             </div>
           </>
@@ -259,7 +263,7 @@ export function ParametersPanel() {
         <ParamCompare fcParams={fcParamMap} metadata={metadata} onApplied={handleCompareApplied} />
       </Modal>
       <Modal open={showDefaultsDiff} onClose={() => setShowDefaultsDiff(false)} title={t("compareDefaults")} className="max-w-3xl">
-        <ParamDefaultsDiff parameters={parameters} modified={modified} metadata={metadata} />
+        <ParamDefaultsDiff parameters={parameters} modified={modified} defaults={defaults} />
       </Modal>
       <RebootFcDialog open={showRebootPrompt} onCancel={() => setShowRebootPrompt(false)}
         onReboot={handleReboot}

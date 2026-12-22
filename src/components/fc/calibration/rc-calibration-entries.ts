@@ -30,7 +30,7 @@ export function rcCalibrationEntries(
       [`RC${n}_TRIM`, trim],
     ];
     for (const [name, value] of values) {
-      entries.push({ name, value, oldValue: current.get(name) ?? 0 });
+      entries.push({ name, value, oldValue: current.get(name) });
     }
   });
   return entries;

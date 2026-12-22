@@ -4,32 +4,23 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
-import { Select } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Cpu, Save, HardDrive, RotateCcw } from "lucide-react";
+import { Cpu, Save, HardDrive } from "lucide-react";
 import { Px4ActuatorTest } from "../px4/Px4ActuatorTest";
 import { PX4_OUTPUT_FUNCTION_OPTIONS } from "./px4-output-functions";
+import { ParamEnumSelect, ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
+import {
+  ACTUATOR_PARAMS, MAX_ROTORS, MAX_SURFACES, OPTIONAL_ACTUATOR_PARAMS, OUTPUT_BANKS, TIMER_PROTOCOLS, bankChannels, bankTimers,
+} from "./actuator-constants";
 import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
 
-// ── Constants ────────────────────────────────────────────────
-
-const MAX_ROTORS = 8;
-const MAX_PWM = 8;
-
-const ACTUATOR_PARAMS: string[] = [
-  "CA_ROTOR_COUNT",
-  ...Array.from({ length: MAX_ROTORS }, (_, i) => [
-    `CA_ROTOR${i}_PX`, `CA_ROTOR${i}_PY`, `CA_ROTOR${i}_PZ`,
-  ]).flat(),
-  ...Array.from({ length: MAX_PWM }, (_, i) => `PWM_MAIN_FUNC${i + 1}`),
-  "CA_SV_CS_COUNT",
-];
+const NUMBER_CLASS =
+  "h-7 px-1.5 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary";
 
 // ── Component ────────────────────────────────────────────────
 
@@ -37,7 +28,7 @@ export function ActuatorPanel() {
   const tr = useTranslations("fcPanels.actuatorPanel");
   const t = useTranslations("fcToasts.frame");
 
-  const panelParams = usePanelParams({ paramNames: ACTUATOR_PARAMS, panelId: "actuator", autoLoad: true });
+  const panelParams = usePanelParams({ paramNames: ACTUATOR_PARAMS, optionalParams: OPTIONAL_ACTUATOR_PARAMS, panelId: "actuator" });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
@@ -48,11 +39,10 @@ export function ActuatorPanel() {
     warningMessage: t("actuatorSaveFailed"),
     flashSuccessMessage: t("flashWritten"),
   });
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = useDroneManager(selectSelectedProtocol) !== null;
   const hasDirty = dirtyParams.size > 0;
-  const rotorCount = params.get("CA_ROTOR_COUNT") ?? 4;
+  const rotorCount = params.get("CA_ROTOR_COUNT") ?? 0;
 
   // Output-function labels: prefer the firmware-exact enum carried in the
   // FC-served parameter metadata (PWM_MAIN_FUNC values), so the full, correct
@@ -69,21 +59,21 @@ export function ActuatorPanel() {
     return [...PX4_OUTPUT_FUNCTION_OPTIONS];
   }, [metadata]);
   // Keep the current value selectable even if it is not in the enum list.
-  const optionsFor = (current: number) =>
-    functionOptions.some((o) => o.value === String(current))
+  const optionsFor = (current: number | undefined) =>
+    current === undefined || functionOptions.some((o) => o.value === String(current))
       ? functionOptions
       : [...functionOptions, { value: String(current), label: `${current}` }];
+  const banks = OUTPUT_BANKS
+    .map((bank) => ({ bank, channels: bankChannels(bank, params), timers: bankTimers(bank, params) }))
+    .filter(({ channels }) => channels.length > 0);
 
   // Motor geometry for SVG visualization
   const rotorPositions = useMemo(() => {
-    const positions: Array<{ x: number; y: number; z: number; idx: number }> = [];
+    const positions: Array<{ x: number; y: number; idx: number }> = [];
     for (let i = 0; i < Math.min(rotorCount, MAX_ROTORS); i++) {
-      positions.push({
-        idx: i,
-        x: params.get(`CA_ROTOR${i}_PX`) ?? 0,
-        y: params.get(`CA_ROTOR${i}_PY`) ?? 0,
-        z: params.get(`CA_ROTOR${i}_PZ`) ?? 0,
-      });
+      const x = params.get(`CA_ROTOR${i}_PX`);
+      const y = params.get(`CA_ROTOR${i}_PY`);
+      if (x !== undefined && y !== undefined) positions.push({ idx: i, x, y });
     }
     return positions;
   }, [rotorCount, params]);
@@ -139,28 +129,30 @@ export function ActuatorPanel() {
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-2 mb-2">
                     <label className="text-xs text-text-secondary">{tr("rotorCount")}</label>
-                    <Input
-                      type="number" min={1} max={8} step={1}
-                      value={String(rotorCount)}
-                      onChange={(e) => setLocalValue("CA_ROTOR_COUNT", Number(e.target.value) || 4)}
-                      className="h-7 text-xs w-16"
+                    <ParamNumberInput
+                      min={0} max={MAX_ROTORS} step={1} integer
+                      value={params.get("CA_ROTOR_COUNT")}
+                      onStage={(v) => setLocalValue("CA_ROTOR_COUNT", v)}
+                      aria-label={tr("rotorCount")}
+                      className={`${NUMBER_CLASS} w-16`}
                     />
                   </div>
                   <div className="grid grid-cols-4 gap-1 text-[10px] text-text-tertiary font-medium">
                     <span>{tr("motor")}</span><span>{tr("xFwd")}</span><span>{tr("yRight")}</span><span>{tr("zDown")}</span>
                   </div>
-                  {rotorPositions.map((r) => (
-                    <div key={r.idx} className="grid grid-cols-4 gap-1">
-                      <span className="text-xs text-text-primary flex items-center">M{r.idx + 1}</span>
+                  {Array.from({ length: Math.min(rotorCount, MAX_ROTORS) }, (_, idx) => (
+                    <div key={idx} className="grid grid-cols-4 gap-1">
+                      <span className="text-xs text-text-primary flex items-center">M{idx + 1}</span>
                       {(["PX", "PY", "PZ"] as const).map((axis) => {
-                        const param = `CA_ROTOR${r.idx}_${axis}`;
+                        const param = `CA_ROTOR${idx}_${axis}`;
                         return (
-                          <Input
+                          <ParamNumberInput
                             key={axis}
-                            type="number" step={0.01} min={-2} max={2}
-                            value={String(params.get(param) ?? 0)}
-                            onChange={(e) => setLocalValue(param, Number(e.target.value) || 0)}
-                            className="h-7 text-xs"
+                            step={0.01}
+                            value={params.get(param)}
+                            onStage={(v) => setLocalValue(param, v)}
+                            aria-label={param}
+                            className={`${NUMBER_CLASS} w-full`}
                           />
                         );
                       })}
@@ -170,38 +162,65 @@ export function ActuatorPanel() {
               </div>
             </section>
 
-            {/* PWM Output Functions */}
-            <section>
-              <h3 className="text-sm font-medium text-text-primary mb-3">{tr("pwmOutputFunctions")}</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {Array.from({ length: MAX_PWM }, (_, i) => {
-                  const param = `PWM_MAIN_FUNC${i + 1}`;
-                  return (
-                    <div key={param} className="flex items-center gap-3 p-2 rounded bg-bg-tertiary">
-                      <span className="text-xs font-medium text-text-primary w-16">MAIN {i + 1}</span>
-                      <Select
-                        value={String(params.get(param) ?? 0)}
-                        onChange={(v) => setLocalValue(param, Number(v))}
-                        options={optionsFor(params.get(param) ?? 0)}
-                        searchable
-                        className="flex-1"
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+            {/* Outputs of every module this board has */}
+            {banks.map(({ bank, channels, timers }) => (
+              <section key={bank.id}>
+                <h3 className="text-sm font-medium text-text-primary mb-3">{tr(`bank.${bank.id}`)}</h3>
+                {timers.length > 0 && (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+                    {timers.map((name, i) => (
+                      <ParamEnumSelect key={name} label={tr("timerN", { n: i + 1 })} values={TIMER_PROTOCOLS}
+                        value={params.get(name)} onChange={(v) => setLocalValue(name, v)} />
+                    ))}
+                  </div>
+                )}
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-left text-text-tertiary">
+                      <th className="py-1 pr-2 font-medium">{tr("output")}</th>
+                      <th className="py-1 pr-2 font-medium">{tr("function")}</th>
+                      {bank.limits.map((limit) => <th key={limit} className="py-1 pr-2 font-medium">{tr(`limit.${limit}`)}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {channels.map((n) => {
+                      const func = `${bank.prefix}_FUNC${n}`;
+                      return (
+                        <tr key={n}>
+                          <td className="py-1 pr-2 font-mono text-text-primary whitespace-nowrap">{bank.label} {n}</td>
+                          <td className="py-1 pr-2">
+                            <ParamSelect value={params.get(func)} loaded={hasLoaded} options={optionsFor(params.get(func))}
+                              onChange={(v) => setLocalValue(func, v)} searchable />
+                          </td>
+                          {bank.limits.map((limit) => {
+                            const name = `${bank.prefix}_${limit}${n}`;
+                            return (
+                              <td key={limit} className="py-1 pr-2">
+                                <ParamNumberInput value={params.get(name)} onStage={(v) => setLocalValue(name, v)} integer
+                                  step={1} aria-label={name} className={`${NUMBER_CLASS} w-16`} />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <p className="text-xs text-text-tertiary mt-2">{tr("limitHint")}</p>
+              </section>
+            ))}
 
             {/* Control Surface Count */}
             <section>
               <h3 className="text-sm font-medium text-text-primary mb-3">{tr("controlSurfaces")}</h3>
               <div className="flex items-center gap-3 p-3 rounded bg-bg-tertiary">
                 <label className="text-xs text-text-secondary">{tr("surfaceCount")}</label>
-                <Input
-                  type="number" min={0} max={8} step={1}
-                  value={String(params.get("CA_SV_CS_COUNT") ?? 0)}
-                  onChange={(e) => setLocalValue("CA_SV_CS_COUNT", Number(e.target.value) || 0)}
-                  className="h-7 text-xs w-16"
+                <ParamNumberInput
+                  min={0} max={MAX_SURFACES} step={1} integer
+                  value={params.get("CA_SV_CS_COUNT")}
+                  onStage={(v) => setLocalValue("CA_SV_CS_COUNT", v)}
+                  aria-label={tr("surfaceCount")}
+                  className={`${NUMBER_CLASS} w-16`}
                 />
               </div>
             </section>

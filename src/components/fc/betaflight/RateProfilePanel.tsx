@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/select";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
-import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { Gauge } from "lucide-react";
@@ -26,10 +26,11 @@ const RATE_LIMIT_MAX = 1998;
 
 export function RateProfilePanel() {
   const tr = useTranslations("fcPanels.rateProfilePanel");
+  const tShared = useTranslations("fcShared");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const scrollRef = usePanelScroll("rate-profiles");
 
-  const panelParams = usePanelParams({ paramNames, optionalParams, panelId: "rate-profiles", autoLoad: true });
+  const panelParams = usePanelParams({ paramNames, optionalParams, panelId: "rate-profiles" });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
@@ -37,11 +38,9 @@ export function RateProfilePanel() {
   } = panelParams;
   const { saving, flashing, save: handleSave, flash: handleFlash, revert: handleRevert } =
     useParamPanelActions(panelParams);
-  useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = !!selectedProtocol;
   const hasDirty = dirtyParams.size > 0;
-  const p = (name: string, fallback = 0) => params.get(name) ?? fallback;
   // Firmware without rates_type only has Betaflight rates.
   const ratesType = params.get("BF_RATES_TYPE") ?? RATES_TYPE.BETAFLIGHT;
 
@@ -55,7 +54,7 @@ export function RateProfilePanel() {
   }, [params]);
 
   function renderSlider(param: string, label: string, min: number, max: number, step: number, unit?: string) {
-    const value = p(param);
+    const value = params.get(param);
     const isDirty = dirtyParams.has(param);
     return (
       <div key={param} className="grid grid-cols-[140px_1fr_70px] items-center gap-3">
@@ -63,14 +62,18 @@ export function RateProfilePanel() {
           <span className="text-xs text-text-secondary">{label}</span>
           <span className="text-[9px] text-text-tertiary block font-mono">{param}</span>
         </div>
-        <div className="relative">
-          <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => setLocalValue(param, parseFloat(e.target.value))} className="w-full h-1.5 bg-bg-tertiary appearance-none cursor-pointer accent-accent-primary [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-accent-primary [&::-webkit-slider-thumb]:cursor-pointer" />
-          <div className="flex justify-between text-[8px] text-text-tertiary font-mono mt-0.5">
-            <span>{min}</span>
-            <span>{max}{unit ? ` ${unit}` : ""}</span>
+        {value === undefined ? (
+          <span className="text-xs text-text-tertiary">{hasLoaded ? tShared("notPresent") : "—"}</span>
+        ) : (
+          <div className="relative">
+            <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => setLocalValue(param, parseFloat(e.target.value))} className="w-full h-1.5 bg-bg-tertiary appearance-none cursor-pointer accent-accent-primary [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-accent-primary [&::-webkit-slider-thumb]:cursor-pointer" />
+            <div className="flex justify-between text-[8px] text-text-tertiary font-mono mt-0.5">
+              <span>{min}</span>
+              <span>{max}{unit ? ` ${unit}` : ""}</span>
+            </div>
           </div>
-        </div>
-        <input type="number" min={min} max={max} step={step} value={value} onChange={(e) => setLocalValue(param, parseFloat(e.target.value) || 0)} className={cn("w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right", "focus:outline-none focus:border-accent-primary transition-colors", isDirty ? "border-status-warning" : "border-border-default")} />
+        )}
+        <ParamNumberInput min={min} max={max} step={step} value={value} aria-label={label} onStage={(v) => setLocalValue(param, v)} className={cn("w-full h-7 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary text-right", "focus:outline-none focus:border-accent-primary transition-colors", isDirty ? "border-status-warning" : "border-border-default")} />
       </div>
     );
   }

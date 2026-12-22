@@ -155,7 +155,7 @@ describe('parameter batch load', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('on a 5s inactivity stall re-requests ONLY the missing indices, batched at 50', async () => {
+  it('on a one-second stall re-requests ONLY the missing indices, batched at 50', async () => {
     const t = makeTransport();
     const ctx = makeContext(t);
     const promise = getAllParameters(ctx);
@@ -168,7 +168,7 @@ describe('parameter batch load', () => {
     const beforeRetry = t.sent.length;
 
     // Inactivity fires the missing-index retry.
-    vi.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(1000);
 
     const retryFrames = t.sent.slice(beforeRetry).filter(isParamRequestRead);
     // 30 missing indices, capped to a 50-wide batch -> all 30 go out this round.
@@ -197,12 +197,12 @@ describe('parameter batch load', () => {
     deliverParam(ctx, 'P0', 0, 0, 120);
     const beforeRetry = t.sent.length;
 
-    vi.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(1000);
     const retryFrames = t.sent.slice(beforeRetry).filter(isParamRequestRead);
     expect(retryFrames.length).toBe(50);
   });
 
-  it('gives up after the retry cap (six inactivity stalls) and rejects as incomplete with the partial set', async () => {
+  it('gives up after the retry cap (twenty silent rounds) and rejects as incomplete with the partial set', async () => {
     const t = makeTransport();
     const ctx = makeContext(t);
     const promise = getAllParameters(ctx);
@@ -210,11 +210,11 @@ describe('parameter batch load', () => {
     // Deliver index 0 of a 4-param set; 1..3 never arrive.
     deliverParam(ctx, 'P0', 0, 0, 4);
 
-    // Six stalls are tolerated (grace for a lossy link still inside the 120s
-    // hard backstop); the seventh stall exceeds the no-progress cap and ends
-    // the download as incomplete, never as a complete list.
-    for (let cycle = 0; cycle < 7; cycle++) {
-      vi.advanceTimersByTime(5000);
+    // Twenty silent rounds are tolerated (grace for a lossy link still inside
+    // the 120s hard backstop); the next one ends the download as incomplete,
+    // never as a complete list.
+    for (let cycle = 0; cycle < 21; cycle++) {
+      vi.advanceTimersByTime(1000);
     }
 
     const err = await promise.catch((e: unknown) => e);

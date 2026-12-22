@@ -11,6 +11,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useGeozoneStore, GEOZONE_MAX } from "@/stores/geozone-store";
 import { useArmedLock } from "@/hooks/use-armed-lock";
@@ -41,31 +42,32 @@ export function GeozonePanel() {
   const uploadToFc = useGeozoneStore((s) => s.uploadToFc);
 
   const { isArmed, lockMessage } = useArmedLock();
-  useUnsavedGuard(dirty);
 
   const hasLoaded = useGeozoneStore((s) => s.loaded);
   const connected = !!selectedProtocol;
 
-  const handleRead = useCallback(async () => {
+  const handleRead = useLinkRead(async ({ auto, isCurrent }) => {
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
       return;
     }
     await loadFromFc(protocol);
+    if (!isCurrent()) return;
     const err = useGeozoneStore.getState().error;
     if (err) {
-      toast(err, "error");
+      if (!auto) toast(err, "error");
     } else {
-      toast(t("geozonesLoaded"), "success");
+      if (!auto) toast(t("geozonesLoaded"), "success");
     }
-  }, [selectedProtocol, loadFromFc, toast, t]);
+  }, !dirty);
 
-  const handleWrite = useCallback(async () => {
+  const handleWrite = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const protocol = selectedProtocol;
     if (!protocol) {
       toast(t("notConnected"), "error");
-      return;
+      return false;
     }
     await uploadToFc(protocol);
     const err = useGeozoneStore.getState().error;
@@ -73,8 +75,21 @@ export function GeozonePanel() {
       toast(err, "error");
     } else {
       toast(t("geozonesWritten"), "success");
+      ok = true;
     }
+    return ok;
   }, [selectedProtocol, uploadToFc, toast, t]);
+
+  useUnsavedGuard({
+    panelId: "inav-geozone",
+    count: dirty ? 1 : 0,
+    save: async () => {
+      const ok = await handleWrite();
+      return { ok, message: useGeozoneStore.getState().error ?? undefined };
+    },
+    // The next visit reads the flight controller's own table again.
+    discard: () => useGeozoneStore.getState().clear(),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6">

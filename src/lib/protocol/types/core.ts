@@ -62,7 +62,11 @@ export interface ParameterValue {
   /** MAV_PARAM_TYPE enum. */
   type: number;
   index: number;
+  /** Parameters on the vehicle; 0 while the link cannot say. */
   count: number;
+  /** A text setting (an iNav pilot name). It has no numeric value and is
+   *  neither editable nor exported as a number. */
+  text?: string;
 }
 
 /** Feature gates — what the connected firmware actually supports. */

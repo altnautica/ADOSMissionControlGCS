@@ -1,4 +1,5 @@
 import type { UnifiedFlightMode } from "@/lib/protocol/types";
+import type { PwmBand } from "@/lib/protocol/firmware/px4-mode-channel";
 
 // ── Mode descriptions ────────────────────────────────────────
 
@@ -46,16 +47,30 @@ export const MODE_DESCRIPTIONS: Partial<Record<UnifiedFlightMode, string>> = {
 
 // ── PWM ranges per mode slot (6 slots, standard ArduPilot) ──
 
-export const MODE_PWM_RANGES = [
-  { label: "PWM 0–1230", min: 0, max: 1230 },
-  { label: "PWM 1231–1360", min: 1231, max: 1360 },
-  { label: "PWM 1361–1490", min: 1361, max: 1490 },
-  { label: "PWM 1491–1620", min: 1491, max: 1620 },
-  { label: "PWM 1621–1749", min: 1621, max: 1749 },
-  { label: "PWM 1750–2000", min: 1750, max: 2000 },
+export const MODE_PWM_RANGES: readonly PwmBand[] = [
+  { min: 0, max: 1230 },
+  { min: 1231, max: 1360 },
+  { min: 1361, max: 1490 },
+  { min: 1491, max: 1620 },
+  { min: 1621, max: 1749 },
+  { min: 1750, max: 2000 },
 ];
 
 export const MODE_SLOT_COUNT = 6;
+
+// ── PX4 slots with no flight mode of ours ────────────────────
+
+/** A PX4 slot value kept as it is: -1 is "Unassigned", others name a mode only
+ *  the vehicle knows (Position Slow, an external mode). */
+const RAW_SLOT_PREFIX = "slot:";
+
+export function rawSlotMode(value: number): string {
+  return `${RAW_SLOT_PREFIX}${value}`;
+}
+
+export function rawSlotValue(mode: string): number | null {
+  return mode.startsWith(RAW_SLOT_PREFIX) ? Number(mode.slice(RAW_SLOT_PREFIX.length)) : null;
+}
 
 // ── Types ────────────────────────────────────────────────────
 
@@ -67,7 +82,8 @@ export interface ModeSlotConfig {
 
 export interface FlightModeGlobalConfig {
   modeChannel: string;
-  initialMode: string;
+  /** Null when the vehicle has no INITIAL_MODE (ArduSub, PX4). */
+  initialMode: string | null;
 }
 
 export function defaultSlot(): ModeSlotConfig {
@@ -75,5 +91,5 @@ export function defaultSlot(): ModeSlotConfig {
 }
 
 export function defaultGlobalConfig(): FlightModeGlobalConfig {
-  return { modeChannel: "5", initialMode: "0" };
+  return { modeChannel: "5", initialMode: null };
 }

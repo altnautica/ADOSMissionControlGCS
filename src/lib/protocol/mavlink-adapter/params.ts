@@ -11,6 +11,7 @@ import type { Transport, ParameterValue, CommandResult, FirmwareHandler, Paramet
 import { encodeParamRequestList, encodeParamRequestRead, encodeParamSet } from '../encoders'
 import { MAV_PARAM_TYPE, usesBytewiseParamValues } from '../param-value-codec'
 import { commandRefusal } from '../command-refusal'
+import type { ParameterReadOptions } from '../types/protocol'
 
 /**
  * A cached parameter read. Stores the full MAV_PARAM shape so a cache-served
@@ -126,6 +127,14 @@ export function finishParamDownload(ctx: ParamContext, failure?: Error): void {
   }
 }
 
+/** Silence before the list request is repeated, while no parameter arrived yet. */
+const FIRST_FRAME_WAIT_MS = 5000
+/** Silence before missing indices are requested, once the total is known. */
+const MISSING_INDEX_RETRY_MS = 1000
+
+/** Rounds in a row that gained nothing before the download ends incomplete. */
+const MAX_SILENT_ROUNDS = 20
+
 /** Send one frame for the download; a throwing link fails the download. */
 function sendForDownload(ctx: ParamContext, frame: Uint8Array): boolean {
   try {
@@ -172,7 +181,7 @@ export function retryMissingParams(ctx: ParamContext): void {
   }
   dl.lastMissingCount = missing.length
   dl.retryCount++
-  if (dl.noProgressRounds >= 6) {
+  if (dl.noProgressRounds >= MAX_SILENT_ROUNDS) {
     finishParamDownload(ctx)
     return
   }
@@ -213,9 +222,13 @@ export async function getAllParameters(ctx: ParamContext): Promise<ParameterValu
     }, 120000)
 
     const createInactivityTimer = (): ReturnType<typeof setTimeout> => {
+      // Until the first frame says how many parameters there are, the vehicle
+      // may still be preparing the stream. After that, a pause means the
+      // stream ended with holes, so they are asked for again quickly.
+      const total = ctx.parameterDownload?.total ?? 0
       return setTimeout(() => {
         retryMissingParams(ctx)
-      }, 5000)
+      }, total > 0 ? MISSING_INDEX_RETRY_MS : FIRST_FRAME_WAIT_MS)
     }
 
     const resetInactivityTimer = () => {
@@ -247,7 +260,7 @@ export function getCachedParameterNames(ctx: ParamContext): string[] {
   return Array.from(ctx.paramCache.keys())
 }
 
-export async function getParameter(ctx: ParamContext, name: string): Promise<ParameterValue> {
+export async function getParameter(ctx: ParamContext, name: string, opts?: ParameterReadOptions): Promise<ParameterValue> {
   if (!ctx.transport?.isConnected) {
     return Promise.reject(new Error('Not connected'))
   }
@@ -259,7 +272,7 @@ export async function getParameter(ctx: ParamContext, name: string): Promise<Par
   const canonicalName = ctx.firmwareHandler?.reverseMapParameterName(firmwareName) ?? firmwareName
 
   const cached = ctx.paramCache.get(canonicalName)
-  if (cached && (Date.now() - cached.timestamp) < ctx.PARAM_CACHE_TTL_MS) {
+  if (!opts?.fresh && cached && (Date.now() - cached.timestamp) < ctx.PARAM_CACHE_TTL_MS) {
     return { name, value: cached.value, type: cached.type, index: cached.index, count: cached.count }
   }
 

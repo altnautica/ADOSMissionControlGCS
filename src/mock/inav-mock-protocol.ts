@@ -18,6 +18,7 @@ import type {
 } from "@/lib/protocol/types";
 import type { INavWaypoint, INavSafehome, INavGeozone, INavGeozoneVertex } from "@/lib/protocol/types/inav";
 import { inavHandler } from "@/lib/protocol/firmware/inav";
+import { settingToParam } from "@/lib/protocol/msp-adapter/params";
 import { ParamAbsentError } from "@/lib/protocol/mavlink-adapter/params";
 import { createCallbackStore, bindCallbackMethods, bindMspCallbackMethods } from "@/lib/protocol/mavlink-adapter/callbacks";
 import { INAV_WP_FLAG_LAST, INAV_WP_ACTION, INAV_LIMITS } from "@/lib/protocol/msp/msp-decoders-inav";
@@ -273,14 +274,24 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
 
   // ── Parameters ──────────────────────────────────────────────
 
-  getCachedParameterNames(): string[] { return []; }
-  async getAllParameters(): Promise<ParameterValue[]> { return []; }
-  /** iNav exposes no MAVLink parameters at all — every name is absent, and the
-   *  honest answer is a rejection, not `value: 0`. Returning 0 made every
-   *  ArduPilot-shaped panel render fabricated zeros against an iNav demo
-   *  vehicle, and left the `param_absent` UI branch unreachable in demo. */
-  async getParameter(name: string): Promise<ParameterValue> { throw new ParamAbsentError(name); }
-  async setParameter(name: string, value: number): Promise<CommandResult> { return ok(`${name} = ${value}`); }
+  // iNav has no MAVLink parameters: its named settings are the list, and any
+  // other name is refused rather than answered with a 0.
+  getCachedParameterNames(): string[] { return [...this.settingStore.keys()]; }
+  async getAllParameters(): Promise<ParameterValue[]> {
+    const settings = await this.settings.enumerate();
+    const params = settings.map((s, i) => settingToParam(s, i, settings.length));
+    for (const param of params) for (const cb of this.cbs.parameterCallbacks) cb(param);
+    return params;
+  }
+  async getParameter(name: string): Promise<ParameterValue> {
+    if (!this.settingStore.has(name)) throw new ParamAbsentError(name);
+    const info = await this.settings.getSettingInfo(name);
+    return settingToParam(info, info.index, this.settingStore.size);
+  }
+  async setParameter(name: string, value: number): Promise<CommandResult> {
+    if (!this.settingStore.has(name)) return { success: false, resultCode: -1, message: `Unknown parameter: ${name}` };
+    return this.settings.setSetting(name, value);
+  }
   async resetParametersToDefault(): Promise<CommandResult> { return ok("Parameters reset"); }
 
   // ── Calibration ─────────────────────────────────────────────

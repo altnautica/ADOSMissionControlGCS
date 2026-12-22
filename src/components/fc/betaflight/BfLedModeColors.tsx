@@ -20,6 +20,7 @@ import {
   BF_LED_AUX_MODE,
   hsvToHex,
 } from "./bf-led-constants";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 
 const COLOR_OPTIONS = Array.from({ length: BF_LED_COLOR_COUNT }, (_, i) => ({
   value: String(i),
@@ -115,12 +116,11 @@ export function BfLedModeColors({ modeColors, colors, disabled, onChange }: Prop
 
       <div className="flex items-center gap-2">
         <span className="text-[11px] text-text-secondary">{tl("colourAuxChannel")}</span>
-        <input
-          type="number"
+        <ParamNumberInput
           min={0}
-          value={auxChannel}
+          value={auxChannel} integer
           disabled={disabled}
-          onChange={(e) => onChange(BF_LED_AUX_MODE, 0, Math.max(0, parseInt(e.target.value) || 0))}
+          onStage={(v) => onChange(BF_LED_AUX_MODE, 0, Math.max(0, v))}
           className="w-16 bg-bg-tertiary border border-border-default px-1 py-0.5 text-text-primary text-[11px] font-mono"
         />
       </div>

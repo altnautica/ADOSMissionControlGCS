@@ -6,13 +6,13 @@ import { useFcPanelState } from "@/hooks/use-fc-panel-state";
 import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { useToast } from "@/components/ui/toast";
-import { usePanelCommit } from "@/hooks/use-panel-commit";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { ParamSelect } from "../shared/ParamEnumSelect";
+import { ParamNumberField, ParamNumberInput } from "../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
-import { Camera, Save, Aperture, Ruler, Calculator, Timer } from "lucide-react";
+import { Camera, Aperture, Ruler, Calculator, Timer } from "lucide-react";
 import { ParamFieldLabel } from "../parameters/ParamFieldLabel";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import {
@@ -28,11 +28,11 @@ export function CameraPanel() {
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded, getProtocol,
-    refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll,
+    refresh, setLocalValue, saveAllToRam, lastSaveError, commitToFlash, revertAll,
   } = useFcPanelState({ paramNames: CAMERA_PARAMS, optionalParams: OPTIONAL_CAMERA_PARAMS, panelId: "camera" });
   const { toast } = useToast();
   const t = useTranslations("fcToasts.gimbal");
-  const { saving, save: handleSave, flashing, flash: handleFlash } = usePanelCommit({ saveAllToRam, commitToFlash, revertAll });
+  const { saving, save: handleSave, flashing, flash: handleFlash } = useParamPanelActions({ saveAllToRam, lastSaveError, commitToFlash, revertAll });
   const { firmwareType } = useFirmwareCapabilities();
   const isPx4 = firmwareType === "px4";
   const { label: pl } = useParamLabel();
@@ -63,8 +63,6 @@ export function CameraPanel() {
     params.get("CAM1_TYPE"),
   );
 
-  const p = (name: string) => String(params.get(name) ?? "");
-  const set = (name: string, v: string) => setLocalValue(name, Number(v) || 0);
 
   const calculatedTriggerDist = useMemo(() => {
     if (surveyAlt <= 0 || surveyFov <= 0 || surveyOverlap <= 0) return 0;
@@ -86,7 +84,7 @@ export function CameraPanel() {
 
   function applyCalculatedDistance() {
     if (calculatedTriggerDist > 0) {
-      set("CAM1_TRIGG_DIST", calculatedTriggerDist.toFixed(1));
+      setLocalValue("CAM1_TRIGG_DIST", Number(calculatedTriggerDist.toFixed(1)));
       toast(t("triggerDistanceSet", { distance: calculatedTriggerDist.toFixed(1) }), "success");
     }
   }
@@ -148,11 +146,11 @@ export function CameraPanel() {
 
           {/* Camera Type */}
           <FcSection icon={<Camera size={14} />} title={tr("cameraConfiguration")} description={tr("cameraTypeAndTriggerMethod")}>
-            <Select
+            <ParamSelect
               label={lbl(isPx4 ? "CAM1_TYPE — Trigger Mode" : "CAM1_TYPE — Camera Type")}
               options={typeOptions}
-              value={p("CAM1_TYPE")}
-              onChange={(v) => set("CAM1_TYPE", v)}
+              value={params.get("CAM1_TYPE")} loaded={hasLoaded}
+              onChange={(v) => setLocalValue("CAM1_TYPE", v)}
             />
           </FcSection>
 
@@ -160,40 +158,37 @@ export function CameraPanel() {
           {camEnabled && showServo && (
             <FcSection icon={<Aperture size={14} />} title={tr("servoTrigger")} description={tr("pwmValuesForServoBased")}>
               {params.has("CAM1_SERVO_OFF") && (
-                <Input
+                <ParamNumberField
                   label={lbl(`CAM1_SERVO_OFF — ${tr("servoOffPWM")}`)}
-                  type="number"
                   step="10"
                   min="500"
                   max="2500"
                   unit="μs"
-                  value={p("CAM1_SERVO_OFF")}
-                  onChange={(e) => set("CAM1_SERVO_OFF", e.target.value)}
+                  value={params.get("CAM1_SERVO_OFF")} loaded={hasLoaded}
+                  onStage={(v) => setLocalValue("CAM1_SERVO_OFF", v)}
                 />
               )}
               {params.has("CAM1_SERVO_ON") && (
-                <Input
+                <ParamNumberField
                   label={lbl(`CAM1_SERVO_ON — ${tr("servoOnPWM")}`)}
-                  type="number"
                   step="10"
                   min="500"
                   max="2500"
                   unit="μs"
-                  value={p("CAM1_SERVO_ON")}
-                  onChange={(e) => set("CAM1_SERVO_ON", e.target.value)}
+                  value={params.get("CAM1_SERVO_ON")} loaded={hasLoaded}
+                  onStage={(v) => setLocalValue("CAM1_SERVO_ON", v)}
                 />
               )}
               {params.has("CAM1_DURATION") && (
                 // ArduPilot holds the shutter for CAM1_DURATION seconds; PX4's
                 // TRIG_ACT_TIME is in milliseconds.
-                <Input
+                <ParamNumberField
                   label={lbl(`CAM1_DURATION — ${tr("pulseDuration")}`)}
-                  type="number"
                   step={isPx4 ? "1" : "0.1"}
                   min="0"
                   unit={isPx4 ? "ms" : "s"}
-                  value={p("CAM1_DURATION")}
-                  onChange={(e) => set("CAM1_DURATION", e.target.value)}
+                  value={params.get("CAM1_DURATION")} loaded={hasLoaded}
+                  onStage={(v) => setLocalValue("CAM1_DURATION", v)}
                 />
               )}
             </FcSection>
@@ -202,14 +197,13 @@ export function CameraPanel() {
           {/* Distance Trigger */}
           {camEnabled && params.has("CAM1_TRIGG_DIST") && (
             <FcSection icon={<Ruler size={14} />} title={tr("distanceTrigger")} description={tr("automaticCaptureAtDistanceIntervals")}>
-              <Input
+              <ParamNumberField
                 label={lbl(`CAM1_TRIGG_DIST — ${tr("triggerDistance")}`)}
-                type="number"
                 step="0.5"
                 min="0"
                 unit="m"
-                value={p("CAM1_TRIGG_DIST")}
-                onChange={(e) => set("CAM1_TRIGG_DIST", e.target.value)}
+                value={params.get("CAM1_TRIGG_DIST")} loaded={hasLoaded}
+                onStage={(v) => setLocalValue("CAM1_TRIGG_DIST", v)}
               />
               <p className="text-[10px] text-text-tertiary">{tr("setTo0ToDisable")}</p>
             </FcSection>
@@ -221,30 +215,27 @@ export function CameraPanel() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div>
                   <label className="text-[10px] text-text-tertiary block mb-1">{tr("altitude")}</label>
-                  <input
-                    type="number"
+                  <ParamNumberInput
                     value={surveyAlt}
-                    onChange={(e) => setSurveyAlt(Number(e.target.value) || 0)}
+                    onStage={(v) => setSurveyAlt(v)}
                     className="w-full px-2 py-1 text-xs font-mono bg-bg-tertiary border border-border-default rounded"
                   />
                   <span className="text-[9px] text-text-tertiary">m</span>
                 </div>
                 <div>
                   <label className="text-[10px] text-text-tertiary block mb-1">{tr("cameraFOV")}</label>
-                  <input
-                    type="number"
+                  <ParamNumberInput
                     value={surveyFov}
-                    onChange={(e) => setSurveyFov(Number(e.target.value) || 0)}
+                    onStage={(v) => setSurveyFov(v)}
                     className="w-full px-2 py-1 text-xs font-mono bg-bg-tertiary border border-border-default rounded"
                   />
                   <span className="text-[9px] text-text-tertiary">°</span>
                 </div>
                 <div>
                   <label className="text-[10px] text-text-tertiary block mb-1">{tr("overlap")}</label>
-                  <input
-                    type="number"
+                  <ParamNumberInput
                     value={surveyOverlap}
-                    onChange={(e) => setSurveyOverlap(Number(e.target.value) || 0)}
+                    onStage={(v) => setSurveyOverlap(v)}
                     className="w-full px-2 py-1 text-xs font-mono bg-bg-tertiary border border-border-default rounded"
                   />
                   <span className="text-[9px] text-text-tertiary">%</span>
@@ -280,14 +271,13 @@ export function CameraPanel() {
           {camEnabled && connected && (
             <FcSection icon={<Timer size={14} />} title={tr("intervalTrigger")} description={tr("triggerCameraAtAFixed")}>
               <div className="flex items-center gap-3">
-                <Input
+                <ParamNumberField
                   label={tr("interval")}
-                  type="number"
                   step="1"
                   min="1"
                   unit="s"
-                  value={String(intervalSec)}
-                  onChange={(e) => setIntervalSec(Number(e.target.value) || 1)}
+                  value={intervalSec} loaded={hasLoaded}
+                  onStage={(v) => setIntervalSec(v)}
                   disabled={intervalActive}
                 />
                 <Button

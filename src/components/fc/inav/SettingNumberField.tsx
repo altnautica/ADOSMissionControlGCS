@@ -9,6 +9,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { rangeError, type SettingRange } from "./inav-setting-fields";
 
 interface SettingNumberFieldProps {
@@ -37,14 +38,13 @@ export function SettingNumberField({ label, value, range, step = 1, disabled, on
         {label}
         {range && <span className="ml-1 text-text-tertiary">({range.min} to {range.max})</span>}
       </span>
-      <input
-        type="number"
+      <ParamNumberInput
         step={step}
         min={range?.min}
         max={range?.max}
-        value={Number.isFinite(value) ? value : ""}
+        value={value}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.value === "" ? NaN : Number(e.target.value))}
+        onStage={onChange}
         className="bg-bg-tertiary border border-border-default rounded px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary"
       />
       {problem && <span className="text-[10px] font-mono text-status-error">{problem}</span>}

@@ -10,7 +10,6 @@ import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
 import { demoTelemetryOverride } from "@/mock/demo-node-commands";
 import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
-import { nodeIdForDevice } from "@/lib/agent/node-id";
 import {
   DEMO_DRONES,
   DEMO_WORKSTATION,
@@ -152,12 +151,13 @@ const DRONE_TELEMETRY: Record<
 > = Object.fromEntries(
   DEMO_DRONES.map((d) => {
     const isGround = d.firmware === "ardupilot-rover" || d.firmware === "ardupilot-boat";
-    const altRel = isGround ? 0 : 40 + (d.pathIndex % 3) * 12;
-    const speed = isGround ? 2.5 : 6 + (d.pathIndex % 4);
+    const flying = d.status === "in_mission";
+    const altRel = isGround || !flying ? 0 : 40 + (d.pathIndex % 3) * 12;
+    const speed = !flying ? 0 : isGround ? 2.5 : 6 + (d.pathIndex % 4);
     return [
       d.id,
       {
-        armed: true,
+        armed: flying,
         mode: d.flightMode,
         position: {
           lat: d.homeLat,

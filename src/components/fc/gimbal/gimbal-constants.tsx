@@ -1,20 +1,17 @@
 import React from "react";
 import type { EnumOption } from "../frame/enum-options";
 
-export const GIMBAL_PARAMS: string[] = [];
-
-export const OPTIONAL_GIMBAL_PARAMS = [
+/** All optional: a vehicle with no mount configured has only MNT1_TYPE. */
+export const AP_GIMBAL_PARAMS = [
   "MNT1_TYPE", "MNT1_PITCH_MIN", "MNT1_PITCH_MAX",
   "MNT1_ROLL_MIN", "MNT1_ROLL_MAX",
   "MNT1_YAW_MIN", "MNT1_YAW_MAX",
   "MNT1_RC_RATE", "MNT1_DEFLT_MODE",
-  "MNT1_RC_IN_TILT", "MNT1_RC_IN_ROLL", "MNT1_RC_IN_PAN",
 ];
 
-/** ArduPilot MNT1_RC_IN_* take an RC channel number (0 = disabled). */
-export const RC_INPUT_CHANNEL_OPTIONS: readonly EnumOption[] = [
-  { value: "0", label: "0 — Disabled" },
-  ...Array.from({ length: 16 }, (_, i) => ({ value: String(i + 1), label: `Channel ${i + 1}` })),
+/** By the canonical names the PX4 handler maps to MNT_MODE_IN, MNT_RATE_PITCH and MNT_MAN_*. */
+export const PX4_GIMBAL_PARAMS = [
+  "MNT1_TYPE", "MNT1_RC_RATE", "MNT1_RC_IN_TILT", "MNT1_RC_IN_ROLL", "MNT1_RC_IN_PAN",
 ];
 
 /** PX4 MNT_MAN_* (which the PX4 handler maps MNT1_RC_IN_* to) take an AUX index. */

@@ -9,10 +9,12 @@
 
 "use client";
 
+import { useLinkRead } from "@/hooks/use-link-read";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { Radio, Upload } from "lucide-react";
 import { PanelHeader } from "../shared/PanelHeader";
+import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
@@ -44,9 +46,8 @@ function NumField({ label, value, disabled, onChange, min = 0, max = 2500 }: {
   return (
     <label className="flex flex-col gap-1">
       <span className="text-[10px] text-text-tertiary font-mono">{label}</span>
-      <input
-        type="number" min={min} max={max} value={value} disabled={disabled}
-        onChange={(e) => onChange(parseInt(e.target.value) || 0)}
+      <ParamNumberInput min={min} max={max} value={value} integer disabled={disabled}
+        onStage={(v) => onChange(v)}
         className="bg-bg-tertiary border border-border-default px-2 py-1 text-xs font-mono text-text-primary focus:outline-none focus:border-accent-primary disabled:opacity-50"
       />
     </label>
@@ -71,7 +72,7 @@ export function BfReceiverPanel() {
   // boot, so a saved change does nothing until the next reboot.
   const [bootProvider, setBootProvider] = useState<number | null>(null);
 
-  const read = useCallback(async () => {
+  const read = useLinkRead(async ({ auto, isCurrent }) => {
     const p = selectedProtocol;
     if (!p?.facets.msp) {
       setError("Receiver config is not available on this connection");
@@ -81,6 +82,7 @@ export function BfReceiverPanel() {
     setError(null);
     try {
       const [c, m] = await Promise.all([p.facets.msp.getRxConfig(), p.facets.msp.getRxMap()]);
+      if (!isCurrent()) return;
       setCfg(c);
       setRxMap(m);
       setBaseline(snapshot(c, m));
@@ -91,11 +93,12 @@ export function BfReceiverPanel() {
     } finally {
       setLoading(false);
     }
-  }, [selectedProtocol]);
+  });
 
-  const write = useCallback(async () => {
+  const write = useCallback(async (): Promise<boolean> => {
+    let ok = false;
     const p = selectedProtocol;
-    if (!p?.facets.msp || !cfg || !isRxMapPermutation(rxMap)) return;
+    if (!p?.facets.msp || !cfg || !isRxMapPermutation(rxMap)) return false;
     setLoading(true);
     setError(null);
     try {
@@ -105,20 +108,28 @@ export function BfReceiverPanel() {
       if (r1.success && r2.success) {
         setCfg(out);
         setBaseline(snapshot(out, rxMap));
+        ok = true;
       } else setError(r1.message || r2.message);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
+    return ok;
   }, [selectedProtocol, cfg, rxMap]);
 
   const updateCfg = (patch: Partial<BfRxConfig>) => setCfg((prev) => (prev ? { ...prev, ...patch } : prev));
   const dirty = hasLoaded && cfg !== null && snapshot(cfg, rxMap) !== baseline;
-  useUnsavedGuard(dirty);
   const disabled = loading || isArmed;
   const rxMapValid = isRxMapPermutation(rxMap);
   const narrowPulseWindow = cfg !== null && (cfg.rxMinUsec > DEFAULT_RX_MIN_USEC || cfg.rxMaxUsec < DEFAULT_RX_MAX_USEC);
+
+  useUnsavedGuard({
+    panelId: "bf-receiver",
+    count: dirty ? 1 : 0,
+    save: async () => ({ ok: await write() }),
+    discard: () => void read(),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto p-6 space-y-5">
@@ -212,9 +223,9 @@ export function BfReceiverPanel() {
                 {rxMap.map((ch, i) => (
                   <label key={i} className="flex flex-col gap-1">
                     <span className="text-[10px] text-text-tertiary font-mono">{RX_MAP_CHANNELS[i] ?? `Ch ${i}`}</span>
-                    <input
-                      type="number" min={0} max={rxMap.length - 1} value={ch < 0 ? "" : ch} disabled={disabled}
+                    <input type="number" min={0} max={rxMap.length - 1} value={ch < 0 ? "" : ch} disabled={disabled}
                       onChange={(e) => {
+                        // Empty is a real state here: the input is unassigned until typed.
                         const v = parseInt(e.target.value, 10);
                         setRxMap((prev) => prev.map((x, idx) => (idx === i ? (Number.isNaN(v) ? -1 : v) : x)));
                       }}

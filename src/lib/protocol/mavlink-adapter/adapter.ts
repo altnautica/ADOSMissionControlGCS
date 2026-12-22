@@ -45,6 +45,7 @@ import { commandRefusal } from '../command-refusal'
 import { NO_CAPABILITIES } from '../no-capabilities'
 import type { MavlinkSigner } from '../mavlink-signer'
 import type { ProtocolEnv } from '../env'
+import type { ParameterReadOptions } from '../types/protocol'
 
 export class MAVLinkAdapter implements DroneProtocol, FtpFacet, CameraFacet {
   readonly protocolName = 'mavlink'
@@ -367,7 +368,7 @@ export class MAVLinkAdapter implements DroneProtocol, FtpFacet, CameraFacet {
   // ── Delegated Parameters ───────────────────────────────
   async getAllParameters() { return prm.getAllParameters(this.st) }
   getCachedParameterNames() { return prm.getCachedParameterNames(this.st) }
-  async getParameter(name: string) { return prm.getParameter(this.st, name) }
+  async getParameter(name: string, opts?: ParameterReadOptions) { return prm.getParameter(this.st, name, opts) }
   async setParameter(name: string, value: number) { return prm.setParameter(this.st, name, value) }
 
   // ── Delegated Missions ─────────────────────────────────

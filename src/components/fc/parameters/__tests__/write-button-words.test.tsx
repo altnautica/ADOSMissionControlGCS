@@ -22,6 +22,7 @@ function renderBar(over: { saving?: boolean; modifiedCount?: number } = {}) {
       showModifiedOnly={false}
       onToggleModified={noop}
       showNonDefault={false}
+      defaultsKnown
       onToggleNonDefault={noop}
       showFavorites={false}
       onToggleFavorites={noop}
