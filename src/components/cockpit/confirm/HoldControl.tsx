@@ -62,7 +62,7 @@ export function HoldControl({
         // Activation happens only through the hold; a click alone does nothing.
         onClick={(e) => e.preventDefault()}
         className={cn(
-          "relative h-12 w-full touch-none select-none overflow-hidden rounded-md border text-sm font-semibold uppercase tracking-wide",
+          "relative h-12 w-full touch-none select-none overflow-hidden rounded-md border text-sm font-semibold",
           "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
           danger
             ? "border-status-error text-status-error"
@@ -88,12 +88,12 @@ export function HoldControl({
           id="skill-confirm-hold-hint"
           role="status"
           data-testid="keep-holding-hint"
-          className="text-[11px] font-semibold text-text-primary"
+          className="text-2xs font-semibold text-text-primary"
         >
           {keepHoldingText(holdMs)}
         </span>
       ) : (
-        <span id="skill-confirm-hold-hint" className="text-[11px] text-text-tertiary">
+        <span id="skill-confirm-hold-hint" className="text-2xs text-text-tertiary">
           {hint}
         </span>
       )}

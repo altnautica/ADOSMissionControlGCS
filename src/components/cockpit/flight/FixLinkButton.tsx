@@ -17,7 +17,7 @@ export interface FixLink {
   onFollow?: () => void;
 }
 
-const BTN = "fs-hit min-h-[48px] rounded px-3 text-xs";
+const BTN = "fs-hit min-h-12 rounded px-3 text-xs";
 export const BTN_SECONDARY = `${BTN} border border-white/15 bg-white/10 hover:bg-white/15`;
 export const BTN_PRIMARY = `${BTN} border border-white/20 bg-white/20 font-semibold hover:bg-white/25`;
 export const DIM = "opacity-70";

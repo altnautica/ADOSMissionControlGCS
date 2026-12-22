@@ -102,6 +102,34 @@ export function flowColumn(grid: FlightGrid): Rect {
   return roundRect({ x, y, w: r - x, h: Math.max(0, end - y) });
 }
 
+/** The PiP inset's box: 208 px wide, a touch-size header over a 16:9 picture. */
+const PIP_W = 208;
+const PIP_H = 167;
+/** The room the altitude tape and the vertical-speed scale take at the
+ * centre's right edge, and half the tape's height (`.tape`, `.hud-vsi`). */
+const RIGHT_TAPES_W = 154;
+const TAPE_HALF_H = 160;
+/** The centre width from which the wind readout, right of the heading tape,
+ * ends left of an inset in the corner. */
+const WIND_CLEAR_W = 1120;
+/** Below this centre height the instruments shrink (`.hud-layer` container). */
+const SHORT_CENTRE_H = 300;
+
+/**
+ * Where the PiP inset opens before the operator moves it, in screen pixels:
+ * the top right of the centre. With the flight instruments up it leaves that
+ * corner when it would cover the altitude tape or the wind readout there, for
+ * the bottom of the centre beside the tapes.
+ */
+export function pipDefaultPosition(grid: FlightGrid, instruments: boolean): { left: number; top: number } {
+  const c = grid.zones.center ?? { x: 0, y: 0, w: grid.width, h: grid.height };
+  const corner = { left: c.x + c.w - PIP_W - GAP, top: c.y + GAP };
+  if (!instruments || c.h < SHORT_CENTRE_H) return corner;
+  const clearOfTape = GAP + PIP_H <= c.h / 2 - TAPE_HALF_H;
+  if (clearOfTape && c.w >= WIND_CLEAR_W) return corner;
+  return { left: c.x + c.w - RIGHT_TAPES_W - PIP_W - GAP, top: c.y + c.h - PIP_H - GAP };
+}
+
 /** The bottom row's narrowest width (unscaled) that holds all five readouts
  * (D, H, H.S, V.S, AGL) at the value type size without two touching. */
 export const BOTTOM_ROW_FULL_MIN_W = 448;

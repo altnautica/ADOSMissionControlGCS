@@ -274,7 +274,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
               </svg>
             </div>
             <span
-              className="text-sm font-mono text-text-tertiary tracking-wider"
+              className="text-sm font-mono text-text-tertiary"
               data-video-state={panelChrome ? undefined : cockpitState}
             >
               {panelChrome ? t(placeholderKey) : specString(`video.state.${cockpitState}`)}
@@ -356,7 +356,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
       {panelChrome && isRecording && (
         <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 bg-status-error motion-safe:animate-pulse" />
-          <span className="text-xs font-mono font-semibold text-status-error tracking-wider">REC</span>
+          <span className="text-xs font-mono font-semibold text-status-error">REC</span>
           {recordingStartedAt !== null && <VideoRecElapsed startedAt={recordingStartedAt} />}
         </div>
       )}

@@ -19,6 +19,9 @@ vi.mock("@/lib/input/pilot-stream", async (importOriginal) => ({
   sticksRouteToPilot: () => true,
 }));
 
+import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
+import { FlightGridContext } from "@/components/cockpit/flight/flight-context";
+import { flightGrid } from "@/components/cockpit/flight/flight-grid";
 import { CockpitLayoutContext } from "@/hooks/use-cockpit-width-class";
 import { evaluateAutoChecks } from "@/lib/checklist/auto-checks";
 import { useOnScreenSticksShown } from "@/lib/cockpit/on-screen-sticks-shown";
@@ -27,14 +30,18 @@ import { specText } from "@/lib/hud/spec-text";
 import type { CockpitWidthClass } from "@/lib/cockpit/width-class";
 import { usePilotLinkStore } from "@/lib/input/pilot-stream";
 import { usePadStatusStore } from "@/lib/input/pad-status";
+import { setSkillNotifier } from "@/lib/skills/registry";
 import { useCockpitPrefsStore } from "@/stores/cockpit-prefs-store";
 import { OnScreenSticks } from "../OnScreenSticks";
 
 function renderSticks(widthClass: CockpitWidthClass) {
   return render(
     <CockpitLayoutContext.Provider value={{ width: 1280, height: 800, widthClass }}>
-      <OnScreenSticks droneId="sticks-preflight" />
+      <FlightGridContext.Provider value={flightGrid({ width: 1280, height: 800, widthClass, sticks: true })}>
+        <OnScreenSticks droneId="sticks-preflight" />
+      </FlightGridContext.Provider>
     </CockpitLayoutContext.Provider>,
+    { wrapper: IntlWrapper },
   );
 }
 
@@ -55,7 +62,6 @@ function controllerItems() {
   const auto = evaluateAutoChecks(
     {
       battery: undefined,
-      knownCellCount: null,
       gps: undefined,
       ekf: undefined,
       sysStatus: undefined,
@@ -88,6 +94,15 @@ describe("on-screen sticks in the pre-flight checklist", () => {
     const { item, auto } = controllerItems();
     expect(item).toEqual({ id: "controller", label: OPTIONAL, state: "pass" });
     expect(auto).toEqual({ status: "pass", displayValue: OPTIONAL });
+  });
+
+  it.each(["medium", "tv"] as const)("say why none show in the %s width class", (widthClass) => {
+    const notify = vi.fn();
+    setSkillNotifier(notify);
+    renderSticks(widthClass);
+    setSkillNotifier(() => {});
+    expect(screen.queryByTestId("on-screen-stick-left")).toBeNull();
+    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/do not fit this window size/), "warning");
   });
 
   it("leave a missing controller warning in a width class without the sticks", () => {

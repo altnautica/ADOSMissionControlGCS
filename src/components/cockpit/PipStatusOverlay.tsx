@@ -20,14 +20,14 @@ export function PipStatusOverlay({ status, onRetry }: { status: PipVideoStatus; 
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-bg-primary/70">
       {status === "error" ? (
         <>
-          <span className="text-[9px] font-mono uppercase tracking-wider text-status-error">
+          <span className="text-2xs font-mono text-status-error">
             {specString("cockpit.pip.no_signal")}
           </span>
           <button
             type="button"
             onClick={onRetry}
             aria-label={specString("video.state.retry")}
-            className="flex min-h-12 min-w-12 items-center justify-center gap-1 border border-border-default px-3 text-[9px] font-mono text-text-secondary transition-colors hover:border-accent-primary hover:text-accent-primary"
+            className="flex min-h-12 min-w-12 items-center justify-center gap-1 border border-border-default px-3 text-2xs font-mono text-text-secondary transition-colors hover:border-accent-primary hover:text-accent-primary"
           >
             <RefreshCw size={9} aria-hidden="true" />
             {specString("video.state.retry")}
@@ -41,7 +41,7 @@ export function PipStatusOverlay({ status, onRetry }: { status: PipVideoStatus; 
         />
       )}
       {status === "lost" && (
-        <span className="text-[9px] font-mono uppercase tracking-wider text-status-warning">
+        <span className="text-2xs font-mono text-status-warning">
           {specString("cockpit.pip.reconnecting")}
         </span>
       )}

@@ -10,7 +10,9 @@
  * a 48 px hit area (spec `touch_target.min`). In the local frame (no GNSS position, an ExternalNav / None
  * horizontal source, or the operator's pin) it draws the north/east local
  * map, which pans and zooms in place. The `AUTO | LOCAL | MAP` toggle is
- * persisted per vehicle. It fills the card it is placed in.
+ * persisted per vehicle. It fills the card it is placed in. As the compact
+ * cockpit's round `chip` it is the map and its expand button only: the other
+ * controls do not fit, and the Map view has them.
  * @license GPL-3.0-only
  */
 
@@ -24,6 +26,11 @@ import { specString } from "@/lib/cockpit/spec-strings";
 import { useMinimapFrame } from "@/components/map/local/use-minimap-frame";
 import type { MinimapPin } from "@/lib/hud/minimap-mode";
 import { useCockpitViewStore } from "@/lib/cockpit/views";
+import { cn } from "@/lib/utils";
+
+/** A 24 px corner button; `mmap-hit` grows its hit area to touch size. */
+const CORNER_BUTTON =
+  "mmap-hit flex h-6 w-6 items-center justify-center rounded-md bg-bg-primary/70 text-on-media/80 backdrop-blur-sm transition-colors hover:text-on-media focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary";
 
 // The minimap is a Leaflet view: load it client-only so the cockpit renders on
 // the server without pulling Leaflet into the SSR pass.
@@ -56,11 +63,41 @@ function FrameToggle({ pin, onPin }: { pin: MinimapPin; onPin: (p: MinimapPin) =
   );
 }
 
-export const CockpitMinimap = memo(function CockpitMinimap({ droneId }: { droneId: string }) {
+export const CockpitMinimap = memo(function CockpitMinimap({ droneId, chip = false }: { droneId: string; chip?: boolean }) {
   const t = useTranslations("cockpit");
   const [basemapOpen, setBasemapOpen] = useState(false);
   const { frame, pin, setPin } = useMinimapFrame(droneId);
   const toggle = <FrameToggle pin={pin} onPin={setPin} />;
+  const expand = (
+    <button
+      type="button"
+      onClick={() => openMapView(droneId)}
+      data-testid="minimap-open-map"
+      title={t("openMapView")}
+      aria-label={t("openMapView")}
+      className={cn(CORNER_BUTTON, !chip && "mmap-hit-end")}
+    >
+      <Maximize2 size={13} aria-hidden="true" />
+    </button>
+  );
+
+  if (chip) {
+    return (
+      <div className="mmap" data-frame={frame} data-testid="cockpit-minimap">
+        {/* The map takes no input here, so a swipe on the chip turns the card. */}
+        <div className="pointer-events-none absolute inset-0">
+          {frame === "local" ? (
+            <LocalFrameMap droneId={droneId} className="absolute inset-0" compact />
+          ) : (
+            <OverviewMap compact pluginOverlay>
+              <FollowTargetGeoLayer droneId={droneId} />
+            </OverviewMap>
+          )}
+        </div>
+        <div className="mmap-chip-expand">{expand}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="mmap" data-frame={frame} data-testid="cockpit-minimap">
@@ -85,7 +122,7 @@ export const CockpitMinimap = memo(function CockpitMinimap({ droneId }: { droneI
                 aria-expanded={basemapOpen}
                 title={specString("cockpit.minimap.map_layer")}
                 data-testid="minimap-layers"
-                className="mmap-hit flex h-6 w-6 items-center justify-center rounded-md bg-bg-primary/70 text-on-media/80 backdrop-blur-sm transition-colors hover:text-on-media focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                className={CORNER_BUTTON}
               >
                 <Layers size={13} aria-hidden="true" />
               </button>
@@ -97,16 +134,7 @@ export const CockpitMinimap = memo(function CockpitMinimap({ droneId }: { droneI
             </div>
             <div className="pointer-events-auto flex items-start gap-1">
               {toggle}
-              <button
-                type="button"
-                onClick={() => openMapView(droneId)}
-                data-testid="minimap-open-map"
-                title={t("openMapView")}
-                aria-label={t("openMapView")}
-                className="mmap-hit mmap-hit-end flex h-6 w-6 items-center justify-center rounded-md bg-bg-primary/70 text-on-media/80 backdrop-blur-sm transition-colors hover:text-on-media focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-              >
-                <Maximize2 size={13} aria-hidden="true" />
-              </button>
+              {expand}
             </div>
           </div>
         </>

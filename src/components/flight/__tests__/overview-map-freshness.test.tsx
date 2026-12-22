@@ -2,13 +2,13 @@
  * @license GPL-3.0-only
  *
  * The flight map's GPS badge and drone marker read only fresh telemetry: the
- * rings keep their last sample after the link dies, so a frozen "3D Fix | 14
- * SAT" would otherwise stay green indefinitely. The marker icons are cached so
+ * rings keep their last sample after the link dies, so a frozen "3D Fix · 14
+ * sats" would otherwise stay green indefinitely. The marker icons are cached so
  * a telemetry sample does not rebuild every marker's DOM, and the follower
  * re-centres only on a visible move, without restarting a pan animation.
  */
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
@@ -58,11 +58,13 @@ vi.mock("react-leaflet", () => {
     },
     Popup: () => null,
     Polyline: () => null,
+    Tooltip: ({ children }: { children?: ReactNode }) => <span data-testid="map-label">{children}</span>,
     useMap: () => map,
     useMapEvents: () => map,
   };
 });
 
+import { renderWithIntl as render } from "../../../../tests/helpers/intl-wrapper";
 import { OverviewMap } from "../OverviewMap";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { TELEMETRY_STALE_MS } from "@/lib/telemetry/freshness";
@@ -102,33 +104,34 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("OverviewMap GPS badge", () => {
-  it("reads unknown, not '0 SAT', before any GPS report", () => {
+  it("reads unknown, not '0 sats', before any GPS report", () => {
     const { container } = render(<OverviewMap />);
-    expect(container.textContent).toContain("-- | -- SAT");
-    expect(container.textContent).toContain("NO GPS FIX");
+    expect(container.textContent).toContain("-- · -- sats");
+    expect(container.textContent).toContain("No GPS fix");
   });
 
   it("keeps the no-position notice off the centre of the map", () => {
     const { getByTestId } = render(<OverviewMap />);
     const notice = getByTestId("map-no-position");
-    expect(notice.textContent).toBe("NO GPS FIX");
+    expect(notice.textContent).toBe("No GPS fix");
     expect(notice.className).not.toMatch(/inset-0|justify-center|items-center/);
-    expect(notice.className).toMatch(/top-9/);
+    // It shares the left group of the control rows with the GPS badge.
+    expect(notice.parentElement?.textContent).toContain("sats");
   });
 
   it("shows a fresh fix", () => {
     pushGps(0);
     pushPosition(0);
     const { container } = render(<OverviewMap />);
-    expect(container.textContent).toContain("14 SAT");
+    expect(container.textContent).toContain("14 sats");
   });
 
   it("blanks the fix and flags the position stale after link loss", () => {
     pushGps(TELEMETRY_STALE_MS + 1_000);
     pushPosition(TELEMETRY_STALE_MS + 1_000);
     const { container } = render(<OverviewMap />);
-    expect(container.textContent).not.toContain("14 SAT");
-    expect(container.textContent).toContain("POSITION STALE");
+    expect(container.textContent).not.toContain("14 sats");
+    expect(container.textContent).toContain("Position stale");
     expect(container.querySelector('[data-testid="marker"]')).toBeNull();
   });
 });

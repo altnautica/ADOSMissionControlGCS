@@ -10,6 +10,7 @@ import { usePoiStore } from "@/stores/poi-store";
 import { Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 
 function createPoiIcon(label: string, color: string): L.DivIcon {
   const escapedLabel = label.replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -27,6 +28,7 @@ function createPoiIcon(label: string, color: string): L.DivIcon {
 }
 
 export function PoiMarkerOverlay() {
+  const t = useTranslations("common");
   const markers = usePoiStore((s) => s.markers);
   const removeMarker = usePoiStore((s) => s.removeMarker);
 
@@ -40,26 +42,18 @@ export function PoiMarkerOverlay() {
       {markers.map((m, i) => (
         <Marker key={m.id} position={[m.lat, m.lon]} icon={icons[i]}>
           <Popup>
-            <div
-              className="text-xs font-mono"
-              style={{
-                color: "#fafafa",
-                background: "#0a0a0a",
-                padding: "6px 10px",
-                margin: "-8px -12px",
-              }}
-            >
+            {/* Covers Leaflet's own popup padding with the app surface. */}
+            <div className="-mx-3 -my-2 flex flex-col items-start gap-1 bg-bg-secondary px-2.5 py-1.5 text-xs text-text-primary">
               <strong>{m.label}</strong>
-              <br />
-              <span className="text-2xs opacity-70">
+              <span className="font-mono text-2xs text-text-secondary tabular-nums">
                 {m.lat.toFixed(6)}, {m.lon.toFixed(6)}
               </span>
-              <br />
               <button
+                type="button"
                 onClick={() => removeMarker(m.id)}
-                className="mt-1 text-2xs text-status-error hover:text-status-error/80 underline cursor-pointer"
+                className="cursor-pointer text-2xs text-status-error underline focus-ring"
               >
-                Remove
+                {t("delete")}
               </button>
             </div>
           </Popup>

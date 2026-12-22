@@ -90,11 +90,11 @@ export function ProfileReview({ step }: { step: SetupStep }) {
   const { changes, same } = splitProfileRows(step.params);
   return (
     <div className="flex flex-col gap-1.5" data-testid="alert-apply-writes">
-      <div className="text-[11px] font-semibold uppercase tracking-wide opacity-80">
+      <div className="text-2xs font-semibold opacity-80">
         {changes.length > 0 ? alertText("apply.changes", { count: changes.length }) : alertText("apply.nothingToChange")}
       </div>
       {changes.length > 0 ? (
-        <table className="w-full border-collapse text-[11px] tabular-nums">
+        <table className="w-full border-collapse text-2xs tabular-nums">
           <thead className="sr-only">
             <tr>
               <th>{alertText("param.name")}</th>
@@ -116,14 +116,14 @@ export function ProfileReview({ step }: { step: SetupStep }) {
             type="button"
             aria-expanded={showSame}
             onClick={() => setShowSame(!showSame)}
-            className={`fs-hit flex min-h-[48px] items-center gap-1.5 px-1 text-[11px] ${DIM}`}
+            className={`fs-hit flex min-h-12 items-center gap-1.5 px-1 text-2xs ${DIM}`}
             data-testid="alert-apply-same-toggle"
           >
             {showSame ? <ChevronDown className="h-3 w-3" aria-hidden /> : <ChevronRight className="h-3 w-3" aria-hidden />}
             {alertText("apply.alreadySet", { count: same.length })}
           </button>
           {showSame ? (
-            <table className={`w-full border-collapse text-[11px] tabular-nums ${DIM}`}>
+            <table className={`w-full border-collapse text-2xs tabular-nums ${DIM}`}>
               <tbody>
                 {same.map((p) => (
                   <ReviewRow key={p.name} p={p} testId="alert-apply-same" />
@@ -134,7 +134,7 @@ export function ProfileReview({ step }: { step: SetupStep }) {
         </div>
       ) : null}
       {step.args.reboots === true ? (
-        <p role="note" className="text-[11px] font-semibold" style={{ color: "var(--fs-warn)" }} data-testid="alert-apply-reboots">
+        <p role="note" className="text-2xs font-semibold" style={{ color: "var(--fs-warn)" }} data-testid="alert-apply-reboots">
           {alertText("apply.reboots")}
         </p>
       ) : null}
@@ -232,7 +232,7 @@ export function ApplyProfileFix({
       return (
         <div className="flex w-full flex-col gap-1.5" data-testid="alert-apply-review">
           <ProfileReview step={s.step} />
-          <p className={`text-[11px] ${DIM}`}>{alertText("apply.snapshot")}</p>
+          <p className={`text-2xs ${DIM}`}>{alertText("apply.snapshot")}</p>
           <div className="flex flex-wrap items-center gap-2">
             {action ? (
               <HoldButton

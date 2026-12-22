@@ -15,6 +15,11 @@
  * view's panel, the left column as a row, the skills chip, the bottom row and
  * the map card.
  *
+ * While the on-screen sticks show, their two pads get zones of their own. The
+ * pads take the bottom corners and push the card, the bottom row and the
+ * skills chip inward; a screen too short or too narrow for that puts them
+ * beside the side columns, above the bottom row, instead.
+ *
  * @license GPL-3.0-only
  */
 
@@ -35,7 +40,9 @@ export type FlightZoneId =
   | "follow_strip"
   | "bottom_right"
   | "side_panel"
-  | "video";
+  | "video"
+  | "stick_left"
+  | "stick_right";
 
 export interface Rect {
   x: number;
@@ -75,6 +82,8 @@ export interface FlightGridInput {
   sidePanelWidth?: number;
   /** The video's share of the Split view (clamped to the divider's limits). */
   splitRatio?: number;
+  /** The on-screen sticks show: their pads take zones of their own. */
+  sticks?: boolean;
 }
 
 type ClassSpec = (typeof layoutSpec.classes)[keyof typeof layoutSpec.classes];
@@ -104,6 +113,11 @@ export const COLUMN_MIN_H = 242;
 const MIN_CARD_H = 90;
 /** The Vision view's panel height when portrait stacks it under the video. */
 const PORTRAIT_PANEL_H = 180;
+/** A thumb pad's size (spec `on_screen_sticks.pad_size`), at every scale. */
+const STICK_PAD = layoutSpec.on_screen_sticks.pad_size;
+/** The narrowest bottom row (unscaled) the corner pads may leave: distance
+ * and height side by side. */
+const STICK_MIN_ROW_W = 160;
 
 /** The grid class: portrait whenever the container is taller than wide. */
 export function flightGridClass(
@@ -141,6 +155,16 @@ function portraitGrid(i: FlightGridInput): FlightGrid {
   const row = { x: EDGE, y: skills.y + skills.h + GAP, w: full, h: ROW_H };
   const cardY = row.y + row.h + GAP;
   const card = { x: EDGE, y: cardY, w: full, h: Math.max(PORTRAIT_MIN_CARD_H, H - EDGE - cardY) };
+  if (i.sticks) {
+    // Under the card when it keeps its shortest height above them, else the
+    // card narrows to the room between them.
+    const above = card.h - STICK_PAD - GAP;
+    if (above >= PORTRAIT_MIN_CARD_H) card.h = above;
+    else {
+      card.x += STICK_PAD + GAP;
+      card.w -= 2 * (STICK_PAD + GAP);
+    }
+  }
   const zones: FlightGrid["zones"] = {
     top_bar: roundRect(bar),
     video: roundRect(video),
@@ -152,6 +176,11 @@ function portraitGrid(i: FlightGridInput): FlightGrid {
   };
   if (strip) zones.follow_strip = roundRect(strip);
   if (panel) zones.side_panel = roundRect(panel);
+  if (i.sticks) {
+    const padY = H - EDGE - STICK_PAD;
+    zones.stick_left = roundRect({ x: EDGE, y: padY, w: STICK_PAD, h: STICK_PAD });
+    zones.stick_right = roundRect({ x: W - EDGE - STICK_PAD, y: padY, w: STICK_PAD, h: STICK_PAD });
+  }
   return {
     cls: "portrait",
     widthClass: i.widthClass,
@@ -161,7 +190,7 @@ function portraitGrid(i: FlightGridInput): FlightGrid {
     zones,
     stop: stopSlot(bar, true, s),
     target: layoutSpec.touch_target.left_column,
-    cardIsChip: false,
+    cardIsChip: card.w < PORTRAIT_MIN_CARD_H,
     split: clampSplit(i.splitRatio),
   };
 }
@@ -194,7 +223,15 @@ export function flightGrid(i: FlightGridInput): FlightGrid {
   const cardRoom = H - e - g - y0 - COLUMN_MIN_H * s;
   const cardH = chip ? specCardH : Math.max(MIN_CARD_H * s, Math.min(specCardH, cardRoom));
   const cardW = chip ? specCardW : (specCardW * cardH) / specCardH;
-  const bottomH = Math.max(cardH, rowH, skillsH);
+  // The pads take the corners when the columns above them and the row between
+  // them keep the room they need.
+  const pushIn = STICK_PAD + g;
+  const cornerPads =
+    i.sticks === true &&
+    H - e - STICK_PAD - g - y0 >= COLUMN_MIN_H * s &&
+    W - 2 * e - 2 * pushIn - cardW - skillsW - 2 * g >= STICK_MIN_ROW_W * s;
+  const inset = cornerPads ? pushIn : 0;
+  const bottomH = Math.max(cardH, rowH, skillsH, cornerPads ? STICK_PAD : 0);
 
   const bar = { x: e, y: e, w: W - 2 * e, h: topH };
   const y1 = H - e - bottomH - g;
@@ -209,8 +246,8 @@ export function flightGrid(i: FlightGridInput): FlightGrid {
   const strip = i.following ? { x: midX, y: y0, w: midW, h: STRIP_H * s } : null;
   const centerY = strip ? strip.y + strip.h + g : y0;
   const center = { x: midX, y: centerY, w: midW, h: y1 - centerY };
-  const card = { x: e, y: H - e - cardH, w: cardW, h: cardH };
-  const skills = { x: W - e - skillsW, y: H - e - skillsH, w: skillsW, h: skillsH };
+  const card = { x: e + inset, y: H - e - cardH, w: cardW, h: cardH };
+  const skills = { x: W - e - inset - skillsW, y: H - e - skillsH, w: skillsW, h: skillsH };
   const rowX = card.x + card.w + g;
   const row = { x: rowX, y: H - e - rowH, w: skills.x - g - rowX, h: rowH };
 
@@ -225,7 +262,19 @@ export function flightGrid(i: FlightGridInput): FlightGrid {
   };
   if (strip) zones.follow_strip = roundRect(strip);
   const panelX = W - e - panelW;
-  if (panelW > 0) zones.side_panel = roundRect({ x: panelX, y: y0, w: panelW, h: H - e - y0 - skillsH - g });
+  const panelFoot = Math.max(skillsH, cornerPads ? STICK_PAD : 0);
+  if (panelW > 0) zones.side_panel = roundRect({ x: panelX, y: y0, w: panelW, h: H - e - y0 - panelFoot - g });
+  if (i.sticks) {
+    const pad = { w: STICK_PAD, h: STICK_PAD };
+    if (cornerPads) {
+      zones.stick_left = roundRect({ x: e, y: H - e - STICK_PAD, ...pad });
+      zones.stick_right = roundRect({ x: W - e - STICK_PAD, y: H - e - STICK_PAD, ...pad });
+    } else {
+      const y = Math.max(y0, Math.min(row.y, skills.y) - g - STICK_PAD);
+      zones.stick_left = roundRect({ x: Math.max(left.x + left.w, card.x + card.w) + g, y, ...pad });
+      zones.stick_right = roundRect({ x: right.x - g - STICK_PAD, y, ...pad });
+    }
+  }
   return {
     cls,
     widthClass: i.widthClass,

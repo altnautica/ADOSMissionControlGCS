@@ -21,6 +21,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
+import { useFlightGrid } from "@/components/cockpit/flight/flight-context";
+import { pipDefaultPosition } from "@/components/cockpit/flight/flight-grid";
+import { effectiveLayers } from "@/lib/cockpit/layers/layer-spec";
+import { useCockpitView } from "@/lib/cockpit/views";
+import { useVehicleLayers } from "@/stores/cockpit-layers-store";
 import { useDemoMode } from "@/hooks/use-demo-mode";
 import { usePipVideo } from "@/hooks/use-pip-video";
 import { useConnectedWhepKey } from "@/hooks/use-whep-key";
@@ -68,9 +73,14 @@ export function CockpitPipInset({ droneId }: CockpitPipInsetProps) {
     (loadouts[activeLoadoutId] ?? loadouts[DEFAULT_LOADOUT_ID])?.layout
       .pipPosition ?? null;
 
+  const grid = useFlightGrid();
+  const layers = useVehicleLayers(droneId);
+  const view = useCockpitView(droneId);
+  const instruments = effectiveLayers(layers.level, layers.flips, view).has("instruments");
+
   const videoRef = useRef<HTMLVideoElement>(null);
-  // Drag position (px from the container's top-left). Null → the default
-  // bottom-left corner via CSS. Seeded from the persisted per-loadout value.
+  // Drag position (px from the container's top-left). Null → the default place
+  // for this grid (`pipDefaultPosition`). Seeded from the persisted per-loadout value.
   const [pos, setPos] = useState<{ x: number; y: number } | null>(savedPos);
   const dragRef = useRef<{ ox: number; oy: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -132,7 +142,7 @@ export function CockpitPipInset({ droneId }: CockpitPipInsetProps) {
       const cur = posRef.current;
       const el = rootRef.current;
       const p = el?.offsetParent as HTMLElement | null;
-      if (!cur || !el || !p) return; // the default CSS corner never strands
+      if (!cur || !el || !p) return; // the default place never strands
       const prect = p.getBoundingClientRect();
       const next = clampToBounds(
         cur.x,
@@ -240,8 +250,8 @@ export function CockpitPipInset({ droneId }: CockpitPipInsetProps) {
   };
 
   const style: React.CSSProperties = pos
-    ? { left: `${pos.x}px`, top: `${pos.y}px`, right: "auto", bottom: "auto" }
-    : {};
+    ? { left: pos.x, top: pos.y }
+    : pipDefaultPosition(grid, instruments);
 
   return (
     <div

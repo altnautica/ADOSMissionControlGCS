@@ -136,7 +136,9 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
     };
   }, [policy.gesture, hold.holding, holdMs]);
 
-  // Escape cancels; the gesture control takes focus so Enter is a hold at once.
+  // Escape cancels, and only that: it is taken before the page's own Escape,
+  // which would leave full screen too. The gesture control takes focus so
+  // Enter is a hold at once.
   const sheetRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -146,12 +148,13 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         resolve(false);
       }
     };
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       previous?.focus?.();
     };
   }, [resolve]);
@@ -206,7 +209,7 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
             type="button"
             onClick={() => resolve(false)}
             aria-label={specString("setup.action.cancel")}
-            className="rounded-md p-1 text-text-tertiary hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="-mr-3 -mt-3 grid h-12 w-12 shrink-0 place-items-center rounded-md text-text-tertiary hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -239,7 +242,7 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
               <ShieldAlert size={14} aria-hidden="true" />
               {specString("confirm.checklist_failing")}
             </p>
-            <ul className="max-h-28 list-disc overflow-y-auto pl-5 text-[11px] text-text-secondary">
+            <ul className="max-h-28 list-disc overflow-y-auto pl-5 text-2xs text-text-secondary">
               {openItems.map((item) => (
                 <li key={item.id}>{item.label}</li>
               ))}
@@ -254,7 +257,7 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
               />
               {specString("confirm.override")}
             </label>
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {specString("confirm.override_hint")}
             </p>
           </div>
@@ -287,7 +290,7 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
             disabled={!gestureEnabled}
           />
         )}
-        <p className="text-[11px] text-text-tertiary" data-testid="confirm-input-hint">
+        <p className="text-2xs text-text-tertiary" data-testid="confirm-input-hint">
           {/* "The same button" only when a pad button opened it; otherwise Cross confirms. */}
           {policy.gamepadButton !== undefined ? specString("confirm.input_hint") : t("skills.confirmPadHint")}
         </p>

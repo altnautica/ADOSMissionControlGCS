@@ -50,7 +50,7 @@ export function PlaceClassPicker({
             disabled={disabled}
             onClick={() => onChange(cls)}
             className={cn(
-              "min-h-[40px] rounded px-3 text-xs font-semibold disabled:opacity-50",
+              "min-h-12 rounded px-3 text-xs font-semibold disabled:opacity-50",
               value === cls ? "bg-accent-primary/25 text-accent-primary" : "bg-white/5 text-text-secondary hover:bg-white/10",
             )}
           >
@@ -58,7 +58,7 @@ export function PlaceClassPicker({
           </button>
         ))}
       </div>
-      <p data-testid="place-class-explain" className="mt-1 text-[11px] text-text-secondary">
+      <p data-testid="place-class-explain" className="mt-1 text-2xs text-text-secondary">
         {placeClassExplain(value, explainMarginM(value, value === "confined" ? reportedMarginM : null))}
       </p>
     </fieldset>

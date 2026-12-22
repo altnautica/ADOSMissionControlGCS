@@ -2,7 +2,7 @@
  * @license GPL-3.0-only
  *
  * The layer status badges: structured chips with their reason, the badge
- * menu's reason line, Turn off (or Close Vision view under the view that
+ * menu's reason line, Turn off (or Close vision view under the view that
  * forces the layer) and Set up, which opens the drone's Vision settings.
  */
 
@@ -67,7 +67,7 @@ describe("badge menu", () => {
     fireEvent.click(screen.getByTestId("layer-chip"));
     expect(screen.getByTestId("layer-chip-reason").textContent).toBe("Vision engine is off");
     const off = screen.getByTestId("layer-chip-turn-off");
-    expect(off.textContent).toBe("Close Vision view");
+    expect(off.textContent).toBe("Close vision view");
     fireEvent.click(off);
     expect(useCockpitViewStore.getState().byDrone.d1).toBe("pilot");
   });

@@ -20,6 +20,9 @@ vi.mock("@/lib/input/pilot-stream", async (importOriginal) => {
   };
 });
 
+import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
+import { FlightGridContext } from "@/components/cockpit/flight/flight-context";
+import { flightGrid } from "@/components/cockpit/flight/flight-grid";
 import { CockpitLayoutContext } from "@/hooks/use-cockpit-width-class";
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import { PILOT_INPUT_PERIOD_MS, sendPilotInput, usePilotLinkStore } from "@/lib/input/pilot-stream";
@@ -34,8 +37,11 @@ const PAD = layoutSpec.on_screen_sticks.pad_size;
 function renderSticks() {
   return render(
     <CockpitLayoutContext.Provider value={{ width: 1280, height: 800, widthClass: "expanded" }}>
-      <OnScreenSticks droneId="sticks-settings" />
+      <FlightGridContext.Provider value={flightGrid({ width: 1280, height: 800, widthClass: "expanded", sticks: true })}>
+        <OnScreenSticks droneId="sticks-settings" />
+      </FlightGridContext.Provider>
     </CockpitLayoutContext.Provider>,
+    { wrapper: IntlWrapper },
   );
 }
 

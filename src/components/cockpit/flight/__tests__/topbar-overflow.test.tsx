@@ -9,7 +9,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 
 vi.mock("../CameraSheet", () => ({ CameraPanel: () => <div data-testid="camera-panel" /> }));
 vi.mock("../../StickControlChip", () => ({ StickControlChip: () => <div data-testid="stick-control" /> }));
@@ -131,5 +131,29 @@ describe("top bar overflow order", () => {
     const items = [...overflow.querySelectorAll(":scope > [data-item]")].map((el) => el.getAttribute("data-item"));
     expect(items).toEqual(["controller", "nav_source", "link_icon", "layer_button"]);
     expect(within(overflow).getByTestId("fs-link-detail")).toBeTruthy();
+  });
+
+  it("brings items back once a long text on the bar gets shorter", async () => {
+    mainWidth = 170;
+    mount();
+    expect(bar().getAttribute("data-moved")).toBe("controller nav_source link_text");
+    // The long alert that took the room clears; the bar keeps its width.
+    mainWidth = 300;
+    const chip = screen.getByTestId("flight-state-chip-text");
+    await act(async () => {
+      chip.firstChild!.nodeValue = "Hold";
+    });
+    expect(bar().getAttribute("data-moved")).toBe("controller");
+  });
+
+  it("does not re-measure for digits ticking over", async () => {
+    mainWidth = 170;
+    mount();
+    const text = screen.getByTestId("flight-state-chip-text").firstChild!;
+    mainWidth = 300;
+    await act(async () => {
+      text.nodeValue = `${text.nodeValue}`.replace(/\d/g, "7");
+    });
+    expect(bar().getAttribute("data-moved")).toBe("controller nav_source link_text");
   });
 });

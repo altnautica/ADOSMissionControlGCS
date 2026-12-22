@@ -87,19 +87,21 @@ describe("flight-flow overlays and pilot freshness", () => {
 });
 
 describe("alert_stack zone", () => {
-  const zone = () => document.querySelector<HTMLElement>("[data-zone='alert_stack']");
+  const zones = () => [...document.querySelectorAll<HTMLElement>("[data-zone='alert_stack']")];
 
   it("holds the countdowns and banners while they are up", () => {
     mount(0);
-    expect(zone()).not.toBeNull();
-    expect(zone()!.contains(screen.getByTestId("low-battery-rth"))).toBe(true);
-    expect(zone()!.childElementCount).toBeGreaterThan(0);
+    for (const id of OVERLAYS) {
+      expect(zones().some((z) => z.contains(screen.getByTestId(id))), id).toBe(true);
+    }
   });
 
   it("is empty and drops out of layout when nothing is up", () => {
     mount(3000);
-    expect(zone()!.childElementCount).toBe(0);
-    expect(zone()!.textContent).toBe("");
-    expect(zone()!.className.split(" ")).toContain("empty:hidden");
+    expect(zones().length).toBeGreaterThan(0);
+    for (const z of zones()) {
+      expect(z.childNodes.length).toBe(0);
+      expect(z.className.split(" ")).toContain("empty:hidden");
+    }
   });
 });

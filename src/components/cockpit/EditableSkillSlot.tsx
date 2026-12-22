@@ -119,7 +119,7 @@ export function EditableSkillSlot({
         aria-label={accessibleName}
         aria-current={focused ? "true" : undefined}
         className={cn(
-          "flex h-12 items-center justify-center border px-1 text-center text-[11px] leading-tight",
+          "flex h-12 items-center justify-center border px-1 text-center text-2xs leading-tight",
           "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
           slot.skillId
             ? "border-border-default bg-bg-tertiary text-text-primary"
@@ -131,7 +131,7 @@ export function EditableSkillSlot({
       </button>
 
       {unavailable ? (
-        <span className="text-[9px] leading-tight text-status-warning">
+        <span className="text-2xs leading-tight text-status-warning">
           {t("unavailableOnDrone")}
         </span>
       ) : null}
@@ -146,7 +146,7 @@ export function EditableSkillSlot({
               : t("captureKey")
           }
           className={cn(
-            "flex flex-1 items-center gap-1 border px-1 py-0.5 text-[9px] font-mono",
+            "flex flex-1 items-center gap-1 border px-1 py-0.5 text-2xs font-mono",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
             capturing === "key"
               ? "border-accent-primary text-accent-primary motion-safe:animate-pulse"
@@ -165,9 +165,9 @@ export function EditableSkillSlot({
             type="button"
             onClick={onClearKey}
             aria-label={t("clearKey")}
-            className="text-text-tertiary hover:text-status-error focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="grid h-6 w-6 shrink-0 place-items-center text-text-tertiary hover:text-status-error focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
-            <X size={10} aria-hidden="true" />
+            <X size={12} aria-hidden="true" />
           </button>
         ) : null}
       </div>
@@ -182,7 +182,7 @@ export function EditableSkillSlot({
               : t("captureButton")
           }
           className={cn(
-            "flex flex-1 items-center gap-1 border px-1 py-0.5 text-[9px] font-mono",
+            "flex flex-1 items-center gap-1 border px-1 py-0.5 text-2xs font-mono",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
             capturing === "button"
               ? "border-accent-primary text-accent-primary motion-safe:animate-pulse"
@@ -203,9 +203,9 @@ export function EditableSkillSlot({
             type="button"
             onClick={onClearButton}
             aria-label={t("clearButton")}
-            className="text-text-tertiary hover:text-status-error focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="grid h-6 w-6 shrink-0 place-items-center text-text-tertiary hover:text-status-error focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
-            <X size={10} aria-hidden="true" />
+            <X size={12} aria-hidden="true" />
           </button>
         ) : null}
       </div>

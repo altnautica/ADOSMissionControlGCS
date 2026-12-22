@@ -92,15 +92,15 @@ describe("MissionExecutionOverlay", () => {
   it("shows live distance and cross-track error", () => {
     seedNav(0);
     const { container } = renderWithIntl(<MissionExecutionOverlay />);
-    expect(container.textContent).toContain("240m");
-    expect(container.textContent).toContain("3.2m");
+    expect(container.textContent).toContain("240 m");
+    expect(container.textContent).toContain("3.2 m");
   });
 
   it("blanks distance and cross-track error once the controller output is stale", () => {
     seedNav(TELEMETRY_STALE_MS + 1_000);
     const { container } = renderWithIntl(<MissionExecutionOverlay />);
-    expect(container.textContent).not.toContain("240m");
-    expect(container.textContent).not.toContain("3.2m");
+    expect(container.textContent).not.toContain("240 m");
+    expect(container.textContent).not.toContain("3.2 m");
   });
 
   it("hides when no live heartbeat backs the mission state", () => {

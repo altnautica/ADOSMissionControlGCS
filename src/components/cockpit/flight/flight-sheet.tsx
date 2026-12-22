@@ -174,13 +174,16 @@ export const BELOW_TOP_BAR: CSSProperties = {
 
 /**
  * Where a sheet sits: beside a side column (never over it) and below the top
- * bar; in portrait, full width below the left column's row.
+ * bar; in portrait, full width below the left column's row, no taller than the
+ * screen left under it.
  */
 export function sheetPlacement(grid: FlightGrid, side: "left" | "right"): CSSProperties {
   const top = "calc(var(--fs-bar-b, 0px) + 8px)";
   if (grid.cls === "portrait") {
     const row = grid.zones.left_column;
-    return { left: 8, right: 8, top: row ? row.y + row.h + 8 : top };
+    if (!row) return { left: 8, right: 8, top };
+    const y = row.y + row.h + 8;
+    return { left: 8, right: 8, top: y, maxHeight: grid.height - y - 8 };
   }
   if (side === "left") {
     const col = grid.zones.left_column;

@@ -14,10 +14,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useSettingsStore, type MapTileSource } from "@/stores/settings-store";
 import {
   BASEMAP_ORDER,
-  basemapLabel,
   validateTileUrlTemplate,
 } from "@/lib/tile-math";
 import { useBasemap } from "@/hooks/use-basemap";
@@ -32,12 +32,16 @@ import { Select } from "@/components/ui/select";
 import { BasemapSwitcher } from "./BasemapSwitcher";
 import { MapControl } from "./MapControl";
 import { useTranslations } from "next-intl";
+import { Layers } from "lucide-react";
 
 interface TileLayerSwitcherProps {
   showControls?: boolean;
+  /** Draw the control into this element of the host's own controls instead of
+   *  the map's top right corner. Null while the host has not mounted it. */
+  controlSlot?: HTMLElement | null;
 }
 
-export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProps) {
+export function TileLayerSwitcher({ showControls = true, controlSlot }: TileLayerSwitcherProps) {
   const t = useTranslations("basemap");
   const setSource = useSettingsStore((s) => s.setMapTileSource);
   const basemap = useBasemap();
@@ -60,6 +64,107 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
     if (s !== "custom") setShowPicker(false);
   }, [setSource]);
 
+  const control = (
+    <div className="pointer-events-auto relative">
+      <button
+        type="button"
+        onClick={() => setShowPicker((v) => !v)}
+        aria-expanded={showPicker}
+        className="flex min-h-7 items-center gap-1.5 rounded-md border border-border-default bg-bg-secondary/90 px-2 text-2xs text-text-secondary shadow-popover backdrop-blur-md transition-colors hover:text-text-primary"
+        title={t("switch")}
+      >
+        <Layers size={12} aria-hidden="true" />
+        {t(`name.${source}`)}
+      </button>
+      {showPicker && (
+        <div className="absolute right-0 top-full z-10 mt-1 flex w-72 flex-col gap-1 rounded-md border border-border-default bg-bg-secondary p-1 shadow-popover">
+          {/* Shared segmented basemap switcher (matches the simulate view). */}
+          <BasemapSwitcher
+            stretch
+            value={source}
+            onChange={(v) => handleSelect(v as MapTileSource)}
+            options={order.map((s) => ({ value: s, label: t(`name.${s}`) }))}
+          />
+          {source === "field-pack" && fieldPack && (
+            <div className="flex flex-col gap-1 px-1 pb-1">
+              <span className="px-1 text-2xs text-text-secondary">
+                {t("fieldPackActive", { name: fieldPack.name })}
+              </span>
+              {usablePacks.length > 1 && (
+                <Select
+                  value={fieldPack.name}
+                  onChange={(v) => setSelectedPack(v)}
+                  options={usablePacks.map((p) => ({ value: p.name, label: p.name }))}
+                  ariaLabel={t("fieldPackSelect")}
+                />
+              )}
+            </div>
+          )}
+          {source === "field-pack" && !fieldPack && (
+            <span className="px-1 text-2xs text-status-warning">
+              {t("fieldPackUnreachable")}
+            </span>
+          )}
+          {/* Operator-supplied tile server. Editing it here keeps the
+              whole flow on the map; /config/data mounts the same editor. */}
+          {source === "custom" && (
+            <>
+              <CustomTileSourceEditor className="px-1 pb-1" />
+              {validateTileUrlTemplate(customTileUrl) !== null && (
+                <span className="px-1 text-2xs text-status-warning">
+                  {t("customInvalid")}
+                </span>
+              )}
+            </>
+          )}
+          {/* NFZ toggle */}
+          <button
+            onClick={() => setShowNfz(!showNfz)}
+            type="button"
+            aria-pressed={showNfz}
+            className={`w-full px-3 py-1.5 text-2xs transition-colors rounded-sm ${
+              showNfz
+                ? "text-status-error bg-status-error/10"
+                : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+            }`}
+          >
+            {t("noFlyZones")}
+          </button>
+          {/* What the layer resolved to, and the region it used. Without
+              this an operator cannot tell an empty dataset from clear
+              airspace, which is the failure this replaces. */}
+          {showNfz && (
+            <div className="flex flex-col gap-1 px-1 pb-1">
+              <Select
+                value={noFlyRegion ?? ""}
+                onChange={(v) =>
+                  setNoFlyRegion(v === "" ? null : normalizeRegionCode(v))
+                }
+                options={[
+                  { value: "", label: t("regionNotSet") },
+                  ...COMMON_REGIONS.map((r) => ({
+                    value: r.code,
+                    label: `${r.code} — ${r.name}`,
+                    description:
+                      NO_FLY_ZONES_BY_REGION[r.code]?.coverage ??
+                      t("regionNoData"),
+                  })),
+                ]}
+              />
+              <span className="px-1 text-2xs text-text-secondary">
+                {nfzState === "drawn"
+                  ? t("noFlyDrawn", { region: noFlyRegion ?? "", coverage: noFlyZonesForRegion(noFlyRegion)?.coverage ?? "" })
+                  : nfzState === "no-region"
+                    ? t("noFlyNoRegion")
+                    : t("noFlyNoData", { region: noFlyRegion ?? "" })}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <>
       <BasemapLayer basemap={basemap} />
@@ -73,105 +178,16 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
         onDataState={setNfzState}
       />
 
-      {/* Layer switcher control — top right */}
-      {showControls && (
-        <MapControl className="leaflet-top leaflet-right">
-          <div className="leaflet-control" style={{ marginTop: 10, marginRight: 10 }}>
-            <button
-              onClick={() => setShowPicker((v) => !v)}
-              className="bg-bg-primary/90 backdrop-blur-md border border-border-strong rounded px-2 py-1 text-2xs font-mono text-text-secondary hover:text-text-primary transition-colors shadow-lg"
-              title="Switch map tiles"
-            >
-              {basemapLabel(source)}
-            </button>
-            {showPicker && (
-              <div className="mt-1 flex w-64 flex-col gap-1 bg-bg-primary/90 backdrop-blur-md border border-border-strong rounded p-1 shadow-lg">
-                {/* Shared segmented basemap switcher (matches the simulate view). */}
-                <BasemapSwitcher
-                  stretch
-                  value={source}
-                  onChange={(v) => handleSelect(v as MapTileSource)}
-                  options={order.map((s) => ({ value: s, label: basemapLabel(s) }))}
-                />
-                {source === "field-pack" && fieldPack && (
-                  <div className="flex flex-col gap-1 px-1 pb-1">
-                    <span className="px-1 text-2xs font-mono text-text-secondary">
-                      {t("fieldPackActive", { name: fieldPack.name })}
-                    </span>
-                    {usablePacks.length > 1 && (
-                      <Select
-                        value={fieldPack.name}
-                        onChange={(v) => setSelectedPack(v)}
-                        options={usablePacks.map((p) => ({ value: p.name, label: p.name }))}
-                        ariaLabel={t("fieldPackSelect")}
-                      />
-                    )}
-                  </div>
-                )}
-                {source === "field-pack" && !fieldPack && (
-                  <span className="px-1 text-2xs font-mono text-status-warning">
-                    {t("fieldPackUnreachable")}
-                  </span>
-                )}
-                {/* Operator-supplied tile server. Editing it here keeps the
-                    whole flow on the map; /config/data mounts the same editor. */}
-                {source === "custom" && (
-                  <>
-                    <CustomTileSourceEditor className="px-1 pb-1" />
-                    {validateTileUrlTemplate(customTileUrl) !== null && (
-                      <span className="px-1 text-2xs font-mono text-status-warning">
-                        Custom map URL not usable. Showing DARK until it is fixed.
-                      </span>
-                    )}
-                  </>
-                )}
-                {/* NFZ toggle */}
-                <button
-                  onClick={() => setShowNfz(!showNfz)}
-                  className={`w-full px-3 py-1.5 text-2xs font-mono transition-colors rounded-sm ${
-                    showNfz
-                      ? "text-status-error bg-status-error/10"
-                      : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
-                  }`}
-                >
-                  {showNfz ? "NFZ ON" : "NFZ OFF"}
-                </button>
-                {/* What the layer resolved to, and the region it used. Without
-                    this an operator cannot tell an empty dataset from clear
-                    airspace, which is the failure this replaces. */}
-                {showNfz && (
-                  <div className="flex flex-col gap-1 px-1 pb-1">
-                    <Select
-                      value={noFlyRegion ?? ""}
-                      onChange={(v) =>
-                        setNoFlyRegion(v === "" ? null : normalizeRegionCode(v))
-                      }
-                      options={[
-                        { value: "", label: "Region not set" },
-                        ...COMMON_REGIONS.map((r) => ({
-                          value: r.code,
-                          label: `${r.code} — ${r.name}`,
-                          description:
-                            NO_FLY_ZONES_BY_REGION[r.code]?.coverage ??
-                            "No no-fly data in this build",
-                        })),
-                      ]}
-                    />
-                    <span className="px-1 text-2xs font-mono text-text-secondary">
-                      {nfzState === "drawn"
-                        ? `Showing ${noFlyRegion} no-fly data: ${noFlyZonesForRegion(noFlyRegion)?.coverage ?? ""}`
-                        : nfzState === "no-region"
-                          ? "No region set. Nothing is drawn, and that is not a clear-airspace result"
-                          : `No no-fly data for ${noFlyRegion} in this build. Nothing is drawn`}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </MapControl>
-      )}
+      {showControls &&
+        (controlSlot !== undefined ? (
+          controlSlot && createPortal(control, controlSlot)
+        ) : (
+          <MapControl className="leaflet-top leaflet-right">
+            <div className="leaflet-control" style={{ marginTop: 10, marginRight: 10 }}>
+              {control}
+            </div>
+          </MapControl>
+        ))}
     </>
-
   );
 }

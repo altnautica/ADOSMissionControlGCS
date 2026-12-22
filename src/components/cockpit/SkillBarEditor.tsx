@@ -232,7 +232,7 @@ export function SkillBarEditor({ onClose }: SkillBarEditorProps) {
         </Button>
       </div>
 
-      <p className="text-[11px] text-text-tertiary">{t("editorHint")}</p>
+      <p className="text-2xs text-text-tertiary">{t("editorHint")}</p>
 
       <LoadoutPresetBar />
 
@@ -293,7 +293,7 @@ export function SkillBarEditor({ onClose }: SkillBarEditorProps) {
           }
           e.preventDefault();
         }}
-        className="flex items-center justify-center border border-dashed border-border-default/60 py-2 text-[10px] uppercase tracking-wide text-text-tertiary"
+        className="flex items-center justify-center border border-dashed border-border-default/60 py-2 text-2xs text-text-tertiary"
       >
         {t("dropToClear")}
       </div>

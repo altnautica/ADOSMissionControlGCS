@@ -10,8 +10,9 @@
  * - Photo: a camera extension's capture, else the vehicle camera, else a
  *   still of the received picture (PNG download). A vehicle camera that
  *   refuses says why.
- * - Video: starts and stops the flight recording (the received video plus
- *   the telemetry log), the same recorder as everywhere else in the app.
+ * - Video: a camera extension's record skill, whose own state the shutter
+ *   shows, else the flight recording (the received video plus the telemetry
+ *   log), the same recorder as everywhere else in the app.
  * - Zoom: a camera extension's zoom, else the vehicle camera (one step in to
  *   the end of its travel, then back out, the label naming the next step),
  *   else a digital zoom of the view, 1x / 2x / 4x; the data layers scale
@@ -38,6 +39,7 @@ import {
   cockpitZoom,
   cockpitZoomRoute,
   digitalZoomLabel,
+  pluginSkillId,
 } from "@/lib/cockpit/camera-actions";
 import { useSkillRegistry } from "@/lib/skills";
 import { useDroneManager } from "@/stores/drone-manager";
@@ -70,9 +72,9 @@ const HIT = layoutSpec.touch_target.min;
 const SWITCH_H = 2 * HIT + 2 + 4;
 /** The recording timer under the shutter while recording. */
 const REC_TIMER_H = 16;
-/** The stack's gap and padding (chrome gap token, `.fs-col-stack`). */
-const STACK_GAP = 8;
-const STACK_PAD = 6;
+/** The stack's gap, and its padding plus border (`.fs-col-stack`). */
+const STACK_GAP = 4;
+const STACK_PAD = 5;
 
 /** Each item's height in the column, unscaled. */
 const ITEM_H: Record<RightItem, number> = {
@@ -110,16 +112,21 @@ export function RightColumn({ droneId }: { droneId: string }) {
   const [mode, setMode] = useState<CaptureMode>("photo");
   const [sheetOpen, setSheetOpen] = useFlightSheet("camera");
   const closeSheet = useCallback(() => setSheetOpen(false), [setSheetOpen]);
-  const { isRecording, toggle } = useFlightRecording(droneId);
+  const { isRecording: gcsRecording, toggle } = useFlightRecording(droneId);
   const zoom = useViewZoomStore((s) => s.byDrone[droneId] ?? 1);
   // The zoom route turns on the skills, the advertised camera and the link.
   useSkillRegistry((s) => s.skills);
+  const recordSkill = pluginSkillId(EXTENSION_RECORD_IDS);
+  const extensionRecording = useSkillRegistry(
+    (s) => recordSkill !== null && s.states.get(droneId)?.get(recordSkill)?.kind === "active",
+  );
+  const isRecording = gcsRecording || extensionRecording;
   useMavlinkCameraStore((s) => s.byDrone[droneId]);
   useDroneManager((s) => s.drones.get(droneId)?.protocol);
   const vehicleZoom = useMavlinkCameraStore((s) => s.zoomByDrone[droneId] ?? VEHICLE_ZOOM_START);
   const gimbal = useGimbalRateAvailable(droneId);
   if (!rect) return null;
-  const items = rightColumnItems(rect.h, grid.scale, { gimbal, recording: isRecording });
+  const items = rightColumnItems(rect.h, grid.scale, { gimbal, recording: gcsRecording });
   const hit = HIT * grid.scale;
 
   // A camera extension's own capture / record skill wins (the same order as
@@ -127,7 +134,7 @@ export function RightColumn({ droneId }: { droneId: string }) {
   // the ground station captures the received picture itself.
   const shoot = () => {
     if (mode === "video") {
-      if (!firePluginSkill(droneId, EXTENSION_RECORD_IDS)) toggle();
+      if (gcsRecording || !firePluginSkill(droneId, EXTENSION_RECORD_IDS)) toggle();
       return;
     }
     void cockpitPhoto(droneId).then(announcePhoto);
@@ -166,7 +173,7 @@ export function RightColumn({ droneId }: { droneId: string }) {
             >
               <i aria-hidden="true" />
             </button>
-            {isRecording && (
+            {gcsRecording && (
               <span className="fs-rec" data-testid="fs-rec-timer">
                 <RecTimer droneId={droneId} />
               </span>

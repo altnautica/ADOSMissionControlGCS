@@ -41,6 +41,7 @@ import { flightGrid, rectStyle } from "./flight-grid";
 import { inertShellAround } from "./inert-shell";
 import { toastAnchor } from "./flight-sheet";
 import { SplitContext } from "./SplitDivider";
+import { useOnScreenSticksShown } from "@/lib/cockpit/on-screen-sticks-shown";
 import { useUiStore } from "@/stores/ui-store";
 import { GuidedConfirmDialog } from "@/components/flight/GuidedConfirmDialog";
 
@@ -62,6 +63,7 @@ export function FlightFrame({
   children: ReactNode;
 }) {
   const { following } = useFollowingMode(droneId);
+  const sticks = useOnScreenSticksShown((s) => s.shown);
   const immersive = useUiStore((s) => s.immersiveMode);
   // The Vision view's side panel: 340 px, at most 40 % of the width.
   const panelW = sidePanel ? Math.round(Math.min(340, size.width * 0.4)) : 0;
@@ -92,8 +94,9 @@ export function FlightFrame({
         following,
         sidePanelWidth: panelW,
         splitRatio,
+        sticks,
       }),
-    [size.width, size.height, size.widthClass, following, panelW, splitRatio],
+    [size.width, size.height, size.widthClass, following, panelW, splitRatio, sticks],
   );
 
   // Each class opens at its own default level; an operator's choice for a

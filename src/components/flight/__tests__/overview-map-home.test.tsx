@@ -7,7 +7,7 @@
  * drone. Until HOME_POSITION arrives there is no home marker.
  */
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
@@ -44,11 +44,13 @@ vi.mock("react-leaflet", () => {
     ),
     Popup: () => null,
     Polyline: () => null,
+    Tooltip: ({ children }: { children?: ReactNode }) => <span data-testid="map-label">{children}</span>,
     useMap: () => map,
     useMapEvents: () => map,
   };
 });
 
+import { renderWithIntl as render } from "../../../../tests/helpers/intl-wrapper";
 import { OverviewMap } from "../OverviewMap";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useTrailStore } from "@/stores/trail-store";

@@ -101,7 +101,9 @@ export function useDroneVision(droneId: string): DroneVision {
     engineUp: up ? true : read || enabled === false ? false : null,
     enabled,
     canWrite: !config.readOnly && agent !== null,
-    setEnabled: (on) => config.setValue("vision.enabled", on ? "true" : "false"),
+    setEnabled: async (on) => {
+      await config.setValue("vision.enabled", on ? "true" : "false");
+    },
     restart: async () => {
       if (!agent) throw new Error("no agent connection");
       const result = await restartVisionUnit(agent);

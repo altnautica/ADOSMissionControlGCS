@@ -19,6 +19,9 @@ vi.mock("@/lib/input/pilot-stream", async (importOriginal) => {
   };
 });
 
+import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
+import { FlightGridContext } from "@/components/cockpit/flight/flight-context";
+import { flightGrid } from "@/components/cockpit/flight/flight-grid";
 import { CockpitLayoutContext } from "@/hooks/use-cockpit-width-class";
 import { PILOT_INPUT_PERIOD_MS, sendPilotInput, sendPilotRelease, usePilotLinkStore } from "@/lib/input/pilot-stream";
 import { usePadStatusStore } from "@/lib/input/pad-status";
@@ -32,8 +35,11 @@ const release = vi.mocked(sendPilotRelease);
 function renderSticks() {
   return render(
     <CockpitLayoutContext.Provider value={{ width: 1280, height: 800, widthClass: "expanded" }}>
-      <OnScreenSticks droneId={DRONE} />
+      <FlightGridContext.Provider value={flightGrid({ width: 1280, height: 800, widthClass: "expanded", sticks: true })}>
+        <OnScreenSticks droneId={DRONE} />
+      </FlightGridContext.Provider>
     </CockpitLayoutContext.Provider>,
+    { wrapper: IntlWrapper },
   );
 }
 

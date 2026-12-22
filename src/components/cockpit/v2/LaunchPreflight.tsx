@@ -49,7 +49,7 @@ export function LaunchPreflight({ droneId }: { droneId: string }) {
         data-testid="launch-preflight-done"
         disabled={!allowed}
         onClick={() => passPreflight(droneId)}
-        className="min-h-[40px] w-full rounded bg-white/10 px-3 font-semibold disabled:opacity-50"
+        className="min-h-12 w-full rounded bg-white/10 px-3 font-semibold disabled:opacity-50"
       >
         {allowed ? specString("flow.preflight.done") : specString("flow.preflight.fix")}
       </button>

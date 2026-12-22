@@ -29,10 +29,9 @@ import { missionContentHash } from "@/lib/mission-upload";
 
 const NOW = 1_700_000_000_000;
 
-function inputs(battery: BatteryData | undefined, knownCellCount: number | null = null): AutoCheckInputs {
+function inputs(battery: BatteryData | undefined): AutoCheckInputs {
   return {
     battery,
-    knownCellCount,
     gps: undefined,
     ekf: undefined,
     sysStatus: undefined,
@@ -61,7 +60,7 @@ describe("battery checks judge charge per cell", () => {
   });
 
   it("passes a charged 2S pack below a 3S pack-voltage threshold", () => {
-    const v = evaluateAutoChecks(inputs(pack(8.2), 2), NOW);
+    const v = evaluateAutoChecks(inputs(pack(8.2, { cellCount: 2 })), NOW);
     expect(v["battery-voltage"].status).toBe("pass");
   });
 

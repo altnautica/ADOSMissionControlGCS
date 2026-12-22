@@ -89,8 +89,8 @@ export function MoversOverlay() {
               />
             )}
             <Marker position={m.position} icon={moverIcon(m.kind, m.faded)} keyboard={false}>
-              <Tooltip direction="top" offset={[0, -6]}>
-                <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10 }}>{moverKindLabel(m.kind)}</span>
+              <Tooltip className="map-label" direction="top" offset={[0, -6]}>
+                <span className="text-2xs">{moverKindLabel(m.kind)}</span>
               </Tooltip>
             </Marker>
           </Fragment>

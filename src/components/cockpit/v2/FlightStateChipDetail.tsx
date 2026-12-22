@@ -62,7 +62,7 @@ export function FlightStateChipDetail({
           onClick={() => openFlightSheet("mode")}
           aria-label={specString("chip.aria", { text: fullText })}
           data-testid="flight-state-chip-full"
-          className="fs-hit min-h-[48px] w-full p-2 text-left text-sm font-semibold"
+          className="fs-hit min-h-12 w-full p-2 text-left text-sm font-semibold"
         >
           {fullText}
         </button>
@@ -77,7 +77,7 @@ export function FlightStateChipDetail({
             type="button"
             onClick={() => openFlightSheet("status")}
             data-testid="flight-state-chip-warnings"
-            className="fs-hit min-h-[48px] w-full px-2 text-left text-xs underline"
+            className="fs-hit min-h-12 w-full px-2 text-left text-xs underline"
           >
             {alertText("chip.warnings", { count: warnings })}
           </button>

@@ -76,8 +76,8 @@ export function RouteRoundOverlay() {
           pathOptions={{ color, fillColor: color, fillOpacity: geo.target ? 0 : 0.9, weight: 2 }}
         >
           {label && (
-            <Tooltip direction="top" offset={[0, -8]} permanent>
-              <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10 }}>{label}</span>
+            <Tooltip className="map-label" direction="top" offset={[0, -8]} permanent>
+              <span className="text-2xs">{label}</span>
             </Tooltip>
           )}
         </CircleMarker>

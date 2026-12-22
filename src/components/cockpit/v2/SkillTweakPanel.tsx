@@ -124,7 +124,7 @@ export function SkillTweakPanel({
 
   return (
     <div className="flex flex-col gap-2 border-t border-border-default pt-2" data-testid="tweak-panel">
-      <h4 className="text-[10px] font-semibold uppercase tracking-wide text-text-secondary">{specString("skill.tweak")}</h4>
+      <h4 className="text-2xs font-semibold text-text-secondary">{specString("skill.tweak")}</h4>
       {(skill.params ?? []).map((key) => {
         const param = manifestParams?.find((p) => p.key === key);
         const cached = values?.[key];

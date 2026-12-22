@@ -91,7 +91,7 @@ function SwitchButton({
         <span
           aria-hidden="true"
           className={cn(
-            "font-mono text-[9px] uppercase tracking-wide",
+            "font-mono text-2xs",
             on && !densityHidden ? "text-accent-primary" : "text-text-tertiary",
           )}
         >
@@ -109,7 +109,7 @@ function SwitchButton({
         >
           <span
             className={cn(
-              "absolute top-0.5 h-2.5 w-2.5 rounded-full transition-all duration-200 ease-out motion-reduce:transition-none",
+              "absolute top-0.5 h-2.5 w-2.5 rounded-full transition-[left,background-color] duration-200 ease-out motion-reduce:transition-none",
               on ? "left-3.5 bg-accent-primary" : "left-0.5 bg-text-tertiary",
             )}
           />
@@ -154,10 +154,10 @@ export function CockpitLayoutEditor() {
           className="rounded-xl border border-border-default bg-bg-secondary p-2.5"
           aria-label={t("widgetsSectionLabel")}
         >
-          <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+          <h4 className="mb-1.5 text-2xs font-semibold text-text-secondary">
             {t("widgetsSectionTitle")}
           </h4>
-          <p className="mb-2 text-[11px] text-text-tertiary">
+          <p className="mb-2 text-2xs text-text-tertiary">
             {t("widgetsHint")}
           </p>
 

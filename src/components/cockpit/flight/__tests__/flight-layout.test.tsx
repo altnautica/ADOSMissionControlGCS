@@ -36,7 +36,7 @@ const SIZES: readonly { w: number; h: number; cls: string }[] = [
   { w: 915, h: 412, cls: "expanded" },
 ];
 
-function gridAt(w: number, h: number, extra: { following?: boolean; sidePanelWidth?: number } = {}): FlightGrid {
+function gridAt(w: number, h: number, extra: { following?: boolean; sidePanelWidth?: number; sticks?: boolean } = {}): FlightGrid {
   return flightGrid({ width: w, height: h, widthClass: widthClassFor(w, false), ...extra });
 }
 
@@ -70,6 +70,19 @@ describe("flight screen grid", () => {
       const g = gridAt(s.w, s.h);
       expect(g.cls).toBe(s.cls);
       checkGrid(g);
+    });
+    it(`gives the on-screen sticks clear zones at ${s.w}x${s.h}`, () => {
+      for (const following of [false, true]) {
+        const g = gridAt(s.w, s.h, { sticks: true, following });
+        const { stick_left, stick_right, center, ...chrome } = g.zones;
+        expect(stick_left).toMatchObject({ w: 120, h: 120 });
+        expect(stick_right).toMatchObject({ w: 120, h: 120 });
+        // On a short screen the pads sit over the picture; the video and its
+        // centre are the only things under them.
+        expect(center).toBeDefined();
+        const { video: _video, ...controls } = chrome;
+        checkGrid({ ...g, zones: { ...controls, stick_left, stick_right } });
+      }
     });
     it(`keeps the follow strip clear of every zone at ${s.w}x${s.h}`, () => {
       const g = gridAt(s.w, s.h, { following: true });

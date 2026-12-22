@@ -11,8 +11,10 @@
  * and its buttons), so the card's title stays off it and the face is named
  * by the card's accessible name. The map's own controls (frame toggle,
  * zoom, scale) belong to the map face and leave with it. On a compact
- * cockpit it is a small square chip showing the same face, its dots one
- * touch-size strip that steps to the next face.
+ * cockpit it is a small round chip showing the same face. Its dots are one
+ * touch-size strip that steps to the next face; over the map, which has its
+ * expand button there, the strip shows only on keyboard focus and a swipe
+ * turns the card.
  *
  * @license GPL-3.0-only
  */
@@ -55,9 +57,9 @@ export function BottomLeftCard({ droneId }: { droneId: string }) {
   const step = (by: number) =>
     setFace((f) => CARD_FACES[(CARD_FACES.indexOf(f) + by + CARD_FACES.length) % CARD_FACES.length]);
   // Panning the map is not a card swipe: a drag that starts inside it stays
-  // with the map.
+  // with the map. The chip's map does not pan.
   const onDown = (e: ReactPointerEvent) => {
-    start.current = (e.target as Element).closest?.(".mmap") ? null : e.clientX;
+    start.current = !grid.cardIsChip && (e.target as Element).closest?.(".mmap") ? null : e.clientX;
   };
   const onUp = (e: ReactPointerEvent) => {
     const from = start.current;
@@ -82,7 +84,7 @@ export function BottomLeftCard({ droneId }: { droneId: string }) {
       aria-label={title}
     >
       <div className="fs-card-face" data-testid={`fs-card-face-${face}`}>
-        {face === "map" && <CockpitMinimap droneId={droneId} />}
+        {face === "map" && <CockpitMinimap droneId={droneId} chip={grid.cardIsChip} />}
         {face === "attitude_radar" && <AttitudeRadar droneId={droneId} size={size} />}
         {face === "obstacle_radar" && (
           <div className="fs-card-radar">

@@ -112,7 +112,7 @@ export function VisionEngineCard({ droneId, vision }: { droneId: string; vision:
 
   return (
     <section className="flex flex-col gap-2 rounded-md bg-white/5 p-3" data-testid="vision-engine-card" data-state={state}>
-      <h3 className="text-[11px] uppercase tracking-wide text-text-secondary">{t("engineTitle")}</h3>
+      <h3 className="text-2xs text-text-secondary">{t("engineTitle")}</h3>
       <div className="flex items-center gap-2">
         {spinning ? (
           <Loader2 className="h-4 w-4 animate-spin text-status-warning" aria-hidden />

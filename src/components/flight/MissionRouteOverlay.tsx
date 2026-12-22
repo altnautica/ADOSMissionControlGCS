@@ -91,8 +91,8 @@ export function MissionRouteOverlay() {
             interactive={false}
             pathOptions={{ color: skippedColor, fillOpacity: 0, weight: 2 }}
           >
-            <Tooltip direction="top" offset={[0, -6]}>
-              <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10 }}>
+            <Tooltip className="map-label" direction="top" offset={[0, -6]}>
+              <span className="text-2xs">
                 {gapLine(p.index + 1, skipped.get(p.index) ?? null)}
               </span>
             </Tooltip>
@@ -114,8 +114,8 @@ export function MissionRouteOverlay() {
           interactive={false}
           pathOptions={{ color: activeColor, fillColor: activeColor, fillOpacity: 0.85, weight: 2 }}
         >
-          <Tooltip direction="top" offset={[0, -8]} permanent>
-            <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 10 }}>
+          <Tooltip className="map-label" direction="top" offset={[0, -8]} permanent>
+            <span className="text-2xs">
               WP {active.index + 1}
             </span>
           </Tooltip>

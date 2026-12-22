@@ -158,21 +158,22 @@ function FlyHereDialog({
       aria-label={specString("map.fly_here")}
       data-testid="fly-here-dialog"
       style={placement}
-      className={`${onFlightScreen ? "" : "absolute bottom-4 left-1/2 -translate-x-1/2 "}z-[1100] w-[320px] bg-bg-secondary/95 backdrop-blur-sm border border-border-default rounded-lg shadow-lg overflow-hidden`}
+      className={`${onFlightScreen ? "" : "absolute bottom-4 left-1/2 -translate-x-1/2 "}z-[1100] w-[320px] rounded-lg border border-border-default bg-bg-secondary/95 shadow-popover backdrop-blur-sm overflow-hidden`}
     >
       {flightScreenHost && <FlyHereSheetClaim onClosed={dismissConfirm} />}
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border-default">
         <div className="flex items-center gap-2">
-          <Navigation size={14} className="text-accent-primary" />
+          <Navigation size={14} className="text-accent-primary" aria-hidden="true" />
           <span className="text-xs font-semibold text-text-primary">{specString("map.fly_here")}</span>
         </div>
         <button
+          type="button"
           onClick={dismissConfirm}
-          className="text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+          className="-my-2 -mr-3 grid h-12 w-12 shrink-0 place-items-center rounded-md text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
           aria-label={specString("cockpit.close")}
         >
-          <X size={14} />
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
 
@@ -188,11 +189,11 @@ function FlyHereDialog({
         {/* Coordinates */}
         <div className="flex gap-4">
           <div>
-            <span className="text-[9px] text-text-tertiary uppercase">{specString("map.fly_here.lat")}</span>
+            <span className="text-2xs text-text-tertiary">{specString("map.fly_here.lat")}</span>
             <p className="text-xs font-mono text-text-primary">{confirmPending.lat.toFixed(6)}</p>
           </div>
           <div>
-            <span className="text-[9px] text-text-tertiary uppercase">{specString("map.fly_here.lon")}</span>
+            <span className="text-2xs text-text-tertiary">{specString("map.fly_here.lon")}</span>
             <p className="text-xs font-mono text-text-primary">{confirmPending.lon.toFixed(6)}</p>
           </div>
         </div>
@@ -201,13 +202,13 @@ function FlyHereDialog({
         {distance !== null && (
           <div className="flex gap-4">
             <div>
-              <span className="text-[9px] text-text-tertiary uppercase">{specString("map.fly_here.distance")}</span>
-              <p className="text-xs font-mono text-text-primary">{fmtDistance(distance)}</p>
+              <span className="text-2xs text-text-tertiary">{specString("map.fly_here.distance")}</span>
+              <p className="text-xs tabular-nums text-text-primary">{fmtDistance(distance)}</p>
             </div>
             {eta !== null && (
               <div>
-                <span className="text-[9px] text-text-tertiary uppercase">{specString("map.fly_here.eta")}</span>
-                <p className="text-xs font-mono text-text-primary">{fmtEta(eta)}</p>
+                <span className="text-2xs text-text-tertiary">{specString("map.fly_here.eta")}</span>
+                <p className="text-xs tabular-nums text-text-primary">{fmtEta(eta)}</p>
               </div>
             )}
           </div>
@@ -215,7 +216,7 @@ function FlyHereDialog({
 
         {/* Altitude picker */}
         <div>
-          <label className="text-[9px] text-text-tertiary uppercase" htmlFor="fly-here-altitude">
+          <label className="text-2xs text-text-tertiary" htmlFor="fly-here-altitude">
             {specString("map.fly_here.altitude_rel")}
           </label>
           <input

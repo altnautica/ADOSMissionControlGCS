@@ -234,17 +234,17 @@ export function CockpitCommandPalette({
                       >
                         {row.label}
                       </span>
-                      <span className="block truncate text-[11px] text-text-tertiary">
+                      <span className="block truncate text-2xs text-text-tertiary">
                         {reason ?? row.effect}
                       </span>
                     </span>
                     {row.state.kind === "active" && (
-                      <span className="flex-none rounded bg-status-success/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-status-success">
+                      <span className="flex-none rounded bg-status-success/15 px-1.5 py-0.5 font-mono text-2xs text-status-success">
                         {tRoot("skills.state.active")}
                       </span>
                     )}
                     {row.hotkey && (
-                      <kbd className="flex-none rounded border border-border-default bg-bg-tertiary px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
+                      <kbd className="flex-none rounded border border-border-default bg-bg-tertiary px-1.5 py-0.5 font-mono text-2xs text-text-secondary">
                         {row.hotkey}
                       </kbd>
                     )}
@@ -255,7 +255,7 @@ export function CockpitCommandPalette({
           )}
         </ul>
 
-        <div className="border-t border-border-default px-3 py-1.5 text-center text-[10px] text-text-tertiary">
+        <div className="border-t border-border-default px-3 py-1.5 text-center text-2xs text-text-tertiary">
           {t("hint")}
         </div>
       </div>

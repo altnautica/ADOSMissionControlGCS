@@ -2,7 +2,7 @@
 
 /**
  * The skill picker (bottom-right): a chip showing the active skill, which
- * opens a sheet with tabs Behaviors / Camera / Navigation / Utility. Each
+ * opens a sheet, placed by the flight screen's sheet rules, with tabs Behaviors / Camera / Navigation / Utility. Each
  * plugin's skills are grouped under its name. Selecting a skill opens its
  * Tweak panel (the manifest `params`), then GO; Stop hands back to the pilot
  * hold. One `motion` skill runs at a time: GO on a second one first stops the
@@ -14,7 +14,13 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFlightSheet, useSheetDismiss } from "@/components/cockpit/flight/flight-sheet";
+import { useFlightGrid } from "@/components/cockpit/flight/flight-context";
+import {
+  FlightSheetPortal,
+  sheetPlacement,
+  useFlightSheet,
+  useSheetDismiss,
+} from "@/components/cockpit/flight/flight-sheet";
 import { Sparkles } from "lucide-react";
 
 import type { PilotState } from "@/lib/hud/cockpit-frames";
@@ -233,16 +239,19 @@ export function SkillPicker({ droneId, pilot, notify }: SkillPickerProps) {
   }, [open]);
 
   const groups = groupByPlugin(skills, tab);
+  const place = sheetPlacement(useFlightGrid(), "right");
 
   return (
     <div className="relative flex flex-col items-end gap-2" data-testid="skill-picker">
       {open && (
+        <FlightSheetPortal>
         <div
           ref={sheetRef}
           role="dialog"
           aria-label={specString("skill.picker.title")}
           data-testid="skill-picker-sheet"
-          className="glass-panel flex max-h-[min(60vh,calc(100vh-var(--fs-bar-b,0px)-120px))] w-[340px] max-w-[92vw] flex-col gap-3 overflow-y-auto p-3"
+          style={{ ...place, ...(place.maxHeight === undefined ? { width: 340 } : {}) }}
+          className="glass-panel pointer-events-auto absolute z-50 flex max-h-[calc(100%-var(--fs-bar-b,0px)-16px)] max-w-[calc(100%-16px)] flex-col gap-3 overflow-y-auto p-3"
         >
           <div role="tablist" className="flex gap-1">
             {PICKER_TABS.map((k) => (
@@ -268,7 +277,7 @@ export function SkillPicker({ droneId, pilot, notify }: SkillPickerProps) {
           )}
           {groups.map(([pid, list]) => (
             <section key={pid} className="flex flex-col gap-1">
-              <h4 className="text-[10px] font-semibold uppercase tracking-wide text-text-secondary">
+              <h4 className="text-2xs font-semibold text-text-secondary">
                 {pluginGroupTitle(pid, manifest)}
               </h4>
               {list.map((s) => {
@@ -291,12 +300,12 @@ export function SkillPicker({ droneId, pilot, notify }: SkillPickerProps) {
                     )}
                   >
                     <span>{skillDisplayLabel(s, t)}</span>
-                    <span className="flex items-center gap-1 text-[10px] uppercase">
+                    <span className="flex items-center gap-1 text-2xs">
                       {pending?.id === s.id && (
-                        <span aria-label="pending" className="h-3 w-3 animate-spin rounded-full border-2 border-accent-primary border-t-transparent" />
+                        <span role="img" aria-label={t("cockpit.skillPending")} className="h-3 w-3 animate-spin rounded-full border-2 border-accent-primary border-t-transparent" />
                       )}
                       {queuedStop === s.id && <span>{specString("skill.stop_queued")}</span>}
-                      {seen !== null && <span className="normal-case text-text-secondary">{seen}</span>}
+                      {seen !== null && <span className="text-text-secondary">{seen}</span>}
                       {st.kind === "active" && (
                         <span style={{ color: SKILL_COLOR }}>
                           {specString(st.linkLost ? "skill.active_stale" : "skill.active")}
@@ -320,6 +329,7 @@ export function SkillPicker({ droneId, pilot, notify }: SkillPickerProps) {
             />
           )}
         </div>
+        </FlightSheetPortal>
       )}
       <button
         type="button"

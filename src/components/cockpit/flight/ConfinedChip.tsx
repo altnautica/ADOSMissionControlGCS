@@ -44,7 +44,7 @@ function RouteCheckSheet({ pilot, onClose }: { pilot: PilotState; onClose: () =>
       >
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-semibold">{specString("chip.confined")}</h2>
-          <button type="button" aria-label={specString("cockpit.close")} onClick={onClose} className="rounded p-1 hover:bg-white/10">
+          <button type="button" aria-label={specString("cockpit.close")} onClick={onClose} className="-my-3 -mr-3 grid h-12 w-12 shrink-0 place-items-center rounded-md hover:bg-white/10">
             <X size={14} aria-hidden="true" />
           </button>
         </div>

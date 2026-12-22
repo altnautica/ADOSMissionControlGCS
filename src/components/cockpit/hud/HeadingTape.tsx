@@ -61,7 +61,7 @@ export const HeadingTape = memo(function HeadingTape({
     caret = (
       <g data-testid="home-caret" fill="var(--hud-good)" stroke="none">
         <polygon points={`${x},${TICK_Y - 1} ${x - 6},${TICK_Y - 9} ${x + 6},${TICK_Y - 9}`} />
-        <text x={x + 9} y={TICK_Y - 3} fontSize={10}>
+        <text x={x + 9} y={TICK_Y - 3} fontSize={12}>
           {homeLabel}
         </text>
       </g>
@@ -75,7 +75,7 @@ export const HeadingTape = memo(function HeadingTape({
         width="100%"
         style={{ fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}
       >
-        <g stroke="var(--hud-ink-2)" strokeWidth={1.2} fill="var(--hud-ink-2)" fontSize={11}>
+        <g stroke="var(--hud-ink-2)" strokeWidth={1.2} fill="var(--hud-ink-2)" fontSize={12}>
           {marks}
         </g>
         {caret}

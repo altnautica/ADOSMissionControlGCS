@@ -42,7 +42,7 @@ const MAX_ROWS = 12;
 /** The layers the vision engine feeds that the Vision view forces on. */
 const VISION_LAYERS = ["targets", "depth", "surfaces"] as const;
 type VisionLayer = (typeof VISION_LAYERS)[number];
-const SECTION_TITLE = "mb-2 text-[11px] uppercase tracking-wide text-text-secondary";
+const SECTION_TITLE = "mb-2 text-2xs text-text-secondary";
 
 export function VisionViewPanel({ droneId }: { droneId: string }) {
   const t = useTranslations("vision.cockpit");
@@ -223,7 +223,7 @@ function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; c
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={cn("min-h-12 flex-1 rounded px-2 text-[11px]", on ? "bg-accent-primary text-white" : "bg-white/5 text-text-secondary hover:bg-white/10")}
+      className={cn("min-h-12 flex-1 rounded px-2 text-2xs", on ? "bg-accent-primary text-white" : "bg-white/5 text-text-secondary hover:bg-white/10")}
     >
       {children}
     </button>

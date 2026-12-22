@@ -18,6 +18,7 @@ import {
   Marker,
   Popup,
   Polyline,
+  Tooltip,
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
@@ -30,6 +31,8 @@ import { MissionRouteOverlay } from "@/components/flight/MissionRouteOverlay";
 import { RouteRoundOverlay } from "@/components/flight/RouteRoundOverlay";
 import { MoversOverlay } from "@/components/flight/MoversOverlay";
 import { homeIcon } from "@/components/map/home-icon";
+import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 const GcsMarker = dynamic(
   () => import("@/components/map/GcsMarker").then((m) => ({ default: m.GcsMarker })),
@@ -79,6 +82,12 @@ const GuidanceSettingsMenu = dynamic(
   () => import("@/components/shared/GuidanceSettingsMenu").then((m) => ({ default: m.GuidanceSettingsMenu })),
   { ssr: false }
 );
+
+/** The surface every control floating over the map sits on. */
+const MAP_CHIP =
+  "pointer-events-auto rounded-md border border-border-default bg-bg-secondary/90 text-2xs text-text-secondary shadow-popover backdrop-blur-md";
+const TOGGLE = "flex min-h-7 items-center gap-1.5 rounded px-2 transition-colors hover:text-text-primary";
+const TOGGLE_ON = "bg-accent-primary/15 text-accent-primary hover:text-accent-primary";
 
 // ── Drone marker colors per status ──────────────────────────
 
@@ -144,11 +153,13 @@ function MapResizer() {
 /**
  * The shared flight map. In `compact` mode (the cockpit minimap) it strips ALL
  * of its floating chrome — the GPS badge, the guidance settings menu, the
- * recenter control, the mission WP/ETA readout, the basemap-switcher badge, the
- * PAUSE button, the measure/plan/follow cluster and the coordinates readout —
+ * recenter control, the mission WP/ETA readout, the basemap switcher, the
+ * Pause button, the measure/plan/follow cluster and the coordinates readout —
  * leaving only the map imagery + drone marker + path, auto-follows the drone,
  * and goes non-interactive, so it reads as a clean game-like minimap. The full
- * Overview/Flight tab (default `compact=false`) keeps every control.
+ * map (default `compact=false`) keeps every control, laid out in one top and
+ * one bottom row over the map, so none covers another at any pane width; the
+ * switcher and the locate button are Leaflet children drawn into those rows.
  *
  * `pluginOverlay` mounts the extension `map.overlay` slot over the map (the
  * same non-interactive layer the planner map carries), so an installed
@@ -163,6 +174,9 @@ export function OverviewMap({
   const [follow, setFollow] = useState(true);
   const [showPlannedPath, setShowPlannedPath] = useState(false);
   const [measureActive, setMeasureActive] = useState(false);
+  const [basemapSlot, setBasemapSlot] = useState<HTMLElement | null>(null);
+  const [locateSlot, setLocateSlot] = useState<HTMLElement | null>(null);
+  const t = useTranslations("flightMap");
   const mapReadyRef = useRef(false);
 
   // Mission pause/resume state
@@ -230,7 +244,7 @@ export function OverviewMap({
   // GPS status display: unknown until a fresh GPS report says otherwise.
   const fixType = gps?.fixType;
   const satellites = gps?.satellites;
-  const fixLabel = fixType === undefined ? "--" : (GPS_FIX_LABELS[fixType] ?? `FIX ${fixType}`);
+  const fixLabel = fixType === undefined ? "--" : (GPS_FIX_LABELS[fixType] ?? t("fixType", { type: fixType }));
   const fixColor =
     fixType === undefined
       ? "text-text-tertiary"
@@ -270,26 +284,6 @@ export function OverviewMap({
 
   return (
     <div className="relative w-full h-full border border-border-default overflow-hidden bg-bg-secondary isolate">
-      {!compact && selectedDroneId && <MissionPlanIdentityBanner droneId={selectedDroneId} className="absolute left-1/2 top-2 z-[1001] -translate-x-1/2" />}
-      {!compact && (
-        <>
-            {fixLabel} | {satellites ?? "--"} SAT
-          </span>
-
-          <GuidanceSettingsMenu />
-
-          {/* No live position: a notice under the GPS badge, never over the
-              centre of the map, which stays clear for the drone and the route. */}
-          {!hasGps && (
-            <div className="absolute top-9 left-2 z-[1000] pointer-events-none" data-testid="map-no-position">
-              <span className="text-xs font-mono font-semibold text-text-secondary bg-bg-primary/90 backdrop-blur-md px-2 py-1 border border-border-strong rounded shadow-lg">
-                {positionStale ? "POSITION STALE" : "NO GPS FIX"}
-              </span>
-            </div>
-          )}
-        </>
-      )}
-
       <MapContainer
         center={dronePos ?? defaultCenter.center}
         zoom={dronePos ? 17 : defaultCenter.located ? 15 : DEFAULT_ZOOM_UNLOCATED}
@@ -304,7 +298,7 @@ export function OverviewMap({
         style={{ background: "var(--alt-bg-secondary)" }}
         whenReady={() => { mapReadyRef.current = true; }}
       >
-        <TileLayerSwitcher showControls={!compact} />
+        <TileLayerSwitcher showControls={!compact} controlSlot={basemapSlot} />
 
         <MapResizer />
         <MapFollower position={dronePos} follow={compact ? true : follow} />
@@ -362,9 +356,16 @@ export function OverviewMap({
               position={[drone.position.lat, drone.position.lon]}
               icon={icon}
             >
+              {/* Its name on the map: another aircraft close by must not read
+                  as a second marker of the selected one. */}
+              {!compact && (
+                <Tooltip permanent direction="bottom" offset={[0, 8]} className="map-label">
+                  {displayName}
+                </Tooltip>
+              )}
               <Popup>
                 <div
-                  className="text-xs font-mono"
+                  className="text-xs"
                   style={{
                     color: "var(--alt-text-primary)",
                     background: "var(--alt-bg-secondary)",
@@ -388,7 +389,7 @@ export function OverviewMap({
         <PoiMarkerOverlay />
         <GcsMarker />
         {children}
-        {!compact && <LocateControl style={{ marginBottom: 40 }} />}
+        {!compact && <LocateControl controlSlot={locateSlot} />}
       </MapContainer>
 
       {pluginOverlay && (
@@ -404,85 +405,100 @@ export function OverviewMap({
         </div>
       )}
 
-      {/* Mission execution telemetry -- ETA + XTE (full map only) */}
-      {!compact && <MissionExecutionOverlay />}
+      {/* The Fly Here confirm (interactive map only) */}
+      {!compact && <GuidedConfirmDialog />}
 
-      {/* Guided mode: confirmation dialog + target overlay (interactive map only) */}
       {!compact && (
-        <>
-          <GuidedConfirmDialog />
-          <GuidedTargetOverlay />
-        </>
-      )}
+        <div className="pointer-events-none absolute inset-0 z-[1000] @container" data-testid="map-controls">
+          {/* Top: what the map shows on the left, the mission in the middle,
+              what acts on it on the right. A narrow pane gives the mission a
+              row of its own above the other two. */}
+          <div className="absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-2 @[820px]:grid @[820px]:grid-cols-[1fr_auto_1fr]">
+            <div className="order-2 flex min-w-0 flex-col items-start gap-1.5 @[820px]:order-1">
+              <span className={cn(MAP_CHIP, "px-2 py-1 font-medium tabular-nums", fixColor)}>
+                {t("gps", { fix: fixLabel, count: satellites ?? "--" })}
+              </span>
+              {/* No live position: a notice under the GPS badge, never over the
+                  centre of the map, which stays clear for the drone and the route. */}
+              {!hasGps && (
+                <span className={cn(MAP_CHIP, "px-2 py-1 font-semibold")} data-testid="map-no-position">
+                  {positionStale ? t("positionStale") : t("noFix")}
+                </span>
+              )}
+              <GuidanceSettingsMenu placement="inline" />
+            </div>
 
-      {/* Mission pause/resume overlay -- top right */}
-      {!compact && showMissionControls && (
-        <button
-          onClick={() => {
-            if (!selectedDroneId) return;
-            // Through the dispatcher, like every other flight action. The old
-            // no-protocol branch wrote LOITER/AUTO into the local drone store,
-            // so the mode label moved for a command nothing transmitted.
-            void activate(
-              isAutoMode ? "pause" : "resume",
-              buildSkillContext(selectedDroneId),
-            );
-          }}
-          className={`absolute top-2 right-2 z-[1000] flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-mono font-semibold border rounded backdrop-blur-md shadow-lg transition-colors ${
-            isAutoMode
-              ? "border-status-warning text-status-warning bg-status-warning/10 hover:bg-status-warning/20"
-              : "border-status-success text-status-success bg-status-success/10 hover:bg-status-success/20"
-          }`}
-        >
-          {isAutoMode ? <Pause size={12} /> : <Play size={12} />}
-          {isAutoMode ? "PAUSE" : "RESUME"}
-        </button>
-      )}
+            <div className="order-1 flex w-full flex-col items-center gap-1.5 @[820px]:order-2 @[820px]:w-auto">
+              <MissionExecutionOverlay />
+              {selectedDroneId && <MissionPlanIdentityBanner droneId={selectedDroneId} className={MAP_CHIP} />}
+            </div>
 
-      {/* Follow toggle + plan overlay + measure -- bottom right */}
-      {!compact && (
-      <div className="absolute bottom-2 right-2 z-[1000] flex items-center gap-1 bg-bg-primary/80 backdrop-blur-md rounded-lg p-1 shadow-lg border border-border-strong">
-        <button
-          onClick={() => {
-            setMeasureActive((v) => !v);
-          }}
-          className={`text-[10px] font-mono px-2 py-1 transition-colors flex items-center gap-1 rounded ${
-            measureActive
-              ? "text-accent-primary bg-accent-primary/10"
-              : "text-text-secondary hover:text-text-primary"
-          }`}
-          title="Measure distance and bearing (click points, double-click to finish)"
-        >
-          <Ruler size={10} />
-          MEASURE
-        </button>
-        <button
-          onClick={() => setShowPlannedPath((v) => !v)}
-          className={`text-[10px] font-mono px-2 py-1 transition-colors rounded ${
-            showPlannedPath
-              ? "text-accent-primary bg-accent-primary/10"
-              : "text-text-secondary hover:text-text-primary"
-          }`}
-        >
-          PLAN
-        </button>
-        <button
-          onClick={() => setFollow((f) => !f)}
-          className={`text-[10px] font-mono px-2 py-1 transition-colors rounded ${
-            follow
-              ? "text-accent-primary bg-accent-primary/10"
-              : "text-text-secondary hover:text-text-primary"
-          }`}
-        >
-          {follow ? "FOLLOW" : "FREE"}
-        </button>
-      </div>
-      )}
+            <div className="order-3 flex flex-col items-end gap-1.5">
+              {showMissionControls && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!selectedDroneId) return;
+                    // Through the dispatcher, like every other flight action:
+                    // the mode label only moves when the vehicle's does.
+                    void activate(isAutoMode ? "pause" : "resume", buildSkillContext(selectedDroneId));
+                  }}
+                  className={cn(
+                    MAP_CHIP,
+                    "flex min-h-8 items-center gap-1.5 px-2.5 text-xs font-medium transition-colors hover:bg-bg-tertiary",
+                    isAutoMode ? "text-status-warning" : "text-status-success",
+                  )}
+                >
+                  {isAutoMode ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                  {isAutoMode ? t("pause") : t("resume")}
+                </button>
+              )}
+              <div ref={setBasemapSlot} />
+              <GuidedTargetOverlay />
+            </div>
+          </div>
 
-      {/* Coordinates -- bottom left */}
-      {!compact && dronePos && (
-        <div className="absolute bottom-2 left-2 z-[1000] text-[10px] font-mono text-text-secondary bg-bg-primary/80 backdrop-blur-md px-2 py-1 border border-border-strong rounded shadow-lg">
-          {dronePos[0].toFixed(6)}, {dronePos[1].toFixed(6)}
+          {/* Bottom, above Leaflet's attribution line. */}
+          <div className="absolute inset-x-2 bottom-6 flex flex-wrap items-end justify-between gap-2">
+            {dronePos ? (
+              <span className={cn(MAP_CHIP, "px-2 py-1 tabular-nums")} data-testid="map-coordinates">
+                {dronePos[0].toFixed(6)}, {dronePos[1].toFixed(6)}
+              </span>
+            ) : (
+              <span />
+            )}
+            <div className={cn(MAP_CHIP, "flex items-center gap-0.5 p-0.5")}>
+              <div ref={setLocateSlot} className="flex" />
+              <button
+                type="button"
+                aria-pressed={measureActive}
+                onClick={() => setMeasureActive((v) => !v)}
+                className={cn(TOGGLE, measureActive && TOGGLE_ON)}
+                title={t("measureHint")}
+              >
+                <Ruler size={12} aria-hidden="true" />
+                {t("measure")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={showPlannedPath}
+                onClick={() => setShowPlannedPath((v) => !v)}
+                className={cn(TOGGLE, showPlannedPath && TOGGLE_ON)}
+                title={t("planHint")}
+              >
+                {t("plan")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={follow}
+                onClick={() => setFollow((f) => !f)}
+                className={cn(TOGGLE, follow && TOGGLE_ON)}
+                title={t("followHint")}
+              >
+                {t("follow")}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

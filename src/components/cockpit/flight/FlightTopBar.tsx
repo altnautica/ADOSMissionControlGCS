@@ -13,7 +13,8 @@
  * then the layer button. The chip, the pill, the battery, the Menu and STOP
  * never move; once everything movable is in the Menu the pill truncates with
  * an ellipsis. The overflow is measured after each render and starts again
- * on a wider bar.
+ * on a wider bar, or when the words of an item that never moves change, so one
+ * long alert does not keep items in the Menu after it clears.
  *
  * STOP is always enabled. A press opens the emergency stop's hold-to-confirm
  * (`holds_ms.stop`); the stop is dispatched only once the operator completed
@@ -98,6 +99,7 @@ export async function requestStop(droneId: string): Promise<void> {
 function FlightTopBarInner({ droneId }: { droneId: string }) {
   const grid = useFlightGrid();
   const bar = grid.zones.top_bar;
+  const placed = bar !== undefined;
   const barRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useFlightSheet("menu");
   // Stable, so a bar re-render never re-runs the Menu's focus and key setup.
@@ -136,6 +138,24 @@ function FlightTopBarInner({ droneId }: { droneId: string }) {
     return () => ro.disconnect();
   }, [measure]);
 
+  // The items that never move change their words with the flight: a shorter
+  // text may leave room for items in the Menu again. Digits ticking over do
+  // not count. The re-measure settles before the next paint.
+  useEffect(() => {
+    const fixed = barRef.current?.querySelector<HTMLElement>("[data-fixed-items]");
+    if (!fixed || typeof MutationObserver === "undefined") return;
+    const shape = () => (fixed.textContent ?? "").replace(/\d/g, "0");
+    let last = shape();
+    const mo = new MutationObserver(() => {
+      const next = shape();
+      if (next === last) return;
+      last = next;
+      setFit((f) => (f.stage === 0 ? f : { ...f, stage: 0 }));
+    });
+    mo.observe(fixed, { characterData: true, childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [placed]);
+
   // Re-check after every move: the row may still not fit.
   useLayoutEffect(() => {
     measure();
@@ -158,12 +178,14 @@ function FlightTopBarInner({ droneId }: { droneId: string }) {
     >
       <div className="fs-bar-main">
         <div className="fs-bar-items">
-          <FlightStateChip droneId={droneId} barWidth={bar.w} compact={compact} />
-          <StatusPill droneId={droneId} />
-          {/* The confined-place profile: never moved off the bar. */}
-          <ConfinedChip droneId={droneId} />
-          {/* The no-RC declaration: never moved off the bar either. */}
-          <NoRcChip droneId={droneId} />
+          <div className="contents" data-fixed-items="">
+            <FlightStateChip droneId={droneId} barWidth={bar.w} compact={compact} />
+            <StatusPill droneId={droneId} />
+            {/* The confined-place profile: never moved off the bar. */}
+            <ConfinedChip droneId={droneId} />
+            {/* The no-RC declaration: never moved off the bar either. */}
+            <NoRcChip droneId={droneId} />
+          </div>
           {/* The sensing tier and the skill's goal: first to give way, while the bar has room for every item. */}
           {!compact && stage === 0 && <SensingChip droneId={droneId} />}
           {!compact && stage === 0 && <GoalKindChip droneId={droneId} />}

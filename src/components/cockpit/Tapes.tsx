@@ -206,9 +206,9 @@ export const VerticalSpeedIndicator = memo(function VerticalSpeedIndicator({
             }),
           )}
         </g>
-        <g fill="var(--hud-ink-2)" fontSize={9}>
+        <g fill="var(--hud-ink-2)" fontSize={11}>
           {[2, 5, 10].map((v) => (
-            <text key={v} x={12} y={VSI_MID + vsiOffset(v) + 3}>
+            <text key={v} x={12} y={VSI_MID + vsiOffset(v) + 4}>
               {v}
             </text>
           ))}
@@ -224,7 +224,7 @@ export const VerticalSpeedIndicator = memo(function VerticalSpeedIndicator({
             strokeWidth={2.2}
           />
         )}
-        <text x={VSI_W / 2} y={12} textAnchor="middle" fill="var(--hud-muted)" fontSize={8}>
+        <text x={VSI_W / 2} y={12} textAnchor="middle" fill="var(--hud-muted)" fontSize={11}>
           {caption}
         </text>
         <text
@@ -233,7 +233,7 @@ export const VerticalSpeedIndicator = memo(function VerticalSpeedIndicator({
           y={VSI_H - 6}
           textAnchor="middle"
           fill="var(--hud-ink)"
-          fontSize={10}
+          fontSize={11}
         >
           {formatSigned(value, 1)}
         </text>

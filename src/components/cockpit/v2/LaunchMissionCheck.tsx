@@ -27,7 +27,7 @@ export function LaunchMissionCheck({ loaded, identity, resumedFrom }: LaunchMiss
   const t = useTranslations("flightScreen.launchMission");
   if (!loaded) {
     return (
-      <p data-testid="launch-mission-none" className="mt-2 text-[11px] text-status-error">
+      <p data-testid="launch-mission-none" className="mt-2 text-2xs text-status-error">
         {specString("flow.launch.mission_needs_loaded")}
       </p>
     );
@@ -35,14 +35,14 @@ export function LaunchMissionCheck({ loaded, identity, resumedFrom }: LaunchMiss
   if (identity === "match") return null;
   if (resumedFrom !== null) {
     return (
-      <p data-testid="launch-mission-resumed" className="mt-2 text-[11px] text-status-warning">
+      <p data-testid="launch-mission-resumed" className="mt-2 text-2xs text-status-warning">
         {t("resumed", { n: resumedFrom })}
       </p>
     );
   }
   if (identity === "differs") return <PlanDiffers />;
   return (
-    <p data-testid="launch-mission-unchecked" className="mt-2 text-[11px] text-status-warning">
+    <p data-testid="launch-mission-unchecked" className="mt-2 text-2xs text-status-warning">
       {t("unchecked")}
     </p>
   );
@@ -52,7 +52,7 @@ function PlanDiffers() {
   const t = useTranslations("flightScreen.launchMission");
   const router = useRouter();
   return (
-    <div data-testid="launch-mission-differs" className="mt-2 flex items-center gap-2 text-[11px] text-status-error">
+    <div data-testid="launch-mission-differs" className="mt-2 flex items-center gap-2 text-2xs text-status-error">
       <span className="flex-1">{t("differs")}</span>
       <button
         type="button"
@@ -60,7 +60,7 @@ function PlanDiffers() {
           usePlannerStore.getState().openSendDialog();
           router.push("/plan");
         }}
-        className="min-h-[40px] shrink-0 rounded bg-white/5 px-3 text-xs font-semibold text-text-primary hover:bg-white/10"
+        className="min-h-12 shrink-0 rounded bg-white/5 px-3 text-xs font-semibold text-text-primary hover:bg-white/10"
       >
         {t("sendPlan")}
       </button>

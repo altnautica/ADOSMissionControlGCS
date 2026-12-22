@@ -100,7 +100,7 @@ export function SkillDrawer({
     <div className="flex flex-col gap-3" role="list" aria-label={t("drawerLabel")}>
       {groups.map((group) => (
         <div key={group.key} className="flex flex-col gap-1">
-          <h4 className="px-1 text-[10px] font-semibold uppercase tracking-wide text-text-tertiary">
+          <h4 className="px-1 text-2xs font-semibold text-text-tertiary">
             {group.heading}
           </h4>
           <div className="flex flex-wrap gap-1">
@@ -132,7 +132,7 @@ export function SkillDrawer({
                   <Icon size={12} className="shrink-0 text-text-secondary" aria-hidden />
                   <span>{label}</span>
                   {bound ? (
-                    <span className="text-[9px] uppercase tracking-wide text-accent-primary">
+                    <span className="text-2xs text-accent-primary">
                       {t("boundTag")}
                     </span>
                   ) : null}

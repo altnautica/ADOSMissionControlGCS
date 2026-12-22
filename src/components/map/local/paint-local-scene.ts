@@ -291,7 +291,7 @@ export function paintLocalScene(
   ctx.lineTo(ox, oy + 5);
   ctx.stroke();
   ctx.fillStyle = colours.muted;
-  ctx.font = `9px ${colours.mono}`;
+  ctx.font = `11px ${colours.mono}`;
   ctx.fillText(originLabel, ox + 7, oy - 3);
 
   if (scene.plan) paintPlan(ctx, scene.plan, colours);

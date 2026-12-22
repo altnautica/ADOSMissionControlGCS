@@ -212,6 +212,15 @@ export interface Skill {
    * Kill/mode-presets do NOT set this (always present).
    */
   requiresAutonomousNav?: boolean;
+  /**
+   * Checks that take time and must pass before the operator is asked to
+   * confirm. It returns the arguments the confirm sheet names and `activate`
+   * receives, or the refusal to show instead of the sheet.
+   */
+  prepare?: (
+    ctx: SkillContext,
+    args?: SkillActivateArgs,
+  ) => Promise<{ ok: true; args: SkillActivateArgs } | { ok: false; reason: string }>;
   /** Pure, no side effects. */
   getState: (ctx: SkillContext) => SkillState;
   /**

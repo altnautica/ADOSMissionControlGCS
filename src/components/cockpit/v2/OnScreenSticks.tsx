@@ -4,7 +4,8 @@
  * @module cockpit/v2/OnScreenSticks
  * @description Optional thumb sticks for flying the pilot without a
  * controller (Settings › Controls › On-screen sticks, default off). Two
- * 120 px pads sit at the bottom corners in the spec's width classes. They
+ * 120 px pads sit in the grid's stick zones, clear of every other control, in
+ * the spec's width classes; at another size a notice says why none show. They
  * follow the operator's controller settings: the stick mode (Mode 2: left
  * pad throttle and yaw, right pad forward and right; Mode 1: left pad
  * forward and yaw, right pad throttle and right) and the radial deadzone,
@@ -19,6 +20,10 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
+import { useTranslations } from "next-intl";
+
+import { useFlightGrid } from "@/components/cockpit/flight/flight-context";
+import { rectStyle } from "@/components/cockpit/flight/flight-grid";
 import { useCockpitWidthClass } from "@/hooks/use-cockpit-width-class";
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import {
@@ -34,6 +39,7 @@ import { usePadStatusStore } from "@/lib/input/pad-status";
 import { useCockpitPrefsStore } from "@/stores/cockpit-prefs-store";
 import { useInputStore, type TxMode } from "@/stores/input-store";
 import { useOnScreenSticksShown } from "@/lib/cockpit/on-screen-sticks-shown";
+import { notifySkill } from "@/lib/skills/registry";
 
 const SPEC = layoutSpec.on_screen_sticks;
 const PAD = SPEC.pad_size;
@@ -144,6 +150,8 @@ function Pad({
 
 export function OnScreenSticks({ droneId }: { droneId: string }) {
   const enabled = useCockpitPrefsStore((s) => s.onScreenSticks);
+  const t = useTranslations("cockpit");
+  const grid = useFlightGrid();
   const widthClass = useCockpitWidthClass();
   const routed = usePilotLinkStore((s) => s.connected && s.controlMode === "ados");
   const padConnected = usePadStatusStore((s) => s.connected);
@@ -175,7 +183,13 @@ export function OnScreenSticks({ droneId }: { droneId: string }) {
     setActive(axes.current.left !== null || axes.current.right !== null);
   }, []);
 
-  const show = enabled && routed && !padConnected && STICK_CLASSES.includes(widthClass);
+  const wanted = enabled && routed && !padConnected;
+  const show = wanted && STICK_CLASSES.includes(widthClass);
+  // The operator turned the sticks on, so a size without them says so.
+  const unsupported = wanted && !show;
+  useEffect(() => {
+    if (unsupported) notifySkill(t("sticksNoRoom"), "warning");
+  }, [unsupported, t]);
   useEffect(() => {
     useOnScreenSticksShown.getState().setShown(show);
     return () => useOnScreenSticksShown.getState().setShown(false);
@@ -183,12 +197,14 @@ export function OnScreenSticks({ droneId }: { droneId: string }) {
   if (!show) return null;
   return (
     <>
-      <div className="pointer-events-auto absolute bottom-6 left-6 z-30">
-        <Pad side="left" mode={mode} deadzone={deadzone} onMove={move} />
-      </div>
-      <div className="pointer-events-auto absolute bottom-6 right-6 z-30">
-        <Pad side="right" mode={mode} deadzone={deadzone} onMove={move} />
-      </div>
+      {(["left", "right"] as const).map((side) => {
+        const rect = grid.zones[`stick_${side}`];
+        return rect ? (
+          <div key={side} data-zone={`stick_${side}`} className="pointer-events-auto absolute z-30" style={rectStyle(rect)}>
+            <Pad side={side} mode={mode} deadzone={deadzone} onMove={move} />
+          </div>
+        ) : null;
+      })}
     </>
   );
 }

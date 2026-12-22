@@ -177,7 +177,7 @@ export function CockpitQuickSettings({
             <h3 className="text-sm font-semibold text-text-primary">
               {specString("cockpit.quick_settings")}
             </h3>
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {specString(focusPluginId ? "cockpit.quick_settings.subtitle_focused" : "cockpit.quick_settings.subtitle")}
             </p>
           </div>
@@ -208,7 +208,7 @@ export function CockpitQuickSettings({
               {/* Engine-wide vision model picker (unfocused view only). */}
               {showModelPicker ? (
                 <section className="flex flex-col gap-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wide text-text-tertiary">
+                  <h4 className="text-xs font-semibold text-text-tertiary">
                     {specString("cockpit.quick_settings.model")}
                   </h4>
                   <span className="text-xs text-text-secondary">
@@ -230,7 +230,7 @@ export function CockpitQuickSettings({
               {/* Plugin-contributed cockpit.panel iframes. */}
               {visiblePanels.length > 0 ? (
                 <section className="flex flex-col gap-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wide text-text-tertiary">
+                  <h4 className="text-xs font-semibold text-text-tertiary">
                     {specString("cockpit.menu.extension_panels")}
                   </h4>
                   <PluginHostProvider

@@ -93,7 +93,7 @@ export function AltitudeStepper({ spec, value, onChange }: AltitudeStepperProps)
         </div>
       </div>
       {value === null && (
-        <p id="skill-confirm-altitude-error" role="alert" className="text-[11px] text-status-error">
+        <p id="skill-confirm-altitude-error" role="alert" className="text-2xs text-status-error">
           {t("takeoffAltitudeOutOfRange", { min: spec.minM, max: spec.maxM })}
         </p>
       )}

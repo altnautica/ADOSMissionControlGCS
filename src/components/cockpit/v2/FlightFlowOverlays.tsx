@@ -19,12 +19,10 @@
  *   - voice prompts for handovers, return home, low battery, mission
  *     state changes and stalls (Web Speech; Settings › Sound, default on).
  *
- * They stack in one top-centre column under the follow strip (or the top
- * bar), between the side columns (`flowColumn`): countdowns first, then the
- * handover banner, the sticks-with take over and the centre-sticks ring. The
- * screen centre stays the clean camera view (`layout.json` center `clean`),
- * so the ring never sits on it. A PICTURE FROZEN banner, when up, keeps the
- * column's first slot.
+ * They sit in the flight screen's banner column: the countdowns above the
+ * critical alerts, then the handover banner, the sticks-with take over and the
+ * centre-sticks ring. The screen centre stays the clean camera view
+ * (`layout.json` center `clean`), so the ring never sits on it.
  *
  * All of it says what the pilot state says, so all of it hides once the
  * newest pilot frame is stale (`pilotFresh`): a countdown or a gate ring
@@ -41,9 +39,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { HoldButton } from "@/components/cockpit/v2/HoldButton";
-import { FROZEN_BANNER_H, useVideoFrozen } from "@/components/cockpit/CockpitVideoStatusBanner";
-import { useFlightGrid } from "@/components/cockpit/flight/flight-context";
-import { flowColumn } from "@/components/cockpit/flight/flight-grid";
+import { BANNER_ORDER } from "@/components/cockpit/flight/BannerColumn";
 import tokens from "@/lib/cockpit-spec/tokens.json";
 import type { MissionStall, PilotState } from "@/lib/hud/cockpit-frames";
 import { missionStallOverlay, missionStallVoiceKey, stallShadowsBanner } from "@/lib/hud/mission-stall";
@@ -55,12 +51,14 @@ import { usePilotState } from "@/lib/cockpit/use-pilot-state";
 import { PILOT_SRC, sendPilotAction, takePilotSession, usePilotLinkStore } from "@/lib/input/pilot-stream";
 import { usePadStatusStore } from "@/lib/input/pad-status";
 import { useMissionStatus } from "@/lib/mission/use-mission-status";
+import { cn } from "@/lib/utils";
 import { useCockpitPrefsStore } from "@/stores/cockpit-prefs-store";
 
 const HANDOVER_MS = layoutSpec.banners.handover_ms;
 const TAKE_CONTROL_HOLD_MS = layoutSpec.holds_ms.take_control;
-/** Space between the stacked overlays. */
-const STACK_GAP_PX = 8;
+/** One group of overlays. With nothing to show it has no children and leaves
+ *  the layout, so its `alert_stack` zone is empty and the tips know it. */
+const GROUP = "flex w-full flex-col items-center gap-2 empty:hidden";
 /** Re-check of the pilot frame's age while nothing else re-renders. */
 const FRESH_TICK_MS = 500;
 
@@ -294,7 +292,7 @@ function Countdowns({ pilot }: { pilot: PilotState | null }) {
   const stall = pilot?.missionStall ?? null;
   if (rth === null && linkLoss === null && stall === null) return null;
   return (
-    <div className="pointer-events-none flex w-full flex-col items-center gap-2">
+    <>
       <MissionStallBanner pilot={pilot} />
       {rth !== null && (
         <div
@@ -335,14 +333,12 @@ function Countdowns({ pilot }: { pilot: PilotState | null }) {
           {linkLossLine({ linkLossInS: linkLoss, linkLossAction: pilot?.linkLossAction ?? null })}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
 export function FlightFlowOverlays({ droneId, pilot }: { droneId: string; pilot: PilotState | null }) {
   useVoicePrompts(droneId, pilot);
-  const grid = useFlightGrid();
-  const frozen = useVideoFrozen(droneId) !== null;
   const { receivedAt } = usePilotState(droneId);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -351,22 +347,16 @@ export function FlightFlowOverlays({ droneId, pilot }: { droneId: string; pilot:
   }, []);
   const fresh = pilotFresh(receivedAt, now);
   const live = fresh ? pilot : null;
-  const col = flowColumn(grid);
-  const top = col.y + (frozen ? FROZEN_BANNER_H + STACK_GAP_PX : 0);
   return (
-    // The `alert_stack` zone: with nothing to show it has no children and
-    // `empty:hidden` takes it out of layout, so its rect is empty and the
-    // tips know no alert is up.
-    <div
-      data-testid="flow-stack"
-      data-zone="alert_stack"
-      className="pointer-events-none absolute z-[45] flex flex-col items-center empty:hidden"
-      style={{ left: col.x, top, width: col.w, gap: STACK_GAP_PX }}
-    >
-      <Countdowns pilot={live} />
-      <HandoverBanner pilot={pilot} hidden={!fresh} />
-      <SticksWith pilot={live} />
-      <GateRing gate={live?.gate ?? null} />
-    </div>
+    <>
+      <div data-testid="flow-countdowns" data-zone="alert_stack" className={cn(BANNER_ORDER.countdown, GROUP)}>
+        <Countdowns pilot={live} />
+      </div>
+      <div data-testid="flow-stack" data-zone="alert_stack" className={cn(BANNER_ORDER.flow, GROUP)}>
+        <HandoverBanner pilot={pilot} hidden={!fresh} />
+        <SticksWith pilot={live} />
+        <GateRing gate={live?.gate ?? null} />
+      </div>
+    </>
   );
 }

@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 import { FlightFlowOverlays } from "@/components/cockpit/v2/FlightFlowOverlays";
+import { BannerColumn } from "../BannerColumn";
 import { parsePilotState } from "@/lib/hud/cockpit-frames";
 import { demoPilotWire } from "@/mock/mock-pilot";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
@@ -29,9 +30,9 @@ describe("flow overlay column", () => {
       // The overlays show only what a fresh pilot frame says.
       useNavStreamStore.getState().setPilot("flow-stack", pilot);
       render(
-        <FlightGridContext.Provider value={grid}><FlightFlowOverlays droneId="flow-stack" pilot={pilot} /></FlightGridContext.Provider>,
+        <FlightGridContext.Provider value={grid}><BannerColumn><FlightFlowOverlays droneId="flow-stack" pilot={pilot} /></BannerColumn></FlightGridContext.Provider>,
       );
-      const stack = screen.getByTestId("flow-stack");
+      const stack = screen.getByTestId("banner-column");
       const col = flowColumn(grid);
       expect(parseFloat(stack.style.left)).toBe(col.x);
       expect(parseFloat(stack.style.top)).toBe(col.y);

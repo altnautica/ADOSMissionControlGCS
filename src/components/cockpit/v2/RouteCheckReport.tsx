@@ -33,12 +33,12 @@ export function RouteCheckReport({ routeCheck, className }: { routeCheck: RouteC
       data-severity={report.severity}
       className={cn("flex flex-col gap-0.5 text-xs", className)}
     >
-      <span className="text-[11px] uppercase tracking-wide text-text-secondary">{report.title}</span>
+      <span className="text-2xs text-text-secondary">{report.title}</span>
       <span data-testid="route-check-line" className={cn("font-semibold", TONE[report.severity])}>
         {report.line}
       </span>
       {report.pinchAt && (
-        <span data-testid="route-check-pinch" className="font-mono text-[11px] text-text-secondary">
+        <span data-testid="route-check-pinch" className="font-mono text-2xs text-text-secondary">
           {report.pinchAt}
         </span>
       )}

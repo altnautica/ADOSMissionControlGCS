@@ -27,7 +27,6 @@ import { useMissionStore } from "@/stores/mission-store";
 import { useGeofenceStore } from "@/stores/geofence-store";
 import { useClockTick } from "@/lib/agent/freshness";
 import { useThrottledTelemetryVersion } from "@/hooks/use-throttled-telemetry-version";
-import { useKnownCellCount } from "@/hooks/use-known-cell-count";
 import { useFenceUploadStatus, useMissionUploadStatus } from "@/hooks/use-upload-status";
 import { evaluateAutoChecks } from "@/lib/checklist/auto-checks";
 import { isSkillLinkFresh } from "@/lib/skills/registry";
@@ -106,7 +105,6 @@ export function ChecklistAutoRunner(): null {
   const missionOnVehicle = missionStatus === "on-aircraft" ? waypointCount : null;
   const fenceOnVehicle = fenceStatus === "on-aircraft" ? geofenceEnabled : null;
   const battery = batteryBuf.latest();
-  const knownCellCount = useKnownCellCount(droneId, battery?.cellCount);
   const { pilot, receivedAt } = usePilotState(droneId);
   const lastHeartbeat = useDroneStore((s) => s.lastHeartbeat);
   const padUsable = usePadStatusStore((s) => s.connected && s.usable);
@@ -128,7 +126,6 @@ export function ChecklistAutoRunner(): null {
       evaluateAutoChecks(
         {
           battery,
-          knownCellCount,
           gps: gpsBuf.latest(),
           ekf: ekfBuf.latest(),
           sysStatus: sysStatusBuf.latest(),
@@ -145,7 +142,7 @@ export function ChecklistAutoRunner(): null {
       ),
     );
   }, [
-    droneId, sessionDroneId, sessionId, applyAutoVerdicts, version, tick, battery, knownCellCount,
+    droneId, sessionDroneId, sessionId, applyAutoVerdicts, version, tick, battery,
     gpsBuf, ekfBuf, sysStatusBuf, missionOnVehicle, fenceOnVehicle, tFix,
     pilot, receivedAt, lastHeartbeat, padUsable, sticksShown, diskPercent,
   ]);

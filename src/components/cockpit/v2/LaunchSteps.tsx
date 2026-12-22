@@ -49,7 +49,7 @@ export function LaunchStepStrip({ sequence }: { sequence: PilotState["sequence"]
         <li
           key={s}
           className={cn(
-            "rounded px-2 py-1 text-[10px] font-semibold uppercase tracking-wide",
+            "rounded px-2 py-1 text-2xs font-semibold",
             sequence.error && i === at
               ? "bg-status-error/30 fs-text-crit"
               : i < at || sequence.step === "done"
@@ -65,17 +65,17 @@ export function LaunchStepStrip({ sequence }: { sequence: PilotState["sequence"]
       {/* The lift-off's status line, with its detail, while it runs; once it
           stopped on the ground they say why, in place of the error code. */}
       {liftoffStopped ? (
-        <span className="fs-text-crit ml-2 text-[11px]" data-testid="launch-liftoff-text">
+        <span className="fs-text-crit ml-2 text-2xs" data-testid="launch-liftoff-text">
           {liftoffLine(liftoff)}
         </span>
       ) : (
         <>
           {liftoff && liftoff.phase !== "done" && liftoff.text && !sequence.error && (
-            <span className="ml-2 text-[11px] text-text-secondary" data-testid="launch-liftoff-text">
+            <span className="ml-2 text-2xs text-text-secondary" data-testid="launch-liftoff-text">
               {liftoffLine(liftoff)}
             </span>
           )}
-          {sequence.error && <span className="fs-text-crit ml-2 text-[11px]">{refusalText(sequence.error)}</span>}
+          {sequence.error && <span className="fs-text-crit ml-2 text-2xs">{refusalText(sequence.error)}</span>}
         </>
       )}
     </ol>
@@ -109,7 +109,7 @@ export function LaunchStepsRunning({ sequence }: { sequence: PilotState["sequenc
         type="button"
         data-testid="launch-steps-abort"
         onClick={() => void abort()}
-        className="fs-text-crit min-h-[40px] rounded bg-status-error/25 px-3 text-xs font-semibold"
+        className="fs-text-crit min-h-12 rounded bg-status-error/25 px-3 text-xs font-semibold"
       >
         {specString("flow.launch.abort")}
       </button>

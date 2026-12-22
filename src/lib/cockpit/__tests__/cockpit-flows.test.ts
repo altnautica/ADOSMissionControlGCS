@@ -183,7 +183,6 @@ describe("plan identity", () => {
 describe("pre-flight checklist pilot items", () => {
   const base = {
     battery: undefined,
-    knownCellCount: null,
     gps: undefined,
     ekf: undefined,
     sysStatus: undefined,

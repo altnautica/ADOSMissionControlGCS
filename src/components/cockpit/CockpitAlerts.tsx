@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The cockpit alert stack, under the safety band on the alert layer.
+ * The cockpit's critical alert banners, in the flight screen's banner column.
  *
  * Three levels, each carried by an icon and a spoken level as well as colour:
  * `critical` (red border that flashes for three seconds, then holds steady;
@@ -39,8 +39,8 @@ import { reacquiredToast } from "@/lib/vision/target-format";
 import { isRecoveryPhase, type FollowState, type OccluderKind } from "@/lib/hud/nav-types";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { specString } from "@/lib/cockpit/spec-strings";
-import { useFlightGrid } from "./flight/flight-context";
-import { useFollowPromptEdge } from "./flight/follow-prompt-edge";
+import { cn } from "@/lib/utils";
+import { BANNER_ORDER } from "./flight/BannerColumn";
 
 /** Alert titles from the spec (`alert.*`, the same ids as the shared pill
  *  rules). The FC's own lines, the pre-arm reason and the FC state carry
@@ -204,76 +204,65 @@ export function useCockpitAlertList(droneId: string): {
   return { alerts, label };
 }
 
-/** Space between the follow waiting prompt and the first banner below it. */
-const PROMPT_GAP_PX = 6;
-
 /**
- * Critical alerts as banners under the top bar, plus the short-lived
- * re-acquired advisory. Warnings and advisories live in the status pill's
- * list, so the centre stays clear unless something is critical. While the
- * follow waiting prompt shows, the stack starts below it, so a banner never
- * covers the prompt's title.
+ * Critical alerts as banners in the flight screen's banner column, plus the
+ * short-lived re-acquired advisory. Warnings and advisories live in the status
+ * pill's list, so the centre stays clear unless something is critical. The
+ * live regions stay mounted while empty, out of the column's flow, so a new
+ * alert is announced and an absent one takes no room.
  */
 export function CockpitAlerts({ droneId }: { droneId: string }) {
   const { alerts, label } = useCockpitAlertList(droneId);
   const reacquired = useReacquiredAdvisory(droneId);
-  const promptBottom = useFollowPromptEdge((s) => s.bottomPx);
-  // `--fs-top-y` is the centre's top edge.
-  const centreY = useFlightGrid().zones.center?.y ?? 60;
-
-  const render = (list: CockpitAlert[]) =>
-    list.map((a) => {
-      const { color, Icon } = LEVEL_STYLE[a.level];
-      return (
-        <div
-          key={`${a.id}:${a.detail ?? ""}`}
-          data-testid={`cockpit-alert-${a.id}`}
-          data-level={a.level}
-          className={`${LEVEL_CLASS[a.level]} flex max-w-[28rem] items-center gap-2 rounded-lg px-3 py-1.5 font-mono text-xs uppercase tracking-wide`}
-          style={{
-            color: "var(--hud-ink)",
-            background: `color-mix(in oklch, ${color} 18%, var(--hud-glass-strong))`,
-            border: `1px solid ${color}`,
-          }}
-        >
-          <Icon size={14} style={{ color, flex: "none" }} aria-hidden="true" />
-          <span className="sr-only">{specString(`alert.level.${a.level}`)}: </span>
-          <span className="truncate">{label(a)}</span>
-        </div>
-      );
-    });
+  const critical = alerts.filter((a) => a.level === "critical");
 
   return (
     <div
-      className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-1.5"
-      style={{
-        top: promptBottom === null ? "var(--fs-top-y, 60px)" : Math.max(centreY, promptBottom + PROMPT_GAP_PX),
-        zIndex: 45,
-      }}
+      className={cn(
+        BANNER_ORDER.alerts,
+        "flex max-w-full flex-col items-center gap-1.5",
+        critical.length === 0 && !reacquired && "absolute",
+      )}
       data-testid="cockpit-alerts"
       data-zone="alert_stack"
     >
-      <div role="alert" aria-live="assertive" className="flex flex-col items-center gap-1.5">
-        {render(alerts.filter((a) => a.level === "critical"))}
+      <div role="alert" aria-live="assertive" className="flex max-w-full flex-col items-center gap-1.5">
+        {critical.map((a) => (
+          <AlertBanner key={`${a.id}:${a.detail ?? ""}`} level={a.level} testId={`cockpit-alert-${a.id}`}>
+            {label(a)}
+          </AlertBanner>
+        ))}
       </div>
-      <div aria-live="polite" className="flex flex-col items-center gap-1.5">
+      <div aria-live="polite" className="flex max-w-full flex-col items-center gap-1.5">
         {reacquired && (
-          <div
-            data-testid="cockpit-alert-reacquired"
-            data-level="advisory"
-            className={`${LEVEL_CLASS.advisory} flex max-w-[28rem] items-center gap-2 rounded-lg px-3 py-1.5 font-mono text-xs`}
-            style={{
-              color: "var(--hud-ink)",
-              background: `color-mix(in oklch, ${LEVEL_STYLE.advisory.color} 18%, var(--hud-glass-strong))`,
-              border: `1px solid ${LEVEL_STYLE.advisory.color}`,
-            }}
-          >
-            <Info size={14} style={{ color: LEVEL_STYLE.advisory.color, flex: "none" }} aria-hidden="true" />
-            <span className="sr-only">{specString("alert.level.advisory")}: </span>
-            <span className="truncate">{reacquired}</span>
-          </div>
+          <AlertBanner level="advisory" testId="cockpit-alert-reacquired">
+            {reacquired}
+          </AlertBanner>
         )}
       </div>
+    </div>
+  );
+}
+
+function AlertBanner({ level, testId, children }: { level: CockpitAlertLevel; testId: string; children: string }) {
+  const { color, Icon } = LEVEL_STYLE[level];
+  return (
+    <div
+      data-testid={testId}
+      data-level={level}
+      className={cn(
+        LEVEL_CLASS[level],
+        "flex max-w-[min(28rem,100%)] items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold",
+      )}
+      style={{
+        color: "var(--hud-ink)",
+        background: `color-mix(in oklch, ${color} 18%, var(--hud-glass-strong))`,
+        borderColor: color,
+      }}
+    >
+      <Icon size={14} style={{ color, flex: "none" }} aria-hidden="true" />
+      <span className="sr-only">{specString(`alert.level.${level}`)}: </span>
+      <span className="truncate">{children}</span>
     </div>
   );
 }

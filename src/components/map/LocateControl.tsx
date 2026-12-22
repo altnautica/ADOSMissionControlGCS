@@ -9,18 +9,24 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { useMap } from "react-leaflet";
 import { LocateFixed, Locate } from "lucide-react";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useGcsLocationStore } from "@/stores/gcs-location-store";
+import { cn } from "@/lib/utils";
 import { MapControl } from "./MapControl";
 
 interface LocateControlProps {
-  style?: React.CSSProperties;
+  /** Draw the button into this element of the host's own controls instead of
+   *  the map's bottom right corner. Null while the host has not mounted it. */
+  controlSlot?: HTMLElement | null;
 }
 
-export function LocateControl({ style }: LocateControlProps) {
+export function LocateControl({ controlSlot }: LocateControlProps) {
   const map = useMap();
+  const t = useTranslations("flightMap");
   const locationEnabled = useSettingsStore((s) => s.locationEnabled);
   const setLocationEnabled = useSettingsStore((s) => s.setLocationEnabled);
   const position = useGcsLocationStore((s) => s.position);
@@ -61,22 +67,30 @@ export function LocateControl({ style }: LocateControlProps) {
   const Icon = hasPosition ? LocateFixed : Locate;
   const active = hasPosition && iscentered;
 
+  const label = hasPosition ? t("locate") : t("enableLocation");
+  const button = (
+    <button
+      type="button"
+      onClick={handleClick}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "grid h-7 w-7 place-items-center rounded transition-colors",
+        active ? "text-accent-primary" : hasPosition ? "text-text-secondary hover:text-text-primary" : "text-text-tertiary hover:text-text-secondary",
+      )}
+    >
+      <Icon size={14} aria-hidden="true" />
+    </button>
+  );
+
+  if (controlSlot !== undefined) return controlSlot && createPortal(button, controlSlot);
   return (
-    <MapControl className="leaflet-bottom leaflet-right" style={style}>
-      <div className="leaflet-control" style={{ marginBottom: 10, marginRight: 10 }}>
-        <button
-          onClick={handleClick}
-          className={`bg-bg-primary border px-1.5 py-1.5 transition-colors ${
-            active
-              ? "border-accent-primary text-accent-primary"
-              : hasPosition
-                ? "border-border-default text-text-secondary hover:text-text-primary"
-                : "border-border-default text-text-tertiary hover:text-text-secondary"
-          }`}
-          title={hasPosition ? "Fly to my location" : "Enable location"}
-        >
-          <Icon size={14} />
-        </button>
+    <MapControl className="leaflet-bottom leaflet-right">
+      <div
+        className="leaflet-control rounded-md border border-border-default bg-bg-secondary/90 shadow-popover backdrop-blur-md"
+        style={{ marginBottom: 10, marginRight: 10 }}
+      >
+        {button}
       </div>
     </MapControl>
   );

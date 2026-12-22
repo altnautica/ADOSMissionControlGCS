@@ -146,7 +146,7 @@ export function ProximityRadar({ droneId = null, size }: ProximityRadarProps) {
             x={ring.lx + 2}
             y={ring.ly - 2}
             fill="var(--hud-muted)"
-            fontSize={9}
+            fontSize={11}
             fontFamily="var(--mono)"
             data-ring=""
           >
@@ -155,9 +155,9 @@ export function ProximityRadar({ droneId = null, size }: ProximityRadarProps) {
         ))}
         <text
           x={c}
-          y={c - R + 9}
+          y={c - R + 10}
           fill="var(--hud-muted)"
-          fontSize={9}
+          fontSize={11}
           textAnchor="middle"
           fontFamily="var(--mono)"
           data-ref=""

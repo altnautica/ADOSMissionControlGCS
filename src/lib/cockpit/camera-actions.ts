@@ -197,7 +197,7 @@ export function stepZoom(droneId: string, step: ZoomStep, deps: CameraDeps): Zoo
 }
 
 /** The first plugin skill whose local id is in `ids`. */
-function pluginSkillId(ids: readonly string[]): string | null {
+export function pluginSkillId(ids: readonly string[]): string | null {
   for (const s of useSkillRegistry.getState().skills.values()) {
     if (s.source !== "plugin") continue;
     if (ids.includes(s.id.slice(s.id.indexOf(":") + 1))) return s.id;

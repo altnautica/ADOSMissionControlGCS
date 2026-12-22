@@ -95,7 +95,7 @@ export function CustomTileSourceEditor({ className }: { className?: string }) {
         label="Tile URL template"
         value={draftUrl}
         onChange={(e) => setDraftUrl(e.target.value)}
-        error={urlError ?? undefined}
+        error={trimmed === "" ? undefined : (urlError ?? undefined)}
         placeholder="http://localhost:8080/tiles/{z}/{x}/{y}.png"
         spellCheck={false}
         autoComplete="off"

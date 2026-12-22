@@ -114,7 +114,7 @@ export function PreflightSheet({ droneId }: { droneId: string }) {
             <X className="fs-ico-sm" aria-hidden="true" />
           </button>
         </header>
-        <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto text-[12px]" data-testid="preflight-items">
+        <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto text-xs" data-testid="preflight-items">
           {(items ?? []).map((item) => (
             <li key={item.id} data-state={item.state} className="flex items-center gap-2">
               {item.state === "pass" ? (

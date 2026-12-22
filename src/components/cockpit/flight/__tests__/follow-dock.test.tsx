@@ -19,8 +19,9 @@ vi.mock("@/lib/skills/plugin-config-writer", async (orig) => ({
 import messages from "../../../../../locales/en.json";
 import { FollowDock } from "@/components/cockpit/flight/FollowDock";
 import { CockpitAlerts } from "@/components/cockpit/CockpitAlerts";
+import { BannerColumn } from "@/components/cockpit/flight/BannerColumn";
 import { FlightGridContext } from "@/components/cockpit/flight/flight-context";
-import { flightGrid } from "@/components/cockpit/flight/flight-grid";
+import { flightGrid, flowColumn } from "@/components/cockpit/flight/flight-grid";
 import { useFollowPromptEdge } from "@/components/cockpit/flight/follow-prompt-edge";
 import { useFlightSheetStore } from "@/components/cockpit/flight/flight-sheet";
 import { FOLLOW_SKILL_ID } from "@/hooks/use-following-mode";
@@ -37,7 +38,9 @@ function renderDock() {
     <NextIntlClientProvider locale="en" messages={messages}>
       <FlightGridContext.Provider value={portrait}>
         <FollowDock droneId={DRONE} />
-        <CockpitAlerts droneId={DRONE} />
+        <BannerColumn>
+          <CockpitAlerts droneId={DRONE} />
+        </BannerColumn>
       </FlightGridContext.Provider>
     </NextIntlClientProvider>,
   );
@@ -90,7 +93,7 @@ describe("FollowDock in portrait", () => {
     expect(screen.queryByTestId("follow-settings-sheet")).toBeNull();
   });
 
-  it("starts the alert stack below the waiting prompt while it shows", async () => {
+  it("starts the banner column below the waiting prompt while it shows", async () => {
     const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(240);
     try {
       useNavStreamStore.getState().setFollow(DRONE, followState({ phase: "holding-await-operator", holdReason: "camera-lost" }));
@@ -99,13 +102,13 @@ describe("FollowDock in portrait", () => {
       const strip = portrait.zones.follow_strip!;
       const bottom = strip.y + strip.h + 8 + 240;
       expect(useFollowPromptEdge.getState().bottomPx).toBe(bottom);
-      expect(screen.getByTestId("cockpit-alerts").style.top).toBe(`${Math.max(portrait.zones.center!.y, bottom + 6)}px`);
-      expect(bottom + 6).toBeGreaterThan(portrait.zones.center!.y);
+      expect(bottom).toBeGreaterThan(flowColumn(portrait).y);
+      expect(screen.getByTestId("banner-column").style.top).toBe(`${bottom + 8}px`);
       await act(async () => {
         useNavStreamStore.getState().setFollow(DRONE, followState());
       });
       expect(useFollowPromptEdge.getState().bottomPx).toBeNull();
-      expect(screen.getByTestId("cockpit-alerts").style.top).toBe("var(--fs-top-y, 60px)");
+      expect(screen.getByTestId("banner-column").style.top).toBe(`${flowColumn(portrait).y}px`);
     } finally {
       height.mockRestore();
     }

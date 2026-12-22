@@ -96,7 +96,34 @@ describe("flight-screen sheets", () => {
   });
 });
 
+describe("sheets in portrait", () => {
+  it("end above the bottom of the screen", () => {
+    const grid = flightGrid({ width: 412, height: 915, widthClass: "compact" });
+    const place = sheetPlacement(grid, "right");
+    const row = grid.zones.left_column!;
+    expect(Number(place.top)).toBeGreaterThanOrEqual(row.y + row.h);
+    expect(Number(place.top) + Number(place.maxHeight)).toBeLessThan(grid.height);
+  });
+});
+
 describe("confirm sheet on the flight screen", () => {
+  it("cancels on Escape without the page seeing the key", () => {
+    const page = vi.fn();
+    const onResolve = vi.fn();
+    window.addEventListener("keydown", page);
+    render(
+      <ConfirmSheet
+        policy={{ title: "Land", message: "Land now", confirmLabel: "Hold to land", variant: "primary", gesture: "hold", holdMs: 500 }}
+        droneId="d1"
+        onResolve={onResolve}
+      />,
+    );
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    window.removeEventListener("keydown", page);
+    expect(onResolve).toHaveBeenCalledWith(false, undefined);
+    expect(page).not.toHaveBeenCalled();
+  });
+
   function FlightRoot() {
     return (
       <div data-testid="flight-screen" style={{ ["--fs-bar-b" as string]: "52px" }}>

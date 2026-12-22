@@ -53,7 +53,7 @@ export function ParamTable({ params }: { params: readonly ParamDiff[] }) {
   const shown = all ? params : params.slice(0, 6);
   return (
     <div data-testid="alert-params">
-      <table className="w-full border-collapse text-[11px] tabular-nums">
+      <table className="w-full border-collapse text-2xs tabular-nums">
         <thead className="sr-only">
           <tr>
             <th>{alertText("param.name")}</th>
@@ -78,7 +78,7 @@ export function ParamTable({ params }: { params: readonly ParamDiff[] }) {
         </tbody>
       </table>
       {params.length > 6 ? (
-        <button type="button" onClick={() => setAll(!all)} className="fs-hit min-h-[48px] px-1 text-xs underline" data-testid="alert-params-more">
+        <button type="button" onClick={() => setAll(!all)} className="fs-hit min-h-12 px-1 text-xs underline" data-testid="alert-params-more">
           {all ? alertText("param.showFewer") : alertText("param.showAll", { count: params.length })}
         </button>
       ) : null}
@@ -97,7 +97,7 @@ function FixAction({ alert, actions, onReview }: { alert: PillAlert; actions: Al
       const setup = actions.setup;
       if (!setup) {
         return (
-          <p className={`text-[11px] ${DIM}`} data-testid="alert-fix-hint">
+          <p className={`text-2xs ${DIM}`} data-testid="alert-fix-hint">
             {alertText("groundHint")}
           </p>
         );
@@ -168,7 +168,7 @@ export function AlertRow({
     >
       <span
         data-testid="status-pill-glyph"
-        className="fs-ico mt-[1px] flex w-[1.2em] shrink-0 items-center justify-center font-bold leading-none"
+        className="fs-ico mt-px flex w-[1.2em] shrink-0 items-center justify-center font-bold leading-none"
         style={{ color: DOT[alert.severity] }}
         aria-hidden="true"
       >
@@ -190,7 +190,7 @@ export function AlertRow({
                 {alert.text}
               </span>
             ) : null}
-            <div data-testid="alert-item-source" className={`fs-pill-src text-[11px] ${DIM}`}>
+            <div data-testid="alert-item-source" className={`fs-pill-src text-2xs ${DIM}`}>
               {specString(`cockpit.status.source.${alert.source}`)}
             </div>
           </div>
@@ -251,7 +251,7 @@ export function AlertCentre({
             {specString("cockpit.alerts.title")}
           </p>
           {counts ? (
-            <div className={`text-[11px] ${DIM}`} data-testid="alert-counts">
+            <div className={`text-2xs ${DIM}`} data-testid="alert-counts">
               {counts}
             </div>
           ) : null}
@@ -287,7 +287,7 @@ export function AlertCentre({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpen({ ...open, [s.group]: !isOpen })}
-                  className="fs-hit flex min-h-[48px] w-full items-center gap-2 px-1 text-left text-xs font-semibold"
+                  className="fs-hit flex min-h-12 w-full items-center gap-2 px-1 text-left text-xs font-semibold"
                   data-testid="alert-section-toggle"
                 >
                   {isOpen ? <ChevronDown className="h-3 w-3 shrink-0" aria-hidden /> : <ChevronRight className="h-3 w-3 shrink-0" aria-hidden />}
@@ -295,7 +295,7 @@ export function AlertCentre({
                   <span className="min-w-0 flex-1 truncate">{s.title}</span>
                   <span className="tabular-nums">{s.alerts.length}</span>
                   {s.hidden > 0 ? (
-                    <span className={`text-[11px] font-normal ${DIM}`} data-testid="alert-section-hidden">
+                    <span className={`text-2xs font-normal ${DIM}`} data-testid="alert-section-hidden">
                       {alertText("hiddenNote", { count: s.hidden })}
                     </span>
                   ) : null}

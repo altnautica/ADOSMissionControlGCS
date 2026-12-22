@@ -204,7 +204,7 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
 
   const choice = (on: boolean) =>
     cn(
-      "min-h-[40px] rounded px-3 text-xs font-semibold",
+      "min-h-12 rounded px-3 text-xs font-semibold",
       on ? "bg-accent-primary/25 text-accent-primary" : "bg-white/5 text-text-secondary hover:bg-white/10",
     );
 
@@ -222,7 +222,7 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Rocket size={15} aria-hidden="true" /> {specString("flow.launch.title")}
         </h2>
-        <button type="button" aria-label={specString("cockpit.close")} onClick={onClose} className="rounded p-1 hover:bg-white/10">
+        <button type="button" aria-label={specString("cockpit.close")} onClick={onClose} className="-my-3 -mr-3 grid h-12 w-12 shrink-0 place-items-center rounded-md hover:bg-white/10">
           <X size={14} aria-hidden="true" />
         </button>
       </div>
@@ -236,12 +236,12 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
         disabled={running || pilot?.armed === true}
       />
       {pilot && !classAgrees && !classRefused && (
-        <p data-testid="place-class-pending" className="-mt-2 mb-3 text-[11px] text-status-warning">
+        <p data-testid="place-class-pending" className="-mt-2 mb-3 text-2xs text-status-warning">
           {`${specString("flow.launch.place_class")}: ${placeClassLabel(pilot.placeClass)}`}
         </p>
       )}
       {classRefused && (
-        <p data-testid="place-class-refused" className="-mt-2 mb-3 text-[11px] text-status-error">
+        <p data-testid="place-class-refused" className="-mt-2 mb-3 text-2xs text-status-error">
           {classRefused}
         </p>
       )}
@@ -249,7 +249,7 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
         <div className="mb-3 rounded bg-white/5 px-3 py-2">
           <RouteCheckReport routeCheck={pilot.routeCheck} />
           {routeBlocked && (
-            <p data-testid="launch-route-refusal" className="mt-1 text-[11px] text-status-error">
+            <p data-testid="launch-route-refusal" className="mt-1 text-2xs text-status-error">
               {refusalText("route_infeasible")}
             </p>
           )}
@@ -358,7 +358,7 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
             type="button"
             data-testid="launch-abort"
             onClick={abort}
-            className="fs-text-crit min-h-[48px] flex-1 rounded bg-status-error/25 text-sm font-semibold"
+            className="fs-text-crit min-h-12 flex-1 rounded bg-status-error/25 text-sm font-semibold"
           >
             {specString("flow.launch.abort")}
           </button>
@@ -368,13 +368,13 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
             onFire={launch}
             disabled={!ready}
             title={specString("flow.launch.hold_aria")}
-            className="min-h-[48px] flex-1 rounded bg-accent-primary/25 text-sm font-semibold text-accent-primary"
+            className="min-h-12 flex-1 rounded bg-accent-primary/25 text-sm font-semibold text-accent-primary"
           >
             {specString("flow.launch.hold_to_launch")}
           </HoldButton>
         )}
       </div>
-      {sent && <p className="mt-2 text-[11px] text-text-secondary">{sent}</p>}
+      {sent && <p className="mt-2 text-2xs text-text-secondary">{sent}</p>}
     </div>
     </FlightSheetPortal>
   );

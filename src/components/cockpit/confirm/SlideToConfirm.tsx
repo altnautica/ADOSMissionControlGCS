@@ -103,7 +103,7 @@ export function SlideToConfirm({
           disabled && "opacity-50",
         )}
       >
-        <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold uppercase tracking-wide text-status-error">
+        <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-status-error">
           {label}
         </span>
         <div
@@ -125,7 +125,7 @@ export function SlideToConfirm({
           <ChevronsRight size={20} aria-hidden="true" />
         </div>
       </div>
-      <span id="skill-confirm-slide-hint" className="text-[11px] text-text-tertiary">
+      <span id="skill-confirm-slide-hint" className="text-2xs text-text-tertiary">
         {hint}
       </span>
     </div>

@@ -32,7 +32,7 @@ import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import tokens from "@/lib/cockpit-spec/tokens.json";
 import { SEVERITY_VAR, useFlightGrid } from "@/components/cockpit/flight/flight-context";
 import { bottomRowLabels } from "@/components/cockpit/flight/flight-grid";
-import { useFlightStateChip, usePilotState } from "@/lib/cockpit/use-pilot-state";
+import { useFlightStateChip, useFreshPilot, usePilotState } from "@/lib/cockpit/use-pilot-state";
 import { useGroundStationLink } from "@/lib/cockpit/ground-station-link";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { activate, buildSkillContext } from "@/lib/skills";
@@ -93,6 +93,8 @@ export function FlightStateChip({
   const chip = useFlightStateChip(droneId, { speeds: bottomRowLabels(grid) !== "full" });
   const abortLaunch = useLaunchAbort();
   const { pilot } = usePilotState(droneId);
+  // The Mode sheet marks what is active now, so it never reads an old frame.
+  const freshPilot = useFreshPilot(droneId);
   const detectedLink = useGroundStationLink(droneId);
   const viaGroundStation = groundStationLink ?? detectedLink;
   const [open, setOpen] = useFlightSheet("mode");
@@ -206,7 +208,7 @@ export function FlightStateChip({
       {open && (
         <ModeSheet
           droneId={droneId}
-          pilot={pilot}
+          pilot={freshPilot}
           groundStationLink={viaGroundStation}
           onClose={() => setOpen(false)}
         />

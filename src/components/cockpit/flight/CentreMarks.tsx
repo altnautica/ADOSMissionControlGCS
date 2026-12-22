@@ -6,6 +6,8 @@
  * reticle at the boresight, a short horizon mark that follows roll and pitch,
  * and a small heading readout above. Drawn at every layer level where the
  * centre marks are on; the full instruments replace them at `instruments`.
+ * Every line is painted twice, a dark outline under the light stroke, so the
+ * marks read over a bright sky as well as over dark ground.
  *
  * @license GPL-3.0-only
  */
@@ -31,15 +33,19 @@ export const CentreMarks = memo(function CentreMarks({ reading }: { reading: Hud
         {hdg}
       </span>
       <svg className="fs-centre-svg" viewBox="-100 -100 200 200">
-        <g opacity={known ? 1 : 0.35} transform={`rotate(${-(reading.roll ?? 0)}) translate(0 ${dy})`}>
-          <line x1={-MARK_HALF - MARK_GAP} y1={0} x2={-MARK_GAP} y2={0} />
-          <line x1={MARK_GAP} y1={0} x2={MARK_HALF + MARK_GAP} y2={0} />
-        </g>
-        <circle cx={0} cy={0} r={6} />
-        <line x1={0} y1={-14} x2={0} y2={-9} />
-        <line x1={0} y1={9} x2={0} y2={14} />
-        <line x1={-14} y1={0} x2={-9} y2={0} />
-        <line x1={9} y1={0} x2={14} y2={0} />
+        {(["fs-centre-o", "fs-centre-s"] as const).map((layer) => (
+          <g key={layer} className={layer}>
+            <g opacity={known ? 1 : 0.35} transform={`rotate(${-(reading.roll ?? 0)}) translate(0 ${dy})`}>
+              <line x1={-MARK_HALF - MARK_GAP} y1={0} x2={-MARK_GAP} y2={0} />
+              <line x1={MARK_GAP} y1={0} x2={MARK_HALF + MARK_GAP} y2={0} />
+            </g>
+            <circle cx={0} cy={0} r={6} />
+            <line x1={0} y1={-14} x2={0} y2={-9} />
+            <line x1={0} y1={9} x2={0} y2={14} />
+            <line x1={-14} y1={0} x2={-9} y2={0} />
+            <line x1={9} y1={0} x2={14} y2={0} />
+          </g>
+        ))}
       </svg>
     </div>
   );

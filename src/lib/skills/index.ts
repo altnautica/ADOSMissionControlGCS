@@ -148,13 +148,14 @@ function blindThroughUnknown(skill: Skill, ctx: SkillContext): boolean {
  */
 const PREEMPTS_FOLLOW_ME: Record<string, true> = {
   rth: true, land: true, kill: true, "set-mode": true, pause: true,
+  "fly-here": true, "take-control": true,
 };
 
 /**
  * The single gating pipeline used by keyboard, gamepad, the Skill Bar, and the
  * action panel. Enforces, in order: drone/skill presence → busy/re-entrancy →
  * disabled gate (toast, no dialog) → toggle-off short-circuit → arm-requirement
- * → confirm → idempotency debounce → activate. Always recomputes the selected
+ * → prepare → confirm → idempotency debounce → activate. Always recomputes the selected
  * drone's state when it finishes so the bar reflects the new truth.
  */
 export async function activate(
@@ -230,6 +231,21 @@ export async function activate(
   if (!skill.toggle && !hasCharge(ctx.droneId, skill)) {
     ctx.notify("refusal.no_charges", "warning");
     return;
+  }
+
+  // What the skill must check before it asks. A press meanwhile is dropped.
+  if (skill.prepare) {
+    busy.add(key);
+    try {
+      const prepared = await skill.prepare(ctx, args);
+      if (!prepared.ok) {
+        ctx.notify(prepared.reason, "warning");
+        return;
+      }
+      args = { ...args, ...prepared.args };
+    } finally {
+      busy.delete(key);
+    }
   }
 
   // Confirm gate — open the shared sheet and await the operator. A `tap`
@@ -429,7 +445,7 @@ export async function stopMotionSkills(ctx: SkillContext): Promise<void> {
 let builtinsRegistered = false;
 
 /**
- * Register the 14 built-in skills. Idempotent — safe under React strict-mode
+ * Register the built-in skills. Idempotent — safe under React strict-mode
  * double-invoke and repeated mounts.
  */
 export function registerBuiltins(): void {

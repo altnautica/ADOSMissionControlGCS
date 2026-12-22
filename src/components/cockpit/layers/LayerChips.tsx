@@ -6,7 +6,7 @@
  * unavailable") over the main video, a fifth down under the top chrome. Each
  * badge is a button that opens a small menu: why it shows (the vision engine
  * is off, the layer sent nothing for 2 s, or its data is approximate), Turn
- * off (or Close Vision view when the open view forces the layer on), and Set
+ * off (or Close vision view when the open view forces the layer on), and Set
  * up, which opens the drone's Vision settings.
  * @license GPL-3.0-only
  */
@@ -56,7 +56,7 @@ export interface BadgeMenuProps {
   onClose: () => void;
 }
 
-/** The badge menu: the reason line, then Turn off (or Close Vision view) and
+/** The badge menu: the reason line, then Turn off (or Close vision view) and
  *  Set up. Portalled to the page so the HUD drawn over the video never covers it. */
 export function BadgeMenu({ droneId, chip, view, anchor, onClose }: BadgeMenuProps) {
   const t = useTranslations("vision.cockpit");

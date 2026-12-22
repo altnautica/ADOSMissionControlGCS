@@ -29,12 +29,14 @@ interface LineConfig {
  *   corner carries other controls.
  * - `top-right`: used by the mission planner, whose top-left corner is occupied
  *   by the GPS badge, the tool dock, and the overlay / download panels.
+ * - `inline`: the host lays it out among its own controls.
  */
-export type GuidanceMenuPlacement = "top-left" | "top-right";
+export type GuidanceMenuPlacement = "top-left" | "top-right" | "inline";
 
 const PLACEMENT_CLASS: Record<GuidanceMenuPlacement, string> = {
-  "top-left": "top-16 left-3",
-  "top-right": "top-2 right-2",
+  "top-left": "absolute top-16 left-3 z-[1000]",
+  "top-right": "absolute top-2 right-2 z-[1000]",
+  inline: "pointer-events-auto",
 };
 
 export function GuidanceSettingsMenu({
@@ -103,35 +105,35 @@ export function GuidanceSettingsMenu({
     // left-edge tool dock or the overlay / download panels; other maps keep the
     // historical top-left dock. max-w + the panel's own scroll keep a long
     // expanded panel inside the map.
-    <div className={`absolute ${PLACEMENT_CLASS[placement]} z-[1000] max-w-[min(18rem,calc(100%-1rem))] bg-bg-primary/80 backdrop-blur-md border border-border-strong rounded shadow-lg overflow-hidden`}>
+    <div className={`${PLACEMENT_CLASS[placement]} max-w-[min(18rem,calc(100%-1rem))] overflow-hidden rounded-md border border-border-default bg-bg-secondary/90 shadow-popover backdrop-blur-md`}>
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
         aria-controls="guidance-settings-panel"
-        className="w-full flex items-center justify-between gap-3 px-3 py-2 hover:bg-bg-secondary/50 transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between gap-3 px-2 py-1.5 hover:bg-bg-tertiary/60 transition-colors cursor-pointer"
       >
         {expanded ? (
-          <span className="text-2xs font-mono font-semibold text-text-primary">{t("title")}</span>
+          <span className="text-2xs font-semibold text-text-primary">{t("title")}</span>
         ) : (
-          <div className="flex items-center gap-1.5 text-2xs font-mono text-text-secondary">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-text-secondary">
             {hdg.enabled && (
-              <>
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="inline-block w-3 h-px" style={{ backgroundColor: hdg.color }} />
                 <span>{t("hdg")}</span>
-              </>
+              </span>
             )}
             {trackWp.enabled && (
-              <>
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="inline-block w-3 h-px border-t border-dashed" style={{ borderTopColor: trackWp.color }} />
                 <span>{t("trackWp")}</span>
-              </>
+              </span>
             )}
             {tgtHdg.enabled && (
-              <>
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
                 <span className="inline-block w-3 h-px border-t border-dashed" style={{ borderTopColor: tgtHdg.color }} />
                 <span>{t("tgtHdg")}</span>
-              </>
+              </span>
             )}
             {!hdg.enabled && !trackWp.enabled && !tgtHdg.enabled && (
               <span className="text-text-tertiary">{t("allHidden")}</span>
@@ -157,7 +159,7 @@ export function GuidanceSettingsMenu({
           <button
             type="button"
             onClick={resetAll}
-            className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 text-2xs font-mono text-text-tertiary hover:text-text-secondary border border-border-default/50 rounded transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 text-2xs text-text-tertiary hover:text-text-secondary border border-border-default/50 rounded transition-colors"
           >
             <RotateCcw size={10} />
             {t("resetAll")}
@@ -169,7 +171,7 @@ export function GuidanceSettingsMenu({
 }
 
 const FIELD_CLASS =
-  "w-full px-2 py-1 text-2xs font-mono bg-bg-primary border border-border-default rounded text-text-primary focus:outline-none focus:border-accent-primary";
+  "w-full px-2 py-1 text-2xs bg-bg-primary border border-border-default rounded text-text-primary focus:outline-none focus:border-accent-primary";
 
 /**
  * A text field that edits a local draft and hands it to `onCommit` on blur or
@@ -227,7 +229,7 @@ function LineSettings({ config }: { config: LineConfig }) {
             onChange={(e) => config.setEnabled(e.target.checked)}
             className="w-3 h-3 rounded border-border-default accent-accent-primary cursor-pointer"
           />
-          <span className="text-2xs font-mono font-semibold text-text-primary">{config.label}</span>
+          <span className="text-2xs font-semibold text-text-primary">{config.label}</span>
         </label>
         <div className="inline-block w-8 h-px" style={previewStyle} />
       </div>
@@ -235,17 +237,17 @@ function LineSettings({ config }: { config: LineConfig }) {
       {config.enabled && (
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-2xs text-text-secondary font-mono block mb-1">{t("length")}</label>
+            <label className="text-2xs text-text-secondary block mb-1">{t("length")}</label>
             <DraftInput type="number" min={GUIDANCE_LENGTH_RANGE.min} max={GUIDANCE_LENGTH_RANGE.max} step="10"
               value={config.length} onCommit={(v) => config.setLength(Number(v))} className={FIELD_CLASS} />
           </div>
           <div>
-            <label className="text-2xs text-text-secondary font-mono block mb-1">{t("width")}</label>
+            <label className="text-2xs text-text-secondary block mb-1">{t("width")}</label>
             <DraftInput type="number" min={GUIDANCE_WIDTH_RANGE.min} max={GUIDANCE_WIDTH_RANGE.max} step="0.5"
               value={config.width} onCommit={(v) => config.setWidth(Number(v))} className={FIELD_CLASS} />
           </div>
           <div className="col-span-2">
-            <label className="text-2xs text-text-secondary font-mono block mb-1">{t("lineType")}</label>
+            <label className="text-2xs text-text-secondary block mb-1">{t("lineType")}</label>
             <Select
               className="w-full"
               value={config.lineType}
@@ -258,7 +260,7 @@ function LineSettings({ config }: { config: LineConfig }) {
             />
           </div>
           <div className="col-span-2">
-            <label className="text-2xs text-text-secondary font-mono block mb-1">{t("color")}</label>
+            <label className="text-2xs text-text-secondary block mb-1">{t("color")}</label>
             <div className="flex gap-2">
               <input type="color" value={config.color} onChange={(e) => config.setColor(e.target.value)}
                 className="w-10 h-8 rounded cursor-pointer border border-border-default" />

@@ -42,7 +42,7 @@ function AirframeResetButton() {
     <>
       <button
         type="button"
-        className="fs-hit min-h-[48px] rounded bg-white/10 px-3 text-xs font-semibold"
+        className="fs-hit min-h-12 rounded bg-white/10 px-3 text-xs font-semibold"
         data-testid="airframe-reset"
         disabled={busy}
         onClick={() => void reset()}
@@ -50,7 +50,7 @@ function AirframeResetButton() {
         {specString("readiness.airframe_balance.reset")}
       </button>
       {refused && (
-        <span className="fs-text-crit text-[11px]" data-testid="airframe-reset-refused">
+        <span className="fs-text-crit text-2xs" data-testid="airframe-reset-refused">
           {refused}
         </span>
       )}

@@ -64,6 +64,7 @@ import { CockpitVideoStatusBanner } from "@/components/cockpit/CockpitVideoStatu
 import { CockpitDemoStream } from "@/components/cockpit/CockpitDemoStream";
 import { CockpitPipInset } from "@/components/cockpit/CockpitPipInset";
 import { HudLayer } from "@/components/cockpit/HudLayer";
+import { BannerColumn } from "@/components/cockpit/flight/BannerColumn";
 import { FlightTopBar } from "@/components/cockpit/flight/FlightTopBar";
 import { RightColumn } from "@/components/cockpit/flight/RightColumn";
 import { BottomRow } from "@/components/cockpit/flight/BottomRow";
@@ -220,8 +221,14 @@ export function CockpitView({ droneId }: CockpitViewProps) {
         <CockpitZones droneId={droneId} layout={layout} />
 
         <FlightTopBar droneId={droneId} />
-        <CockpitVideoStatusBanner droneId={droneId} />
-        <CockpitAlerts droneId={droneId} />
+        {/* Every banner in one column, so none covers another. The flight-flow
+            chrome is what the pilot drives (handover banner, centre-sticks
+            ring, sticks-with take over, countdowns, voice). */}
+        <BannerColumn>
+          <CockpitVideoStatusBanner droneId={droneId} />
+          <CockpitAlerts droneId={droneId} />
+          <FlightFlowOverlays droneId={droneId} pilot={pilot} />
+        </BannerColumn>
         <CockpitPipInset droneId={droneId} />
 
         {/* The built-in flight column, not part of the optional skill layer. */}
@@ -234,7 +241,7 @@ export function CockpitView({ droneId }: CockpitViewProps) {
         {/* EDIT banner — the dispatcher is paused and the bindings are in edit mode. */}
         {cockpitEnabled && editing && (
           <div className="pointer-events-none absolute inset-x-0 z-40 flex justify-center" style={{ top: "var(--fs-top-y)" }}>
-            <span className="fs-panel pointer-events-auto px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-accent-primary">
+            <span className="fs-panel pointer-events-auto px-3 py-1 text-xs font-semibold text-accent-primary">
               {specString("cockpit.skill_bar.edit_banner")}
             </span>
           </div>
@@ -253,7 +260,7 @@ export function CockpitView({ droneId }: CockpitViewProps) {
           ) : (
             <div className="fs-panel fs-enable" data-testid="fs-enable-skills">
               <h2 className="text-xs font-semibold">{specString("cockpit.enable.title")}</h2>
-              <p className="mt-1 text-[11px] leading-snug">{specString("cockpit.enable.body")}</p>
+              <p className="mt-1 text-2xs leading-snug">{specString("cockpit.enable.body")}</p>
               <Button
                 variant="primary"
                 size="sm"
@@ -267,10 +274,6 @@ export function CockpitView({ droneId }: CockpitViewProps) {
           )}
         </ZoneBox>
 
-        {/* Flight-flow chrome the pilot drives (handover banner, centre-sticks
-            ring, sticks-with take over, countdowns, voice) and the optional
-            on-screen sticks. */}
-        <FlightFlowOverlays droneId={droneId} pilot={pilot} />
         <OnScreenSticks droneId={droneId} />
 
         {/* Contextual tips and the controller tour: non-modal, ground only,

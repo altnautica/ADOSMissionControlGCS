@@ -43,7 +43,7 @@ interface ModeSheetProps {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">{title}</h3>
+      <h3 className="text-2xs font-semibold text-text-secondary">{title}</h3>
       {children}
     </section>
   );
@@ -98,13 +98,13 @@ export function ModeSheet({ droneId, pilot, groundStationLink, onClose }: ModeSh
       >
         <header className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-text-primary">{specString("flow.mode.title")}</h2>
-          <button type="button" aria-label={specString("cockpit.close")} onClick={onClose} className="p-2">
-            <X size={16} />
+          <button type="button" aria-label={specString("cockpit.close")} onClick={onClose} className="-my-3 -mr-3 grid h-12 w-12 shrink-0 place-items-center rounded-md hover:bg-white/10">
+            <X size={16} aria-hidden="true" />
           </button>
         </header>
 
         {!pilot && (
-          <p data-testid="mode-no-pilot" className="text-[11px] leading-snug text-text-secondary">
+          <p data-testid="mode-no-pilot" className="text-2xs leading-snug text-text-secondary">
             {specString("flow.mode.no_pilot")}
           </p>
         )}
@@ -152,7 +152,7 @@ export function ModeSheet({ droneId, pilot, groundStationLink, onClose }: ModeSh
             })}
           </div>
           {pilot?.controlMode && (
-            <p className="text-[11px] leading-snug text-text-secondary">
+            <p className="text-2xs leading-snug text-text-secondary">
               {(SHEET.control_mode.explain as Record<string, string>)[pilot.controlMode]}
             </p>
           )}
@@ -160,7 +160,7 @@ export function ModeSheet({ droneId, pilot, groundStationLink, onClose }: ModeSh
 
         <Section title={specString("flow.mode.section.avoidance")}>
           {pilot?.vehicleClass === "fixedwing" ? (
-            <p data-testid="fixedwing-avoid-note" className="text-[11px] leading-snug text-text-secondary">
+            <p data-testid="fixedwing-avoid-note" className="text-2xs leading-snug text-text-secondary">
               {specString("pilot.avoid.fixedwing_note")}
             </p>
           ) : (
@@ -185,7 +185,7 @@ export function ModeSheet({ droneId, pilot, groundStationLink, onClose }: ModeSh
                   );
                 })}
               </div>
-              <ul data-testid="avoid-explain" className="flex flex-col gap-0.5 text-[11px] leading-snug text-text-secondary">
+              <ul data-testid="avoid-explain" className="flex flex-col gap-0.5 text-2xs leading-snug text-text-secondary">
                 {SHEET.avoidance.values.map((v, i) => (
                   <li key={v} className={pilot?.avoid === v ? "text-text-primary" : undefined}>
                     <span className="font-semibold">{SHEET.avoidance.labels[i]}:</span>{" "}
@@ -255,7 +255,7 @@ export function ModeSheet({ droneId, pilot, groundStationLink, onClose }: ModeSh
               <button
                 key={mode}
                 type="button"
-                className={cn(pill(pilot?.fcModeName?.toUpperCase() === mode), "min-h-10 text-xs")}
+                className={cn(pill(pilot?.fcModeName?.toUpperCase() === mode), "text-xs")}
                 onClick={() => void activate("set-mode", buildSkillContext(droneId), { targetMode: mode })}
               >
                 {mode}

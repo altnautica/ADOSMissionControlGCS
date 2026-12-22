@@ -122,7 +122,7 @@ export function LayerFlags({ droneId }: { droneId: string }) {
           />
         </label>
       ))}
-      <div className="mt-2 border-t border-border-default pt-2 text-[11px] text-text-secondary">{specString("vision.depth")}</div>
+      <div className="mt-2 border-t border-border-default pt-2 text-2xs text-text-secondary">{specString("vision.depth")}</div>
       <Segment
         values={DEPTH_STYLES}
         selected={vl.depthStyle}
@@ -157,7 +157,7 @@ function Segment<T extends string>({
           key={v}
           type="button"
           className={cn(
-            "fs-focus min-h-12 flex-1 rounded px-2 text-[11px]",
+            "fs-focus min-h-12 flex-1 rounded px-2 text-2xs",
             v === selected ? "bg-accent-primary text-white" : "bg-white/5 text-text-secondary hover:bg-white/10",
           )}
           aria-pressed={v === selected}
