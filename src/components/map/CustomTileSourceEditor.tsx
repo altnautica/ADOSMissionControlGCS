@@ -117,7 +117,7 @@ export function CustomTileSourceEditor({ className }: { className?: string }) {
       {/* A warning, not a validation error: http://localhost and http://127.*
           are potentially-trustworthy origins and load fine from an https page. */}
       {blockedMixedContent && (
-        <span className="text-[10px] text-status-warning leading-snug">
+        <span className="text-2xs text-status-warning leading-snug">
           This page is served over HTTPS, so the browser blocks http:// tiles from a
           non-loopback host. Serve the tiles over https, or open Mission Control over http.
         </span>
@@ -135,7 +135,7 @@ export function CustomTileSourceEditor({ className }: { className?: string }) {
       {healthTemplate === storedUrl && storedUrl !== "" && loaded + errors > 0 && (
         <span
           className={cn(
-            "text-[9px] font-mono",
+            "text-2xs font-mono",
             errors > 0 && loaded === 0 ? "text-status-error" : "text-text-tertiary",
           )}
         >
@@ -143,7 +143,7 @@ export function CustomTileSourceEditor({ className }: { className?: string }) {
           {lastErrorUrl ? ` — last failure: ${lastErrorUrl}` : ""}
         </span>
       )}
-      <p className="text-[11px] text-text-tertiary leading-snug">
+      <p className="text-2xs text-text-tertiary leading-snug">
         Placeholders: {"{z}"}/{"{x}"}/{"{y}"}, optional {"{s}"} (a/b/c) and {"{r}"} (@2x).
         Tiles from a custom server are not kept from browsing. To use one offline, download an
         area; the server must send Access-Control-Allow-Origin.

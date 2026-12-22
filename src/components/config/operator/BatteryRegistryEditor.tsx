@@ -84,7 +84,7 @@ export function BatteryRegistryEditor() {
     <Card title={t("title")} padding={true}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-text-secondary">
+          <span className="text-2xs text-text-secondary">
             {t("packCount", { count: visible.length })}
             {!showRetired && packs.length > visible.length && (
               <span className="text-text-tertiary">
@@ -94,7 +94,7 @@ export function BatteryRegistryEditor() {
             )}
           </span>
           <div className="flex items-center gap-2">
-            <label className="flex items-center gap-1 text-[10px] text-text-tertiary">
+            <label className="flex items-center gap-1 text-2xs text-text-tertiary">
               <input
                 type="checkbox"
                 checked={showRetired}
@@ -109,18 +109,18 @@ export function BatteryRegistryEditor() {
         </div>
 
         {visible.length === 0 ? (
-          <p className="text-[10px] text-text-tertiary">{t("empty")}</p>
+          <p className="text-2xs text-text-tertiary">{t("empty")}</p>
         ) : (
           <div className="border border-border-default rounded">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border-default">
-                  <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{t("colLabel")}</th>
-                  <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{t("colChem")}</th>
-                  <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{t("colCells")}</th>
-                  <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{t("colMah")}</th>
-                  <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{t("colCycles")}</th>
-                  <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{t("colHealth")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colLabel")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colChem")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colCells")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colMah")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colCycles")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colHealth")}</th>
                   <th className="px-2 py-1.5" />
                 </tr>
               </thead>
@@ -135,7 +135,7 @@ export function BatteryRegistryEditor() {
                   >
                     <td className="px-2 py-1.5 text-text-primary">
                       {p.label}
-                      {p.retiredAt && <span className="ml-1 text-[9px] text-text-tertiary">{t("retiredTag")}</span>}
+                      {p.retiredAt && <span className="ml-1 text-2xs text-text-tertiary">{t("retiredTag")}</span>}
                     </td>
                     <td className="px-2 py-1.5 text-text-secondary">{p.chemistry ?? "—"}</td>
                     <td className="px-2 py-1.5 text-right text-text-primary font-mono tabular-nums">
@@ -187,7 +187,7 @@ export function BatteryRegistryEditor() {
 
         {selected && (
           <div className="border-t border-border-default pt-3">
-            <h4 className="text-[11px] uppercase tracking-wider text-text-secondary mb-2">{selected.label}</h4>
+            <h4 className="text-2xs text-text-secondary mb-2">{selected.label}</h4>
             <div className="grid grid-cols-2 gap-3">
               <Input
                 label={t("label")}

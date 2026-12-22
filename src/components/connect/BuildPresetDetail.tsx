@@ -21,7 +21,7 @@ export function BuildPresetDetail({
           <h4 className="text-sm font-semibold text-text-primary font-display">
             {preset.name}
           </h4>
-          <p className="text-[11px] text-text-tertiary mt-0.5">
+          <p className="text-2xs text-text-tertiary mt-0.5">
             {preset.description}
           </p>
         </div>
@@ -35,7 +35,7 @@ export function BuildPresetDetail({
       </div>
 
       {/* Specs summary */}
-      <div className="grid grid-cols-4 gap-2 text-[10px]">
+      <div className="grid grid-cols-4 gap-2 text-2xs">
         <SpecItem label={t("spec.props")} value={preset.specs.propSize} />
         <SpecItem label={t("spec.motors")} value={`${preset.specs.motorSize} ${preset.specs.motorKv}KV`} />
         <SpecItem label={t("spec.battery")} value={`${preset.specs.cells}S ${preset.specs.batteryMah}mAh`} />
@@ -51,14 +51,14 @@ export function BuildPresetDetail({
 
       {/* Component list */}
       <div>
-        <h5 className="text-[10px] font-mono text-text-tertiary uppercase tracking-wider mb-1.5">
+        <h5 className="text-2xs font-mono text-text-tertiary mb-1.5">
           {t("components")}
         </h5>
         <div className="space-y-0.5">
           {preset.components.map((comp, i) => (
             <div
               key={`${comp.type}-${comp.name}-${i}`}
-              className="flex items-center justify-between text-[10px] py-0.5 px-1.5 bg-bg-primary/50"
+              className="flex items-center justify-between text-2xs py-0.5 px-1.5 bg-bg-primary/50"
             >
               <div className="flex items-center gap-2">
                 <span className="text-text-tertiary font-mono w-16 shrink-0">
@@ -70,7 +70,7 @@ export function BuildPresetDetail({
                 </span>
               </div>
               {comp.details && (
-                <span className="text-text-tertiary font-mono text-[9px]">
+                <span className="text-text-tertiary font-mono text-2xs">
                   {Object.values(comp.details).slice(0, 2).join(" · ")}
                 </span>
               )}
@@ -85,7 +85,7 @@ export function BuildPresetDetail({
 function SpecItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-text-tertiary font-mono text-[9px]">{label}</div>
+      <div className="text-text-tertiary font-mono text-2xs">{label}</div>
       <div className="text-text-secondary">{value}</div>
     </div>
   );

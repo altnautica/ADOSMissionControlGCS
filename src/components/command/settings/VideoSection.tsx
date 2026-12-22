@@ -180,7 +180,7 @@ export function VideoSection({
           <div className="text-xs text-text-secondary">
             {t("camerasTitle")}
           </div>
-          <p className="mt-0.5 text-[11px] text-text-tertiary">
+          <p className="mt-0.5 text-2xs text-text-tertiary">
             {t("camerasManagedHint")}
           </p>
         </div>
@@ -196,22 +196,22 @@ export function VideoSection({
                     {leg.id ?? t("legNoId")}
                   </span>
                   {leg.role ? (
-                    <span className="rounded border border-border-default px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-text-tertiary">
+                    <span className="rounded border border-border-default px-1.5 py-0.5 text-2xs text-text-tertiary">
                       {leg.role}
                     </span>
                   ) : null}
                   {leg.capture ? (
-                    <span className="rounded border border-accent-primary/40 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-accent-primary">
+                    <span className="rounded border border-accent-primary/40 px-1.5 py-0.5 text-2xs text-accent-primary">
                       {t("legCaptured")}
                     </span>
                   ) : null}
                   {!leg.enabled ? (
-                    <span className="text-[10px] text-text-tertiary">
+                    <span className="text-2xs text-text-tertiary">
                       {t("legDisabled")}
                     </span>
                   ) : null}
                 </span>
-                <span className="min-w-0 truncate text-right font-mono text-[11px] text-text-secondary">
+                <span className="min-w-0 truncate text-right font-mono text-2xs text-text-secondary">
                   {[
                     leg.source,
                     leg.codec,
@@ -258,7 +258,7 @@ export function VideoSection({
         )}
 
         {multiLeg ? (
-          <p className="border-t border-border-default pt-3 text-[11px] text-text-tertiary">
+          <p className="border-t border-border-default pt-3 text-2xs text-text-tertiary">
             {t("perLegManagedHint")}
           </p>
         ) : (
@@ -269,7 +269,7 @@ export function VideoSection({
                 <div className="text-xs text-text-secondary">
                   {t("orientationTitle")}
                 </div>
-                <p className="mt-0.5 text-[11px] text-text-tertiary">
+                <p className="mt-0.5 text-2xs text-text-tertiary">
                   {t("orientationHint")}
                 </p>
               </div>

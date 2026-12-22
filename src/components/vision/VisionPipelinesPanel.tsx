@@ -58,7 +58,7 @@ function ModelMetricsLine({ model }: { model?: EngineModel }) {
   return (
     <div className="mt-0.5 flex items-center gap-2">
       {hasTiming ? (
-        <span className="font-mono text-[10px] tabular-nums text-text-tertiary">
+        <span className="font-mono text-2xs tabular-nums text-text-tertiary">
           {t("fpsLatency", {
             fps: typeof model.fps === "number" ? model.fps.toFixed(1) : "—",
             ms:
@@ -69,7 +69,7 @@ function ModelMetricsLine({ model }: { model?: EngineModel }) {
         </span>
       ) : null}
       {notCapable ? (
-        <span className="rounded border border-status-warning/40 bg-status-warning/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-status-warning">
+        <span className="rounded border border-status-warning/40 bg-status-warning/10 px-1.5 py-0.5 text-2xs font-medium text-status-warning">
           {t("notInferenceCapable")}
         </span>
       ) : null}
@@ -85,7 +85,7 @@ function ExecTargetBadge({ exec }: { exec: ExecutionTarget | null }) {
   if (!exec) return null;
   return (
     <span
-      className="inline-flex items-center rounded border border-border-default bg-bg-tertiary/50 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-text-tertiary"
+      className="inline-flex items-center rounded border border-border-default bg-bg-tertiary/50 px-1.5 py-0.5 text-2xs font-medium text-text-tertiary"
       data-testid="exec-target-badge"
       data-exec-kind={exec.kind}
     >
@@ -142,7 +142,7 @@ function PipelineRow({
         <div className="truncate font-mono text-xs text-text-primary">
           {p.modelId}
         </div>
-        <div className="font-mono text-[10px] text-text-tertiary">
+        <div className="font-mono text-2xs text-text-tertiary">
           {p.cameraId}
         </div>
         <ModelMetricsLine model={model} />
@@ -160,7 +160,7 @@ function PipelineRow({
             </span>
           ) : null}
         </div>
-        <div className="text-[10px] uppercase tracking-wide text-text-tertiary">
+        <div className="text-2xs text-text-tertiary">
           {ageLabel(p.ageMs)}
         </div>
       </div>
@@ -193,7 +193,7 @@ function IdleModelRow({
         <div className="truncate font-mono text-xs text-text-secondary">
           {m.id}
         </div>
-        <div className="font-mono text-[10px] text-text-tertiary">
+        <div className="font-mono text-2xs text-text-tertiary">
           {[m.kind, m.execution].filter(Boolean).join(" · ")}
         </div>
         <ModelMetricsLine model={m} />
@@ -201,7 +201,7 @@ function IdleModelRow({
           <ExecTargetBadge exec={exec} />
         </div>
       </div>
-      <span className="text-[10px] uppercase tracking-wide text-text-tertiary">
+      <span className="text-2xs text-text-tertiary">
         {m.backendLoaded ? "loaded" : "registered"}
       </span>
     </div>
@@ -259,26 +259,26 @@ export function VisionPipelinesPanel({
   return (
     <section className="rounded border border-border-default bg-bg-secondary p-3">
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-text-secondary">
+        <h3 className="flex items-center gap-1.5 text-xs text-text-secondary">
           <Layers size={13} aria-hidden="true" />
           {t("pipelines")}
         </h3>
-        <span className="flex items-center gap-1 font-mono text-[10px] text-text-tertiary">
+        <span className="flex items-center gap-1 font-mono text-2xs text-text-tertiary">
           <Activity size={11} aria-hidden="true" />
           {t("pipelinesRunning", { count: runningCount })}
         </span>
       </div>
       {outdated !== undefined ? (
-        <p role="alert" className="pb-2 text-center text-[11px] text-status-warning">
+        <p role="alert" className="pb-2 text-center text-2xs text-status-warning">
           {detectionVersionNotice(outdated)}
         </p>
       ) : null}
       {notRunning ? (
-        <p className="py-4 text-center text-[11px] text-status-warning">
+        <p className="py-4 text-center text-2xs text-status-warning">
           {t("visionNotRunning")}
         </p>
       ) : isEmpty ? (
-        <p className="py-4 text-center text-[11px] text-text-tertiary">
+        <p className="py-4 text-center text-2xs text-text-tertiary">
           {/* With no engine read-back an empty list is "not known", not "none". */}
           {engineStatus.known ? t("noPipelines") : t("engineStatusUnavailable")}
         </p>

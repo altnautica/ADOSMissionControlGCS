@@ -37,14 +37,14 @@ function GpsRow({ label, data }: { label: string; data: GpsData }) {
   return (
     <div className="flex items-center gap-2">
       <Satellite size={12} className={fix.color} />
-      <span className="text-[10px] font-mono text-text-tertiary w-6">{label}</span>
-      <span className={cn("text-[10px] font-mono font-medium", fix.color)}>
+      <span className="text-2xs font-mono text-text-tertiary w-6">{label}</span>
+      <span className={cn("text-2xs font-mono font-medium", fix.color)}>
         {t(fix.key)}
       </span>
-      <span className="text-[10px] font-mono text-text-secondary">
+      <span className="text-2xs font-mono text-text-secondary">
         {data.satellites ?? "—"} {tUnits("sats")}
       </span>
-      <span className={cn("text-[10px] font-mono", hdopColor)}>
+      <span className={cn("text-2xs font-mono", hdopColor)}>
         {tUnits("hdop")} {data.hdop === undefined ? "—" : data.hdop.toFixed(1)}
       </span>
     </div>
@@ -75,7 +75,7 @@ export function GpsSkyView({ className }: { className?: string }) {
         data-telemetry-stale={heard || undefined}
       >
         <Satellite size={12} />
-        <span className="text-[10px] font-mono">
+        <span className="text-2xs font-mono">
           {heard ? `GPS · ${tInd("telemetryNone")}` : t("noGps")}
         </span>
       </div>

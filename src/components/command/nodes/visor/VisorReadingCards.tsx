@@ -80,7 +80,7 @@ export function StorageCard({ storage, staleAt }: { storage: Reading<StorageStat
       staleAt={staleAt}
       trailing={
         cap && level ? (
-          <span className={cn("text-[11px] font-medium", LEVEL_TEXT[level])}>
+          <span className={cn("text-2xs font-medium", LEVEL_TEXT[level])}>
             {t(`storageState.${cap.state}`)}
           </span>
         ) : undefined
@@ -122,7 +122,7 @@ export function ClockCard({ clock, staleAt }: { clock: Reading<ClockStatus>; sta
         clock?.present ? (
           <span
             className={cn(
-              "text-[11px] font-medium",
+              "text-2xs font-medium",
               clock.locked ? "text-status-success" : "text-status-warning",
             )}
           >
@@ -144,7 +144,7 @@ export function ClockCard({ clock, staleAt }: { clock: Reading<ClockStatus>; sta
               <span
                 key={s.id}
                 className={cn(
-                  "rounded border border-border-default px-1.5 py-0.5 font-mono text-[10px]",
+                  "rounded border border-border-default px-1.5 py-0.5 font-mono text-2xs",
                   s.locked ? "text-status-success" : "text-text-tertiary",
                 )}
               >
@@ -166,7 +166,7 @@ export function RigCard({ sensors, staleAt }: { sensors: Reading<SensorsStatus>;
       staleAt={staleAt}
       trailing={
         sensors?.present ? (
-          <span className="font-mono text-[11px] text-text-tertiary">
+          <span className="font-mono text-2xs text-text-tertiary">
             {sensors.rig_id ?? "-"} · {sensors.calib_version ?? t("uncalibrated")}
           </span>
         ) : undefined

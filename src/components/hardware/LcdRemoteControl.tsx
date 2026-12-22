@@ -125,7 +125,7 @@ export function LcdRemoteControl() {
           {t("title")}
         </h2>
         {offline ? (
-          <span className="rounded bg-status-warning/15 px-2 py-0.5 text-[11px] font-medium text-status-warning">
+          <span className="rounded bg-status-warning/15 px-2 py-0.5 text-2xs font-medium text-status-warning">
             {t("agentOffline")}
           </span>
         ) : null}

@@ -63,7 +63,7 @@ export function PhasesCard({ phases }: { phases: FlightPhase[] }) {
         {phases.map((p, i) => (
           <li
             key={`row-${i}`}
-            className="flex items-center justify-between gap-2 text-[11px]"
+            className="flex items-center justify-between gap-2 text-2xs"
           >
             <span className="inline-flex items-center gap-1.5">
               <span

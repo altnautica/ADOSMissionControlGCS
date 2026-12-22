@@ -16,7 +16,7 @@ import type { FlightRecord } from "@/lib/types";
 const FleetCoverageMapInner = dynamic(() => import("./FleetCoverageMapInner"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full items-center justify-center text-[10px] font-mono text-text-tertiary">
+    <div className="flex h-full items-center justify-center text-2xs font-mono text-text-tertiary">
       Loading map…
     </div>
   ),
@@ -63,14 +63,14 @@ export function FleetCoverageModal({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-2 border-b border-border-default bg-bg-secondary shrink-0">
         <div className="flex items-center gap-3">
-          <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider">
+          <h3 className="text-xs font-semibold text-text-primary">
             {tq("fleetCoverage")}
           </h3>
-          <span className="text-[10px] font-mono text-text-tertiary">
+          <span className="text-2xs font-mono text-text-tertiary">
             {recordsWithPaths.length} flights with paths · {records.length} total
           </span>
           {matchCount !== null && (
-            <span className="text-[10px] font-mono text-status-success">
+            <span className="text-2xs font-mono text-status-success">
               {matchCount} inside the area, selected in the list
             </span>
           )}

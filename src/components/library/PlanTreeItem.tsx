@@ -76,11 +76,11 @@ export function PlanTreeItem({ plan, isActive, isDirty, context, onSelect, onSav
             </span>
           </div>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] font-mono text-text-tertiary">{wpCount} WP</span>
+            <span className="text-2xs font-mono text-text-tertiary">{wpCount} WP</span>
             {dist > 0 && (
-              <span className="text-[10px] font-mono text-text-tertiary">{formatDistance(dist)}</span>
+              <span className="text-2xs font-mono text-text-tertiary">{formatDistance(dist)}</span>
             )}
-            <span className="text-[10px] font-mono text-text-tertiary">{timeAgo(plan.updatedAt)}</span>
+            <span className="text-2xs font-mono text-text-tertiary">{timeAgo(plan.updatedAt)}</span>
           </div>
         </div>
 

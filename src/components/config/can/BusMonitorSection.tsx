@@ -75,7 +75,7 @@ function DecodedFramesView() {
   return (
     <div className="space-y-3 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-4 text-[11px] text-text-tertiary">
+        <div className="flex items-center gap-4 text-2xs text-text-tertiary">
           <span>fps <span className="font-mono text-text-primary">{counters.fps}</span></span>
           <span>err/s <span className="font-mono text-text-primary">{counters.errorsPs}</span></span>
           <span>↓ <span className="font-mono text-text-primary">{counters.bytesIn}</span></span>
@@ -117,7 +117,7 @@ function DecodedFramesView() {
               <tbody>
                 {recent.map((f, i) => (
                   <tr key={`${f.t}-${i}`} className={`border-b border-border-default last:border-b-0 hover:bg-bg-primary/40 ${f.error ? "text-status-error" : ""}`}>
-                    <td className="py-1 px-3 font-mono text-text-tertiary text-[10px]">{new Date(f.t).toLocaleTimeString("en-IN", { hour12: false })}</td>
+                    <td className="py-1 px-3 font-mono text-text-tertiary text-2xs">{new Date(f.t).toLocaleTimeString("en-IN", { hour12: false })}</td>
                     <td className="py-1 pr-3 font-mono text-text-secondary">{f.dir}</td>
                     <td className="py-1 pr-3 font-mono text-accent-primary">0x{hex(f.canId, 8)}</td>
                     <td className="py-1 pr-3 font-mono text-text-secondary">{f.decoded.kind}</td>

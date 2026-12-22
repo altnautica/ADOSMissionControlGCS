@@ -74,7 +74,7 @@ export function DistributedRxPanel({ nodeDeviceId }: { nodeDeviceId: string | nu
       <PairingStatusCard />
       <CombinedStreamStats />
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-text-secondary uppercase tracking-wider">
+        <h3 className="text-sm font-medium text-text-secondary">
           {t("relays")}
           {distRx.receiverRelays !== null && ` (${distRx.receiverRelays.length})`}
         </h3>

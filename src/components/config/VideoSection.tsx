@@ -42,7 +42,7 @@ export function VideoSection() {
             <span className="text-xs text-text-secondary">{t("currentResolution")}</span>
             <span className="text-xs font-mono text-text-primary">{resolution || "—"}</span>
           </div>
-          <p className="text-[10px] text-text-tertiary">{t("encoderSettingsOnNode")}</p>
+          <p className="text-2xs text-text-tertiary">{t("encoderSettingsOnNode")}</p>
           {droneId && droneName ? (
             <Button variant="secondary" size="sm" icon={<Camera size={12} />} onClick={openCameras}>
               {t("openCameras", { drone: droneName })}

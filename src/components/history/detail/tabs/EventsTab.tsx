@@ -39,7 +39,7 @@ export function EventsTab({ record }: EventsTabProps) {
   if (events.length === 0) {
     return (
       <Card title={tq("events")} padding={true}>
-        <p className="text-[10px] text-text-tertiary mb-2">
+        <p className="text-2xs text-text-tertiary mb-2">
           {tq("noEventsForThisFlight")}
         </p>
         {record.recordingId && (
@@ -54,7 +54,7 @@ export function EventsTab({ record }: EventsTabProps) {
           </Button>
         )}
         {reanalysis.recordingMissing && (
-          <p className="text-[10px] text-text-tertiary mt-2">
+          <p className="text-2xs text-text-tertiary mt-2">
             {tq("theTelemetryRecordingForThis")}
           </p>
         )}
@@ -70,7 +70,7 @@ export function EventsTab({ record }: EventsTabProps) {
           .sort((a, b) => a.t - b.t)
           .map((e, i) => (
             <li key={`${e.type}-${i}`} className="flex items-center gap-3 py-1.5">
-              <span className="font-mono text-[10px] text-text-tertiary tabular-nums w-12 shrink-0">
+              <span className="font-mono text-2xs text-text-tertiary tabular-nums w-12 shrink-0">
                 {fmtOffset(e.t)}
               </span>
               <Badge variant={severityVariant[e.severity]} size="sm">

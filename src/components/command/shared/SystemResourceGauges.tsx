@@ -69,11 +69,11 @@ export function ResourceBar({
       </div>
       <div className="h-1.5 bg-bg-tertiary rounded-full overflow-hidden">
         <div
-          className={cn("h-full rounded-full transition-all", barColor(percent, stale))}
+          className={cn("h-full rounded-full transition-[width]", barColor(percent, stale))}
           style={{ width: known ? `${Math.min(percent, 100)}%` : "0%" }}
         />
       </div>
-      <p className="text-[10px] text-text-tertiary">{detail}</p>
+      <p className="text-2xs text-text-tertiary">{detail}</p>
     </div>
   );
 }
@@ -104,7 +104,7 @@ export function SystemResourceGauges({ resources }: SystemResourceGaugesProps) {
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium text-text-primary">{t("systemResources")}</h3>
         {isStale && (
-          <span className="text-[10px] uppercase text-text-tertiary font-mono">
+          <span className="text-2xs text-text-tertiary font-mono">
             Paused · {freshness.label}
           </span>
         )}

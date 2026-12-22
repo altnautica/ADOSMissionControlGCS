@@ -195,7 +195,7 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
           value={String(minSeverity)}
           onChange={(v) => setMinSeverity(Number(v))}
           options={SEVERITY_KEYS.map((_, i) => ({ value: String(i), label: severityName(i) }))}
-          className="text-[11px]"
+          className="text-2xs"
         />
 
         {/* Category filter */}
@@ -215,10 +215,10 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
             { value: "ekf", label: t("ekf") },
             { value: "calibration", label: t("calibration") },
           ]}
-          className="text-[11px]"
+          className="text-2xs"
         />
 
-        <span className="text-[10px] text-text-tertiary font-mono">
+        <span className="text-2xs text-text-tertiary font-mono">
           {processedMessages.length} {t("msgs")}
         </span>
 
@@ -227,7 +227,7 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
         {/* Auto-scroll toggle */}
         <button
           onClick={() => setAutoscroll((p) => !p)}
-          className={`flex items-center gap-1 px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer ${
+          className={`flex items-center gap-1 px-1.5 py-0.5 text-2xs transition-colors cursor-pointer ${
             autoscroll ? "text-accent-primary" : "text-text-tertiary"
           }`}
           title={t(autoscroll ? "autoScrollOn" : "autoScrollOff")}
@@ -239,7 +239,7 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
         {/* Export */}
         <button
           onClick={exportLog}
-          className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+          className="flex items-center gap-1 px-1.5 py-0.5 text-2xs text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           title={t("exportLog")}
         >
           <Download size={10} />
@@ -248,7 +248,7 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
         {/* Clear */}
         <button
           onClick={() => useDroneStatusLogStore.getState().clear(droneId)}
-          className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+          className="flex items-center gap-1 px-1.5 py-0.5 text-2xs text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           title={t("clearLog")}
         >
           <Trash2 size={10} />
@@ -257,7 +257,7 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
         {/* Graph toggle */}
         <button
           onClick={() => setShowGraph((p) => !p)}
-          className={`flex items-center gap-1 px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer ${
+          className={`flex items-center gap-1 px-1.5 py-0.5 text-2xs transition-colors cursor-pointer ${
             showGraph ? "text-accent-primary" : "text-text-secondary hover:text-text-primary"
           }`}
           title={t(showGraph ? "hideGraph" : "showGraph")}
@@ -274,12 +274,12 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t("searchMessages")}
-          className="flex-1 bg-transparent text-[11px] font-mono text-text-primary placeholder:text-text-tertiary outline-none"
+          className="flex-1 bg-transparent text-2xs font-mono text-text-primary placeholder:text-text-tertiary outline-none"
         />
         {searchQuery && (
           <button
             onClick={() => setSearchQuery("")}
-            className="text-[10px] text-text-tertiary hover:text-text-primary cursor-pointer"
+            className="text-2xs text-text-tertiary hover:text-text-primary cursor-pointer"
           >
             {t("clear")}
           </button>
@@ -290,19 +290,19 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
       <div className="flex items-center gap-3 px-3 py-1 border-b border-border-default bg-bg-tertiary/30">
         <button
           onClick={() => handleSort("timestamp")}
-          className="flex items-center gap-0.5 text-[9px] font-mono text-text-tertiary hover:text-text-secondary cursor-pointer shrink-0 w-[60px]"
+          className="flex items-center gap-0.5 text-2xs font-mono text-text-tertiary hover:text-text-secondary cursor-pointer shrink-0 w-[60px]"
         >
           {t("time")} <SortIcon field="timestamp" sortField={sortField} sortDir={sortDir} />
         </button>
         <button
           onClick={() => handleSort("severity")}
-          className="flex items-center gap-0.5 text-[9px] font-mono text-text-tertiary hover:text-text-secondary cursor-pointer shrink-0 w-[72px]"
+          className="flex items-center gap-0.5 text-2xs font-mono text-text-tertiary hover:text-text-secondary cursor-pointer shrink-0 w-[72px]"
         >
           {t("severity")} <SortIcon field="severity" sortField={sortField} sortDir={sortDir} />
         </button>
         <button
           onClick={() => handleSort("text")}
-          className="flex items-center gap-0.5 text-[9px] font-mono text-text-tertiary hover:text-text-secondary cursor-pointer flex-1"
+          className="flex items-center gap-0.5 text-2xs font-mono text-text-tertiary hover:text-text-secondary cursor-pointer flex-1"
         >
           {t("message")} <SortIcon field="text" sortField={sortField} sortDir={sortDir} />
         </button>
@@ -311,7 +311,7 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
       {/* ── Message list ─────────────────────────────────────── */}
       <div
         ref={logRef}
-        className="flex-1 min-h-0 overflow-y-auto font-mono text-[11px] leading-5"
+        className="flex-1 min-h-0 overflow-y-auto font-mono text-2xs leading-5"
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
       >

@@ -44,13 +44,13 @@ export function BuildPresetPicker({
     <div className="space-y-3">
       {/* Section header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-mono text-text-tertiary uppercase tracking-wider">
+        <h3 className="text-xs font-mono text-text-tertiary">
           {t("buildPreset.title")}
         </h3>
         {selectedPresetId && (
           <button
             onClick={() => onSelect(null)}
-            className="text-[10px] text-text-tertiary hover:text-text-secondary cursor-pointer"
+            className="text-2xs text-text-tertiary hover:text-text-secondary cursor-pointer"
           >
             {t("buildPreset.clearSelection")}
           </button>
@@ -61,7 +61,7 @@ export function BuildPresetPicker({
       <div className="flex flex-wrap gap-1">
         <button
           onClick={() => setCategoryFilter(null)}
-          className={`px-2 py-0.5 text-[10px] font-mono border transition-colors cursor-pointer ${
+          className={`px-2 py-0.5 text-2xs font-mono border transition-colors cursor-pointer ${
             categoryFilter === null
               ? "border-accent-primary text-accent-primary bg-accent-primary/10"
               : "border-border-default text-text-tertiary hover:text-text-secondary hover:border-border-strong"
@@ -73,7 +73,7 @@ export function BuildPresetPicker({
           <button
             key={cat}
             onClick={() => setCategoryFilter(categoryFilter === cat ? null : cat)}
-            className={`px-2 py-0.5 text-[10px] font-mono border transition-colors cursor-pointer ${
+            className={`px-2 py-0.5 text-2xs font-mono border transition-colors cursor-pointer ${
               categoryFilter === cat
                 ? "border-accent-primary text-accent-primary bg-accent-primary/10"
                 : "border-border-default text-text-tertiary hover:text-text-secondary hover:border-border-strong"
@@ -108,7 +108,7 @@ export function BuildPresetPicker({
       </div>
 
       {/* Hint */}
-      <p className="text-[9px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {t("buildPreset.hint")}
       </p>
     </div>

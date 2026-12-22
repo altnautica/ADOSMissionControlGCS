@@ -54,14 +54,14 @@ export function VisionInputsPanel({
 
   return (
     <section className="rounded border border-border-default bg-bg-secondary p-3">
-      <h3 className="mb-2 flex items-center gap-1.5 text-xs uppercase tracking-wide text-text-secondary">
+      <h3 className="mb-2 flex items-center gap-1.5 text-xs text-text-secondary">
         <Camera size={13} aria-hidden="true" />
         {t("inputs")}
       </h3>
-      <p className="mb-2 text-[11px] text-text-tertiary">{t("inputsSubtitle")}</p>
+      <p className="mb-2 text-2xs text-text-tertiary">{t("inputsSubtitle")}</p>
 
       {isEmpty ? (
-        <p className="py-3 text-center text-[11px] text-text-tertiary">
+        <p className="py-3 text-center text-2xs text-text-tertiary">
           {caps === null ? t("inputsNotReported") : t("noInputs")}
         </p>
       ) : (
@@ -80,12 +80,12 @@ export function VisionInputsPanel({
                 <div className="truncate font-mono text-xs text-text-primary">
                   {cam.name}
                 </div>
-                <div className="font-mono text-[10px] text-text-tertiary">
+                <div className="font-mono text-2xs text-text-tertiary">
                   {[cam.type, cam.resolution].filter(Boolean).join(" · ")}
                 </div>
               </div>
               <span
-                className={`text-[9px] uppercase tracking-wide ${
+                className={`text-2xs uppercase tracking-wide ${
                   cam.streaming ? "text-status-success" : "text-text-tertiary"
                 }`}
               >
@@ -113,7 +113,7 @@ export function VisionInputsPanel({
                 <div className="truncate font-mono text-xs text-text-secondary">
                   {cameraId}
                 </div>
-                <div className="truncate font-mono text-[10px] text-text-tertiary">
+                <div className="truncate font-mono text-2xs text-text-tertiary">
                   {t("inputFeeds", { models: models.join(", ") })}
                 </div>
               </div>

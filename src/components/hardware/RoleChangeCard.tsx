@@ -149,7 +149,7 @@ export function RoleChangeCard({ nodeDeviceId, variant = "switch" }: RoleChangeC
           </p>
         </>
       ) : (
-        <p className="text-xs text-text-secondary mb-2 uppercase tracking-wider">
+        <p className="text-xs text-text-secondary mb-2">
           {t("label")}
         </p>
       )}

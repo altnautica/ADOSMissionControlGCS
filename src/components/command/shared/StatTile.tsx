@@ -39,7 +39,7 @@ export function StatTile({
         className,
       )}
     >
-      <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-text-tertiary">
+      <div className="flex items-center gap-1.5 text-2xs text-text-tertiary">
         {icon}
         <span className="truncate">{label}</span>
         {level && <StatusDot status={level} size="xs" className="ml-auto" />}
@@ -54,7 +54,7 @@ export function StatTile({
       >
         {value}
       </div>
-      {hint && <div className="truncate text-[10px] text-text-tertiary">{hint}</div>}
+      {hint && <div className="truncate text-2xs text-text-tertiary">{hint}</div>}
     </div>
   );
 }

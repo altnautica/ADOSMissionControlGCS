@@ -13,7 +13,7 @@ import type { FlightRecord } from "@/lib/types";
 const MapTabInner = dynamic(() => import("./MapTabInner"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[320px] items-center justify-center rounded border border-border-default text-[10px] font-mono text-text-tertiary">
+    <div className="flex h-[320px] items-center justify-center rounded border border-border-default text-2xs font-mono text-text-tertiary">
       Loading map…
     </div>
   ),
@@ -31,7 +31,7 @@ export function MapTab({ record }: MapTabProps) {
   if (!hasPath && !hasTakeoff) {
     return (
       <div className="flex h-[320px] items-center justify-center rounded border border-border-default bg-bg-tertiary">
-        <span className="text-[10px] font-mono text-text-tertiary">
+        <span className="text-2xs font-mono text-text-tertiary">
           {tk("noPathDataForThis")}
         </span>
       </div>

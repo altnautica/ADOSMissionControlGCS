@@ -86,7 +86,7 @@ export function DebugDrawer({
         data-testid="debug-drawer-toggle-open"
       >
         <ChevronLeft size={14} />
-        <span className="vertical-writing text-[10px] uppercase tracking-wider font-semibold [writing-mode:vertical-rl]">
+        <span className="vertical-writing text-2xs font-semibold [writing-mode:vertical-rl]">
           {t("title")}
         </span>
       </button>
@@ -105,12 +105,12 @@ export function DebugDrawer({
       <header className="flex items-center justify-between px-3 py-2 border-b border-border-default">
         <div className="flex items-center gap-2">
           <Activity size={12} className="text-accent-primary" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-text-primary">
+          <span className="text-xs font-semibold text-text-primary">
             {t("title")}
           </span>
           {live && (
             <span
-              className="flex items-center gap-1 text-[10px] text-status-success"
+              className="flex items-center gap-1 text-2xs text-status-success"
               data-testid="debug-drawer-live"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />
@@ -120,7 +120,7 @@ export function DebugDrawer({
         </div>
         <button
           onClick={() => setOpen(false)}
-          className="flex items-center gap-1 px-2 py-1 text-[10px] border border-border-default rounded hover:bg-bg-tertiary text-text-secondary"
+          className="flex items-center gap-1 px-2 py-1 text-2xs border border-border-default rounded hover:bg-bg-tertiary text-text-secondary"
           aria-label={t("collapse")}
           data-testid="debug-drawer-toggle-close"
         >

@@ -200,11 +200,11 @@ export function VideoLatencyBreakdown({
                 "fixed z-[2000] w-[320px]",
                 "rounded-md border border-border-default bg-bg-tertiary",
                 "shadow-lg backdrop-blur-sm",
-                "text-[11px] font-mono text-text-primary",
+                "text-2xs font-mono text-text-primary",
               )}
             >
               <header className="flex items-center justify-between px-3 py-2 border-b border-border-default">
-                <span className="text-[10px] uppercase tracking-widest text-text-tertiary">
+                <span className="text-2xs text-text-tertiary">
                   {tk("endToEndLatency")}
                 </span>
                 {pinned && (
@@ -368,7 +368,7 @@ export function VideoLatencyBreakdown({
                   />
                 </div>
 
-                <p className="text-[10px] text-text-tertiary leading-relaxed">
+                <p className="text-2xs text-text-tertiary leading-relaxed">
                   ⓘ Two independent estimators. True G2G needs the agent to
                   embed SEI timestamps and the browser to support
                   RTCRtpScriptTransform (Chrome 117+); it is the only one that

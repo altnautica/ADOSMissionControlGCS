@@ -55,7 +55,7 @@ function StatRow({ label, value, valueClass }: {
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-[11px] text-text-tertiary">{label}</span>
+      <span className="text-2xs text-text-tertiary">{label}</span>
       <span
         className={`shrink-0 font-mono text-xs ${valueClass ?? "text-text-primary"}`}
       >
@@ -134,7 +134,7 @@ function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
         ) : null}
       </div>
       {state === "candidate" ? (
-        <p className="mt-2 text-[11px] text-status-warning">
+        <p className="mt-2 text-2xs text-status-warning">
           {t("candidateHint")}{" "}
           <code className="font-mono">
             ados network mac pin {adapter.name ?? "<iface>"}
@@ -142,7 +142,7 @@ function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
         </p>
       ) : null}
       {adapter.deferredReason ? (
-        <p className="mt-2 text-[11px] text-status-warning">
+        <p className="mt-2 text-2xs text-status-warning">
           {t("deferredReason", { reason: adapter.deferredReason })}
         </p>
       ) : null}
@@ -191,9 +191,9 @@ export function MacPinSection({
       <div className="space-y-2 border-t border-border-default pt-3">
         <div className="text-xs text-text-secondary">{t("adaptersTitle")}</div>
         {adapters === undefined ? (
-          <p className="text-[11px] text-text-tertiary">{t("notReported")}</p>
+          <p className="text-2xs text-text-tertiary">{t("notReported")}</p>
         ) : adapters.length === 0 ? (
-          <p className="text-[11px] text-text-tertiary">{t("noneTracked")}</p>
+          <p className="text-2xs text-text-tertiary">{t("noneTracked")}</p>
         ) : (
           <>
             {adapters.map((a, idx) => (
@@ -203,7 +203,7 @@ export function MacPinSection({
               />
             ))}
             {adapters.some((a) => a.pinnedMac) ? (
-              <p className="text-[11px] text-text-tertiary">{t("dhcpHint")}</p>
+              <p className="text-2xs text-text-tertiary">{t("dhcpHint")}</p>
             ) : null}
           </>
         )}

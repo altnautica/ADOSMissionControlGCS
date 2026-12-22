@@ -90,7 +90,7 @@ export function NodeStatusTimeline({ nodeId: explicitId }: NodeStatusTimelinePro
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between px-2 py-1.5 border-b border-border-default">
-        <span className="text-[10px] uppercase tracking-wider font-semibold text-text-secondary">
+        <span className="text-2xs font-semibold text-text-secondary">
           {t("title")}
         </span>
         {explicitId === undefined && nodes.length > 0 && (
@@ -108,7 +108,7 @@ export function NodeStatusTimeline({ nodeId: explicitId }: NodeStatusTimelinePro
 
       <div className="px-2 py-2" data-testid="node-status-timeline-body">
         {history.length === 0 ? (
-          <div className="text-center py-4 text-[11px] text-text-tertiary">
+          <div className="text-center py-4 text-2xs text-text-tertiary">
             {t("waiting")}
           </div>
         ) : (
@@ -141,7 +141,7 @@ export function NodeStatusTimeline({ nodeId: explicitId }: NodeStatusTimelinePro
                 key={m.value}
                 className="grid grid-cols-[110px_1fr] gap-2 mb-0.5"
               >
-                <span className="text-[10px] font-mono text-text-tertiary truncate">
+                <span className="text-2xs font-mono text-text-tertiary truncate">
                   {tMode(m.key)}
                 </span>
                 <div
@@ -165,7 +165,7 @@ export function NodeStatusTimeline({ nodeId: explicitId }: NodeStatusTimelinePro
 
             {/* Health dots */}
             <div className="grid grid-cols-[110px_1fr] gap-2 mt-2">
-              <span className="text-[10px] font-mono text-text-tertiary">health</span>
+              <span className="text-2xs font-mono text-text-tertiary">health</span>
               <div className="grid grid-cols-60 gap-px h-2">
                 {Array.from({ length: padding }).map((_, i) => (
                   <span key={`hp-${i}`} />

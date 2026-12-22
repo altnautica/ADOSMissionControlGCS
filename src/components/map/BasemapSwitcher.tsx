@@ -44,7 +44,7 @@ export function BasemapSwitcher({
       stretch={stretch}
       className={className}
       ariaLabel={ariaLabel ?? options.map((o) => o.label).join(" / ")}
-      segmentClassName="text-[10px] font-mono font-bold"
+      segmentClassName="text-2xs font-mono font-bold"
     />
   );
 }

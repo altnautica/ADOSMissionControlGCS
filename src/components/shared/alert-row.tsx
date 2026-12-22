@@ -41,7 +41,7 @@ export function AlertRow({ alert, onAcknowledge }: AlertRowProps) {
       {!alert.acknowledged && onAcknowledge && (
         <button
           onClick={() => onAcknowledge(alert.id)}
-          className="text-[10px] text-text-tertiary hover:text-text-primary uppercase tracking-wider px-1.5 py-0.5 border border-border-default hover:border-border-strong transition-colors cursor-pointer"
+          className="text-2xs text-text-tertiary hover:text-text-primary px-1.5 py-0.5 border border-border-default hover:border-border-strong transition-colors cursor-pointer"
         >
           ACK
         </button>

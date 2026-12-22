@@ -40,7 +40,7 @@ export function DashboardOverview() {
       {/* Quick actions bar */}
       <div className="border border-border-default bg-bg-secondary px-3 py-2">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] uppercase tracking-wider text-text-tertiary">
+          <span className="text-2xs text-text-tertiary">
             {t("quickActions")}
           </span>
           <QuickActionsBar />

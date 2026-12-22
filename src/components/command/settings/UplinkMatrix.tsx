@@ -116,14 +116,14 @@ function LegRow({
       <div className="flex min-w-0 items-center gap-2">
         <span className="text-sm text-text-primary">{label}</span>
         {active ? (
-          <span className="rounded border border-status-success/40 bg-status-success/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-status-success">
+          <span className="rounded border border-status-success/40 bg-status-success/10 px-1.5 py-0.5 text-2xs font-medium text-status-success">
             {activeLabel}
           </span>
         ) : null}
       </div>
       <div className="flex shrink-0 items-baseline gap-2">
         {leg.detail ? (
-          <span className="font-mono text-[11px] text-text-tertiary">
+          <span className="font-mono text-2xs text-text-tertiary">
             {leg.detail}
           </span>
         ) : null}
@@ -247,7 +247,7 @@ export function UplinkMatrix({
           <div className="text-xs text-text-secondary">
             {t("network.activeLabel")}
           </div>
-          <p className="mt-0.5 text-[11px] text-text-tertiary">
+          <p className="mt-0.5 text-2xs text-text-tertiary">
             {t("network.activeHint")}
           </p>
         </div>
@@ -299,7 +299,7 @@ export function UplinkMatrix({
         <div className="mb-1 text-xs text-text-secondary">
           {t("network.priorityTitle")}
         </div>
-        <p className="mb-2 text-[11px] text-text-tertiary">
+        <p className="mb-2 text-2xs text-text-tertiary">
           {t("network.priorityHint")}
         </p>
         {priority && priority.length > 0 ? (
@@ -309,13 +309,13 @@ export function UplinkMatrix({
                 key={token}
                 className="flex items-center gap-2 rounded border border-border-default/40 bg-bg-tertiary px-3 py-1.5"
               >
-                <span className="w-4 shrink-0 text-right font-mono text-[11px] text-text-tertiary">
+                <span className="w-4 shrink-0 text-right font-mono text-2xs text-text-tertiary">
                   {idx + 1}
                 </span>
                 <span className="flex-1 text-sm text-text-primary">
                   {legLabel(token)}
                 </span>
-                <span className="font-mono text-[10px] text-text-tertiary">
+                <span className="font-mono text-2xs text-text-tertiary">
                   {token}
                 </span>
                 <button
@@ -340,7 +340,7 @@ export function UplinkMatrix({
             ))}
           </ol>
         ) : (
-          <p className="text-[11px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("network.priorityEmpty")}
           </p>
         )}

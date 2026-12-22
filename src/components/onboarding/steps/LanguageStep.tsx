@@ -31,8 +31,8 @@ export function LanguageStep({ selectedLocale, onLocaleChange, next, dotStep, to
     <>
       {/* Brand header */}
       <div className="text-center mb-10">
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.25em] text-accent-primary">ADOS</p>
-        <p className="text-[10px] uppercase tracking-widest text-text-tertiary font-medium mt-0.5">{tk("missionControl")}</p>
+        <p className="font-display text-xs font-semibold text-accent-primary">ADOS</p>
+        <p className="text-2xs text-text-tertiary font-medium mt-0.5">{tk("missionControl")}</p>
       </div>
 
       <h2 className="text-xl font-display font-semibold text-text-primary mb-8 text-center">
@@ -52,7 +52,7 @@ export function LanguageStep({ selectedLocale, onLocaleChange, next, dotStep, to
                 onLocaleChange(code);
                 setLocale(code);
               }}
-              className={`flex flex-col items-center gap-1 p-4 border rounded-sm transition-all ${
+              className={`flex flex-col items-center gap-1 p-4 border rounded-sm transition ${
                 isSelected
                   ? "border-accent-primary bg-accent-primary/10 text-text-primary"
                   : "border-border-default bg-bg-secondary text-text-secondary hover:border-accent-primary/50"
@@ -60,7 +60,7 @@ export function LanguageStep({ selectedLocale, onLocaleChange, next, dotStep, to
             >
               <span className="text-2xl">{info.flag}</span>
               <span className="text-sm font-medium">{info.native}</span>
-              <span className="text-[10px] text-text-tertiary">{info.english}</span>
+              <span className="text-2xs text-text-tertiary">{info.english}</span>
             </button>
           );
         })}

@@ -108,7 +108,7 @@ export function DroneVisionTab({ droneId, nodeDeviceId }: DroneVisionTabProps) {
           <HelpCircle size={15} className="mt-0.5 flex-none text-text-tertiary" aria-hidden="true" />
           <div>
             <p className="text-xs font-semibold text-text-primary">{t("stateUnknownTitle")}</p>
-            <p className="mt-1 text-[11px] leading-snug text-text-secondary">{t("stateUnknownBody")}</p>
+            <p className="mt-1 text-2xs leading-snug text-text-secondary">{t("stateUnknownBody")}</p>
           </div>
         </div>
       )}
@@ -127,7 +127,7 @@ export function DroneVisionTab({ droneId, nodeDeviceId }: DroneVisionTabProps) {
             <p className="text-xs font-semibold text-text-primary">
               {t("notActiveTitle")}
             </p>
-            <p className="mt-1 text-[11px] leading-snug text-text-secondary">
+            <p className="mt-1 text-2xs leading-snug text-text-secondary">
               {t("notActiveBody")}
             </p>
           </div>
@@ -177,7 +177,7 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+      <h3 className="text-2xs font-semibold text-text-tertiary">
         {title}
       </h3>
       <div className="flex flex-col gap-4">{children}</div>

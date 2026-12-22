@@ -60,7 +60,7 @@ export function RoleBadge() {
         role="status"
         aria-live="polite"
         className={cn(
-          "flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
+          "flex items-center gap-1 px-1.5 py-0.5 text-2xs font-semibold transition-colors",
           ROLE_COLORS[role] ?? ROLE_COLORS.unset,
         )}
       >

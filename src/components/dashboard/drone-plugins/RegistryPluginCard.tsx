@@ -319,7 +319,7 @@ export function RegistryPluginCard({
             <div className="flex flex-wrap gap-1">
               <span
                 className={
-                  "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium " +
+                  "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-2xs font-medium " +
                   categoryStyle.classes
                 }
               >
@@ -370,7 +370,7 @@ export function RegistryPluginCard({
           {plugin.description}
         </p>
 
-        <p className="mt-auto truncate text-[11px] text-text-tertiary">
+        <p className="mt-auto truncate text-2xs text-text-tertiary">
           {t("card.byAuthor", { author: plugin.author_id })}
         </p>
 
@@ -388,7 +388,7 @@ export function RegistryPluginCard({
           >
             <div className="min-w-0 flex-1 break-words">
               <p className="font-medium">{t("card.error.title")}</p>
-              <p className="mt-0.5 text-[11px] opacity-90">{errMessage}</p>
+              <p className="mt-0.5 text-2xs opacity-90">{errMessage}</p>
             </div>
             <Button
               size="sm"
@@ -406,7 +406,7 @@ export function RegistryPluginCard({
 
         {warningText && !errMessage && (
           <p
-            className="rounded border border-status-warning/40 bg-status-warning/10 px-2 py-1 text-[11px] text-status-warning"
+            className="rounded border border-status-warning/40 bg-status-warning/10 px-2 py-1 text-2xs text-status-warning"
             role="status"
           >
             {warningText}

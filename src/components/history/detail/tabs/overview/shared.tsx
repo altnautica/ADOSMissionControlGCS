@@ -18,7 +18,7 @@ export function Row({
 }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="text-[11px] text-text-secondary">{label}</span>
+      <span className="text-2xs text-text-secondary">{label}</span>
       <span className={`text-xs text-text-primary ${mono ? "font-mono" : ""}`}>{value}</span>
     </div>
   );

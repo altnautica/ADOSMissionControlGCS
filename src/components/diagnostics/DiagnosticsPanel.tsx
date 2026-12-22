@@ -69,7 +69,7 @@ export function DiagnosticsPanel() {
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={cn(
-                  "flex items-center gap-1 px-2 py-1 text-[10px] cursor-pointer rounded transition-colors",
+                  "flex items-center gap-1 px-2 py-1 text-2xs cursor-pointer rounded transition-colors",
                   activeTab === tab.key
                     ? "bg-bg-secondary text-text-primary"
                     : "text-text-tertiary hover:text-text-secondary",
@@ -88,7 +88,7 @@ export function DiagnosticsPanel() {
 
         <button
           onClick={clear}
-          className="flex items-center gap-1 px-2 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer"
+          className="flex items-center gap-1 px-2 py-1 text-2xs text-text-secondary hover:text-text-primary cursor-pointer"
         >
           <Trash2 size={10} />
           {tq("clearAll")}

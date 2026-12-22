@@ -33,7 +33,7 @@ export function FrameInspector() {
       <div className="flex items-center gap-3 px-4 py-2 border-b border-border-default bg-bg-secondary">
         <Binary size={14} className="text-accent-primary" />
         <span className="text-xs font-semibold text-text-primary">{tq("frameInspector")}</span>
-        <span className="text-[10px] text-text-tertiary font-mono">
+        <span className="text-2xs text-text-tertiary font-mono">
           {frames.length} frame{frames.length !== 1 ? "s" : ""}
         </span>
       </div>
@@ -43,7 +43,7 @@ export function FrameInspector() {
           <div className="flex flex-col items-center justify-center h-full gap-2 text-center p-6">
             <Binary size={24} className="text-text-tertiary" />
             <span className="text-xs text-text-tertiary">{tq("noFramesCaptured")}</span>
-            <span className="text-[10px] text-text-tertiary">
+            <span className="text-2xs text-text-tertiary">
               {tq("rawMAVLinkFrameHexDump")}
             </span>
           </div>
@@ -56,19 +56,19 @@ export function FrameInspector() {
               return (
                 <div key={`${frame.timestamp}-${idx}`} className="px-4 py-1.5 hover:bg-bg-tertiary/30">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[9px] text-text-tertiary font-mono tabular-nums">{timeStr}</span>
-                    <span className={`text-[9px] font-mono px-1 py-0.5 rounded ${
+                    <span className="text-2xs text-text-tertiary font-mono tabular-nums">{timeStr}</span>
+                    <span className={`text-2xs font-mono px-1 py-0.5 rounded ${
                       frame.direction === "in"
                         ? "bg-status-success/15 text-status-success"
                         : "bg-accent-primary/15 text-accent-primary"
                     }`}>
                       {frame.direction === "in" ? "RX" : "TX"}
                     </span>
-                    <span className="text-[10px] text-accent-primary font-mono">{frame.msgName}</span>
-                    <span className="text-[9px] text-text-tertiary font-mono">ID {frame.msgId}</span>
-                    <span className="text-[9px] text-text-tertiary font-mono">{frame.size}B</span>
+                    <span className="text-2xs text-accent-primary font-mono">{frame.msgName}</span>
+                    <span className="text-2xs text-text-tertiary font-mono">ID {frame.msgId}</span>
+                    <span className="text-2xs text-text-tertiary font-mono">{frame.size}B</span>
                   </div>
-                  <div className="font-mono text-[9px] text-text-secondary break-all leading-relaxed">
+                  <div className="font-mono text-2xs text-text-secondary break-all leading-relaxed">
                     {frame.rawHex}
                   </div>
                 </div>

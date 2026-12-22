@@ -236,7 +236,7 @@ export function SerialPanel({
         {selectedInfo && (
           <div className="flex items-center gap-2">
             <Usb size={12} className="text-text-tertiary" />
-            <span className="text-[10px] text-text-tertiary font-mono">
+            <span className="text-2xs text-text-tertiary font-mono">
               {selectedInfo.vendorId !== undefined
                 ? `VID: ${selectedInfo.vendorId.toString(16).toUpperCase().padStart(4, "0")} · PID: ${selectedInfo.productId?.toString(16).toUpperCase().padStart(4, "0")}`
                 : t("noUsbInfo")}
@@ -268,7 +268,7 @@ export function SerialPanel({
       {hotPlugEvent && (
         <div className="flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-accent-primary animate-pulse" />
-          <span className="text-[10px] text-accent-primary">
+          <span className="text-2xs text-accent-primary">
             {hotPlugEvent}
           </span>
         </div>
@@ -276,7 +276,7 @@ export function SerialPanel({
 
       {/* Known ports count */}
       {knownPorts.length > 0 && (
-        <p className="text-[10px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           {t("portsAvailable", { count: knownPorts.length })}
         </p>
       )}

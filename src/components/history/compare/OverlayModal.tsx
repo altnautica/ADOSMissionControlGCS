@@ -20,7 +20,7 @@ import { SERIES_COLORS } from "@/lib/theme/chart-palette";
 const OverlayMapInner = dynamic(() => import("./OverlayMapInner"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[360px] items-center justify-center rounded border border-border-default text-[10px] font-mono text-text-tertiary">
+    <div className="flex h-[360px] items-center justify-center rounded border border-border-default text-2xs font-mono text-text-tertiary">
       Loading map…
     </div>
   ),
@@ -51,7 +51,7 @@ export function OverlayModal({ open, records, onClose }: OverlayModalProps) {
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-default sticky top-0 bg-bg-secondary z-10">
           <div className="flex items-center gap-3">
-            <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-text-primary">
               Overlay ({records.length} flights)
             </h3>
             <Legend records={records} />
@@ -76,7 +76,7 @@ export function OverlayModal({ open, records, onClose }: OverlayModalProps) {
 
 function Legend({ records }: { records: FlightRecord[] }) {
   return (
-    <div className="flex items-center gap-3 text-[10px] font-mono flex-wrap">
+    <div className="flex items-center gap-3 text-2xs font-mono flex-wrap">
       {records.map((r, i) => (
         <span key={r.id} className="flex items-center gap-1">
           <span className="inline-block w-3 h-1 rounded-sm" style={{ backgroundColor: SERIES_COLORS[i % SERIES_COLORS.length] }} />
@@ -109,9 +109,9 @@ function OverlayStatsTable({ records }: { records: FlightRecord[] }) {
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-border-default">
-              <th className="text-left py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">{tq("metric")}</th>
+              <th className="text-left py-1.5 px-2 text-2xs text-text-secondary font-semibold">{tq("metric")}</th>
               {records.map((r, i) => (
-                <th key={r.id} className="text-right py-1.5 px-2 text-[10px] uppercase font-semibold" style={{ color: SERIES_COLORS[i % SERIES_COLORS.length] }}>
+                <th key={r.id} className="text-right py-1.5 px-2 text-2xs font-semibold" style={{ color: SERIES_COLORS[i % SERIES_COLORS.length] }}>
                   {String.fromCharCode(65 + i)}
                 </th>
               ))}

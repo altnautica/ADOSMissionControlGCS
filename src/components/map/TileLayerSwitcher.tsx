@@ -79,7 +79,7 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
           <div className="leaflet-control" style={{ marginTop: 10, marginRight: 10 }}>
             <button
               onClick={() => setShowPicker((v) => !v)}
-              className="bg-bg-primary/90 backdrop-blur-md border border-border-strong rounded px-2 py-1 text-[10px] font-mono text-text-secondary hover:text-text-primary transition-colors shadow-lg"
+              className="bg-bg-primary/90 backdrop-blur-md border border-border-strong rounded px-2 py-1 text-2xs font-mono text-text-secondary hover:text-text-primary transition-colors shadow-lg"
               title="Switch map tiles"
             >
               {basemapLabel(source)}
@@ -95,7 +95,7 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
                 />
                 {source === "field-pack" && fieldPack && (
                   <div className="flex flex-col gap-1 px-1 pb-1">
-                    <span className="px-1 text-[11px] font-mono text-text-secondary">
+                    <span className="px-1 text-2xs font-mono text-text-secondary">
                       {t("fieldPackActive", { name: fieldPack.name })}
                     </span>
                     {usablePacks.length > 1 && (
@@ -109,7 +109,7 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
                   </div>
                 )}
                 {source === "field-pack" && !fieldPack && (
-                  <span className="px-1 text-[11px] font-mono text-status-warning">
+                  <span className="px-1 text-2xs font-mono text-status-warning">
                     {t("fieldPackUnreachable")}
                   </span>
                 )}
@@ -119,7 +119,7 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
                   <>
                     <CustomTileSourceEditor className="px-1 pb-1" />
                     {validateTileUrlTemplate(customTileUrl) !== null && (
-                      <span className="px-1 text-[9px] font-mono text-status-warning">
+                      <span className="px-1 text-2xs font-mono text-status-warning">
                         Custom map URL not usable. Showing DARK until it is fixed.
                       </span>
                     )}
@@ -128,7 +128,7 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
                 {/* NFZ toggle */}
                 <button
                   onClick={() => setShowNfz(!showNfz)}
-                  className={`w-full px-3 py-1.5 text-[10px] font-mono transition-colors rounded-sm ${
+                  className={`w-full px-3 py-1.5 text-2xs font-mono transition-colors rounded-sm ${
                     showNfz
                       ? "text-status-error bg-status-error/10"
                       : "text-text-secondary hover:text-text-primary hover:bg-bg-secondary"
@@ -157,7 +157,7 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
                         })),
                       ]}
                     />
-                    <span className="px-1 text-[9px] font-mono text-text-secondary">
+                    <span className="px-1 text-2xs font-mono text-text-secondary">
                       {nfzState === "drawn"
                         ? `Showing ${noFlyRegion} no-fly data: ${noFlyZonesForRegion(noFlyRegion)?.coverage ?? ""}`
                         : nfzState === "no-region"

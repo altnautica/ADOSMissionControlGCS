@@ -174,7 +174,7 @@ function ConnectStep({ ts }: { ts: TailscaleController }) {
 function LogTail({ lines }: { lines: string[] }) {
   if (lines.length === 0) return null;
   return (
-    <pre className="max-h-40 overflow-auto rounded bg-bg-tertiary p-2 font-mono text-[11px] text-text-secondary">
+    <pre className="max-h-40 overflow-auto rounded bg-bg-tertiary p-2 font-mono text-2xs text-text-secondary">
       {lines.join("\n")}
     </pre>
   );

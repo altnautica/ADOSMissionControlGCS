@@ -121,7 +121,7 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
               <div className="text-xs text-text-secondary">{tq("scanningForDevices")}</div>
               <div className="h-1.5 w-full overflow-hidden rounded bg-bg-tertiary">
                 <div
-                  className="h-full bg-accent-primary transition-all"
+                  className="h-full bg-accent-primary transition-[width]"
                   style={{ width: progress + "%" }}
                 />
               </div>
@@ -136,7 +136,7 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
 
           {bluetooth.scan_results.length > 0 ? (
             <div className="flex flex-col gap-2">
-              <div className="text-xs uppercase tracking-wide text-text-secondary">
+              <div className="text-xs text-text-secondary">
                 {tq("scanResults")}
               </div>
               <ul className="flex flex-col gap-1">

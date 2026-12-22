@@ -57,7 +57,7 @@ export function MethodCard({
         <div className="text-xs font-medium text-text-primary">
           {t(method.labelKey)}
         </div>
-        <div className="text-[10px] text-text-tertiary truncate">
+        <div className="text-2xs text-text-tertiary truncate">
           {t(method.blurbKey)}
         </div>
       </div>

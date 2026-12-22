@@ -83,13 +83,13 @@ interface ParamCellProps {
 function ParamCell({ label, description, missing, children }: ParamCellProps) {
   return (
     <div className={missing ? "opacity-40" : ""}>
-      <label className="text-[11px] text-text-secondary mb-1 block">
+      <label className="text-2xs text-text-secondary mb-1 block">
         {label}
         {missing && <span className="ml-1 text-text-tertiary">(not present)</span>}
       </label>
       {children}
       {description && (
-        <p className="text-[10px] text-text-tertiary mt-1">{description}</p>
+        <p className="text-2xs text-text-tertiary mt-1">{description}</p>
       )}
     </div>
   );
@@ -260,7 +260,7 @@ export function BusSetupSection() {
                     <button
                       key={preset}
                       type="button"
-                      className="px-2 py-0.5 text-[10px] border border-border-default rounded hover:border-accent-primary text-text-secondary hover:text-accent-primary transition-colors"
+                      className="px-2 py-0.5 text-2xs border border-border-default rounded hover:border-accent-primary text-text-secondary hover:text-accent-primary transition-colors"
                       onClick={() => setLocalValue("CAN_P1_BITRATE", preset)}
                     >
                       {(preset / 1000).toLocaleString()}k
@@ -321,7 +321,7 @@ export function BusSetupSection() {
                     <button
                       key={preset}
                       type="button"
-                      className="px-2 py-0.5 text-[10px] border border-border-default rounded hover:border-accent-primary text-text-secondary hover:text-accent-primary transition-colors"
+                      className="px-2 py-0.5 text-2xs border border-border-default rounded hover:border-accent-primary text-text-secondary hover:text-accent-primary transition-colors"
                       onClick={() => setLocalValue("CAN_P2_BITRATE", preset)}
                     >
                       {(preset / 1000).toLocaleString()}k
@@ -393,10 +393,10 @@ export function BusSetupSection() {
               {t("enterSlcan")}
             </Button>
             {isHardBlocked && (
-              <p className="text-[10px] text-status-warning mt-1">{hardBlockMessage}</p>
+              <p className="text-2xs text-status-warning mt-1">{hardBlockMessage}</p>
             )}
             {slcanNeedsUsb && (
-              <p className="text-[10px] text-status-error mt-1">{t("slcanNeedsUsb")}</p>
+              <p className="text-2xs text-status-error mt-1">{t("slcanNeedsUsb")}</p>
             )}
           </div>
         </div>
@@ -422,10 +422,10 @@ export function BusSetupSection() {
         <Button variant="ghost" size="sm" onClick={refresh} disabled={!connected || loading}>
           {t("reloadFromFc")}
         </Button>
-        {hasDirty && <span className="text-[10px] text-status-warning">{t("dirty")}</span>}
+        {hasDirty && <span className="text-2xs text-status-warning">{t("dirty")}</span>}
         {(slcanReboot || rebootPending) && (
           <>
-            <span className="text-[10px] text-status-warning">{t("rebootRequired")}</span>
+            <span className="text-2xs text-status-warning">{t("rebootRequired")}</span>
             <Button
               variant="secondary"
               size="sm"
@@ -440,10 +440,10 @@ export function BusSetupSection() {
           </>
         )}
         {rebootStatus === "accepted" && (
-          <span className="text-[10px] text-status-success">{t("rebootAccepted")}</span>
+          <span className="text-2xs text-status-success">{t("rebootAccepted")}</span>
         )}
         {rebootStatus === "error" && (
-          <span className="text-[10px] text-status-error">
+          <span className="text-2xs text-status-error">
             {t("rebootFailed")}
             {rebootError ? ` (${rebootError})` : ""}
           </span>

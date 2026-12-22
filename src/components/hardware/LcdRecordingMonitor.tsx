@@ -196,7 +196,7 @@ export function LcdRecordingMonitor() {
           data-testid="recording-badge"
           data-recording={isRecording}
           className={cn(
-            "rounded px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide",
+            "rounded px-2 py-0.5 text-2xs font-medium",
             isRecording
               ? "bg-status-error/15 text-status-error"
               : "bg-bg-tertiary text-text-tertiary",
@@ -242,7 +242,7 @@ export function LcdRecordingMonitor() {
             onClick={() => void fetchList()}
             disabled={!client || loading}
             className={cn(
-              "flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium text-text-secondary",
+              "flex items-center gap-1.5 rounded px-2 py-1 text-2xs font-medium text-text-secondary",
               "border border-border-default hover:border-accent-primary/40 hover:text-text-primary",
               (!client || loading) && "cursor-not-allowed opacity-60",
             )}
@@ -257,12 +257,12 @@ export function LcdRecordingMonitor() {
           </button>
         </div>
         {unconfirmed != null ? (
-          <p role="status" className="text-[11px] text-status-warning">
+          <p role="status" className="text-2xs text-status-warning">
             {unconfirmed ? t("startNotConfirmed") : t("stopNotConfirmed")}
           </p>
         ) : null}
         {streamPublishing === false && !isRecording ? (
-          <p className="text-[11px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("streamIdleHint")}
           </p>
         ) : null}
@@ -290,10 +290,10 @@ export function LcdRecordingMonitor() {
                     className="flex flex-col gap-0.5 px-3 py-2"
                     data-recording-row={item.filename}
                   >
-                    <span className="font-mono text-[11px] text-text-primary truncate">
+                    <span className="font-mono text-2xs text-text-primary truncate">
                       {item.filename}
                     </span>
-                    <div className="flex flex-wrap items-center gap-3 text-[10px] text-text-tertiary">
+                    <div className="flex flex-wrap items-center gap-3 text-2xs text-text-tertiary">
                       <span>{formatBytes(item.size_bytes)}</span>
                       {started ? <span>{started}</span> : null}
                     </div>

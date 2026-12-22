@@ -78,7 +78,7 @@ function ResourceImpactSection({
           <span className="text-2xl font-semibold tabular-nums text-text-primary">
             {c.value}
           </span>
-          <span className="mt-0.5 text-[11px] uppercase tracking-wide text-text-tertiary">
+          <span className="mt-0.5 text-2xs text-text-tertiary">
             {c.label}
           </span>
         </div>
@@ -118,7 +118,7 @@ function HardwareRequirements({
   if (rows.length === 0) return null;
   return (
     <div className="space-y-2 rounded-xl bg-bg-tertiary/40 px-5 py-4">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-text-tertiary">
+      <p className="text-2xs font-semibold text-text-tertiary">
         {t("title")}
       </p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
@@ -149,7 +149,7 @@ function FcParametersTable({ manifest }: { manifest: InstallManifestSummary }) {
   if (!groups) return null;
   return (
     <div className="space-y-3 rounded-xl bg-bg-tertiary/40 px-5 py-4">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-text-tertiary">
+      <p className="text-2xs font-semibold text-text-tertiary">
         {t("title")}
       </p>
       {(["ardupilot", "px4", "inav"] as const).map((firmware) => {
@@ -157,14 +157,14 @@ function FcParametersTable({ manifest }: { manifest: InstallManifestSummary }) {
         if (!rows || rows.length === 0) return null;
         return (
           <div key={firmware}>
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-text-tertiary">
+            <p className="mb-1 text-2xs font-semibold text-text-tertiary">
               {firmware}
             </p>
             <ul className="space-y-0.5 text-text-secondary">
               {rows.map((row, idx) => (
                 <li
                   key={`${firmware}.${idx}`}
-                  className="grid grid-cols-[1fr_auto_2fr] items-baseline gap-3 font-mono text-[11px]"
+                  className="grid grid-cols-[1fr_auto_2fr] items-baseline gap-3 font-mono text-2xs"
                 >
                   <span className="truncate text-text-primary">
                     {row.param}

@@ -48,7 +48,7 @@ export function DataUsageBar({ usedMb, capMb, state }: DataUsageBarProps) {
       </div>
       <div className="h-2 w-full overflow-hidden rounded bg-bg-tertiary">
         <div
-          className={cn("h-full transition-all", barColor)}
+          className={cn("h-full transition-[width]", barColor)}
           style={{ width: widthPct + "%" }}
         />
       </div>

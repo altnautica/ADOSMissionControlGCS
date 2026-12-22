@@ -82,7 +82,7 @@ export function SwarmFleetMap({
         <div className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
           <MapPin size={13} className="text-text-tertiary" />
           {t("title")}
-          <span className="font-mono text-[10px] font-normal tabular-nums text-text-tertiary">
+          <span className="font-mono text-2xs font-normal tabular-nums text-text-tertiary">
             {t("positioned", { count: positioned.length })}
           </span>
         </div>
@@ -94,7 +94,7 @@ export function SwarmFleetMap({
             aria-pressed={selectMode}
             title={t("selectModeHint")}
             className={cn(
-              "flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+              "flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
               selectMode
                 ? "bg-accent-primary/15 text-accent-primary"
                 : "text-text-tertiary hover:text-text-primary",
@@ -107,7 +107,7 @@ export function SwarmFleetMap({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-text-tertiary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs text-text-tertiary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
             {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
             {open ? t("collapse") : t("expand")}
@@ -131,7 +131,7 @@ export function SwarmFleetMap({
                   selectMode={selectMode}
                 />
               </div>
-              <p className="mt-2 text-[10px] leading-relaxed text-text-tertiary">
+              <p className="mt-2 text-2xs leading-relaxed text-text-tertiary">
                 {selectMode ? t("marqueeHint") : t("panHint")}
               </p>
             </>

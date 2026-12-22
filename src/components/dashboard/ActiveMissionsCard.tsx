@@ -16,7 +16,7 @@ export function ActiveMissionsCard() {
   return (
     <Card title={t("activeMissions.title")}>
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[11px] text-text-secondary">{t("activeMissions.inFlight")}</span>
+        <span className="text-2xs text-text-secondary">{t("activeMissions.inFlight")}</span>
         <span className="text-lg font-mono font-semibold text-text-primary tabular-nums">
           {inFlight.length}
         </span>
@@ -28,7 +28,7 @@ export function ActiveMissionsCard() {
         {inFlight.map((d) => (
           <div key={d.id} className="flex items-center justify-between">
             <span className="text-xs text-text-secondary truncate">{d.name}</span>
-            <span className="text-[10px] font-mono text-text-tertiary tabular-nums">
+            <span className="text-2xs font-mono text-text-tertiary tabular-nums">
               {d.flightMode}
             </span>
           </div>
@@ -36,7 +36,7 @@ export function ActiveMissionsCard() {
         {linkLost.map((d) => (
           <div key={d.id} className="flex items-center justify-between">
             <span className="text-xs text-text-secondary truncate">{d.name}</span>
-            <span className="text-[10px] font-mono text-status-error">LINK LOST</span>
+            <span className="text-2xs font-mono text-status-error">LINK LOST</span>
           </div>
         ))}
       </div>

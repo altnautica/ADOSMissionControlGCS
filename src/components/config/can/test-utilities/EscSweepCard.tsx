@@ -219,20 +219,20 @@ export function EscSweepCard({ client }: EscSweepCardProps = {}) {
           )}
           {currentPwm !== null && (
             <span
-              className="text-[11px] text-status-warning font-mono"
+              className="text-2xs text-status-warning font-mono"
               data-testid="esc-sweep-current"
             >
               {t("currentPwm", { pwm: currentPwm })}
             </span>
           )}
           {isHardBlocked && !running && (
-            <span className="text-[11px] text-status-warning" data-testid="esc-sweep-armed">
+            <span className="text-2xs text-status-warning" data-testid="esc-sweep-armed">
               {hardBlockMessage}
             </span>
           )}
           {error && (
             <span
-              className="text-[11px] text-status-error"
+              className="text-2xs text-status-error"
               data-testid="esc-sweep-error"
             >
               {error}

@@ -165,7 +165,7 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
 
       {/* Reach URL */}
       <div className="mb-4 rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2">
-        <div className="text-[10px] uppercase tracking-wide text-text-tertiary">{tk("webDashboard")}</div>
+        <div className="text-2xs text-text-tertiary">{tk("webDashboard")}</div>
         <a
           href={reachUrl}
           target="_blank"

@@ -188,7 +188,7 @@ export function ReachCell({
       {showRssi && (
         <span
           className={cn(
-            "font-mono text-[10px] tabular-nums text-text-tertiary",
+            "font-mono text-2xs tabular-nums text-text-tertiary",
             // A stale reading is dimmed so the number never reads as a live
             // measurement (no fabricated reading), the same treatment the rest of the row's
             // stale cells get.

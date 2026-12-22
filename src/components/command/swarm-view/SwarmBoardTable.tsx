@@ -33,7 +33,7 @@ import type { FleetHero } from "./use-fleet-hero";
 import { SwarmBoardRow } from "./SwarmBoardRow";
 
 const HEAD_CELL =
-  "px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-text-tertiary";
+  "px-2 py-2 text-left text-2xs font-semibold text-text-tertiary";
 
 /** Column order, as translation keys. Each maps to one cell in the row. */
 const COLUMNS = [

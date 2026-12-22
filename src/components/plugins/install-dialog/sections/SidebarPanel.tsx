@@ -114,7 +114,7 @@ function Screenshot({
         />
       )}
       {shot.caption ? (
-        <p className="truncate px-1.5 py-1 text-[10px] text-text-tertiary">
+        <p className="truncate px-1.5 py-1 text-2xs text-text-tertiary">
           {shot.caption}
         </p>
       ) : null}
@@ -126,7 +126,7 @@ type T = ReturnType<typeof useTranslations>;
 
 function SectionLabel({ label }: { label: string }) {
   return (
-    <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-text-tertiary">
+    <h3 className="mb-3 text-2xs font-medium text-text-tertiary">
       {label}
     </h3>
   );
@@ -175,12 +175,12 @@ function DetailsBlock({
                 type="button"
                 onClick={copyHash}
                 aria-label={t("copyHash")}
-                className="truncate font-mono text-[11px] text-text-primary hover:text-accent-primary"
+                className="truncate font-mono text-2xs text-text-primary hover:text-accent-primary"
               >
                 {sha.slice(0, 16)}…
               </button>
               {copied && (
-                <span className="text-[10px] text-status-success">
+                <span className="text-2xs text-status-success">
                   {t("copyHashCopied")}
                 </span>
               )}
@@ -301,7 +301,7 @@ function Row({
       <dd
         className={
           "truncate text-text-primary " +
-          (mono ? "font-mono text-[11px]" : "")
+          (mono ? "font-mono text-2xs" : "")
         }
       >
         {value}

@@ -185,16 +185,16 @@ export function VideoLinkPanel() {
     <section className="rounded border border-border-default bg-bg-primary">
       <header className="flex items-center justify-between border-b border-border-default px-3 py-2">
         <div className="flex items-center gap-2">
-          <div className="text-xs font-mono uppercase tracking-widest text-text-primary">
+          <div className="text-xs font-mono text-text-primary">
             {t("title")}
           </div>
           {telemetryStale ? (
-            <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-widest text-status-warning">
+            <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-2xs font-mono text-status-warning">
               {t("stale")}
             </span>
           ) : null}
         </div>
-        <div className="text-[10px] font-mono uppercase tracking-widest text-text-tertiary">
+        <div className="text-2xs font-mono text-text-tertiary">
           {adaptive.available
             ? auto
               ? "Adaptive"
@@ -205,15 +205,15 @@ export function VideoLinkPanel() {
 
       {acquiring ? (
         <div className="border-b border-status-warning/40 bg-status-warning/10 px-3 py-2">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-status-warning">
+          <div className="text-2xs font-mono text-status-warning">
             {t("acquiring")}
           </div>
-          <div className="mt-1 text-[10px] font-mono text-text-secondary">
+          <div className="mt-1 text-2xs font-mono text-text-secondary">
             {t("acquiringDetail")}
           </div>
         </div>
       ) : null}
-      <div className="grid grid-cols-2 gap-2 p-3 text-[11px] font-mono">
+      <div className="grid grid-cols-2 gap-2 p-3 text-2xs font-mono">
         <ReadoutRow
           label={tq("latency")}
           value={
@@ -263,7 +263,7 @@ export function VideoLinkPanel() {
           </>
         ) : (
           <div className="col-span-2" data-testid="video-config-error">
-            <div className="text-[9px] uppercase tracking-widest text-status-error">
+            <div className="text-2xs text-status-error">
               {tq("configError")}
             </div>
             <div className="break-words text-text-secondary">
@@ -283,7 +283,7 @@ export function VideoLinkPanel() {
       {/* Link liveness counters. Rendered only when the agent reports the
           link block; older builds omit it. */}
       {config.link ? (
-        <div className="grid grid-cols-2 gap-2 border-t border-border-default p-3 text-[11px] font-mono">
+        <div className="grid grid-cols-2 gap-2 border-t border-border-default p-3 text-2xs font-mono">
           <ReadoutRow
             label={t("txRate")}
             value={fmtRate(link.tx_bytes_per_s, "B/s")}
@@ -310,10 +310,10 @@ export function VideoLinkPanel() {
       {adaptive.available && tiers.length > 0 ? (
         <div className="border-t border-border-default px-3 py-2">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-text-tertiary">
+            <span className="text-2xs font-mono text-text-tertiary">
               {tq("tierLadder")}
             </span>
-            <label className="flex items-center gap-1 text-[10px] font-mono uppercase tracking-widest text-text-primary">
+            <label className="flex items-center gap-1 text-2xs font-mono text-text-primary">
               <input
                 type="checkbox"
                 checked={auto}
@@ -332,7 +332,7 @@ export function VideoLinkPanel() {
                   type="button"
                   disabled={busy}
                   onClick={() => onPinTier(tier.idx)}
-                  className={`px-2 py-1 text-[10px] font-mono uppercase tracking-widest rounded border transition-colors ${
+                  className={`px-2 py-1 text-2xs font-mono uppercase tracking-widest rounded border transition-colors ${
                     active
                       ? "border-accent-primary bg-accent-primary/10 text-accent-primary"
                       : "border-border-default text-text-secondary hover:border-accent-primary/50"
@@ -345,7 +345,7 @@ export function VideoLinkPanel() {
             })}
           </div>
           {adaptive.last_action_reason ? (
-            <div className="mt-2 text-[10px] font-mono text-text-tertiary">
+            <div className="mt-2 text-2xs font-mono text-text-tertiary">
               last: {adaptive.last_action_reason}
             </div>
           ) : null}
@@ -353,7 +353,7 @@ export function VideoLinkPanel() {
       ) : null}
 
       {error ? (
-        <div className="border-t border-border-default px-3 py-2 text-[10px] font-mono text-status-error">
+        <div className="border-t border-border-default px-3 py-2 text-2xs font-mono text-status-error">
           {error}
         </div>
       ) : null}
@@ -380,7 +380,7 @@ function ReadoutRow({
 }) {
   return (
     <div className="flex flex-col">
-      <span className="text-[10px] uppercase tracking-widest text-text-tertiary">
+      <span className="text-2xs text-text-tertiary">
         {label}
       </span>
       <span className={valueClass}>{value}</span>

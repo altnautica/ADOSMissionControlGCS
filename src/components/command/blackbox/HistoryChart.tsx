@@ -48,7 +48,7 @@ export function HistoryChart({
       </div>
       <div style={{ width: "100%", height: 120 }}>
         {data.length < 2 ? (
-          <div className="flex items-center justify-center h-full text-[10px] text-text-tertiary">
+          <div className="flex items-center justify-center h-full text-2xs text-text-tertiary">
             {/* No durable series for this window. */}
             &mdash;
           </div>

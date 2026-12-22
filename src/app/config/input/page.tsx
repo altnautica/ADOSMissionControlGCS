@@ -157,7 +157,7 @@ export default function InputDevicesPage() {
                 <div className="overflow-hidden rounded border border-border-default">
                   <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-bg-tertiary text-xs uppercase tracking-wide text-text-secondary">
+                    <thead className="bg-bg-tertiary text-xs text-text-secondary">
                       <tr>
                         <th className="px-3 py-2 text-left">{tk("name")}</th>
                         <th className="px-3 py-2 text-left">{tk("device")}</th>
@@ -175,12 +175,12 @@ export default function InputDevicesPage() {
                               <div className="flex items-center gap-2">
                                 <span className="text-text-primary">{dev.name}</span>
                                 {isPrimary ? (
-                                  <span className="rounded border border-accent-primary/40 bg-accent-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-accent-primary">
+                                  <span className="rounded border border-accent-primary/40 bg-accent-primary/10 px-1.5 py-0.5 text-2xs font-medium text-accent-primary">
                                     {tk("primary")}
                                   </span>
                                 ) : null}
                               </div>
-                              <div className="font-mono text-[10px] text-text-tertiary">
+                              <div className="font-mono text-2xs text-text-tertiary">
                                 {dev.device_id}
                               </div>
                             </td>

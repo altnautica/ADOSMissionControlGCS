@@ -198,7 +198,7 @@ export function CommandFleetOverview({
             {t("filter.workstation")}
           </button>
         )}
-        <span className="ml-auto text-[11px] text-text-tertiary">
+        <span className="ml-auto text-2xs text-text-tertiary">
           {t("feedBudget", { active: activeVideoIds.size, max: MAX_ACTIVE_FEEDS })}
         </span>
       </div>

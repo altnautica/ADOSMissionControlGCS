@@ -103,14 +103,14 @@ export function DiagnosticsExport() {
     <div className="flex items-center gap-2">
       <button
         onClick={handleDownload}
-        className="flex items-center gap-1.5 px-2.5 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer border border-border-default hover:border-text-tertiary transition-colors"
+        className="flex items-center gap-1.5 px-2.5 py-1 text-2xs text-text-secondary hover:text-text-primary cursor-pointer border border-border-default hover:border-text-tertiary transition-colors"
       >
         <Download size={10} />
         {t("exportJson")}
       </button>
       <button
         onClick={handleCopy}
-        className="flex items-center gap-1.5 px-2.5 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer border border-border-default hover:border-text-tertiary transition-colors"
+        className="flex items-center gap-1.5 px-2.5 py-1 text-2xs text-text-secondary hover:text-text-primary cursor-pointer border border-border-default hover:border-text-tertiary transition-colors"
       >
         {copyState === "copied" ? (
           <Check size={10} className="text-status-success" />

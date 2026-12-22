@@ -170,7 +170,7 @@ function MediaUploaderDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/70 backdrop-blur-sm">
       <div className="w-[600px] max-w-[95vw] max-h-[80vh] overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-2xl">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-default">
-          <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider">
+          <h3 className="text-xs font-semibold text-text-primary">
             {tq("importMedia")}
           </h3>
           <button onClick={onClose} className="text-text-tertiary hover:text-text-primary p-1">
@@ -201,7 +201,7 @@ function MediaUploaderDialog({ onClose }: { onClose: () => void }) {
                 <p className="text-xs text-text-secondary">
                   {tq("dropPhotosOrVideosHere")}
                 </p>
-                <p className="text-[10px] text-text-tertiary mt-1">
+                <p className="text-2xs text-text-tertiary mt-1">
                   {tq("jpegPNGWebPHEICMP4")}
                 </p>
               </div>
@@ -211,7 +211,7 @@ function MediaUploaderDialog({ onClose }: { onClose: () => void }) {
                 <Card title={`${parsed.length} files`} padding={true}>
                   <div className="flex flex-col gap-1 max-h-[200px] overflow-y-auto">
                     {parsed.map((p, i) => (
-                      <div key={i} className="flex items-center gap-2 text-[10px]">
+                      <div key={i} className="flex items-center gap-2 text-2xs">
                         {p.matchedFlightId ? (
                           <Check size={10} className="text-status-success shrink-0" />
                         ) : (
@@ -236,7 +236,7 @@ function MediaUploaderDialog({ onClose }: { onClose: () => void }) {
                     ))}
                   </div>
                   <div className="flex items-center justify-between mt-2 pt-2 border-t border-border-default">
-                    <span className="text-[10px] text-text-tertiary">
+                    <span className="text-2xs text-text-tertiary">
                       {matchedCount} matched · {unmatchedCount} unmatched
                     </span>
                     <Button

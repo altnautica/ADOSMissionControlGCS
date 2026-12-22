@@ -166,7 +166,7 @@ export function PeripheralsTab({ nodeDeviceId }: PeripheralsTabProps) {
       ) : (
         <div className="overflow-hidden rounded border border-border-default">
           <table className="w-full text-sm">
-            <thead className="bg-bg-secondary text-left text-xs uppercase text-text-secondary">
+            <thead className="bg-bg-secondary text-left text-xs text-text-secondary">
               <tr>
                 <th className="px-3 py-2">{t("peripherals.name")}</th>
                 <th className="px-3 py-2">{t("peripherals.transport")}</th>

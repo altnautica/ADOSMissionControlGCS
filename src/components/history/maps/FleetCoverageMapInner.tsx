@@ -226,12 +226,12 @@ function SearchPolygonOverlay({
         className="leaflet-control bg-bg-secondary border border-border-default rounded px-2 py-1 flex items-center gap-1.5"
         style={{ marginTop: 8, marginRight: 8 }}
       >
-        <span className="text-[10px] text-text-secondary font-mono">
+        <span className="text-2xs text-text-secondary font-mono">
           {tk("searchPolygonActive")}
         </span>
         <button
           onClick={onClear}
-          className="text-[10px] text-accent-primary hover:underline"
+          className="text-2xs text-accent-primary hover:underline"
         >
           {tk("clear")}
         </button>
@@ -341,7 +341,7 @@ export default function FleetCoverageMapInner({
       <div className="absolute top-2 left-2 z-[1000] flex flex-col gap-1">
         <button
           onClick={() => setShowHeat((v) => !v)}
-          className={`text-[10px] px-2 py-0.5 rounded border ${
+          className={`text-2xs px-2 py-0.5 rounded border ${
             showHeat
               ? "bg-accent-primary/20 border-accent-primary text-accent-primary"
               : "bg-bg-secondary border-border-default text-text-secondary"
@@ -351,7 +351,7 @@ export default function FleetCoverageMapInner({
         </button>
         <button
           onClick={() => setShowPaths((v) => !v)}
-          className={`text-[10px] px-2 py-0.5 rounded border ${
+          className={`text-2xs px-2 py-0.5 rounded border ${
             showPaths
               ? "bg-accent-primary/20 border-accent-primary text-accent-primary"
               : "bg-bg-secondary border-border-default text-text-secondary"
@@ -368,7 +368,7 @@ export default function FleetCoverageMapInner({
               setDrawing(true);
             }
           }}
-          className={`text-[10px] px-2 py-0.5 rounded border ${
+          className={`text-2xs px-2 py-0.5 rounded border ${
             drawing
               ? "bg-status-warning/20 border-status-warning text-status-warning"
               : "bg-bg-secondary border-border-default text-text-secondary"
@@ -379,7 +379,7 @@ export default function FleetCoverageMapInner({
       </div>
 
       {/* Stats overlay */}
-      <div className="absolute bottom-2 left-2 z-[1000] bg-bg-secondary/80 border border-border-default rounded px-2 py-1 text-[10px] font-mono text-text-tertiary">
+      <div className="absolute bottom-2 left-2 z-[1000] bg-bg-secondary/80 border border-border-default rounded px-2 py-1 text-2xs font-mono text-text-tertiary">
         {records.length} flights · {heatPoints.length.toLocaleString()} points
       </div>
 

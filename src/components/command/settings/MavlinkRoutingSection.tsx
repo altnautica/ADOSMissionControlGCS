@@ -200,7 +200,7 @@ export function MavlinkRoutingSection({
             label={t("baudLabel")}
             config={config}
           />
-          <p className="text-[11px] text-text-tertiary">{t("transportHint")}</p>
+          <p className="text-2xs text-text-tertiary">{t("transportHint")}</p>
         </div>
       ) : null}
 
@@ -214,11 +214,11 @@ export function MavlinkRoutingSection({
       >
         <div className="text-xs text-text-secondary">{t("endpointsTitle")}</div>
         {endpoints === null ? (
-          <p className="text-[11px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("endpointsNotReported")}
           </p>
         ) : endpoints.length === 0 ? (
-          <p className="text-[11px] text-text-tertiary">{t("endpointsEmpty")}</p>
+          <p className="text-2xs text-text-tertiary">{t("endpointsEmpty")}</p>
         ) : (
           endpoints.map((e, idx) => (
             <ReadRow
@@ -265,11 +265,11 @@ export function MavlinkRoutingSection({
           {!client ? (
             <InfoNote>{t("signingRequiresLan")}</InfoNote>
           ) : signing.state === "loading" ? (
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {t("signingLoading")}
             </p>
           ) : signing.state === "failed" ? (
-            <p className="text-[11px] text-status-error">
+            <p className="text-2xs text-status-error">
               {t("signingLoadFailed")}
             </p>
           ) : (
@@ -330,7 +330,7 @@ export function MavlinkRoutingSection({
                   />
                 </>
               )}
-              <p className="text-[11px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {t("signingEnrollHint")}
               </p>
             </>

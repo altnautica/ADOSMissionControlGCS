@@ -73,7 +73,7 @@ function DroneRow({
           <p className="text-xs text-text-primary font-medium truncate">
             {drone.name}
           </p>
-          <p className="text-[10px] text-text-tertiary font-mono">
+          <p className="text-2xs text-text-tertiary font-mono">
             SYS {info.systemId} · {formatDuration(uptime)}
           </p>
         </div>

@@ -168,7 +168,7 @@ export function AddNodeForm({ onPaired }: AddNodeFormProps) {
           </div>
           <button
             onClick={dismissWarning}
-            className="shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-text-secondary hover:text-text-primary transition-colors"
+            className="shrink-0 inline-flex items-center gap-1 px-2 py-1 text-2xs font-medium text-text-secondary hover:text-text-primary transition-colors"
           >
             {t("firstPairWarning.dismiss")}
             <X size={10} />
@@ -208,14 +208,14 @@ export function AddNodeForm({ onPaired }: AddNodeFormProps) {
               {probing ? <Loader2 size={12} className="animate-spin" /> : <Laptop size={12} />}
               {t("useThisComputer")}
             </button>
-            <p className="text-[10px] text-text-tertiary">{t("useThisComputerHint")}</p>
+            <p className="text-2xs text-text-tertiary">{t("useThisComputerHint")}</p>
           </div>
         )}
 
         {localMissing && (
           <div className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 space-y-1">
-            <p className="text-[11px] text-text-secondary">{t("noLocalAgent")}</p>
-            <code className="block overflow-x-auto font-mono text-[10px] text-text-primary">
+            <p className="text-2xs text-text-secondary">{t("noLocalAgent")}</p>
+            <code className="block overflow-x-auto font-mono text-2xs text-text-primary">
               {LOCAL_GROUND_STATION_INSTALL}
             </code>
           </div>

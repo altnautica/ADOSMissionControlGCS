@@ -166,12 +166,12 @@ export function ReplayPlaybackBar({ events = [] }: ReplayPlaybackBarProps = {}) 
       </div>
 
       {/* Time display */}
-      <span className="text-[11px] font-mono text-text-secondary shrink-0 w-24 text-center">
+      <span className="text-2xs font-mono text-text-secondary shrink-0 w-24 text-center">
         {formatTime(status.currentTimeMs)} / {formatTime(status.totalDurationMs)}
       </span>
 
       {error && (
-        <span role="alert" className="text-[11px] text-status-error max-w-[16rem] truncate" title={error}>
+        <span role="alert" className="text-2xs text-status-error max-w-[16rem] truncate" title={error}>
           {error}
         </span>
       )}

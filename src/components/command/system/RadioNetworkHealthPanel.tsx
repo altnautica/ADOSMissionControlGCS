@@ -77,7 +77,7 @@ function Indicator({
       className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2"
       title={title}
     >
-      <div className="text-[10px] uppercase tracking-wide text-text-tertiary">
+      <div className="text-2xs text-text-tertiary">
         {label}
       </div>
       <div className={cn("mt-0.5 font-mono text-sm", valueClass)}>{value}</div>
@@ -187,7 +187,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
         <div className="flex-1" />
         <button
           onClick={() => void loadEvents(nodeDeviceId, client)}
-          className="flex items-center gap-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer"
+          className="flex items-center gap-1 text-2xs text-text-secondary hover:text-text-primary cursor-pointer"
         >
           <RefreshCw size={11} className={loading ? "animate-spin" : undefined} />
           {tq("refresh")}
@@ -304,7 +304,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
           <span className="text-xs font-medium text-text-primary">
             {tq("recentActivity")}
           </span>
-          <span className="font-mono text-[10px] text-text-tertiary">
+          <span className="font-mono text-2xs text-text-tertiary">
             {recentEvents.length} {recentEvents.length === 1 ? "event" : "events"}
           </span>
         </div>
@@ -321,7 +321,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
                 key={e.id}
                 className="flex items-center gap-2 px-3 py-1 hover:bg-bg-tertiary/40"
               >
-                <span className="shrink-0 font-mono text-[10px] text-text-tertiary">
+                <span className="shrink-0 font-mono text-2xs text-text-tertiary">
                   {formatLogTime(e.ts)}
                 </span>
                 <span

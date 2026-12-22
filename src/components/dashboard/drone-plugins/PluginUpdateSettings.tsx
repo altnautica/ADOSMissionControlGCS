@@ -112,10 +112,10 @@ export function PluginUpdateSettings({
           <dd className="text-text-primary">{autoUpdateLabel}</dd>
         </dl>
 
-        <p className="mb-3 text-[11px] text-text-tertiary">
+        <p className="mb-3 text-2xs text-text-tertiary">
           {lan ? t("autoUpdateHint") : t("needsDirectLink")}
         </p>
-        {error ? <p className="mb-3 text-[11px] text-status-error">{error}</p> : null}
+        {error ? <p className="mb-3 text-2xs text-status-error">{error}</p> : null}
 
         <div className="flex justify-end gap-2">
           <Button

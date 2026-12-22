@@ -82,7 +82,7 @@ export function ProgressRing({ value, size = 56 }: { value: number | null; size?
         className={p === null ? "origin-center animate-spin" : undefined}
       />
       {p !== null && (
-        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-current text-[11px] font-semibold tabular-nums">
+        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-current text-2xs font-semibold tabular-nums">
           {Math.round(p * 100)}%
         </text>
       )}
@@ -338,7 +338,7 @@ function ParamTable({ step, rows }: { step: string; rows: ParamRow[] }) {
         <span className="font-normal text-text-tertiary">({rows.length})</span>
       </summary>
       <div className="px-3 pb-3">
-        {hasSetupText(heading) && <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-text-tertiary">{setupText(heading)}</h3>}
+        {hasSetupText(heading) && <h3 className="mb-1 text-2xs font-semibold text-text-tertiary">{setupText(heading)}</h3>}
         <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
           {rows.map((r) => {
             const note = paramNote(step, r.name);
@@ -378,7 +378,7 @@ function ValueTable({
 }) {
   return (
     <div className={cn("rounded-md border px-3 py-2", ok ? "border-status-success/40 bg-status-success/5" : "border-border-default bg-bg-tertiary/40")}>
-      <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-text-tertiary">{title}</h3>
+      <h3 className="mb-1 text-2xs font-semibold text-text-tertiary">{title}</h3>
       <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">

@@ -286,7 +286,7 @@ export function CellularSection({
                 {usageText !== null ? (
                   <ReadRow label={t("cellular.usedLabel")} value={usageText} />
                 ) : (
-                  <p className="text-[11px] text-text-tertiary">
+                  <p className="text-2xs text-text-tertiary">
                     {t("cellular.noCap")}
                   </p>
                 )}
@@ -300,7 +300,7 @@ export function CellularSection({
                   onChange={(v) => (v ? void onToggleEnabled(true) : setConfirmDisableOpen(true))}
                   disabled={readOnly || togglePending}
                 />
-                <p className="-mt-3 text-[11px] text-text-tertiary">
+                <p className="-mt-3 text-2xs text-text-tertiary">
                   {t("cellular.enabledHint")}
                 </p>
                 <ConfirmDialog

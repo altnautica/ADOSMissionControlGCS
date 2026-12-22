@@ -61,7 +61,7 @@ export function NodeSubNav({
       className="w-[200px] border-r border-border-default bg-bg-secondary flex-shrink-0 overflow-y-auto"
     >
       <div className="px-3 py-3 border-b border-border-default">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+        <h2 className="text-xs font-semibold text-text-secondary">
           {title}
         </h2>
       </div>
@@ -69,7 +69,7 @@ export function NodeSubNav({
         {sections.map((section) => (
           <div key={section.key}>
             <div className="sticky top-0 z-10 bg-bg-secondary px-3 pt-3 pb-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
+              <span className="text-2xs font-semibold text-text-tertiary">
                 {section.label}
               </span>
             </div>

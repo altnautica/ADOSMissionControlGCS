@@ -128,7 +128,7 @@ export function CameraCaptureFields({
             checked={draft.capture}
             onChange={(capture) => set({ capture })}
           />
-          <p className="text-[11px] text-text-tertiary">{t("hint")}</p>
+          <p className="text-2xs text-text-tertiary">{t("hint")}</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -186,9 +186,9 @@ export function CameraCaptureFields({
             />
           </label>
         </div>
-        <p className="text-[11px] text-text-tertiary">{t("autoHint")}</p>
+        <p className="text-2xs text-text-tertiary">{t("autoHint")}</p>
         {error ? (
-          <p role="alert" className="text-[11px] text-status-error">
+          <p role="alert" className="text-2xs text-status-error">
             {t(error)}
           </p>
         ) : null}

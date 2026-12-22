@@ -99,7 +99,7 @@ export function LogTelemetryGraph() {
           <button
             key={key}
             onClick={() => toggleChannel(key)}
-            className={`flex items-center gap-1 text-[10px] transition-colors cursor-pointer ${
+            className={`flex items-center gap-1 text-2xs transition-colors cursor-pointer ${
               activeChannels[key] ? "text-text-primary" : "text-text-tertiary"
             }`}
           >

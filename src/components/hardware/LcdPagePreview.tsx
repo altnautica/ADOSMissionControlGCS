@@ -176,7 +176,7 @@ export function LcdPagePreview() {
           ) : (
             <div className="flex flex-col items-center gap-1 text-text-tertiary">
               <ImageOff size={20} />
-              <span className="text-[10px] uppercase tracking-wide">
+              <span className="text-2xs">
                 {t("noSnapshot")}
               </span>
             </div>

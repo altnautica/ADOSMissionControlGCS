@@ -38,13 +38,13 @@ export function ToolsSection({ tools }: { tools: ReadonlyArray<Tool> }) {
             </span>
             {tool.safetyClass ? (
               <span
-                className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${toolSafetyClassBadge(tool.safetyClass)}`}
+                className={`rounded px-1.5 py-0.5 text-2xs font-medium ${toolSafetyClassBadge(tool.safetyClass)}`}
               >
                 {tool.safetyClass}
               </span>
             ) : null}
             {tool.half ? (
-              <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-[10px] text-text-tertiary">
+              <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-tertiary">
                 {tool.half === "agent" ? t("agentTool") : t("gcsTool")}
               </span>
             ) : null}
@@ -64,7 +64,7 @@ export function ToolsSection({ tools }: { tools: ReadonlyArray<Tool> }) {
               <summary className="cursor-pointer select-none">
                 {t("inputSchema")}
               </summary>
-              <pre className="mt-1 overflow-x-auto rounded bg-bg-tertiary p-2 font-mono text-[11px] text-text-secondary">
+              <pre className="mt-1 overflow-x-auto rounded bg-bg-tertiary p-2 font-mono text-2xs text-text-secondary">
                 {JSON.stringify(tool.inputSchema, null, 2)}
               </pre>
             </details>

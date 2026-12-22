@@ -78,7 +78,7 @@ export function PlanSearchBar() {
         aria-label={t(SORT_TITLE_KEY[sortBy])}
       >
         <ArrowUpDown size={12} />
-        <span className="text-[10px] font-mono">{t(SORT_LABEL_KEY[sortBy])}</span>
+        <span className="text-2xs font-mono">{t(SORT_LABEL_KEY[sortBy])}</span>
       </button>
       <button
         type="button"

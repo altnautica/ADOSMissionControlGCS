@@ -110,10 +110,10 @@ export function LoraRegionCard({
         ) : null}
       </div>
       {region?.citation ? (
-        <p className="mt-1 text-[11px] text-text-tertiary">{t("region.citation", { citation: region.citation })}</p>
+        <p className="mt-1 text-2xs text-text-tertiary">{t("region.citation", { citation: region.citation })}</p>
       ) : null}
       {region && rulesEmpty && status.blocked_reason === "region_unset" ? (
-        <p className="mt-1 text-[11px] text-status-warning">{t("region.noVerifiedPlan", { name: region.name })}</p>
+        <p className="mt-1 text-2xs text-status-warning">{t("region.noVerifiedPlan", { name: region.name })}</p>
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-text-primary">

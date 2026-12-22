@@ -46,7 +46,7 @@ export function Section({
 /** A muted explanatory note (no path, unsupported profile, config-only). */
 export function InfoNote({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-[11px] text-text-tertiary">
+    <div className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-2xs text-text-tertiary">
       {children}
     </div>
   );
@@ -61,7 +61,7 @@ export function ReadRow({ label, value }: { label: string; value: string | null 
   const t = useTranslations("nodeSettings");
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-[11px] text-text-tertiary">{label}</span>
+      <span className="text-2xs text-text-tertiary">{label}</span>
       <span className="min-w-0 truncate text-right font-mono text-xs text-text-primary">
         {value != null && value.length > 0 ? (
           value
@@ -99,7 +99,7 @@ export function StatusRow({
         </span>
       </div>
       {hint ? (
-        <p className="mt-0.5 text-[11px] text-text-tertiary">{hint}</p>
+        <p className="mt-0.5 text-2xs text-text-tertiary">{hint}</p>
       ) : null}
     </div>
   );
@@ -127,7 +127,7 @@ export function PollFailureNote({
   return (
     <div
       role="status"
-      className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-[11px] text-status-error"
+      className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-2xs text-status-error"
     >
       {message}
       {fetchedAt !== null ? (

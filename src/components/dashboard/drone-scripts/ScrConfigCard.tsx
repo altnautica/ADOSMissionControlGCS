@@ -148,7 +148,7 @@ export function ScrConfigCard() {
           />
         </div>
 
-        <p className="text-[10px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           Enabling scripting or changing the heap size takes effect after a
           reboot. The instruction count caps how much work a script may do per
           loop before it is stopped — raise it for heavy scripts, lower it to
@@ -186,10 +186,10 @@ export function ScrConfigCard() {
             label={tk("rebootFC")}
           />
           {hasDirty && connected && (
-            <span className="text-[10px] text-status-warning"><SaveBarLabel k="unsavedChanges" /></span>
+            <span className="text-2xs text-status-warning"><SaveBarLabel k="unsavedChanges" /></span>
           )}
           {!scriptingOn && connected && hasLoaded && (
-            <span className="text-[10px] text-status-warning">
+            <span className="text-2xs text-status-warning">
               Scripting is disabled — set it to &ldquo;Lua scripts&rdquo; and reboot to run scripts.
             </span>
           )}

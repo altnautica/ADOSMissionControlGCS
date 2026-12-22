@@ -112,7 +112,7 @@ export function GpsFixSnapshotCard({ client }: GpsFixSnapshotCardProps = {}) {
           {t("button")}
         </Button>
       </div>
-      <div className="mt-2 text-[11px] font-mono">
+      <div className="mt-2 text-2xs font-mono">
         {error ? (
           <span className="text-status-error" data-testid="gps-fix-error">
             {error}

@@ -311,7 +311,7 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
         <h3 className="text-sm font-medium text-text-primary">{t("logs")}</h3>
         {liveActive ? (
           <span
-            className="flex items-center gap-1 text-[9px] text-status-success uppercase tracking-wide"
+            className="flex items-center gap-1 text-2xs text-status-success"
             title={t("liveTail")}
           >
             <Radio size={10} className="animate-pulse" />
@@ -319,7 +319,7 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
           </span>
         ) : (
           snapshotAt !== null && (
-            <span className="text-[9px] text-text-tertiary">
+            <span className="text-2xs text-text-tertiary">
               {t("logsSnapshotAge", { age: getFreshness(snapshotAt).label })}
             </span>
           )
@@ -330,7 +330,7 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
               key={f.label}
               onClick={() => applyLevelFilter(f.value)}
               className={cn(
-                "px-2 py-0.5 text-[10px] rounded transition-colors",
+                "px-2 py-0.5 text-2xs rounded transition-colors",
                 levelFilter === f.value
                   ? "bg-accent-primary/20 text-accent-primary"
                   : "text-text-tertiary hover:text-text-secondary"
@@ -359,7 +359,7 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
         >
           {showNoise ? <Eye size={12} /> : <EyeOff size={12} />}
           {!showNoise && suppressedCount > 0 && (
-            <span className="text-[9px] font-mono">{suppressedCount}</span>
+            <span className="text-2xs font-mono">{suppressedCount}</span>
           )}
         </button>
         <button
@@ -374,14 +374,14 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="h-[240px] overflow-y-auto p-2 font-mono text-[11px] leading-relaxed"
+        className="h-[240px] overflow-y-auto p-2 font-mono text-2xs leading-relaxed"
       >
         {liveActive && hasOlder && (
           <div className="flex justify-center pb-1">
             <button
               onClick={loadOlder}
               disabled={loadingOlder}
-              className="flex items-center gap-1 px-2 py-0.5 text-[10px] text-text-tertiary hover:text-accent-primary transition-colors disabled:opacity-50"
+              className="flex items-center gap-1 px-2 py-0.5 text-2xs text-text-tertiary hover:text-accent-primary transition-colors disabled:opacity-50"
             >
               <ChevronUp size={10} />
               {loadingOlder ? t("loadingOlder") : t("loadOlder")}

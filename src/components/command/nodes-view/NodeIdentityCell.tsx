@@ -77,7 +77,7 @@ export function NodeIdentityCell({
           {displayName}
         </button>
         <div className="mt-0.5 flex items-center gap-1">
-          <span className="truncate text-[10px] text-text-tertiary">
+          <span className="truncate text-2xs text-text-tertiary">
             {nodeSubtitle(node, effProfile, typeLabel, nodeSubtitleLabels(t))}
           </span>
           <NodeBadgeSet node={node} effProfile={effProfile} max={1} />

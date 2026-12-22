@@ -148,7 +148,7 @@ export function EthernetConfigModal({ open, onClose, initial }: EthernetConfigMo
     >
       <div className="flex flex-col gap-4">
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-xs uppercase tracking-wide text-text-secondary">
+          <legend className="text-xs text-text-secondary">
             {t("mode")}
           </legend>
           <div className="flex items-center gap-4">

@@ -55,7 +55,7 @@ export function AircraftSetupBanner(): React.ReactElement | null {
     <div
       role="status"
       data-testid="aircraft-setup-banner"
-      className="flex items-center justify-between gap-3 border-b border-accent-primary/40 bg-accent-primary/10 px-4 py-2 text-[11px] text-text-primary"
+      className="flex items-center justify-between gap-3 border-b border-accent-primary/40 bg-accent-primary/10 px-4 py-2 text-2xs text-text-primary"
     >
       <div className="flex min-w-0 items-center gap-2">
         <Wrench size={12} className="shrink-0 text-accent-primary" aria-hidden />
@@ -66,7 +66,7 @@ export function AircraftSetupBanner(): React.ReactElement | null {
           href={AIRCRAFT_SETUP_HREF}
           onClick={() => markOffered(uid)}
           data-testid="aircraft-setup-banner-open"
-          className="border border-accent-primary/60 px-2 py-0.5 text-[10px] font-semibold text-accent-primary hover:bg-accent-primary/20"
+          className="border border-accent-primary/60 px-2 py-0.5 text-2xs font-semibold text-accent-primary hover:bg-accent-primary/20"
         >
           {specString("setup.banner.open")}
         </Link>
@@ -74,7 +74,7 @@ export function AircraftSetupBanner(): React.ReactElement | null {
           type="button"
           onClick={() => markOffered(uid)}
           data-testid="aircraft-setup-banner-later"
-          className="flex cursor-pointer items-center gap-1 px-2 py-0.5 text-[10px] text-text-secondary hover:text-text-primary"
+          className="flex cursor-pointer items-center gap-1 px-2 py-0.5 text-2xs text-text-secondary hover:text-text-primary"
         >
           <X size={10} aria-hidden />
           {specString("setup.banner.later")}

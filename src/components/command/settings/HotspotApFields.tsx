@@ -65,7 +65,7 @@ export function HotspotApFields({
 
   if (!api) {
     return (
-      <p className="text-[11px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {t("network.hotspotApRequiresLan")}
       </p>
     );
@@ -118,7 +118,7 @@ export function HotspotApFields({
 
   return (
     <div className="space-y-3">
-      <p className="text-[11px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {t("network.hotspotApCurrent", {
           ssid: shownSsid ?? t("network.stateNotReported"),
           channel:
@@ -154,7 +154,7 @@ export function HotspotApFields({
         error={passProblem ? t(`network.${passProblem}`) : undefined}
         disabled={readOnly || saving}
       />
-      <p className="text-[11px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {t("network.hotspotApHint")}
       </p>
       <Button

@@ -76,7 +76,7 @@ export function SidebarContents({
               trailing={
                 <span className="inline-flex items-center gap-1 text-text-tertiary">
                   {v.license && (
-                    <span className="text-[10px]">{v.license}</span>
+                    <span className="text-2xs">{v.license}</span>
                   )}
                   {v.source_url && (
                     <a
@@ -110,7 +110,7 @@ function ContentsGroup({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-text-secondary">
+      <div className="mb-1.5 flex items-center gap-1.5 text-2xs font-medium text-text-secondary">
         {icon}
         <span>{heading}</span>
       </div>
@@ -134,7 +134,7 @@ function ItemRow({
       <span
         className={
           "min-w-0 flex-1 truncate text-text-secondary " +
-          (mono ? "font-mono text-[11px]" : "")
+          (mono ? "font-mono text-2xs" : "")
         }
       >
         {primary}

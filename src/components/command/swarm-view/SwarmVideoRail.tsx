@@ -76,7 +76,7 @@ export function SwarmVideoRail({
           <Video size={13} className="text-text-tertiary" />
           {t("title")}
         </div>
-        <span className="text-[11px] text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {heroRow
             ? t("heroIs", {
                 name: swarmRowName(heroRow, `#${heroRow.slot}`),
@@ -91,7 +91,7 @@ export function SwarmVideoRail({
           <button
             type="button"
             onClick={() => onOpenAgent(heroDeviceId)}
-            className="flex items-center gap-1 rounded border border-border-default bg-bg-tertiary px-1.5 py-0.5 text-[10px] text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="flex items-center gap-1 rounded border border-border-default bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
             <Expand size={11} />
             {t("connectToHero")}
@@ -110,7 +110,7 @@ export function SwarmVideoRail({
           <VideoFeedCard className="h-full" />
         </div>
         {!showingHero && (
-          <p className="mt-1 text-[10px] text-text-tertiary">
+          <p className="mt-1 text-2xs text-text-tertiary">
             {heroRow ? t("showingConnected") : t("pickHeroHint")}
           </p>
         )}
@@ -189,16 +189,16 @@ function SwarmThumbnailTile({
           size="xs"
           label={name}
         />
-        <span className="min-w-0 flex-1 truncate text-[11px] text-text-primary">
+        <span className="min-w-0 flex-1 truncate text-2xs text-text-primary">
           {name}
         </span>
-        <span className="font-mono text-[10px] tabular-nums text-text-tertiary">
+        <span className="font-mono text-2xs tabular-nums text-text-tertiary">
           {row.slot}
         </span>
       </div>
 
       <div className="flex items-center justify-between border-t border-border-default px-2 py-1">
-        <span className="font-mono text-[10px] text-text-tertiary">
+        <span className="font-mono text-2xs text-text-tertiary">
           {formatCommandAge(row.summary?.lastSeen ?? null)}
         </span>
 

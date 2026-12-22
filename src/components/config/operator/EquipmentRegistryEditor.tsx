@@ -106,7 +106,7 @@ export function EquipmentRegistryEditor() {
     <Card title={t("title")} padding={true}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <span className="text-[11px] text-text-secondary">
+          <span className="text-2xs text-text-secondary">
             {t("activeCount", { shown: items.length, count: totalCount })}
           </span>
           <div className="flex items-center gap-2 flex-wrap">
@@ -116,7 +116,7 @@ export function EquipmentRegistryEditor() {
               onChange={setTypeFilter}
               options={filterOptions}
             />
-            <label className="flex items-center gap-1 text-[10px] text-text-tertiary">
+            <label className="flex items-center gap-1 text-2xs text-text-tertiary">
               <input
                 type="checkbox"
                 checked={showRetired}
@@ -131,17 +131,17 @@ export function EquipmentRegistryEditor() {
         </div>
 
         {items.length === 0 ? (
-          <p className="text-[10px] text-text-tertiary">{t("empty")}</p>
+          <p className="text-2xs text-text-tertiary">{t("empty")}</p>
         ) : (
           <div className="border border-border-default rounded">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border-default">
-                  <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{t("colType")}</th>
-                  <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{t("colLabel")}</th>
-                  <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{t("colFitment")}</th>
-                  <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{t("colHours")}</th>
-                  <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{t("colFlights")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colType")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colLabel")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colFitment")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colHours")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colFlights")}</th>
                   <th className="px-2 py-1.5" />
                 </tr>
               </thead>
@@ -166,7 +166,7 @@ export function EquipmentRegistryEditor() {
                             </span>
                           )}
                           {i.retiredAt && (
-                            <span className="text-[9px] text-text-tertiary">{t("retiredTag")}</span>
+                            <span className="text-2xs text-text-tertiary">{t("retiredTag")}</span>
                           )}
                         </span>
                       </td>
@@ -230,7 +230,7 @@ export function EquipmentRegistryEditor() {
 
         {selected && (
           <div className="border-t border-border-default pt-3">
-            <h4 className="text-[11px] uppercase tracking-wider text-text-secondary mb-2">{selected.label}</h4>
+            <h4 className="text-2xs text-text-secondary mb-2">{selected.label}</h4>
             <div className="grid grid-cols-2 gap-3">
               <Select
                 label={t("typeLabel")}

@@ -208,7 +208,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
       noBodyPadding
       footer={
         <div className="flex w-full items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[11px] text-text-tertiary">
+          <div className="flex items-center gap-2 text-2xs text-text-tertiary">
             <span data-testid="node-param-editor-dirty-count">
               {tFoot("dirty", { count: dirtyCount })}
             </span>
@@ -260,7 +260,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
       }
     >
       <div className="flex h-full min-h-0 flex-col" data-testid="node-param-editor">
-        <p className="px-4 pt-2 text-[11px] text-text-tertiary font-mono">{modeLabel}</p>
+        <p className="px-4 pt-2 text-2xs text-text-tertiary font-mono">{modeLabel}</p>
         {/* Quick actions row */}
         <div className="flex flex-wrap gap-2 px-4 py-2 border-b border-border-default">
           <Button variant="ghost" size="sm" icon={<RotateCcw size={12} />} onClick={() => setPending({ action: "restart" })} disabled={!client || busy || isHardBlocked} title={blockedTitle}>
@@ -312,7 +312,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
             <div className="px-4 py-6 text-xs text-text-tertiary text-center">—</div>
           ) : (
             <table className="w-full text-xs">
-              <thead className="bg-bg-tertiary text-text-tertiary text-[10px] uppercase tracking-wider">
+              <thead className="bg-bg-tertiary text-text-tertiary text-2xs">
                 <tr>
                   <th className="text-left py-1.5 px-2 font-medium">{tCol("name")}</th>
                   <th className="text-left py-1.5 px-2 font-medium">{tCol("value")}</th>

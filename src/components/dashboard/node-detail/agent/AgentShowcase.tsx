@@ -95,7 +95,7 @@ export function AgentShowcase({
                   {t(`cards.${key}.title`)}
                 </p>
               </div>
-              <p className="mt-2 text-[11px] text-text-tertiary leading-relaxed">
+              <p className="mt-2 text-2xs text-text-tertiary leading-relaxed">
                 {t(`cards.${key}.desc`)}
               </p>
             </div>

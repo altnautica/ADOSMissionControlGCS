@@ -41,7 +41,7 @@ export function RuntimeModeBadge() {
         role="status"
         aria-label={`Agent runtime mode: ${RUNTIME_MODE_TOOLTIPS[runtimeMode]}`}
         className={
-          "flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono border " +
+          "flex items-center gap-1 px-2 py-0.5 text-2xs font-mono border " +
           (isNative
             ? "bg-status-success/10 border-status-success/30 text-status-success"
             : "bg-bg-tertiary border-border-default text-text-secondary")

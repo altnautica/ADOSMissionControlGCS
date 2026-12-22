@@ -153,7 +153,7 @@ export function NodeTabStrip({
             {group.labelKey && (
               <span
                 aria-hidden="true"
-                className="self-center mr-1.5 text-[10px] font-medium uppercase tracking-wider text-text-tertiary select-none shrink-0"
+                className="self-center mr-1.5 text-2xs font-medium text-text-tertiary select-none shrink-0"
               >
                 {tRoot(group.labelKey)}
               </span>

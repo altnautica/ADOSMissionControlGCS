@@ -181,7 +181,7 @@ export function BatteryHealthPanel({
               {data.stale ? (
                 <div
                   role="status"
-                  className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-[11px] text-status-warning"
+                  className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-2xs text-status-warning"
                 >
                   {t("stale")}
                 </div>

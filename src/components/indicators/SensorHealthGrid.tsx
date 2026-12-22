@@ -74,7 +74,7 @@ export function SensorHealthGrid({
   if (compact) {
     return (
       <div className={cn("flex items-center gap-1.5 flex-wrap", className)}>
-        <span className="text-[10px] font-mono text-text-secondary">
+        <span className="text-2xs font-mono text-text-secondary">
           {health.healthyCount}/{health.presentCount}
         </span>
         {displayed.map((sensor) => {
@@ -83,7 +83,7 @@ export function SensorHealthGrid({
             <Tooltip key={sensor.bit} content={`${sensor.label}: ${sensor.status}`}>
               <span className="flex items-center gap-1">
                 <span className={cn("w-1.5 h-1.5 rounded-full", cfg.color.replace("text-", "bg-"))} />
-                <span className={cn("font-mono text-[9px]", sensor.status === "healthy" ? "text-text-secondary" : cfg.color)}>
+                <span className={cn("font-mono text-2xs", sensor.status === "healthy" ? "text-text-secondary" : cfg.color)}>
                   {sensor.shortLabel}
                 </span>
               </span>
@@ -105,9 +105,9 @@ export function SensorHealthGrid({
             <button
               onClick={() => toggleExpand(sensor.bit)}
               className={cn(
-                "flex items-center gap-1 px-1.5 py-1 rounded text-[10px] w-full text-left cursor-pointer",
+                "flex items-center gap-1 px-1.5 py-1 rounded text-2xs w-full text-left cursor-pointer",
                 cfg.bg,
-                "hover:brightness-125 transition-all",
+                "hover:brightness-125 transition",
               )}
             >
               <Icon size={10} className={cfg.color} />
@@ -121,7 +121,7 @@ export function SensorHealthGrid({
               />
             </button>
             {isExpanded && (
-              <div className="px-2 py-1.5 mt-0.5 rounded bg-bg-tertiary/30 border border-border-default/30 text-[9px] font-mono text-text-secondary space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="px-2 py-1.5 mt-0.5 rounded bg-bg-tertiary/30 border border-border-default/30 text-2xs font-mono text-text-secondary space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
                 <div className="flex justify-between">
                   <span className="text-text-tertiary">{t("status")}</span>
                   <span className={cfg.color}>{sensor.status}</span>

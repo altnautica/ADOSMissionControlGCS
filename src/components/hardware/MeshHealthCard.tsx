@@ -51,10 +51,10 @@ export function MeshHealthCard() {
         <div
           className={
             !current
-              ? "text-xs uppercase tracking-wider text-text-tertiary"
+              ? "text-xs text-text-tertiary"
               : health.partition
-                ? "text-xs uppercase tracking-wider text-status-error"
-                : "text-xs uppercase tracking-wider text-status-success"
+                ? "text-xs text-status-error"
+                : "text-xs text-status-success"
           }
         >
           {!current ? t("healthUnknown") : health.partition ? t("partitioned") : t("healthy")}
@@ -63,19 +63,19 @@ export function MeshHealthCard() {
       {error ? <div className="text-xs text-status-error">{error}</div> : null}
       <div className="grid grid-cols-4 gap-4 text-xs">
         <div>
-          <div className="text-text-tertiary uppercase tracking-wider">
+          <div className="text-text-tertiary">
             {t("meshId")}
           </div>
           <div className="font-mono text-text-primary">{health.mesh_id ?? "--"}</div>
         </div>
         <div>
-          <div className="text-text-tertiary uppercase tracking-wider">
+          <div className="text-text-tertiary">
             {t("peers")}
           </div>
           <div className="font-mono text-text-primary">{health.peer_count}</div>
         </div>
         <div>
-          <div className="text-text-tertiary uppercase tracking-wider">
+          <div className="text-text-tertiary">
             {t("carrier")}
           </div>
           <div className="font-mono text-text-primary" title={health.mesh_iface ?? undefined}>
@@ -83,7 +83,7 @@ export function MeshHealthCard() {
           </div>
         </div>
         <div>
-          <div className="text-text-tertiary uppercase tracking-wider">
+          <div className="text-text-tertiary">
             {t("selectedGateway")}
           </div>
           <div className="font-mono text-text-primary">

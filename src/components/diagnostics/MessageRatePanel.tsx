@@ -33,13 +33,13 @@ export function MessageRatePanel() {
       <div className="flex items-center gap-3 px-4 py-2 border-b border-border-default bg-bg-secondary">
         <Activity size={14} className="text-accent-primary" />
         <span className="text-xs font-semibold text-text-primary">{tq("messageRates")}</span>
-        <span className="text-[10px] text-text-tertiary font-mono">
+        <span className="text-2xs text-text-tertiary font-mono">
           {sorted.length} type{sorted.length !== 1 ? "s" : ""}
         </span>
 
         <div className="flex-1" />
 
-        <span className="text-[10px] text-text-secondary font-mono tabular-nums">
+        <span className="text-2xs text-text-secondary font-mono tabular-nums">
           Total: {totalHz.toFixed(1)} Hz
         </span>
       </div>
@@ -50,12 +50,12 @@ export function MessageRatePanel() {
           <div className="flex flex-col items-center justify-center h-full gap-2 text-center p-6">
             <Activity size={24} className="text-text-tertiary" />
             <span className="text-xs text-text-tertiary">{tq("noMessageTraffic")}</span>
-            <span className="text-[10px] text-text-tertiary">
+            <span className="text-2xs text-text-tertiary">
               {tq("connectADroneToSee")}
             </span>
           </div>
         ) : (
-          <div className="font-mono text-[10px]">
+          <div className="font-mono text-2xs">
             {/* Table header */}
             <div className="flex items-center gap-0 px-4 py-1 border-b border-border-default bg-bg-tertiary text-text-tertiary sticky top-0 z-10">
               <span className="w-[200px] shrink-0">{tq("messageName")}</span>
@@ -84,7 +84,7 @@ export function MessageRatePanel() {
                   <div className="flex-1 pl-4">
                     <div className="h-2 bg-bg-tertiary rounded overflow-hidden">
                       <div
-                        className="h-full bg-accent-primary/60 rounded transition-all duration-300"
+                        className="h-full bg-accent-primary/60 rounded transition-[width] duration-300"
                         style={{ width: `${barWidth}%` }}
                       />
                     </div>

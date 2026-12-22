@@ -23,7 +23,7 @@ function CountCell({ label, value }: { label: string; value: number | null }) {
       <div className="font-mono text-lg tabular-nums text-text-primary">
         {value ?? "—"}
       </div>
-      <div className="text-[10px] uppercase tracking-wide text-text-tertiary">
+      <div className="text-2xs text-text-tertiary">
         {label}
       </div>
     </div>
@@ -62,7 +62,7 @@ export function VisionModelCountTile({
 
   return (
     <section className="rounded border border-border-default bg-bg-secondary p-3">
-      <h3 className="mb-2 flex items-center gap-1.5 text-xs uppercase tracking-wide text-text-secondary">
+      <h3 className="mb-2 flex items-center gap-1.5 text-xs text-text-secondary">
         <Layers size={13} aria-hidden="true" />
         {t("modelCount")}
       </h3>
@@ -72,7 +72,7 @@ export function VisionModelCountTile({
         <CountCell label={t("modelsIdle")} value={idle} />
       </div>
       {status.known ? null : (
-        <p className="mt-2 text-[10px] text-text-tertiary">
+        <p className="mt-2 text-2xs text-text-tertiary">
           {t("engineStatusUnavailable")}
         </p>
       )}

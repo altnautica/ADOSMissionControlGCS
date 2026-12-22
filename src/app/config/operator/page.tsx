@@ -15,7 +15,7 @@ export default function OperatorPage() {
           <h1 className="text-sm font-display font-semibold text-text-primary">
             {t("pageTitle")}
           </h1>
-          <p className="text-[11px] text-text-tertiary mt-1">{t("pageBlurb")}</p>
+          <p className="text-2xs text-text-tertiary mt-1">{t("pageBlurb")}</p>
         </div>
         <OperatorProfileEditor />
         <AircraftRegistryEditor />

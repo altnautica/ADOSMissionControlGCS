@@ -366,7 +366,7 @@ function StatRow({ label, value, valueClass, hint }: StatRowProps) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-border-default py-1.5">
       <div className="flex items-baseline justify-between">
-        <dt className="text-xs uppercase tracking-wide text-text-secondary">
+        <dt className="text-xs text-text-secondary">
           {label}
         </dt>
         <dd
@@ -376,7 +376,7 @@ function StatRow({ label, value, valueClass, hint }: StatRowProps) {
         </dd>
       </div>
       {hint ? (
-        <p className="text-[10px] text-text-tertiary">{hint}</p>
+        <p className="text-2xs text-text-tertiary">{hint}</p>
       ) : null}
     </div>
   );

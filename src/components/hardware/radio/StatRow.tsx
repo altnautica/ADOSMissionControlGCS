@@ -22,7 +22,7 @@ export function StatRow({
   return (
     <div className="flex items-baseline justify-between border-b border-border-default py-1.5">
       <dt
-        className="text-xs uppercase tracking-wide text-text-secondary"
+        className="text-xs text-text-secondary"
         title={title}
       >
         {label}

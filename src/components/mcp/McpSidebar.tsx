@@ -58,7 +58,7 @@ export function McpSidebar() {
   };
 
   const segment = (label: string) => (
-    <p className="px-2.5 pt-3 pb-1 font-mono text-[10px] uppercase tracking-wide text-text-tertiary">
+    <p className="px-2.5 pt-3 pb-1 font-mono text-2xs text-text-tertiary">
       {label}
     </p>
   );
@@ -89,11 +89,11 @@ export function McpSidebar() {
         }`}
       >
         <Puzzle size={15} className="shrink-0" />
-        <span className="flex-1 truncate font-mono text-[10px] uppercase tracking-wide text-text-tertiary">
+        <span className="flex-1 truncate font-mono text-2xs text-text-tertiary">
           {t("groups.plugins")}
         </span>
         {exposedCount > 0 ? (
-          <span className="rounded bg-bg-tertiary px-1.5 text-[10px] tabular-nums text-text-tertiary">
+          <span className="rounded bg-bg-tertiary px-1.5 text-2xs tabular-nums text-text-tertiary">
             {exposedCount}
           </span>
         ) : null}
@@ -127,7 +127,7 @@ export function McpSidebar() {
             )}
             <span className="flex-1 truncate">{plugin.name}</span>
             {plugin.tools.length > 0 ? (
-              <span className="text-[10px] tabular-nums text-text-tertiary">{plugin.tools.length}</span>
+              <span className="text-2xs tabular-nums text-text-tertiary">{plugin.tools.length}</span>
             ) : null}
           </button>
         ))}

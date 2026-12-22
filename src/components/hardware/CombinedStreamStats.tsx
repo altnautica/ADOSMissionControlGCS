@@ -33,7 +33,7 @@ export function CombinedStreamStats() {
       </div>
       <div className="grid grid-cols-3 gap-4">
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-text-tertiary">
+          <div className="text-2xs text-text-tertiary">
             {t("fragmentsAfterDedup")}
           </div>
           <div className="font-mono text-lg text-text-primary">
@@ -41,7 +41,7 @@ export function CombinedStreamStats() {
           </div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-text-tertiary">
+          <div className="text-2xs text-text-tertiary">
             {t("fecRepaired")}
           </div>
           <div className="font-mono text-lg text-text-primary">
@@ -49,7 +49,7 @@ export function CombinedStreamStats() {
           </div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-text-tertiary">
+          <div className="text-2xs text-text-tertiary">
             {t("outputBitrate")}
           </div>
           <div className="font-mono text-lg text-text-primary">

@@ -32,7 +32,7 @@ const fixed = (value: number | null, digits: number, unit: string) =>
 function CellBar({ pack, t }: { pack: PackHealth; t: BatteryTranslator }) {
   if (!pack.cells_plausible || pack.cell_voltages_v.length === 0) {
     return (
-      <p className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-[11px] text-text-tertiary">
+      <p className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-2xs text-text-tertiary">
         {t("cellsNotReported")}
       </p>
     );
@@ -69,7 +69,7 @@ function CellBar({ pack, t }: { pack: PackHealth; t: BatteryTranslator }) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute inset-x-0 bottom-1 text-center font-mono text-[10px]",
+                  "absolute inset-x-0 bottom-1 text-center font-mono text-2xs",
                   weakest ? "text-status-warning" : "text-text-primary",
                 )}
               >
@@ -79,7 +79,7 @@ function CellBar({ pack, t }: { pack: PackHealth; t: BatteryTranslator }) {
           );
         })}
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-text-tertiary">
+      <div className="mt-1 flex justify-between font-mono text-2xs text-text-tertiary">
         <span>
           {pack.weakest_cell_index !== null
             ? t("weakestCell", { index: pack.weakest_cell_index + 1 })
@@ -133,11 +133,11 @@ function PredictionStrip({
   return (
     <div className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[11px] text-text-tertiary">{t("predictionTitle")}</span>
+        <span className="text-2xs text-text-tertiary">{t("predictionTitle")}</span>
         <span className={cn("font-mono text-xs", tone)}>{text}</span>
       </div>
       {prediction.drop_pct_per_s !== null || prediction.mean_current_a !== null ? (
-        <div className="mt-0.5 flex justify-end gap-3 font-mono text-[10px] text-text-tertiary">
+        <div className="mt-0.5 flex justify-end gap-3 font-mono text-2xs text-text-tertiary">
           {prediction.drop_pct_per_s !== null ? (
             <span>{t("drainRate", { rate: prediction.drop_pct_per_s.toFixed(2) })}</span>
           ) : null}
@@ -189,14 +189,14 @@ export function BatteryPackCard({
       )}
 
       <div>
-        <div className="mb-1 text-[11px] text-text-tertiary">{t("cellsTitle")}</div>
+        <div className="mb-1 text-2xs text-text-tertiary">{t("cellsTitle")}</div>
         <CellBar pack={pack} t={t} />
       </div>
 
       <dl className="grid grid-cols-3 gap-x-3 gap-y-2">
         {readings.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-[10px] text-text-tertiary">{label}</dt>
+            <dt className="text-2xs text-text-tertiary">{label}</dt>
             <dd
               className={cn(
                 "font-mono text-xs",
@@ -212,9 +212,9 @@ export function BatteryPackCard({
       <PredictionStrip prediction={pack.prediction} reservePercent={reservePercent} t={t} />
 
       <div>
-        <div className="mb-1 text-[11px] text-text-tertiary">{t("anomaliesTitle")}</div>
+        <div className="mb-1 text-2xs text-text-tertiary">{t("anomaliesTitle")}</div>
         {pack.anomalies.length === 0 ? (
-          <p className="text-[11px] text-text-tertiary">{t("anomaliesNone")}</p>
+          <p className="text-2xs text-text-tertiary">{t("anomaliesNone")}</p>
         ) : (
           <ul className="space-y-1">
             {pack.anomalies.map((a) => {
@@ -227,7 +227,7 @@ export function BatteryPackCard({
                     <Icon size={12} aria-hidden="true" className={tone} />
                   </span>
                   <span className={cn("flex-1", tone)}>{ruleLabel(t, a.rule)}</span>
-                  <span className="font-mono text-[11px] text-text-secondary">
+                  <span className="font-mono text-2xs text-text-secondary">
                     {formatRuleValue(a.rule, a.value)}
                     <span className="text-text-tertiary">
                       {" "}
@@ -235,7 +235,7 @@ export function BatteryPackCard({
                     </span>
                   </span>
                   {a.cleared_at_ms !== null ? (
-                    <span className="rounded border border-border-default px-1 text-[10px] text-text-tertiary">
+                    <span className="rounded border border-border-default px-1 text-2xs text-text-tertiary">
                       {t("clearing")}
                     </span>
                   ) : null}

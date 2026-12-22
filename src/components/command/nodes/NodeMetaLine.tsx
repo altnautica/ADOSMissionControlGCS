@@ -100,7 +100,7 @@ export function NodeMetaLine({
 
   return (
     <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
-      <span className="min-w-0 flex-1 truncate text-[11px] text-text-tertiary">
+      <span className="min-w-0 flex-1 truncate text-2xs text-text-tertiary">
         {leading && (
           <span
             className={leading.key === "stale" ? "text-status-serious" : "text-text-tertiary"}
@@ -155,7 +155,7 @@ export function NodeMetaLine({
           <span
             data-testid="node-meta-battery"
             className={cn(
-              "flex items-center gap-0.5 tabular-nums text-[11px]",
+              "flex items-center gap-0.5 tabular-nums text-2xs",
               battery < 15
                 ? "text-status-error"
                 : battery < 30

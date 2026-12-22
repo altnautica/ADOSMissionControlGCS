@@ -35,7 +35,7 @@ export function PlanLibraryEmpty({ onNew, onImport, onDownloadFromDrone, isDownl
           <button
             onClick={onDownloadFromDrone}
             disabled={isDownloading || !hasDrone}
-            className="flex items-center gap-1.5 text-[10px] text-text-tertiary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 text-2xs text-text-tertiary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             title={!hasDrone ? t("connectDroneFirst") : t("loadFromDrone")}
           >
             {isDownloading ? <Loader2 size={10} className="animate-spin" /> : <Download size={10} />}
@@ -44,7 +44,7 @@ export function PlanLibraryEmpty({ onNew, onImport, onDownloadFromDrone, isDownl
         )}
         <button
           onClick={onImport}
-          className="flex items-center gap-1.5 text-[10px] text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 text-2xs text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
         >
           <Import size={10} />
           {t("importFromFile")}

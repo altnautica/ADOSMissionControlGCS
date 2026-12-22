@@ -245,7 +245,7 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
                 node's reach so it is not read as the hero's FC state. */}
             {drone.profile === "drone" && (
               <span className="flex items-center gap-1 shrink-0" title={tNode("provenance.reach")}>
-                <span className="text-[10px] text-text-tertiary">{tNode("provenance.reach")}</span>
+                <span className="text-2xs text-text-tertiary">{tNode("provenance.reach")}</span>
                 <DroneStatusBadge status={drone.status} />
               </span>
             )}

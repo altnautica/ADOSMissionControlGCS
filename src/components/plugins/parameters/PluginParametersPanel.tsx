@@ -258,7 +258,7 @@ export function PluginParametersPanel({
         return (
           <section key={group || "__default"} className="flex flex-col gap-3">
             {group ? (
-              <h4 className="text-[11px] font-semibold uppercase tracking-wide text-text-tertiary">
+              <h4 className="text-2xs font-semibold text-text-tertiary">
                 {Object.prototype.hasOwnProperty.call(strings, group) ? strings[group] : group}
               </h4>
             ) : null}
@@ -286,14 +286,14 @@ export function PluginParametersPanel({
                     onCommit={(next) => handleCommit(param, next)}
                   />
                   {unconfirmedDefault ? (
-                    <span className="text-[10px] text-text-tertiary italic leading-tight">
+                    <span className="text-2xs text-text-tertiary italic leading-tight">
                       {t("unconfirmedDefault")}
                     </span>
                   ) : null}
                   {/* agent.config binds a shared agent-level setting this
                       surface renders read-only, so the note says why. */}
                   {binding === "agent.config" ? (
-                    <span className="text-[10px] text-text-tertiary italic leading-tight">
+                    <span className="text-2xs text-text-tertiary italic leading-tight">
                       {t("agentManaged")}
                     </span>
                   ) : null}

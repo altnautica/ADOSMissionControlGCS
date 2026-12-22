@@ -218,7 +218,7 @@ export function VideoTransportSwitcher(props: Props) {
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "absolute top-2 left-2 z-20 px-2 py-0.5 rounded bg-scrim/60 backdrop-blur-sm",
-          "text-[10px] font-mono text-text-secondary flex items-center gap-1.5",
+          "text-2xs font-mono text-text-secondary flex items-center gap-1.5",
           "hover:bg-scrim/80 transition-colors select-none cursor-pointer",
           "focus:outline-none focus:ring-1 focus:ring-accent-primary",
         )}
@@ -296,7 +296,7 @@ function DropdownPanel(props: DropdownProps) {
       id="video-transport-dropdown"
       className={cn(
         "absolute top-9 left-2 z-50 w-64 rounded bg-scrim/90 backdrop-blur-md",
-        "border border-on-media/10 text-[10px] font-mono text-text-secondary",
+        "border border-on-media/10 text-2xs font-mono text-text-secondary",
         "shadow-2xl py-1",
       )}
       role="menu"
@@ -333,7 +333,7 @@ function DropdownPanel(props: DropdownProps) {
       {agentVideoStopped && (
         <>
           <Divider />
-          <div className="px-2 py-1.5 text-status-serious text-[10px] leading-tight">
+          <div className="px-2 py-1.5 text-status-serious text-2xs leading-tight">
             <div className="font-semibold mb-0.5">⚠ Agent video stopped</div>
             <div className="text-text-tertiary">
               {tk("theAgentAposSVideo")}
@@ -345,12 +345,12 @@ function DropdownPanel(props: DropdownProps) {
       {cascadeError && !agentVideoStopped && (
         <>
           <Divider />
-          <div className="px-2 py-1.5 text-status-error text-[10px] leading-tight">
+          <div className="px-2 py-1.5 text-status-error text-2xs leading-tight">
             <div className="font-semibold mb-0.5">⚠ Last attempt failed</div>
             <div className="text-text-tertiary">{cascadeError}</div>
             <button
               onClick={onRetry}
-              className="mt-1 px-2 py-0.5 rounded bg-on-media/10 hover:bg-on-media/20 text-text-primary text-[10px] transition-colors"
+              className="mt-1 px-2 py-0.5 rounded bg-on-media/10 hover:bg-on-media/20 text-text-primary text-2xs transition-colors"
             >
               {tk("retry")}
             </button>
@@ -411,9 +411,9 @@ function Option(props: OptionProps) {
       {/* Labelled "Connect: Xms" so users don't confuse it with the live RTT
           shown in the pill. */}
       {health?.connectMs != null && health.state === "ok" && (
-        <span className="text-text-tertiary text-[9px]">Connect {health.connectMs}ms</span>
+        <span className="text-text-tertiary text-2xs">Connect {health.connectMs}ms</span>
       )}
-      {failed && <span className="text-status-error text-[9px]">⚠</span>}
+      {failed && <span className="text-status-error text-2xs">⚠</span>}
       {selected && <span className="text-accent-primary">●</span>}
     </button>
   );

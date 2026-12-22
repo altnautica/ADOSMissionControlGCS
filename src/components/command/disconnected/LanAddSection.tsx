@@ -51,7 +51,7 @@ export function LanAddSection({ input, onInput, probing, onProbe }: LanAddSectio
           </div>
           <div className="flex-1">
             <p className="text-sm font-medium text-text-primary">{t("addNodeTitle")}</p>
-            <p className="text-[10px] text-text-tertiary">{t("addNodeSubtitle")}</p>
+            <p className="text-2xs text-text-tertiary">{t("addNodeSubtitle")}</p>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export function LanAddSection({ input, onInput, probing, onProbe }: LanAddSectio
           placeholder={t("addNodePlaceholder")}
         />
 
-        <p className="text-[10px] text-text-tertiary leading-relaxed">{t("addNodeHint")}</p>
+        <p className="text-2xs text-text-tertiary leading-relaxed">{t("addNodeHint")}</p>
       </div>
     </div>
   );

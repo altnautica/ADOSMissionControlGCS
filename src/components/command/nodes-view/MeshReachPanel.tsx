@@ -49,7 +49,7 @@ export function MeshReachPanel({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-text-tertiary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs text-text-tertiary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
         >
           {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           {open ? t("collapse") : t("expand")}

@@ -158,7 +158,7 @@ export function PairingStatusCard() {
         </button>
       </div>
       <div className="flex flex-col gap-1">
-        <div className="text-xs text-text-tertiary uppercase tracking-wider">
+        <div className="text-xs text-text-tertiary">
           {t("pairingCodeLabel")}
         </div>
         <div
@@ -167,11 +167,11 @@ export function PairingStatusCard() {
         >
           {distRx.pairingCode ?? "—"}
         </div>
-        <div className="text-[10px] text-text-tertiary">{t("pairingCodeHint")}</div>
+        <div className="text-2xs text-text-tertiary">{t("pairingCodeHint")}</div>
       </div>
       {distRx.pendingRequests.length > 0 ? (
         <div className="flex flex-col gap-1">
-          <div className="text-xs text-text-tertiary uppercase tracking-wider">
+          <div className="text-xs text-text-tertiary">
             {t("pendingTitle")} ({distRx.pendingRequests.length})
           </div>
           {distRx.pendingRequests.map((req) => (
@@ -181,7 +181,7 @@ export function PairingStatusCard() {
             >
               <div className="flex flex-col">
                 <span className="font-mono text-xs text-text-primary">{req.device_id}</span>
-                <span className="text-[10px] text-text-tertiary">
+                <span className="text-2xs text-text-tertiary">
                   from {req.remote_ip}
                 </span>
               </div>
@@ -190,7 +190,7 @@ export function PairingStatusCard() {
                 onClick={() => onApprove(req.device_id)}
                 disabled={!!approvePending[req.device_id]}
                 aria-busy={!!approvePending[req.device_id]}
-                className="px-2 py-1 text-[10px] text-status-success border border-status-success/40 hover:bg-status-success/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-2 py-1 text-2xs text-status-success border border-status-success/40 hover:bg-status-success/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {approvePending[req.device_id] ? t("approving") : t("approve")}
               </button>

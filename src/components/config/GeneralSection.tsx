@@ -77,7 +77,7 @@ export function GeneralSection() {
               { value: "imperial", label: t("imperial") },
             ]}
           />
-          <p className="-mt-2 text-[10px] text-text-tertiary">{t("unitsScope")}</p>
+          <p className="-mt-2 text-2xs text-text-tertiary">{t("unitsScope")}</p>
 
           <Toggle
             label={t("autoConnect")}
@@ -100,7 +100,7 @@ export function GeneralSection() {
             checked={demoMode}
             onChange={setDemoMode}
           />
-          <p className="text-[10px] text-text-tertiary pl-0.5">
+          <p className="text-2xs text-text-tertiary pl-0.5">
             {t("demoDescription")}
           </p>
         </div>
@@ -128,7 +128,7 @@ export function GeneralSection() {
               setLocationEnabled(enabled);
             }}
           />
-          <p className="text-[10px] text-text-tertiary pl-0.5">
+          <p className="text-2xs text-text-tertiary pl-0.5">
             {t("locationDescription")}
           </p>
 
@@ -139,7 +139,7 @@ export function GeneralSection() {
               permission === "denied" ? "bg-status-error" :
               "bg-text-tertiary"
             }`} />
-            <span className="text-[10px] text-text-tertiary">
+            <span className="text-2xs text-text-tertiary">
               {permission === "granted" ? t("permGranted") :
                permission === "denied" ? t("permDenied") :
                permission === "unavailable" ? t("permUnavailable") :
@@ -149,7 +149,7 @@ export function GeneralSection() {
 
           {/* Current position readout */}
           {permission === "granted" && position && (
-            <div className="bg-bg-primary px-2.5 py-2 font-mono text-[10px] text-text-secondary space-y-0.5">
+            <div className="bg-bg-primary px-2.5 py-2 font-mono text-2xs text-text-secondary space-y-0.5">
               <div>{t("latAbbr")} {position.lat.toFixed(6)}</div>
               <div>{t("lonAbbr")} {position.lon.toFixed(6)}</div>
               <div>{t("accAbbr")} {Math.round(position.accuracy)}m</div>
@@ -174,7 +174,7 @@ export function GeneralSection() {
           )}
 
           {!isSupported && (
-            <p className="text-[10px] text-status-warning pl-0.5">
+            <p className="text-2xs text-status-warning pl-0.5">
               {t("geoUnavailable")}
             </p>
           )}
@@ -186,7 +186,7 @@ export function GeneralSection() {
         <div className="flex items-center justify-between">
           <div>
             <span className="text-xs text-text-secondary">{t("setupWizard")}</span>
-            <p className="text-[10px] text-text-tertiary mt-0.5">
+            <p className="text-2xs text-text-tertiary mt-0.5">
               {t("setupWizardDesc")}
             </p>
           </div>

@@ -51,13 +51,13 @@ export function PoiMarkerOverlay() {
             >
               <strong>{m.label}</strong>
               <br />
-              <span className="text-[10px] opacity-70">
+              <span className="text-2xs opacity-70">
                 {m.lat.toFixed(6)}, {m.lon.toFixed(6)}
               </span>
               <br />
               <button
                 onClick={() => removeMarker(m.id)}
-                className="mt-1 text-[10px] text-status-error hover:text-status-error/80 underline cursor-pointer"
+                className="mt-1 text-2xs text-status-error hover:text-status-error/80 underline cursor-pointer"
               >
                 Remove
               </button>

@@ -44,10 +44,10 @@ export function GroundStationVideoCard() {
   return (
     <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs uppercase tracking-wide text-text-tertiary">
+        <h3 className="text-xs text-text-tertiary">
           {t("title")}
         </h3>
-        <span className={cn("text-[10px] uppercase tracking-wide", tone)}>
+        <span className={cn("text-2xs", tone)}>
           {label}
         </span>
       </div>

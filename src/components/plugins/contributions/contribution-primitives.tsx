@@ -59,7 +59,7 @@ export function ContribCategory({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-text-secondary">
+      <div className="mb-1.5 flex items-center gap-1.5 text-2xs font-medium text-text-secondary">
         <Icon className="h-3.5 w-3.5 text-text-tertiary" aria-hidden />
         <span>{label}</span>
         <span className="tabular-nums text-text-tertiary">({count})</span>
@@ -104,7 +104,7 @@ export function ContribRow({
           </p>
         ) : null}
         {monoId ? (
-          <p className="mt-0.5 truncate font-mono text-[11px] text-text-tertiary/70">
+          <p className="mt-0.5 truncate font-mono text-2xs text-text-tertiary/70">
             {monoId}
           </p>
         ) : null}
@@ -132,7 +132,7 @@ export function MetaChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide",
+        "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-2xs font-medium",
         toneClass,
         className,
       )}
@@ -145,7 +145,7 @@ export function MetaChip({
 /** A monospace key chip for a skill's default hotkey. */
 export function KeyChip({ keyLabel }: { keyLabel: string }) {
   return (
-    <kbd className="inline-flex items-center rounded border border-border-default/60 bg-bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
+    <kbd className="inline-flex items-center rounded border border-border-default/60 bg-bg-secondary px-1.5 py-0.5 font-mono text-2xs text-text-secondary">
       {keyLabel}
     </kbd>
   );

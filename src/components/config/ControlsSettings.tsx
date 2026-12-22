@@ -258,7 +258,7 @@ function ControlSheet({
       <div className="flex flex-col gap-3">
         {rows.map(({ b, i }) => (
           <div key={i} className="flex flex-col gap-1" data-testid={`binding-row-${b.action}`}>
-            <span className="flex items-center gap-1 text-[11px] text-text-secondary">
+            <span className="flex items-center gap-1 text-2xs text-text-secondary">
               {b.locked && <Lock size={11} aria-label={specString("controls.locked")} />}
               {b.with.length > 0 ? `${b.with.join(" + ")} + ` : ""}
               {specString(`controls.gesture.${b.gesture}`)}
@@ -288,7 +288,7 @@ function ControlSheet({
         ))}
         {GESTURES.filter((g) => !rows.some(({ b }) => b.gesture === g && b.with.length === 0)).map((g) => (
           <div key={g} className="flex flex-col gap-1">
-            <span className="text-[11px] text-text-secondary">{specString(`controls.gesture.${g}`)}</span>
+            <span className="text-2xs text-text-secondary">{specString(`controls.gesture.${g}`)}</span>
             <ActionPicker value="none" onChange={(v) => setGesture(g, v)} />
           </div>
         ))}

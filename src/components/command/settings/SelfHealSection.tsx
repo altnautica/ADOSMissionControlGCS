@@ -227,7 +227,7 @@ export function SelfHealSection({
           hint={t("guardianHint")}
         />
         {guardianRepairNote ? (
-          <p className="text-[11px] text-status-warning">{guardianRepairNote}</p>
+          <p className="text-2xs text-status-warning">{guardianRepairNote}</p>
         ) : null}
         <StatusRow
           label={t("cameraStateLabel")}
@@ -248,13 +248,13 @@ export function SelfHealSection({
           <span className="text-xs font-medium text-text-primary">
             {t("eventsTitle")}
           </span>
-          <span className="font-mono text-[10px] text-text-tertiary">
+          <span className="font-mono text-2xs text-text-tertiary">
             {t("eventsCount", { count: events.length })}
           </span>
           <div className="flex-1" />
           <button
             onClick={() => void loadEvents()}
-            className="flex cursor-pointer items-center gap-1 text-[10px] text-text-secondary hover:text-text-primary"
+            className="flex cursor-pointer items-center gap-1 text-2xs text-text-secondary hover:text-text-primary"
           >
             <RefreshCw
               size={11}
@@ -276,7 +276,7 @@ export function SelfHealSection({
                   key={e.id}
                   className="flex items-center gap-2 px-3 py-1 hover:bg-bg-tertiary/40"
                 >
-                  <span className="shrink-0 font-mono text-[10px] text-text-tertiary">
+                  <span className="shrink-0 font-mono text-2xs text-text-tertiary">
                     {formatLogTime(e.ts)}
                   </span>
                   <span

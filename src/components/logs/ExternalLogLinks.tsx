@@ -41,12 +41,12 @@ export function ExternalLogLinks() {
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono border border-border-default bg-bg-tertiary/30 hover:border-accent-primary hover:text-accent-primary text-text-secondary transition-colors rounded"
+            className="flex items-center gap-1.5 px-3 py-2 text-2xs font-mono border border-border-default bg-bg-tertiary/30 hover:border-accent-primary hover:text-accent-primary text-text-secondary transition-colors rounded"
           >
             <ExternalLink size={10} />
             <div>
               <div className="font-semibold">{link.name}</div>
-              <div className="text-text-tertiary text-[9px]">
+              <div className="text-text-tertiary text-2xs">
                 {t(link.descriptionKey)}
               </div>
             </div>

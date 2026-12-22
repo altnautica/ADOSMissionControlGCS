@@ -186,17 +186,17 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
       )}>
         {/* Left — Wordmark */}
         <div className={cn("flex items-baseline gap-1.5", isElectron && !isLinux && "[-webkit-app-region:no-drag]")}>
-          <span className="font-display uppercase tracking-[0.25em] text-sm font-semibold text-accent-primary">
+          <span className="font-display text-sm font-semibold text-accent-primary">
             ADOS
           </span>
-          <span className="text-[10px] uppercase tracking-widest text-text-tertiary font-medium">
+          <span className="text-2xs text-text-tertiary font-medium">
             {t("missionControl")}
           </span>
           {demo && (
             <Tooltip content={t("exitDemo")} position="bottom">
               <button
                 onClick={() => setDemoMode(false)}
-                className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-status-warning/20 text-status-warning hover:bg-status-warning/30 transition-colors"
+                className="flex items-center gap-1 px-1.5 py-0.5 text-2xs font-semibold bg-status-warning/20 text-status-warning hover:bg-status-warning/30 transition-colors"
               >
                 {t("demo")}
                 <X size={10} />
@@ -237,7 +237,7 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={openCommandPalette}
               aria-label={t("commandPalette")}
-              className="text-[10px] text-text-tertiary hover:text-text-secondary border border-border-default px-1 py-0.5 font-mono"
+              className="text-2xs text-text-tertiary hover:text-text-secondary border border-border-default px-1 py-0.5 font-mono"
             >
               {paletteChord}
             </button>

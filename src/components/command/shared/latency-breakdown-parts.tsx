@@ -35,11 +35,11 @@ export function Section({
   return (
     <div>
       <div className="flex items-baseline justify-between mb-1">
-        <span className="text-[10px] uppercase tracking-widest text-text-primary">
+        <span className="text-2xs text-text-primary">
           {title}
         </span>
         {subtitle ? (
-          <span className="text-[9px] text-text-tertiary">{subtitle}</span>
+          <span className="text-2xs text-text-tertiary">{subtitle}</span>
         ) : null}
       </div>
       <div className="space-y-0.5">{children}</div>
@@ -97,7 +97,7 @@ export function Row({
       <span className="flex items-center gap-1">
         <span className="text-text-primary tabular-nums">{value}</span>
         {badge ? (
-          <span className={cn("text-[9px] uppercase", BADGE_TONE[badge])}>
+          <span className={cn("text-2xs", BADGE_TONE[badge])}>
             {BADGE_LABEL[badge]}
           </span>
         ) : null}
@@ -196,7 +196,7 @@ export function MeasuredHops() {
 export function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between">
-      <span className="text-[10px] uppercase tracking-widest text-text-tertiary">
+      <span className="text-2xs text-text-tertiary">
         {label}
       </span>
       <span className="text-text-primary">{value}</span>
@@ -206,7 +206,7 @@ export function Field({ label, value }: { label: string; value: string }) {
 
 export function Note({ children }: { children: ReactNode }) {
   return (
-    <div className="text-[10px] text-text-tertiary leading-relaxed">
+    <div className="text-2xs text-text-tertiary leading-relaxed">
       {children}
     </div>
   );

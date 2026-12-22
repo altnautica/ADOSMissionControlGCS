@@ -185,7 +185,7 @@ export function CompassStreamCard({ client }: CompassStreamCardProps = {}) {
         </Button>
         {error && (
           <span
-            className="text-[11px] text-status-error"
+            className="text-2xs text-status-error"
             data-testid="compass-error"
           >
             {error}
@@ -195,7 +195,7 @@ export function CompassStreamCard({ client }: CompassStreamCardProps = {}) {
       <div className="mt-3" data-testid="compass-plot">
         <CompassPlot plot={plot} />
       </div>
-      <div className="mt-1 text-[10px] text-text-tertiary font-mono">
+      <div className="mt-1 text-2xs text-text-tertiary font-mono">
         {sampleCount} {t("samples")}
       </div>
     </Card>

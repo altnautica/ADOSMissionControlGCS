@@ -21,7 +21,7 @@ export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
   return (
     <div className="flex flex-col gap-2">
       {/* Summary */}
-      <div className="flex items-center gap-3 text-[11px]">
+      <div className="flex items-center gap-3 text-2xs">
         {preflight.checklistComplete ? (
           <span className="inline-flex items-center gap-1 text-status-success">
             <CheckCircle2 size={12} />
@@ -36,7 +36,7 @@ export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
           </span>
         )}
         {items.length > 0 && (
-          <span className="text-[10px] font-mono text-text-tertiary">
+          <span className="text-2xs font-mono text-text-tertiary">
             {passed} pass · {skipped} skip · {failed} fail · {pending} pending
           </span>
         )}
@@ -48,7 +48,7 @@ export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
           {items
             .filter((i) => i.status === "fail")
             .map((i) => (
-              <li key={i.id} className="flex items-center gap-1.5 text-[10px] text-status-error">
+              <li key={i.id} className="flex items-center gap-1.5 text-2xs text-status-error">
                 <XCircle size={10} />
                 {i.label}
                 {i.displayValue && <span className="text-text-tertiary font-mono">· {i.displayValue}</span>}
@@ -60,11 +60,11 @@ export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
       {/* Prearm STATUSTEXT failures (ArduPilot only) */}
       {preflight.prearmFailures && preflight.prearmFailures.length > 0 && (
         <div className="flex flex-col gap-0.5 mt-1">
-          <span className="text-[10px] uppercase tracking-wider text-text-tertiary">{tq("fcPrearmWarnings")}</span>
+          <span className="text-2xs text-text-tertiary">{tq("fcPrearmWarnings")}</span>
           {preflight.prearmFailures.map((line, i) => (
             <span
               key={`${line}-${i}`}
-              className="text-[10px] text-status-warning font-mono truncate"
+              className="text-2xs text-status-warning font-mono truncate"
               title={line}
             >
               {line}
@@ -75,7 +75,7 @@ export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
 
       {/* SYS_STATUS bitmasks */}
       {preflight.sysStatusHealth !== undefined && (
-        <div className="flex flex-col gap-0.5 mt-1 text-[10px] font-mono text-text-tertiary">
+        <div className="flex flex-col gap-0.5 mt-1 text-2xs font-mono text-text-tertiary">
           <span>Health: 0x{preflight.sysStatusHealth.toString(16).padStart(8, "0")}</span>
           {preflight.sysStatusEnabled !== undefined && (
             <span>Enabled: 0x{preflight.sysStatusEnabled.toString(16).padStart(8, "0")}</span>

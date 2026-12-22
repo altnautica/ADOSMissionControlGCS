@@ -136,7 +136,7 @@ export function StatisticsPanel({ frames }: StatisticsPanelProps) {
   if (stats.length === 0) {
     return (
       <Card title={tq("statistics")} padding={true}>
-        <p className="text-[10px] text-text-tertiary">{tq("noTelemetryData")}</p>
+        <p className="text-2xs text-text-tertiary">{tq("noTelemetryData")}</p>
       </Card>
     );
   }
@@ -159,14 +159,14 @@ export function StatisticsPanel({ frames }: StatisticsPanelProps) {
             <div key={group}>
               <button
                 onClick={() => toggle(group)}
-                className="flex items-center gap-1 text-[10px] font-semibold text-text-secondary uppercase tracking-wider hover:text-text-primary w-full py-0.5"
+                className="flex items-center gap-1 text-2xs font-semibold text-text-secondary hover:text-text-primary w-full py-0.5"
               >
                 {open ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
                 {group}
               </button>
               {open && (
                 <div className="overflow-x-auto mt-0.5">
-                  <table className="w-full text-[10px] font-mono">
+                  <table className="w-full text-2xs font-mono">
                     <thead>
                       <tr className="border-b border-border-default text-text-tertiary">
                         <th className="text-left py-0.5 px-1">{tq("field")}</th>

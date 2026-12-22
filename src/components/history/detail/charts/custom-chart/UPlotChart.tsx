@@ -115,7 +115,7 @@ export function UPlotChart({ frames, traces }: UPlotChartProps) {
 
   if (times.length === 0) {
     return (
-      <div className="h-[220px] flex items-center justify-center text-[10px] text-text-tertiary">
+      <div className="h-[220px] flex items-center justify-center text-2xs text-text-tertiary">
         {tk("noDataForSelectedTraces")}
       </div>
     );

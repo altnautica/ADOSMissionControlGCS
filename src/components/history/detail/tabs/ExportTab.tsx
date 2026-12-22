@@ -133,7 +133,7 @@ export function ExportTab({ record, matchedRecording }: ExportTabProps) {
       <Card title={tq("telemetry")} padding={true}>
         {matchedRecording ? (
           <div className="flex flex-col gap-2">
-            <p className="text-[10px] text-text-secondary">
+            <p className="text-2xs text-text-secondary">
               {matchedRecording.frameCount.toLocaleString()} frames · {matchedRecording.channels.length} channels
             </p>
             <div className="flex flex-wrap gap-2">
@@ -167,7 +167,7 @@ export function ExportTab({ record, matchedRecording }: ExportTabProps) {
             </div>
           </div>
         ) : (
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {tq("noTelemetryRecordingAttachedConnect")}
           </p>
         )}
@@ -176,7 +176,7 @@ export function ExportTab({ record, matchedRecording }: ExportTabProps) {
       <Card title={tq("track")} padding={true}>
         {record.path && record.path.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <p className="text-[10px] text-text-secondary">
+            <p className="text-2xs text-text-secondary">
               {record.path.length} track points
             </p>
             <div className="flex gap-2">
@@ -191,13 +191,13 @@ export function ExportTab({ record, matchedRecording }: ExportTabProps) {
             </div>
           </div>
         ) : (
-          <p className="text-[10px] text-text-tertiary">{tq("noPathDataOnThis")}</p>
+          <p className="text-2xs text-text-tertiary">{tq("noPathDataOnThis")}</p>
         )}
       </Card>
 
       <Card title={tq("record")} padding={true}>
         <div className="flex flex-col gap-2">
-          <p className="text-[10px] text-text-secondary">
+          <p className="text-2xs text-text-secondary">
             {tq("fullFlightRecordIncludingStatsPath")}
           </p>
           <div className="flex gap-2">
@@ -242,7 +242,7 @@ export function ExportTab({ record, matchedRecording }: ExportTabProps) {
           {issues.length > 0 && (
             <ul className="flex flex-col gap-1 max-h-32 overflow-y-auto border border-border-default rounded p-2">
               {issues.map((issue) => (
-                <li key={issue.field} className="flex items-start gap-1.5 text-[10px]">
+                <li key={issue.field} className="flex items-start gap-1.5 text-2xs">
                   <AlertTriangle
                     size={10}
                     className={issue.severity === "error" ? "text-status-error mt-0.5" : "text-status-warning mt-0.5"}
@@ -292,7 +292,7 @@ export function ExportTab({ record, matchedRecording }: ExportTabProps) {
               </Button>
             )}
           </div>
-          <p className="text-[9px] text-text-tertiary italic">
+          <p className="text-2xs text-text-tertiary italic">
             Errors are missing required fields per the regulator. Generate the PDF anyway to
             inspect the layout, or fix them in Settings → Operator &amp; Aircraft.
           </p>

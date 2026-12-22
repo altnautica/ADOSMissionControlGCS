@@ -230,7 +230,7 @@ export function NetworkUplinkSection({
                 onChange={(v) => (v ? setShareConfirmOpen(true) : void onShareToggle(false))}
                 disabled={readOnly || savingShare}
               />
-              <p className="text-[11px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {t("network.shareHint")}
               </p>
               <ConfirmDialog

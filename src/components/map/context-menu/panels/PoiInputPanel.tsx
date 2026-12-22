@@ -20,7 +20,7 @@ export const PoiInputPanel = forwardRef<HTMLInputElement, PoiInputPanelProps>(
   function PoiInputPanel({ label, setLabel, onConfirm, onCancel }, ref) {
     return (
       <div className="px-3 py-2 border-b border-border-default">
-        <div className="text-[10px] font-mono text-text-secondary mb-1.5">POI Label</div>
+        <div className="text-2xs font-mono text-text-secondary mb-1.5">POI Label</div>
         <div className="flex gap-1">
           <input
             ref={ref}
@@ -32,11 +32,11 @@ export const PoiInputPanel = forwardRef<HTMLInputElement, PoiInputPanelProps>(
               if (e.key === "Escape") onCancel();
             }}
             placeholder="Marker name..."
-            className="flex-1 px-1.5 py-0.5 text-[10px] font-mono bg-bg-tertiary border border-border-default rounded text-text-primary focus:border-accent-primary focus:outline-none placeholder:text-text-tertiary/50"
+            className="flex-1 px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary focus:border-accent-primary focus:outline-none placeholder:text-text-tertiary/50"
           />
           <button
             onClick={onConfirm}
-            className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-accent-primary/20 border border-accent-primary/40 text-accent-primary rounded hover:bg-accent-primary/30 cursor-pointer"
+            className="px-2 py-0.5 text-2xs font-mono font-semibold bg-accent-primary/20 border border-accent-primary/40 text-accent-primary rounded hover:bg-accent-primary/30 cursor-pointer"
           >
             Add
           </button>

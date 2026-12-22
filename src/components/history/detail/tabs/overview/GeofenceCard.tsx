@@ -21,9 +21,9 @@ const BREACH_LABELS: Record<GeofenceBreach["type"], string> = {
 export function GeofenceCard({ breaches }: { breaches: GeofenceBreach[] }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1.5 text-[11px] text-status-error">
+      <div className="flex items-center gap-1.5 text-2xs text-status-error">
         <AlertTriangle size={12} />
-        <span className="uppercase tracking-wider font-semibold">
+        <span className="font-semibold">
           {breaches.length} breach{breaches.length === 1 ? "" : "es"} detected
         </span>
       </div>
@@ -33,7 +33,7 @@ export function GeofenceCard({ breaches }: { breaches: GeofenceBreach[] }) {
             key={`${b.zoneId}-${b.type}-${i}`}
             className="flex flex-col gap-0.5 border-l-2 border-status-error pl-2 py-0.5"
           >
-            <div className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center justify-between gap-2 text-2xs">
               <span className="inline-flex items-center gap-1.5 text-text-primary">
                 <Hexagon size={10} className="text-status-error" />
                 {BREACH_LABELS[b.type]}
@@ -44,7 +44,7 @@ export function GeofenceCard({ breaches }: { breaches: GeofenceBreach[] }) {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-3 text-[10px] text-text-tertiary font-mono">
+            <div className="flex items-center gap-3 text-2xs text-text-tertiary font-mono">
               <span>zone: {b.zoneId}</span>
               <span>
                 pts {b.startIdx}–{b.endIdx}

@@ -94,7 +94,7 @@ export function ThemeSection(): React.ReactNode {
               aria-label={t(color.value)}
               aria-pressed={accentColor === color.value}
               className={cn(
-                "w-12 h-12 border-2 transition-all cursor-pointer",
+                "w-12 h-12 border-2 transition cursor-pointer",
                 accentColor === color.value
                   ? "border-text-primary scale-110"
                   : "border-transparent hover:border-border-default",
@@ -106,7 +106,7 @@ export function ThemeSection(): React.ReactNode {
             />
           ))}
         </div>
-        <p className="text-[10px] text-text-tertiary mt-2">
+        <p className="text-2xs text-text-tertiary mt-2">
           {t("selected", {
             name: t(
               ACCENT_COLORS.find((c) => c.value === accentColor)?.value ?? "blue",

@@ -66,11 +66,11 @@ export function RegistryNodePicker({
       className="space-y-1 rounded-md border border-border-default bg-bg-tertiary p-2"
       onClick={(e) => e.stopPropagation()}
     >
-      <p className="px-1 text-[11px] font-medium text-text-tertiary">
+      <p className="px-1 text-2xs font-medium text-text-tertiary">
         {t("card.pickNodeHeading")}
       </p>
       {eligibleNodes.length === 0 ? (
-        <p className="px-1 text-[11px] text-text-tertiary">
+        <p className="px-1 text-2xs text-text-tertiary">
           {t("card.pickNodeEmpty")}
         </p>
       ) : (

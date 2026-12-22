@@ -126,12 +126,12 @@ export function GnssBaseCard({ base, receiver, writeLock, applying, onApply }: G
           </div>
         ) : null}
         {writeLock ? (
-          <p className="flex items-start gap-1.5 text-[11px] text-status-warning">
+          <p className="flex items-start gap-1.5 text-2xs text-status-warning">
             <Lock size={12} className="mt-px shrink-0" />
             {writeLock}
           </p>
         ) : body === null ? (
-          <p className="text-[11px] text-text-tertiary">{t("invalid")}</p>
+          <p className="text-2xs text-text-tertiary">{t("invalid")}</p>
         ) : null}
         <div>
           <Button

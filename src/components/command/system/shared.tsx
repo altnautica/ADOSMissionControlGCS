@@ -41,7 +41,7 @@ export function NpuBadge() {
 
   if (!npuAvailable) {
     return (
-      <p className="text-[11px] text-text-tertiary mt-0.5 flex items-center gap-1">
+      <p className="text-2xs text-text-tertiary mt-0.5 flex items-center gap-1">
         <Cpu size={10} />
         NPU: Not available
       </p>
@@ -49,7 +49,7 @@ export function NpuBadge() {
   }
 
   return (
-    <p className="text-[11px] text-status-success mt-0.5 flex items-center gap-1">
+    <p className="text-2xs text-status-success mt-0.5 flex items-center gap-1">
       <Cpu size={10} />
       NPU: {npuTops} TOPS{npuRuntime ? ` (${npuRuntime.toUpperCase()})` : ""}
     </p>
@@ -117,7 +117,7 @@ export function StatBox({
       )}>
         {value != null ? `${value.toFixed(0)}${unit}` : "--"}
       </span>
-      <span className="text-[9px] uppercase tracking-wider text-text-tertiary">{label}</span>
+      <span className="text-2xs text-text-tertiary">{label}</span>
     </div>
   );
 }
@@ -148,12 +148,12 @@ export function DeviceCard({ device }: { device: PeripheralInfo }) {
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-text-primary truncate">{device.name}</p>
           <div className="flex items-center gap-1.5 mt-1">
-            <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded", cat.color)}>
+            <span className={cn("text-2xs font-medium px-1.5 py-0.5 rounded", cat.color)}>
               {cat.label}
             </span>
-            <span className="text-[10px] text-text-tertiary">{device.type}</span>
+            <span className="text-2xs text-text-tertiary">{device.type}</span>
             {endpointCount && endpointCount > 1 && (
-              <span className="text-[10px] text-text-tertiary bg-bg-primary px-1.5 py-0.5 rounded">
+              <span className="text-2xs text-text-tertiary bg-bg-primary px-1.5 py-0.5 rounded">
                 {endpointCount} endpoints
               </span>
             )}
@@ -164,7 +164,7 @@ export function DeviceCard({ device }: { device: PeripheralInfo }) {
           device.status === "ok" ? "bg-status-success" : device.status === "warning" ? "bg-status-warning" : "bg-status-error"
         )} />
       </div>
-      <div className="space-y-0.5 text-[11px]">
+      <div className="space-y-0.5 text-2xs">
         {device.address && device.address !== device.bus && (
           <div className="flex justify-between">
             <span className="text-text-tertiary">{tq("address")}</span>
@@ -213,11 +213,11 @@ export function CollapsibleSection({
           <ChevronRight size={14} className="text-text-tertiary shrink-0" />
         )}
         <Icon size={14} className="text-text-secondary shrink-0" />
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary flex-1">
+        <h3 className="text-xs font-semibold text-text-secondary flex-1">
           {title}
         </h3>
         {badge !== undefined && (
-          <span className="text-[10px] text-text-tertiary bg-bg-primary px-1.5 py-0.5 rounded">
+          <span className="text-2xs text-text-tertiary bg-bg-primary px-1.5 py-0.5 rounded">
             {badge}
           </span>
         )}

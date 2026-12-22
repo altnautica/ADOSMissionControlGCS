@@ -136,7 +136,7 @@ export function MeshReachMap({ graph }: { graph: MeshGraph }) {
       {bearers.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-1" aria-label={t("legend")}>
           {bearers.map((bearer) => (
-            <li key={bearer} className="flex items-center gap-1 text-[10px] text-text-tertiary">
+            <li key={bearer} className="flex items-center gap-1 text-2xs text-text-tertiary">
               <span
                 aria-hidden="true"
                 className="inline-block h-0.5 w-3 rounded"

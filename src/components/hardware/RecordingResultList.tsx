@@ -21,17 +21,17 @@ export function RecordingResultList({ result }: { result: RecordingStopped }) {
       className="flex flex-col gap-1 rounded border border-border-default bg-bg-tertiary px-3 py-2"
       data-testid="recording-result"
     >
-      <span className="text-[11px] font-medium text-text-primary">
+      <span className="text-2xs font-medium text-text-primary">
         {t("lastResult", { count: segments.length })}
       </span>
       {interrupted > 0 ? (
-        <span role="status" className="text-[11px] text-status-warning">
+        <span role="status" className="text-2xs text-status-warning">
           {t("interrupted", { count: interrupted })}
         </span>
       ) : null}
       <ol className="flex flex-col gap-0.5" role="list">
         {segments.map((name) => (
-          <li key={name} className="font-mono text-[10px] text-text-tertiary truncate">
+          <li key={name} className="font-mono text-2xs text-text-tertiary truncate">
             {name}
           </li>
         ))}

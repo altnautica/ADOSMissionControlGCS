@@ -73,12 +73,12 @@ export function LoraRegionPicker({ open, onClose, regions, current, writeLock, a
         footer={
           <div className="flex w-full items-center justify-between gap-3">
             {writeLock ? (
-              <span className="flex items-center gap-1.5 text-[11px] text-status-warning">
+              <span className="flex items-center gap-1.5 text-2xs text-status-warning">
                 <Lock size={12} />
                 {t("armed")}
               </span>
             ) : (
-              <span className="text-[11px] text-text-tertiary">{t("responsibility")}</span>
+              <span className="text-2xs text-text-tertiary">{t("responsibility")}</span>
             )}
             <Button
               size="sm"

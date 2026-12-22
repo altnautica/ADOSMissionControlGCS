@@ -91,7 +91,7 @@ export function ModemConfigModal({
             onChange={(e) => setCapGbDraft(Number(e.target.value))}
             className="w-full"
           />
-          <div className="flex justify-between text-[10px] text-text-tertiary">
+          <div className="flex justify-between text-2xs text-text-tertiary">
             <span>1 GB</span>
             <span>20 GB</span>
           </div>

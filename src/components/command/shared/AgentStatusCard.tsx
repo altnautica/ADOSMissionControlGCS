@@ -127,7 +127,7 @@ export function AgentStatusCard({ status, profile }: AgentStatusCardProps) {
       {isStale && (
         <div
           className={cn(
-            "flex items-center gap-1.5 text-[11px] px-2 py-1 rounded",
+            "flex items-center gap-1.5 text-2xs px-2 py-1 rounded",
             freshness.state === "offline"
               ? "bg-status-error/10 text-status-error"
               : "bg-status-warning/10 text-status-warning"
@@ -271,7 +271,7 @@ export function AgentStatusCard({ status, profile }: AgentStatusCardProps) {
 
       {!isWorkstation && remediation && (
         <div
-          className="flex items-start gap-1.5 text-[11px] px-2 py-1 rounded bg-status-warning/10 text-status-warning"
+          className="flex items-start gap-1.5 text-2xs px-2 py-1 rounded bg-status-warning/10 text-status-warning"
         >
           <AlertTriangle size={12} className="mt-0.5 shrink-0" />
           <span>{t(remediation.key, remediation.values)}</span>
@@ -281,7 +281,7 @@ export function AgentStatusCard({ status, profile }: AgentStatusCardProps) {
       {!isWorkstation && status.fc_command_down_gated === true && (
         <div
           role="alert"
-          className="flex items-start gap-1.5 text-[11px] px-2 py-1 rounded bg-status-warning/10 text-status-warning"
+          className="flex items-start gap-1.5 text-2xs px-2 py-1 rounded bg-status-warning/10 text-status-warning"
         >
           <AlertTriangle size={12} className="mt-0.5 shrink-0" />
           <span>{t("fcCommandGated")}</span>
@@ -292,7 +292,7 @@ export function AgentStatusCard({ status, profile }: AgentStatusCardProps) {
         <div
           role="status"
           className={cn(
-            "flex items-start gap-1.5 text-[11px] px-2 py-1 rounded",
+            "flex items-start gap-1.5 text-2xs px-2 py-1 rounded",
             fleetSlot.level === "warning"
               ? "bg-status-error/10 text-status-error"
               : "bg-status-warning/10 text-status-warning",
@@ -309,7 +309,7 @@ export function AgentStatusCard({ status, profile }: AgentStatusCardProps) {
 
       {radioStackDegraded && (
         <div
-          className="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded bg-status-error/10 text-status-error"
+          className="flex items-center gap-1.5 text-2xs px-2 py-1 rounded bg-status-error/10 text-status-error"
           title={t("radioStack.hint")}
         >
           <Radio size={12} />

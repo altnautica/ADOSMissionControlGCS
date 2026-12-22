@@ -273,7 +273,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
         if (!display!.hasTouch) {
           return (
             <Tooltip content={t("noTouch")}>
-              <span className="rounded bg-text-tertiary/15 px-2 py-0.5 text-[11px] font-medium text-text-tertiary">
+              <span className="rounded bg-text-tertiary/15 px-2 py-0.5 text-2xs font-medium text-text-tertiary">
                 {t("noTouch")}
               </span>
             </Tooltip>
@@ -282,7 +282,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
         if (display!.touchCalibrated === true) {
           return (
             <Tooltip content={t("calibratedTooltip")}>
-              <span className="rounded bg-status-success/15 px-2 py-0.5 text-[11px] font-medium text-status-success">
+              <span className="rounded bg-status-success/15 px-2 py-0.5 text-2xs font-medium text-status-success">
                 {t("calibrated")}
               </span>
             </Tooltip>
@@ -290,7 +290,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
         }
         return (
           <Tooltip content={t("uncalibratedTooltip")}>
-            <span className="rounded bg-status-warning/15 px-2 py-0.5 text-[11px] font-medium text-status-warning">
+            <span className="rounded bg-status-warning/15 px-2 py-0.5 text-2xs font-medium text-status-warning">
               {t("uncalibrated")}
             </span>
           </Tooltip>
@@ -299,7 +299,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
 
   const themePill =
     uiTheme === "light" || uiTheme === "dark" ? (
-      <span className="rounded bg-bg-tertiary px-2 py-0.5 text-[11px] font-medium text-text-secondary">
+      <span className="rounded bg-bg-tertiary px-2 py-0.5 text-2xs font-medium text-text-secondary">
         {uiTheme === "light" ? t("themeLight") : t("themeDark")}
       </span>
     ) : null;
@@ -332,8 +332,8 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
             <span
               className={
                 display!.hasTouch
-                  ? "rounded bg-status-success/15 px-2 py-0.5 text-[11px] font-medium text-status-success"
-                  : "rounded bg-text-tertiary/15 px-2 py-0.5 text-[11px] font-medium text-text-secondary"
+                  ? "rounded bg-status-success/15 px-2 py-0.5 text-2xs font-medium text-status-success"
+                  : "rounded bg-text-tertiary/15 px-2 py-0.5 text-2xs font-medium text-text-secondary"
               }
             >
               {display!.hasTouch ? t("touchEnabled") : t("touchDisabled")}
@@ -351,7 +351,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
       <div className="border-b border-border-default px-4 py-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-[10px] uppercase tracking-wide text-text-tertiary">
+            <div className="text-2xs text-text-tertiary">
               {t("effectivePrimary")}
             </div>
             <div className="mt-0.5 text-sm text-text-primary">
@@ -368,7 +368,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
             />
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-text-tertiary">{t("overrideNote")}</p>
+        <p className="mt-2 text-2xs text-text-tertiary">{t("overrideNote")}</p>
       </div>
 
       <ConfirmDialog
@@ -390,14 +390,14 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
       {hasBoundDisplay ? (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 px-4 py-3 text-xs text-text-secondary sm:grid-cols-4">
           <div>
-            <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+            <dt className="text-2xs text-text-tertiary">
               {t("typeLabel")}
             </dt>
             <dd className="mt-0.5 text-text-primary">{typeLabel}</dd>
           </div>
           {display!.controller ? (
             <div>
-              <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+              <dt className="text-2xs text-text-tertiary">
                 {t("controller")}
               </dt>
               <dd className="mt-0.5 text-text-primary">{display!.controller}</dd>
@@ -405,7 +405,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
           ) : null}
           {display!.resolution ? (
             <div>
-              <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+              <dt className="text-2xs text-text-tertiary">
                 {t("resolution")}
               </dt>
               <dd className="mt-0.5 text-text-primary">{display!.resolution}</dd>
@@ -413,7 +413,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
           ) : null}
           {display!.rotation !== undefined ? (
             <div>
-              <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+              <dt className="text-2xs text-text-tertiary">
                 {t("rotation")}
               </dt>
               <dd className="mt-0.5 text-text-primary">
@@ -423,7 +423,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
           ) : null}
           {lastTouchStr ? (
             <div>
-              <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+              <dt className="text-2xs text-text-tertiary">
                 {t("lastTouch")}
               </dt>
               <dd className="mt-0.5 text-text-primary">
@@ -433,7 +433,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
           ) : null}
           {display!.activePage ? (
             <div>
-              <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+              <dt className="text-2xs text-text-tertiary">
                 {t("activePage")}
               </dt>
               <dd className="mt-0.5 font-mono text-text-primary">

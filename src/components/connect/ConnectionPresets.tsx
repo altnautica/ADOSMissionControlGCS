@@ -30,7 +30,7 @@ export function ConnectionPresets({
 
   if (presets.length === 0) {
     return (
-      <p className="text-[10px] text-text-tertiary py-2">
+      <p className="text-2xs text-text-tertiary py-2">
         {t("noPresets")}
       </p>
     );

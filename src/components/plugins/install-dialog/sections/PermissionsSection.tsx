@@ -118,7 +118,7 @@ export function PermissionsSection({ manifest, granted, onToggle }: Props) {
 
   return (
     <section>
-      <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-text-tertiary">
+      <h3 className="mb-3 text-2xs font-medium text-text-tertiary">
         {sectionLabel}
       </h3>
       <div className="overflow-hidden rounded-xl bg-bg-secondary/40">
@@ -138,7 +138,7 @@ export function PermissionsSection({ manifest, granted, onToggle }: Props) {
                   </span>
                   {sensitiveCount > 0 && (
                     <span
-                      className="inline-flex items-center gap-0.5 text-[11px] text-status-warning"
+                      className="inline-flex items-center gap-0.5 text-2xs text-status-warning"
                       aria-label={`${sensitiveCount} sensitive`}
                     >
                       <span aria-hidden>★</span>
@@ -207,7 +207,7 @@ function PermissionRow({
               </p>
             ) : null}
             <p
-              className="mt-1 truncate font-mono text-[11px] text-text-tertiary/70"
+              className="mt-1 truncate font-mono text-2xs text-text-tertiary/70"
               data-testid={`perm-id-${perm.id}`}
             >
               {perm.id}
@@ -224,17 +224,17 @@ function PermissionRow({
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         {isUnknown && (
-          <span className="inline-flex items-center rounded-full border border-border-default/40 bg-bg-tertiary/60 px-2 py-0.5 text-[10px] uppercase tracking-wide text-text-tertiary">
+          <span className="inline-flex items-center rounded-full border border-border-default/40 bg-bg-tertiary/60 px-2 py-0.5 text-2xs text-text-tertiary">
             {t("unknown")}
           </span>
         )}
         {sensitive && (
-          <span className="inline-flex items-center rounded-full border border-status-warning/40 bg-status-warning/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-status-warning">
+          <span className="inline-flex items-center rounded-full border border-status-warning/40 bg-status-warning/15 px-2 py-0.5 text-2xs text-status-warning">
             {t("sensitive")}
           </span>
         )}
         {perm.required ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-border-default/40 bg-bg-tertiary/60 px-2 py-0.5 text-[10px] uppercase tracking-wide text-text-tertiary">
+          <span className="inline-flex items-center gap-1 rounded-full border border-border-default/40 bg-bg-tertiary/60 px-2 py-0.5 text-2xs text-text-tertiary">
             <Lock className="h-2.5 w-2.5" aria-hidden />
             {t("required")}
           </span>

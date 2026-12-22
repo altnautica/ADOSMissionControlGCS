@@ -77,7 +77,7 @@ export function Sparkline({ series, tokenColor }: SparklineProps) {
         </ResponsiveContainer>
         {isStale && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <span className="text-[10px] uppercase tracking-widest text-text-tertiary bg-bg-primary/70 px-2 py-0.5 rounded">
+            <span className="text-2xs text-text-tertiary bg-bg-primary/70 px-2 py-0.5 rounded">
               {t("sparklinePaused")}
             </span>
           </div>

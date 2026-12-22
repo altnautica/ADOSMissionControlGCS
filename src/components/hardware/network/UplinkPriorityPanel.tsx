@@ -83,13 +83,13 @@ export function UplinkPriorityPanel({
             Active: {ifaceLabel(uplink.active)}
           </span>
         </div>
-        <p className="mb-3 text-[11px] text-text-tertiary">
+        <p className="mb-3 text-2xs text-text-tertiary">
           {tq("dragToReorderTheFirst")}
         </p>
         {uplink.routeApplied === false && uplink.active !== null && (
           <p
             role="alert"
-            className="mb-3 rounded border border-status-warning/40 bg-status-warning/5 px-3 py-2 text-[11px] text-status-warning"
+            className="mb-3 rounded border border-status-warning/40 bg-status-warning/5 px-3 py-2 text-2xs text-status-warning"
           >
             Route not applied: the node selected {ifaceLabel(uplink.active)} but its
             default route is not installed. The router retries every few seconds.
@@ -102,7 +102,7 @@ export function UplinkPriorityPanel({
         />
 
         <div className="mt-4">
-          <div className="mb-2 text-xs uppercase tracking-wide text-text-secondary">
+          <div className="mb-2 text-xs text-text-secondary">
             {tq("last5Failovers")}
           </div>
           {recentFailovers.length === 0 ? (

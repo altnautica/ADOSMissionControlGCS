@@ -74,7 +74,7 @@ export function VibrationGauges({ className }: { className?: string }) {
     const heard = vibration.latest() !== undefined;
     return (
       <div
-        className={cn("text-[10px]", heard ? "text-status-error" : "text-text-tertiary", className)}
+        className={cn("text-2xs", heard ? "text-status-error" : "text-text-tertiary", className)}
         data-telemetry-stale={heard || undefined}
       >
         {heard ? t("noCurrentData") : t("noData")}
@@ -101,7 +101,7 @@ export function VibrationGauges({ className }: { className?: string }) {
             })}
           >
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-mono text-text-tertiary w-3">{label}</span>
+              <span className="text-2xs font-mono text-text-tertiary w-3">{label}</span>
               <div className="flex-1 h-2 bg-bg-tertiary/50 rounded-full overflow-hidden relative">
                 {/* Threshold markers */}
                 <div
@@ -114,11 +114,11 @@ export function VibrationGauges({ className }: { className?: string }) {
                 />
                 {/* Value bar */}
                 <div
-                  className={cn("h-full rounded-full transition-all", getColor(value))}
+                  className={cn("h-full rounded-full transition-[width]", getColor(value))}
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <span className="text-[9px] font-mono text-text-tertiary w-10 tabular-nums text-right">
+              <span className="text-2xs font-mono text-text-tertiary w-10 tabular-nums text-right">
                 {value.toFixed(1)}
               </span>
             </div>
@@ -129,7 +129,7 @@ export function VibrationGauges({ className }: { className?: string }) {
       {/* Vibration sparkline history */}
       {sparklines && (
         <div className="pt-1 border-t border-border-default/30">
-          <div className="text-[9px] font-mono text-text-tertiary mb-0.5">{t("trend")}</div>
+          <div className="text-2xs font-mono text-text-tertiary mb-0.5">{t("trend")}</div>
           <svg
             width={SPARKLINE_W}
             height={SPARKLINE_H}
@@ -166,7 +166,7 @@ export function VibrationGauges({ className }: { className?: string }) {
       )}
 
       {/* Clipping counters */}
-      <div className="flex gap-2 text-[9px] font-mono text-text-tertiary">
+      <div className="flex gap-2 text-2xs font-mono text-text-tertiary">
         <span>
           {t("clip", {
             c0: latest.clipping0,

@@ -58,7 +58,7 @@ export function BatteryCell({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-mono text-[11px] tabular-nums",
+        "inline-flex items-center gap-1 font-mono text-2xs tabular-nums",
         band === "critical"
           ? "text-status-error"
           : band === "warning"
@@ -104,13 +104,13 @@ export function ModeReadout({
 
   return (
     <span className={cn("inline-flex items-center gap-1.5", staleClass(freshness))}>
-      <span className="font-mono text-[11px] uppercase text-text-primary">
+      <span className="font-mono text-2xs text-text-primary">
         {telemetry.mode}
       </span>
       {armed != null && (
         <span
           className={cn(
-            "rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide",
+            "rounded px-1 py-px text-2xs font-semibold",
             armed
               ? "bg-status-error/15 text-status-error"
               : "bg-bg-tertiary text-text-tertiary",

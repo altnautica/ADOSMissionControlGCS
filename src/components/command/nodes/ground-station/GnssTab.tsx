@@ -76,7 +76,7 @@ export function GnssLaneView({ gnss, writeLock, applying, onApplyBase }: GnssLan
                 <div key={r.id} className="rounded border border-border-default p-3">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs text-text-primary">{r.id}</span>
-                    {r.model ? <span className="text-[11px] text-text-tertiary">{r.model}</span> : null}
+                    {r.model ? <span className="text-2xs text-text-tertiary">{r.model}</span> : null}
                     <Chip tone={fix.tone}>{t(`fix.${fix.key}`)}</Chip>
                     <Chip tone={r.pps_locked ? "success" : "muted"}>
                       {r.pps_locked ? t("receivers.ppsLocked") : t("receivers.ppsUnlocked")}

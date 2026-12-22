@@ -96,7 +96,7 @@ export function McpToolsCatalog() {
       ) : (
         groups.map(([group, groupTools]) => (
           <section key={group} className="flex flex-col gap-2">
-            <h3 className="font-mono text-xs uppercase tracking-wide text-text-tertiary">
+            <h3 className="font-mono text-xs text-text-tertiary">
               {group} <span className="text-text-tertiary/60">({groupTools.length})</span>
             </h3>
             <div className="flex flex-col gap-1.5">
@@ -109,12 +109,12 @@ export function McpToolsCatalog() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-sm text-text-primary">{tool.name}</span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${safetyClassBadge(tool.safetyClass)}`}
+                        className={`rounded px-1.5 py-0.5 text-2xs font-medium ${safetyClassBadge(tool.safetyClass)}`}
                       >
                         {tool.safetyClass}
                       </span>
                       {tool.affectsFlight ? (
-                        <span className="rounded bg-status-error/15 px-1.5 py-0.5 text-[10px] text-status-error">
+                        <span className="rounded bg-status-error/15 px-1.5 py-0.5 text-2xs text-status-error">
                           {t("tools.flight")}
                         </span>
                       ) : null}

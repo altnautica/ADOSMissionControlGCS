@@ -30,7 +30,7 @@ export function PluginPageMount({
   );
   if (!contribution) {
     return (
-      <div className="m-3 rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-[11px] text-text-tertiary" role="status">
+      <div className="m-3 rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-2xs text-text-tertiary" role="status">
         {t("unavailable")}
       </div>
     );

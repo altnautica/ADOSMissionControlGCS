@@ -70,7 +70,7 @@ export function InstalledItem({ install }: { install: InstalledRow }) {
         </code>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <span className="rounded-md border border-border-default bg-bg-tertiary px-2 py-0.5 text-[10px] uppercase tracking-wide text-text-tertiary">
+        <span className="rounded-md border border-border-default bg-bg-tertiary px-2 py-0.5 text-2xs text-text-tertiary">
           {scopeLabel}
         </span>
         <DronePluginStatusPill label={pillLabelFor(install.status)} />

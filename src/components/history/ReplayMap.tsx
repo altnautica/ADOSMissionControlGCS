@@ -111,7 +111,7 @@ export function ReplayMap() {
       {!autoFollow && (
         <button
           onClick={() => setAutoFollow(true)}
-          className="absolute bottom-3 right-3 z-[1000] flex items-center gap-1 px-2 py-1 text-[10px] font-mono text-text-secondary bg-bg-primary/90 border border-border-default rounded hover:text-text-primary transition-colors cursor-pointer"
+          className="absolute bottom-3 right-3 z-[1000] flex items-center gap-1 px-2 py-1 text-2xs font-mono text-text-secondary bg-bg-primary/90 border border-border-default rounded hover:text-text-primary transition-colors cursor-pointer"
         >
           <Crosshair size={12} />
           {tk("reCenter")}

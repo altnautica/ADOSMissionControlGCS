@@ -129,10 +129,10 @@ export function CorrelationPanel({ frames }: CorrelationPanelProps) {
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           <FieldPicker label="X" value={xField} options={availableFields} onChange={setXField} />
-          <span className="text-text-tertiary text-[10px]">vs</span>
+          <span className="text-text-tertiary text-2xs">vs</span>
           <FieldPicker label="Y" value={yField} options={availableFields} onChange={setYField} />
           {xField && yField && xVals.length > 0 && (
-            <span className="text-[10px] font-mono ml-2">
+            <span className="text-2xs font-mono ml-2">
               r = <span className={rColor}>{r.toFixed(4)}</span>
               <span className="text-text-tertiary ml-1">(n={xVals.length})</span>
             </span>
@@ -147,7 +147,7 @@ export function CorrelationPanel({ frames }: CorrelationPanelProps) {
           />
         )}
         {xField && yField && xVals.length === 0 && (
-          <p className="text-[10px] text-text-tertiary py-4 text-center">
+          <p className="text-2xs text-text-tertiary py-4 text-center">
             {tq("noOverlappingSamplesTryFields")}
           </p>
         )}
@@ -171,7 +171,7 @@ function FieldPicker({
 }) {
   return (
     <div className="flex items-center gap-1">
-      <span className="text-[10px] font-semibold text-text-secondary uppercase">{label}:</span>
+      <span className="text-2xs font-semibold text-text-secondary">{label}:</span>
       <Select
         className="min-w-[12rem]"
         value={value ? `${value.channel}:${value.key}` : ""}

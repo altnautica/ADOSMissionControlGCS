@@ -37,7 +37,7 @@ export function FleetTelemetryCard() {
   if (telemetryRows.length === 0) {
     return (
       <Card title={tq("fleetTelemetry")}>
-        <span className="text-[11px] text-text-tertiary">{tq("noConnectedDrones")}</span>
+        <span className="text-2xs text-text-tertiary">{tq("noConnectedDrones")}</span>
       </Card>
     );
   }
@@ -47,19 +47,19 @@ export function FleetTelemetryCard() {
       {/* Summary row */}
       <div className="flex items-center gap-3 mb-3">
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] text-text-tertiary">{t("connected")}</span>
+          <span className="text-2xs text-text-tertiary">{t("connected")}</span>
           <span className="text-xs font-mono font-semibold text-text-primary tabular-nums">
             {telemetryRows.length}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] text-text-tertiary">{t("armed")}</span>
+          <span className="text-2xs text-text-tertiary">{t("armed")}</span>
           <span className="text-xs font-mono font-semibold text-status-warning tabular-nums">
             {armedCount}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] text-text-tertiary">3D Fix</span>
+          <span className="text-2xs text-text-tertiary">3D Fix</span>
           <span className="text-xs font-mono font-semibold text-status-success tabular-nums">
             {gps.fix3d}/{gps.reporting}
           </span>
@@ -75,7 +75,7 @@ export function FleetTelemetryCard() {
       {/* Per-drone rows */}
       <div className="flex flex-col gap-1">
         {telemetryRows.map((r) => (
-          <div key={r.drone.id} className="flex items-center justify-between text-[10px] py-0.5">
+          <div key={r.drone.id} className="flex items-center justify-between text-2xs py-0.5">
             <span className="text-text-secondary truncate w-20">
               {profiles[r.drone.id]?.displayName ?? r.drone.name}
             </span>
@@ -134,7 +134,7 @@ function FleetModeLabel({ mode }: { mode: string }) {
     >
       <span className="font-mono text-text-tertiary w-14 text-right cursor-default">{mode}</span>
       {show && desc && (
-        <div className="absolute right-0 bottom-full mb-1 z-50 bg-bg-tertiary border border-border-default px-2 py-1 text-[10px] text-text-secondary whitespace-nowrap">
+        <div className="absolute right-0 bottom-full mb-1 z-50 bg-bg-tertiary border border-border-default px-2 py-1 text-2xs text-text-secondary whitespace-nowrap">
           {desc}
         </div>
       )}

@@ -56,7 +56,7 @@ export function DroneLinksPanel({ droneId }: { droneId: string }) {
       aria-label={t("title")}
       className="border border-border-default bg-bg-secondary p-3"
     >
-      <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+      <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-text-secondary">
         <Cable className="h-3 w-3" aria-hidden="true" />
         {t("title")}
       </div>
@@ -68,7 +68,7 @@ export function DroneLinksPanel({ droneId }: { droneId: string }) {
               <span className="font-mono text-text-tertiary">{link.type}</span>
               <span className="flex-1 truncate text-text-primary">{link.label}</span>
               {link.isPrimary && (
-                <span className="border border-accent-primary/40 px-1 text-[10px] uppercase text-accent-primary">
+                <span className="border border-accent-primary/40 px-1 text-2xs text-accent-primary">
                   {t("primary")}
                 </span>
               )}

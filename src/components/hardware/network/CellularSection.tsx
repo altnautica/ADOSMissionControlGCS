@@ -63,7 +63,7 @@ export function CellularSection({ modem, onConfigure }: Props) {
           {dataCap && dataCap.cap_mb > 0 ? (
             <div className="mt-1">
               <div className="mb-1 flex items-center gap-2">
-                <span className="text-xs uppercase tracking-wide text-text-secondary">
+                <span className="text-xs text-text-secondary">
                   {tk("dataUsage")}
                 </span>
                 <HintChip>{tk("capsApplyTo4GOnly")}</HintChip>

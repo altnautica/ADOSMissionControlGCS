@@ -178,7 +178,7 @@ export function LinkUpPlaceholder({
         <button
           type="button"
           onClick={pair}
-          className="text-[11px] text-text-tertiary underline-offset-2 hover:underline"
+          className="text-2xs text-text-tertiary underline-offset-2 hover:underline"
         >
           {t("cta.pairDifferent")}
         </button>

@@ -103,7 +103,7 @@ export function SwarmBoardRow({
             size="sm"
             label={t(`severityLabel.${row.severity}`)}
           />
-          <span className="font-mono text-[11px] font-semibold tabular-nums text-text-primary">
+          <span className="font-mono text-2xs font-semibold tabular-nums text-text-primary">
             {row.slot}
           </span>
         </span>
@@ -115,7 +115,7 @@ export function SwarmBoardRow({
         ) : (
           // A slot with no paired node: named by its beacon's device id, else
           // the registry's, so the operator can go find out who it is.
-          <span className="font-mono text-[11px] text-text-secondary">
+          <span className="font-mono text-2xs text-text-secondary">
             {swarmRowName(row, slotLabel)}
           </span>
         )}

@@ -203,7 +203,7 @@ export function ModelUploadDialog({
             <FileBox className="h-4 w-4 shrink-0 text-accent-primary" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm text-text-primary">{file.name}</p>
-              <p className="text-[11px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {(file.size / 1_000_000).toFixed(1)} MB
               </p>
             </div>
@@ -242,7 +242,7 @@ export function ModelUploadDialog({
             <p className="text-sm text-text-primary">
               Drag a model file here, or pick one.
             </p>
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               <code>.rknn</code>, <code>.onnx</code>, <code>.tflite</code>,{" "}
               <code>.engine</code>
             </p>

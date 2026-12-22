@@ -133,7 +133,7 @@ interface StatRowProps {
 function StatRow({ label, value, valueClass }: StatRowProps) {
   return (
     <div className="flex items-baseline justify-between border-b border-border-default py-1.5">
-      <dt className="text-xs uppercase tracking-wide text-text-secondary">
+      <dt className="text-xs text-text-secondary">
         {label}
       </dt>
       <dd className={cn("font-mono text-sm", valueClass ?? "text-text-primary")}>
@@ -285,7 +285,7 @@ export function RcElrsLinkTab({
               <AlertTriangle size={14} className="shrink-0" />
               {t("commandDownGated.title")}
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed">
+            <p className="mt-1 text-2xs leading-relaxed">
               {t("commandDownGated.body")}
             </p>
           </div>
@@ -331,7 +331,7 @@ export function RcElrsLinkTab({
         {/* TX power + band are shown above, so the RF-compliance reminder sits
             here. Transmit power and band are hardware-bounded, not region-gated,
             unless the operator pins a region. */}
-        <p className="mt-3 flex items-start gap-2 text-[11px] text-status-warning">
+        <p className="mt-3 flex items-start gap-2 text-2xs text-status-warning">
           <ShieldAlert size={13} className="mt-px shrink-0" />
           <span>{t("rfComplianceNote")}</span>
         </p>

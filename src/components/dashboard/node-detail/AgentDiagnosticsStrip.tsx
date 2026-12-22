@@ -96,7 +96,7 @@ export function AgentDiagnosticsView({ diagnostics }: { diagnostics: AgentDiagno
       <UnsignedRiskBanner risk={d.unsignedRejectedRisk} />
       {d.encoderForcedSoftware === true && (
         <span
-          className="inline-flex w-fit items-center gap-1 border border-status-warning/40 bg-status-warning/5 px-2 py-0.5 text-[11px] text-status-warning"
+          className="inline-flex w-fit items-center gap-1 border border-status-warning/40 bg-status-warning/5 px-2 py-0.5 text-2xs text-status-warning"
           title={tq("theHardwareEncoderFailedVideo")}
         >
           <Cpu size={12} aria-hidden="true" />

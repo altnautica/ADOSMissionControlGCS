@@ -20,7 +20,7 @@ export function PlanLibraryFooter({ count, onImport, onDownloadFromDrone, isDown
   const t = useTranslations("library");
   return (
     <div className="px-3 py-1.5 border-t border-border-default flex items-center justify-between">
-      <span className="text-[10px] text-text-tertiary">
+      <span className="text-2xs text-text-tertiary">
         {t("planCount", { count })}
       </span>
       <div className="flex items-center gap-2">
@@ -28,7 +28,7 @@ export function PlanLibraryFooter({ count, onImport, onDownloadFromDrone, isDown
           <button
             onClick={onDownloadFromDrone}
             disabled={isDownloading || !hasDrone}
-            className="flex items-center gap-1 text-[10px] text-text-tertiary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-1 text-2xs text-text-tertiary hover:text-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             title={!hasDrone ? t("connectDroneFirst") : t("loadFromDrone")}
           >
             {isDownloading ? <Loader2 size={10} className="animate-spin" /> : <Download size={10} />}
@@ -37,7 +37,7 @@ export function PlanLibraryFooter({ count, onImport, onDownloadFromDrone, isDown
         )}
         <button
           onClick={onImport}
-          className="flex items-center gap-1 text-[10px] text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+          className="flex items-center gap-1 text-2xs text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
           title={t("importPlanFile")}
         >
           <Import size={10} />

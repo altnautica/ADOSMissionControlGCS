@@ -25,7 +25,7 @@ export function WindCard({ wind, hasMetar }: { wind: WindEstimate; hasMetar: boo
   const tq = useTranslations("history.windCard");
   return (
     <div className="flex flex-col gap-1 mt-2 border-t border-border-default pt-2">
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold text-text-secondary uppercase tracking-wider mb-1">
+      <div className="flex items-center gap-1.5 text-2xs font-semibold text-text-secondary mb-1">
         <Wind size={11} className="text-accent-primary" />
         {tq("windEstimatedFromFC")}
       </div>
@@ -36,7 +36,7 @@ export function WindCard({ wind, hasMetar }: { wind: WindEstimate; hasMetar: boo
         <Row label={tq("method")} value={wind.method === "vfr_diff" ? "Ground track − airspeed" : "FC estimate"} />
       </div>
       {hasMetar && (
-        <span className="text-[9px] text-text-tertiary mt-0.5">
+        <span className="text-2xs text-text-tertiary mt-0.5">
           {tq("metarWindShownAboveIs")}
         </span>
       )}

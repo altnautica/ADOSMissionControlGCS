@@ -57,12 +57,12 @@ export function McpPlugins() {
                     <ShieldQuestion size={13} className="shrink-0 text-status-warning" />
                   )}
                   {!plugin.mcpExposed ? (
-                    <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-[10px] text-text-tertiary">
+                    <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-tertiary">
                       {t("plugins.noExpose")}
                     </span>
                   ) : null}
                 </div>
-                <span className="font-mono text-[11px] text-text-tertiary">
+                <span className="font-mono text-2xs text-text-tertiary">
                   {plugin.pluginId} · v{plugin.version}
                 </span>
               </div>

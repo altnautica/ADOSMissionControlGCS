@@ -47,7 +47,7 @@ export function InstallAgentStrip() {
           <p className="text-sm font-medium text-text-primary">
             {t("installAgent")}
           </p>
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("installAgentDescription")}
           </p>
         </div>

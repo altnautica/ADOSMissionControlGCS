@@ -38,7 +38,7 @@ export function FleetNetworkPanel() {
         <p className="text-xs text-text-tertiary">{t("noPeers")}</p>
       ) : (
         <div className="border border-border-default rounded-lg p-4 bg-bg-secondary">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          <h3 className="mb-3 text-xs font-semibold text-text-secondary">
             {t("adosPeers")}
           </h3>
           <div className="overflow-x-auto">
@@ -64,7 +64,7 @@ export function FleetNetworkPanel() {
                         <span className="text-text-primary font-medium">
                           {peer.name}
                         </span>
-                        <span className="text-[10px] text-text-tertiary font-mono">
+                        <span className="text-2xs text-text-tertiary font-mono">
                           {peer.id}
                         </span>
                       </div>
@@ -94,7 +94,7 @@ export function FleetNetworkPanel() {
                       </span>
                     </td>
                     <td className="py-1.5 pr-3 text-center">
-                      <span className="px-1.5 py-0.5 text-[10px] rounded bg-bg-tertiary text-text-tertiary">
+                      <span className="px-1.5 py-0.5 text-2xs rounded bg-bg-tertiary text-text-tertiary">
                         {peer.tier === undefined ? NO_DATA_GLYPH : `T${peer.tier}`}
                       </span>
                     </td>

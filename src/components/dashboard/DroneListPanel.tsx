@@ -132,7 +132,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
       <div className="w-12 shrink-0 flex flex-col h-full border-r border-border-default bg-bg-secondary">
         {/* Header: label + add + expand */}
         <div className="flex flex-col items-center gap-1.5 px-1 py-2 border-b border-border-default">
-          <span className="text-[9px] font-semibold uppercase tracking-wider text-text-tertiary">
+          <span className="text-2xs font-semibold text-text-tertiary">
             {t("title")}
           </span>
           <button
@@ -174,7 +174,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
 
         {/* Count */}
         <div className="text-center py-1 border-t border-border-default">
-          <span className="text-[9px] text-text-tertiary font-mono">{nodes.length}</span>
+          <span className="text-2xs text-text-tertiary font-mono">{nodes.length}</span>
         </div>
         {contextEl}
       </div>
@@ -185,7 +185,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
     <div className="w-72 shrink-0 flex flex-col h-full border-r border-border-default bg-bg-secondary">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border-default">
-        <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+        <span className="text-xs font-semibold text-text-secondary">
           {t("title")}
         </span>
         <div className="flex items-center gap-1">
@@ -255,7 +255,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
 
       {/* Footer */}
       <div className="px-3 py-1.5 border-t border-border-default">
-        <span className="text-[10px] text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {t("droneCount", { count: nodes.length })}
         </span>
       </div>

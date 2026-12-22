@@ -110,7 +110,7 @@ export function AddIpCameraDialog({
             className={INPUT_CLASS}
           />
           {touched && nameError ? (
-            <span className="text-[11px] text-status-error">
+            <span className="text-2xs text-status-error">
               {t("addDialog.nameError")}
             </span>
           ) : null}
@@ -126,11 +126,11 @@ export function AddIpCameraDialog({
             placeholder={t("addDialog.urlPlaceholder")}
             className={INPUT_CLASS}
           />
-          <span className="text-[11px] text-text-tertiary">
+          <span className="text-2xs text-text-tertiary">
             {t("addDialog.urlHint")}
           </span>
           {touched && urlError ? (
-            <span className="block text-[11px] text-status-error">
+            <span className="block text-2xs text-status-error">
               {t("addDialog.urlError")}
             </span>
           ) : null}

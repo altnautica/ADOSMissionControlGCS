@@ -64,7 +64,7 @@ export function AircraftRegistryEditor() {
     <Card title={t("title")} padding={true}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-text-secondary">
+          <span className="text-2xs text-text-secondary">
             {t("registeredCount", { count: aircraft.length })}
           </span>
           <Button variant="secondary" size="sm" icon={<Plus size={12} />} onClick={handleAdd}>
@@ -73,17 +73,17 @@ export function AircraftRegistryEditor() {
         </div>
 
         {aircraft.length === 0 ? (
-          <p className="text-[10px] text-text-tertiary">{t("empty")}</p>
+          <p className="text-2xs text-text-tertiary">{t("empty")}</p>
         ) : (
           <div className="border border-border-default rounded">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border-default">
-                  <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{t("colName")}</th>
-                  <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{t("colReg")}</th>
-                  <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{t("colType")}</th>
-                  <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{t("colHours")}</th>
-                  <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{t("colFlights")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colName")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colReg")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colType")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colHours")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colFlights")}</th>
                   <th className="px-2 py-1.5" />
                 </tr>
               </thead>
@@ -128,7 +128,7 @@ export function AircraftRegistryEditor() {
 
         {selected && (
           <div className="border-t border-border-default pt-3">
-            <h4 className="text-[11px] uppercase tracking-wider text-text-secondary mb-2">
+            <h4 className="text-2xs text-text-secondary mb-2">
               {selected.name}
             </h4>
             <div className="grid grid-cols-2 gap-3">

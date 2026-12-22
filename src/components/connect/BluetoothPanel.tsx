@@ -41,7 +41,7 @@ export function BluetoothPanel({
       <div className="py-6 px-4 text-center space-y-2">
         <AlertCircle size={20} className="mx-auto text-text-tertiary" />
         <p className="text-xs text-text-secondary font-medium">{t("ble.notSupported")}</p>
-        <p className="text-[10px] text-text-tertiary max-w-xs mx-auto">
+        <p className="text-2xs text-text-tertiary max-w-xs mx-auto">
           {t("ble.notSupportedHint")}
         </p>
       </div>
@@ -116,7 +116,7 @@ export function BluetoothPanel({
       <div className="text-center py-4 space-y-2">
         <Bluetooth size={28} className="mx-auto text-accent-primary" />
         <p className="text-xs text-text-secondary">{t("ble.intro")}</p>
-        <p className="text-[10px] text-text-tertiary">{t("ble.compatibility")}</p>
+        <p className="text-2xs text-text-tertiary">{t("ble.compatibility")}</p>
       </div>
 
       <Button
@@ -132,7 +132,7 @@ export function BluetoothPanel({
       {error && (
         <div className="flex items-start gap-2 p-2 border border-status-error/30 bg-status-error/10 rounded">
           <AlertCircle size={12} className="text-status-error shrink-0 mt-0.5" />
-          <p className="text-[10px] text-status-error">{error}</p>
+          <p className="text-2xs text-status-error">{error}</p>
         </div>
       )}
     </div>

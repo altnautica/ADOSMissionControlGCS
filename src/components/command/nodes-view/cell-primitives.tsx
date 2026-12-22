@@ -60,7 +60,7 @@ export function Chip({
     <span
       title={title}
       className={cn(
-        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none",
+        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-2xs leading-none",
         className,
       )}
     >

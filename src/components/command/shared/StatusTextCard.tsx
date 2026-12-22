@@ -80,7 +80,7 @@ export function StatusTextCard({ className }: StatusTextCardProps) {
       </div>
 
       {lines.length === 0 ? (
-        <p className="flex flex-1 items-center justify-center text-[11px] text-text-tertiary">
+        <p className="flex flex-1 items-center justify-center text-2xs text-text-tertiary">
           {t("statusText.empty")}
         </p>
       ) : (
@@ -92,7 +92,7 @@ export function StatusTextCard({ className }: StatusTextCardProps) {
                 size="xs"
                 className="mt-1 flex-shrink-0"
               />
-              <span className="break-words font-mono text-[11px] leading-tight text-text-secondary">
+              <span className="break-words font-mono text-2xs leading-tight text-text-secondary">
                 {line.text}
               </span>
             </li>

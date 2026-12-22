@@ -55,7 +55,7 @@ function RailButton({
       />
       <span
         className={cn(
-          "text-[9px] font-semibold uppercase tracking-wider transition-colors",
+          "text-2xs font-semibold transition-colors",
           lit ? "text-accent-primary" : "text-text-tertiary group-hover:text-text-secondary",
         )}
       >
@@ -94,7 +94,7 @@ function PanelFrame({
         >
           <ChevronRight size={14} />
         </button>
-        <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+        <span className="text-xs font-semibold text-text-secondary">
           {title}
         </span>
       </div>

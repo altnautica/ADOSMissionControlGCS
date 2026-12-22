@@ -150,7 +150,7 @@ export function StateMachineRibbon() {
             <div key={step} className="flex items-center">
               <div
                 className={cn(
-                  "px-2 py-1 rounded font-mono text-[10px] uppercase tracking-wider border whitespace-nowrap",
+                  "px-2 py-1 rounded font-mono text-2xs border whitespace-nowrap",
                   isActive && !failed && "border-accent-primary text-accent-primary bg-accent-primary/10 animate-pulse",
                   !isActive && hasReached && !failed && "border-status-success/40 text-status-success",
                   !hasReached && "border-border-default text-text-tertiary",
@@ -163,12 +163,12 @@ export function StateMachineRibbon() {
               >
                 <span className="font-semibold">{t(step)}</span>
                 {isActive && !failed && (
-                  <span className="ml-1.5 text-[10px] text-text-secondary">
+                  <span className="ml-1.5 text-2xs text-text-secondary">
                     {Math.round(percent)}%
                   </span>
                 )}
                 {!isActive && hasReached && ms > 0 && (
-                  <span className="ml-1.5 text-[10px] text-text-tertiary">
+                  <span className="ml-1.5 text-2xs text-text-tertiary">
                     {fmtMs(ms)}
                   </span>
                 )}
@@ -188,12 +188,12 @@ export function StateMachineRibbon() {
       </div>
 
       {failed && errorMessage && (
-        <div className="text-[11px] text-status-error font-mono px-2">
+        <div className="text-2xs text-status-error font-mono px-2">
           {state === "ABORTED" ? t("aborted") : t("failed")}: {errorMessage}
         </div>
       )}
 
-      <div className="flex items-center justify-between text-[11px] font-mono px-2 text-text-tertiary">
+      <div className="flex items-center justify-between text-2xs font-mono px-2 text-text-tertiary">
         <span>
           {Math.round(percent)}% · {bytesSent.toLocaleString()}/{bytesTotal.toLocaleString()}
         </span>

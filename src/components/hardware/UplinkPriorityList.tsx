@@ -138,11 +138,11 @@ export function UplinkPriorityList({
             <span className="flex-1 text-sm text-text-primary">
               {label(iface)}
             </span>
-            <span className="font-mono text-[10px] text-text-tertiary">
+            <span className="font-mono text-2xs text-text-tertiary">
               {iface}
             </span>
             {isActive ? (
-              <span className="rounded border border-status-success/40 bg-status-success/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-status-success">
+              <span className="rounded border border-status-success/40 bg-status-success/10 px-1.5 py-0.5 text-2xs font-medium text-status-success">
                 {tk("active")}
               </span>
             ) : null}

@@ -74,7 +74,7 @@ export function ModelPickerRows({
                 </Badge>
               ) : null}
               {model.task ? (
-                <span className="rounded border border-border-default px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-text-tertiary">
+                <span className="rounded border border-border-default px-1.5 py-0.5 text-2xs text-text-tertiary">
                   {model.task}
                 </span>
               ) : null}
@@ -100,7 +100,7 @@ export function ModelPickerRows({
               ) : null}
             </div>
             {mode === "full" && model.description ? (
-              <p className="truncate text-[11px] text-text-tertiary">
+              <p className="truncate text-2xs text-text-tertiary">
                 {model.description}
               </p>
             ) : null}
@@ -108,7 +108,7 @@ export function ModelPickerRows({
             model.custom &&
             model.customMeta &&
             model.customMeta.classes.length > 0 ? (
-              <p className="truncate text-[11px] text-text-tertiary">
+              <p className="truncate text-2xs text-text-tertiary">
                 {t("classesLine", {
                   classes: model.customMeta.classes.join(", "),
                 })}
@@ -119,7 +119,7 @@ export function ModelPickerRows({
           <div className="flex shrink-0 items-center gap-2">
             {!model.installed ? (
               downloading ? (
-                <span className="font-mono text-[11px] text-accent-primary">
+                <span className="font-mono text-2xs text-accent-primary">
                   {dl.state === "verifying"
                     ? t("verifying")
                     : `${Math.round(dl.percent)}%`}
@@ -135,12 +135,12 @@ export function ModelPickerRows({
                 </Button>
               )
             ) : model.active ? (
-              <span className="inline-flex items-center gap-1 text-[11px] text-status-success">
+              <span className="inline-flex items-center gap-1 text-2xs text-status-success">
                 <CheckCircle2 size={13} />
                 {t("activeBadge")}
               </span>
             ) : !isDetectionModel(model) ? (
-              <span className="text-[11px] text-text-tertiary" data-testid="not-a-detector">
+              <span className="text-2xs text-text-tertiary" data-testid="not-a-detector">
                 {t("notDetector")}
               </span>
             ) : (

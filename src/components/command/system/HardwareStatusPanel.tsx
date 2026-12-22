@@ -205,7 +205,7 @@ export function HardwareStatusPanel() {
                 {status.board?.ram_mb ? ` · ${status.board.ram_mb} MB RAM` : ""}
               </p>
               {status.kernel_release && (
-                <p className="text-[11px] font-mono text-text-tertiary mt-0.5">
+                <p className="text-2xs font-mono text-text-tertiary mt-0.5">
                   Kernel {status.kernel_release}
                 </p>
               )}
@@ -249,7 +249,7 @@ export function HardwareStatusPanel() {
                       </Badge>
                     ))}
                   {status.install_version && (
-                    <span className="text-[10px] font-mono text-text-tertiary">
+                    <span className="text-2xs font-mono text-text-tertiary">
                       build {status.install_version}
                     </span>
                   )}
@@ -321,7 +321,7 @@ export function HardwareStatusPanel() {
           </div>
 
           {remediation && (
-            <div className="flex items-start gap-1.5 text-[11px] mt-2 px-2 py-1 rounded bg-status-warning/10 text-status-warning">
+            <div className="flex items-start gap-1.5 text-2xs mt-2 px-2 py-1 rounded bg-status-warning/10 text-status-warning">
               <AlertTriangle size={12} className="mt-0.5 shrink-0" />
               <span>{t(remediation.key, remediation.values)}</span>
             </div>
@@ -339,10 +339,10 @@ export function HardwareStatusPanel() {
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <HardDrive size={14} className="text-text-tertiary" />
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+            <h4 className="text-xs font-semibold text-text-secondary">
               {tq("peripherals")}
             </h4>
-            <span className="text-[10px] text-text-tertiary bg-bg-primary px-1.5 py-0.5 rounded">
+            <span className="text-2xs text-text-tertiary bg-bg-primary px-1.5 py-0.5 rounded">
               {peripherals.length}
             </span>
           </div>

@@ -265,12 +265,12 @@ export function CommandPalette() {
             aria-activedescendant={filtered[selectedIndex] ? `command-palette-${filtered[selectedIndex].id}` : undefined}
             className="flex-1 bg-transparent text-sm text-text-primary placeholder:text-text-tertiary outline-none"
           />
-          <kbd className="text-[10px] text-text-tertiary border border-border-default px-1 py-0.5 font-mono">ESC</kbd>
+          <kbd className="text-2xs text-text-tertiary border border-border-default px-1 py-0.5 font-mono">ESC</kbd>
         </div>
         <div id="command-palette-results" role="listbox" aria-label={t("title")} className="max-h-64 overflow-auto py-1">
           {categories.map((cat) => (
             <div key={cat} role="group" aria-label={cat}>
-              <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-text-tertiary" aria-hidden="true">
+              <div className="px-3 py-1 text-2xs text-text-tertiary" aria-hidden="true">
                 {cat}
               </div>
               {filtered
@@ -297,7 +297,7 @@ export function CommandPalette() {
                       {action.detail ? (
                         <span className="flex min-w-0 flex-col">
                           <span>{action.label}</span>
-                          <span className="truncate text-[10px] text-text-tertiary">{action.detail}</span>
+                          <span className="truncate text-2xs text-text-tertiary">{action.detail}</span>
                         </span>
                       ) : (
                         action.label

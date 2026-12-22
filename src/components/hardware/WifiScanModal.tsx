@@ -174,7 +174,7 @@ export function WifiScanModal({ open, onClose }: WifiScanModalProps) {
                 <div className="text-xs text-text-secondary">{t("scanningNetworks")}</div>
                 <div className="h-1.5 w-full overflow-hidden rounded bg-bg-tertiary">
                   <div
-                    className="h-full bg-accent-primary transition-all"
+                    className="h-full bg-accent-primary transition-[width]"
                     style={{ width: progress + "%" }}
                   />
                 </div>
@@ -189,7 +189,7 @@ export function WifiScanModal({ open, onClose }: WifiScanModalProps) {
 
             {wifiScan.results.length > 0 ? (
               <div className="flex flex-col gap-2">
-                <div className="text-xs uppercase tracking-wide text-text-secondary">
+                <div className="text-xs text-text-secondary">
                   {t("networks")}
                 </div>
                 <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
@@ -217,7 +217,7 @@ export function WifiScanModal({ open, onClose }: WifiScanModalProps) {
                               <span className="text-sm text-text-primary">
                                 {net.ssid || t("hidden")}
                               </span>
-                              <span className="font-mono text-[10px] text-text-tertiary">
+                              <span className="font-mono text-2xs text-text-tertiary">
                                 {net.bssid}
                                 {net.in_use ? ` ${t("inUse")}` : ""}
                               </span>

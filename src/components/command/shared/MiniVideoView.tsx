@@ -73,7 +73,7 @@ export function MiniVideoView() {
               ) : (
                 <VideoOff size={18} />
               )}
-              <span className="text-[10px]">{connecting ? "CONNECTING..." : "NO SIGNAL"}</span>
+              <span className="text-2xs">{connecting ? "CONNECTING..." : "NO SIGNAL"}</span>
             </div>
           </div>
         )}
@@ -87,7 +87,7 @@ export function MiniVideoView() {
       <div className="flex items-center justify-center h-[112px] text-text-tertiary">
         <div className="flex flex-col items-center gap-1">
           <VideoOff size={18} />
-          <span className="text-[10px]">NO SIGNAL</span>
+          <span className="text-2xs">NO SIGNAL</span>
         </div>
       </div>
     </div>

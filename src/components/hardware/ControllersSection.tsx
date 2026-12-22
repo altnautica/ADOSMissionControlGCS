@@ -31,7 +31,7 @@ function AxisBar({ label, value }: { label: string; value: number }) {
         <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border-default" />
         {/* value bar */}
         <div
-          className="absolute top-0 bottom-0 bg-accent-primary/60 transition-all duration-75"
+          className="absolute top-0 bottom-0 bg-accent-primary/60 transition-[width] duration-75"
           style={{
             left: clamped >= 0 ? "50%" : `${percent}%`,
             width: `${Math.abs(clamped) * 50}%`,
@@ -39,11 +39,11 @@ function AxisBar({ label, value }: { label: string; value: number }) {
         />
         {/* value indicator */}
         <div
-          className="absolute top-0 bottom-0 w-0.5 bg-accent-primary transition-all duration-75"
+          className="absolute top-0 bottom-0 w-0.5 bg-accent-primary transition duration-75"
           style={{ left: `${percent}%` }}
         />
       </div>
-      <span className="text-[10px] font-mono text-text-tertiary w-10 text-right tabular-nums">
+      <span className="text-2xs font-mono text-text-tertiary w-10 text-right tabular-nums">
         {clamped.toFixed(2)}
       </span>
     </div>
@@ -109,14 +109,14 @@ export function ControllersSection() {
               {tq("letsTheGamepadFlyThe")}
             </p>
             {!hasGamepad && (
-              <p className="text-[10px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {tq("noGamepadIsReportingConnect")}
               </p>
             )}
             {manualControlLinkBlock && (
               <p
                 role="status"
-                className="text-[10px] text-status-warning leading-relaxed"
+                className="text-2xs text-status-warning leading-relaxed"
               >
                 {t("manualControlLinkBlocked", { reason: manualControlLinkBlock })}
               </p>
@@ -148,7 +148,7 @@ export function ControllersSection() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {calibration ? (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded bg-status-success/15 text-status-success">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-2xs font-medium rounded bg-status-success/15 text-status-success">
                   {tq("calibrated")}
                 </span>
               ) : (
@@ -159,7 +159,7 @@ export function ControllersSection() {
               {calibration && (
                 <button
                   onClick={() => clearCalibration(gamepadId)}
-                  className="text-[10px] text-text-tertiary hover:text-status-error transition-colors"
+                  className="text-2xs text-text-tertiary hover:text-status-error transition-colors"
                 >
                   {tq("reset")}
                 </button>
@@ -205,7 +205,7 @@ export function ControllersSection() {
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-xs text-text-secondary">{t("deadzone")}</label>
-              <span className="text-[10px] font-mono text-text-tertiary tabular-nums">
+              <span className="text-2xs font-mono text-text-tertiary tabular-nums">
                 {deadzone.toFixed(2)}
               </span>
             </div>
@@ -218,7 +218,7 @@ export function ControllersSection() {
               onChange={(e) => setDeadzone(parseFloat(e.target.value))}
               className="w-full h-1 bg-bg-tertiary appearance-none cursor-pointer accent-accent-primary"
             />
-            <div className="flex justify-between text-[9px] text-text-tertiary font-mono">
+            <div className="flex justify-between text-2xs text-text-tertiary font-mono">
               <span>0.01</span>
               <span>0.20</span>
             </div>
@@ -227,7 +227,7 @@ export function ControllersSection() {
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-xs text-text-secondary">{specString("controls.expo_direct_only")}</label>
-              <span className="text-[10px] font-mono text-text-tertiary tabular-nums">
+              <span className="text-2xs font-mono text-text-tertiary tabular-nums">
                 {expo.toFixed(1)}
               </span>
             </div>
@@ -240,11 +240,11 @@ export function ControllersSection() {
               onChange={(e) => setExpo(parseFloat(e.target.value))}
               className="w-full h-1 bg-bg-tertiary appearance-none cursor-pointer accent-accent-primary"
             />
-            <div className="flex justify-between text-[9px] text-text-tertiary font-mono">
+            <div className="flex justify-between text-2xs text-text-tertiary font-mono">
               <span>0.0</span>
               <span>1.0</span>
             </div>
-            <p data-testid="expo-route-hint" className="text-[10px] text-text-tertiary">
+            <p data-testid="expo-route-hint" className="text-2xs text-text-tertiary">
               {specString("controls.expo_direct_only_summary")}
             </p>
           </div>

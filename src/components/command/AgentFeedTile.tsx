@@ -136,35 +136,35 @@ function ConsoleAgentFeedTile({
               {connecting ? (
                 <>
                   <Loader2 size={24} className="text-accent-primary animate-spin" />
-                  <span className="text-[10px] font-mono tracking-widest">
+                  <span className="text-2xs font-mono tracking-widest">
                     {t("connecting")}
                   </span>
                 </>
               ) : failed ? (
                 <>
                   <VideoOff size={26} className="text-status-error" />
-                  <span className="max-w-[80%] truncate text-[10px] font-mono text-status-error">
+                  <span className="max-w-[80%] truncate text-2xs font-mono text-status-error">
                     {session.error ?? t("videoFailed")}
                   </span>
                 </>
               ) : agent.video.queued ? (
                 <>
                   <Video size={26} className="text-accent-primary" />
-                  <span className="text-[10px] font-mono tracking-widest">
+                  <span className="text-2xs font-mono tracking-widest">
                     {t("queued")}
                   </span>
                 </>
               ) : paused ? (
                 <>
                   <Pause size={26} />
-                  <span className="text-[10px] font-mono tracking-widest">
+                  <span className="text-2xs font-mono tracking-widest">
                     {t("paused")}
                   </span>
                 </>
               ) : (
                 <>
                   <VideoOff size={26} />
-                  <span className="text-[10px] font-mono tracking-widest">
+                  <span className="text-2xs font-mono tracking-widest">
                     {agent.liveness === "offline" ? t("offline") : t("noVideo")}
                   </span>
                 </>
@@ -190,7 +190,7 @@ function ConsoleAgentFeedTile({
           </div>
 
           {hasVideo && (
-            <div className="absolute bottom-0 left-0 right-0 flex items-center gap-2 bg-scrim/60 px-2 py-1 text-[10px] font-mono text-text-secondary">
+            <div className="absolute bottom-0 left-0 right-0 flex items-center gap-2 bg-scrim/60 px-2 py-1 text-2xs font-mono text-text-secondary">
               <span>{session.stats.fps > 0 ? `${session.stats.fps} FPS` : "-- FPS"}</span>
               <span>{session.stats.bitrateKbps > 0 ? `${session.stats.bitrateKbps} kbps` : "-- kbps"}</span>
             </div>
@@ -227,13 +227,13 @@ function ConsoleAgentFeedTile({
             <h3 className="truncate text-sm font-semibold text-text-primary">
               {agent.identity.name}
             </h3>
-            <p className="mt-0.5 truncate text-[11px] text-text-tertiary">
+            <p className="mt-0.5 truncate text-2xs text-text-tertiary">
               {agent.identity.board ?? t("unknownBoard")}
               {agent.identity.tier ? ` · T${agent.identity.tier}` : ""}
               {agent.identity.version ? ` · v${agent.identity.version}` : ""}
             </p>
           </div>
-          <span className="shrink-0 text-[10px] text-text-tertiary">
+          <span className="shrink-0 text-2xs text-text-tertiary">
             {formatCommandAge(agent.lastSeen)}
           </span>
         </div>

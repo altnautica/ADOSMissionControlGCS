@@ -21,14 +21,14 @@ export function ConfigErrorPanel() {
     <div className="border border-status-error/40 rounded-lg bg-status-error/10 p-4">
       <div className="flex items-center gap-2 mb-3">
         <AlertTriangle size={16} className="text-status-error shrink-0" />
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-status-error flex-1">
+        <h3 className="text-xs font-semibold text-status-error flex-1">
           Configuration {configErrors.length === 1 ? "error" : "errors"}
         </h3>
-        <span className="text-[10px] text-status-error bg-status-error/10 px-1.5 py-0.5 rounded">
+        <span className="text-2xs text-status-error bg-status-error/10 px-1.5 py-0.5 rounded">
           {configErrors.length}
         </span>
       </div>
-      <p className="text-[11px] text-text-tertiary mb-3">
+      <p className="text-2xs text-text-tertiary mb-3">
         A service could not parse its config file and is running on built-in
         defaults. Fix the config on the agent and restart the service.
       </p>
@@ -41,7 +41,7 @@ export function ConfigErrorPanel() {
             <p className="text-xs font-mono font-semibold text-status-error">
               {entry.service}
             </p>
-            <p className="text-[11px] text-text-secondary font-mono break-all mt-0.5">
+            <p className="text-2xs text-text-secondary font-mono break-all mt-0.5">
               {entry.error}
             </p>
           </div>

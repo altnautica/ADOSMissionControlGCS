@@ -132,7 +132,7 @@ function ImportLogDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/70 backdrop-blur-sm">
       <div className="w-[600px] max-w-[95vw] max-h-[80vh] overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-2xl">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-default">
-          <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider">
+          <h3 className="text-xs font-semibold text-text-primary">
             {tq("importFlightLogs")}
           </h3>
           <button onClick={onClose} className="text-text-tertiary hover:text-text-primary p-1">
@@ -157,7 +157,7 @@ function ImportLogDialog({ onClose }: { onClose: () => void }) {
             >
               <Upload size={24} className="mx-auto text-text-tertiary mb-2" />
               <p className="text-xs text-text-secondary">{tq("dropLogFilesHereOr")}</p>
-              <p className="text-[10px] text-text-tertiary mt-1">
+              <p className="text-2xs text-text-tertiary mt-1">
                 ArduPilot .bin · PX4 .ulg · MAVLink .tlog · ADOS .json
               </p>
             </div>
@@ -181,7 +181,7 @@ function ImportLogDialog({ onClose }: { onClose: () => void }) {
             <Card title={`${files.length} file${files.length > 1 ? "s" : ""}`} padding={true}>
               <div className="flex flex-col gap-1 max-h-[200px] overflow-y-auto">
                 {files.map((pf, i) => (
-                  <div key={i} className="flex items-center gap-2 text-[10px]">
+                  <div key={i} className="flex items-center gap-2 text-2xs">
                     <FileType size={10} className={FORMAT_COLORS[pf.format]} />
                     <span className="text-text-primary truncate flex-1">{pf.file.name}</span>
                     <span className={`shrink-0 ${FORMAT_COLORS[pf.format]}`}>

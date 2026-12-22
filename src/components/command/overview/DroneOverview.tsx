@@ -186,7 +186,7 @@ function CompanionOfflineNotice({
   const setPendingDetailTab = useUiStore((s) => s.setPendingDetailTab);
   return (
     <div className="rounded-lg border border-status-warning/40 bg-status-warning/5 p-3 space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-status-warning">
+      <h3 className="text-xs font-semibold text-status-warning">
         {t("title")}
       </h3>
       <p className="text-xs text-text-secondary">

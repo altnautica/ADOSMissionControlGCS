@@ -16,7 +16,7 @@ export function AlertsCountCard() {
   return (
     <Card title={t("alerts.title")}>
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[11px] text-text-secondary">{t("alerts.unacknowledged")}</span>
+        <span className="text-2xs text-text-secondary">{t("alerts.unacknowledged")}</span>
         <span className="text-lg font-mono font-semibold text-text-primary tabular-nums">
           {unacked.length}
         </span>

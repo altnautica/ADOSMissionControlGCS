@@ -61,7 +61,7 @@ export function ComplianceAlertBell() {
         <Bell size={14} />
         {total > 0 && (
           <span
-            className={`absolute -top-0.5 -right-0.5 text-[8px] font-bold rounded-full w-3.5 h-3.5 flex items-center justify-center ${
+            className={`absolute -top-0.5 -right-0.5 text-2xs font-bold rounded-full w-3.5 h-3.5 flex items-center justify-center ${
               errorCount > 0 ? "bg-status-error text-on-status" : "bg-status-warning text-on-status"
             }`}
           >
@@ -73,12 +73,12 @@ export function ComplianceAlertBell() {
       {open && (
         <div className="absolute right-0 top-full mt-1 z-50 w-72 max-h-80 overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-lg">
           <div className="px-3 py-2 border-b border-border-default">
-            <span className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">
+            <span className="text-2xs font-semibold text-text-secondary">
               {t("complianceAlerts")} ({total})
             </span>
           </div>
           {alerts.length === 0 ? (
-            <div className="px-3 py-4 text-center text-[10px] text-text-tertiary">
+            <div className="px-3 py-4 text-center text-2xs text-text-tertiary">
               {t("complianceAllPassed")}
             </div>
           ) : (
@@ -112,8 +112,8 @@ function AlertRow({ alert }: { alert: ComplianceAlert }) {
     <div className="flex items-start gap-2 px-3 py-2 border-b border-border-default last:border-0 hover:bg-bg-tertiary">
       <Icon size={12} className={`${color} shrink-0 mt-0.5`} />
       <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="text-[10px] font-semibold text-text-primary">{alert.title}</span>
-        <span className="text-[9px] text-text-tertiary">{alert.message}</span>
+        <span className="text-2xs font-semibold text-text-primary">{alert.title}</span>
+        <span className="text-2xs text-text-tertiary">{alert.message}</span>
       </div>
     </div>
   );

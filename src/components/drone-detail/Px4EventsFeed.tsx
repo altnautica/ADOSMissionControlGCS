@@ -52,7 +52,7 @@ export function Px4EventsFeed() {
         <span className="text-xs font-medium text-text-secondary">
           {tq("flightControllerEvents")}
         </span>
-        <span className="text-[10px] text-text-tertiary tabular-nums">
+        <span className="text-2xs text-text-tertiary tabular-nums">
           {events.length}
         </span>
         <div className="ml-auto relative">
@@ -67,7 +67,7 @@ export function Px4EventsFeed() {
       </div>
 
       {shown.length === 0 ? (
-        <p className="flex flex-1 items-center justify-center text-[11px] text-text-tertiary">
+        <p className="flex flex-1 items-center justify-center text-2xs text-text-tertiary">
           {events.length === 0 ? tq("emptyNone") : tq("emptyNoMatch")}
         </p>
       ) : (
@@ -84,7 +84,7 @@ export function Px4EventsFeed() {
                 <p className="break-words text-[12px] text-text-primary leading-tight">
                   {e.text}
                 </p>
-                <p className="mt-0.5 flex gap-2 font-mono text-[10px] text-text-tertiary">
+                <p className="mt-0.5 flex gap-2 font-mono text-2xs text-text-tertiary">
                   <time dateTime={new Date(e.receivedAt).toISOString()} className="tabular-nums">
                     {format.dateTime(e.receivedAt, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                   </time>

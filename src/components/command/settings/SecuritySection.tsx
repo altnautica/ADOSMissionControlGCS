@@ -209,7 +209,7 @@ export function SecuritySection({
         ) : (
           <div>
             <div className="text-xs text-text-secondary">{t("pinLabel")}</div>
-            <p className="mt-0.5 text-[11px] text-text-tertiary">
+            <p className="mt-0.5 text-2xs text-text-tertiary">
               {t("pinNoPath")}
             </p>
           </div>

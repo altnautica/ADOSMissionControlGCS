@@ -73,7 +73,7 @@ export function DesktopUpdateBanner(): React.ReactElement | null {
   const dismiss = (
     <button
       onClick={() => setDismissed(status)}
-      className="px-2 py-0.5 text-[10px] border border-border-default hover:bg-bg-tertiary cursor-pointer flex items-center gap-1"
+      className="px-2 py-0.5 text-2xs border border-border-default hover:bg-bg-tertiary cursor-pointer flex items-center gap-1"
     >
       <X size={10} />
       {t("dismiss")}
@@ -84,7 +84,7 @@ export function DesktopUpdateBanner(): React.ReactElement | null {
     return (
       <div
         role="status"
-        className="flex items-center justify-between gap-3 px-4 py-2 bg-bg-secondary border-b border-border-default text-text-tertiary text-[11px]"
+        className="flex items-center justify-between gap-3 px-4 py-2 bg-bg-secondary border-b border-border-default text-text-tertiary text-2xs"
       >
         <span>{t("checkFailed", { message: status.message })}</span>
         {dismiss}
@@ -98,14 +98,14 @@ export function DesktopUpdateBanner(): React.ReactElement | null {
     return (
       <div
         role="alert"
-        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-error/10 border-b border-status-error/40 text-status-error text-[11px]"
+        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-error/10 border-b border-status-error/40 text-status-error text-2xs"
       >
         <span>{t("failed", { message: failed })}</span>
         <div className="flex items-center gap-2">
           {retryable && (
             <button
               onClick={() => run(updates.download)}
-              className="px-2 py-0.5 text-[10px] border border-status-error/40 hover:bg-status-error/20 cursor-pointer flex items-center gap-1"
+              className="px-2 py-0.5 text-2xs border border-status-error/40 hover:bg-status-error/20 cursor-pointer flex items-center gap-1"
             >
               <RotateCw size={10} />
               {t("retry")}
@@ -118,9 +118,9 @@ export function DesktopUpdateBanner(): React.ReactElement | null {
   }
 
   const shell =
-    "flex items-center justify-between gap-3 px-4 py-2 bg-accent-primary/10 border-b border-accent-primary/40 text-text-primary text-[11px]";
+    "flex items-center justify-between gap-3 px-4 py-2 bg-accent-primary/10 border-b border-accent-primary/40 text-text-primary text-2xs";
   const button =
-    "px-2 py-0.5 text-[10px] border border-accent-primary/40 hover:bg-accent-primary/20 cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed";
+    "px-2 py-0.5 text-2xs border border-accent-primary/40 hover:bg-accent-primary/20 cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed";
 
   if (status.state === "available") {
     return (

@@ -68,7 +68,7 @@ export function MeshNeighborsTable() {
         className="w-full text-xs"
       >
         <thead>
-          <tr className="text-text-tertiary uppercase tracking-wider">
+          <tr className="text-text-tertiary">
             <th scope="col" className="px-4 py-2 text-left">{t("colMac")}</th>
             <th scope="col" className="px-4 py-2 text-left">{t("colIface")}</th>
             <th scope="col" className="px-4 py-2 text-right">{t("colTq")}</th>

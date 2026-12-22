@@ -30,7 +30,7 @@ export function HistoryStatsBar({ records }: HistoryStatsBarProps) {
   return (
     <div
       data-testid="history-stats-bar"
-      className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 border-b border-border-default bg-bg-secondary/40 shrink-0 text-[11px] font-mono"
+      className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 border-b border-border-default bg-bg-secondary/40 shrink-0 text-2xs font-mono"
     >
       <Stat label={t("statsFlights")} value={kpis.totalFlights.toString()} />
       <Stat label={t("statsHours")} value={formatDecimal(kpis.totalHours, 1, locale)} />
@@ -46,7 +46,7 @@ export function HistoryStatsBar({ records }: HistoryStatsBarProps) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <span className="text-text-tertiary uppercase tracking-wider">{label}</span>
+      <span className="text-text-tertiary">{label}</span>
       <span className="text-text-primary tabular-nums font-semibold">{value}</span>
     </div>
   );

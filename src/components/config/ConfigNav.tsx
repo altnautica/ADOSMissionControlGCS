@@ -54,7 +54,7 @@ export function ConfigNav() {
       className="w-full md:w-[200px] border-b md:border-b-0 md:border-r border-border-default bg-bg-secondary flex-shrink-0 overflow-x-auto md:overflow-x-visible md:overflow-y-auto"
     >
       <div className="hidden md:block px-3 py-3 border-b border-border-default">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+        <h2 className="text-xs font-semibold text-text-secondary">
           {t("title")}
         </h2>
       </div>

@@ -61,26 +61,26 @@ export function AboutSection(): React.ReactElement {
         <h3 className="text-sm font-medium text-text-primary">{t("aboutTitle")}</h3>
       </div>
       <div className="flex items-center justify-between gap-3 p-3 mb-2 border border-border-default bg-bg-secondary rounded-sm">
-        <span className="text-[11px] text-text-secondary">{t("version", { version: APP_VERSION })}</span>
+        <span className="text-2xs text-text-secondary">{t("version", { version: APP_VERSION })}</span>
         <a
           href={THIRD_PARTY_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[11px] text-accent-primary hover:underline"
+          className="text-2xs text-accent-primary hover:underline"
         >
           {t("thirdPartyNotices")}
         </a>
       </div>
       {isElectron && (
       <div className="flex items-center justify-between gap-3 p-3 border border-border-default bg-bg-secondary rounded-sm">
-        <span className="text-[11px] text-text-secondary" role="status">
+        <span className="text-2xs text-text-secondary" role="status">
           {line ?? t("checkDescription")}
         </span>
         <button
           type="button"
           onClick={check}
           disabled={result.kind === "checking"}
-          className="px-2 py-1 text-[10px] border border-accent-primary/40 hover:bg-accent-primary/20 cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-2 py-1 text-2xs border border-accent-primary/40 hover:bg-accent-primary/20 cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {result.kind === "checking" ? (
             <Loader2 size={10} className="animate-spin" />

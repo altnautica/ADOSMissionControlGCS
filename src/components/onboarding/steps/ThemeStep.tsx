@@ -125,8 +125,8 @@ export function ThemeStep({
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-4 mb-6">
           <div className="rounded-xl border border-border-default bg-bg-secondary p-3">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <p className="text-[11px] uppercase tracking-widest text-text-tertiary">{tTheme("themeLibrary")}</p>
-              <span className="text-[10px] text-text-tertiary">{tTheme("visibleCount", { count: selectableThemes.length })}</span>
+              <p className="text-2xs text-text-tertiary">{tTheme("themeLibrary")}</p>
+              <span className="text-2xs text-text-tertiary">{tTheme("visibleCount", { count: selectableThemes.length })}</span>
             </div>
             <div className="flex flex-wrap gap-1.5 mb-3">
               {GROUP_TABS.map((tab) => (
@@ -134,7 +134,7 @@ export function ThemeStep({
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveGroup(tab.key)}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-medium transition-colors ${
+                  className={`px-2.5 py-1 rounded-full text-2xs font-medium transition-colors ${
                     activeGroup === tab.key
                       ? "bg-accent-primary text-accent-foreground"
                       : "bg-bg-tertiary text-text-secondary hover:text-text-primary"
@@ -157,11 +157,11 @@ export function ThemeStep({
 
           <div className="rounded-xl border border-border-default bg-bg-secondary p-3">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <p className="text-[11px] uppercase tracking-widest text-text-tertiary">{tTheme("preview")}</p>
+              <p className="text-2xs text-text-tertiary">{tTheme("preview")}</p>
               <span className="text-xs font-medium text-text-primary">{previewTheme.label}</span>
             </div>
             <ThemeWorkspacePreview theme={previewTheme} />
-            <p className="text-[11px] text-text-tertiary mt-2 text-center">{tTheme("tapToSwap")}</p>
+            <p className="text-2xs text-text-tertiary mt-2 text-center">{tTheme("tapToSwap")}</p>
           </div>
         </div>
 

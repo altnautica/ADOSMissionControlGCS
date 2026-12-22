@@ -23,7 +23,7 @@ export function StaleChip({ readAt }: { readAt: number }) {
   const now = useClockStore((s) => s.now);
   const age = formatDurationSeconds(Math.max(0, Math.round((now - readAt) / 1000)));
   return (
-    <span role="status" className="rounded border border-status-warning/40 px-1.5 py-0.5 text-[10px] text-status-warning">
+    <span role="status" className="rounded border border-status-warning/40 px-1.5 py-0.5 text-2xs text-status-warning">
       {t("stale", { age })}
     </span>
   );
@@ -44,7 +44,7 @@ export function ReadingCard({
   return (
     <div className="h-full space-y-1.5 rounded-lg border border-border-default bg-bg-secondary p-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+        <h3 className="text-2xs font-semibold text-text-tertiary">
           {title}
         </h3>
         {staleAt !== undefined ? <StaleChip readAt={staleAt} /> : null}

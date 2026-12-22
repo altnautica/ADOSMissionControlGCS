@@ -34,7 +34,7 @@ export function StaleOverlay({ className }: StaleOverlayProps) {
       title={t("stalePaused.tooltip", { ago: freshness.label })}
       className={cn(
         "absolute top-2 right-2 z-10 flex items-center gap-1 rounded px-1.5 py-0.5",
-        "text-[10px] font-medium border backdrop-blur-sm",
+        "text-2xs font-medium border backdrop-blur-sm",
         offline
           ? "bg-status-error/10 border-status-error/30 text-status-error"
           : "bg-status-warning/10 border-status-warning/30 text-status-warning",

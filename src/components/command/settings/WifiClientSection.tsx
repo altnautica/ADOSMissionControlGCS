@@ -68,7 +68,7 @@ export function WifiClientSection({
   return (
     <Section title={t("wifi.title")} icon={Wifi} blurb={t("wifi.blurb")}>
       {!ctx ? (
-        <div className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-[11px] text-text-tertiary">
+        <div className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-2xs text-text-tertiary">
           {t("network.liveRequiresLan")}
         </div>
       ) : (
@@ -79,7 +79,7 @@ export function WifiClientSection({
               {t("wifi.currentTitle")}
             </div>
             {statusFailed ? (
-              <p className="text-[11px] text-status-error">
+              <p className="text-2xs text-status-error">
                 {t("wifi.statusFailed")}
               </p>
             ) : status?.connected ? (
@@ -106,7 +106,7 @@ export function WifiClientSection({
                 ) : null}
               </div>
             ) : (
-              <p className="text-[11px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {t("wifi.noConnectionReported")}
               </p>
             )}
@@ -141,7 +141,7 @@ export function WifiClientSection({
               placeholder={t("wifi.passwordPlaceholder")}
               disabled={joining}
             />
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {t("wifi.passwordHint")}
             </p>
             <div className="flex items-center gap-2">
@@ -167,14 +167,14 @@ export function WifiClientSection({
 
           {/* Scan results. */}
           {scanError ? (
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {scanError.unexposed
                 ? t("wifi.scanUnsupported")
                 : t("wifi.scanFailed", { message: scanError.message })}
             </p>
           ) : networks !== null ? (
             networks.length === 0 ? (
-              <p className="text-[11px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {t("wifi.scanEmpty")}
               </p>
             ) : (
@@ -192,12 +192,12 @@ export function WifiClientSection({
                           {n.ssid}
                         </span>
                         {n.in_use ? (
-                          <span className="rounded border border-status-success/40 bg-status-success/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-status-success">
+                          <span className="rounded border border-status-success/40 bg-status-success/10 px-1.5 py-0.5 text-2xs font-medium text-status-success">
                             {t("wifi.inUse")}
                           </span>
                         ) : null}
                       </span>
-                      <span className="flex shrink-0 items-baseline gap-2 font-mono text-[11px] text-text-tertiary">
+                      <span className="flex shrink-0 items-baseline gap-2 font-mono text-2xs text-text-tertiary">
                         <span>{n.security || t("wifi.openNetwork")}</span>
                         <span>{n.signal}%</span>
                       </span>
@@ -214,11 +214,11 @@ export function WifiClientSection({
               {t("wifi.savedTitle")}
             </div>
             {saved === null ? (
-              <p className="text-[11px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {t("wifi.savedNotReported")}
               </p>
             ) : saved.length === 0 ? (
-              <p className="text-[11px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {t("wifi.savedEmpty")}
               </p>
             ) : (
@@ -233,7 +233,7 @@ export function WifiClientSection({
                         {c.name}
                       </div>
                       {c.device ? (
-                        <div className="font-mono text-[10px] text-text-tertiary">
+                        <div className="font-mono text-2xs text-text-tertiary">
                           {c.device}
                         </div>
                       ) : null}

@@ -59,7 +59,7 @@ export function BusHealthGauges() {
   return (
     <div className="flex flex-col">
       <div className="px-2 py-1.5 border-b border-border-default">
-        <span className="text-[10px] uppercase tracking-wider font-semibold text-text-secondary">
+        <span className="text-2xs font-semibold text-text-secondary">
           {t("title")}
         </span>
       </div>
@@ -85,7 +85,7 @@ function BigMeter({ label, value, testId }: { label: string; value: string; test
       className="bg-bg-primary border border-border-default rounded p-1.5"
       data-testid={testId}
     >
-      <div className="text-[9px] uppercase tracking-wider text-text-tertiary">{label}</div>
+      <div className="text-2xs text-text-tertiary">{label}</div>
       <div className="text-sm font-mono text-text-primary mt-0.5">{value}</div>
     </div>
   );
@@ -97,7 +97,7 @@ function FpsMeter({ label, value, data }: { label: string; value: number; data: 
       className="bg-bg-primary border border-border-default rounded p-1.5"
       data-testid="bus-health-fps"
     >
-      <div className="text-[9px] uppercase tracking-wider text-text-tertiary">{label}</div>
+      <div className="text-2xs text-text-tertiary">{label}</div>
       <div className="flex items-center gap-2">
         <div className="text-sm font-mono text-text-primary mt-0.5">{value}</div>
         {data.length > 1 && (
@@ -129,7 +129,7 @@ function SmallMeter({ label, value, testId }: { label: string; value: string; te
       className="bg-bg-primary border border-border-default rounded p-1.5 flex items-center justify-between"
       data-testid={testId}
     >
-      <span className="text-[9px] uppercase tracking-wider text-text-tertiary">{label}</span>
+      <span className="text-2xs text-text-tertiary">{label}</span>
       <span className="text-xs font-mono text-text-primary">{value}</span>
     </div>
   );

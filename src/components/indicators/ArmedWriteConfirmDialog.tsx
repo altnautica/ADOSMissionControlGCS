@@ -69,27 +69,27 @@ export function ArmedWriteConfirmDialog() {
           </p>
 
           <div className="mt-3 border border-border-default rounded bg-bg-secondary p-2">
-            <div className="text-[10px] uppercase tracking-wider text-text-tertiary mb-1">
+            <div className="text-2xs text-text-tertiary mb-1">
               {tk("parameters")}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {preview.map((name) => (
                 <span
                   key={name}
-                  className="text-[10px] font-mono text-text-primary bg-bg-primary border border-border-default rounded px-1.5 py-0.5"
+                  className="text-2xs font-mono text-text-primary bg-bg-primary border border-border-default rounded px-1.5 py-0.5"
                 >
                   {name}
                 </span>
               ))}
               {overflow > 0 && (
-                <span className="text-[10px] font-mono text-text-tertiary px-1.5 py-0.5">
+                <span className="text-2xs font-mono text-text-tertiary px-1.5 py-0.5">
                   +{overflow} more
                 </span>
               )}
             </div>
           </div>
 
-          <p className="mt-3 text-[10px] text-text-tertiary">
+          <p className="mt-3 text-2xs text-text-tertiary">
             {tk("panel")} <span className="font-mono">{context.panelId}</span>
           </p>
         </div>

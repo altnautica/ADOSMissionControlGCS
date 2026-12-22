@@ -75,16 +75,16 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
     return (
       <section className="rounded border border-border-default bg-bg-primary p-3">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-[10px] font-mono uppercase tracking-widest text-text-primary">
+          <span className="text-2xs font-mono text-text-primary">
             {t("title")}
           </span>
           {hopping?.band ? (
-            <span className="text-[10px] font-mono uppercase tracking-widest text-text-tertiary">
+            <span className="text-2xs font-mono text-text-tertiary">
               {hopping.band}
             </span>
           ) : null}
         </div>
-        <div className="text-[11px] font-mono text-text-tertiary">
+        <div className="text-2xs font-mono text-text-tertiary">
           {t("noHops")}
           {currentChannel != null
             ? ` · ${t("currentChannel")} ${currentChannel}`
@@ -120,10 +120,10 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
   return (
     <section className="rounded border border-border-default bg-bg-primary p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[10px] font-mono uppercase tracking-widest text-text-primary">
+        <span className="text-2xs font-mono text-text-primary">
           {t("title")}
         </span>
-        <span className="text-[10px] font-mono uppercase tracking-widest text-text-tertiary">
+        <span className="text-2xs font-mono text-text-tertiary">
           {hopping?.band ?? ""} · {history.length} {t("hops")}
         </span>
       </div>
@@ -211,7 +211,7 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-text-tertiary">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-text-tertiary">
         <span>
           {t("lastHop")}: {lastTime} ({lastEntry.from} → {lastEntry.to})
         </span>

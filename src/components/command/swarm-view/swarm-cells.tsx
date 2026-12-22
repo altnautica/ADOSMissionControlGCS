@@ -127,7 +127,7 @@ export function BatteryCell({ row }: { row: SwarmSlotRow }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-mono text-[11px] tabular-nums",
+        "inline-flex items-center gap-1 font-mono text-2xs tabular-nums",
         band === "critical"
           ? "text-status-error"
           : band === "warning"
@@ -159,7 +159,7 @@ export function RssiCell({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-mono text-[11px] tabular-nums",
+        "inline-flex items-center gap-1 font-mono text-2xs tabular-nums",
         rssi <= SWARM_WEAK_RSSI_DBM ? "text-status-warning" : "text-text-secondary",
         staleClass(freshness),
       )}
@@ -178,7 +178,7 @@ export function BeaconAgeCell({ row }: { row: SwarmSlotRow }) {
 
   const seconds = beacon.ageMs / 1000;
   return (
-    <span className="font-mono text-[10px] tabular-nums text-text-tertiary">
+    <span className="font-mono text-2xs tabular-nums text-text-tertiary">
       {t("beaconAgeSeconds", { seconds: seconds.toFixed(1) })}
     </span>
   );

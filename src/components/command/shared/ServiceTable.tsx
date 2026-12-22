@@ -44,7 +44,7 @@ function statusBadge(status: string, stale: boolean) {
   return (
     <span
       className={cn(
-        "inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded",
+        "inline-flex items-center px-1.5 py-0.5 text-2xs font-medium rounded",
         stale ? staleStyle : (colors[status] ?? colors.stopped)
       )}
     >
@@ -177,7 +177,7 @@ export function ServiceTable({ services, onRestart, onRestartAll }: ServiceTable
           {isStale && (
             <span
               className={cn(
-                "text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded font-semibold",
+                "text-2xs px-1.5 py-0.5 rounded font-semibold",
                 freshness.state === "offline"
                   ? "bg-status-error/15 text-status-error"
                   : "bg-status-warning/15 text-status-warning"
@@ -187,7 +187,7 @@ export function ServiceTable({ services, onRestart, onRestartAll }: ServiceTable
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3 text-[10px] text-text-tertiary font-mono">
+        <div className="flex items-center gap-3 text-2xs text-text-tertiary font-mono">
           <span>{runningCount}/{services.length} running</span>
           {onRestartAll && (
             <button
@@ -232,7 +232,7 @@ export function ServiceTable({ services, onRestart, onRestartAll }: ServiceTable
                 <td className="py-1.5 pr-3 text-text-primary font-mono">
                   <div className="flex items-center gap-1.5">
                     {svc.category && (
-                      <span className={cn("text-[8px] uppercase", categoryColors[svc.category] ?? "text-text-tertiary")}>
+                      <span className={cn("text-2xs", categoryColors[svc.category] ?? "text-text-tertiary")}>
                         {svc.category === "core" ? "C" : svc.category === "hardware" ? "H" : svc.category === "suite" ? "S" : "D"}
                       </span>
                     )}

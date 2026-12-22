@@ -51,7 +51,7 @@ function SortHeader({ label, sortKey, activeKey, dir, onClick }: SortHeaderProps
   return (
     <th
       onClick={() => onClick(sortKey)}
-      className="px-3 py-2 text-left font-semibold text-text-secondary uppercase tracking-wider cursor-pointer select-none hover:text-text-primary"
+      className="px-3 py-2 text-left font-semibold text-text-secondary cursor-pointer select-none hover:text-text-primary"
     >
       <span className="inline-flex items-center gap-1">
         {label}
@@ -113,7 +113,7 @@ export function HistoryTable({
                   <SortHeader label={t("maxAlt")} sortKey="maxAlt" activeKey={sortKey} dir={sortDir} onClick={onSortChange} />
                 </>
               )}
-              <th className="px-3 py-2 text-left font-semibold text-text-secondary uppercase tracking-wider">
+              <th className="px-3 py-2 text-left font-semibold text-text-secondary">
                 {t("status")}
               </th>
               {!compact && (
@@ -177,7 +177,7 @@ export function HistoryTable({
                       {rec.startTimeUnknown ? (
                         <span className="text-text-tertiary" title={t("dateUnknownHint")}>{t("dateUnknown")}</span>
                       ) : (
-                        <span className={rec.customName ? "text-[10px] text-text-tertiary" : undefined}>
+                        <span className={rec.customName ? "text-2xs text-text-tertiary" : undefined}>
                           {formatDate(rec.startTime ?? rec.date)}
                         </span>
                       )}
@@ -197,7 +197,7 @@ export function HistoryTable({
                       </span>
                       {(rec.locality || rec.country) && (
                         <span
-                          className="text-[10px] text-text-tertiary truncate max-w-[160px]"
+                          className="text-2xs text-text-tertiary truncate max-w-[160px]"
                           title={rec.takeoffPlaceName}
                         >
                           {[rec.locality, rec.country].filter(Boolean).join(", ")}
@@ -233,7 +233,7 @@ export function HistoryTable({
 
       {/* Pagination */}
       <div className="flex items-center justify-between px-3 py-2 border-t border-border-default shrink-0">
-        <span className="text-[10px] text-text-tertiary font-mono">
+        <span className="text-2xs text-text-tertiary font-mono">
           {t("recordsPageInfo", { from, to, total: records.length })}
         </span>
         <div className="flex items-center gap-1">

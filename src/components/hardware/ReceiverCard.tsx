@@ -40,8 +40,8 @@ export function ReceiverCard() {
             status.stale
               ? "text-xs text-status-warning"
               : status.up
-                ? "text-xs uppercase tracking-wider text-status-success"
-                : "text-xs uppercase tracking-wider text-status-warning"
+                ? "text-xs text-status-success"
+                : "text-xs text-status-warning"
           }
         >
           {status.stale
@@ -53,7 +53,7 @@ export function ReceiverCard() {
       </div>
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div>
-          <div className="text-text-tertiary uppercase tracking-wider">
+          <div className="text-text-tertiary">
             {t("receiverIp")}
           </div>
           <div className="font-mono text-text-primary">
@@ -61,7 +61,7 @@ export function ReceiverCard() {
           </div>
         </div>
         <div>
-          <div className="text-text-tertiary uppercase tracking-wider">
+          <div className="text-text-tertiary">
             {t("lastSeen")}
           </div>
           <div className="font-mono text-text-primary">
@@ -69,7 +69,7 @@ export function ReceiverCard() {
           </div>
         </div>
         <div>
-          <div className="text-text-tertiary uppercase tracking-wider">
+          <div className="text-text-tertiary">
             {t("fragmentsSeen")}
           </div>
           <div className="font-mono text-text-primary">
@@ -77,7 +77,7 @@ export function ReceiverCard() {
           </div>
         </div>
         <div>
-          <div className="text-text-tertiary uppercase tracking-wider">
+          <div className="text-text-tertiary">
             {t("fragmentsForwarded")}
           </div>
           <div className="font-mono text-text-primary">

@@ -147,7 +147,7 @@ export function LcdCameraSwitch() {
           onClick={() => void fetchCameras("refresh")}
           disabled={!client || refreshing}
           className={cn(
-            "flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium text-text-secondary",
+            "flex items-center gap-1.5 rounded px-2 py-1 text-2xs font-medium text-text-secondary",
             "border border-border-default hover:border-accent-primary/40 hover:text-text-primary",
             (!client || refreshing) && "cursor-not-allowed opacity-60",
           )}
@@ -189,20 +189,20 @@ export function LcdCameraSwitch() {
                     </span>
                     {isPrimary ? (
                       <span
-                        className="rounded bg-accent-primary/20 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-accent-primary"
+                        className="rounded bg-accent-primary/20 px-2 py-0.5 text-2xs font-medium text-accent-primary"
                         data-testid="primary-badge"
                       >
                         {t("primaryBadge")}
                       </span>
                     ) : null}
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] text-text-secondary">
+                  <div className="flex items-center gap-3 text-2xs text-text-secondary">
                     <span className="font-mono">{c.device_path}</span>
-                    <span className="rounded border border-border-default px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-text-tertiary">
+                    <span className="rounded border border-border-default px-1.5 py-0.5 text-2xs text-text-tertiary">
                       {inferType(c)}
                     </span>
                     {resolutionOf(c) ? (
-                      <span className="text-[11px] text-text-tertiary">
+                      <span className="text-2xs text-text-tertiary">
                         {resolutionOf(c)}
                       </span>
                     ) : null}
@@ -215,7 +215,7 @@ export function LcdCameraSwitch() {
 
         {!empty && !single ? (
           <div className="flex flex-col gap-2">
-            <label className="text-[11px] text-text-secondary">
+            <label className="text-2xs text-text-secondary">
               {t("switchLabel")}
             </label>
             <div data-testid="camera-switch-select">
@@ -228,7 +228,7 @@ export function LcdCameraSwitch() {
             </div>
             {restarting ? (
               <p
-                className="flex items-center gap-1.5 text-[11px] text-status-warning"
+                className="flex items-center gap-1.5 text-2xs text-status-warning"
                 data-testid="restarting-indicator"
               >
                 <Loader2 size={12} className="animate-spin" />

@@ -91,7 +91,7 @@ export function NodesHeader({
               aria-pressed={filter === id}
               onClick={() => onFilterChange(id)}
               className={cn(
-                "rounded px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                "rounded px-2 py-1 text-2xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
                 filter === id
                   ? "bg-accent-primary text-bg-primary"
                   : "border border-border-default bg-bg-secondary text-text-secondary hover:text-text-primary",

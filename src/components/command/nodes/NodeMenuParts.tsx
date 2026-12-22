@@ -167,7 +167,7 @@ export function InputRow({
     <div className="px-2 py-1.5">
       <label
         htmlFor="node-personalize-input"
-        className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-text-tertiary"
+        className="mb-1 block text-2xs font-medium text-text-tertiary"
       >
         {title}
       </label>
@@ -193,14 +193,14 @@ export function InputRow({
         <button
           data-menuitem="true"
           onClick={onCancel}
-          className="rounded px-2 py-1 text-[11px] text-text-tertiary hover:bg-bg-tertiary hover:text-text-primary"
+          className="rounded px-2 py-1 text-2xs text-text-tertiary hover:bg-bg-tertiary hover:text-text-primary"
         >
           {tCommon("cancel")}
         </button>
         <button
           data-menuitem="true"
           onClick={onSubmit}
-          className="rounded bg-accent-primary/15 px-2 py-1 text-[11px] font-medium text-accent-primary hover:bg-accent-primary/25"
+          className="rounded bg-accent-primary/15 px-2 py-1 text-2xs font-medium text-accent-primary hover:bg-accent-primary/25"
         >
           {tCommon("save")}
         </button>

@@ -285,7 +285,7 @@ export function NetEndpointPanel({
           <button
             key={p.label}
             onClick={() => onChange(p.v)}
-            className="px-2 py-1 text-[10px] font-mono border border-border-default text-text-tertiary hover:text-text-secondary hover:border-border-strong transition-colors cursor-pointer"
+            className="px-2 py-1 text-2xs font-mono border border-border-default text-text-tertiary hover:text-text-secondary hover:border-border-strong transition-colors cursor-pointer"
           >
             {p.label}
           </button>
@@ -294,19 +294,19 @@ export function NetEndpointPanel({
 
       {/* Surface banner: native (desktop) vs bridge (browser) */}
       {native ? (
-        <div className="flex items-center gap-2 text-[10px] text-status-success">
+        <div className="flex items-center gap-2 text-2xs text-status-success">
           <Check size={12} />
           <span>{t("nativeSocketReady")}</span>
         </div>
       ) : (
         <div className="border border-border-default bg-bg-tertiary p-3 space-y-2">
-          <div className="flex items-center gap-2 text-[11px] text-text-secondary">
+          <div className="flex items-center gap-2 text-2xs text-text-secondary">
             <Terminal size={12} className="shrink-0" />
             <span>{t("bridgeNeeded")}</span>
           </div>
-          <p className="text-[10px] text-text-tertiary">{t("bridgeFromSource")}</p>
+          <p className="text-2xs text-text-tertiary">{t("bridgeFromSource")}</p>
           <div className="flex items-center gap-1.5">
-            <code className="flex-1 min-w-0 truncate text-[10px] font-mono text-text-primary bg-bg-primary px-2 py-1 border border-border-default">
+            <code className="flex-1 min-w-0 truncate text-2xs font-mono text-text-primary bg-bg-primary px-2 py-1 border border-border-default">
               {command}
             </code>
             <Button
@@ -335,16 +335,16 @@ export function NetEndpointPanel({
             </Button>
           </div>
           {reach === "ok" && (
-            <p className="text-[10px] text-status-success">{t("bridgeReachable")}</p>
+            <p className="text-2xs text-status-success">{t("bridgeReachable")}</p>
           )}
           {reach === "fail" && (
-            <p className="text-[10px] text-status-warning">{t("bridgeUnreachable")}</p>
+            <p className="text-2xs text-status-warning">{t("bridgeUnreachable")}</p>
           )}
           <a
             href={GITHUB_RELEASES_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[10px] text-accent-primary hover:underline"
+            className="inline-flex items-center gap-1 text-2xs text-accent-primary hover:underline"
           >
             <ExternalLink size={10} />
             {t("getDesktopApp")}

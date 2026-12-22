@@ -147,9 +147,9 @@ export function CloudflareTunnelSection({
           </span>
         </div>
         {tunnel.error ? (
-          <p className="text-[11px] text-status-error">{tunnel.error}</p>
+          <p className="text-2xs text-status-error">{tunnel.error}</p>
         ) : null}
-        <p className="text-[11px] text-text-tertiary">{t("statusHint")}</p>
+        <p className="text-2xs text-text-tertiary">{t("statusHint")}</p>
       </div>
       {TUNNEL_URL_KEYS.map(([key, labelKey]) => {
         const v = readConfigPath(config, key);

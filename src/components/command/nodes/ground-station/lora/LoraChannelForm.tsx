@@ -54,12 +54,12 @@ export function LoraChannelForm({ channel, writeLock, applying, onApply }: LoraC
         <Input label={t("sfLabel")} type="number" min={7} max={12} value={sf} onChange={(e) => setSf(e.target.value)} />
       </div>
       {writeLock ? (
-        <p className="flex items-start gap-1.5 text-[11px] text-status-warning">
+        <p className="flex items-start gap-1.5 text-2xs text-status-warning">
           <Lock size={12} className="mt-px shrink-0" />
           {writeLock}
         </p>
       ) : !valid ? (
-        <p className="text-[11px] text-text-tertiary">{t("invalid")}</p>
+        <p className="text-2xs text-text-tertiary">{t("invalid")}</p>
       ) : null}
       <div>
         <Button

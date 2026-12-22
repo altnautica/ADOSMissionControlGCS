@@ -121,7 +121,7 @@ export function NodeBoardRow({
             size="xs"
             label={t(`liveness.${summary.liveness}`)}
           />
-          <span className="font-mono text-[10px] tabular-nums text-text-tertiary">
+          <span className="font-mono text-2xs tabular-nums text-text-tertiary">
             {formatCommandAge(summary.lastSeen)}
           </span>
         </span>

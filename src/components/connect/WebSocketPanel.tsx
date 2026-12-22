@@ -221,7 +221,7 @@ export function WebSocketPanel({
 
       {discoveredRigs.length > 0 && (
         <div>
-          <div className="text-[10px] uppercase tracking-wide text-text-tertiary mb-1.5">
+          <div className="text-2xs text-text-tertiary mb-1.5">
             {t("ws.discoveredRigs")}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -229,7 +229,7 @@ export function WebSocketPanel({
               <button
                 key={rig.deviceId}
                 onClick={() => handleUrlChange(rig.mavlinkWs, rig.deviceId)}
-                className={`px-2 py-1 text-[10px] font-mono border transition-colors cursor-pointer ${
+                className={`px-2 py-1 text-2xs font-mono border transition-colors cursor-pointer ${
                   effectiveUrl === rig.mavlinkWs
                     ? "border-accent-primary text-accent-primary bg-accent-primary/10"
                     : "border-border-default text-text-tertiary hover:text-text-secondary hover:border-border-strong"
@@ -249,7 +249,7 @@ export function WebSocketPanel({
           <button
             key={preset.url}
             onClick={() => handleUrlChange(preset.url)}
-            className={`px-2 py-1 text-[10px] font-mono border transition-colors cursor-pointer ${
+            className={`px-2 py-1 text-2xs font-mono border transition-colors cursor-pointer ${
               effectiveUrl === preset.url
                 ? "border-accent-primary text-accent-primary bg-accent-primary/10"
                 : "border-border-default text-text-tertiary hover:text-text-secondary hover:border-border-strong"
@@ -269,7 +269,7 @@ export function WebSocketPanel({
       )}
 
       {needsSitlToken && (
-        <p className="text-[10px] text-status-warning">
+        <p className="text-2xs text-status-warning">
           {t("ws.sitlTokenHint", { example: "ws://[::1]:5760/?token=…" })}
         </p>
       )}
@@ -283,7 +283,7 @@ export function WebSocketPanel({
         {connecting ? t("connecting") : t("connect")}
       </Button>
 
-      <p className="text-[10px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {t("ws.rawEndpointHint")}
       </p>
 

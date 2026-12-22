@@ -111,7 +111,7 @@ export function NodeReachBlock({ deviceId }: NodeReachBlockProps) {
     bucket !== null && bucketSuggestsOtherAddress(bucket) ? alternateReach(node) : null;
 
   const reachLine = (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs">
       {failing ? (
         <WifiOff size={12} className="shrink-0 text-status-warning" />
       ) : (
@@ -182,7 +182,7 @@ function ReachNotice({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-status-warning"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-status-warning"
     >
       <span className="shrink-0">{icon}</span>
       <span className="text-text-secondary">{text}</span>

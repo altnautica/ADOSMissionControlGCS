@@ -172,10 +172,10 @@ export function PreArmChecks({ className }: { className?: string }) {
     <div className={cn("space-y-2", className)}>
       {/* Header with check button */}
       <div className="flex items-center gap-2">
-        <h3 className="text-xs font-semibold text-text-secondary uppercase tracking-wider flex-1">
+        <h3 className="text-xs font-semibold text-text-secondary flex-1">
           {t("title")}
         </h3>
-        <span className="text-[10px] text-text-tertiary font-mono">
+        <span className="text-2xs text-text-tertiary font-mono">
           {t("sensors")}: {healthyCount}/{totalPresent}
         </span>
         <Button size="sm" onClick={runCheck} disabled={checking || !protocol}>
@@ -186,7 +186,7 @@ export function PreArmChecks({ className }: { className?: string }) {
 
       {/* Results */}
       {checking && (
-        <div className="text-[10px] text-text-tertiary animate-pulse">
+        <div className="text-2xs text-text-tertiary animate-pulse">
           {t("runningChecks")}
         </div>
       )}
@@ -222,11 +222,11 @@ export function PreArmChecks({ className }: { className?: string }) {
           })()}
           {failures.map((failure, i) => (
             <div key={i}>
-              <div className="flex items-start gap-1.5 text-[11px]">
+              <div className="flex items-start gap-1.5 text-2xs">
                 <X size={12} className="text-status-error shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <span className="text-text-primary font-medium">{failure.text}</span>
-                  <p className="text-text-tertiary text-[10px]">
+                  <p className="text-text-tertiary text-2xs">
                     <AlertTriangle size={9} className="inline mr-0.5" />
                     {failure.suggestion}
                   </p>
@@ -244,7 +244,7 @@ export function PreArmChecks({ className }: { className?: string }) {
       )}
 
       {!lastChecked && !checking && (
-        <div className="text-[10px] text-text-tertiary">
+        <div className="text-2xs text-text-tertiary">
           {t("clickToRun")}
         </div>
       )}

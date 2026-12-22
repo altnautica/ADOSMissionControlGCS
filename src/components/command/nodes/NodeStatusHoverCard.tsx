@@ -59,15 +59,15 @@ function fmtPct(v?: number | null): string {
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded border border-border-default bg-bg-primary px-1.5 py-1 text-center">
-      <p className="text-[8px] uppercase tracking-wider text-text-tertiary">{label}</p>
-      <p className="font-mono text-[11px] text-text-primary">{value}</p>
+      <p className="text-2xs text-text-tertiary">{label}</p>
+      <p className="font-mono text-2xs text-text-primary">{value}</p>
     </div>
   );
 }
 
 function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-[9px] text-text-secondary">
+    <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-secondary">
       {children}
     </span>
   );
@@ -75,7 +75,7 @@ function Chip({ children }: { children: ReactNode }) {
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[9px] uppercase tracking-wider text-text-tertiary">{children}</p>
+    <p className="text-2xs text-text-tertiary">{children}</p>
   );
 }
 
@@ -148,7 +148,7 @@ export function NodeStatusHoverCard({ node }: { node: FleetNodeEntry }) {
     return (
       <div className="w-56 space-y-1">
         <p className="text-xs font-medium text-text-primary">{node.name}</p>
-        <p className="flex items-center gap-1.5 text-[11px] text-text-tertiary">
+        <p className="flex items-center gap-1.5 text-2xs text-text-tertiary">
           <StatusDot status="offline" size="xs" /> {typeLabel} · Offline
         </p>
       </div>
@@ -167,7 +167,7 @@ export function NodeStatusHoverCard({ node }: { node: FleetNodeEntry }) {
   return (
     <div className={`w-64 space-y-2.5 text-left ${stale ? "opacity-70" : ""}`}>
       {stale && (
-        <p className="flex items-center gap-1.5 text-[10px] text-status-serious">
+        <p className="flex items-center gap-1.5 text-2xs text-status-serious">
           <StatusDot status="serious" size="xs" /> Stale · data unverified
         </p>
       )}
@@ -221,11 +221,11 @@ function RelayReachSection({
   return (
     <section className="space-y-1 border-b border-border-default pb-2">
       <SectionLabel>{t("provenance.reach")}</SectionLabel>
-      <p className="flex items-center gap-1.5 text-[11px] text-text-primary">
+      <p className="flex items-center gap-1.5 text-2xs text-text-primary">
         <StatusDot status="idle" size="xs" />
         {t("provenance.linkedViaWfb", { node: gsDisplay })}
       </p>
-      <p className="font-mono text-[10px] text-text-tertiary">
+      <p className="font-mono text-2xs text-text-tertiary">
         {typeof rssi === "number"
           ? t("provenance.wfbRssi", { rssi })
           : t("provenance.wfbUnverified")}
@@ -275,15 +275,15 @@ function DroneBody({
       {node.reachedVia && <RelayReachSection node={node} status={status} />}
       <section className="space-y-1">
         <SectionLabel>{tq("flightController")}</SectionLabel>
-        <p className="flex items-center gap-1.5 text-[11px] text-text-primary">
+        <p className="flex items-center gap-1.5 text-2xs text-text-primary">
           <StatusDot status={link.level} size="xs" /> {link.label}
         </p>
-        {flav && <p className="text-[10px] text-text-tertiary">{flav}</p>}
+        {flav && <p className="text-2xs text-text-tertiary">{flav}</p>}
         {portBaud && (
-          <p className="font-mono text-[10px] text-text-tertiary">{portBaud}</p>
+          <p className="font-mono text-2xs text-text-tertiary">{portBaud}</p>
         )}
         {showHeartbeat && (
-          <p className="font-mono text-[10px] text-text-tertiary">
+          <p className="font-mono text-2xs text-text-tertiary">
             MAVLink {heartbeatAgeLabel(status?.heartbeatAgeS ?? null)}
           </p>
         )}
@@ -293,7 +293,7 @@ function DroneBody({
         <section className="space-y-2 border-t border-border-default pt-2">
           <div>
             <SectionLabel>{tq("onboardComputer")}</SectionLabel>
-            <p className="text-[10px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {node.board ?? "Companion"}
               {node.tier != null ? ` · Tier ${node.tier}` : ""}
             </p>
@@ -304,7 +304,7 @@ function DroneBody({
             temp={status?.temperature}
           />
           {(total > 0 || status?.videoState) && (
-            <p className="text-[10px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {[
                 total > 0 ? `${running}/${total} services running` : null,
                 status?.videoState ? `video ${status.videoState}` : null,
@@ -322,7 +322,7 @@ function DroneBody({
           )}
         </section>
       ) : (
-        <p className="border-t border-border-default pt-2 text-[10px] text-text-tertiary">
+        <p className="border-t border-border-default pt-2 text-2xs text-text-tertiary">
           No companion computer — pair one to add video and vision.
         </p>
       )}
@@ -356,7 +356,7 @@ function GroundStationBody({
     <section className="space-y-2">
       <div>
         <SectionLabel>{tq("groundStation")}</SectionLabel>
-        <p className="text-[11px] text-text-primary">
+        <p className="text-2xs text-text-primary">
           {roleLabel}
           {node.board ? ` · ${node.board}` : ""}
           {node.tier != null ? ` · Tier ${node.tier}` : ""}
@@ -370,19 +370,19 @@ function GroundStationBody({
         />
       )}
       {total > 0 && (
-        <p className="text-[10px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           {running}/{total} services running
         </p>
       )}
       {peerDisplay && (
-        <p className="font-mono text-[10px] text-text-tertiary">
+        <p className="font-mono text-2xs text-text-tertiary">
           {t("provenance.relaying", { node: peerDisplay })}
           {peerRssi != null
             ? ` · ${t("provenance.wfbRssi", { rssi: peerRssi })}`
             : ""}
         </p>
       )}
-      <p className="text-[9px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         Open the node {"→"} Radio / Mesh for link + distributed RX.
       </p>
     </section>
@@ -413,7 +413,7 @@ function HostBody({
     <section className="space-y-2">
       <div>
         <SectionLabel>{label}</SectionLabel>
-        <p className="text-[11px] text-text-primary">
+        <p className="text-2xs text-text-primary">
           {node.board ?? label}
           {node.tier != null ? ` · Tier ${node.tier}` : ""}
         </p>
@@ -426,18 +426,18 @@ function HostBody({
         />
       )}
       {(cores != null || ramGb != null) && (
-        <p className="font-mono text-[10px] text-text-tertiary">
+        <p className="font-mono text-2xs text-text-tertiary">
           {cores != null ? `${cores} cores` : ""}
           {cores != null && ramGb != null ? " · " : ""}
           {ramGb != null ? `${ramGb} GB RAM` : ""}
         </p>
       )}
       {total > 0 && (
-        <p className="text-[10px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           {running}/{total} services running
         </p>
       )}
-      <p className="text-[9px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         Open the node {"→"} Agent for health and extensions.
       </p>
     </section>

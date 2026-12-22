@@ -63,7 +63,7 @@ export function NodeBrandHeader({
             </Badge>
           )}
         </div>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-text-secondary">
+        <div className="mt-1 flex items-center gap-1.5 text-2xs text-text-secondary">
           <StatusDot status={b.statusLevel} size="xs" />
           <span className="truncate">
             <span className="text-text-tertiary">{b.statusSubject}: </span>

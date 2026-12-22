@@ -94,7 +94,7 @@ export function GpsTrackMap() {
         <span className="text-xs font-semibold text-text-primary">
           {tk("gpsTrack")}
         </span>
-        <span className="text-[9px] font-mono text-text-tertiary ml-auto">
+        <span className="text-2xs font-mono text-text-tertiary ml-auto">
           {positions.length} pts
           {totalDist > 0 &&
             ` / ${totalDist > 1000 ? (totalDist / 1000).toFixed(2) + "km" : totalDist.toFixed(0) + "m"}`}
@@ -107,7 +107,7 @@ export function GpsTrackMap() {
           className="flex items-center justify-center bg-bg-tertiary/30 rounded"
           style={{ height: 200 }}
         >
-          <span className="text-[10px] text-text-tertiary">
+          <span className="text-2xs text-text-tertiary">
             {tk("waitingForGPSData")}
           </span>
         </div>

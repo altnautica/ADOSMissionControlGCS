@@ -85,7 +85,7 @@ function NodeDetailDrawer({ node, onClose }: NodeDetailDrawerProps) {
             <h3 className="text-sm font-semibold text-text-primary">
               {t("detailTitle")} {node.nodeId}
             </h3>
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {node.nodeInfo?.name ?? "—"}
             </p>
           </div>
@@ -97,13 +97,13 @@ function NodeDetailDrawer({ node, onClose }: NodeDetailDrawerProps) {
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <Card>
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+              <h4 className="text-xs font-semibold text-text-secondary">
                 {t("recentStatus")}
               </h4>
               {node.statusHistory.length === 0 ? (
                 <p className="text-xs text-text-tertiary">{t("noStatusYet")}</p>
               ) : (
-                <ul className="space-y-1 font-mono text-[10px] text-text-secondary max-h-72 overflow-y-auto">
+                <ul className="space-y-1 font-mono text-2xs text-text-secondary max-h-72 overflow-y-auto">
                   {node.statusHistory.slice(-30).reverse().map((status, i) => (
                     <li key={i} className="flex items-center justify-between gap-2 border-b border-border-default last:border-b-0 py-0.5">
                       <span>uptime {status.uptime_sec ?? "—"}s</span>
@@ -230,7 +230,7 @@ export function NodeBrowserSection({ onSelectNode }: NodeBrowserSectionProps = {
                       <td className="py-1.5 pr-3 font-mono text-text-secondary">{modeLabel(status?.mode)}</td>
                       <td className="py-1.5 pr-3 font-mono text-text-secondary">{formatUptime(status?.uptime_sec)}</td>
                       <td className="py-1.5 pr-3">
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${healthPillClass(online ? status?.health : undefined)}`}>
+                        <span className={`px-1.5 py-0.5 rounded text-2xs font-mono ${healthPillClass(online ? status?.health : undefined)}`}>
                           {status?.health ?? "—"}
                         </span>
                       </td>

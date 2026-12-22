@@ -102,8 +102,8 @@ export function CanConfigPage() {
     <div className="flex-1 flex flex-col overflow-hidden">
       <div className="px-6 pt-6 pb-3">
         <h1 className="text-sm font-display font-semibold text-text-primary">{t("title")}</h1>
-        <p className="text-[11px] text-text-tertiary mt-1">{t("subtitle")}</p>
-        {isPx4 && <p className="text-[11px] text-text-tertiary mt-1">{t("px4BusSetup")}</p>}
+        <p className="text-2xs text-text-tertiary mt-1">{t("subtitle")}</p>
+        {isPx4 && <p className="text-2xs text-text-tertiary mt-1">{t("px4BusSetup")}</p>}
       </div>
 
       <div className="px-6 pb-3">

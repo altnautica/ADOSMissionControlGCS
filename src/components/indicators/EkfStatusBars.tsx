@@ -78,7 +78,7 @@ export function flagDotClass(kind: FlagKind, isSet: boolean): string {
 function FlagDots({ title, flags, defs }: { title: string; flags: number; defs: FlagDef[] }) {
   return (
     <div className="pt-1 border-t border-border-default/30">
-      <div className="text-[9px] font-mono text-text-tertiary mb-1">
+      <div className="text-2xs font-mono text-text-tertiary mb-1">
         {title} (0x{flags.toString(16).toUpperCase().padStart(4, "0")})
       </div>
       <div className="flex flex-wrap gap-x-2 gap-y-0.5">
@@ -89,7 +89,7 @@ function FlagDots({ title, flags, defs }: { title: string; flags: number; defs: 
               <div className="flex items-center gap-0.5" data-flag={label} data-flag-set={isSet}>
                 <div className={cn("w-1.5 h-1.5 rounded-full", flagDotClass(kind, isSet))} />
                 <span className={cn(
-                  "text-[8px] font-mono",
+                  "text-2xs font-mono",
                   isSet ? "text-text-secondary" : "text-text-tertiary/50",
                 )}>
                   {short}
@@ -125,7 +125,7 @@ export function EkfStatusBars({ className }: { className?: string }) {
     const heard = useTelemetryStore.getState().ekf.latest() !== undefined;
     return (
       <div
-        className={cn("text-[10px]", heard ? "text-status-error" : "text-text-tertiary", className)}
+        className={cn("text-2xs", heard ? "text-status-error" : "text-text-tertiary", className)}
         data-telemetry-stale={heard || undefined}
       >
         {heard ? `EKF · ${t("telemetryNone")}` : t("noEkfData")}
@@ -142,16 +142,16 @@ export function EkfStatusBars({ className }: { className?: string }) {
         return (
           <Tooltip key={key} content={`${label}: ${value.toFixed(3)}`}>
             <div className="flex items-center gap-1.5">
-              <span className="text-[9px] font-mono text-text-tertiary w-12 text-right truncate">
+              <span className="text-2xs font-mono text-text-tertiary w-12 text-right truncate">
                 {label.substring(0, 6)}
               </span>
               <div className="flex-1 h-1.5 bg-bg-tertiary/50 rounded-full overflow-hidden">
                 <div
-                  className={cn("h-full rounded-full transition-all", getBarColor(value))}
+                  className={cn("h-full rounded-full transition-[width]", getBarColor(value))}
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <span className="text-[9px] font-mono text-text-tertiary w-8 tabular-nums">
+              <span className="text-2xs font-mono text-text-tertiary w-8 tabular-nums">
                 {value.toFixed(2)}
               </span>
             </div>

@@ -29,7 +29,7 @@ export function BatteryHistoryList({ packs }: { packs: PackHealth[] }) {
     <section className="rounded border border-border-default bg-bg-secondary p-4">
       <h3 className="mb-2 text-sm font-semibold text-text-primary">{t("historyTitle")}</h3>
       {rows.length === 0 ? (
-        <p className="text-[11px] text-text-tertiary">{t("historyEmpty")}</p>
+        <p className="text-2xs text-text-tertiary">{t("historyEmpty")}</p>
       ) : (
         <ul className="max-h-[220px] space-y-0.5 overflow-y-auto">
           {rows.map(({ pack, event }) => {
@@ -44,16 +44,16 @@ export function BatteryHistoryList({ packs }: { packs: PackHealth[] }) {
                 key={`${pack}:${event.rule}:${event.state}:${event.at_ms}`}
                 className="flex items-center gap-2 text-xs"
               >
-                <span className="shrink-0 font-mono text-[10px] text-text-tertiary">
+                <span className="shrink-0 font-mono text-2xs text-text-tertiary">
                   {formatLogTime(event.at_ms)}
                 </span>
-                <span className="shrink-0 font-mono text-[10px] text-text-tertiary">
+                <span className="shrink-0 font-mono text-2xs text-text-tertiary">
                   {t("packTitle", { id: pack })}
                 </span>
                 <span className={cn("flex-1", tone)}>
                   {ruleLabel(t, event.rule)} · {raised ? t("raised") : t("cleared")}
                 </span>
-                <span className="font-mono text-[11px] text-text-secondary">
+                <span className="font-mono text-2xs text-text-secondary">
                   {formatRuleValue(event.rule, event.value)}
                 </span>
               </li>

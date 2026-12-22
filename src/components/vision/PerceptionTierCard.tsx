@@ -103,20 +103,20 @@ export function PerceptionTierCard({ droneId, nodeDeviceId }: PerceptionTierCard
       {/* Why the tier resolved as it did — the accelerator posture. */}
       <div className="mb-4 flex items-center gap-2 rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2">
         <Cpu size={12} className="flex-none text-text-tertiary" aria-hidden="true" />
-        <span className="text-[11px] text-text-secondary">
+        <span className="text-2xs text-text-secondary">
           {acceleratorLine}
         </span>
       </div>
 
       {offloadTarget ? (
-        <div className="mb-4 text-[11px] text-text-tertiary">
+        <div className="mb-4 text-2xs text-text-tertiary">
           {t("offloadTargetActive", { target: offloadTarget })}
         </div>
       ) : null}
 
       {/* Offload return-stream health — is detection actually flowing back. */}
       {tier === "offload" ? (
-        <div className="mb-4 flex items-center gap-1.5 text-[11px]">
+        <div className="mb-4 flex items-center gap-1.5 text-2xs">
           <span
             className={`h-2 w-2 flex-none rounded-full ${
               feed === "fresh"

@@ -121,7 +121,7 @@ export function RpcTraceTable() {
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between px-2 py-1.5 border-b border-border-default">
-        <span className="text-[10px] uppercase tracking-wider font-semibold text-text-secondary">
+        <span className="text-2xs font-semibold text-text-secondary">
           {t("title")}
         </span>
         <div className="flex items-center gap-1.5">
@@ -132,7 +132,7 @@ export function RpcTraceTable() {
             onChange={(e) =>
               setFilters((f) => ({ ...f, nodeIdInput: e.target.value }))
             }
-            className="w-12 px-1.5 py-0.5 text-[10px] bg-bg-tertiary border border-border-default rounded text-text-primary"
+            className="w-12 px-1.5 py-0.5 text-2xs bg-bg-tertiary border border-border-default rounded text-text-primary"
             aria-label={tq("filterByNode")}
           />
           <input
@@ -142,10 +142,10 @@ export function RpcTraceTable() {
             onChange={(e) =>
               setFilters((f) => ({ ...f, typeInput: e.target.value }))
             }
-            className="w-24 px-1.5 py-0.5 text-[10px] bg-bg-tertiary border border-border-default rounded text-text-primary"
+            className="w-24 px-1.5 py-0.5 text-2xs bg-bg-tertiary border border-border-default rounded text-text-primary"
             aria-label={tq("filterByType")}
           />
-          <label className="flex items-center gap-1 text-[10px] text-text-secondary cursor-pointer">
+          <label className="flex items-center gap-1 text-2xs text-text-secondary cursor-pointer">
             <input
               type="checkbox"
               checked={filters.errorsOnly}
@@ -159,7 +159,7 @@ export function RpcTraceTable() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[60px_24px_140px_70px_60px_60px] gap-x-2 px-2 py-1 text-[10px] uppercase tracking-wider font-semibold text-text-tertiary border-b border-border-default">
+      <div className="grid grid-cols-[60px_24px_140px_70px_60px_60px] gap-x-2 px-2 py-1 text-2xs font-semibold text-text-tertiary border-b border-border-default">
         <span>{tCol("time")}</span>
         <span>{tCol("dir")}</span>
         <span>{tCol("type")}</span>
@@ -174,7 +174,7 @@ export function RpcTraceTable() {
         data-testid="rpc-trace-scroll"
       >
         {visible.length === 0 ? (
-          <div className="text-center py-6 text-[11px] text-text-tertiary">
+          <div className="text-center py-6 text-2xs text-text-tertiary">
             {t("empty")}
           </div>
         ) : (
@@ -198,7 +198,7 @@ export function RpcTraceTable() {
                   <button
                     onClick={() => onClickRow(ev)}
                     className={cn(
-                      "grid grid-cols-[60px_24px_140px_70px_60px_60px] gap-x-2 px-2 py-0.5 text-[11px] font-mono w-full text-left hover:bg-bg-tertiary border-b border-border-default",
+                      "grid grid-cols-[60px_24px_140px_70px_60px_60px] gap-x-2 px-2 py-0.5 text-2xs font-mono w-full text-left hover:bg-bg-tertiary border-b border-border-default",
                       !ev.ok && "text-status-error",
                       ev.ok && ev.kind === "request" && "text-accent-primary",
                       ev.ok && ev.kind === "response" && "text-text-secondary",
@@ -217,7 +217,7 @@ export function RpcTraceTable() {
                     <span>{ev.ok ? "ok" : "err"}</span>
                   </button>
                   {isOpen && ev.decoded !== undefined && (
-                    <pre className="px-3 py-2 bg-bg-primary border-b border-border-default text-[10px] font-mono whitespace-pre-wrap text-text-secondary overflow-x-auto">
+                    <pre className="px-3 py-2 bg-bg-primary border-b border-border-default text-2xs font-mono whitespace-pre-wrap text-text-secondary overflow-x-auto">
                       {safeStringify(ev.decoded)}
                     </pre>
                   )}

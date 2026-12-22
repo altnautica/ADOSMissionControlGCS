@@ -112,7 +112,7 @@ export function ModelPicker({
 
   const engineNote =
     mode === "compact" ? (
-      <p className="text-[10px] leading-tight text-text-tertiary">
+      <p className="text-2xs leading-tight text-text-tertiary">
         {t("engineWideNote")}
       </p>
     ) : null;
@@ -168,7 +168,7 @@ export function ModelPicker({
         </h3>
         <div className="flex items-center gap-3">
           {data ? (
-            <span className="font-mono text-[11px] text-text-tertiary">
+            <span className="font-mono text-2xs text-text-tertiary">
               {t("cacheUsage", {
                 used: data.cache.usedMb.toFixed(0),
                 max: data.cache.maxMb.toFixed(0),

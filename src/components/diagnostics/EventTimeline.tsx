@@ -113,7 +113,7 @@ export function EventTimeline() {
       <div className="flex items-center gap-3 px-4 py-2 border-b border-border-default bg-bg-secondary">
         <Clock size={14} className="text-accent-primary" />
         <span className="text-xs font-semibold text-text-primary">{tq("eventTimeline")}</span>
-        <span className="text-[10px] text-text-tertiary font-mono">
+        <span className="text-2xs text-text-tertiary font-mono">
           {events.length} event{events.length !== 1 ? "s" : ""}
         </span>
 
@@ -122,7 +122,7 @@ export function EventTimeline() {
         <button
           onClick={() => setShowFilter((p) => !p)}
           className={cn(
-            "flex items-center gap-1 px-2 py-1 text-[10px] cursor-pointer",
+            "flex items-center gap-1 px-2 py-1 text-2xs cursor-pointer",
             showFilter ? "text-accent-primary" : "text-text-secondary hover:text-text-primary",
           )}
         >
@@ -137,13 +137,13 @@ export function EventTimeline() {
           <div className="flex items-center gap-1 flex-wrap">
             <button
               onClick={selectAll}
-              className="px-1.5 py-0.5 text-[9px] text-text-tertiary hover:text-text-secondary cursor-pointer"
+              className="px-1.5 py-0.5 text-2xs text-text-tertiary hover:text-text-secondary cursor-pointer"
             >
               {tq("all")}
             </button>
             <button
               onClick={selectNone}
-              className="px-1.5 py-0.5 text-[9px] text-text-tertiary hover:text-text-secondary cursor-pointer"
+              className="px-1.5 py-0.5 text-2xs text-text-tertiary hover:text-text-secondary cursor-pointer"
             >
               {tq("none")}
             </button>
@@ -156,7 +156,7 @@ export function EventTimeline() {
                   key={type}
                   onClick={() => toggleFilter(type)}
                   className={cn(
-                    "px-1.5 py-0.5 text-[9px] font-mono border cursor-pointer transition-colors",
+                    "px-1.5 py-0.5 text-2xs font-mono border cursor-pointer transition-colors",
                     active
                       ? `border-current ${config.color}`
                       : "border-border-default text-text-tertiary opacity-40",
@@ -176,7 +176,7 @@ export function EventTimeline() {
           <div className="flex flex-col items-center justify-center h-full gap-2 text-center p-6">
             <Clock size={24} className="text-text-tertiary" />
             <span className="text-xs text-text-tertiary">{tq("noEventsRecorded")}</span>
-            <span className="text-[10px] text-text-tertiary">
+            <span className="text-2xs text-text-tertiary">
               {tq("eventsLikeArmDisarmMode")}
             </span>
           </div>
@@ -198,7 +198,7 @@ export function EventTimeline() {
                   {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className={cn("text-[10px] font-mono font-medium px-1.5 py-0.5 rounded", config.bgColor, config.color)}>
+                      <span className={cn("text-2xs font-mono font-medium px-1.5 py-0.5 rounded", config.bgColor, config.color)}>
                         {config.label}
                       </span>
                     </div>
@@ -209,10 +209,10 @@ export function EventTimeline() {
 
                   {/* Timestamps */}
                   <div className="flex flex-col items-end shrink-0">
-                    <span className="text-[10px] text-text-tertiary tabular-nums">
+                    <span className="text-2xs text-text-tertiary tabular-nums">
                       {formatRelativeTime(event.timestamp)}
                     </span>
-                    <span className="text-[9px] text-text-tertiary/60 tabular-nums font-mono">
+                    <span className="text-2xs text-text-tertiary/60 tabular-nums font-mono">
                       {formatAbsoluteTime(event.timestamp)}
                     </span>
                   </div>

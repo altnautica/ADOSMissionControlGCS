@@ -64,7 +64,7 @@ export function OverviewTile({
 
 export function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+    <h3 className="text-2xs font-semibold text-text-tertiary">
       {children}
     </h3>
   );

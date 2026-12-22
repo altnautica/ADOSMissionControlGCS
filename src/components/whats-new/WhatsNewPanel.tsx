@@ -70,13 +70,13 @@ export function WhatsNewPanel({ feed }: { feed: WhatsNewFeed }) {
                   <span className="text-xs font-medium text-text-primary">{entry.title}</span>
                   <time
                     dateTime={new Date(entry.publishedAt).toISOString()}
-                    className="shrink-0 text-[10px] text-text-tertiary"
+                    className="shrink-0 text-2xs text-text-tertiary"
                   >
                     {format.dateTime(new Date(entry.publishedAt), { dateStyle: "medium" })}
                   </time>
                 </div>
                 {(entry.repo || entry.version) && (
-                  <span className="text-[10px] font-mono text-text-tertiary">
+                  <span className="text-2xs font-mono text-text-tertiary">
                     {[entry.repo, entry.version].filter(Boolean).join(" ")}
                   </span>
                 )}

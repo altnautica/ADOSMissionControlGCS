@@ -82,10 +82,10 @@ export function GroundStationLinkCard() {
 
   return (
     <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-2">
-      <h3 className="text-xs uppercase tracking-wide text-text-tertiary flex items-center gap-2">
+      <h3 className="text-xs text-text-tertiary flex items-center gap-2">
         {t("title")}
         {!live && (
-          <span className="rounded border border-status-warning/40 bg-status-warning/10 px-1.5 py-0.5 text-[10px] normal-case text-status-warning">
+          <span className="rounded border border-status-warning/40 bg-status-warning/10 px-1.5 py-0.5 text-2xs normal-case text-status-warning">
             {linkHealthAt === null ? t("notRead") : t("stale")}
           </span>
         )}

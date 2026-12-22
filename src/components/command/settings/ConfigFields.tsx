@@ -93,7 +93,7 @@ export function ConfigSelectField({
         disabled={readOnly || saving}
         placeholder={placeholder ?? t("notSet")}
       />
-      {hint ? <p className="text-[11px] text-text-tertiary">{hint}</p> : null}
+      {hint ? <p className="text-2xs text-text-tertiary">{hint}</p> : null}
     </div>
   );
 }
@@ -181,9 +181,9 @@ export function ConfigToggleField({
         disabled={disabled}
       />
       {known ? null : (
-        <p className="text-[11px] text-text-tertiary">{t("notReported")}</p>
+        <p className="text-2xs text-text-tertiary">{t("notReported")}</p>
       )}
-      {hint ? <p className="text-[11px] text-text-tertiary">{hint}</p> : null}
+      {hint ? <p className="text-2xs text-text-tertiary">{hint}</p> : null}
       {confirm ? (
         <ConfirmDialog
           open={confirmNext !== null}
@@ -286,7 +286,7 @@ export function ConfigSecretField({
         <label htmlFor={inputId} className="text-xs text-text-secondary">
           {label}
         </label>
-        <span className="font-mono text-[11px] text-text-tertiary">
+        <span className="font-mono text-2xs text-text-tertiary">
           {isSet ? t("set") : t("notSet")}
         </span>
       </div>
@@ -310,7 +310,7 @@ export function ConfigSecretField({
           {saving ? t("saving") : t("apply")}
         </Button>
       </div>
-      {hint ? <p className="text-[11px] text-text-tertiary">{hint}</p> : null}
+      {hint ? <p className="text-2xs text-text-tertiary">{hint}</p> : null}
     </div>
   );
 }
@@ -406,11 +406,11 @@ export function ConfigIntField({
         </Button>
       </div>
       {invalid ? (
-        <p className="text-[11px] text-status-error">
+        <p className="text-2xs text-status-error">
           {t("intInvalid", { min, max })}
         </p>
       ) : null}
-      {hint ? <p className="text-[11px] text-text-tertiary">{hint}</p> : null}
+      {hint ? <p className="text-2xs text-text-tertiary">{hint}</p> : null}
       {confirm ? (
         <ConfirmDialog
           open={confirming}
@@ -463,7 +463,7 @@ export function ConfigReadonlyRow({
       <div className="min-w-0">
         <div className="text-xs text-text-secondary">{label}</div>
         {hint ? (
-          <p className="mt-0.5 text-[11px] text-text-tertiary">{hint}</p>
+          <p className="mt-0.5 text-2xs text-text-tertiary">{hint}</p>
         ) : null}
       </div>
       <div

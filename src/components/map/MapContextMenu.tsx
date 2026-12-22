@@ -423,7 +423,7 @@ export function MapContextMenu() {
 
       {/* Coordinate + distance footer */}
       <div className="border-t border-border-default" />
-      <div className="px-3 py-1 text-[9px] font-mono text-text-tertiary flex justify-between items-center">
+      <div className="px-3 py-1 text-2xs font-mono text-text-tertiary flex justify-between items-center">
         <span>
           {menuPos.lat.toFixed(6)}, {menuPos.lon.toFixed(6)}
         </span>

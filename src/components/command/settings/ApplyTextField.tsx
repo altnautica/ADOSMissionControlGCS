@@ -83,8 +83,8 @@ export function ApplyTextField({
           {saving ? t("saving") : t("apply")}
         </Button>
       </div>
-      {error ? <p className="text-[11px] text-status-error">{error}</p> : null}
-      {hint ? <p className="text-[11px] text-text-tertiary">{hint}</p> : null}
+      {error ? <p className="text-2xs text-status-error">{error}</p> : null}
+      {hint ? <p className="text-2xs text-text-tertiary">{hint}</p> : null}
     </div>
   );
 }

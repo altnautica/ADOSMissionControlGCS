@@ -62,7 +62,7 @@ export function TargetActionPopup({
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border-default px-2.5 py-1.5">
-        <span className="truncate font-mono text-[10px] uppercase tracking-wide text-text-secondary">
+        <span className="truncate font-mono text-2xs text-text-secondary">
           {title}
         </span>
         <button
@@ -75,7 +75,7 @@ export function TargetActionPopup({
         </button>
       </div>
       {actions.length === 0 ? (
-        <div className="px-2.5 py-2 text-[11px] text-text-tertiary">
+        <div className="px-2.5 py-2 text-2xs text-text-tertiary">
           {t("targetActions.none")}
         </div>
       ) : (
@@ -93,12 +93,12 @@ export function TargetActionPopup({
               ) : null}
               <span className="flex-1 truncate">{text(a.label)}</span>
               {a.source === "plugin" ? (
-                <span className="rounded bg-bg-tertiary px-1 text-[9px] uppercase tracking-wide text-text-tertiary">
+                <span className="rounded bg-bg-tertiary px-1 text-2xs text-text-tertiary">
                   {t("targetActions.pluginBadge")}
                 </span>
               ) : null}
               {a.defaultKey ? (
-                <kbd className="rounded border border-border-default bg-bg-tertiary px-1 font-mono text-[9px] uppercase text-text-secondary">
+                <kbd className="rounded border border-border-default bg-bg-tertiary px-1 font-mono text-2xs text-text-secondary">
                   {a.defaultKey}
                 </kbd>
               ) : null}

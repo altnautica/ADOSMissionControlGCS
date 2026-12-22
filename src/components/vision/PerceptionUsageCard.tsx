@@ -61,14 +61,14 @@ export function PerceptionUsageCard({ agent }: { agent?: VisionEngineConnection 
 
   return (
     <section className="rounded border border-border-default bg-bg-secondary p-3 space-y-3">
-      <h3 className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-text-secondary">
+      <h3 className="flex items-center gap-1.5 text-xs text-text-secondary">
         <Cpu size={13} aria-hidden="true" />
         {tv("usageTitle")}
       </h3>
       {backendNotice && (
         <div
           role="status"
-          className="flex items-start gap-1.5 rounded border border-status-warning/40 px-2 py-1.5 text-[11px] text-status-warning"
+          className="flex items-start gap-1.5 rounded border border-status-warning/40 px-2 py-1.5 text-2xs text-status-warning"
         >
           <AlertTriangle size={12} className="mt-px flex-shrink-0" aria-hidden="true" />
           <span>{backendNotice}</span>
@@ -78,7 +78,7 @@ export function PerceptionUsageCard({ agent }: { agent?: VisionEngineConnection 
       {resources ? (
         <SystemResourceGauges resources={resources} />
       ) : (
-        <div className="text-[10px] text-text-tertiary text-center py-2">
+        <div className="text-2xs text-text-tertiary text-center py-2">
           {ownNode ? tv("coreUsageAwaiting") : tv("coreUsageUnreachable")}
         </div>
       )}
@@ -95,7 +95,7 @@ export function PerceptionUsageCard({ agent }: { agent?: VisionEngineConnection 
             staleLabel=""
           />
         ) : (
-          <div className="flex items-center gap-1.5 text-[10px] text-text-tertiary">
+          <div className="flex items-center gap-1.5 text-2xs text-text-tertiary">
             <Activity size={10} className="flex-shrink-0" aria-hidden="true" />
             <span>{tv("npuUtilizationUnavailable")}</span>
           </div>

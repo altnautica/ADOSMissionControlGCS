@@ -83,7 +83,7 @@ export function ScriptConsole() {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1 text-[10px] text-text-tertiary cursor-pointer">
+          <label className="flex items-center gap-1 text-2xs text-text-tertiary cursor-pointer">
             <input
               type="checkbox"
               checked={scriptsOnly}
@@ -105,7 +105,7 @@ export function ScriptConsole() {
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         {shown.length === 0 ? (
-          <p className="flex h-full items-center justify-center text-[11px] text-text-tertiary">
+          <p className="flex h-full items-center justify-center text-2xs text-text-tertiary">
             {scriptsOnly
               ? "No script output yet."
               : "No messages yet. Script output (gcs:send_text) appears here."}
@@ -119,7 +119,7 @@ export function ScriptConsole() {
                   size="xs"
                   className="mt-1 flex-shrink-0"
                 />
-                <span className="break-words font-mono text-[11px] leading-tight text-text-secondary">
+                <span className="break-words font-mono text-2xs leading-tight text-text-secondary">
                   {line.text}
                 </span>
               </li>

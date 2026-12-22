@@ -180,7 +180,7 @@ export default function PluginDetailPage() {
                   <div className="min-w-0">
                     <code className="font-mono text-sm text-text-primary">{perm.id}</code>
                     {perm.required && (
-                      <span className="ml-2 rounded bg-bg-tertiary px-1.5 py-0.5 text-[10px] uppercase text-text-tertiary">
+                      <span className="ml-2 rounded bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-tertiary">
                         {t("detail.required")}
                       </span>
                     )}

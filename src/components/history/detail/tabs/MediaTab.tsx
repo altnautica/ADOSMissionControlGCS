@@ -29,7 +29,7 @@ export function MediaTab({ record }: MediaTabProps) {
       <Card title={tq("media")} padding={true}>
         <div className="flex flex-col items-center gap-2 py-8">
           <Image size={24} className="text-text-tertiary" />
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {tq("noMediaLinkedToThis")}
           </p>
         </div>
@@ -111,14 +111,14 @@ function MediaGrid({ media, flightId }: { media: FlightMedia[]; flightId: string
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={url} alt={m.name} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="flex items-center justify-center h-full text-[10px] text-text-tertiary">
+                  <div className="flex items-center justify-center h-full text-2xs text-text-tertiary">
                     {isImage ? "Loading…" : "Video"}
                   </div>
                 )}
                 {m.lat !== undefined && (
                   <MapPin size={10} className="absolute top-1 right-1 text-accent-primary" />
                 )}
-                <div className="absolute bottom-0 left-0 right-0 bg-scrim/60 px-1 py-0.5 text-[8px] text-text-tertiary truncate opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute bottom-0 left-0 right-0 bg-scrim/60 px-1 py-0.5 text-2xs text-text-tertiary truncate opacity-0 group-hover:opacity-100 transition-opacity">
                   {m.name}
                 </div>
               </button>
@@ -192,7 +192,7 @@ function Lightbox({
           <div className="text-text-tertiary text-xs">Loading…</div>
         )}
 
-        <div className="mt-2 flex items-center gap-3 text-[10px] text-text-tertiary font-mono">
+        <div className="mt-2 flex items-center gap-3 text-2xs text-text-tertiary font-mono">
           <span>{item.name}</span>
           <span>{new Date(item.capturedAt).toLocaleString()}</span>
           {item.lat !== undefined && item.lon !== undefined && (

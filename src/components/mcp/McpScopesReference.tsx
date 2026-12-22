@@ -34,7 +34,7 @@ export function McpScopesReference() {
       </header>
 
       <section className="flex flex-col gap-2">
-        <h3 className="font-mono text-xs uppercase tracking-wide text-text-tertiary">
+        <h3 className="font-mono text-xs text-text-tertiary">
           {t("scopes.groupsTitle")}
         </h3>
         <div className="flex flex-col gap-1.5">
@@ -45,12 +45,12 @@ export function McpScopesReference() {
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${safetyClassBadge(group)}`}
+                  className={`rounded px-1.5 py-0.5 text-2xs font-medium ${safetyClassBadge(group)}`}
                 >
                   {group}
                 </span>
                 {ELEVATED_SCOPES.includes(group as SafetyClass) ? (
-                  <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-[10px] uppercase text-status-warning">
+                  <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-2xs text-status-warning">
                     {t("scopes.elevated")}
                   </span>
                 ) : null}
@@ -64,7 +64,7 @@ export function McpScopesReference() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="font-mono text-xs uppercase tracking-wide text-text-tertiary">
+        <h3 className="font-mono text-xs text-text-tertiary">
           {t("scopes.rolesTitle")}
         </h3>
         <div className="flex flex-col gap-1.5">
@@ -83,7 +83,7 @@ export function McpScopesReference() {
                 {SCOPE_PRESETS[role].map((scope) => (
                   <span
                     key={scope}
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${safetyClassBadge(scope)}`}
+                    className={`rounded px-1.5 py-0.5 text-2xs font-medium ${safetyClassBadge(scope)}`}
                   >
                     {scope}
                   </span>

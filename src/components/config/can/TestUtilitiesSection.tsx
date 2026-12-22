@@ -54,7 +54,7 @@ export function TestUtilitiesSection({
     <div className="space-y-4">
       <div>
         <h3 className="text-sm font-medium text-text-primary">{t("title")}</h3>
-        <p className="text-[11px] text-text-tertiary mt-0.5">{t("subtitle")}</p>
+        <p className="text-2xs text-text-tertiary mt-0.5">{t("subtitle")}</p>
       </div>
 
       <NodePingCard client={client} />

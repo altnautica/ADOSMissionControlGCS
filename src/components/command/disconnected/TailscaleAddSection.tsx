@@ -37,11 +37,11 @@ export function TailscaleAddSection({
         </div>
         <div className="flex-1">
           <p className="text-sm font-medium text-text-primary">{t("title")}</p>
-          <p className="text-[10px] text-text-tertiary">{t("subtitle")}</p>
+          <p className="text-2xs text-text-tertiary">{t("subtitle")}</p>
         </div>
       </div>
 
-      <ol className="list-decimal space-y-1 pl-4 text-[11px] text-text-secondary leading-relaxed">
+      <ol className="list-decimal space-y-1 pl-4 text-2xs text-text-secondary leading-relaxed">
         <li>{t("step1")}</li>
         <li>{t("step2")}</li>
         <li>{t("step3")}</li>
@@ -56,7 +56,7 @@ export function TailscaleAddSection({
         label={t("urlLabel")}
       />
 
-      <p className="text-[10px] text-text-tertiary leading-relaxed">{t("permissionNote")}</p>
+      <p className="text-2xs text-text-tertiary leading-relaxed">{t("permissionNote")}</p>
     </div>
   );
 }

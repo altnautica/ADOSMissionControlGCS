@@ -53,13 +53,13 @@ export function IntroStep({ next, back, dotStep, totalSteps }: Props) {
 
         {/* Badges */}
         <div className="flex flex-wrap gap-2 mb-8">
-          <span className="px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-text-tertiary border border-border-default rounded-full">
+          <span className="px-3 py-1 text-2xs font-medium text-text-tertiary border border-border-default rounded-full">
             {t("intro.openPlatform")}
           </span>
-          <span className="px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-text-tertiary border border-border-default rounded-full">
+          <span className="px-3 py-1 text-2xs font-medium text-text-tertiary border border-border-default rounded-full">
             {t("intro.freeForever")}
           </span>
-          <span className="px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-text-tertiary border border-border-default rounded-full">
+          <span className="px-3 py-1 text-2xs font-medium text-text-tertiary border border-border-default rounded-full">
             {t("intro.openSource")}
           </span>
         </div>

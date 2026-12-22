@@ -45,9 +45,9 @@ import { useDemoMode } from "@/hooks/use-demo-mode";
 const DEFAULT_PANEL = "system";
 
 const NOTE_MUTED =
-  "rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-[11px] text-text-tertiary";
+  "rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-2xs text-text-tertiary";
 const NOTE_ERROR =
-  "rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-[11px] text-status-error";
+  "rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-2xs text-status-error";
 
 /**
  * The config-transport banner: no path to the node, a first read in flight, or

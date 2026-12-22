@@ -54,7 +54,7 @@ export function NavStatePill() {
         role="status"
         aria-label={`iNav navigation state: ${tooltipText}`}
         className={
-        "flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono border " +
+        "flex items-center gap-1 px-2 py-0.5 text-2xs font-mono border " +
         (isActive
           ? "bg-accent-primary/10 border-accent-primary/30 text-accent-primary"
           : "bg-bg-tertiary border-border-default text-text-secondary")

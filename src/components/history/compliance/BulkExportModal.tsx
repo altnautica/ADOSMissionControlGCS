@@ -104,7 +104,7 @@ export function BulkExportModal({ open, records, onClose }: BulkExportModalProps
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 backdrop-blur-sm">
       <div className="w-[480px] max-w-[90vw] max-h-[85vh] overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-xl">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-default">
-          <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider">
+          <h3 className="text-xs font-semibold text-text-primary">
             {tq("bulkComplianceExport")}
           </h3>
           <button
@@ -117,7 +117,7 @@ export function BulkExportModal({ open, records, onClose }: BulkExportModalProps
         </div>
 
         <div className="p-4 flex flex-col gap-3">
-          <p className="text-[11px] text-text-secondary">
+          <p className="text-2xs text-text-secondary">
             {tq("exporting")} <span className="text-text-primary font-mono">{records.length}</span> selected
             flight{records.length === 1 ? "" : "s"}.
           </p>
@@ -160,13 +160,13 @@ export function BulkExportModal({ open, records, onClose }: BulkExportModalProps
                     : "Ready"}
               </Badge>
               {aggregate.recordsWithErrors > 0 && (
-                <span className="text-[10px] text-text-tertiary">
+                <span className="text-2xs text-text-tertiary">
                   ({aggregate.recordsWithErrors} of {records.length} records have errors)
                 </span>
               )}
             </div>
             {aggregate.errorCount > 0 && (
-              <div className="flex items-start gap-1.5 text-[10px] text-text-secondary">
+              <div className="flex items-start gap-1.5 text-2xs text-text-secondary">
                 <AlertTriangle size={10} className="text-status-warning mt-0.5 shrink-0" />
                 <span>
                   Required fields are missing on some records. The export still runs — fix the

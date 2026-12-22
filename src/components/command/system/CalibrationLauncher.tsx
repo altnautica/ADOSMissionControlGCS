@@ -42,7 +42,7 @@ export function CalibrationLauncher() {
 
   return (
     <div className="border border-border-default rounded-lg p-4 bg-bg-secondary">
-      <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-3">
+      <h4 className="text-xs font-semibold text-text-secondary mb-3">
         {tk("sensorCalibration")}
       </h4>
       <div className="flex flex-wrap gap-2">
@@ -59,7 +59,7 @@ export function CalibrationLauncher() {
           </button>
         ))}
       </div>
-      <p className="text-[10px] text-text-tertiary mt-2">
+      <p className="text-2xs text-text-tertiary mt-2">
         {tk("opensTheCalibrationWizardsIn")}
       </p>
     </div>

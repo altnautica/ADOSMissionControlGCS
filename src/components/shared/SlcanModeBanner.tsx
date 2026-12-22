@@ -43,7 +43,7 @@ export function SlcanModeBanner(): React.ReactElement | null {
       <div
         role="alert"
         data-testid="slcan-banner-error"
-        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-error/10 border-b border-status-error/40 text-status-error text-[11px]"
+        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-error/10 border-b border-status-error/40 text-status-error text-2xs"
       >
         <div className="flex items-center gap-2">
           <ShieldAlert size={12} />
@@ -51,7 +51,7 @@ export function SlcanModeBanner(): React.ReactElement | null {
         </div>
         <button
           onClick={reset}
-          className="px-2 py-0.5 text-[10px] border border-status-error/40 hover:bg-status-error/20 cursor-pointer flex items-center gap-1"
+          className="px-2 py-0.5 text-2xs border border-status-error/40 hover:bg-status-error/20 cursor-pointer flex items-center gap-1"
         >
           <X size={10} />
           {tk("dismiss")}
@@ -79,7 +79,7 @@ export function SlcanModeBanner(): React.ReactElement | null {
       <div
         role="status"
         data-testid="slcan-banner-active"
-        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-warning/10 border-b border-status-warning/40 text-status-warning text-[11px]"
+        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-warning/10 border-b border-status-warning/40 text-status-warning text-2xs"
       >
         <span>
           SLCAN active on CAN{snapshot.bus}
@@ -93,13 +93,13 @@ export function SlcanModeBanner(): React.ReactElement | null {
             data-testid="slcan-banner-resume"
             onClick={handleResume}
             disabled={resuming}
-            className="px-2 py-0.5 text-[10px] border border-status-warning/40 hover:bg-status-warning/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1"
+            className="px-2 py-0.5 text-2xs border border-status-warning/40 hover:bg-status-warning/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1"
           >
             {resuming && <Loader2 size={10} className="animate-spin" />}
             Resume MAVLink
           </button>
         ) : (
-          <span className="text-[10px] text-text-tertiary">
+          <span className="text-2xs text-text-tertiary">
             {tk("resumeMAVLinkWhenTheFlash")}
           </span>
         )}
@@ -120,7 +120,7 @@ export function SlcanModeBanner(): React.ReactElement | null {
     <div
       role="status"
       data-testid="slcan-banner-transition"
-      className="flex items-center gap-2 px-4 py-2 bg-accent-primary/10 border-b border-accent-primary/40 text-accent-primary text-[11px]"
+      className="flex items-center gap-2 px-4 py-2 bg-accent-primary/10 border-b border-accent-primary/40 text-accent-primary text-2xs"
     >
       <Loader2 size={12} className="animate-spin" />
       <span>{transitionLabels[snapshot.state]}</span>

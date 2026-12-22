@@ -7,7 +7,7 @@
 
 export function SectionLabel({ label }: { label: string }) {
   return (
-    <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-text-tertiary">
+    <h3 className="mb-3 text-2xs font-medium text-text-tertiary">
       {label}
     </h3>
   );

@@ -50,7 +50,7 @@ export function DownloadStep({ next, back, dotStep, totalSteps }: Props) {
                 href={GITHUB_RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-11 px-4 text-xs font-semibold rounded-sm border border-border-default text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition-all inline-flex items-center justify-center w-full sm:w-auto"
+                className="h-11 px-4 text-xs font-semibold rounded-sm border border-border-default text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition inline-flex items-center justify-center w-full sm:w-auto"
               >
                 {t("download.appleSilicon")}
               </a>
@@ -58,7 +58,7 @@ export function DownloadStep({ next, back, dotStep, totalSteps }: Props) {
                 href={GITHUB_RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-11 px-4 text-xs font-semibold rounded-sm border border-border-default text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition-all inline-flex items-center justify-center w-full sm:w-auto"
+                className="h-11 px-4 text-xs font-semibold rounded-sm border border-border-default text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition inline-flex items-center justify-center w-full sm:w-auto"
               >
                 {t("download.intel")}
               </a>
@@ -75,7 +75,7 @@ export function DownloadStep({ next, back, dotStep, totalSteps }: Props) {
               href={GITHUB_RELEASES_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-11 px-4 text-xs font-semibold rounded-sm border border-border-default text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition-all inline-flex items-center justify-center w-full sm:w-auto"
+              className="h-11 px-4 text-xs font-semibold rounded-sm border border-border-default text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition inline-flex items-center justify-center w-full sm:w-auto"
             >
               {t("download.download")} .exe
             </a>
@@ -91,14 +91,14 @@ export function DownloadStep({ next, back, dotStep, totalSteps }: Props) {
               href={GITHUB_RELEASES_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-11 px-4 text-xs font-semibold rounded-sm border border-border-default text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition-all inline-flex items-center justify-center w-full sm:w-auto"
+              className="h-11 px-4 text-xs font-semibold rounded-sm border border-border-default text-text-secondary hover:text-text-primary hover:border-accent-primary/50 transition inline-flex items-center justify-center w-full sm:w-auto"
             >
               {t("download.download")} .AppImage
             </a>
           </div>
         </div>
 
-        <p className="text-[10px] text-text-tertiary mb-4">{t("download.releasesNote")}</p>
+        <p className="text-2xs text-text-tertiary mb-4">{t("download.releasesNote")}</p>
 
         {/* Continue */}
         <button
@@ -113,7 +113,7 @@ export function DownloadStep({ next, back, dotStep, totalSteps }: Props) {
           <button
             type="button"
             onClick={next}
-            className="text-[11px] text-text-tertiary hover:text-text-secondary transition-colors"
+            className="text-2xs text-text-tertiary hover:text-text-secondary transition-colors"
           >
             {t("download.skip")}
           </button>

@@ -72,7 +72,7 @@ export function RingBufferPanel() {
       <div className="flex items-center gap-3 px-4 py-2 border-b border-border-default bg-bg-secondary">
         <Database size={14} className="text-accent-primary" />
         <span className="text-xs font-semibold text-text-primary">{tq("ringBuffers")}</span>
-        <span className="text-[10px] text-text-tertiary font-mono">
+        <span className="text-2xs text-text-tertiary font-mono">
           {ringBufferInfo.length} buffer{ringBufferInfo.length !== 1 ? "s" : ""}
         </span>
       </div>
@@ -84,7 +84,7 @@ export function RingBufferPanel() {
             <span className="text-xs text-text-tertiary">{tq("noRingBuffersTracked")}</span>
           </div>
         ) : (
-          <div className="font-mono text-[10px]">
+          <div className="font-mono text-2xs">
             {/* Table header */}
             <div className="flex items-center px-4 py-1 border-b border-border-default bg-bg-tertiary text-text-tertiary sticky top-0 z-10">
               <span className="w-[160px] shrink-0">{tq("buffer")}</span>
@@ -112,7 +112,7 @@ export function RingBufferPanel() {
                   <div className="flex-1 pl-3">
                     <div className="h-2 bg-bg-tertiary rounded overflow-hidden">
                       <div
-                        className={`h-full ${barColor} rounded transition-all duration-300`}
+                        className={`h-full ${barColor} rounded transition-[width] duration-300`}
                         style={{ width: `${buf.fillPct}%` }}
                       />
                     </div>

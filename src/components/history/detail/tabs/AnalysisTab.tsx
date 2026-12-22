@@ -52,13 +52,13 @@ export function AnalysisTab({ record }: AnalysisTabProps) {
             )}
           </div>
         ) : (
-          <p className="text-[10px] text-text-tertiary">{tq("noHealthStatsYet")}</p>
+          <p className="text-2xs text-text-tertiary">{tq("noHealthStatsYet")}</p>
         )}
       </Card>
 
       <Card title={tq("flags")} padding={true}>
         {flags.length === 0 ? (
-          <p className="text-[10px] text-text-tertiary">No anomaly flags. ✓</p>
+          <p className="text-2xs text-text-tertiary">No anomaly flags. ✓</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {flags.map((f, i) => (
@@ -69,9 +69,9 @@ export function AnalysisTab({ record }: AnalysisTabProps) {
                   </Badge>
                   <span className="text-xs text-text-primary font-mono">{f.type}</span>
                 </div>
-                <p className="text-[10px] text-text-secondary">{f.message}</p>
+                <p className="text-2xs text-text-secondary">{f.message}</p>
                 {f.suggestion && (
-                  <p className="text-[10px] text-text-tertiary italic">{f.suggestion}</p>
+                  <p className="text-2xs text-text-tertiary italic">{f.suggestion}</p>
                 )}
               </li>
             ))}
@@ -91,7 +91,7 @@ export function AnalysisTab({ record }: AnalysisTabProps) {
             {reanalysis.running ? "Analyzing…" : "Re-run analysis"}
           </Button>
           {reanalysis.recordingMissing && (
-            <p className="text-[10px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {tq("theTelemetryRecordingForThis")}
             </p>
           )}

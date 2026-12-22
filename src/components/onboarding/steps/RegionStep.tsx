@@ -107,10 +107,10 @@ export function RegionStep({
                 maxLength={2}
                 placeholder={t("otherFieldPlaceholder")}
                 onChange={(e) => setOtherCode(e.target.value)}
-                className="h-9 w-full rounded border border-border-default bg-bg-tertiary px-2 font-mono text-sm uppercase text-text-primary focus:border-accent-primary focus:outline-none"
+                className="h-9 w-full rounded border border-border-default bg-bg-tertiary px-2 font-mono text-sm text-text-primary focus:border-accent-primary focus:outline-none"
               />
               {otherInvalid ? (
-                <p role="alert" className="mt-1 text-[11px] text-status-error">
+                <p role="alert" className="mt-1 text-2xs text-status-error">
                   {t("otherInvalid")}
                 </p>
               ) : null}
@@ -120,13 +120,13 @@ export function RegionStep({
           {isUnrestricted ? (
             <div className="flex items-center gap-2 rounded border border-status-warning/30 bg-status-warning/5 px-3 py-2">
               <UnrestrictedRegionBadge compact />
-              <span className="text-[11px] text-text-tertiary">
+              <span className="text-2xs text-text-tertiary">
                 {t("unrestrictedNote")}
               </span>
             </div>
           ) : null}
 
-          <p className="text-[11px] text-text-tertiary">{t("perDroneNote")}</p>
+          <p className="text-2xs text-text-tertiary">{t("perDroneNote")}</p>
         </div>
 
         <button

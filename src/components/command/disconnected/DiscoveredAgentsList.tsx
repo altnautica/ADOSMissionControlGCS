@@ -54,7 +54,7 @@ export function DiscoveredAgentsList({
               <p className="text-xs font-medium text-text-primary truncate">
                 {agent.name}
               </p>
-              <p className="text-[10px] text-text-tertiary truncate">
+              <p className="text-2xs text-text-tertiary truncate">
                 {agent.board}
                 {/* Show the address the pair will actually aim at — the
                     proxy-resolved IP when there is one — so the operator is

@@ -222,7 +222,7 @@ export function DirectMavlinkPanel({ onClose }: { onClose: () => void }) {
           </div>
           {connectMode === "link" && (
             <div className="pt-2">
-              <label className="text-[10px] text-text-tertiary uppercase tracking-wider block mb-1">
+              <label className="text-2xs text-text-tertiary block mb-1">
                 {t("targetDroneLabel")}
               </label>
               <Select
@@ -237,7 +237,7 @@ export function DirectMavlinkPanel({ onClose }: { onClose: () => void }) {
                   })),
                 ]}
               />
-              <p className="text-[10px] text-text-tertiary mt-1">
+              <p className="text-2xs text-text-tertiary mt-1">
                 {linkTargetMissing ? t("targetDroneRequired") : t("targetDroneHint")}
               </p>
             </div>
@@ -258,7 +258,7 @@ export function DirectMavlinkPanel({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="border-t border-border-default px-3 py-2 flex items-center justify-between gap-2">
-          <span className="text-[10px] text-text-tertiary truncate">
+          <span className="text-2xs text-text-tertiary truncate">
             {selectedMethod ? t(selectedMethod.blurbKey) : ""}
           </span>
           <Button

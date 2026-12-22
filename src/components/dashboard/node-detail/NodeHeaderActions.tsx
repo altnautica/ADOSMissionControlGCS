@@ -87,7 +87,7 @@ export function NodeHeaderActions({
 
   return (
     <>
-      <span className="text-[10px] font-mono text-text-tertiary ml-auto shrink-0">
+      <span className="text-2xs font-mono text-text-tertiary ml-auto shrink-0">
         ID: {droneId}
       </span>
       <Button

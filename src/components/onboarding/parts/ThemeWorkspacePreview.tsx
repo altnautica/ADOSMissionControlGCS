@@ -48,7 +48,7 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
       >
         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accentHex }} />
         <span className="text-xs font-semibold" style={{ color: colors.text }}>{tk("missionControl")}</span>
-        <span className="ml-auto text-[10px] opacity-70" style={{ color: colors.text }}>{tStatus("connected")}</span>
+        <span className="ml-auto text-2xs opacity-70" style={{ color: colors.text }}>{tStatus("connected")}</span>
       </div>
 
       <div className="grid grid-cols-[88px_1fr] min-h-[220px]">
@@ -62,7 +62,7 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
           {navItems.map((item, idx) => (
             <div
               key={item}
-              className="rounded px-2 py-1 text-[10px] truncate"
+              className="rounded px-2 py-1 text-2xs truncate"
               style={{
                 color: colors.text,
                 backgroundColor: idx === 1 ? accentHex : `${colors.border}55`,
@@ -78,7 +78,7 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold" style={{ color: colors.text }}>{t("workspace.flightOverview")}</h4>
             <span
-              className="text-[10px] px-2 py-0.5 rounded-full"
+              className="text-2xs px-2 py-0.5 rounded-full"
               style={{
                 color: colors.bg,
                 backgroundColor: accentHex,
@@ -102,8 +102,8 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
                   border: `1px solid ${colors.border}`,
                 }}
               >
-                <p className="text-[9px] opacity-70" style={{ color: colors.text }}>{k}</p>
-                <p className="text-[11px] font-semibold" style={{ color: colors.text }}>{v}</p>
+                <p className="text-2xs opacity-70" style={{ color: colors.text }}>{k}</p>
+                <p className="text-2xs font-semibold" style={{ color: colors.text }}>{v}</p>
               </div>
             ))}
           </div>
@@ -115,8 +115,8 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
               border: `1px solid ${colors.border}`,
             }}
           >
-            <p className="text-[10px] mb-1" style={{ color: colors.text }}>{t("workspace.missionStatus")}</p>
-            <p className="text-[9px] opacity-75" style={{ color: colors.text }}>
+            <p className="text-2xs mb-1" style={{ color: colors.text }}>{t("workspace.missionStatus")}</p>
+            <p className="text-2xs opacity-75" style={{ color: colors.text }}>
               {t("workspace.missionStatusSample")}
             </p>
           </div>
@@ -126,7 +126,7 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
               type="button"
               tabIndex={-1}
               aria-hidden="true"
-              className="h-7 px-2.5 rounded text-[10px] font-semibold"
+              className="h-7 px-2.5 rounded text-2xs font-semibold"
               style={{
                 backgroundColor: accentHex,
                 color: colors.bg,
@@ -138,7 +138,7 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
               type="button"
               tabIndex={-1}
               aria-hidden="true"
-              className="h-7 px-2.5 rounded text-[10px]"
+              className="h-7 px-2.5 rounded text-2xs"
               style={{
                 backgroundColor: colors.surface,
                 color: colors.text,

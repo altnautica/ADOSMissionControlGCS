@@ -164,7 +164,7 @@ export function ScriptFileManager({
           <h2 className="text-sm font-medium text-text-primary">
             {tk("scriptsOnFC")}
           </h2>
-          <span className="text-[10px] font-mono text-text-tertiary">
+          <span className="text-2xs font-mono text-text-tertiary">
             {SCRIPTS_DIR}/
           </span>
         </div>
@@ -199,7 +199,7 @@ export function ScriptFileManager({
         )}
       >
         <Upload size={16} className="text-text-tertiary" />
-        <span className="text-[11px] text-text-secondary">
+        <span className="text-2xs text-text-secondary">
           {tk("dropA")} <span className="font-mono">.lua</span> script here, or click to
           browse
         </span>
@@ -218,7 +218,7 @@ export function ScriptFileManager({
 
       {upload && (
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[10px] text-text-secondary">
+          <div className="flex items-center justify-between text-2xs text-text-secondary">
             <span className="font-mono truncate">{upload.name}</span>
             <span className="tabular-nums">{Math.round(upload.pct)}%</span>
           </div>
@@ -227,12 +227,12 @@ export function ScriptFileManager({
       )}
 
       {error && (
-        <p className="text-[11px] text-status-error">{error}</p>
+        <p className="text-2xs text-status-error">{error}</p>
       )}
 
       {/* File list */}
       {entries.length === 0 && !listing && !error ? (
-        <p className="py-3 text-center text-[11px] text-text-tertiary">
+        <p className="py-3 text-center text-2xs text-text-tertiary">
           {tk("noScriptsOnTheFlight")}
         </p>
       ) : (
@@ -243,7 +243,7 @@ export function ScriptFileManager({
               <span className="flex-1 min-w-0 truncate font-mono text-[12px] text-text-primary">
                 {entry.name}
               </span>
-              <span className="text-[10px] font-mono text-text-tertiary tabular-nums">
+              <span className="text-2xs font-mono text-text-tertiary tabular-nums">
                 {formatSize(entry.size)}
               </span>
               <button

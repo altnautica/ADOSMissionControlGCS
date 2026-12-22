@@ -49,16 +49,16 @@ export function PerformancePanel() {
           {items.map((item) => (
             <div key={item.label}>
               <div className="flex items-baseline justify-between mb-1">
-                <span className="text-[10px] text-text-secondary">{item.label}</span>
+                <span className="text-2xs text-text-secondary">{item.label}</span>
                 <span className={`text-sm font-mono tabular-nums ${item.color}`}>{item.value}</span>
               </div>
-              <span className="text-[9px] text-text-tertiary">{item.hint}</span>
+              <span className="text-2xs text-text-tertiary">{item.hint}</span>
             </div>
           ))}
         </div>
 
         {metrics.lastUpdated > 0 && (
-          <div className="mt-6 text-[9px] text-text-tertiary">
+          <div className="mt-6 text-2xs text-text-tertiary">
             Last updated: {new Date(metrics.lastUpdated).toLocaleTimeString("en-US", { hour12: false })}
           </div>
         )}

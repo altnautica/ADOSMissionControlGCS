@@ -251,7 +251,7 @@ export function PairingCard({
           ) : null}
           {phaseChipLabel ? (
             <span
-              className="inline-flex w-fit items-center rounded border border-accent-primary/40 bg-accent-primary/10 px-2.5 py-1 font-mono text-[11px] text-accent-primary"
+              className="inline-flex w-fit items-center rounded border border-accent-primary/40 bg-accent-primary/10 px-2.5 py-1 font-mono text-2xs text-accent-primary"
               aria-live="polite"
             >
               {phaseChipLabel}
@@ -259,7 +259,7 @@ export function PairingCard({
           ) : null}
           {peerDiagnosticsLabel ? (
             <p
-              className="font-mono text-[11px] text-text-secondary"
+              className="font-mono text-2xs text-text-secondary"
               aria-live="polite"
             >
               {peerDiagnosticsLabel}

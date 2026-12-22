@@ -66,7 +66,7 @@ export function LoraBlockedBanner({
           : "rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-status-error"
       }
     >
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide">
+      <div className="flex items-center gap-2 text-xs font-semibold">
         <Icon size={14} className="shrink-0" />
         {waiting ? t("paused") : t("title")}
       </div>

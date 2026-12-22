@@ -80,7 +80,7 @@ export function ButtonMappingCard({ profile, mapping, onSave }: ButtonMappingCar
       </div>
       <div className="overflow-hidden rounded border border-border-default">
         <table className="w-full text-sm">
-          <thead className="bg-bg-tertiary text-xs uppercase tracking-wide text-text-secondary">
+          <thead className="bg-bg-tertiary text-xs text-text-secondary">
             <tr>
               <th className="px-3 py-2 text-left">{t("button")}</th>
               <th className="px-3 py-2 text-left">{t("shortPress")}</th>

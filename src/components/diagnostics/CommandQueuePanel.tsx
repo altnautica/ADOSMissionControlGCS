@@ -76,7 +76,7 @@ export function CommandQueuePanel() {
       <div className="flex items-center gap-3 px-4 py-2 border-b border-border-default bg-bg-secondary">
         <ListOrdered size={14} className="text-accent-primary" />
         <span className="text-xs font-semibold text-text-primary">{tq("commandQueue")}</span>
-        <span className="text-[10px] text-text-tertiary font-mono">
+        <span className="text-2xs text-text-tertiary font-mono">
           {snapshot.pendingCount} pending
         </span>
       </div>
@@ -85,14 +85,14 @@ export function CommandQueuePanel() {
         {/* Pending queue entries */}
         {snapshot.entries.length === 0 ? (
           <div className="text-center py-6">
-            <span className="text-[10px] text-text-tertiary">{tq("noPendingCommands")}</span>
+            <span className="text-2xs text-text-tertiary">{tq("noPendingCommands")}</span>
           </div>
         ) : (
           <div className="space-y-1">
             {snapshot.entries.map((entry) => (
               <div
                 key={entry.ticket}
-                className="flex items-center gap-2 px-2 py-1 bg-bg-tertiary/30 rounded text-[10px] font-mono"
+                className="flex items-center gap-2 px-2 py-1 bg-bg-tertiary/30 rounded text-2xs font-mono"
               >
                 <span className="text-accent-primary">{entry.commandName}</span>
                 <span className="text-text-tertiary">({entry.command})</span>

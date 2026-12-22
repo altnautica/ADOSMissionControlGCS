@@ -33,11 +33,11 @@ export function SummaryCard({ record }: { record: FlightRecord }) {
       <div className="flex flex-col gap-2">
         <div className="flex items-start gap-1.5">
           <Wand2 size={11} className="text-accent-primary shrink-0 mt-0.5" />
-          <p className="text-[11px] text-text-primary leading-relaxed">{summary}</p>
+          <p className="text-2xs text-text-primary leading-relaxed">{summary}</p>
         </div>
         {newTags.length > 0 && (
           <div className="flex flex-col gap-1 mt-1 border-t border-border-default pt-2">
-            <div className="flex items-center gap-1 text-[10px] text-text-secondary">
+            <div className="flex items-center gap-1 text-2xs text-text-secondary">
               <Tag size={10} />
               {tq("suggestedTags")}
             </div>
@@ -46,7 +46,7 @@ export function SummaryCard({ record }: { record: FlightRecord }) {
                 <button
                   key={tag}
                   onClick={() => addTag(tag)}
-                  className="text-[10px] px-1.5 py-0.5 rounded bg-bg-tertiary text-text-secondary hover:bg-accent-primary/20 hover:text-accent-primary transition-colors"
+                  className="text-2xs px-1.5 py-0.5 rounded bg-bg-tertiary text-text-secondary hover:bg-accent-primary/20 hover:text-accent-primary transition-colors"
                 >
                   + {tag}
                 </button>

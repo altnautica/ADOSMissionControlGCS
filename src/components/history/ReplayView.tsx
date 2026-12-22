@@ -176,14 +176,14 @@ export function ReplayView({ recording, flightRecord, onExit }: ReplayViewProps)
             <span className="text-xs font-mono text-text-primary">
               {flightRecord.droneName}
             </span>
-            <span className="text-[10px] text-text-tertiary font-mono">
+            <span className="text-2xs text-text-tertiary font-mono">
               {dateStr}
             </span>
           </div>
         </div>
 
         {/* Recording info */}
-        <div className="flex items-center gap-3 text-[10px] font-mono text-text-tertiary">
+        <div className="flex items-center gap-3 text-2xs font-mono text-text-tertiary">
           <span>{recording.frameCount.toLocaleString()} frames</span>
           <span>{recording.channels.length} channels</span>
           <span>{formatDecimal(recording.durationMs / 1000, 0, locale)}s</span>

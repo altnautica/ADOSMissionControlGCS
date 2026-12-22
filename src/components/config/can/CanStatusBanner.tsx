@@ -56,25 +56,25 @@ export function CanStatusBanner({ params }: CanStatusBannerProps) {
   const slcanActive = slcanState === "SLCAN_ACTIVE";
 
   return (
-    <div className="flex flex-wrap items-center gap-4 px-4 py-2 border border-border-default bg-bg-secondary text-[11px]">
+    <div className="flex flex-wrap items-center gap-4 px-4 py-2 border border-border-default bg-bg-secondary text-2xs">
       <div className="flex items-center gap-2">
         <span className={`w-2 h-2 rounded-full ${selectedDrone ? "bg-status-success" : "bg-text-tertiary"}`} />
-        <span className="text-text-tertiary uppercase tracking-wider">{t("drone")}</span>
+        <span className="text-text-tertiary">{t("drone")}</span>
         <span className="text-text-primary font-medium">{selectedDrone ? selectedDrone.name : "—"}</span>
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-text-tertiary uppercase tracking-wider">CAN1 {t("bitrate")}</span>
+        <span className="text-text-tertiary">CAN1 {t("bitrate")}</span>
         <span className="text-text-primary font-mono">{formatBitrate(can1Bitrate)}</span>
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-text-tertiary uppercase tracking-wider">CAN2 {t("bitrate")}</span>
+        <span className="text-text-tertiary">CAN2 {t("bitrate")}</span>
         <span className="text-text-primary font-mono">{formatBitrate(can2Bitrate)}</span>
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-text-tertiary uppercase tracking-wider">SLCAN</span>
+        <span className="text-text-tertiary">SLCAN</span>
         <span className={slcanActive ? "text-status-warning font-medium" : "text-text-secondary"}>
           {slcanActive ? t("slcanActive") : t("slcanInactive")}
         </span>
@@ -84,12 +84,12 @@ export function CanStatusBanner({ params }: CanStatusBannerProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-text-tertiary uppercase tracking-wider">{t("nodes")}</span>
+        <span className="text-text-tertiary">{t("nodes")}</span>
         <span className="text-text-primary font-mono">{onlineNodes}</span>
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-text-tertiary uppercase tracking-wider">{t("fps")}</span>
+        <span className="text-text-tertiary">{t("fps")}</span>
         <span className="text-text-primary font-mono">{fps}</span>
       </div>
     </div>

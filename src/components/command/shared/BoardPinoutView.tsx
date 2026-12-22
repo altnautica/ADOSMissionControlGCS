@@ -78,7 +78,7 @@ export function BoardPinoutView() {
       <div className="border border-border-default rounded-lg p-4 bg-bg-secondary">
         <div className="flex items-center gap-2 mb-2">
           <Cpu size={14} className="text-text-tertiary" />
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          <h4 className="text-xs font-semibold text-text-secondary">
             {tq("boardPinout")}
           </h4>
         </div>
@@ -94,14 +94,14 @@ export function BoardPinoutView() {
       <div className="border border-border-default rounded-lg p-4 bg-bg-secondary">
         <div className="flex items-center gap-2 mb-2">
           <Cpu size={14} className="text-text-tertiary" />
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          <h4 className="text-xs font-semibold text-text-secondary">
             {tq("boardPinout")}
           </h4>
         </div>
         <p className="text-xs text-text-tertiary">
           {tq("unknownBoardID")} <span className="font-mono">{boardId}</span>
         </p>
-        <p className="text-[10px] text-text-tertiary mt-1">{tq("notInDatabase")}</p>
+        <p className="text-2xs text-text-tertiary mt-1">{tq("notInDatabase")}</p>
       </div>
     );
   }
@@ -113,18 +113,18 @@ export function BoardPinoutView() {
         <div>
           <div className="flex items-center gap-2">
             <Cpu size={14} className="text-accent-primary" />
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+            <h4 className="text-xs font-semibold text-text-secondary">
               {tq("boardPinout")}
             </h4>
           </div>
           <p className="text-sm font-medium text-text-primary mt-1">
             {profile.name}
           </p>
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {profile.vendor} · {profile.outputCount} outputs · {profile.timerGroups.length} timer groups
           </p>
         </div>
-        <span className="text-[10px] font-mono text-text-tertiary">
+        <span className="text-2xs font-mono text-text-tertiary">
           ID {boardId}
         </span>
       </div>
@@ -133,7 +133,7 @@ export function BoardPinoutView() {
       {!profile.hasTimerData && (
         <div className="flex items-start gap-2 mb-3 p-2 border border-status-warning/30 bg-status-warning/10 rounded">
           <AlertTriangle size={12} className="text-status-warning shrink-0 mt-0.5" />
-          <p className="text-[10px] text-status-warning">
+          <p className="text-2xs text-status-warning">
             {tq("timerGroupDataNotAvailable")}
           </p>
         </div>
@@ -165,7 +165,7 @@ export function BoardPinoutView() {
                       {row.groupIndex >= 0 && color ? (
                         <span
                           className={cn(
-                            "inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded border",
+                            "inline-flex items-center px-1.5 py-0.5 text-2xs font-mono rounded border",
                             color.bg,
                             color.border,
                             color.text,
@@ -174,13 +174,13 @@ export function BoardPinoutView() {
                           Group {row.groupIndex + 1}
                         </span>
                       ) : (
-                        <span className="text-text-tertiary text-[10px]">—</span>
+                        <span className="text-text-tertiary text-2xs">—</span>
                       )}
                     </td>
                     <td className="py-1.5 pr-3 font-mono text-text-secondary">
                       {row.protocol}
                     </td>
-                    <td className="py-1.5 text-text-tertiary text-[10px]">
+                    <td className="py-1.5 text-text-tertiary text-2xs">
                       {row.notes ?? ""}
                     </td>
                   </tr>

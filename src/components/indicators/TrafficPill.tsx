@@ -60,11 +60,11 @@ function VehicleRow({ vehicle, ownLat, ownLon }: { vehicle: INavAdsbVehicle; own
 
   return (
     <div className="flex items-start justify-between gap-3 py-1 border-b border-border-default last:border-0">
-      <span className="text-[10px] font-mono text-text-primary">{vehicle.callsign || "(no callsign)"}</span>
+      <span className="text-2xs font-mono text-text-primary">{vehicle.callsign || "(no callsign)"}</span>
       <div className="text-right shrink-0">
-        <div className="text-[9px] text-text-secondary">{distLabel}</div>
-        <div className="text-[9px] text-text-tertiary">{altLabel}</div>
-        <div className="text-[9px] text-text-tertiary">TTL {vehicle.ttlSec}s</div>
+        <div className="text-2xs text-text-secondary">{distLabel}</div>
+        <div className="text-2xs text-text-tertiary">{altLabel}</div>
+        <div className="text-2xs text-text-tertiary">TTL {vehicle.ttlSec}s</div>
       </div>
     </div>
   );
@@ -133,14 +133,14 @@ export function TrafficPill() {
         aria-label={`ADS-B traffic nearby: ${vehicles.length} aircraft`}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono border bg-status-warning/10 border-status-warning/30 text-status-warning cursor-pointer hover:bg-status-warning/20 transition-colors"
+        className="flex items-center gap-1 px-2 py-0.5 text-2xs font-mono border bg-status-warning/10 border-status-warning/30 text-status-warning cursor-pointer hover:bg-status-warning/20 transition-colors"
       >
         Traffic: {vehicles.length}
       </button>
 
       {open && (
         <div className="absolute top-full right-0 mt-1 z-50 w-56 bg-bg-secondary border border-border-default shadow-lg p-2">
-          <p className="text-[9px] text-text-tertiary mb-1 uppercase tracking-wider">{tk("nearbyTraffic")}</p>
+          <p className="text-2xs text-text-tertiary mb-1">{tk("nearbyTraffic")}</p>
           {vehicles.map((v) => (
             <VehicleRow key={v.icao} vehicle={v} ownLat={ownLat} ownLon={ownLon} />
           ))}

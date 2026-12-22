@@ -216,14 +216,14 @@ export function SwarmSection({ droneId, config, readOnly, setValue }: SectionPro
         <div className="text-xs text-text-secondary">
           {t("precedenceTitle")}
         </div>
-        <p className="text-[11px] text-text-tertiary">{t("precedenceHint")}</p>
+        <p className="text-2xs text-text-tertiary">{t("precedenceHint")}</p>
         <ol className="space-y-1">
           {PRECEDENCE_LEVELS.map((level, idx) => (
             <li
               key={level}
               className="flex items-baseline gap-2 rounded border border-border-default bg-bg-tertiary px-3 py-1.5 text-xs text-text-secondary"
             >
-              <span className="font-mono text-[10px] text-text-tertiary">
+              <span className="font-mono text-2xs text-text-tertiary">
                 {idx + 1}
               </span>
               {t(level)}

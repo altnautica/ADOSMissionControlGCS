@@ -63,7 +63,7 @@ export function PlanLibraryHeader({ onNew, onCollapse }: PlanLibraryHeaderProps)
           className="flex-1 min-w-0 mr-2 px-2 py-0.5 text-xs bg-bg-tertiary border border-border-default text-text-primary outline-none"
         />
       ) : (
-        <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+        <span className="text-xs font-semibold text-text-secondary">
           {t("title")}
         </span>
       )}

@@ -226,7 +226,7 @@ export function ProbeResultCard({
               {probe.deviceId}
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5 text-[10px]">
+          <div className="flex flex-wrap gap-1.5 text-2xs">
             <BindStateBadge probe={probe} t={t} />
             <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-accent-primary/10 text-accent-primary font-medium">
               {profileLabel(probe.profile, t)}

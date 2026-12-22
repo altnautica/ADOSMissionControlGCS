@@ -50,7 +50,7 @@ export function CalibrationCard() {
   return (
     <section className="rounded-lg border border-border-default p-3" data-testid="calibration-card">
       <h4 className="text-xs font-semibold">{specString("controls.calibrate.title")}</h4>
-      <p className="mt-1 text-[11px] text-text-secondary">{specString("controls.calibrate.body")}</p>
+      <p className="mt-1 text-2xs text-text-secondary">{specString("controls.calibrate.body")}</p>
       <div className="mt-2 flex items-center gap-2">
         {rec ? (
           <button type="button" onClick={finish} className="min-h-12 rounded bg-accent-primary/25 px-3 text-xs font-semibold text-accent-primary">
@@ -114,8 +114,8 @@ export function TestRow() {
       >
         {specString("controls.test.lightbar")}
       </button>
-      <span className="text-[11px] text-text-secondary">{specString("controls.test.sticks.hint", { sticks: specString("controls.test.sticks") })}</span>
-      {lightbar && <span className="text-[11px] text-status-warning">{lightbar}</span>}
+      <span className="text-2xs text-text-secondary">{specString("controls.test.sticks.hint", { sticks: specString("controls.test.sticks") })}</span>
+      {lightbar && <span className="text-2xs text-status-warning">{lightbar}</span>}
     </section>
   );
 }

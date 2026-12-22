@@ -21,7 +21,7 @@ export function HintChip({ children, className }: HintChipProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full bg-bg-tertiary px-2 py-0.5 text-[11px] text-text-secondary",
+        "inline-flex items-center gap-1.5 rounded-full bg-bg-tertiary px-2 py-0.5 text-2xs text-text-secondary",
         className,
       )}
     >

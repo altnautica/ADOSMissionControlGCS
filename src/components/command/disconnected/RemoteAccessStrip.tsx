@@ -35,7 +35,7 @@ export function RemoteAccessStrip() {
           <p className="text-sm font-medium text-text-primary">
             {t("remoteAccessTitle")}
           </p>
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("remoteAccessDescription")}
           </p>
         </div>

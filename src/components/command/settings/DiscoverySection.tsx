@@ -120,7 +120,7 @@ export function DiscoverySection({
             <div className="text-xs text-text-secondary">
               {t("advertisedTitle")}
             </div>
-            <p className="mt-0.5 text-[11px] text-text-tertiary">
+            <p className="mt-0.5 text-2xs text-text-tertiary">
               {t("advertisedHint")}
             </p>
           </div>
@@ -143,9 +143,9 @@ export function DiscoverySection({
         {!client ? (
           <InfoNote>{t("requiresLan")}</InfoNote>
         ) : load.state === "loading" ? (
-          <p className="text-[11px] text-text-tertiary">{t("loading")}</p>
+          <p className="text-2xs text-text-tertiary">{t("loading")}</p>
         ) : load.state === "failed" ? (
-          <p className="text-[11px] text-status-error">{t("loadFailed")}</p>
+          <p className="text-2xs text-status-error">{t("loadFailed")}</p>
         ) : (
           <>
             <div className="space-y-2">
@@ -177,7 +177,7 @@ export function DiscoverySection({
                 {t("urlsTitle")}
               </div>
               {load.reach.accessUrls.length === 0 ? (
-                <p className="text-[11px] text-text-tertiary">
+                <p className="text-2xs text-text-tertiary">
                   {t("urlsEmpty")}
                 </p>
               ) : (
@@ -186,7 +186,7 @@ export function DiscoverySection({
                     key={`${u.kind}-${u.url}-${idx}`}
                     className="flex items-baseline justify-between gap-3"
                   >
-                    <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-text-tertiary">
+                    <span className="flex shrink-0 items-center gap-1.5 text-2xs text-text-tertiary">
                       {u.label}
                       {u.primary ? (
                         <Badge variant="info" size="sm">

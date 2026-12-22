@@ -115,7 +115,7 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
               {listCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
             </button>
           )}
-          <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider truncate">
+          <h3 className="text-xs font-semibold text-text-primary truncate">
             {record.customName || tq("flightDetail")}
           </h3>
           <FlightStatusBadge status={record.status} size="sm" />
@@ -179,7 +179,7 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
       </div>
 
       {record.truncatedAtMs !== undefined && (
-        <div className="px-3 py-1.5 text-[10px] text-status-warning border-b border-border-default shrink-0" role="note">
+        <div className="px-3 py-1.5 text-2xs text-status-warning border-b border-border-default shrink-0" role="note">
           {tq("recordingStopped", { time: formatMinutesSeconds(record.truncatedAtMs) })}
         </div>
       )}
@@ -194,7 +194,7 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
             aria-controls={`tabpanel-${id}`}
             onClick={() => setActive(id)}
             className={cn(
-              "px-3 py-2 text-[10px] font-semibold uppercase tracking-wider transition-colors whitespace-nowrap",
+              "px-3 py-2 text-2xs font-semibold transition-colors whitespace-nowrap",
               active === id
                 ? "text-accent-primary border-b border-accent-primary"
                 : "text-text-tertiary hover:text-text-primary",

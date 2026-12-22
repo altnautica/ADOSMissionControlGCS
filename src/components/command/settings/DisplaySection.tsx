@@ -51,7 +51,7 @@ export function DisplaySection({ nodeDeviceId, relayReach }: DisplaySectionProps
       </Section>
 
       <Section title={t("kioskTitle")} blurb={t("kioskBlurb")}>
-        <p className="text-[11px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           {t("kioskAlwaysOn")}
         </p>
         {/* The kiosk target URL's existing owner — reused, not re-implemented. */}

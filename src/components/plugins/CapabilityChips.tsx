@@ -60,7 +60,7 @@ export function CapabilityChips({
   if (!title) return row;
   return (
     <section className={className}>
-      <h3 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-text-tertiary">
+      <h3 className="mb-3 text-2xs font-medium text-text-tertiary">
         {title}
       </h3>
       {row}

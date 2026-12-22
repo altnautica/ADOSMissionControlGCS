@@ -71,7 +71,7 @@ export function ConnectDialog() {
     <Modal open={open} onClose={close} title={t("title")} className="max-w-5xl">
       <div className="max-h-[80vh] overflow-y-auto -m-4 p-4 space-y-4">
         {/* Two-ways-in explainer + current-surface indicator. */}
-        <div className="bg-bg-tertiary border border-border-default p-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-text-tertiary">
+        <div className="bg-bg-tertiary border border-border-default p-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-text-tertiary">
           <span className="text-text-secondary font-medium">{t("intro.lead")}</span>
           <span className="flex items-center gap-1">
             <Plug size={11} /> {t("intro.direct")}
@@ -125,7 +125,7 @@ export function ConnectDialog() {
                 <h3 className="text-xs font-semibold text-text-primary">
                   {t("fcStackTitle")}
                 </h3>
-                <p className="text-[10px] text-text-tertiary">{t("fcStackDesc")}</p>
+                <p className="text-2xs text-text-tertiary">{t("fcStackDesc")}</p>
               </div>
             </header>
             <div className="p-3">
@@ -144,12 +144,12 @@ export function ConnectDialog() {
                     {t("agentStackBadge")}
                   </Badge>
                 </h3>
-                <p className="text-[10px] text-text-tertiary">{t("agentStackDesc")}</p>
+                <p className="text-2xs text-text-tertiary">{t("agentStackDesc")}</p>
               </div>
             </header>
             <div className="p-3 space-y-2">
               <AgentConnectPanel onClose={close} onPaired={handleAgentPaired} />
-              <p className="text-[10px] text-text-tertiary leading-relaxed">
+              <p className="text-2xs text-text-tertiary leading-relaxed">
                 {t("agentUdpNote")}
               </p>
             </div>

@@ -106,7 +106,7 @@ export function SwarmSeverityStrip({
         />
       ))}
 
-      <span className="text-[11px] tabular-nums text-text-tertiary">
+      <span className="text-2xs tabular-nums text-text-tertiary">
         {t("severity.ofTotal", { total: slotRows.length })}
       </span>
 
@@ -116,7 +116,7 @@ export function SwarmSeverityStrip({
         <button
           type="button"
           onClick={() => onToggle(active)}
-          className="rounded border border-border-default px-2 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+          className="rounded border border-border-default px-2 py-1 text-2xs font-medium text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
         >
           {t("severity.showAll")}
         </button>
@@ -215,7 +215,7 @@ function SeverityChip({
       <span className="font-mono text-sm font-semibold tabular-nums text-text-primary">
         {count}
       </span>
-      <span className="text-[11px] uppercase tracking-wide text-text-tertiary">
+      <span className="text-2xs text-text-tertiary">
         {label}
       </span>
     </button>
@@ -235,7 +235,7 @@ function ConditionChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded border border-border-default bg-bg-tertiary px-1.5 py-0.5 text-[10px] leading-none",
+        "inline-flex items-center gap-1 rounded border border-border-default bg-bg-tertiary px-1.5 py-0.5 text-2xs leading-none",
         tone,
       )}
     >

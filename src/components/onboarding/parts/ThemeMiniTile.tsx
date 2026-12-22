@@ -25,7 +25,7 @@ export function ThemeMiniTile({ theme, onClick }: ThemeMiniTileProps) {
     <button
       type="button"
       onClick={onClick}
-      className="rounded-md border p-2 text-left transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-1"
+      className="rounded-md border p-2 text-left transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-1"
       style={{
         backgroundColor: colors.bg,
         borderColor: colors.border,
@@ -38,7 +38,7 @@ export function ThemeMiniTile({ theme, onClick }: ThemeMiniTileProps) {
         <span className="w-4 h-1 rounded-full opacity-60" style={{ backgroundColor: colors.text }} />
       </div>
       <div className="h-0.5 rounded-full mb-1.5" style={{ backgroundColor: accentHex }} />
-      <span className="block text-[10px] leading-tight truncate" style={{ color: colors.text }}>
+      <span className="block text-2xs leading-tight truncate" style={{ color: colors.text }}>
         {label}
       </span>
     </button>

@@ -33,7 +33,7 @@ export function NodeConnectChip({ focusDeviceId }: { focusDeviceId: string | nul
   const { connectFailing, retryNow } = useNodeConnect(focusDeviceId, focusEntry);
   if (!connectFailing) return null;
   return (
-    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-status-error/40 bg-status-error/10 px-1.5 py-0.5 text-[10px] font-medium text-status-error">
+    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-status-error/40 bg-status-error/10 px-1.5 py-0.5 text-2xs font-medium text-status-error">
       <PlugZap size={11} aria-hidden="true" />
       {tRoot("nodeConsole.hero.offline")}
       <button
@@ -60,7 +60,7 @@ export function NodeSimChip({ focusDeviceId }: { focusDeviceId: string | null })
   if (!sim) return null;
   return (
     <span
-      className="flex shrink-0 items-center whitespace-nowrap rounded border border-accent-primary/40 bg-accent-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-accent-primary"
+      className="flex shrink-0 items-center whitespace-nowrap rounded border border-accent-primary/40 bg-accent-primary/10 px-1.5 py-0.5 text-2xs font-semibold tracking-wide text-accent-primary"
       title={t("simChipTitle")}
     >
       {t("simChip")}

@@ -149,7 +149,7 @@ export function DiagnosticsSection({ client = null }: DiagnosticsSectionProps) {
           <p className="px-3 py-4 text-xs text-text-tertiary text-center">—</p>
         ) : (
           <table className="w-full text-xs">
-            <thead className="bg-bg-tertiary text-text-tertiary text-[10px] uppercase tracking-wider">
+            <thead className="bg-bg-tertiary text-text-tertiary text-2xs">
               <tr>
                 <th className="text-left py-1.5 px-3 font-medium w-6"></th>
                 <th className="text-left py-1.5 pr-3 font-medium">{tCol("node")}</th>
@@ -223,7 +223,7 @@ function Gauge({ label, value, testId }: { label: string; value: string; testId:
       className="bg-bg-primary border border-border-default rounded p-2"
       data-testid={testId}
     >
-      <div className="text-[10px] uppercase tracking-wider text-text-tertiary">
+      <div className="text-2xs text-text-tertiary">
         {label}
       </div>
       <div className="text-sm font-mono text-text-primary mt-0.5">{value}</div>

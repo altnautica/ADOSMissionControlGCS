@@ -23,11 +23,11 @@ export function BatteryBar({ percentage, className, showLabel = true }: BatteryB
     <div className={cn("flex items-center gap-2", className)}>
       <div className="flex-1 h-2 bg-bg-tertiary border border-border-default">
         {known && (
-          <div className={cn("h-full transition-all duration-500", color)} style={{ width: `${clamped}%` }} />
+          <div className={cn("h-full transition-[width] duration-500", color)} style={{ width: `${clamped}%` }} />
         )}
       </div>
       {showLabel && (
-        <span className="text-[10px] font-mono text-text-secondary tabular-nums w-8 text-right">
+        <span className="text-2xs font-mono text-text-secondary tabular-nums w-8 text-right">
           {known ? `${Math.round(clamped)}%` : "--"}
         </span>
       )}

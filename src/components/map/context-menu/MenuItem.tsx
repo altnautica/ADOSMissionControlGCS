@@ -22,7 +22,7 @@ export function MenuItem({ item, highlighted, onClick, onMouseEnter }: MenuItemP
     <button
       onClick={onClick}
       onMouseEnter={onMouseEnter}
-      className={`w-full text-left px-3 py-1.5 text-[11px] font-mono transition-colors flex items-center gap-2.5 cursor-pointer ${
+      className={`w-full text-left px-3 py-1.5 text-2xs font-mono transition-colors flex items-center gap-2.5 cursor-pointer ${
         highlighted
           ? "bg-bg-tertiary text-text-primary"
           : "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary"
@@ -37,7 +37,7 @@ export function MenuItem({ item, highlighted, onClick, onMouseEnter }: MenuItemP
         dangerouslySetInnerHTML={{ __html: ICONS[item.icon] || "" }}
       />
       <span className="flex-1">{item.label}</span>
-      {item.shortcut && <span className="text-[9px] text-text-tertiary">{item.shortcut}</span>}
+      {item.shortcut && <span className="text-2xs text-text-tertiary">{item.shortcut}</span>}
     </button>
   );
 }

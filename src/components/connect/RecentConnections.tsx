@@ -192,7 +192,7 @@ export function RecentConnections() {
 
   if (connections.length === 0) {
     return (
-      <p className="text-[10px] text-text-tertiary py-2">
+      <p className="text-2xs text-text-tertiary py-2">
         {t("recent.empty")}
       </p>
     );
@@ -216,10 +216,10 @@ export function RecentConnections() {
               <Wifi size={12} className="text-text-tertiary shrink-0" />
             )}
             <div className="min-w-0">
-              <p className="text-[10px] text-text-primary truncate">
+              <p className="text-2xs text-text-primary truncate">
                 {conn.name}
               </p>
-              <p className="text-[10px] text-text-tertiary font-mono">
+              <p className="text-2xs text-text-tertiary font-mono">
                 {conn.type === "serial"
                   ? `@ ${conn.baudRate}`
                   : conn.type === "udp-proxy" || conn.type === "tcp"
@@ -248,7 +248,7 @@ export function RecentConnections() {
           </div>
         </div>
       ))}
-      {error && <p className="text-[10px] text-status-error mt-1">{error}</p>}
+      {error && <p className="text-2xs text-status-error mt-1">{error}</p>}
       <div className="pt-1">
         <Button
           variant="ghost"

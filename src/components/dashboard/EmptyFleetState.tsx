@@ -66,7 +66,7 @@ export function EmptyFleetState() {
             <h2 className="font-display text-lg font-semibold text-text-primary">
               {t("title")}
             </h2>
-            <p className="mt-1 text-[11px] leading-relaxed text-text-tertiary">
+            <p className="mt-1 text-2xs leading-relaxed text-text-tertiary">
               {tLink("disambiguation")}
             </p>
           </div>
@@ -103,7 +103,7 @@ export function EmptyFleetState() {
         ) : (
           <div className="flex items-start gap-2 rounded-lg border border-border-default bg-bg-secondary p-3">
             <Search size={12} className="mt-0.5 shrink-0 text-text-tertiary" />
-            <p className="text-[11px] leading-relaxed text-text-tertiary">
+            <p className="text-2xs leading-relaxed text-text-tertiary">
               {t("scanEmpty")}
             </p>
           </div>
@@ -124,13 +124,13 @@ export function EmptyFleetState() {
                 new URL(DEMO_URL, window.location.origin).toString(),
               )
             }
-            className="text-[11px] text-text-tertiary underline decoration-dotted underline-offset-2 transition-colors hover:text-text-secondary"
+            className="text-2xs text-text-tertiary underline decoration-dotted underline-offset-2 transition-colors hover:text-text-secondary"
           >
             {t("tryDemo")}
           </button>
         </div>
 
-        <p className="text-center text-[10px] text-text-tertiary">
+        <p className="text-center text-2xs text-text-tertiary">
           <kbd className="border border-border-default px-1 py-0.5 font-mono">
             {isMac ? "⌘K" : "Ctrl+K"}
           </kbd>{" "}

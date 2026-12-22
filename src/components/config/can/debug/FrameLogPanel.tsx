@@ -212,13 +212,13 @@ export function FrameLogPanel() {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between px-2 py-1.5 border-b border-border-default gap-2">
-        <span className="text-[10px] uppercase tracking-wider font-semibold text-text-secondary">
+        <span className="text-2xs font-semibold text-text-secondary">
           {t("title")}
         </span>
         <div className="flex items-center gap-1">
           <button
             onClick={() => (paused ? resume() : pause())}
-            className="flex items-center gap-1 px-2 py-1 text-[10px] border border-border-default rounded hover:bg-bg-tertiary text-text-secondary"
+            className="flex items-center gap-1 px-2 py-1 text-2xs border border-border-default rounded hover:bg-bg-tertiary text-text-secondary"
             data-testid="frame-log-pause-toggle"
           >
             {paused ? <Play size={10} /> : <Pause size={10} />}
@@ -226,7 +226,7 @@ export function FrameLogPanel() {
           </button>
           <button
             onClick={clear}
-            className="flex items-center gap-1 px-2 py-1 text-[10px] border border-border-default rounded hover:bg-bg-tertiary text-text-secondary"
+            className="flex items-center gap-1 px-2 py-1 text-2xs border border-border-default rounded hover:bg-bg-tertiary text-text-secondary"
           >
             <Trash2 size={10} />
             {t("clear")}
@@ -234,7 +234,7 @@ export function FrameLogPanel() {
           <button
             onClick={exportCsv}
             disabled={visible.length === 0}
-            className="flex items-center gap-1 px-2 py-1 text-[10px] border border-border-default rounded hover:bg-bg-tertiary text-text-secondary disabled:opacity-30"
+            className="flex items-center gap-1 px-2 py-1 text-2xs border border-border-default rounded hover:bg-bg-tertiary text-text-secondary disabled:opacity-30"
           >
             <Download size={10} />
             {t("exportCsv")}
@@ -248,7 +248,7 @@ export function FrameLogPanel() {
           placeholder={t("filterByNode")}
           value={filters.node}
           onChange={(e) => setFilters((f) => ({ ...f, node: e.target.value }))}
-          className="px-2 py-1 text-[11px] bg-bg-tertiary border border-border-default rounded w-24 text-text-primary"
+          className="px-2 py-1 text-2xs bg-bg-tertiary border border-border-default rounded w-24 text-text-primary"
           aria-label={t("filterByNode")}
         />
         <KindChips
@@ -261,7 +261,7 @@ export function FrameLogPanel() {
           onChange={(d) => setFilters((f) => ({ ...f, dir: d }))}
           label={t("filterByDirection")}
         />
-        <label className="flex items-center gap-1 text-[11px] text-text-secondary cursor-pointer">
+        <label className="flex items-center gap-1 text-2xs text-text-secondary cursor-pointer">
           <input
             type="checkbox"
             checked={filters.errorsOnly}
@@ -275,7 +275,7 @@ export function FrameLogPanel() {
         </label>
       </div>
 
-      <div className="grid grid-cols-[60px_24px_90px_140px_50px_1fr] gap-x-2 px-2 py-1 text-[10px] uppercase tracking-wider font-semibold text-text-tertiary border-b border-border-default">
+      <div className="grid grid-cols-[60px_24px_90px_140px_50px_1fr] gap-x-2 px-2 py-1 text-2xs font-semibold text-text-tertiary border-b border-border-default">
         <span>{t("column.time")}</span>
         <span>{t("column.dir")}</span>
         <span>{t("column.canId")}</span>
@@ -290,7 +290,7 @@ export function FrameLogPanel() {
         data-testid="frame-log-scroll"
       >
         {visible.length === 0 ? (
-          <div className="text-center py-8 text-[11px] text-text-tertiary">
+          <div className="text-center py-8 text-2xs text-text-tertiary">
             {t("empty")}
           </div>
         ) : (
@@ -314,7 +314,7 @@ export function FrameLogPanel() {
                   <button
                     onClick={() => setExpanded(isOpen ? null : fr)}
                     className={cn(
-                      "grid grid-cols-[60px_24px_90px_140px_50px_1fr] gap-x-2 px-2 py-1 text-[11px] font-mono w-full text-left hover:bg-bg-tertiary border-b border-border-default",
+                      "grid grid-cols-[60px_24px_90px_140px_50px_1fr] gap-x-2 px-2 py-1 text-2xs font-mono w-full text-left hover:bg-bg-tertiary border-b border-border-default",
                       fr.error && "text-status-error",
                       !fr.error && fr.decoded.kind === "service" && "text-accent-primary",
                       !fr.error && fr.decoded.kind === "anonymous" && "text-status-warning",
@@ -332,7 +332,7 @@ export function FrameLogPanel() {
                     <span className="truncate">{payloadOneLiner(fr.payload)}</span>
                   </button>
                   {isOpen && (
-                    <div className="px-3 py-2 bg-bg-primary border-b border-border-default text-[11px] font-mono whitespace-pre text-text-secondary">
+                    <div className="px-3 py-2 bg-bg-primary border-b border-border-default text-2xs font-mono whitespace-pre text-text-secondary">
                       {fullHexDump(fr.payload)}
                     </div>
                   )}
@@ -363,7 +363,7 @@ function KindChips({
           key={o}
           onClick={() => onChange(o)}
           className={cn(
-            "px-1.5 py-0.5 rounded text-[10px] border",
+            "px-1.5 py-0.5 rounded text-2xs border",
             value === o
               ? "border-accent-primary text-accent-primary bg-accent-primary/10"
               : "border-border-default text-text-tertiary hover:bg-bg-tertiary",
@@ -393,7 +393,7 @@ function DirChips({
           key={o}
           onClick={() => onChange(o)}
           className={cn(
-            "px-1.5 py-0.5 rounded text-[10px] border",
+            "px-1.5 py-0.5 rounded text-2xs border",
             value === o
               ? "border-accent-primary text-accent-primary bg-accent-primary/10"
               : "border-border-default text-text-tertiary hover:bg-bg-tertiary",

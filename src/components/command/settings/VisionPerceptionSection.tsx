@@ -48,7 +48,7 @@ function DroneDetector({ droneId, nodeDeviceId }: Omit<SectionProps, "profile">)
       <div className="text-xs text-text-secondary">
         {t("perception.detectorTitle")}
       </div>
-      <p className="text-[11px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {t("perception.detectorHint")}
       </p>
       {client ? (

@@ -34,7 +34,7 @@ import { CHART_GRID, CHART_TICK, CHART_TOOLTIP_STYLE, SERIES_COLORS } from "@/li
 const CompareMapInner = dynamic(() => import("./CompareMapInner"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[320px] items-center justify-center rounded border border-border-default text-[10px] font-mono text-text-tertiary">
+    <div className="flex h-[320px] items-center justify-center rounded border border-border-default text-2xs font-mono text-text-tertiary">
       Loading map…
     </div>
   ),
@@ -69,7 +69,7 @@ export function CompareModal({ open, recordA, recordB, onClose }: CompareModalPr
       <div className="w-[900px] max-w-[95vw] max-h-[92vh] overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-2xl">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-default sticky top-0 bg-bg-secondary z-10">
           <div className="flex items-center gap-3">
-            <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-text-primary">
               {tq("compareFlights")}
             </h3>
             <Legend2 colorA={COLOR_A} labelA={recordA.customName ?? recordA.droneName} colorB={COLOR_B} labelB={recordB.customName ?? recordB.droneName} />
@@ -99,7 +99,7 @@ export function CompareModal({ open, recordA, recordB, onClose }: CompareModalPr
 
 function Legend2({ colorA, labelA, colorB, labelB }: { colorA: string; labelA: string; colorB: string; labelB: string }) {
   return (
-    <div className="flex items-center gap-3 text-[10px] font-mono">
+    <div className="flex items-center gap-3 text-2xs font-mono">
       <span className="flex items-center gap-1">
         <span className="inline-block w-3 h-1" style={{ backgroundColor: colorA }} />
         <span className="text-text-secondary">A · {labelA}</span>
@@ -166,27 +166,27 @@ function StatsDelta({ recordA, recordB }: { recordA: FlightRecord; recordB: Flig
   return (
     <Card title={tq("statsDelta")} padding={true}>
       {(recordA.takeoffPlaceName || recordB.takeoffPlaceName) && (
-        <div className="mb-2 flex flex-col gap-0.5 text-[10px] border-b border-border-default pb-2">
+        <div className="mb-2 flex flex-col gap-0.5 text-2xs border-b border-border-default pb-2">
           <div className="flex justify-between gap-2">
-            <span className="text-text-tertiary uppercase tracking-wider">{tq("locationA")}</span>
+            <span className="text-text-tertiary">{tq("locationA")}</span>
             <span className="text-text-primary truncate max-w-[60%] text-right">{placeA}</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-text-tertiary uppercase tracking-wider">{tq("locationB")}</span>
+            <span className="text-text-tertiary">{tq("locationB")}</span>
             <span className="text-text-primary truncate max-w-[60%] text-right">{placeB}</span>
           </div>
           {sameLocation && (
-            <span className="text-[9px] text-status-success">Same location — direct comparison</span>
+            <span className="text-2xs text-status-success">Same location — direct comparison</span>
           )}
         </div>
       )}
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-border-default">
-            <th className="text-left py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">{tq("metric")}</th>
-            <th className="text-right py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">A</th>
-            <th className="text-right py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">B</th>
-            <th className="text-right py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">Δ (B − A)</th>
+            <th className="text-left py-1.5 px-2 text-2xs text-text-secondary font-semibold">{tq("metric")}</th>
+            <th className="text-right py-1.5 px-2 text-2xs text-text-secondary font-semibold">A</th>
+            <th className="text-right py-1.5 px-2 text-2xs text-text-secondary font-semibold">B</th>
+            <th className="text-right py-1.5 px-2 text-2xs text-text-secondary font-semibold">Δ (B − A)</th>
           </tr>
         </thead>
         <tbody>
@@ -252,7 +252,7 @@ function CompareCharts({ recordA, recordB }: { recordA: FlightRecord; recordB: F
   if (!data) {
     return (
       <Card title={tq("charts")} padding={true}>
-        <p className="text-[10px] text-text-tertiary">{tq("loadingFrames")}</p>
+        <p className="text-2xs text-text-tertiary">{tq("loadingFrames")}</p>
       </Card>
     );
   }

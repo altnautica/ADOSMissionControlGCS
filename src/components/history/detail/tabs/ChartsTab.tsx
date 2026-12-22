@@ -52,7 +52,7 @@ export function ChartsTab({ record }: ChartsTabProps) {
   if (!record.recordingId) {
     return (
       <Card title={tq("charts")} padding={true}>
-        <p className="text-[10px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           {t("chartsNoRecording")}
         </p>
       </Card>
@@ -91,7 +91,7 @@ function ChartsTabLoaded({ recordingId, record }: { recordingId: string; record:
   if (loadError) {
     return (
       <Card title={tq("charts")} padding={true}>
-        <p className="text-[10px] text-status-error">{t("chartsLoadError")}: {loadError}</p>
+        <p className="text-2xs text-status-error">{t("chartsLoadError")}: {loadError}</p>
       </Card>
     );
   }

@@ -215,7 +215,7 @@ function PluginCardList({
           {revocationPending.has(c.pluginId) && (
             <span
               data-testid="revocation-pending-badge"
-              className="mb-1 inline-block text-[10px] px-1.5 py-0.5 bg-status-warning/10 text-status-warning border border-status-warning/40"
+              className="mb-1 inline-block text-2xs px-1.5 py-0.5 bg-status-warning/10 text-status-warning border border-status-warning/40"
             >
               {revocationLabel}
             </span>
@@ -224,7 +224,7 @@ function PluginCardList({
           {c.failureReason && (
             <p
               data-testid="plugin-failure-reason"
-              className="mt-1 break-words text-[11px] text-status-error"
+              className="mt-1 break-words text-2xs text-status-error"
             >
               {failureLabel(c.failureReason)}
             </p>

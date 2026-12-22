@@ -105,7 +105,7 @@ export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
         <BookOpen size={14} className="text-accent-primary" />
         <h2 className="text-sm font-medium text-text-primary">{tq("starterScripts")}</h2>
       </div>
-      <p className="text-[10px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {tq("minimalExamplesToUploadRun")}
       </p>
 
@@ -124,15 +124,15 @@ export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
                     <span className="text-[12px] font-medium text-text-primary">
                       {entry.name}
                     </span>
-                    <span className="font-mono text-[10px] text-text-tertiary">
+                    <span className="font-mono text-2xs text-text-tertiary">
                       {entry.filename}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-text-secondary">
+                  <p className="mt-0.5 text-2xs text-text-secondary">
                     {entry.description}
                   </p>
                   {entry.params?.map((prm) => (
-                    <p key={prm.name} className="mt-1 text-[10px] text-text-tertiary">
+                    <p key={prm.name} className="mt-1 text-2xs text-text-tertiary">
                       <span className="font-mono text-accent-primary">{prm.name}</span>
                       {" = "}
                       <span className="font-mono">{prm.value}</span> — {prm.note}
@@ -171,7 +171,7 @@ export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
                 <pre
                   className={cn(
                     "mt-2 max-h-64 overflow-auto rounded bg-bg-primary p-2",
-                    "font-mono text-[10px] leading-snug text-text-secondary",
+                    "font-mono text-2xs leading-snug text-text-secondary",
                   )}
                 >
                   {entry.body}
@@ -183,7 +183,7 @@ export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
       </ul>
 
       {!supportsFtp && (
-        <p className="text-[10px] text-status-warning">
+        <p className="text-2xs text-status-warning">
           {tq("connectOverATransportThat")}
         </p>
       )}

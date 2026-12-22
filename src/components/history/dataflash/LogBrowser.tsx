@@ -186,7 +186,7 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/70 backdrop-blur-sm">
       <div className="w-[640px] max-w-[95vw] max-h-[85vh] overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-2xl">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border-default sticky top-0 bg-bg-secondary z-10">
-          <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider">
+          <h3 className="text-xs font-semibold text-text-primary">
             {t("logBrowserTitle")}
           </h3>
           <button
@@ -200,21 +200,21 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
 
         <div className="p-4 flex flex-col gap-3">
           {isMockOrDemo && (
-            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-[11px] text-text-secondary flex items-start gap-2">
+            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-2xs text-text-secondary flex items-start gap-2">
               <AlertTriangle size={12} className="text-status-warning mt-0.5 shrink-0" />
               {isDemoMode() ? t("logBrowserMockNotice") : t("logBrowserNoDrone")}
             </div>
           )}
 
           {selectedDrone && !isDemoMode() && isArmed && (
-            <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-[11px] text-text-secondary flex items-start gap-2">
+            <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-2xs text-text-secondary flex items-start gap-2">
               <AlertTriangle size={12} className="text-status-error mt-0.5 shrink-0" />
               {t("logBrowserArmedRefuse")}
             </div>
           )}
 
           {!isMockOrDemo && !canListLogs && (
-            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-[11px] text-text-secondary flex items-start gap-2">
+            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-2xs text-text-secondary flex items-start gap-2">
               <AlertTriangle size={12} className="text-status-warning mt-0.5 shrink-0" />
               {tq("thisFlightControllerAposS")}
             </div>
@@ -223,7 +223,7 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
           {!isMockOrDemo && canListLogs && !isArmed && (
             <Card title={selectedDrone?.name ?? "Drone"} padding={true}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] text-text-secondary">
+                <span className="text-2xs text-text-secondary">
                   {logs ? `${logs.length} logs on FC` : "No list loaded yet"}
                 </span>
                 <Button
@@ -237,16 +237,16 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
                 </Button>
               </div>
               {logs && logs.length === 0 && (
-                <p className="text-[10px] text-text-tertiary">{t("logBrowserNoLogs")}</p>
+                <p className="text-2xs text-text-tertiary">{t("logBrowserNoLogs")}</p>
               )}
               {logs && logs.length > 0 && (
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border-default">
                       <th className="px-2 py-1.5 w-[24px]" />
-                      <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">ID</th>
-                      <th className="px-2 py-1.5 text-left text-[10px] uppercase text-text-secondary">{tq("time")}</th>
-                      <th className="px-2 py-1.5 text-right text-[10px] uppercase text-text-secondary">{tq("size")}</th>
+                      <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">ID</th>
+                      <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{tq("time")}</th>
+                      <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{tq("size")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -277,7 +277,7 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
 
           {progress && (
             <Card title={tq("download")} padding={true}>
-              <p className="text-[11px] text-text-secondary mb-2">
+              <p className="text-2xs text-text-secondary mb-2">
                 {t("logBrowserDownloading", {
                   received: fmtBytes(progress.received),
                   total: fmtBytes(progress.total),
@@ -285,7 +285,7 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
               </p>
               <div className="w-full h-2 bg-bg-tertiary rounded overflow-hidden">
                 <div
-                  className="h-full bg-accent-primary transition-all"
+                  className="h-full bg-accent-primary transition-[width]"
                   style={{
                     width: `${progress.total > 0 ? Math.min(100, (progress.received / progress.total) * 100) : 0}%`,
                   }}
@@ -298,19 +298,19 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
           )}
 
           {error && (
-            <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-[11px] text-status-error">
+            <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-2xs text-status-error">
               {t("logBrowserParseError", { message: error })}
             </div>
           )}
 
           {cancelled && (
-            <div className="rounded border border-border-default bg-bg-tertiary px-3 py-2 text-[11px] text-text-secondary">
+            <div className="rounded border border-border-default bg-bg-tertiary px-3 py-2 text-2xs text-text-secondary">
               {tq("downloadCancelledNothingWasImported")}
             </div>
           )}
 
           {summary && summary.flightsImported > 0 && (
-            <div className="rounded border border-status-success/40 bg-status-success/10 px-3 py-2 text-[11px] text-text-secondary">
+            <div className="rounded border border-status-success/40 bg-status-success/10 px-3 py-2 text-2xs text-text-secondary">
               <Badge variant="success" size="sm">✓</Badge>{" "}
               {t("logBrowserSuccess", {
                 flights: summary.flightsImported,
@@ -326,7 +326,7 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
           )}
 
           {summary && summary.flightsImported === 0 && (
-            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-[11px] text-text-secondary">
+            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-2xs text-text-secondary">
               {summary.duplicates > 0
                 ? t("logBrowserDuplicates", { count: summary.duplicates })
                 : t("logBrowserNoFlights", { bytes: fmtBytes(summary.bytes) })}

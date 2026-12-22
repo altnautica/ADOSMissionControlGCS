@@ -60,11 +60,11 @@ function MemBar({
       </div>
       <div className="h-1.5 bg-bg-tertiary rounded-full overflow-hidden">
         <div
-          className={cn("h-full rounded-full transition-all", barColor(clamped, stale))}
+          className={cn("h-full rounded-full transition-[width]", barColor(clamped, stale))}
           style={{ width: `${clamped ?? 0}%` }}
         />
       </div>
-      <p className="text-[10px] text-text-tertiary font-mono">{detail}</p>
+      <p className="text-2xs text-text-tertiary font-mono">{detail}</p>
     </div>
   );
 }
@@ -114,7 +114,7 @@ function SystemBreakdown({
         stale={stale}
       />
       {cache != null && cache > 0 && (
-        <p className="text-[10px] text-text-tertiary font-mono">
+        <p className="text-2xs text-text-tertiary font-mono">
           Cache + buffers: {cache.toFixed(0)} MB
         </p>
       )}
@@ -197,7 +197,7 @@ function PerServiceBreakdown({
             <div className="h-1.5 bg-bg-tertiary rounded-full overflow-hidden">
               <div
                 className={cn(
-                  "h-full rounded-full transition-all",
+                  "h-full rounded-full transition-[width]",
                   stale ? "bg-text-tertiary/60" : "bg-text-secondary",
                 )}
                 style={{ width: `${Math.max(0, Math.min(barWidth, 100))}%` }}
@@ -225,7 +225,7 @@ export function MemoryPanel() {
         <div>
           <div className="flex items-center gap-1.5 mb-3">
             <HardDrive size={12} className="text-text-tertiary" />
-            <span className="text-[10px] uppercase tracking-wider text-text-tertiary font-semibold">
+            <span className="text-2xs text-text-tertiary font-semibold">
               {tq("system")}
             </span>
           </div>
@@ -239,7 +239,7 @@ export function MemoryPanel() {
         <div>
           <div className="flex items-center gap-1.5 mb-3">
             <Server size={12} className="text-text-tertiary" />
-            <span className="text-[10px] uppercase tracking-wider text-text-tertiary font-semibold">
+            <span className="text-2xs text-text-tertiary font-semibold">
               {tq("perService")}
             </span>
           </div>

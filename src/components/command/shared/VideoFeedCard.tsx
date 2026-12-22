@@ -298,7 +298,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
                     ? "text-status-serious"
                     : "text-status-error";
           return (
-            <div className="absolute bottom-0 left-0 right-0 flex flex-wrap items-center gap-x-3 gap-y-0.5 px-2 py-1 bg-scrim/60 backdrop-blur-sm text-[10px] font-mono text-text-secondary">
+            <div className="absolute bottom-0 left-0 right-0 flex flex-wrap items-center gap-x-3 gap-y-0.5 px-2 py-1 bg-scrim/60 backdrop-blur-sm text-2xs font-mono text-text-secondary">
               <span>{fps !== null && fps > 0 ? `${fps} FPS` : "-- FPS"}</span>
               <VideoLatencyBreakdown
                 className={cn(
@@ -355,7 +355,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
             <span className="text-xs font-medium text-text-secondary">
               {tLink("no-camera.title")}
             </span>
-            <span className="max-w-[18rem] text-[11px] leading-relaxed text-text-tertiary">
+            <span className="max-w-[18rem] text-2xs leading-relaxed text-text-tertiary">
               {tLink("no-camera.body")}
             </span>
           </div>
@@ -381,7 +381,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
                 <span className="text-xs font-medium text-text-secondary">
                   {tLink("no-camera.air-side.title")}
                 </span>
-                <span className="max-w-[18rem] text-[11px] leading-relaxed text-text-tertiary">
+                <span className="max-w-[18rem] text-2xs leading-relaxed text-text-tertiary">
                   {tLink("no-camera.air-side.body")}
                 </span>
               </>
@@ -409,7 +409,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
             </span>
             <button
               onClick={handleRetry}
-              className="mt-1 flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono text-text-secondary bg-on-media/10 hover:bg-on-media/20 transition-colors"
+              className="mt-1 flex items-center gap-1 px-2 py-1 rounded text-2xs font-mono text-text-secondary bg-on-media/10 hover:bg-on-media/20 transition-colors"
             >
               <RefreshCw className="w-3 h-3" />
               RETRY
@@ -423,7 +423,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
       {hasVideo && isRecording && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-0.5 rounded bg-scrim/70 backdrop-blur-sm">
           <span className="w-2 h-2 rounded-full bg-status-error animate-pulse" />
-          <span className="text-[10px] font-mono font-semibold text-status-error tracking-widest">
+          <span className="text-2xs font-mono font-semibold text-status-error tracking-widest">
             REC
           </span>
         </div>

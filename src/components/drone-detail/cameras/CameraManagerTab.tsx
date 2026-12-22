@@ -270,7 +270,7 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
         </div>
         <div className="flex items-center gap-2">
           {restartPending ? (
-            <span className="flex items-center gap-1.5 text-[11px] text-status-warning">
+            <span className="flex items-center gap-1.5 text-2xs text-status-warning">
               <Loader2 size={12} className="animate-spin" />
               {t("restarting")}
             </span>
@@ -280,7 +280,7 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
             onClick={() => void load()}
             disabled={!client || loading}
             className={cn(
-              "flex items-center gap-1.5 rounded border border-border-default px-2 py-1 text-[11px] text-text-secondary hover:border-accent-primary/40 hover:text-text-primary",
+              "flex items-center gap-1.5 rounded border border-border-default px-2 py-1 text-2xs text-text-secondary hover:border-accent-primary/40 hover:text-text-primary",
               (!client || loading) && "cursor-not-allowed opacity-60",
             )}
           >
@@ -296,7 +296,7 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
             onClick={() => setAdding(true)}
             disabled={readOnly || saving}
             className={cn(
-              "flex items-center gap-1.5 rounded border border-accent-primary/40 bg-accent-primary/10 px-2 py-1 text-[11px] font-medium text-accent-primary hover:bg-accent-primary/20",
+              "flex items-center gap-1.5 rounded border border-accent-primary/40 bg-accent-primary/10 px-2 py-1 text-2xs font-medium text-accent-primary hover:bg-accent-primary/20",
               (readOnly || saving) && "cursor-not-allowed opacity-60",
             )}
           >
@@ -338,7 +338,7 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
                   <h3 className="text-sm font-semibold text-text-secondary">
                     {t(`groups.${key}`)}
                   </h3>
-                  <span className="text-[11px] text-text-tertiary">
+                  <span className="text-2xs text-text-tertiary">
                     {t(`groupHint.${key}`)}
                   </span>
                 </div>

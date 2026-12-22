@@ -70,10 +70,10 @@ function SunMoonSection({ sunMoon }: { sunMoon: SunMoonSnapshot }) {
   return (
     <div className="flex flex-col gap-2">
       {/* Phase summary row */}
-      <div className="flex items-center gap-3 text-[11px]">
+      <div className="flex items-center gap-3 text-2xs">
         <span className={`inline-flex items-center gap-1 ${phaseColor}`}>
           {sunMoon.daylightPhase === "night" ? <Moon size={12} /> : <Sun size={12} />}
-          <span className="uppercase tracking-wider font-semibold">{phaseLabel(phaseKey)}</span>
+          <span className="font-semibold">{phaseLabel(phaseKey)}</span>
         </span>
         {sunMoon.inGoldenHour && (
           <span className="inline-flex items-center gap-1 text-status-warning">
@@ -142,7 +142,7 @@ function WeatherSection({ weather }: { weather: WeatherSnapshot }) {
   return (
     <div className="flex flex-col gap-1.5">
       {/* Header: station + category */}
-      <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-2xs">
         <span className="inline-flex items-center gap-1 text-text-secondary">
           <Cloud size={12} />
           <span className="font-mono text-text-primary">{weather.stationIcao}</span>
@@ -156,7 +156,7 @@ function WeatherSection({ weather }: { weather: WeatherSnapshot }) {
           )}
         </span>
         {weather.flightCategory && (
-          <span className={`font-mono uppercase font-semibold ${catClass}`}>{weather.flightCategory}</span>
+          <span className={`font-mono font-semibold ${catClass}`}>{weather.flightCategory}</span>
         )}
       </div>
 
@@ -181,7 +181,7 @@ function WeatherSection({ weather }: { weather: WeatherSnapshot }) {
       </div>
 
       {weather.rawMetar && (
-        <div className="mt-1 border-t border-border-default pt-1 text-[10px] font-mono text-text-tertiary leading-relaxed break-all">
+        <div className="mt-1 border-t border-border-default pt-1 text-2xs font-mono text-text-tertiary leading-relaxed break-all">
           {weather.rawMetar}
         </div>
       )}

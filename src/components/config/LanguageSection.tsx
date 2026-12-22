@@ -21,7 +21,7 @@ export function LanguageSection() {
     <div>
       <div className="mb-4">
         <h3 className="text-sm font-medium text-text-primary">{t("language")}</h3>
-        <p className="text-[11px] text-text-tertiary mt-0.5">{t("languageDescription")}</p>
+        <p className="text-2xs text-text-tertiary mt-0.5">{t("languageDescription")}</p>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -34,7 +34,7 @@ export function LanguageSection() {
               type="button"
               onClick={() => setLocale(code)}
               aria-pressed={isSelected}
-              className={`flex flex-col items-center gap-1 p-3 border rounded-sm text-center transition-all ${
+              className={`flex flex-col items-center gap-1 p-3 border rounded-sm text-center transition ${
                 isSelected
                   ? "border-accent-primary bg-accent-primary/10 text-text-primary"
                   : "border-border-default bg-bg-secondary text-text-secondary hover:border-accent-primary/50"
@@ -42,13 +42,13 @@ export function LanguageSection() {
             >
               <span className="text-xl">{info.flag}</span>
               <span className="text-xs font-medium">{info.native}</span>
-              <span className="text-[9px] text-text-tertiary">{info.english}</span>
+              <span className="text-2xs text-text-tertiary">{info.english}</span>
             </button>
           );
         })}
       </div>
 
-      <p className="text-[10px] text-text-tertiary mt-3">
+      <p className="text-2xs text-text-tertiary mt-3">
         {t("languageNote")} —{" "}
         <a
           href="https://github.com/altnautica/ADOSMissionControlGCS"

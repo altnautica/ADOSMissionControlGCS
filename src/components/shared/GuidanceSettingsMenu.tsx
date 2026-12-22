@@ -112,9 +112,9 @@ export function GuidanceSettingsMenu({
         className="w-full flex items-center justify-between gap-3 px-3 py-2 hover:bg-bg-secondary/50 transition-colors cursor-pointer"
       >
         {expanded ? (
-          <span className="text-[10px] font-mono font-semibold text-text-primary">{t("title")}</span>
+          <span className="text-2xs font-mono font-semibold text-text-primary">{t("title")}</span>
         ) : (
-          <div className="flex items-center gap-1.5 text-[9px] font-mono text-text-secondary">
+          <div className="flex items-center gap-1.5 text-2xs font-mono text-text-secondary">
             {hdg.enabled && (
               <>
                 <span className="inline-block w-3 h-px" style={{ backgroundColor: hdg.color }} />
@@ -157,7 +157,7 @@ export function GuidanceSettingsMenu({
           <button
             type="button"
             onClick={resetAll}
-            className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 text-[9px] font-mono text-text-tertiary hover:text-text-secondary border border-border-default/50 rounded transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 text-2xs font-mono text-text-tertiary hover:text-text-secondary border border-border-default/50 rounded transition-colors"
           >
             <RotateCcw size={10} />
             {t("resetAll")}
@@ -169,7 +169,7 @@ export function GuidanceSettingsMenu({
 }
 
 const FIELD_CLASS =
-  "w-full px-2 py-1 text-[10px] font-mono bg-bg-primary border border-border-default rounded text-text-primary focus:outline-none focus:border-accent-primary";
+  "w-full px-2 py-1 text-2xs font-mono bg-bg-primary border border-border-default rounded text-text-primary focus:outline-none focus:border-accent-primary";
 
 /**
  * A text field that edits a local draft and hands it to `onCommit` on blur or
@@ -227,7 +227,7 @@ function LineSettings({ config }: { config: LineConfig }) {
             onChange={(e) => config.setEnabled(e.target.checked)}
             className="w-3 h-3 rounded border-border-default accent-accent-primary cursor-pointer"
           />
-          <span className="text-[10px] font-mono font-semibold text-text-primary">{config.label}</span>
+          <span className="text-2xs font-mono font-semibold text-text-primary">{config.label}</span>
         </label>
         <div className="inline-block w-8 h-px" style={previewStyle} />
       </div>
@@ -235,17 +235,17 @@ function LineSettings({ config }: { config: LineConfig }) {
       {config.enabled && (
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[8px] text-text-secondary font-mono uppercase block mb-1">{t("length")}</label>
+            <label className="text-2xs text-text-secondary font-mono block mb-1">{t("length")}</label>
             <DraftInput type="number" min={GUIDANCE_LENGTH_RANGE.min} max={GUIDANCE_LENGTH_RANGE.max} step="10"
               value={config.length} onCommit={(v) => config.setLength(Number(v))} className={FIELD_CLASS} />
           </div>
           <div>
-            <label className="text-[8px] text-text-secondary font-mono uppercase block mb-1">{t("width")}</label>
+            <label className="text-2xs text-text-secondary font-mono block mb-1">{t("width")}</label>
             <DraftInput type="number" min={GUIDANCE_WIDTH_RANGE.min} max={GUIDANCE_WIDTH_RANGE.max} step="0.5"
               value={config.width} onCommit={(v) => config.setWidth(Number(v))} className={FIELD_CLASS} />
           </div>
           <div className="col-span-2">
-            <label className="text-[8px] text-text-secondary font-mono uppercase block mb-1">{t("lineType")}</label>
+            <label className="text-2xs text-text-secondary font-mono block mb-1">{t("lineType")}</label>
             <Select
               className="w-full"
               value={config.lineType}
@@ -258,7 +258,7 @@ function LineSettings({ config }: { config: LineConfig }) {
             />
           </div>
           <div className="col-span-2">
-            <label className="text-[8px] text-text-secondary font-mono uppercase block mb-1">{t("color")}</label>
+            <label className="text-2xs text-text-secondary font-mono block mb-1">{t("color")}</label>
             <div className="flex gap-2">
               <input type="color" value={config.color} onChange={(e) => config.setColor(e.target.value)}
                 className="w-10 h-8 rounded cursor-pointer border border-border-default" />

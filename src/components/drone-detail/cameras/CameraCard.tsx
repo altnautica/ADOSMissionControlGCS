@@ -94,7 +94,7 @@ function CameraCardBase({
           <StateBadge state={camera.state} label={t(`state.${camera.state}`)} />
         </div>
         {camera.live === true ? (
-          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-scrim/50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-status-success">
+          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-scrim/50 px-1.5 py-0.5 text-2xs font-medium text-status-success">
             <span className="h-1.5 w-1.5 rounded-full bg-status-success" />
             {t("card.live")}
           </span>
@@ -113,7 +113,7 @@ function CameraCardBase({
               <p className="truncate text-sm font-medium text-text-primary">
                 {camera.name ?? camera.id}
               </p>
-              <p className="truncate text-[11px] text-text-tertiary">
+              <p className="truncate text-2xs text-text-tertiary">
                 {camera.orientation
                   ? t(`orientation.${camera.orientation}`)
                   : t("orientation.none")}
@@ -141,7 +141,7 @@ function CameraCardBase({
               <span
                 key={p}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                  "rounded border px-1.5 py-0.5 text-2xs font-medium",
                   p === "detect"
                     ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
                     : "border-border-default bg-bg-tertiary text-text-secondary",
@@ -152,10 +152,10 @@ function CameraCardBase({
             ))}
           </div>
         ) : (
-          <p className="text-[11px] text-text-tertiary">{t("card.noPurpose")}</p>
+          <p className="text-2xs text-text-tertiary">{t("card.noPurpose")}</p>
         )}
 
-        <div className="flex items-center gap-2 text-[11px] text-text-tertiary">
+        <div className="flex items-center gap-2 text-2xs text-text-tertiary">
           <span className="truncate font-mono">
             {camera.device_path ?? camera.source}
           </span>
@@ -172,7 +172,7 @@ function CameraCardBase({
                 setPendingPluginId(camera.owner ?? null);
                 setPendingAgentPanel("plugins");
               }}
-              className="inline-flex items-center gap-1 text-[11px] text-text-tertiary hover:text-accent-primary"
+              className="inline-flex items-center gap-1 text-2xs text-text-tertiary hover:text-accent-primary"
             >
               <Puzzle className="h-3 w-3" aria-hidden />
               {t("card.managedBy", { owner: camera.owner ?? "extension" })}
@@ -184,7 +184,7 @@ function CameraCardBase({
                 disabled={readOnly}
                 onClick={() => onEdit(camera.id)}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded border border-border-default px-2 py-1 text-[11px] text-text-secondary hover:border-accent-primary/40 hover:text-text-primary",
+                  "inline-flex items-center gap-1 rounded border border-border-default px-2 py-1 text-2xs text-text-secondary hover:border-accent-primary/40 hover:text-text-primary",
                   readOnly && "cursor-not-allowed opacity-50",
                 )}
               >
@@ -201,7 +201,7 @@ function CameraCardBase({
                   disabled={readOnly}
                   onClick={() => onRemove(camera.id)}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded border border-transparent px-2 py-1 text-[11px] text-text-tertiary hover:border-status-error/40 hover:text-status-error",
+                    "inline-flex items-center gap-1 rounded border border-transparent px-2 py-1 text-2xs text-text-tertiary hover:border-status-error/40 hover:text-status-error",
                     readOnly && "cursor-not-allowed opacity-50",
                   )}
                 >

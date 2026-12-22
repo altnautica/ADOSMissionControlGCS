@@ -91,7 +91,7 @@ export function NodePingCard({ client }: NodePingCardProps) {
         >
           {t("button")}
         </Button>
-        <div className="flex-1 min-w-[200px] text-[11px] font-mono">
+        <div className="flex-1 min-w-[200px] text-2xs font-mono">
           {lastError ? (
             <span className="text-status-error" data-testid="ping-error">
               ✖ {lastError}

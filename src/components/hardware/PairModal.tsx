@@ -118,25 +118,25 @@ export function PairModal({ open, onClose }: PairModalProps) {
             {pair.result.paired_at === null ? t("joinedFleet") : t("success")}
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-xs uppercase tracking-wide text-text-secondary">{t("droneId")}</span>
+            <span className="text-xs text-text-secondary">{t("droneId")}</span>
             <span className="font-mono text-sm text-text-primary break-all">
               {pair.result.paired_with_device_id ?? droneId.trim()}
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-xs uppercase tracking-wide text-text-secondary">{t("fleetSlot")}</span>
+            <span className="text-xs text-text-secondary">{t("fleetSlot")}</span>
             <span className="font-mono text-sm text-text-primary">
               {t("fleetSlotValue", { slot: pair.result.fleet_slot, count: pair.result.slots.length })}
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-xs uppercase tracking-wide text-text-secondary">{t("fingerprint")}</span>
+            <span className="text-xs text-text-secondary">{t("fingerprint")}</span>
             <span className="font-mono text-xs text-text-primary break-all">
               {pair.result.fingerprint ?? t("unknown")}
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-xs uppercase tracking-wide text-text-secondary">{t("sharedKey")}</span>
+            <span className="text-xs text-text-secondary">{t("sharedKey")}</span>
             <span
               className={
                 sharedKeyWarn

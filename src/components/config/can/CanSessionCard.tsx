@@ -37,7 +37,7 @@ export function CanSessionCard({ state, canForward, onOpen, onClose }: CanSessio
         <span className="text-xs font-medium text-text-primary">{t("title")}</span>
         {state.status === "open" ? (
           <>
-            <span className="text-[11px] text-status-success flex-1">{t("active", { bus: state.bus })}</span>
+            <span className="text-2xs text-status-success flex-1">{t("active", { bus: state.bus })}</span>
             <Button variant="ghost" size="sm" onClick={onClose}>{t("close")}</Button>
           </>
         ) : (
@@ -53,14 +53,14 @@ export function CanSessionCard({ state, canForward, onOpen, onClose }: CanSessio
             >
               {state.status === "opening" ? t("opening") : t("open")}
             </Button>
-            <span className="text-[11px] text-text-tertiary flex-1">
+            <span className="text-2xs text-text-tertiary flex-1">
               {canForward ? t("none") : t("unsupported")}
             </span>
           </>
         )}
       </div>
       {state.status === "closed" && state.error && (
-        <p className="text-[11px] text-status-error mt-2">{t("failed", { error: state.error })}</p>
+        <p className="text-2xs text-status-error mt-2">{t("failed", { error: state.error })}</p>
       )}
     </Card>
   );

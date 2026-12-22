@@ -61,7 +61,7 @@ export function ConflictScanCard({ client }: ConflictScanCardProps) {
         >
           {t("button")}
         </Button>
-        <div className="flex-1 min-w-[240px] text-[11px] font-mono space-y-0.5">
+        <div className="flex-1 min-w-[240px] text-2xs font-mono space-y-0.5">
           {error ? (
             <span className="text-status-error">{error}</span>
           ) : result === null ? (

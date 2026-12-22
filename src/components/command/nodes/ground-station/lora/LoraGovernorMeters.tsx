@@ -65,7 +65,7 @@ function Meter({
       aria-valuenow={v ?? 0}
     >
       <div
-        className={cn("h-full transition-all duration-300", BAR_CLASS[tone ?? meterTone(fraction)])}
+        className={cn("h-full transition-[width] duration-300", BAR_CLASS[tone ?? meterTone(fraction)])}
         style={{ width: `${Math.min(100, Math.max(0, fraction * 100))}%` }}
       />
     </div>
@@ -77,7 +77,7 @@ function RuleRow({ label, meter, detail, chip }: { label: string; meter?: ReactN
     <div role="group" aria-label={label} className="grid grid-cols-[minmax(0,10rem)_1fr] items-center gap-x-3 gap-y-1 border-b border-border-default py-2 last:border-b-0 sm:grid-cols-[minmax(0,12rem)_1fr_auto_auto]">
       <span className="truncate text-xs text-text-secondary">{label}</span>
       <div className="min-w-0">{meter}</div>
-      <span className="font-mono text-[11px] tabular-nums text-text-primary">{detail}</span>
+      <span className="font-mono text-2xs tabular-nums text-text-primary">{detail}</span>
       <span className="justify-self-end">{chip}</span>
     </div>
   );
@@ -217,11 +217,11 @@ export function LoraGovernorMeters({ status, now }: LoraGovernorMetersProps) {
           </table>
         ) : null}
         {status.tx ? (
-          <p className="mt-2 font-mono text-[11px] text-text-tertiary">
+          <p className="mt-2 font-mono text-2xs text-text-tertiary">
             {tr("total", { frames: fmtNum(status.tx.frames), refused: fmtNum(status.tx.refused) })}
           </p>
         ) : null}
-        <p className="mt-1 text-[11px] text-text-secondary">
+        <p className="mt-1 text-2xs text-text-secondary">
           {tr("last")}:{" "}
           <span className="font-mono text-text-primary">
             {last

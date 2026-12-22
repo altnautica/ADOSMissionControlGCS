@@ -33,7 +33,7 @@ export function ConnectionQualityMeter({ className }: { className?: string }) {
             />
           ))}
         </div>
-        <span className="text-[9px] font-mono text-status-error">{t("telemetryNone")}</span>
+        <span className="text-2xs font-mono text-status-error">{t("telemetryNone")}</span>
       </div>
     );
   }

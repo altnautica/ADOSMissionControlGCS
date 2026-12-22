@@ -72,7 +72,7 @@ export function LogAnalysisPanel() {
         <div className="flex items-center gap-0.5 bg-bg-tertiary p-0.5 rounded">
           <button
             onClick={() => setTab("live")}
-            className={`px-2 py-1 text-[10px] cursor-pointer rounded transition-colors ${
+            className={`px-2 py-1 text-2xs cursor-pointer rounded transition-colors ${
               tab === "live"
                 ? "bg-bg-secondary text-text-primary"
                 : "text-text-tertiary hover:text-text-secondary"
@@ -82,7 +82,7 @@ export function LogAnalysisPanel() {
           </button>
           <button
             onClick={() => setTab("file")}
-            className={`px-2 py-1 text-[10px] cursor-pointer rounded transition-colors ${
+            className={`px-2 py-1 text-2xs cursor-pointer rounded transition-colors ${
               tab === "file"
                 ? "bg-bg-secondary text-text-primary"
                 : "text-text-tertiary hover:text-text-secondary"
@@ -93,7 +93,7 @@ export function LogAnalysisPanel() {
         </div>
 
         {/* File upload */}
-        <label className="flex items-center gap-1 px-2 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer border border-border-default rounded hover:border-accent-primary transition-colors">
+        <label className="flex items-center gap-1 px-2 py-1 text-2xs text-text-secondary hover:text-text-primary cursor-pointer border border-border-default rounded hover:border-accent-primary transition-colors">
           <Upload size={10} />
           {parsing ? `${(parseProgress * 100).toFixed(0)}%` : "Load .bin"}
           <input
@@ -119,7 +119,7 @@ export function LogAnalysisPanel() {
         {tab === "file" && (
           <>
             {parseError && (
-              <div className="border border-status-error bg-status-error/10 p-3 text-[11px] text-status-error font-mono rounded">
+              <div className="border border-status-error bg-status-error/10 p-3 text-2xs text-status-error font-mono rounded">
                 {parseError}
               </div>
             )}
@@ -129,7 +129,7 @@ export function LogAnalysisPanel() {
                   <span className="text-xs font-semibold text-text-primary">
                     {tk("parsedLog")}
                   </span>
-                  <div className="mt-2 text-[10px] font-mono text-text-secondary space-y-1">
+                  <div className="mt-2 text-2xs font-mono text-text-secondary space-y-1">
                     <div>
                       Message types:{" "}
                       {parsedLog.counts.length}
@@ -142,7 +142,7 @@ export function LogAnalysisPanel() {
                       {parsedLog.counts.map(([name, count]) => (
                         <span
                           key={name}
-                          className="px-1.5 py-0.5 bg-bg-tertiary border border-border-default text-[9px] rounded"
+                          className="px-1.5 py-0.5 bg-bg-tertiary border border-border-default text-2xs rounded"
                         >
                           {name} ({count})
                         </span>

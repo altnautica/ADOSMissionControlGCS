@@ -102,7 +102,7 @@ export function PreferencesStep({
           <div className="flex items-center justify-between pt-3 border-t border-border-default">
             <div>
               <span className="text-sm text-text-primary">{t("preferences.demoMode")}</span>
-              <p className="text-[10px] text-text-tertiary mt-0.5">{t("preferences.demoModeDescription")}</p>
+              <p className="text-2xs text-text-tertiary mt-0.5">{t("preferences.demoModeDescription")}</p>
             </div>
             <Toggle checked={demoMode} onChange={() => setDemoMode(!demoMode)} />
           </div>
@@ -111,7 +111,7 @@ export function PreferencesStep({
           <div className="flex items-center justify-between pt-3 border-t border-border-default">
             <div>
               <span className="text-sm text-text-primary">{t("preferences.audioAlerts")}</span>
-              <p className="text-[10px] text-text-tertiary mt-0.5">{t("preferences.audioAlertsDescription")}</p>
+              <p className="text-2xs text-text-tertiary mt-0.5">{t("preferences.audioAlertsDescription")}</p>
             </div>
             <Toggle checked={audioEnabled} onChange={() => setAudioEnabled(!audioEnabled)} />
           </div>
@@ -120,12 +120,12 @@ export function PreferencesStep({
           <div className="flex items-center justify-between pt-3 border-t border-border-default">
             <div className="pe-4">
               <span className="text-sm text-text-primary">{t("preferences.yourPosition")}</span>
-              <p className="text-[10px] text-text-tertiary mt-0.5">{t("preferences.yourPositionDescription")}</p>
+              <p className="text-2xs text-text-tertiary mt-0.5">{t("preferences.yourPositionDescription")}</p>
               {locationPermission === "granted" && locationEnabled && (
-                <p className="text-[10px] text-status-success mt-0.5">{t("preferences.locationGranted")}</p>
+                <p className="text-2xs text-status-success mt-0.5">{t("preferences.locationGranted")}</p>
               )}
               {locationPermission === "denied" && (
-                <p className="text-[10px] text-status-warning mt-0.5">{t("preferences.locationDenied")}</p>
+                <p className="text-2xs text-status-warning mt-0.5">{t("preferences.locationDenied")}</p>
               )}
             </div>
             <Toggle

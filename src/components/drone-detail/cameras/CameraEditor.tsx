@@ -189,7 +189,7 @@ export function CameraEditor({
               );
             })}
           </div>
-          <p className="text-[11px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("editor.purposeHint")}
           </p>
         </div>
@@ -203,7 +203,7 @@ export function CameraEditor({
               disabled={primary}
             />
             {primary ? (
-              <p className="text-[11px] text-text-tertiary">
+              <p className="text-2xs text-text-tertiary">
                 {t("editor.primaryAlwaysOn")}
               </p>
             ) : null}
@@ -212,7 +212,7 @@ export function CameraEditor({
               checked={primary}
               onChange={setPrimary}
             />
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {t("editor.primaryHint")}
             </p>
           </div>

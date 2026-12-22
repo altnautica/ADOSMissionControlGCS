@@ -130,7 +130,7 @@ interface StatRowProps {
 function StatRow({ label, value, mono }: StatRowProps) {
   return (
     <div className="flex items-baseline justify-between border-b border-border-default py-1.5">
-      <dt className="text-xs uppercase tracking-wide text-text-secondary">
+      <dt className="text-xs text-text-secondary">
         {label}
       </dt>
       <dd

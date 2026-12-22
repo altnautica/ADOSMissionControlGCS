@@ -50,7 +50,7 @@ export function UpdateAvailableBadge({
       aria-label={tooltip}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide",
+        "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-2xs font-medium",
         "border-status-warning/40 bg-status-warning/10 text-status-warning",
         "transition-colors hover:bg-status-warning/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-status-warning",
         className,

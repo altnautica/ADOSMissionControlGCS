@@ -34,12 +34,12 @@ export function McpPluginDetail({ pluginId }: { pluginId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold text-text-primary">{plugin.name}</h2>
           {plugin.firstParty ? (
-            <span className="flex items-center gap-1 rounded bg-status-success/15 px-1.5 py-0.5 text-[10px] font-medium text-status-success">
+            <span className="flex items-center gap-1 rounded bg-status-success/15 px-1.5 py-0.5 text-2xs font-medium text-status-success">
               <BadgeCheck size={11} />
               {t("plugins.firstParty")}
             </span>
           ) : (
-            <span className="flex items-center gap-1 rounded bg-status-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-status-warning">
+            <span className="flex items-center gap-1 rounded bg-status-warning/15 px-1.5 py-0.5 text-2xs font-medium text-status-warning">
               <ShieldQuestion size={11} />
               {t("plugins.untrusted")}
             </span>
@@ -70,14 +70,14 @@ export function McpPluginDetail({ pluginId }: { pluginId: string }) {
 
       {/* Granted capabilities */}
       <section className="flex flex-col gap-2">
-        <h3 className="font-mono text-xs uppercase tracking-wide text-text-tertiary">
+        <h3 className="font-mono text-xs text-text-tertiary">
           {t("plugins.grantedCaps")}
         </h3>
         <div className="flex flex-wrap gap-1">
           {plugin.grantedCaps.map((cap) => (
             <span
               key={cap}
-              className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+              className={`rounded px-1.5 py-0.5 font-mono text-2xs ${
                 cap === "mcp.expose"
                   ? "bg-accent-primary/15 text-accent-primary"
                   : "bg-bg-tertiary text-text-secondary"
@@ -92,7 +92,7 @@ export function McpPluginDetail({ pluginId }: { pluginId: string }) {
       {/* Tools */}
       {plugin.tools.length > 0 ? (
         <section className="flex flex-col gap-2">
-          <h3 className="font-mono text-xs uppercase tracking-wide text-text-tertiary">
+          <h3 className="font-mono text-xs text-text-tertiary">
             {t("plugins.toolsCount", { count: plugin.tools.length })}
           </h3>
           <div className="flex flex-col gap-1.5">
@@ -107,13 +107,13 @@ export function McpPluginDetail({ pluginId }: { pluginId: string }) {
                   </span>
                   {tool.safetyClass ? (
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${toolSafetyClassBadge(tool.safetyClass)}`}
+                      className={`rounded px-1.5 py-0.5 text-2xs font-medium ${toolSafetyClassBadge(tool.safetyClass)}`}
                     >
                       {tool.safetyClass}
                     </span>
                   ) : null}
                   {tool.half ? (
-                    <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-[10px] text-text-tertiary">
+                    <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-tertiary">
                       {tool.half}
                     </span>
                   ) : null}
@@ -126,7 +126,7 @@ export function McpPluginDetail({ pluginId }: { pluginId: string }) {
                     <summary className="cursor-pointer select-none">
                       {t("plugins.inputSchema")}
                     </summary>
-                    <pre className="mt-1 overflow-x-auto rounded bg-bg-tertiary p-2 font-mono text-[11px] text-text-secondary">
+                    <pre className="mt-1 overflow-x-auto rounded bg-bg-tertiary p-2 font-mono text-2xs text-text-secondary">
                       {JSON.stringify(tool.inputSchema, null, 2)}
                     </pre>
                   </details>
@@ -140,7 +140,7 @@ export function McpPluginDetail({ pluginId }: { pluginId: string }) {
       {/* Resources + prompts */}
       {plugin.resources.length > 0 ? (
         <section className="flex flex-col gap-1.5">
-          <h3 className="font-mono text-xs uppercase tracking-wide text-text-tertiary">
+          <h3 className="font-mono text-xs text-text-tertiary">
             {t("plugins.resourcesCount", { count: plugin.resources.length })}
           </h3>
           {plugin.resources.map((r) => (
@@ -154,7 +154,7 @@ export function McpPluginDetail({ pluginId }: { pluginId: string }) {
 
       {plugin.prompts.length > 0 ? (
         <section className="flex flex-col gap-1.5">
-          <h3 className="font-mono text-xs uppercase tracking-wide text-text-tertiary">
+          <h3 className="font-mono text-xs text-text-tertiary">
             {t("plugins.promptsCount", { count: plugin.prompts.length })}
           </h3>
           {plugin.prompts.map((p) => (

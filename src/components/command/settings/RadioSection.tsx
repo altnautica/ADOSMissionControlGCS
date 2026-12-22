@@ -79,7 +79,7 @@ function LiveRow({
       <div className="min-w-0">
         <div className="text-xs text-text-secondary">{label}</div>
         {hint ? (
-          <p className="mt-0.5 text-[11px] text-text-tertiary">{hint}</p>
+          <p className="mt-0.5 text-2xs text-text-tertiary">{hint}</p>
         ) : null}
       </div>
       <div className="shrink-0 font-mono text-sm text-text-primary">

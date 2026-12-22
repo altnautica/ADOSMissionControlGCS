@@ -33,7 +33,7 @@ function AxisBar({ label, raw, calibrated }: { label: string; raw: number; calib
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-[10px]">
+      <div className="flex items-center justify-between text-2xs">
         <span className="text-text-secondary font-medium">{label}</span>
         <span className="font-mono text-text-tertiary">
           {raw.toFixed(3)}
@@ -47,13 +47,13 @@ function AxisBar({ label, raw, calibrated }: { label: string; raw: number; calib
         <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border-default z-10" />
         {/* Raw value (gray) */}
         <div
-          className="absolute top-0 bottom-0 w-1.5 bg-text-tertiary/50 rounded transition-all duration-75"
+          className="absolute top-0 bottom-0 w-1.5 bg-text-tertiary/50 rounded transition duration-75"
           style={{ left: `calc(${rawPct}% - 3px)` }}
         />
         {/* Calibrated value (blue) */}
         {calPct !== undefined && (
           <div
-            className="absolute top-0 bottom-0 w-1.5 bg-accent-primary rounded transition-all duration-75"
+            className="absolute top-0 bottom-0 w-1.5 bg-accent-primary rounded transition duration-75"
             style={{ left: `calc(${calPct}% - 3px)` }}
           />
         )}
@@ -221,7 +221,7 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
           <div key={s} className="flex items-center gap-2">
             {i > 0 && <ChevronRight size={10} className="text-text-tertiary" aria-hidden="true" />}
             <span className={cn(
-              "text-[10px] font-medium uppercase tracking-wider",
+              "text-2xs font-medium",
               step === s ? "text-accent-primary" : "text-text-tertiary"
             )}>
               {i + 1}. {s}
@@ -241,11 +241,11 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
               <div className="space-y-2">
                 <div className="h-1.5 bg-bg-primary rounded overflow-hidden">
                   <div
-                    className="h-full bg-accent-primary transition-all duration-100"
+                    className="h-full bg-accent-primary transition-[width] duration-100"
                     style={{ width: `${progress * 100}%` }}
                   />
                 </div>
-                <p className="text-[10px] text-text-tertiary text-center">{tq("samplingCenterPosition")}</p>
+                <p className="text-2xs text-text-tertiary text-center">{tq("samplingCenterPosition")}</p>
               </div>
             )}
             <div className="space-y-2">
@@ -265,11 +265,11 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
               <div className="space-y-2">
                 <div className="h-1.5 bg-bg-primary rounded overflow-hidden">
                   <div
-                    className="h-full bg-accent-primary transition-all duration-100"
+                    className="h-full bg-accent-primary transition-[width] duration-100"
                     style={{ width: `${progress * 100}%` }}
                   />
                 </div>
-                <p className="text-[10px] text-text-tertiary text-center">{tq("recordingAxisRange")}</p>
+                <p className="text-2xs text-text-tertiary text-center">{tq("recordingAxisRange")}</p>
               </div>
             )}
             <div className="space-y-2">

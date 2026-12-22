@@ -64,7 +64,7 @@ export default function ReportsPage() {
             <ArrowLeft size={14} aria-hidden="true" />
             {t("title")}
           </Link>
-          <h2 className="text-sm font-semibold text-text-primary uppercase tracking-wider">
+          <h2 className="text-sm font-semibold text-text-primary">
             {t("reportsTitle")}
           </h2>
         </div>
@@ -79,7 +79,7 @@ export default function ReportsPage() {
               type="button"
               onClick={() => setPreset(p)}
               aria-pressed={preset === p}
-              className={`focus-ring text-[10px] px-2 py-0.5 rounded ${
+              className={`focus-ring text-2xs px-2 py-0.5 rounded ${
                 preset === p
                   ? "bg-accent-primary/20 text-accent-primary"
                   : "text-text-secondary hover:text-text-primary"
@@ -125,9 +125,9 @@ export default function ReportsPage() {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border-default">
-                    <th scope="col" className="text-left py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">{t("drone")}</th>
-                    <th scope="col" className="text-right py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">{t("statsFlights")}</th>
-                    <th scope="col" className="text-right py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">{t("statsHours")}</th>
+                    <th scope="col" className="text-left py-1.5 px-2 text-2xs text-text-secondary font-semibold">{t("drone")}</th>
+                    <th scope="col" className="text-right py-1.5 px-2 text-2xs text-text-secondary font-semibold">{t("statsFlights")}</th>
+                    <th scope="col" className="text-right py-1.5 px-2 text-2xs text-text-secondary font-semibold">{t("statsHours")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -145,7 +145,7 @@ export default function ReportsPage() {
 
           {filtered.length === 0 && (
             <Card padding={true}>
-              <p className="text-[10px] text-text-tertiary text-center py-8">
+              <p className="text-2xs text-text-tertiary text-center py-8">
                 {t("reportsNoFlights")}
               </p>
             </Card>

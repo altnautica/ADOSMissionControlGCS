@@ -266,7 +266,7 @@ export function PlannerBar({ p, hasDrone, showGeofence, showRally, shareIo, onOp
         </button>
       )}
       {statusChip && !narrow && (
-        <span className={cn("text-[11px] truncate max-w-40", statusChip.className)} title={statusChip.title}>
+        <span className={cn("text-2xs truncate max-w-40", statusChip.className)} title={statusChip.title}>
           {statusChip.label}
         </span>
       )}

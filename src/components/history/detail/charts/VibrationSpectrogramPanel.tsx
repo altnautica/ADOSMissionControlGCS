@@ -226,7 +226,7 @@ export function VibrationSpectrogramPanel({ frames }: VibrationSpectrogramPanelP
   if (samples.length < 32) {
     return (
       <Card title={tq("vibrationLevelSpectrum")} padding={true}>
-        <p className="text-[10px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           Not enough vibration samples ({samples.length}). Need ≥32 for spectrogram.
         </p>
       </Card>
@@ -235,7 +235,7 @@ export function VibrationSpectrogramPanel({ frames }: VibrationSpectrogramPanelP
 
   return (
     <Card title={tq("vibrationLevelSpectrum")} padding={true}>
-      <p className="text-[10px] text-text-tertiary mb-2">
+      <p className="text-2xs text-text-tertiary mb-2">
         How the logged vibration level varied over time, not the accelerometer spectrum: prop and motor
         frequencies are far above this {sampleRate} Hz level log.
       </p>
@@ -244,7 +244,7 @@ export function VibrationSpectrogramPanel({ frames }: VibrationSpectrogramPanelP
           <button
             key={a}
             onClick={() => setAxis(a)}
-            className={`text-[10px] px-2 py-0.5 rounded ${
+            className={`text-2xs px-2 py-0.5 rounded ${
               axis === a
                 ? "bg-accent-primary/20 text-accent-primary"
                 : "bg-bg-tertiary text-text-secondary hover:text-text-primary"
@@ -253,7 +253,7 @@ export function VibrationSpectrogramPanel({ frames }: VibrationSpectrogramPanelP
             {a}
           </button>
         ))}
-        <span className="text-[9px] text-text-tertiary ml-2">
+        <span className="text-2xs text-text-tertiary ml-2">
           {sampleRate} Hz · {samples.length} samples
         </span>
       </div>
@@ -289,11 +289,11 @@ function SpectrogramCanvas({ stft }: { stft: STFTResult }) {
   return (
     <div ref={containerRef} className="w-full relative">
       <canvas ref={canvasRef} className="w-full rounded" style={{ height: 160 }} />
-      <div className="flex justify-between text-[9px] font-mono text-text-tertiary mt-0.5">
+      <div className="flex justify-between text-2xs font-mono text-text-tertiary mt-0.5">
         <span>{tMin.toFixed(0)}s</span>
         <span>{tMax.toFixed(0)}s</span>
       </div>
-      <div className="absolute left-0 top-0 bottom-4 flex flex-col justify-between text-[9px] font-mono text-text-tertiary px-0.5">
+      <div className="absolute left-0 top-0 bottom-4 flex flex-col justify-between text-2xs font-mono text-text-tertiary px-0.5">
         <span>{nyquist.toFixed(0)} Hz</span>
         <span>0 Hz</span>
       </div>

@@ -61,10 +61,10 @@ export function ReadyStep({ onFinish, back, dotStep, totalSteps }: Props) {
                 <p className="text-sm font-medium text-text-primary group-hover:text-[#5865F2] transition-colors">{t("ready.discordHeading")}</p>
               </div>
             </div>
-            <p className="text-[11px] text-text-tertiary leading-relaxed mb-3">
+            <p className="text-2xs text-text-tertiary leading-relaxed mb-3">
               {t("ready.discordDescription")}
             </p>
-            <span className="text-[11px] font-medium text-[#5865F2] group-hover:underline">
+            <span className="text-2xs font-medium text-[#5865F2] group-hover:underline">
               {t("ready.joinDiscord")} &rarr;
             </span>
           </a>
@@ -86,10 +86,10 @@ export function ReadyStep({ onFinish, back, dotStep, totalSteps }: Props) {
                 <p className="text-sm font-medium text-text-primary group-hover:text-text-primary transition-colors">{t("ready.githubHeading")}</p>
               </div>
             </div>
-            <p className="text-[11px] text-text-tertiary leading-relaxed mb-3">
+            <p className="text-2xs text-text-tertiary leading-relaxed mb-3">
               {t("ready.githubDescription")}
             </p>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-accent-primary group-hover:underline">
+            <span className="inline-flex items-center gap-1.5 text-2xs font-medium text-accent-primary group-hover:underline">
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
               </svg>
@@ -115,10 +115,10 @@ export function ReadyStep({ onFinish, back, dotStep, totalSteps }: Props) {
                 <p className="text-sm font-medium text-text-primary group-hover:text-accent-primary transition-colors">{t("ready.docsHeading")}</p>
               </div>
             </div>
-            <p className="text-[11px] text-text-tertiary leading-relaxed mb-3">
+            <p className="text-2xs text-text-tertiary leading-relaxed mb-3">
               {t("ready.docsDescription")}
             </p>
-            <span className="text-[11px] font-medium text-accent-primary group-hover:underline">
+            <span className="text-2xs font-medium text-accent-primary group-hover:underline">
               {t("ready.browseDocs")} &rarr;
             </span>
           </a>

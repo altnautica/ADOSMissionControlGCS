@@ -80,12 +80,12 @@ export function MeshGatewaysTable() {
         <button
           type="button"
           onClick={onAuto}
-          className="px-2 py-1 text-[10px] text-text-secondary border border-border-default/60 hover:text-text-primary hover:bg-bg-primary transition-colors"
+          className="px-2 py-1 text-2xs text-text-secondary border border-border-default/60 hover:text-text-primary hover:bg-bg-primary transition-colors"
         >
           {t("autoPick")}
         </button>
       </div>
-      <div className="px-4 py-2 text-[10px] text-text-tertiary italic border-b border-border-default/40">
+      <div className="px-4 py-2 text-2xs text-text-tertiary italic border-b border-border-default/40">
         {t("pinHint")}
       </div>
       <div className="overflow-x-auto">
@@ -95,7 +95,7 @@ export function MeshGatewaysTable() {
         className="w-full text-xs"
       >
         <thead>
-          <tr className="text-text-tertiary uppercase tracking-wider">
+          <tr className="text-text-tertiary">
             <th scope="col" className="px-4 py-2 text-left">{t("colGateway")}</th>
             <th scope="col" className="px-4 py-2 text-right">{t("colUp")}</th>
             <th scope="col" className="px-4 py-2 text-right">{t("colDown")}</th>
@@ -136,7 +136,7 @@ export function MeshGatewaysTable() {
                     onClick={() => onPin(gw.mac)}
                     aria-label={t("pinGatewayAriaLabel", { mac: gw.mac })}
                     disabled={isSelected}
-                    className="px-2 py-1 text-[10px] text-accent-primary border border-accent-primary/40 hover:bg-accent-primary/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-2 py-1 text-2xs text-accent-primary border border-accent-primary/40 hover:bg-accent-primary/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {t("pinGateway")}
                   </button>

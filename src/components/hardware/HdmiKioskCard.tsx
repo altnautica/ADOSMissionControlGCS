@@ -295,15 +295,15 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
         <span
           className={
             pathIsHdmi
-              ? "rounded bg-status-success/15 px-2 py-0.5 text-[11px] font-medium text-status-success"
-              : "rounded bg-bg-tertiary px-2 py-0.5 text-[11px] font-medium text-text-secondary"
+              ? "rounded bg-status-success/15 px-2 py-0.5 text-2xs font-medium text-status-success"
+              : "rounded bg-bg-tertiary px-2 py-0.5 text-2xs font-medium text-text-secondary"
           }
         >
           {pathLabel}
         </span>
       </header>
 
-      <p className="px-4 pt-3 text-[11px] text-text-tertiary">
+      <p className="px-4 pt-3 text-2xs text-text-tertiary">
         {t("description")}
       </p>
 
@@ -329,25 +329,25 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
             {t("urlSave")}
           </Button>
         </div>
-        <p className="mt-2 text-[11px] text-text-tertiary">{t("urlNote")}</p>
+        <p className="mt-2 text-2xs text-text-tertiary">{t("urlNote")}</p>
       </div>
 
       {/* HDMI + touch status. */}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-2 px-4 py-3 text-xs text-text-secondary sm:grid-cols-3">
         <div>
-          <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+          <dt className="text-2xs text-text-tertiary">
             {t("displayPath")}
           </dt>
           <dd className="mt-0.5 text-text-primary">{pathLabel}</dd>
         </div>
         <div>
-          <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+          <dt className="text-2xs text-text-tertiary">
             {t("touchPanel")}
           </dt>
           <dd className="mt-0.5 text-text-primary">{touchLabel}</dd>
         </div>
         <div>
-          <dt className="text-[10px] uppercase tracking-wide text-text-tertiary">
+          <dt className="text-2xs text-text-tertiary">
             {t("calibration")}
           </dt>
           <dd className="mt-0.5 text-text-primary">{calibLabel}</dd>
@@ -355,7 +355,7 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
       </dl>
 
       <footer className="flex flex-col gap-2 border-t border-border-default px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <span className="text-[11px] text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {calibrating ? t("calibrateRequested") : t("calibrateHint")}
         </span>
         <Button

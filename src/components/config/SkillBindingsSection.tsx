@@ -201,7 +201,7 @@ export function SkillBindingsSection() {
         <div className="overflow-hidden rounded border border-border-default">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-bg-tertiary text-xs uppercase tracking-wide text-text-secondary">
+              <thead className="bg-bg-tertiary text-xs text-text-secondary">
                 <tr>
                   <th className="px-3 py-2 text-left">{t("colSkill")}</th>
                   <th className="px-3 py-2 text-left">{t("colKey")}</th>

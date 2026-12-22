@@ -60,7 +60,7 @@ export function CustomChartBuilder({ frames }: CustomChartBuilderProps) {
     return (
       <Card title={tq("customChart")} padding={true}>
         <div className="flex flex-col items-center gap-2 py-4">
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {tq("buildACustomChartFrom")}
           </p>
           <Button variant="secondary" size="sm" onClick={() => setAdding(true)} icon={<Plus size={12} />}>
@@ -81,7 +81,7 @@ export function CustomChartBuilder({ frames }: CustomChartBuilderProps) {
           return (
             <span
               key={tr.id}
-              className="inline-flex items-center gap-1 text-[10px] font-mono bg-bg-tertiary rounded px-1.5 py-0.5"
+              className="inline-flex items-center gap-1 text-2xs font-mono bg-bg-tertiary rounded px-1.5 py-0.5"
             >
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tr.color }} />
               {chanDef?.label ?? tr.channel} · {fieldDef?.label ?? tr.field}

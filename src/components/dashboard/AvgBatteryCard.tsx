@@ -32,7 +32,7 @@ export function AvgBatteryCard() {
     return (
       <Card title={t("avgBattery.title")}>
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-text-tertiary">
+          <span className="text-2xs text-text-tertiary">
             {t("avgBattery.noneReporting")}
           </span>
           <span className="text-lg font-mono font-semibold text-text-tertiary">—</span>
@@ -48,8 +48,8 @@ export function AvgBatteryCard() {
     <Card title={t("avgBattery.title")}>
       <div className="flex items-center justify-between mb-3">
         <div>
-          <span className="text-[11px] text-text-secondary">{t("avgBattery.average")}</span>
-          <span className="text-[10px] text-text-tertiary ml-2 font-mono tabular-nums">
+          <span className="text-2xs text-text-secondary">{t("avgBattery.average")}</span>
+          <span className="text-2xs text-text-tertiary ml-2 font-mono tabular-nums">
             {averageVoltage.toFixed(1)}V
           </span>
         </div>
@@ -59,20 +59,20 @@ export function AvgBatteryCard() {
       </div>
       <ProgressBar value={averagePct} showLabel={false} />
       <div className="flex items-center justify-between mt-2">
-        <span className="text-[10px] text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {t("avgBattery.lowCount", { count: lowCount })}
         </span>
-        <span className="text-[10px] text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {t("avgBattery.reportingCount", { count: reporting.length })}
         </span>
       </div>
       {lowestName && (
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-border-default">
-          <span className="text-[10px] text-text-tertiary truncate mr-2">
+          <span className="text-2xs text-text-tertiary truncate mr-2">
             {t("avgBattery.lowestLabel", { name: lowestName })}
           </span>
           <span
-            className={`text-[10px] font-mono tabular-nums ${
+            className={`text-2xs font-mono tabular-nums ${
               lowestBand === "critical"
                 ? "text-status-error"
                 : lowestBand === "warning"

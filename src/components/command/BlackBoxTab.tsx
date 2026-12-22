@@ -191,7 +191,7 @@ export function BlackBoxTab({
 
         {storeOff ? (
           <span
-            className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] text-text-tertiary bg-bg-tertiary"
+            className="flex items-center gap-1 px-2 py-0.5 rounded text-2xs text-text-tertiary bg-bg-tertiary"
             title={t("storeHealthHint")}
           >
             <CircleAlert size={10} />
@@ -201,7 +201,7 @@ export function BlackBoxTab({
           health && (
             <span
               className={cn(
-                "flex items-center gap-1 px-2 py-0.5 rounded text-[10px]",
+                "flex items-center gap-1 px-2 py-0.5 rounded text-2xs",
                 healthy
                   ? "text-status-success bg-status-success/10"
                   : "text-status-warning bg-status-warning/10",
@@ -217,7 +217,7 @@ export function BlackBoxTab({
           )
         )}
         {stats && !storeOff && (
-          <span className="text-[10px] font-mono text-text-tertiary">
+          <span className="text-2xs font-mono text-text-tertiary">
             {fmtBytes(stats.db.size_bytes)} ·{" "}
             {(stats.db.row_counts.logs ?? 0).toLocaleString()} {t("logsShort")}
           </span>
@@ -227,7 +227,7 @@ export function BlackBoxTab({
 
         <button
           onClick={() => void refresh()}
-          className="flex items-center gap-1 px-2 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer"
+          className="flex items-center gap-1 px-2 py-1 text-2xs text-text-secondary hover:text-text-primary cursor-pointer"
         >
           <RefreshCw size={11} />
           {t("refresh")}
@@ -235,7 +235,7 @@ export function BlackBoxTab({
         <button
           onClick={() => void handleExport()}
           disabled={exporting || !available}
-          className="flex items-center gap-1 px-2 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer disabled:opacity-40 disabled:cursor-default"
+          className="flex items-center gap-1 px-2 py-1 text-2xs text-text-secondary hover:text-text-primary cursor-pointer disabled:opacity-40 disabled:cursor-default"
         >
           <Download size={11} />
           {exporting ? t("exporting") : t("export")}
@@ -262,7 +262,7 @@ export function BlackBoxTab({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-[10px] text-text-tertiary">{t("search")}</label>
+          <label className="text-2xs text-text-tertiary">{t("search")}</label>
           <input
             type="text"
             value={filters.text ?? ""}
@@ -322,11 +322,11 @@ export function BlackBoxTab({
                 <span className="text-xs font-medium text-text-primary">
                   {t("logs")}
                 </span>
-                <span className="text-[10px] font-mono text-text-tertiary">
+                <span className="text-2xs font-mono text-text-tertiary">
                   {rows.length} {t("rows")}
                 </span>
               </div>
-              <div className="font-mono text-[11px] leading-relaxed max-h-[420px] overflow-y-auto">
+              <div className="font-mono text-2xs leading-relaxed max-h-[420px] overflow-y-auto">
                 {rows.length === 0 ? (
                   <p className="text-text-tertiary text-center py-6">
                     {loadingRows ? t("loading") : t("noRows")}
@@ -362,7 +362,7 @@ export function BlackBoxTab({
                     <button
                       onClick={() => void fetchMore()}
                       disabled={loadingMore}
-                      className="flex items-center gap-1 px-3 py-1 text-[10px] text-text-tertiary hover:text-accent-primary transition-colors disabled:opacity-50"
+                      className="flex items-center gap-1 px-3 py-1 text-2xs text-text-tertiary hover:text-accent-primary transition-colors disabled:opacity-50"
                     >
                       <ChevronDown size={11} />
                       {loadingMore ? t("loadingMore") : t("loadMore")}

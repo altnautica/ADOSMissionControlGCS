@@ -116,10 +116,10 @@ function ActivityRow({
           />
           <Icon size={13} className="shrink-0 text-text-tertiary" />
           <span className="min-w-0 flex-1 truncate text-xs text-text-primary">{row.summary}</span>
-          <span className="shrink-0 max-w-[64px] truncate text-[10px] text-text-tertiary">
+          <span className="shrink-0 max-w-[64px] truncate text-2xs text-text-tertiary">
             {nodeDisplayName(row.node)}
           </span>
-          <span className="shrink-0 tabular-nums text-[10px] text-text-tertiary">{formatAgo(row.tsUs)}</span>
+          <span className="shrink-0 tabular-nums text-2xs text-text-tertiary">{formatAgo(row.tsUs)}</span>
         </button>
         <button
           type="button"
@@ -132,7 +132,7 @@ function ActivityRow({
         </button>
       </div>
       {expanded && (
-        <div className="space-y-1 border-t border-border-default/40 bg-bg-primary px-3 py-2 text-[11px]">
+        <div className="space-y-1 border-t border-border-default/40 bg-bg-primary px-3 py-2 text-2xs">
           <DetailRow label={t("watch.tool")} value={row.tool} />
           <DetailRow label={t("watch.node")} value={row.node} />
           {argsText !== "{}" && <DetailRow label={t("watch.args")} value={argsText} />}
@@ -206,7 +206,7 @@ export function McpActivityPanel() {
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Header: subtitle + Follow toggle */}
       <div className="flex items-center justify-between gap-2 border-b border-border-default/60 px-3 py-1.5 shrink-0">
-        <span className="text-[10px] uppercase tracking-wider text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {t("watch.subtitle")}
         </span>
         <button
@@ -215,7 +215,7 @@ export function McpActivityPanel() {
           title={t("watch.followHint")}
           aria-pressed={followLock}
           className={cn(
-            "flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors",
+            "flex items-center gap-1 rounded border px-1.5 py-0.5 text-2xs font-medium transition-colors",
             followLock
               ? "border-accent-primary/60 bg-accent-primary/10 text-accent-primary"
               : "border-border-default text-text-tertiary hover:text-text-secondary",
@@ -234,7 +234,7 @@ export function McpActivityPanel() {
             type="button"
             onClick={() => setFilter(f)}
             className={cn(
-              "rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors",
+              "rounded px-1.5 py-0.5 text-2xs font-medium transition-colors",
               filter === f
                 ? "bg-accent-primary/15 text-accent-primary"
                 : "text-text-tertiary hover:text-text-secondary",
@@ -251,7 +251,7 @@ export function McpActivityPanel() {
           <p className="text-xs text-text-tertiary">
             {channelState === "connecting" ? t("watch.connecting") : t("watch.waiting")}
           </p>
-          <p className="max-w-[16rem] text-[11px] leading-relaxed text-text-tertiary/70">
+          <p className="max-w-[16rem] text-2xs leading-relaxed text-text-tertiary/70">
             {t("watch.waitingHint")}
           </p>
         </div>
@@ -278,7 +278,7 @@ export function McpActivityPanel() {
             >
               <ChevronLeft size={14} />
             </button>
-            <span className="text-[10px] uppercase tracking-wider text-text-tertiary">
+            <span className="text-2xs text-text-tertiary">
               {t("watch.replay")}
             </span>
             <button

@@ -108,19 +108,19 @@ export function OfflineMapManager() {
           {/* Browser storage for this origin. Tiles share it with plans and logs. */}
           {usageBytes !== null && quotaBytes !== null && (
             <div>
-              <div className="flex justify-between text-[10px] font-mono text-text-secondary mb-1">
+              <div className="flex justify-between text-2xs font-mono text-text-secondary mb-1">
                 <span>{t("storageUsage", { used: formatBytes(usageBytes), quota: formatBytes(quotaBytes) })}</span>
               </div>
               <div className="w-full h-2 bg-bg-tertiary rounded overflow-hidden">
                 <div
-                  className="h-full bg-accent-primary transition-all"
+                  className="h-full bg-accent-primary transition-[width]"
                   style={{ width: `${Math.min(usagePct, 100)}%` }}
                 />
               </div>
             </div>
           )}
 
-          <div className="flex flex-col gap-1 text-[10px] font-mono text-text-secondary">
+          <div className="flex flex-col gap-1 text-2xs font-mono text-text-secondary">
             <div className="flex items-center gap-1">
               <HardDrive size={10} />
               <span>{t("browsingTiles", { count: count(stats.runtimeTiles) })}</span>
@@ -131,7 +131,7 @@ export function OfflineMapManager() {
             </div>
           </div>
           {cacheError && (
-            <p className="text-[10px] text-status-error">{t("unavailable", { error: cacheError })}</p>
+            <p className="text-2xs text-status-error">{t("unavailable", { error: cacheError })}</p>
           )}
 
           <div className="flex flex-wrap gap-2">
@@ -155,7 +155,7 @@ export function OfflineMapManager() {
             </Button>
           </div>
 
-          <p className="text-[9px] text-text-tertiary">{t("help")}</p>
+          <p className="text-2xs text-text-tertiary">{t("help")}</p>
         </div>
       </Card>
     </div>

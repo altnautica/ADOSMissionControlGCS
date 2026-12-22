@@ -33,7 +33,7 @@ export function PlanTreeFolder({ folder, expanded, onToggle, count, children }: 
         <span className="text-xs font-medium text-text-primary flex-1 truncate">
           {folder.name}
         </span>
-        <span className="text-[10px] font-mono text-text-tertiary">
+        <span className="text-2xs font-mono text-text-tertiary">
           {count}
         </span>
       </button>

@@ -68,7 +68,7 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
               onChange({ tag: ValueTag.Integer, value: BigInt(n) });
             }
           }}
-          className="w-full px-1.5 py-0.5 text-[11px] font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
+          className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
           aria-label={`${entry.name} value`}
         />
       );
@@ -88,7 +88,7 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
               onChange({ tag: ValueTag.Real, value: n });
             }
           }}
-          className="w-full px-1.5 py-0.5 text-[11px] font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
+          className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
           aria-label={`${entry.name} value`}
         />
       );
@@ -96,7 +96,7 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
     }
     case ValueTag.Boolean: {
       input = (
-        <label className="flex items-center gap-1.5 text-[11px] text-text-primary">
+        <label className="flex items-center gap-1.5 text-2xs text-text-primary">
           <input
             type="checkbox"
             checked={v.value}
@@ -118,7 +118,7 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
           onChange={(e) =>
             onChange({ tag: ValueTag.String, value: e.target.value })
           }
-          className="w-full px-1.5 py-0.5 text-[11px] font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
+          className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
           aria-label={`${entry.name} value`}
         />
       );
@@ -127,7 +127,7 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
     case ValueTag.Empty:
     default:
       input = (
-        <span className="text-[11px] font-mono text-text-tertiary">—</span>
+        <span className="text-2xs font-mono text-text-tertiary">—</span>
       );
       break;
   }
@@ -141,14 +141,14 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
           : "border-b border-border-default"
       }
     >
-      <td className="py-1 px-2 font-mono text-[11px] text-text-primary whitespace-nowrap">
+      <td className="py-1 px-2 font-mono text-2xs text-text-primary whitespace-nowrap">
         {entry.name}
       </td>
       <td className="py-1 px-2 align-middle">{input}</td>
-      <td className="py-1 px-2 font-mono text-[10px] text-text-tertiary">
+      <td className="py-1 px-2 font-mono text-2xs text-text-tertiary">
         {valueTypeLabel(v)}
       </td>
-      <td className="py-1 px-2 text-[10px] text-text-tertiary">
+      <td className="py-1 px-2 text-2xs text-text-tertiary">
         {minNum !== undefined || maxNum !== undefined
           ? `${minNum ?? "—"} … ${maxNum ?? "—"}`
           : ""}

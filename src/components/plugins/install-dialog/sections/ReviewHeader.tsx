@@ -51,7 +51,7 @@ export function ReviewHeader({
           {hasNamedIcon(manifest.icon) ? (
             <GlyphIcon className="h-5 w-5 text-text-secondary" aria-hidden />
           ) : manifest.name ? (
-            <span className="text-lg font-semibold uppercase text-text-secondary">
+            <span className="text-lg font-semibold text-text-secondary">
               {manifest.name.slice(0, 1)}
             </span>
           ) : (

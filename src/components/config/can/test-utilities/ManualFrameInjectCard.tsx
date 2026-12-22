@@ -193,7 +193,7 @@ export function ManualFrameInjectCard({
           {t("button")}
         </Button>
       </div>
-      <div className="mt-2 text-[11px] font-mono">
+      <div className="mt-2 text-2xs font-mono">
         {isHardBlocked ? (
           <span className="text-status-warning" data-testid="inject-armed">{hardBlockMessage}</span>
         ) : error ? (

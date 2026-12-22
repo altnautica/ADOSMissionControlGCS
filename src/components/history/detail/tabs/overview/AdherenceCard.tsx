@@ -35,12 +35,12 @@ export function AdherenceCard({
   return (
     <div className="flex flex-col gap-2">
       {missionName && (
-        <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
+        <div className="flex items-center gap-1.5 text-2xs text-text-secondary">
           <MapPin size={12} />
           <span className="text-text-primary">{missionName}</span>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2 text-[11px]">
+      <div className="grid grid-cols-2 gap-2 text-2xs">
         <Row
           label={tq("waypoints")}
           value={`${adherence.waypointsReached}/${adherence.totalWaypoints} (${reachedPct}%)`}
@@ -61,7 +61,7 @@ export function AdherenceCard({
         )}
       </div>
       {adherence.maxCrossTrackErrorM > 0 && (
-        <div className={`text-[10px] font-mono ${errColour}`}>
+        <div className={`text-2xs font-mono ${errColour}`}>
           {adherence.maxCrossTrackErrorM > 50
             ? "Significant deviation from intended path"
             : adherence.maxCrossTrackErrorM > 20

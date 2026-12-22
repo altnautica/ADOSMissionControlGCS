@@ -29,7 +29,7 @@ function FailedRows({ outcomes }: { outcomes: TrimOutcome[] }) {
       {outcomes
         .filter((o) => !o.ok)
         .map((o) => (
-          <div key={o.channel} className="flex items-center gap-1 text-[10px] text-status-error">
+          <div key={o.channel} className="flex items-center gap-1 text-2xs text-status-error">
             <X size={10} />
             <span>{t("trimWriteFailed", { channel: o.channel, reason: o.reason ?? "" })}</span>
           </div>
@@ -83,7 +83,7 @@ export function RcNeutralQuickFix({ channelNumber, onTrimApplied }: { channelNum
 
   return (
     <div className="mt-1.5 ml-3 p-2 bg-bg-tertiary border border-border-default space-y-1.5">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[10px] font-mono">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-2xs font-mono">
         <span className="text-text-tertiary">{t("trimFix.current", { channel: channelNumber })}</span>
         <span className="text-text-primary">{currentValue || "—"}</span>
         <span className="text-text-tertiary">RC{channelNumber}_TRIM:</span>
@@ -102,14 +102,14 @@ export function RcNeutralQuickFix({ channelNumber, onTrimApplied }: { channelNum
         )}
       </div>
       {written ? (
-        <div className="flex items-center gap-1 text-[10px] text-status-success">
+        <div className="flex items-center gap-1 text-2xs text-status-success">
           <Check size={10} />
           <span>{t("trimSetTo", { value: written.value ?? "" })}</span>
         </div>
       ) : (
         <>
           {state.kind === "stale" && (
-            <div className="text-[10px] text-status-error">{t("rcReadingStale")}</div>
+            <div className="text-2xs text-status-error">{t("rcReadingStale")}</div>
           )}
           {state.kind === "done" && <FailedRows outcomes={state.outcomes} />}
           <Button
@@ -155,7 +155,7 @@ export function BulkTrimFix({ channels, onFixed }: { channels: number[]; onFixed
 
   if (outcomes.length > 0 && okCount === outcomes.length) {
     return (
-      <div className="flex items-center gap-1 text-[10px] text-status-success p-2 bg-status-success/10 border border-status-success/20">
+      <div className="flex items-center gap-1 text-2xs text-status-success p-2 bg-status-success/10 border border-status-success/20">
         <Check size={10} />
         <span>{t("allTrimsFixed")}</span>
       </div>
@@ -166,7 +166,7 @@ export function BulkTrimFix({ channels, onFixed }: { channels: number[]; onFixed
     <div className="p-2 bg-accent-primary/10 border border-accent-primary/20 space-y-1.5">
       <div className="flex items-center gap-2">
         <Wrench size={10} className="text-accent-primary" />
-        <span className="text-[10px] text-text-primary font-medium">
+        <span className="text-2xs text-text-primary font-medium">
           {t("rcChannelsOutside", { count: channels.length })}
         </span>
       </div>
@@ -174,17 +174,17 @@ export function BulkTrimFix({ channels, onFixed }: { channels: number[]; onFixed
         {channels.map(ch => {
           const current = allChannels[ch - 1] ?? 0;
           return (
-            <div key={ch} className="text-[10px] font-mono text-text-tertiary">
+            <div key={ch} className="text-2xs font-mono text-text-tertiary">
               RC{ch}_TRIM → {current || "—"}
             </div>
           );
         })}
       </div>
       {state.kind === "stale" && (
-        <div className="text-[10px] text-status-error">{t("rcReadingStale")}</div>
+        <div className="text-2xs text-status-error">{t("rcReadingStale")}</div>
       )}
       {outcomes.length > 0 && (
-        <div className="text-[10px] text-text-secondary">
+        <div className="text-2xs text-text-secondary">
           {t("trimsPartlyFixed", { ok: okCount, total: outcomes.length })}
         </div>
       )}

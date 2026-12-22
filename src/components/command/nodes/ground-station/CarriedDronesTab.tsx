@@ -109,16 +109,16 @@ export function CarriedDronesTab({
                     size="xs"
                     label={ageLabel(seenAt, t)}
                   />
-                  <span className="text-[11px] text-text-tertiary">
+                  <span className="text-2xs text-text-tertiary">
                     {ageLabel(seenAt, t)}
                   </span>
                   {peer.rssiDbm != null && (
-                    <span className="text-[11px] font-mono text-text-tertiary">
+                    <span className="text-2xs font-mono text-text-tertiary">
                       {peer.rssiDbm} dBm
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-[11px] text-text-secondary">
+                <p className="mt-1 text-2xs text-text-secondary">
                   {groundPairedLocally
                     ? t("authorityFull")
                     : t("authorityNotPaired")}

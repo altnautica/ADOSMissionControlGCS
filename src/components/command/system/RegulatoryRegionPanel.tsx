@@ -264,7 +264,7 @@ export function RegulatoryRegionPanel({
 
       {/* Live effective posture from the heartbeat. */}
       <div className="mb-4 rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2">
-        <div className="text-[10px] uppercase tracking-wide text-text-tertiary">
+        <div className="text-2xs text-text-tertiary">
           {t("livePosture")}
         </div>
         <div className="mt-0.5 text-sm text-text-primary">
@@ -305,7 +305,7 @@ export function RegulatoryRegionPanel({
                 setPending({ selection, otherCode: e.target.value, applied: false });
               }}
               disabled={readOnly}
-              className="h-9 w-full rounded border border-border-default bg-bg-tertiary px-2 font-mono text-sm uppercase text-text-primary focus:border-accent-primary focus:outline-none disabled:opacity-50"
+              className="h-9 w-full rounded border border-border-default bg-bg-tertiary px-2 font-mono text-sm text-text-primary focus:border-accent-primary focus:outline-none disabled:opacity-50"
             />
           </div>
         ) : null}
@@ -320,14 +320,14 @@ export function RegulatoryRegionPanel({
       </div>
 
       {otherInvalid ? (
-        <p className="mt-2 text-[11px] text-status-error">{t("otherInvalid")}</p>
+        <p className="mt-2 text-2xs text-status-error">{t("otherInvalid")}</p>
       ) : null}
 
-      <p className="mt-3 text-[11px] text-text-tertiary">
+      <p className="mt-3 text-2xs text-text-tertiary">
         {resolvedMode === "unrestricted" ? t("applyHintUnrestricted") : t("applyHintRegion")}
       </p>
       {readOnly ? (
-        <p className="mt-1 text-[11px] text-text-tertiary">
+        <p className="mt-1 text-2xs text-text-tertiary">
           {t("readOnlyNoAgent")}
         </p>
       ) : null}

@@ -25,7 +25,7 @@ export function TracePicker({ channels, onPick, onCancel }: TracePickerProps) {
   return (
     <div className="border border-border-default rounded p-2 mb-2 bg-bg-tertiary">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">
+        <span className="text-2xs font-semibold text-text-secondary">
           {selectedChannel ? "Pick field" : "Pick channel"}
         </span>
         <button onClick={onCancel} className="text-text-tertiary hover:text-text-primary">
@@ -38,7 +38,7 @@ export function TracePicker({ channels, onPick, onCancel }: TracePickerProps) {
             <button
               key={c.channel}
               onClick={() => setSelectedChannel(c.channel)}
-              className="text-[10px] px-2 py-1 rounded bg-bg-secondary text-text-primary hover:bg-accent-primary/20 transition-colors"
+              className="text-2xs px-2 py-1 rounded bg-bg-secondary text-text-primary hover:bg-accent-primary/20 transition-colors"
             >
               {c.label}
             </button>
@@ -48,7 +48,7 @@ export function TracePicker({ channels, onPick, onCancel }: TracePickerProps) {
         <div className="flex flex-col gap-1">
           <button
             onClick={() => setSelectedChannel(null)}
-            className="text-[9px] text-accent-primary hover:underline self-start mb-0.5"
+            className="text-2xs text-accent-primary hover:underline self-start mb-0.5"
           >
             ← Back to channels
           </button>
@@ -57,7 +57,7 @@ export function TracePicker({ channels, onPick, onCancel }: TracePickerProps) {
               <button
                 key={f.key}
                 onClick={() => onPick(selectedChannel, f.key)}
-                className="text-[10px] px-2 py-1 rounded bg-bg-secondary text-text-primary hover:bg-accent-primary/20 transition-colors"
+                className="text-2xs px-2 py-1 rounded bg-bg-secondary text-text-primary hover:bg-accent-primary/20 transition-colors"
               >
                 {f.label}
                 {f.unit && <span className="text-text-tertiary ml-0.5">({f.unit})</span>}

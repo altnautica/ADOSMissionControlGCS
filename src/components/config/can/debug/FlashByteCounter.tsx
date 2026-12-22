@@ -77,25 +77,25 @@ export function FlashByteCounter() {
 
   return (
     <div className="space-y-2 px-2 py-2">
-      <div className="text-[10px] uppercase tracking-wider font-semibold text-text-secondary">
+      <div className="text-2xs font-semibold text-text-secondary">
         {t("title")}
       </div>
 
       <div className="space-y-1">
         <div className="h-2 bg-bg-tertiary rounded overflow-hidden">
           <div
-            className="h-full bg-accent-primary transition-all duration-200"
+            className="h-full bg-accent-primary transition-[width] duration-200"
             style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
             data-testid="byte-counter-bar"
           />
         </div>
-        <div className="flex justify-between text-[11px] font-mono text-text-secondary">
+        <div className="flex justify-between text-2xs font-mono text-text-secondary">
           <span>{fmtBytes(bytesSent)} / {fmtBytes(bytesTotal)}</span>
           <span>{Math.round(percent)}%</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-2xs font-mono">
         <Row label={t("chunks")} value={chunks.toLocaleString()} />
         <Row label={t("lastOffset")} value={`0x${lastOffset.toString(16).toUpperCase()}`} />
         <Row label={t("lastLen")} value={lastChunkLen.toString()} />

@@ -126,7 +126,7 @@ export function NotificationsSection() {
               />
             </div>
           )}
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("soundDescription")}
           </p>
         </div>
@@ -151,7 +151,7 @@ export function NotificationsSection() {
                   onChange={(v) => setAlert(row.key, v)}
                   className="min-h-12 [&>span]:text-text-primary"
                 />
-                <div className="text-[10px] text-text-tertiary truncate">
+                <div className="text-2xs text-text-tertiary truncate">
                   {t(row.descriptionKey)}
                 </div>
               </div>
@@ -204,7 +204,7 @@ export function NotificationsSection() {
           >
             {t("resetSeen")}
           </Button>
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("changelogDescription")}
           </p>
         </div>

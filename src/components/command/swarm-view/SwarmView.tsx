@@ -164,7 +164,7 @@ export function SwarmView({
               <span className="text-xs font-semibold text-text-primary">
                 {t("gsSilent.title")}
               </span>
-              <span className="text-[11px] text-text-secondary">
+              <span className="text-2xs text-text-secondary">
                 {t("gsSilent.body", {
                   seconds: Math.round((now - lastAnswerMs) / 1000),
                 })}

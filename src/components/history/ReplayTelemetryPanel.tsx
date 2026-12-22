@@ -15,8 +15,8 @@ import { knownRemainingPct } from "@/lib/battery";
 function Row({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
   return (
     <div className="flex items-baseline justify-between py-0.5">
-      <span className="text-[9px] text-text-tertiary uppercase font-mono">{label}</span>
-      <span className="text-[11px] text-text-primary font-mono">
+      <span className="text-2xs text-text-tertiary font-mono">{label}</span>
+      <span className="text-2xs text-text-primary font-mono">
         {value}{unit && <span className="text-text-tertiary ml-0.5">{unit}</span>}
       </span>
     </div>
@@ -26,7 +26,7 @@ function Row({ label, value, unit }: { label: string; value: string | number; un
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="px-3 py-2 border-b border-border-default last:border-b-0">
-      <span className="text-[9px] text-text-tertiary uppercase font-mono font-semibold tracking-wider">{title}</span>
+      <span className="text-2xs text-text-tertiary font-mono font-semibold">{title}</span>
       <div className="mt-1">{children}</div>
     </div>
   );

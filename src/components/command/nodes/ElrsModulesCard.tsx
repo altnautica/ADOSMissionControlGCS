@@ -44,7 +44,7 @@ export function ElrsModulesCard({ modules, stale }: { modules: readonly ElrsModu
           <div key={m.id} role="group" aria-label={m.id} className="rounded border border-border-default p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className="font-mono text-sm font-semibold text-text-primary">{m.id}</span>
-              <span className="rounded border border-accent-primary/40 bg-accent-primary/10 px-2 py-0.5 text-[11px] text-accent-primary">
+              <span className="rounded border border-accent-primary/40 bg-accent-primary/10 px-2 py-0.5 text-2xs text-accent-primary">
                 {m.role === null
                   ? t("role.unknown")
                   : Object.hasOwn(KNOWN_ROLES, m.role)
@@ -53,7 +53,7 @@ export function ElrsModulesCard({ modules, stale }: { modules: readonly ElrsModu
               </span>
               <span
                 className={cn(
-                  "rounded border px-2 py-0.5 text-[11px]",
+                  "rounded border px-2 py-0.5 text-2xs",
                   m.connected === true
                     ? "border-status-success/40 bg-status-success/10 text-status-success"
                     : m.connected === false

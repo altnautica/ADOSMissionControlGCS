@@ -67,7 +67,7 @@ const FIELD_INPUT_CLASS =
   "placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary " +
   "transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
-const HELP_CLASS = "text-[10px] text-text-tertiary leading-tight";
+const HELP_CLASS = "text-2xs text-text-tertiary leading-tight";
 
 /** Label + help + error wrapper shared by the text-like widgets. */
 function FieldShell({
@@ -91,7 +91,7 @@ function FieldShell({
       {children}
       {help ? <span className={HELP_CLASS}>{help}</span> : null}
       {error ? (
-        <span className="text-[10px] text-status-error leading-tight">
+        <span className="text-2xs text-status-error leading-tight">
           {error}
         </span>
       ) : null}

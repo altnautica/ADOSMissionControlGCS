@@ -20,13 +20,13 @@ export function FieldTilePacksCard() {
   return (
     <Card title={t("title")} padding={true}>
       <div className="flex flex-col gap-2">
-        <p className="text-[11px] text-text-tertiary">{t("help", { host: source.baseUrl })}</p>
+        <p className="text-2xs text-text-tertiary">{t("help", { host: source.baseUrl })}</p>
         {source.packs.length === 0 ? (
-          <p className="text-[11px] text-text-secondary">{t("empty")}</p>
+          <p className="text-2xs text-text-secondary">{t("empty")}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {source.packs.map((pack) => (
-              <li key={pack.name} className="flex items-center justify-between gap-2 text-[11px]">
+              <li key={pack.name} className="flex items-center justify-between gap-2 text-2xs">
                 <span className="truncate text-text-primary">{pack.name}</span>
                 <span className="shrink-0 font-mono text-text-secondary">
                   {t("detail", {

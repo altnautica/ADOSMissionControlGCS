@@ -46,7 +46,7 @@ export function TimeSeriesChart({
         className="flex items-center justify-center bg-bg-tertiary/30 rounded"
         style={{ width, height }}
       >
-        <span className="text-[10px] text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {tk("waitingForData")}
         </span>
       </div>
@@ -179,7 +179,7 @@ export function TimeSeriesChart({
           </>
         )}
       </svg>
-      <div className="flex items-center justify-between mt-1 text-[9px] font-mono text-text-tertiary">
+      <div className="flex items-center justify-between mt-1 text-2xs font-mono text-text-tertiary">
         <div className="flex items-center gap-3">
           <span style={{ color }}>
             {label}: {latest.v.toFixed(2)}

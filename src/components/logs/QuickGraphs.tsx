@@ -180,7 +180,7 @@ function RcInputChart() {
       </div>
       {noInput ? (
         <div className="flex items-center justify-center bg-bg-tertiary/30 rounded" style={{ height: 120 }}>
-          <span className="text-[10px] text-text-tertiary">{tq("noRCInput")}</span>
+          <span className="text-2xs text-text-tertiary">{tq("noRCInput")}</span>
         </div>
       ) : (
       <MultiSeriesChart
