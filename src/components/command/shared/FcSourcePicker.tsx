@@ -2,25 +2,21 @@
 
 /**
  * @module FcSourcePicker
- * @description Picks the agent's MAVLink FC source (auto / serial / udp / tcp)
- * and, for a serial source, the device port + baud. Writes the choice through
- * the agent's config surface, then shows a LIVE validation line driven by the
- * gated `mavlink_alive` / `heartbeat_age_s` fields on the status poll: the
- * operator sees "MAVLink validated" once a HEARTBEAT decodes, or "waiting for
- * MAVLink…" while a port is open but silent.
- *
- * Lives on the drone Agent overview next to the status card, where the rest of
- * the FC/agent config sits. Cloud-relay mode has no local AgentClient, so the
- * picker renders a read-only note there (the write path is LAN-direct only).
+ * @description Picks where the agent finds the flight controller (auto,
+ * serial, UDP or TCP) and, for serial, the device and speed. It writes the
+ * agent's configuration, then says from the status poll whether a heartbeat
+ * decoded, or a port is open but silent. The write goes straight to the agent,
+ * so without a direct connection the picker says it cannot.
  * @license GPL-3.0-only
  */
 
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Loader2, Plug, RefreshCw } from "lucide-react";
-import { Select } from "@/components/ui/select";
-import type { SelectOption } from "@/components/ui/select";
+import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import { Row } from "@/components/fc/workbench/controls";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Select, type SelectOption } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { directClientForNode } from "@/lib/agent/config-access";
@@ -32,12 +28,7 @@ import type { MavlinkPort } from "@/lib/agent/agent-api.generated";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { AgentArmedRefusal, armedRefusalReason } from "@/lib/agent/agent-client/transport";
 
-const SOURCE_OPTIONS: SelectOption[] = [
-  { value: "auto", label: "Auto", description: "Probe ports and pick a live FC" },
-  { value: "serial", label: "Serial / USB", description: "A fixed serial device" },
-  { value: "udp", label: "UDP", description: "A UDP MAVLink endpoint" },
-  { value: "tcp", label: "TCP", description: "A TCP MAVLink endpoint" },
-];
+const SOURCES = ["auto", "serial", "udp", "tcp"] as const satisfies readonly FcSource[];
 
 const BAUD_OPTIONS: SelectOption[] = [
   "57600",
@@ -47,12 +38,6 @@ const BAUD_OPTIONS: SelectOption[] = [
   "921600",
   "1500000",
 ].map((b) => ({ value: b, label: b }));
-
-/** Shown (and returned from a refused apply) when no direct agent client for
- * THIS node is attached: the FC-source write is a direct-only endpoint, so
- * there is no lane for it and the picker says so instead of no-oping. */
-const NO_WRITE_PATH =
-  "No direct LAN connection to this node, so its FC source cannot be changed from here. Select the node to connect to it over the LAN.";
 
 export interface FcSourcePickerProps {
   /** The node this picker is rendered for. The apply path WRITES this node's
@@ -64,7 +49,7 @@ export interface FcSourcePickerProps {
 }
 
 export function FcSourcePicker({ nodeDeviceId }: FcSourcePickerProps) {
-  const tq = useTranslations("command.fcSourcePicker");
+  const t = useTranslations("command.fcSourcePicker");
   const storeClient = useAgentConnectionStore((s) => s.client);
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const status = useAgentSystemStore((s) => s.status);
@@ -151,9 +136,7 @@ export function FcSourcePicker({ nodeDeviceId }: FcSourcePickerProps) {
     } catch (err) {
       if (gen !== portsGenRef.current) return;
       setPorts([]);
-      setPortsError(
-        `Could not list serial ports: ${err instanceof Error ? err.message : "request failed"}`,
-      );
+      setPortsError(err instanceof Error ? err.message : String(err));
     } finally {
       if (gen === portsGenRef.current) setLoadingPorts(false);
     }
@@ -168,12 +151,8 @@ export function FcSourcePicker({ nodeDeviceId }: FcSourcePickerProps) {
   }, [loadPorts]);
 
   const apply = useCallback(async () => {
-    if (!client || typeof client.setMavlinkSource !== "function") {
-      // Not reachable from the UI (Apply is disabled without a client), but a
-      // silent return here would be a write the operator thinks happened.
-      setError(NO_WRITE_PATH);
-      return;
-    }
+    // Apply is disabled without a client.
+    if (!client) return;
     setApplying(true);
     setAppliedChoice(null);
     setError(null);
@@ -198,13 +177,7 @@ export function FcSourcePicker({ nodeDeviceId }: FcSourcePickerProps) {
       // The router re-binds asynchronously; the live indicator below reads the
       // status poll, so no manual refresh is needed.
     } catch (err) {
-      setError(
-        err instanceof AgentArmedRefusal
-          ? armedRefusalReason(err)
-          : err instanceof Error
-            ? err.message
-            : "Failed to set FC source",
-      );
+      setError(err instanceof AgentArmedRefusal ? armedRefusalReason(err) : err instanceof Error ? err.message : String(err));
     } finally {
       setApplying(false);
     }
@@ -234,131 +207,98 @@ export function FcSourcePicker({ nodeDeviceId }: FcSourcePickerProps) {
         ? [{ value: serialPort, label: serialPort }]
         : [];
 
+  const portsPlaceholder = loadingPorts ? t("scanning") : portsError !== null ? t("portsUnknown") : t("noPorts");
   return (
-    <div className="border border-border-default rounded-lg p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Plug size={14} className="text-text-tertiary" />
-          <h3 className="text-sm font-medium text-text-primary">{tq("fcSource")}</h3>
-        </div>
-        <button
-          type="button"
-          onClick={() => void loadPorts()}
-          className="p-1 text-text-tertiary hover:text-text-primary transition-colors"
-          title={tq("rescanSerialPorts")}
-          disabled={loadingPorts}
-        >
-          <RefreshCw
-            size={12}
-            className={cn(loadingPorts && "animate-spin")}
+    <Card title={t("fcSource")} className="h-auto">
+      <Row label={t("source")}>
+        <div className="min-w-0 flex-1">
+          <Select
+            compact
+            ariaLabel={t("source")}
+            options={SOURCES.map((value) => ({ value, label: t(`sources.${value}`), description: t(`sourceHelp.${value}`) }))}
+            value={source}
+            onChange={(v) => {
+              setSource(v as FcSource);
+              setAppliedChoice(null);
+            }}
           />
-        </button>
-      </div>
-
-      <Select
-        label={tq("source")}
-        options={SOURCE_OPTIONS}
-        value={source}
-        onChange={(v) => {
-          setSource(v as FcSource);
-          setAppliedChoice(null);
-        }}
-      />
-
+        </div>
+      </Row>
       {source === "serial" && (
-        <div className="grid grid-cols-2 gap-2">
-          <Select
-            label={tq("port")}
-            options={portOptions}
-            value={serialPort}
-            onChange={(v) => {
-              setSerialPort(v);
-              setAppliedChoice(null);
-            }}
-            placeholder={
-              loadingPorts
-                ? "Scanning…"
-                : portsError
-                  ? "Could not list ports"
-                  : "No serial ports detected"
-            }
-          />
-          <Select
-            label={tq("baud")}
-            options={BAUD_OPTIONS}
-            value={baud}
-            onChange={(v) => {
-              setBaud(v);
-              setAppliedChoice(null);
-            }}
-          />
-        </div>
+        <>
+          <Row label={t("port")}>
+            <div className="min-w-0 flex-1">
+              <Select
+                compact
+                ariaLabel={t("port")}
+                options={portOptions}
+                value={serialPort}
+                placeholder={portsPlaceholder}
+                onChange={(v) => {
+                  setSerialPort(v);
+                  setAppliedChoice(null);
+                }}
+              />
+            </div>
+            <Button variant="ghost" size="icon" aria-label={t("rescanSerialPorts")} title={t("rescanSerialPorts")} disabled={!client || loadingPorts} onClick={() => void loadPorts()}>
+              <RefreshCw size={14} aria-hidden className={cn(loadingPorts && "animate-spin")} />
+            </Button>
+          </Row>
+          {portsError !== null && <p className="text-xs text-status-warning">{t("portsFailed", { reason: portsError })}</p>}
+          <Row label={t("baud")}>
+            <div className="min-w-0 flex-1">
+              <Select
+                compact
+                ariaLabel={t("baud")}
+                options={BAUD_OPTIONS}
+                value={baud}
+                onChange={(v) => {
+                  setBaud(v);
+                  setAppliedChoice(null);
+                }}
+              />
+            </div>
+          </Row>
+        </>
       )}
-
-      <div className="flex items-center gap-3">
+      <div className="mt-2 flex flex-wrap items-center gap-3">
         <Button
-          variant="secondary"
-          size="sm"
           loading={applying}
-          disabled={
-            !client || applying || (source === "serial" && !serialPort)
-          }
-          title={!client ? NO_WRITE_PATH : undefined}
+          disabled={!client || applying || (source === "serial" && !serialPort)}
           onClick={() => void apply()}
         >
-          {tq("apply")}
+          {t("apply")}
         </Button>
-        {/* Live validation: drives off the gated mavlink_alive / heartbeat_age_s
-            so the operator sees the link prove itself, not just an "applied". */}
+        {/* The status poll says whether the link proved itself, not just that
+            the choice was written. */}
         {!statusConfirmed ? (
-          appliedChoice !== null || status ? (
-            <span className="flex items-center gap-1.5 text-xs text-text-tertiary">
-              <Loader2 size={12} className="animate-spin" />
-              {appliedChoice !== null
-                ? "waiting for the agent to report the new source…"
-                : "waiting for a live status…"}{" "}
-              <span>(last status {freshness.label})</span>
-            </span>
-          ) : null
+          (appliedChoice !== null || status) && (
+            <LinkNote busy tone="text-text-tertiary">
+              {appliedChoice !== null ? t("waitingReport") : t("waitingStatus")} {t("lastStatus", { age: freshness.label })}
+            </LinkNote>
+          )
         ) : link.state === "msp" ? (
-          // An MSP FC (Betaflight/iNav) never emits a MAVLink heartbeat; it is
-          // validated by being reachable + drivable over the MSP proxy, so it
-          // reads active, not "waiting for MAVLink…".
-          <span className="flex items-center gap-1.5 text-xs text-status-success">
-            <CheckCircle2 size={12} />
-            {tq("mspLinkActive")}
-          </span>
+          // An MSP board never sends a MAVLink heartbeat; reachable is enough.
+          <LinkNote tone="text-status-success">{t("mspLinkActive")}</LinkNote>
         ) : link.mavlinkAlive ? (
-          <span className="flex items-center gap-1.5 text-xs text-status-success">
-            <CheckCircle2 size={12} />
-            MAVLink validated{" "}
-            <span className="text-text-tertiary">
-              ({heartbeatAgeLabel(link.heartbeatAgeS)})
-            </span>
-          </span>
-        ) : link.transportOpen ? (
-          <span className="flex items-center gap-1.5 text-xs text-status-warning">
-            <Loader2 size={12} className="animate-spin" />
-            waiting for MAVLink…
-          </span>
-        ) : null}
+          <LinkNote tone="text-status-success">{t("validated", { age: heartbeatAgeLabel(link.heartbeatAgeS) })}</LinkNote>
+        ) : link.transportOpen && (
+          <LinkNote busy tone="text-status-warning">{t("waitingMavlink")}</LinkNote>
+        )}
       </div>
-
-      {!client && <p className="text-xs text-text-tertiary">{NO_WRITE_PATH}</p>}
-      {error && <p className="text-xs text-status-error">{error}</p>}
-      {portsError && source === "serial" && (
-        <p className="flex items-center gap-2 text-xs text-status-warning">
-          {portsError}
-          <button
-            type="button"
-            onClick={() => void loadPorts()}
-            className="underline hover:text-text-primary"
-          >
-            {tq("retry")}
-          </button>
-        </p>
-      )}
+      {!client && <p className="mt-2 text-xs text-text-tertiary">{t("noWritePath")}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-status-error">{error}</p>}
       {armedOverrideDialog}
-    </div>
+    </Card>
+  );
+}
+
+function LinkNote({ busy, tone, children }: { busy?: boolean; tone: string; children: ReactNode }) {
+  const Icon = busy ? Loader2 : CheckCircle2;
+  return (
+    <span role="status" className={cn("flex items-center gap-1.5 text-xs", tone)}>
+      <Icon size={14} aria-hidden className={cn("shrink-0", busy && "animate-spin")} />
+      <span>{children}</span>
+    </span>
   );
 }

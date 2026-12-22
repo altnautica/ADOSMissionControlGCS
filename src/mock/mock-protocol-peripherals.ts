@@ -11,6 +11,7 @@ import type {
   CameraInformationCallback, CommandResult, FenceElement, MspAdjustmentRange, MspModeRange,
   RallyPointItem, VehicleInfo,
 } from "@/lib/protocol/types";
+import type { StripLed } from "@/lib/protocol/types/betaflight";
 import { MOCK_FENCE_POLYGON } from "./mock-protocol-data";
 import { MockRanges } from "./mock-protocol-ranges";
 import { MockBfStorage } from "./mock-protocol-bf-storage";
@@ -71,10 +72,10 @@ export abstract class MockProtocolPeripherals {
   async downloadRallyPoints() { return [...this.rallyPoints]; }
 
   // ── Betaflight LED strip (mock) ────────────────────────
-  /** Two LEDs on each arm; the rest of the 32 slots empty. Column at bits 4-7, row 0-3, colour 22-25. */
-  private leds = Array.from({ length: 32 }, (_, i) => {
+  /** Two LEDs on each arm; the rest of the 32 slots empty. */
+  private leds: StripLed[] = Array.from({ length: 32 }, (_, i) => {
     const place = ([[2, 2], [3, 3], [13, 2], [12, 3], [2, 13], [3, 12], [13, 13], [12, 12]] as const)[i];
-    return place ? ((place[0] << 4) | place[1] | ((i < 4 ? 0 : 5) << 22)) >>> 0 : 0;
+    return { x: place?.[0] ?? 0, y: place?.[1] ?? 0, fn: 0, overlays: 0, color: place && i >= 4 ? 5 : 0, directions: 0, params: 0 };
   });
   private ledColors = Array.from({ length: 16 }, (_, i) => ({ h: Math.round((i * 360) / 16), s: 255, v: 255 }));
   private ledModes = [
@@ -82,8 +83,11 @@ export abstract class MockProtocolPeripherals {
     ...Array.from({ length: 11 }, (_, fun) => ({ mode: 6, fun, color: fun })),
     { mode: 7, fun: 0, color: 0 },
   ];
-  async getLedStripConfig(): Promise<number[]> { return [...this.leds]; }
-  async setLedStripConfig(leds: number[]): Promise<CommandResult> { this.leds = [...leds]; return ok("LED config written"); }
+  async getLedStripConfig(): Promise<StripLed[]> { return this.leds.map((l) => ({ ...l })); }
+  async setLedStripConfig(leds: readonly { index: number; led: StripLed }[]): Promise<CommandResult> {
+    for (const { index, led } of leds) this.leds[index] = { ...led };
+    return ok("LED config written");
+  }
   async getLedColors() { return this.ledColors.map((c) => ({ ...c })); }
   async setLedColors(colors: { h: number; s: number; v: number }[]): Promise<CommandResult> { this.ledColors = colors.map((c) => ({ ...c })); return ok("LED colors written"); }
   async getLedStripModeColors() { return this.ledModes.map((m) => ({ ...m })); }

@@ -345,9 +345,9 @@ export function connectVisionDetections(
       }
       if (detectionsAvailability(parsed) === false) setVisionAvailable(droneId, false);
     },
-    // The detections handler forwards engine batches only and sends no
-    // keepalive, so a quiet engine is not a dead socket.
-    peerSendsKeepalive: false,
+    // The handler sends a keepalive while the engine is quiet, so a silent
+    // socket is a dead one and is redialled.
+    peerSendsKeepalive: true,
     onState,
   });
 

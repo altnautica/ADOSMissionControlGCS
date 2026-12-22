@@ -8,18 +8,17 @@
 
 import { get as idbGet, keys as idbKeys } from "idb-keyval";
 import { downloadBlob } from "@/lib/download";
+import { readFlightRecords } from "@/lib/history/flight-records-db";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 /**
- * Every IndexedDB key a backup carries, and the only keys a restore writes:
- * flight history and its registries, plus the persisted working state (the
- * mission, fence, rally points, planner settings and drone names). Caches and
+ * Every single-value IndexedDB key a backup carries: the registries, plus the
+ * persisted working state (the mission, fence, rally points, planner settings
+ * and drone names). Flight history is an entry of its own. Caches and
  * device identity are deliberately absent. The recordings index is exported
  * only alongside the recordings it lists.
  */
 export const BACKUP_STORE_KEYS = [
-  "altcmd:flight-history",
-  "altcmd:flight-history-tombstones",
   "altcmd:settings",
   "altcmd:operator-profile",
   "altcmd:aircraft-registry",
@@ -27,13 +26,15 @@ export const BACKUP_STORE_KEYS = [
   "altcmd:equipment-registry",
   "altcmd:recordings-index",
   "altcmd:plan-library",
-  "altcmd:loadouts",
   "altcmd:mission-store",
   "altcmd:geofence-store",
   "altcmd:rally-store",
   "altcmd:planner-store",
   "altcmd:drone-metadata",
 ] as const;
+
+/** Archive path of the flight history: every record in one list. */
+export const FLIGHT_HISTORY_ENTRY = "flight-history.json";
 
 /** Archive path of the paired-nodes entry. It holds each node's access key,
  * so it is written only when the operator asks for it. */
@@ -80,6 +81,8 @@ export async function buildBackup({
       // Skip inaccessible stores
     }
   }
+
+  zip.file(`stores/${FLIGHT_HISTORY_ENTRY}`, JSON.stringify(await readFlightRecords(), null, 2));
 
   if (includeNodes) {
     zip.file(

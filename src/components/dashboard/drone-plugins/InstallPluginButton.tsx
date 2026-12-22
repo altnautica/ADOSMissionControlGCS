@@ -30,12 +30,12 @@ import { Button } from "@/components/ui/button";
 import { PluginInstallDialog } from "@/components/plugins/PluginInstallDialog";
 import type { InstallTargetDrone } from "@/components/plugins/install-dialog/types";
 import { isDemoMode } from "@/lib/utils";
-import type { FleetDrone } from "@/lib/types";
+import type { NodeRow } from "@/stores/node-registry/use-fleet-drones";
 import { resolveRelayReach, type RelayReach } from "@/lib/nodes/relay-reach";
 
 interface InstallPluginButtonProps {
   /** Drone the install will land on. */
-  targetDevice: FleetDrone;
+  targetDevice: NodeRow;
   /** Optional class on the trigger button. */
   className?: string;
   /** Render style. Defaults to primary. */

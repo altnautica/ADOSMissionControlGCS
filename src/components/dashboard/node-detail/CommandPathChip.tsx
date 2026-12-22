@@ -11,11 +11,12 @@
  *
  * Read from `/api/status/full` on the attached LAN agent only: the system
  * store holds one focused agent, and another node's verdicts must never be
- * painted on this one. Polled at a fixed interval while mounted.
+ * painted on this one. Polled while mounted and visible.
  * @license GPL-3.0-only
  */
 
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Cpu, Waypoints } from "lucide-react";
 import {
@@ -25,12 +26,20 @@ import {
   type AgentDiagnostics,
   type ProxyListening,
 } from "@/lib/agent/agent-diagnostics";
-import { UnsignedRiskBanner } from "@/components/fc/security/signing/UnsignedRiskBanner";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import { Popover } from "@/components/ui/popover";
 import { StatRow } from "@/components/ui/stat";
+import { usePoll } from "@/hooks/use-poll";
 import { cn } from "@/lib/utils";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
+
+const UnsignedRiskBanner = dynamic(
+  withLocale(["fc"], () =>
+    import("@/components/fc/security/signing/UnsignedRiskBanner").then((m) => m.UnsignedRiskBanner),
+  ),
+  { ssr: false },
+);
 
 const POLL_MS = 5_000;
 
@@ -105,29 +114,18 @@ function useAgentDiagnostics(agentDeviceId: string | null): AgentDiagnostics | n
   const own = agentDeviceId !== null && attachedDeviceId === agentDeviceId;
   const [reading, setReading] = useState<{ client: unknown; value: AgentDiagnostics } | null>(null);
 
-  useEffect(() => {
-    if (!own || !client) return;
-    let cancelled = false;
-    let inFlight = false;
-    const tick = async () => {
-      if (inFlight) return;
-      inFlight = true;
+  const poll = useCallback(
+    async (signal: AbortSignal) => {
       try {
-        const next = await client.getAgentDiagnostics();
-        if (!cancelled && next) setReading({ client, value: next });
+        const next = await client?.getAgentDiagnostics();
+        if (!signal.aborted && next) setReading({ client, value: next });
       } catch {
-        // A missed poll keeps the last reading; the next tick retries.
-      } finally {
-        inFlight = false;
+        // A missed poll keeps the last reading; the next round retries.
       }
-    };
-    void tick();
-    const timer = setInterval(() => void tick(), POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [client, own]);
+    },
+    [client],
+  );
+  usePoll({ fn: poll, intervalMs: POLL_MS, enabled: own && client !== null });
 
   return own && reading?.client === client ? reading.value : null;
 }

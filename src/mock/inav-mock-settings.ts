@@ -92,7 +92,7 @@ export abstract class INavMockSettings extends INavMockExtras {
   protected magZero: [number, number, number] = [-42, 118, -63];
   /** Null until the first read, then true: iNav 7 answers the 32-bit MSP2 config. */
   private serialUsesV2: boolean | null = null;
-  private ledStrip: number[] = seedLedStrip();
+  private ledStrip: StripLed[] = seedLedStrip();
   private ledColors: HsvColor[] = LED_COLOR_SEED.map((c) => ({ ...c }));
   private ledModeColors: BfLedModeColor[] = seedLedModeColors();
   private gvarValues: number[] = [...GVAR_SEED];
@@ -329,13 +329,12 @@ export abstract class INavMockSettings extends INavMockExtras {
 
   // ── LED strip ───────────────────────────────────────────────
 
-  async getLedStripConfig(): Promise<number[]> { return [...this.ledStrip]; }
+  async getLedStripConfig(): Promise<StripLed[]> { return this.ledStrip.map((l) => ({ ...l })); }
 
-  async setLedStripConfig(leds: number[]): Promise<CommandResult> {
-    // The FC takes one write per LED index and leaves untouched slots alone.
-    const written = Math.min(leds.length, this.ledStrip.length);
-    for (let i = 0; i < written; i++) this.ledStrip[i] = leds[i] >>> 0;
-    return ok(`${written} LEDs saved`);
+  async setLedStripConfig(leds: readonly { index: number; led: StripLed }[]): Promise<CommandResult> {
+    if (leds.some(({ index }) => index < 0 || index >= this.ledStrip.length)) return { success: false, resultCode: -1, message: "No such LED" };
+    for (const { index, led } of leds) this.ledStrip[index] = { ...led };
+    return ok(`${leds.length} LEDs saved`);
   }
 
   async getLedColors(): Promise<HsvColor[]> { return this.ledColors.map((c) => ({ ...c })); }

@@ -1,10 +1,8 @@
 /**
  * @module units/format
  * @description Units-aware display formatters (metric / imperial). Geometry math
- * stays in meters everywhere; only the display layer converts. Phase-B repoints
- * the planner's label sites (map segment labels, stats bar, measure/drawing
- * labels, pattern stats) through these so the settings `units` toggle finally
- * drives what the operator sees.
+ * stays in meters everywhere; only the display layer converts, following the
+ * settings `units` choice.
  * @license GPL-3.0-only
  */
 
@@ -16,6 +14,24 @@ const FT2_PER_M2 = FT_PER_M * FT_PER_M;
 const ACRE_PER_M2 = 1 / 4046.8564224;
 const HA_PER_M2 = 1 / 10_000;
 const MPH_PER_MS = 2.236936292;
+
+export type MeasureKind = "distance" | "altitude" | "speed";
+
+/** A stored metric value converted for display, with its unit and precision. */
+export function measure(
+  kind: MeasureKind,
+  value: number,
+  system: UnitSystem,
+): { value: number; unit: string; digits: number } {
+  const imperial = system === "imperial";
+  if (kind === "speed") {
+    return { value: imperial ? value * MPH_PER_MS : value, unit: imperial ? "mph" : "m/s", digits: 1 };
+  }
+  if (kind === "distance" && Math.abs(value) >= (imperial ? 1 / MI_PER_M : 1000)) {
+    return { value: imperial ? value * MI_PER_M : value / 1000, unit: imperial ? "mi" : "km", digits: 2 };
+  }
+  return { value: imperial ? value * FT_PER_M : value, unit: imperial ? "ft" : "m", digits: 0 };
+}
 
 /** Format a distance (meters) for display in the given unit system. */
 export function formatDistance(meters: number, system: UnitSystem = "metric"): string {

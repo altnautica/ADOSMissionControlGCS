@@ -10,7 +10,7 @@
 "use client";
 
 import { useGuidedStore } from "@/stores/guided-store";
-import { useTelemetryStore } from "@/stores/telemetry-store";
+import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import { useDroneManager } from "@/stores/drone-manager";
 import { activate, buildSkillContext } from "@/lib/skills";
 import { cancelGuidedTarget } from "@/lib/skills/guided-target";
@@ -24,14 +24,14 @@ export function GuidedTargetOverlay() {
   const t = useTranslations("flightMap");
   const target = useGuidedStore((s) => s.target);
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
-  const posBuffer = useTelemetryStore((s) => s.position);
-  const latestPos = posBuffer.latest();
+  // Only while fresh: a distance frozen at link loss must not read as live.
+  const position = useFreshTelemetry("position");
 
   if (!target || target.droneId !== selectedDroneId) return null;
 
   // The cancel control stays reachable even with no position fix.
-  const distance = latestPos
-    ? haversineDistance(latestPos.lat, latestPos.lon, target.lat, target.lon)
+  const distance = position
+    ? haversineDistance(position.lat, position.lon, target.lat, target.lon)
     : null;
   const purpose = target.purpose === "land" ? "land" : target.purpose === "loiter" ? "loiter" : "fly";
   const cancelLabel = t(`guided.${purpose}Cancel`);

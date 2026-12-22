@@ -293,8 +293,8 @@ export const SERIAL_PORT_SEED: readonly MspSerialPort[] = [
   { identifier: 5, functions: SERIAL_FN_ESC_SENSOR, ...PORT_BAUD_DEFAULTS },
 ];
 
-/** LED_MAX_STRIP_LENGTH on the target boards. */
-const LED_STRIP_LENGTH = 32;
+/** iNav LED_MAX_STRIP_LENGTH. */
+const LED_STRIP_LENGTH = 128;
 
 /** Palette indices of the stock 16-colour LED table. */
 const COLOR_BLACK = 0;
@@ -316,38 +316,24 @@ const LED_DIR_NORTH = 1 << 0;
 const LED_DIR_EAST = 1 << 1;
 const LED_DIR_SOUTH = 1 << 2;
 const LED_DIR_WEST = 1 << 3;
-/** Overlay flag bits: bit 5 = indicator, bit 6 = warning. */
-const LED_OVERLAY_INDICATOR = 1 << 5;
-const LED_OVERLAY_WARNING = 1 << 6;
+/** Overlay flag bits (ledOverlayId_e). */
+const LED_OVERLAY_INDICATOR = 1 << 4;
+const LED_OVERLAY_WARNING = 1 << 5;
 /** LED function index: 0 = colour, 1 = flight mode. */
 const LED_FN_COLOR = 0;
 const LED_FN_FLIGHT_MODE = 1;
 
-/**
- * Pack one LED config the way the strip panel unpacks it: y bits 0-3, x bits
- * 4-7, function bits 8-11, overlays bits 12-21, colour bits 22-25, directions
- * bits 26-31. The final shift keeps it an unsigned 32-bit value.
- */
-function packLedConfig(
-  x: number, y: number, fn: number, overlays: number, color: number, directions: number,
-): number {
-  return (
-    (((x & 0x0f) << 4) | (y & 0x0f)) |
-    ((fn & 0x0f) << 8) |
-    ((overlays & 0x3ff) << 12) |
-    ((color & 0x0f) << 22) |
-    ((directions & 0x3f) << 26)
-  ) >>> 0;
-}
-
 /** Four arm LEDs on the 16x16 grid; the rest of the strip is unconfigured. */
-export function seedLedStrip(): number[] {
-  const leds = new Array<number>(LED_STRIP_LENGTH).fill(0);
-  leds[0] = packLedConfig(0, 0, LED_FN_FLIGHT_MODE, LED_OVERLAY_INDICATOR, COLOR_WHITE, LED_DIR_NORTH | LED_DIR_WEST);
-  leds[1] = packLedConfig(15, 0, LED_FN_FLIGHT_MODE, LED_OVERLAY_INDICATOR, COLOR_WHITE, LED_DIR_NORTH | LED_DIR_EAST);
-  leds[2] = packLedConfig(15, 15, LED_FN_COLOR, LED_OVERLAY_WARNING, COLOR_RED, LED_DIR_SOUTH | LED_DIR_EAST);
-  leds[3] = packLedConfig(0, 15, LED_FN_COLOR, LED_OVERLAY_WARNING, COLOR_RED, LED_DIR_SOUTH | LED_DIR_WEST);
-  return leds;
+export function seedLedStrip(): StripLed[] {
+  const arm = (x: number, y: number, fn: number, overlays: number, color: number, directions: number): StripLed =>
+    ({ x, y, fn, overlays, color, directions, params: 0 });
+  return [
+    arm(0, 0, LED_FN_FLIGHT_MODE, LED_OVERLAY_INDICATOR, COLOR_WHITE, LED_DIR_NORTH | LED_DIR_WEST),
+    arm(15, 0, LED_FN_FLIGHT_MODE, LED_OVERLAY_INDICATOR, COLOR_WHITE, LED_DIR_NORTH | LED_DIR_EAST),
+    arm(15, 15, LED_FN_COLOR, LED_OVERLAY_WARNING, COLOR_RED, LED_DIR_SOUTH | LED_DIR_EAST),
+    arm(0, 15, LED_FN_COLOR, LED_OVERLAY_WARNING, COLOR_RED, LED_DIR_SOUTH | LED_DIR_WEST),
+    ...Array.from({ length: LED_STRIP_LENGTH - 4 }, () => arm(0, 0, 0, 0, 0, 0)),
+  ];
 }
 
 /** The stock 16-entry HSV palette (hue 0-359, saturation and value 0-255). */
@@ -370,7 +356,7 @@ export const LED_COLOR_SEED: readonly HsvColor[] = [
   { h: 0, s: 0, v: 0 },
 ];
 
-/** Per-mode direction colours: mode 0-5 x direction 0-5 (N, E, S, W, up, down). */
+/** Per-mode direction colours: mode 0-6 x direction 0-5 (N, E, S, W, up, down). */
 const LED_MODE_DIRECTION_COLORS: ReadonlyArray<readonly number[]> = [
   [COLOR_WHITE, COLOR_DARK_VIOLET, COLOR_RED, COLOR_DEEP_PINK, COLOR_BLUE, COLOR_ORANGE],
   [COLOR_LIME_GREEN, COLOR_DARK_VIOLET, COLOR_ORANGE, COLOR_DEEP_PINK, COLOR_BLUE, COLOR_ORANGE],
@@ -378,29 +364,25 @@ const LED_MODE_DIRECTION_COLORS: ReadonlyArray<readonly number[]> = [
   [COLOR_CYAN, COLOR_DARK_VIOLET, COLOR_YELLOW, COLOR_DEEP_PINK, COLOR_BLUE, COLOR_ORANGE],
   [COLOR_MINT_GREEN, COLOR_DARK_VIOLET, COLOR_ORANGE, COLOR_DEEP_PINK, COLOR_BLUE, COLOR_ORANGE],
   [COLOR_LIGHT_BLUE, COLOR_DARK_VIOLET, COLOR_RED, COLOR_DEEP_PINK, COLOR_BLUE, COLOR_ORANGE],
+  [COLOR_GREEN, COLOR_DARK_VIOLET, COLOR_RED, COLOR_DEEP_PINK, COLOR_BLUE, COLOR_ORANGE],
 ];
 
-/** Special-colour slots (mode 6, functions 0-10). */
+/** Special-colour slots (mode 7, functions 0-8). */
 const LED_SPECIAL_COLORS: readonly number[] = [
   COLOR_GREEN, COLOR_BLUE, COLOR_WHITE, COLOR_BLACK, COLOR_BLACK,
-  COLOR_RED, COLOR_ORANGE, COLOR_GREEN, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK,
+  COLOR_RED, COLOR_ORANGE, COLOR_GREEN, COLOR_WHITE,
 ];
 
-/** Mode index of the special-colour group and of the aux-channel entry. */
-const LED_SPECIAL_MODE = 6;
-const LED_AUX_MODE = 7;
+/** Mode index of the special-colour group. */
+const LED_SPECIAL_MODE = 7;
 
-/**
- * The 48 mode-colour triplets a real FC returns: 36 mode/direction entries,
- * 11 special colours, then the aux entry whose `color` is an RC channel.
- */
+/** The 51 mode colours iNav returns: 42 mode/direction entries, then 9 special colours. */
 export function seedLedModeColors(): BfLedModeColor[] {
   const out: BfLedModeColor[] = [];
   LED_MODE_DIRECTION_COLORS.forEach((colors, mode) => {
     colors.forEach((color, fun) => out.push({ mode, fun, color }));
   });
   LED_SPECIAL_COLORS.forEach((color, fun) => out.push({ mode: LED_SPECIAL_MODE, fun, color }));
-  out.push({ mode: LED_AUX_MODE, fun: 0, color: 0 });
   return out;
 }
 

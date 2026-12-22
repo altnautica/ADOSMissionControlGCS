@@ -11,7 +11,6 @@ import { renderWithIntl as render } from "../../../../../tests/helpers/intl-wrap
 import { CommandPathView } from "../CommandPathChip";
 import { parseAgentDiagnostics, type DiagnosticsSource } from "@/lib/agent/agent-diagnostics";
 import { DEMO_STATUS_EXTRAS } from "@/mock/agent/status-extras";
-import { UNSIGNED_RISK_COPY } from "@/components/fc/security/signing/UnsignedRiskBanner";
 
 function renderWith(overrides: DiagnosticsSource) {
   render(
@@ -44,9 +43,9 @@ describe("CommandPathView", () => {
     expect(screen.getByText("Signing its own traffic")).toBeDefined();
   });
 
-  it("shows the unsigned-traffic banner only when the risk is reported true", () => {
+  it("shows the unsigned-traffic banner only when the risk is reported true", async () => {
     renderWith({ agent_commands_unsigned_rejected_risk: true });
-    expect(screen.getByRole("alert").textContent).toContain(UNSIGNED_RISK_COPY);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
   it("shows no banner for an unmeasured risk", () => {

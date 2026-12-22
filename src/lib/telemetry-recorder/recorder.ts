@@ -1,13 +1,9 @@
 import { set as idbSet } from "idb-keyval";
+import { chunkKey } from "./chunks";
+import { indexOpenRecording, indexRecording, reportRecordingStorageFailure } from "./storage";
 import {
-  chunkKey,
-  indexRecording,
-  listRecordings,
-  readChunks,
-  reportRecordingStorageFailure,
-} from "./storage";
-import {
-  RECORDING_CHUNK_FRAMES,
+  LIVE_FLUSH_FRAMES,
+  LIVE_FLUSH_MS,
   type RecorderSlot,
   type TelemetryFrame,
   type TelemetryRecording,
@@ -59,19 +55,54 @@ const _slots = new Map<string, RecorderSlot>();
 const _mirrors = new Map<string, Set<string>>();
 
 function newSlot(droneId?: string, droneName?: string): RecorderSlot {
-  return {
-    startTime: Date.now(),
+  const startTime = Date.now();
+  const slot: RecorderSlot = {
+    startTime,
     frames: [],
     channels: new Set(),
-    recordingId: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    recordingId: `rec-${startTime}-${Math.random().toString(36).slice(2, 8)}`,
     droneId,
     droneName,
     markers: [],
     lastWriteAt: new Map(),
+    lastFlushAt: startTime,
     chunkCount: 0,
     storedFrames: 0,
     flushing: Promise.resolve(),
   };
+  slot.flushing = indexProgress(slot);
+  return slot;
+}
+
+/** The slot's index entry: what is stored of it now. */
+function recordingEntry(slot: RecorderSlot, endTime: number): TelemetryRecording {
+  return {
+    id: slot.recordingId,
+    name: `Recording ${new Date(slot.startTime).toLocaleString()}`,
+    startTime: slot.startTime,
+    endTime,
+    durationMs: endTime - slot.startTime,
+    frameCount: slot.storedFrames,
+    channels: Array.from(slot.channels),
+    droneId: slot.droneId,
+    droneName: slot.droneName,
+    // Omitted entirely when none were placed, so the stored shape stays minimal.
+    markers: slot.markers.length > 0 ? slot.markers.map((m) => ({ ...m })) : undefined,
+    chunkCount: slot.chunkCount,
+    ...(slot.truncatedAtMs !== undefined ? { truncatedAtMs: slot.truncatedAtMs } : {}),
+  };
+}
+
+/**
+ * Update the entry of a recording in progress. The frames are already safe
+ * when this fails, and the next chunk writes the entry again.
+ */
+async function indexProgress(slot: RecorderSlot, stored = { chunks: 0, endTime: slot.startTime }): Promise<void> {
+  try {
+    await indexOpenRecording({ ...recordingEntry(slot, stored.endTime), chunkCount: stored.chunks, open: true });
+  } catch (err) {
+    console.warn("[telemetry-recorder] the recording's index entry could not be written", err);
+  }
 }
 
 // ── Per-drone API ────────────────────────────────────────────
@@ -110,10 +141,10 @@ export function recordFrameFor(droneId: string, channel: string, data: unknown):
 function appendFrame(slot: RecorderSlot, channel: string, data: unknown): void {
   if (slot.truncatedAtMs !== undefined) return;
 
+  const now = Date.now();
   if (!CAP_BYPASS_CHANNELS.has(channel)) {
     const rateHz = CHANNEL_RATE_LIMIT_HZ[channel] ?? DEFAULT_RATE_HZ;
     const minIntervalMs = 1000 / rateHz;
-    const now = Date.now();
     const last = slot.lastWriteAt.get(channel) ?? 0;
     if (now - last < minIntervalMs) return;
     slot.lastWriteAt.set(channel, now);
@@ -121,11 +152,11 @@ function appendFrame(slot: RecorderSlot, channel: string, data: unknown): void {
 
   slot.channels.add(channel);
   slot.frames.push({
-    offsetMs: Date.now() - slot.startTime,
+    offsetMs: now - slot.startTime,
     channel,
     data,
   });
-  if (slot.frames.length >= RECORDING_CHUNK_FRAMES) flushChunk(slot);
+  if (slot.frames.length >= LIVE_FLUSH_FRAMES || now - slot.lastFlushAt >= LIVE_FLUSH_MS) flushChunk(slot);
 }
 
 /**
@@ -136,7 +167,9 @@ function appendFrame(slot: RecorderSlot, channel: string, data: unknown): void {
 function flushChunk(slot: RecorderSlot): void {
   const chunk = slot.frames;
   const index = slot.chunkCount;
+  const flushedAt = Date.now();
   slot.frames = [];
+  slot.lastFlushAt = flushedAt;
   slot.chunkCount = index + 1;
   slot.flushing = slot.flushing.then(async () => {
     if (slot.truncatedAtMs !== undefined) return;
@@ -148,7 +181,9 @@ function flushChunk(slot: RecorderSlot): void {
       slot.chunkCount = index;
       slot.frames = [];
       reportRecordingStorageFailure(err);
+      return;
     }
+    await indexProgress(slot, { chunks: index + 1, endTime: flushedAt });
   });
 }
 
@@ -223,50 +258,24 @@ export function activeRecordingFor(
     : undefined;
 }
 
-/**
- * The frames recording {@link recordingId} captured between two wall-clock
- * times, with offsets rebased to `fromMs`. Reads the live slot while the
- * recording is still running on {@link droneId}, otherwise the stored frames.
- */
-export async function recordingFramesBetween(
-  droneId: string,
-  recordingId: string,
-  fromMs: number,
-  toMs: number,
-): Promise<TelemetryFrame[]> {
-  const slot = _slots.get(droneId);
-  let startTime: number;
-  let frames: TelemetryFrame[];
-  if (slot?.recordingId === recordingId) {
-    startTime = slot.startTime;
-    frames = await liveSlotFrames(slot);
-  } else {
-    const stored = (await listRecordings()).find((r) => r.id === recordingId);
-    if (!stored) return [];
-    startTime = stored.startTime;
-    frames = await readChunks(recordingId, stored.chunkCount ?? 1);
-  }
-  const fromOffset = fromMs - startTime;
-  const toOffset = toMs - startTime;
-  const out: TelemetryFrame[] = [];
-  for (const f of frames) {
-    if (f.offsetMs < fromOffset || f.offsetMs > toOffset) continue;
-    out.push({ offsetMs: f.offsetMs - fromOffset, channel: f.channel, data: f.data });
-  }
-  return out;
+/** True while any slot of this page is capturing {@link recordingId}. */
+export function isCapturing(recordingId: string): boolean {
+  for (const slot of _slots.values()) if (slot.recordingId === recordingId) return true;
+  return false;
 }
 
-/** Every frame a live slot holds: its written chunks, then the buffered tail. */
-async function liveSlotFrames(slot: RecorderSlot): Promise<TelemetryFrame[]> {
-  // Snapshot synchronously: every chunk below `queued` is on the chain
-  // captured here, and `tail` holds the frames after them.
-  const tail = slot.frames;
+/**
+ * Store everything {@link droneId}'s running recording has captured so far and
+ * return its entry. The recording keeps running. Null when none is active.
+ */
+export async function flushRecordingFor(droneId: string): Promise<TelemetryRecording | null> {
+  const slot = _slots.get(droneId);
+  if (!slot) return null;
+  if (slot.truncatedAtMs === undefined && slot.frames.length > 0) flushChunk(slot);
   const queued = slot.chunkCount;
   await slot.flushing;
-  const written = await readChunks(slot.recordingId, Math.min(queued, slot.chunkCount));
-  if (slot.truncatedAtMs === undefined) return written.concat(tail);
-  const cut = slot.truncatedAtMs;
-  return written.concat(tail.filter((f) => f.offsetMs < cut));
+  const entry = recordingEntry(slot, slot.lastFlushAt);
+  return { ...entry, chunkCount: Math.min(queued, slot.chunkCount) };
 }
 
 // ── Internal: persist a slot ─────────────────────────────────
@@ -287,22 +296,7 @@ async function finalizeSlot(slotKey: string, slot: RecorderSlot): Promise<Teleme
     flushChunk(slot);
   }
   await slot.flushing;
-  const recording: TelemetryRecording = {
-    id: slot.recordingId,
-    name: `Recording ${new Date(slot.startTime).toLocaleString()}`,
-    startTime: slot.startTime,
-    endTime,
-    durationMs: endTime - slot.startTime,
-    frameCount: slot.storedFrames,
-    channels: Array.from(slot.channels),
-    droneId: slot.droneId,
-    droneName: slot.droneName,
-    // Finalize markers alongside frames/duration. Omit the field entirely
-    // when none were placed so the persisted shape stays minimal.
-    markers: slot.markers.length > 0 ? slot.markers.map((m) => ({ ...m })) : undefined,
-    chunkCount: slot.chunkCount,
-    ...(slot.truncatedAtMs !== undefined ? { truncatedAtMs: slot.truncatedAtMs } : {}),
-  };
+  const recording = recordingEntry(slot, endTime);
   await indexRecording(recording);
   return recording;
 }

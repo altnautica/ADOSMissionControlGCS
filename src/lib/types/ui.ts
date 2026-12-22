@@ -107,6 +107,11 @@ export interface FlightRecord {
   landingLon?: number;
   /** IndexedDB recording id from telemetry-recorder, if a recording is attached. */
   recordingId?: string;
+  /**
+   * The recordings that hold this flight's telemetry while it is in the air:
+   * more than one after a reconnect. Cleared once the flight is finished.
+   */
+  recordingSegments?: string[];
   /** True if a non-empty telemetry recording is attached. */
   hasTelemetry?: boolean;
   /**
@@ -152,9 +157,6 @@ export interface FlightRecord {
   source?: "live" | "dataflash" | "imported" | "ulog" | "tlog";
   /** Original `.bin` / `.ulg` / `.tlog` filename when imported. */
   sourceFilename?: string;
-
-  /** Frozen loadout snapshot at arm time (battery + equipment ids). */
-  loadout?: LoadoutSnapshot;
 
   /** Pre-flight checklist + prearm bitmask snapshot at arm time. */
   preflight?: PreflightSnapshot;
@@ -434,20 +436,6 @@ export interface PreflightChecklistItem {
   type: "auto" | "manual";
   /** Captured display value for auto items at arm time (e.g. "98 sats", "12.4V"). */
   displayValue?: string;
-}
-
-/** Equipment + battery ids fitted to the drone for one specific flight. */
-export interface LoadoutSnapshot {
-  /** Battery pack ids (typically one for series, multiple for parallel packs). */
-  batteryIds?: string[];
-  propSetId?: string;
-  motorSetId?: string;
-  escSetId?: string;
-  cameraId?: string;
-  gimbalId?: string;
-  payloadId?: string;
-  frameId?: string;
-  rcTxId?: string;
 }
 
 /**

@@ -8,13 +8,17 @@
  */
 
 import dynamic from "next/dynamic";
-import { LogsTab } from "@/components/drone-detail/LogsTab";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import { surfaceNodeDeviceId, type SurfaceSpec } from "../surface-types";
 import { STATUS_GROUP } from "../surface-groups";
 import { AGENT_SURFACE } from "../agent/agent-surface";
 
-const NodeHome = dynamic(() =>
-  import("@/components/command/home/NodeHome").then((m) => m.NodeHome),
+const NodeHome = dynamic(
+  withLocale(["agent", "cockpit", "fc"], () => import("@/components/command/home/NodeHome").then((m) => m.NodeHome)),
+);
+
+const LogsTab = dynamic(
+  withLocale(["logs", "agent"], () => import("@/components/drone-detail/LogsTab").then((m) => m.LogsTab)),
 );
 
 export const WORKSTATION_SURFACES: SurfaceSpec[] = [

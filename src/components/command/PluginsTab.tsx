@@ -32,7 +32,7 @@ import { DronePluginsList } from "@/components/dashboard/drone-plugins/DronePlug
 import { InstallPluginButton } from "@/components/dashboard/drone-plugins/InstallPluginButton";
 import { RegistryPluginGrid } from "@/components/dashboard/drone-plugins/RegistryPluginGrid";
 import { DronePluginParametersSection } from "@/components/plugins/DronePluginParametersSection";
-import type { FleetDrone } from "@/lib/types";
+import type { NodeRow } from "@/stores/node-registry/use-fleet-drones";
 import { useUiStore } from "@/stores/ui-store";
 
 export function PluginsTab({ ctx }: { ctx: SurfaceContext }) {
@@ -55,7 +55,7 @@ export function PluginsTab({ ctx }: { ctx: SurfaceContext }) {
   // so there is no "not connected" state left to handle here — a drone
   // reached directly (LAN or cloud) and one reached only through its
   // ground station's relay resolve identically.
-  const activeDrone = useMemo<FleetDrone>(() => {
+  const activeDrone = useMemo<NodeRow>(() => {
     const bareDeviceId = deviceIdFromNodeId(ctx.droneId) ?? ctx.droneId;
     return { ...ctx.drone, id: bareDeviceId };
   }, [ctx.drone, ctx.droneId]);
@@ -111,7 +111,7 @@ export function PluginsTab({ ctx }: { ctx: SurfaceContext }) {
   );
 }
 
-function InstalledEmptyState({ drone }: { drone: FleetDrone }) {
+function InstalledEmptyState({ drone }: { drone: NodeRow }) {
   const t = useTranslations("dronePlugins");
   return (
     <div className="rounded-md border border-dashed border-border-default p-6 text-center">

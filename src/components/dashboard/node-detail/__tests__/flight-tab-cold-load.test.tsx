@@ -37,6 +37,7 @@ vi.hoisted(() => {
 });
 
 vi.mock("next-intl", () => ({
+  NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => children,
   useTranslations: () => Object.assign((k: string) => k, { rich: (k: string) => k }),
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));

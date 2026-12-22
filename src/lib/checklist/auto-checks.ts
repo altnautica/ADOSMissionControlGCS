@@ -58,8 +58,6 @@ export type AutoCheckVerdicts = Record<AutoCheckId, AutoCheckVerdict>;
 
 export interface AutoCheckInputs {
   battery: BatteryData | undefined;
-  /** Series cell count known independently of the live voltage, else null. */
-  knownCellCount: number | null;
   gps: GpsData | undefined;
   ekf: EkfData | undefined;
   /** The latest SYS_STATUS, whose sensor bitmasks carry sensor health. */
@@ -108,10 +106,7 @@ function batteryLevel(b: BatteryData | undefined): AutoCheckVerdict {
   };
 }
 
-function batteryVoltage(
-  b: BatteryData | undefined,
-  knownCellCount: number | null,
-): AutoCheckVerdict {
+function batteryVoltage(b: BatteryData | undefined): AutoCheckVerdict {
   if (!b || !Number.isFinite(b.voltage) || b.voltage <= 0) return UNKNOWN;
   // Measured cells: the weakest cell decides.
   const cells = plausibleCellVoltages(b.cellVoltages);
@@ -123,7 +118,7 @@ function batteryVoltage(
     };
   }
   // Pack voltage over a cell count known independently of the voltage.
-  const count = resolveCellCount(undefined, knownCellCount ?? b.cellCount);
+  const count = resolveCellCount(undefined, b.cellCount);
   if (count === null) {
     // Pack voltage alone cannot say whether a pack is charged.
     return { status: "pending", displayValue: `${b.voltage.toFixed(1)}V` };
@@ -216,7 +211,7 @@ export function evaluateAutoChecks(inputs: AutoCheckInputs, now: number): AutoCh
 
   return {
     "battery-level": batteryLevel(battery),
-    "battery-voltage": batteryVoltage(battery, inputs.knownCellCount),
+    "battery-voltage": batteryVoltage(battery),
     "gps-fix": gpsFix,
     "gps-sats": gpsSats,
     "ekf-ok": ekfOk,

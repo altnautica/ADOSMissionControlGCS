@@ -1,10 +1,6 @@
 import type { CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
 import { agentEffProfile, type EffProfile } from "@/lib/nodes/node-profile";
 
-// A tile that has been "connecting" longer than this is wedged. Force a
-// fresh session attempt rather than spinning the placeholder forever.
-export const TILE_CONNECT_TIMEOUT_MS = 15_000;
-
 /**
  * Pick the presentation profile for a fleet tile from the summary, mirroring
  * the node-detail `effectiveNodeProfile` view-model (which keys on a

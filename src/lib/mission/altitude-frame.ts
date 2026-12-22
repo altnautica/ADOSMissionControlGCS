@@ -32,6 +32,8 @@
  */
 
 import type { AltitudeFrame } from "@/lib/types/mission";
+import type { UnitSystem } from "@/stores/settings-store-types";
+import { formatAltitude } from "@/lib/units/format";
 
 /** `MAV_FRAME_GLOBAL` — altitude is AMSL (mean sea level). */
 export const MAV_FRAME_GLOBAL = 0;
@@ -117,15 +119,19 @@ export function altitudeDatumFor(frame: AltitudeFrame | undefined): AltitudeDatu
  * "above home" for a relative one. A home-relative altitude labelled AGL reads
  * as terrain clearance the vehicle may not have.
  */
-export function formatAltitudeWithDatum(alt: number, frame: AltitudeFrame | undefined): string {
-  const metres = Math.round(alt);
+export function formatAltitudeWithDatum(
+  alt: number,
+  frame: AltitudeFrame | undefined,
+  units: UnitSystem = "metric",
+): string {
+  const height = formatAltitude(alt, units);
   switch (altitudeDatumFor(frame)) {
     case "absolute":
-      return `${metres}m MSL`;
+      return `${height} MSL`;
     case "waypointGround":
-      return `${metres}m AGL`;
+      return `${height} AGL`;
     case "home":
-      return `${metres}m above home`;
+      return `${height} above home`;
   }
 }
 

@@ -11,20 +11,21 @@
  */
 
 import dynamic from "next/dynamic";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import type { PanelProfile } from "@/lib/api/ground-station/types/ui";
 import type { SurfaceSpec } from "../surface-types";
 import { surfaceNodeDeviceId } from "../surface-types";
 import { DEVICE_GROUP } from "../surface-groups";
 
 // Every tab body loads on first open: the panel renders one at a time.
-const DisplayTab = dynamic(() =>
-  import("@/components/command/nodes/device/DisplayTab").then((m) => m.DisplayTab),
+const DisplayTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/device/DisplayTab").then((m) => m.DisplayTab)),
 );
-const PhysicalUiTab = dynamic(() =>
-  import("@/components/command/nodes/device/PhysicalUiTab").then((m) => m.PhysicalUiTab),
+const PhysicalUiTab = dynamic(
+  withLocale(["agent", "settings"], () => import("@/components/command/nodes/device/PhysicalUiTab").then((m) => m.PhysicalUiTab)),
 );
-const PeripheralsTab = dynamic(() =>
-  import("@/components/command/nodes/device/PeripheralsTab").then((m) => m.PeripheralsTab),
+const PeripheralsTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/device/PeripheralsTab").then((m) => m.PeripheralsTab)),
 );
 
 /** The DEVICE surfaces of a node whose front panel runs `profile`'s defaults. */

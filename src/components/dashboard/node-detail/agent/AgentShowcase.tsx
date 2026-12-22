@@ -9,14 +9,20 @@
  * @license GPL-3.0-only
  */
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Cpu } from "lucide-react";
 import { openPairNode } from "@/components/shared/link-up/link-up-actions";
 import { PRIMARY_CTA_CLASS } from "@/components/onboarding/constants";
 import { Button } from "@/components/ui/button";
-import { LogsTab } from "@/components/drone-detail/LogsTab";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import { AGENT_SHOWCASE_ITEMS } from "./agent-showcase-items";
+
+const LogsTab = dynamic(
+  withLocale(["logs", "agent"], () => import("@/components/drone-detail/LogsTab").then((m) => m.LogsTab)),
+  { ssr: false },
+);
 
 export function AgentShowcase({
   droneId,

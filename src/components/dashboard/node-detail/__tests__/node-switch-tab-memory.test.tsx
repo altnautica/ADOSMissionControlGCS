@@ -17,7 +17,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, fireEvent, cleanup } from "@testing-library/react";
 
 vi.hoisted(() => {
   // The persisted ui-prefs store captures its storage at import, and
@@ -69,6 +69,8 @@ vi.mock("@/lib/utils", async (orig) => ({
   isDemoMode: () => true,
 }));
 
+const bodyRenders = vi.hoisted(() => vi.fn());
+
 // The real per-profile id sets, with trivial bodies: the subject is the
 // shell's memory, not what a surface renders.
 vi.mock("../surfaces", () => ({
@@ -82,7 +84,10 @@ vi.mock("../surfaces", () => ({
     return ids.map((id) => ({
       id,
       labelKey: id,
-      render: () => <div>{`body-${id}`}</div>,
+      render: () => {
+        bodyRenders();
+        return <div>{`body-${id}`}</div>;
+      },
     }));
   },
 }));
@@ -114,6 +119,25 @@ beforeEach(() => {
 
 const selected = (c: HTMLElement) =>
   c.querySelector('[role="tab"][aria-selected="true"]')?.id?.replace("drone-tab-", "");
+
+describe("node-detail panel under live telemetry", () => {
+  it("renders the open tab again for a change to the node, not for its live readings", () => {
+    render(<NodeDetailPanel droneId={DRONE} onClose={() => {}} />);
+    const before = bodyRenders.mock.calls.length;
+    for (let i = 0; i < 20; i++) {
+      act(() =>
+        setFixtureFleet({
+          drones: [
+            { ...node(DRONE, "drone"), position: { lat: i, lon: i }, lastHeartbeat: i } as unknown as FleetDrone,
+          ],
+        }),
+      );
+    }
+    expect(bodyRenders.mock.calls.length).toBe(before);
+    act(() => setFixtureFleet({ drones: [{ ...node(DRONE, "drone"), name: "Renamed" }] }));
+    expect(bodyRenders.mock.calls.length).toBeGreaterThan(before);
+  });
+});
 
 describe("node-detail tab memory across a node switch", () => {
   it("returns each node to its own remembered tab", () => {

@@ -12,6 +12,7 @@
  */
 
 import dynamic from "next/dynamic";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import type { SurfaceSpec } from "../surface-types";
 import { surfaceNodeDeviceId } from "../surface-types";
 import { STATUS_GROUP, DEVICE_GROUP } from "../surface-groups";
@@ -19,14 +20,14 @@ import { AGENT_SURFACE } from "../agent/agent-surface";
 import { deviceSurfaces } from "./device";
 import { DashboardPinUnlockCard } from "@/components/command/nodes/ground-station/DashboardPinUnlockCard";
 
-const NodeHome = dynamic(() =>
-  import("@/components/command/home/NodeHome").then((m) => m.NodeHome),
+const NodeHome = dynamic(
+  withLocale(["agent", "cockpit", "fc"], () => import("@/components/command/home/NodeHome").then((m) => m.NodeHome)),
 );
-const SensorsTab = dynamic(() =>
-  import("@/components/command/nodes/visor/SensorsTab").then((m) => m.SensorsTab),
+const SensorsTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/visor/SensorsTab").then((m) => m.SensorsTab)),
 );
-const LogsTab = dynamic(() =>
-  import("@/components/drone-detail/LogsTab").then((m) => m.LogsTab),
+const LogsTab = dynamic(
+  withLocale(["logs", "agent"], () => import("@/components/drone-detail/LogsTab").then((m) => m.LogsTab)),
 );
 
 export const VISOR_SURFACES: SurfaceSpec[] = [

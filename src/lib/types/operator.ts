@@ -116,7 +116,7 @@ export interface BatteryPack {
   /** ISO date the pack was put into service. */
   purchaseDate?: string;
 
-  // Auto-tracked usage stats. Updated by recordCycle().
+  /** Charge cycles, entered by the operator. */
   cycleCount?: number;
   /**
    * Operator-entered state of health 0..100. When absent the health is
@@ -146,8 +146,7 @@ export type EquipmentType =
 /**
  * Generic registry entry for any swappable component on the drone:
  * propeller sets, motor sets, ESCs, cameras, gimbals, payloads, frames,
- * RC transmitters. Hours and flight counts auto-roll up on disarm via
- * the loadout linkage.
+ * RC transmitters. Hours and flight counts are entered by the operator.
  */
 export interface EquipmentItem {
   /** Stable id. UUID generated client-side. */
@@ -164,7 +163,7 @@ export interface EquipmentItem {
   /** ISO date this item was installed / put into service. */
   installDate?: string;
 
-  // Auto-rolled-up usage stats. Updated by recordFlight(). 12c wires it.
+  // Usage, entered by the operator.
   totalFlightHours?: number;
   totalFlights?: number;
 

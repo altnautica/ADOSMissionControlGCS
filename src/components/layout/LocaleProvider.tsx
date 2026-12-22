@@ -1,17 +1,24 @@
 /**
  * @module LocaleProvider
  * @description Client-side locale provider for next-intl. Reads locale from settings store
- * and dynamically loads the matching message bundle. No path-prefix routing — locale is
- * stored in IndexedDB and applied client-side.
+ * and provides the loaded message groups in that language (`lib/i18n/messages`). No
+ * path-prefix routing — locale is stored in IndexedDB and applied client-side.
  * @license GPL-3.0-only
  */
 
 "use client";
 
-import { useEffect, useState } from "react";
-import { NextIntlClientProvider } from "next-intl";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { IntlErrorCode, NextIntlClientProvider, type IntlError } from "next-intl";
+import {
+  getMessages,
+  groupOf,
+  hasLocaleGroups,
+  loadLocaleGroups,
+  setMessagesLocale,
+  subscribeMessages,
+} from "@/lib/i18n/messages";
 import { useSettingsStore } from "@/stores/settings-store";
-import enMessages from "../../../locales/en.json";
 
 type AccentPair = { primary: string; hover: string };
 
@@ -49,76 +56,40 @@ interface LocaleProviderProps {
   children: React.ReactNode;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function mergeMessages(
-  base: Record<string, unknown>,
-  override: Record<string, unknown>
-): Record<string, unknown> {
-  const merged: Record<string, unknown> = { ...base };
-
-  for (const [key, overrideValue] of Object.entries(override)) {
-    const baseValue = merged[key];
-
-    if (isRecord(baseValue) && isRecord(overrideValue)) {
-      merged[key] = mergeMessages(baseValue, overrideValue);
-    } else {
-      merged[key] = overrideValue;
-    }
-  }
-
-  return merged;
-}
-
 /** The accent variables the operator's accent choice writes inline on the root. */
 const ACCENT_VARS = [
   "--alt-accent-primary",
   "--alt-accent-primary-hover",
 ] as const;
 
-type Messages = Record<string, unknown>;
-type LocaleImporter = (locale: string) => Promise<{ default: unknown }>;
-
-const EN_MESSAGES = enMessages as Messages;
-
-const importLocaleBundle: LocaleImporter = (locale) =>
-  import(`../../../locales/${locale}.json`);
+/** The group of a string that is missing only because it has not loaded yet. */
+function pendingGroup(path: string) {
+  const group = groupOf(path);
+  return group && !hasLocaleGroups([group]) ? group : null;
+}
 
 /**
- * Resolve the message bundle for a locale. English is already in the static
- * import, so it never triggers a dynamic import or a merge; any other locale
- * loads its bundle and falls back to English for missing keys (or entirely,
- * if the bundle fails to load).
+ * A screen normally loads its strings before it renders. One that did not
+ * shows nothing for them, loads them, and renders again.
  */
-export async function loadLocaleMessages(
-  locale: string,
-  importLocale: LocaleImporter = importLocaleBundle,
-): Promise<Messages> {
-  if (locale === "en") return EN_MESSAGES;
-  try {
-    const m = await importLocale(locale);
-    return mergeMessages(EN_MESSAGES, m.default as Messages);
-  } catch {
-    return EN_MESSAGES;
-  }
+function messageFallback({ namespace, key, error }: { namespace?: string; key: string; error: IntlError }): string {
+  const path = namespace ? `${namespace}.${key}` : key;
+  const group = error.code === IntlErrorCode.MISSING_MESSAGE ? pendingGroup(path) : null;
+  if (!group) return path;
+  queueMicrotask(() => {
+    loadLocaleGroups([group]).catch((err: unknown) => console.warn("[locales] could not load", group, err));
+  });
+  return "";
 }
 
 export function LocaleProvider({ children }: LocaleProviderProps) {
   const locale = useSettingsStore((s) => s.locale);
   const themeMode = useSettingsStore((s) => s.themeMode);
   const accentColor = useSettingsStore((s) => s.accentColor);
-  const [messages, setMessages] = useState<Messages>(EN_MESSAGES);
+  const loaded = useSyncExternalStore(subscribeMessages, getMessages, getMessages);
 
   useEffect(() => {
-    let cancelled = false;
-    loadLocaleMessages(locale).then((m) => {
-      if (!cancelled) setMessages(m);
-    });
-    return () => {
-      cancelled = true;
-    };
+    void setMessagesLocale(locale);
   }, [locale]);
 
   useEffect(() => {
@@ -159,7 +130,12 @@ export function LocaleProvider({ children }: LocaleProviderProps) {
    * browser timezone explicitly with `new Date().toLocaleString(...)` when
    * wall-clock display is required. */
   return (
-    <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
+    <NextIntlClientProvider
+      locale={loaded.locale}
+      messages={loaded.messages}
+      timeZone="UTC"
+      getMessageFallback={messageFallback}
+    >
       {children}
     </NextIntlClientProvider>
   );

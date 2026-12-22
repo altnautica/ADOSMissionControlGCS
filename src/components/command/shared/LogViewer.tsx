@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { RefreshCw, EyeOff, Eye, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -51,6 +52,10 @@ const NOISY_PATTERNS: ReadonlyArray<readonly [string, string]> = [
 
 const MAX_LIVE_LINES = 500;
 const OLDER_PAGE_SIZE = 200;
+/** Older lines kept at most: the Black Box tab is the place for a longer search. */
+const MAX_OLDER_LINES = 5_000;
+/** One line: 11 px text at relaxed leading and 4 px of padding. */
+const ROW_ESTIMATE_PX = 22;
 /** Fixed delay before re-attaching a dropped live tail; retried forever. */
 const TAIL_RETRY_MS = 3000;
 /** Cadence of the prop-feed refresh while no live tail is attached. */
@@ -290,11 +295,19 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
     return { visibleLogs: filtered, suppressedCount: suppressed };
   }, [sourceLogs, showNoise]);
 
+  // Only the lines in view are in the DOM. A long line wraps, so each is
+  // measured once it is drawn.
+  const lineCount = visibleLogs.length;
+  const virt = useVirtualizer({
+    count: lineCount,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_ESTIMATE_PX,
+    overscan: 20,
+  });
+
   useEffect(() => {
-    if (autoScroll && scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [visibleLogs, autoScroll]);
+    if (autoScroll && lineCount > 0) virt.scrollToIndex(lineCount - 1, { align: "end" });
+  }, [visibleLogs, autoScroll, lineCount, virt]);
 
   function handleScroll() {
     if (!scrollRef.current) return;
@@ -371,7 +384,10 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
         onScroll={handleScroll}
         className="mt-1.5 h-[240px] overflow-y-auto border-t border-border-default p-2 font-mono text-2xs leading-relaxed"
       >
-        {liveActive && hasOlder && (
+        {liveActive && olderLogs.length >= MAX_OLDER_LINES && (
+          <p className="pb-1 text-center font-sans text-text-tertiary">{t("olderLimit", { count: MAX_OLDER_LINES })}</p>
+        )}
+        {liveActive && hasOlder && olderLogs.length < MAX_OLDER_LINES && (
           <div className="flex justify-center pb-1">
             <button
               onClick={loadOlder}
@@ -397,25 +413,25 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
             </p>
           )
         ) : (
-          visibleLogs.map((entry, i) => (
-            <div key={i} className="flex gap-2 py-0.5">
-              <span className="text-text-tertiary shrink-0">
-                {formatLogTime(entry.timestamp)}
-              </span>
-              <span
-                className={cn(
-                  "shrink-0 w-[52px] uppercase",
-                  levelColors[entry.level]
-                )}
-              >
-                {entry.level}
-              </span>
-              <span className="text-text-tertiary shrink-0">
-                [{entry.service}]
-              </span>
-              <span className="text-text-secondary">{entry.message}</span>
-            </div>
-          ))
+          <div className="relative w-full" style={{ height: virt.getTotalSize() }}>
+            {virt.getVirtualItems().map((item) => {
+              const entry = visibleLogs[item.index];
+              return (
+                <div
+                  key={item.key}
+                  ref={virt.measureElement}
+                  data-index={item.index}
+                  style={{ transform: `translateY(${item.start}px)` }}
+                  className="absolute inset-x-0 top-0 flex gap-2 py-0.5"
+                >
+                  <span className="text-text-tertiary shrink-0">{formatLogTime(entry.timestamp)}</span>
+                  <span className={cn("shrink-0 w-[52px] uppercase", levelColors[entry.level])}>{entry.level}</span>
+                  <span className="text-text-tertiary shrink-0">[{entry.service}]</span>
+                  <span className="text-text-secondary">{entry.message}</span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </Card>

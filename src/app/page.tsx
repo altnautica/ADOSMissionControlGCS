@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Tabs, tabButtonId } from "@/components/ui/tabs";
@@ -11,14 +12,34 @@ import { DASHBOARD_VIEWS, useUiPrefsStore } from "@/stores/ui-prefs-store";
 import { useConnectDialogStore } from "@/stores/connect-dialog-store";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";
 import { DroneListPanel } from "@/components/dashboard/DroneListPanel";
-import { DashboardOverview } from "@/components/dashboard/DashboardOverview";
-import { CommandFleetOverview } from "@/components/command/CommandFleetOverview";
-import { NodesView } from "@/components/command/nodes-view/NodesView";
-import { SwarmView } from "@/components/command/swarm-view/SwarmView";
-import { NodeDetailPanel } from "@/components/dashboard/node-detail/NodeDetailPanel";
-import { EmptyFleetState } from "@/components/dashboard/EmptyFleetState";
 import { FleetDrawerButton } from "@/components/dashboard/FleetDrawerButton";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import { cn } from "@/lib/utils";
+
+/** Holds a view's place while its code downloads, so nothing beside it moves. */
+const LOADING_PANE = <div className="min-w-0 flex-1" />;
+
+// One of these shows at a time, so each loads when it is first opened.
+const EmptyFleetState = dynamic(
+  withLocale(["agent"], () => import("@/components/dashboard/EmptyFleetState").then((m) => m.EmptyFleetState)),
+);
+const CommandFleetOverview = dynamic(() =>
+  import("@/components/command/CommandFleetOverview").then((m) => m.CommandFleetOverview),
+);
+const DashboardOverview = dynamic(() =>
+  import("@/components/dashboard/DashboardOverview").then((m) => m.DashboardOverview),
+);
+const NodesView = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes-view/NodesView").then((m) => m.NodesView)),
+);
+const SwarmView = dynamic(
+  withLocale(["agent"], () => import("@/components/command/swarm-view/SwarmView").then((m) => m.SwarmView)),
+);
+const NodeDetailPanel = dynamic(
+  withLocale(["agent"], () =>
+    import("@/components/dashboard/node-detail/NodeDetailPanel").then((m) => m.NodeDetailPanel),
+  ),
+);
 
 /**
  * Consumes a Settings "Install on a node…" hand-off (`/?preselect=<pluginId>`):
@@ -92,7 +113,11 @@ export default function DashboardPage() {
   // so a directly-connected board and an offline paired node both keep the
   // dashboard non-empty and appear in the sidebar/grid.
   if (fleetNodes.length === 0) {
-    return <EmptyFleetState />;
+    return (
+      <Suspense>
+        <EmptyFleetState />
+      </Suspense>
+    );
   }
 
   return (
@@ -128,11 +153,13 @@ export default function DashboardPage() {
         </>
       )}
       {selectedDroneId ? (
-        <NodeDetailPanel
-          droneId={selectedDroneId}
-          onClose={() => selectDroneAsOperator(null)}
-          fleetToggle={<FleetDrawerButton open={fleetOpen} onOpen={openFleet} />}
-        />
+        <Suspense fallback={LOADING_PANE}>
+          <NodeDetailPanel
+            droneId={selectedDroneId}
+            onClose={() => selectDroneAsOperator(null)}
+            fleetToggle={<FleetDrawerButton open={fleetOpen} onOpen={openFleet} />}
+          />
+        </Suspense>
       ) : (
         <div className="flex-1 flex flex-col overflow-hidden min-w-0">
           {/* View switch: node grid (live video tiles), map + status cards,
@@ -163,6 +190,7 @@ export default function DashboardPage() {
             aria-labelledby={tabButtonId(dashboardView)}
             className="flex-1 flex flex-col overflow-hidden min-h-0"
           >
+          <Suspense fallback={LOADING_PANE}>
           {dashboardView === "grid" && (
             <CommandFleetOverview
               fleetNodes={fleetNodes}
@@ -185,6 +213,7 @@ export default function DashboardPage() {
               onOpenPairing={handleOpenPairing}
             />
           )}
+          </Suspense>
           </div>
         </div>
       )}

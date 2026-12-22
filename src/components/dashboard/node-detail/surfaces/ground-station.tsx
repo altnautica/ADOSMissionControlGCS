@@ -25,6 +25,7 @@
  */
 
 import dynamic from "next/dynamic";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import type { SurfaceSpec } from "../surface-types";
 import { surfaceNodeDeviceId } from "../surface-types";
 import { STATUS_GROUP, LINK_GROUP } from "../surface-groups";
@@ -33,37 +34,35 @@ import { AGENT_SURFACE } from "../agent/agent-surface";
 import { DashboardPinUnlockCard } from "@/components/command/nodes/ground-station/DashboardPinUnlockCard";
 
 // Every tab body loads on first open: the panel renders one at a time.
-const NodeHome = dynamic(() =>
-  import("@/components/command/home/NodeHome").then((m) => m.NodeHome),
+const NodeHome = dynamic(
+  withLocale(["agent", "cockpit", "fc"], () => import("@/components/command/home/NodeHome").then((m) => m.NodeHome)),
 );
-const GroundStationCockpit = dynamic(() =>
-  import("@/components/cockpit/GroundStationCockpit").then((m) => m.GroundStationCockpit),
+const GroundStationCockpit = dynamic(
+  withLocale(["cockpit", "agent"], () => import("@/components/cockpit/GroundStationCockpit").then((m) => m.GroundStationCockpit)),
 );
-const CarriedDronesTab = dynamic(() =>
-  import("@/components/command/nodes/ground-station/CarriedDronesTab").then(
-    (m) => m.CarriedDronesTab,
-  ),
+const CarriedDronesTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/ground-station/CarriedDronesTab").then((m) => m.CarriedDronesTab)),
 );
-const RadioTab = dynamic(() =>
-  import("@/components/command/nodes/ground-station/RadioTab").then((m) => m.RadioTab),
+const RadioTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/ground-station/RadioTab").then((m) => m.RadioTab)),
 );
-const NetworkTab = dynamic(() =>
-  import("@/components/command/nodes/ground-station/NetworkTab").then((m) => m.NetworkTab),
+const NetworkTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/ground-station/NetworkTab").then((m) => m.NetworkTab)),
 );
-const MeshTab = dynamic(() =>
-  import("@/components/command/nodes/ground-station/MeshTab").then((m) => m.MeshTab),
+const MeshTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/ground-station/MeshTab").then((m) => m.MeshTab)),
 );
-const RcElrsLinkTab = dynamic(() =>
-  import("@/components/command/nodes/RcElrsLinkTab").then((m) => m.RcElrsLinkTab),
+const RcElrsLinkTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/RcElrsLinkTab").then((m) => m.RcElrsLinkTab)),
 );
-const GnssTab = dynamic(() =>
-  import("@/components/command/nodes/ground-station/GnssTab").then((m) => m.GnssTab),
+const GnssTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/ground-station/GnssTab").then((m) => m.GnssTab)),
 );
-const LoraTab = dynamic(() =>
-  import("@/components/command/nodes/ground-station/LoraTab").then((m) => m.LoraTab),
+const LoraTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/ground-station/LoraTab").then((m) => m.LoraTab)),
 );
-const LogsTab = dynamic(() =>
-  import("@/components/drone-detail/LogsTab").then((m) => m.LogsTab),
+const LogsTab = dynamic(
+  withLocale(["logs", "agent"], () => import("@/components/drone-detail/LogsTab").then((m) => m.LogsTab)),
 );
 
 export const GROUND_STATION_SURFACES: SurfaceSpec[] = [

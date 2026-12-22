@@ -50,7 +50,7 @@ export function plausibleCellVoltages(
  * Series cell count, or `null` when nothing establishes it.
  *
  * Measured cells win; then a count known independently of the live voltage
- * (the FC-reported count, the fitted pack). Never inferred from pack voltage.
+ * (the FC-reported count). Never inferred from pack voltage.
  */
 export function resolveCellCount(
   cellVoltages: readonly number[] | undefined,

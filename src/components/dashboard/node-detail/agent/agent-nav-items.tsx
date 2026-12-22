@@ -13,6 +13,7 @@
  * @license GPL-3.0-only
  */
 
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import {
   BatteryMedium,
@@ -22,14 +23,18 @@ import {
   Puzzle,
   RadioTower,
 } from "lucide-react";
-import { SystemTab } from "@/components/command/SystemTab";
-import { PluginsTab } from "@/components/command/PluginsTab";
-import { DroneRadioPanel } from "@/components/dashboard/DroneRadioPanel";
-import { DroneVisionTab } from "@/components/drone-detail/DroneVisionTab";
-import { CameraManagerTab } from "@/components/drone-detail/cameras/CameraManagerTab";
-import { BatteryHealthPanel } from "@/components/drone-detail/BatteryHealthPanel";
 import type { SurfaceContext } from "../surface-types";
 import { surfaceNodeDeviceId } from "../surface-types";
+
+// One page shows at a time, so each loads when it is first opened. Without
+// `ssr: false` a loading page would have no Suspense boundary of its own and
+// take the sidebar down with it.
+const SystemTab = dynamic(() => import("@/components/command/SystemTab").then((m) => m.SystemTab), { ssr: false });
+const PluginsTab = dynamic(() => import("@/components/command/PluginsTab").then((m) => m.PluginsTab), { ssr: false });
+const DroneRadioPanel = dynamic(() => import("@/components/dashboard/DroneRadioPanel").then((m) => m.DroneRadioPanel), { ssr: false });
+const DroneVisionTab = dynamic(() => import("@/components/drone-detail/DroneVisionTab").then((m) => m.DroneVisionTab), { ssr: false });
+const CameraManagerTab = dynamic(() => import("@/components/drone-detail/cameras/CameraManagerTab").then((m) => m.CameraManagerTab), { ssr: false });
+const BatteryHealthPanel = dynamic(() => import("@/components/drone-detail/BatteryHealthPanel").then((m) => m.BatteryHealthPanel), { ssr: false });
 
 export interface AgentNavItem {
   /** Stable id — matches the retired top-level surface id, so a persisted or

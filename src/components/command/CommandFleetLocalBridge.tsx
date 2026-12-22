@@ -22,18 +22,15 @@ import { isStaleLocalIdentity } from "@/lib/agent/stale-local-identity";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { lanBlockedOnSecurePage, reachErrorBucket } from "@/lib/nodes/local-reach";
 import { resolveLanAgentUrl } from "@/lib/agent/resolve-agent";
+import { startPoll } from "@/lib/poll";
 import { isDemoMode } from "@/lib/utils";
 
 // Lighter cadence than the single-agent System tab (3s) — overview
-// tiles are quick-glance and only need refresh every few seconds. The next
-// tick is armed only after the previous one settles, so a slow agent never
-// stacks overlapping probes.
+// tiles are quick-glance and only need refresh every few seconds.
 const POLL_INTERVAL_MS = 5000;
-
-/** One live poll loop; identity marks which loop owns a device id. */
-interface Poller {
-  timer?: ReturnType<typeof setTimeout>;
-}
+/** A hidden page keeps presence current without a steady stream of requests:
+ * a relayed session depends on the rows this writes. */
+const HIDDEN_POLL_INTERVAL_MS = 30_000;
 
 interface CommandFleetLocalBridgeProps {
   enabled: boolean;
@@ -43,17 +40,15 @@ export function CommandFleetLocalBridge({
   enabled,
 }: CommandFleetLocalBridgeProps) {
   const nodes = useLocalNodesStore((s) => s.nodes);
-  // Per-deviceId poll loop registry. Refs (not state) because mutating it
-  // should never trigger a render. A tick whose poller is no longer the
-  // registered one (node removed, StrictMode double-mount, node re-added
-  // while a fetch was pending) drops its result and does not re-arm.
-  const pollersRef = useRef<Map<string, Poller>>(new Map());
+  // The stop function of each device's poll. A ref, because mutating it should
+  // never trigger a render.
+  const pollersRef = useRef<Map<string, () => void>>(new Map());
 
   useEffect(() => {
     const pollers = pollersRef.current;
 
     function stop(deviceId: string) {
-      clearTimeout(pollers.get(deviceId)?.timer);
+      pollers.get(deviceId)?.();
       pollers.delete(deviceId);
     }
 
@@ -101,12 +96,8 @@ export function CommandFleetLocalBridge({
       if (pollers.has(node.deviceId)) continue;
 
       const deviceId = node.deviceId;
-      const poller: Poller = {};
-      pollers.set(deviceId, poller);
-      const alive = () => pollers.get(deviceId) === poller;
 
-      async function tick() {
-        if (!alive()) return;
+      async function tick(signal: AbortSignal) {
         // Read the node's fields fresh from the store every tick. The loop
         // is created once and never recreated on rename / IP change (the
         // reconciliation effect skips deviceIds that already have a loop),
@@ -129,7 +120,7 @@ export function CommandFleetLocalBridge({
         if (!isDemoMode()) {
           try {
             const info = await probeAgent(base);
-            if (!alive()) return;
+            if (signal.aborted) return;
             probeReachable = true;
             if (isStaleLocalIdentity(info, deviceId)) {
               useCommandFleetStore.getState().removeNodeStatuses([deviceId]);
@@ -164,7 +155,7 @@ export function CommandFleetLocalBridge({
             // carrying the session instead of leaving the operator to guess.
             useLocalNodesStore.getState().recordReachOk(deviceId, base);
           } catch (e) {
-            if (!alive()) return;
+            if (signal.aborted) return;
             // Unreachable / probe failed — transient for presence purposes, so
             // the node is never removed. But "which address failed, and how"
             // is exactly the fact that was being thrown away here: without it
@@ -197,7 +188,7 @@ export function CommandFleetLocalBridge({
         try {
           const client = new AgentClient(base, live.apiKey);
           const resp = await client.getFullStatus();
-          if (!alive()) return;
+          if (signal.aborted) return;
           useLocalNodesStore.getState().setKeyRejected(deviceId, false);
           const row = mapFullStatusToNodeStatus(resp, {
             deviceId,
@@ -209,7 +200,7 @@ export function CommandFleetLocalBridge({
           useCommandFleetStore.getState().upsertNodeStatuses([row]);
           useLocalNodesStore.getState().touchLastSeen(deviceId);
         } catch (e) {
-          if (!alive()) return;
+          if (signal.aborted) return;
           // The node answered and refused this browser's key: it is up, so
           // presence is stamped, and the node's surfaces offer a re-pair
           // instead of an offline tile.
@@ -223,11 +214,10 @@ export function CommandFleetLocalBridge({
         }
       }
 
-      async function loop() {
-        await tick();
-        if (alive()) poller.timer = setTimeout(loop, POLL_INTERVAL_MS);
-      }
-      void loop();
+      pollers.set(
+        deviceId,
+        startPoll({ fn: tick, intervalMs: POLL_INTERVAL_MS, hiddenIntervalMs: HIDDEN_POLL_INTERVAL_MS }),
+      );
     }
   }, [nodes, enabled]);
 
@@ -236,7 +226,7 @@ export function CommandFleetLocalBridge({
   useEffect(() => {
     const pollers = pollersRef.current;
     return () => {
-      for (const poller of pollers.values()) clearTimeout(poller.timer);
+      for (const stop of pollers.values()) stop();
       pollers.clear();
     };
   }, []);

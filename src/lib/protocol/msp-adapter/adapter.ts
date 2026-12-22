@@ -12,7 +12,7 @@ import * as ranges from './ranges'
 import type { MspSerialPort } from '../msp/decoders/config/serial'
 import type { BfRxConfig } from '../msp/decoders/config/rx'
 import type { MspOsdConfig, MspOsdGeneralConfig } from '../msp/decoders/config/osd'
-import type { HsvColor, BfLedModeColor } from '@/lib/protocol/types/betaflight'
+import type { HsvColor, BfLedModeColor, StripLed } from '@/lib/protocol/types/betaflight'
 import { decodeMspDisplayPort, type DisplayPortOp } from '../msp/decoders/config/displayport'
 import type { MspAdjustmentRange, MspModeBox, MspModeRange } from '../msp/msp-decoders-status'
 import type { BfProfiles, MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
@@ -215,8 +215,8 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
   async getOsdConfig(): Promise<MspOsdConfig> { return bf.bfGetOsdConfig(this.queue) }
   async writeOsdLayout(items: Array<{ index: number; position: number }>, general?: MspOsdGeneralConfig): Promise<CommandResult> { return this.persist(() => bf.bfWriteOsdLayout(this.queue, items, general)) }
   async uploadOsdFont(glyphs: Uint8Array[], onProgress?: (done: number, total: number) => void): Promise<CommandResult> { return bf.bfUploadOsdFont(this.queue, glyphs, onProgress) }
-  async getLedStripConfig(): Promise<number[]> { return bf.bfGetLedStripConfig(this.queue) }
-  async setLedStripConfig(leds: number[]): Promise<CommandResult> { return this.persist(() => bf.bfSetLedStripConfig(this.queue, leds)) }
+  async getLedStripConfig(): Promise<StripLed[]> { return bf.mspGetLedStrip(this.queue, this.isINav) }
+  async setLedStripConfig(leds: readonly { index: number; led: StripLed }[]): Promise<CommandResult> { return this.persist(() => bf.mspSetLedStrip(this.queue, leds, this.isINav)) }
   async getLedColors(): Promise<HsvColor[]> { return bf.bfGetLedColors(this.queue) }
   async setLedColors(colors: HsvColor[]): Promise<CommandResult> { return this.persist(() => bf.bfSetLedColors(this.queue, colors)) }
   async getLedStripModeColors(): Promise<BfLedModeColor[]> { return bf.bfGetLedStripModeColors(this.queue) }

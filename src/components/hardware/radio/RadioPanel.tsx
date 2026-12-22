@@ -13,6 +13,7 @@ import { Radio as RadioIcon } from "lucide-react";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import type { SetTxPowerResult, VideoConfigResponse } from "@/lib/api/ground-station/types";
 import type { LinkPreset } from "@/lib/api/ground-station/wfb";
@@ -44,6 +45,7 @@ export function RadioPanel() {
 
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
   const [calibrateOpen, setCalibrateOpen] = useState(false);
+  const [askUnpair, setAskUnpair] = useState(false);
 
   const { wfbTxPowerDbm, wfbTxReadbackDbm, radioPath, pollError } = useLinkHealthPoll(
     agentUrl,
@@ -211,7 +213,7 @@ export function RadioPanel() {
           bindBusy={bindBusy}
           unpairBusy={unpairBusy}
           onOpenLocalBind={handleOpenLocalBind}
-          onUnpair={handleUnpair}
+          onUnpair={() => setAskUnpair(true)}
         />
 
         <TxPowerCard
@@ -243,6 +245,19 @@ export function RadioPanel() {
         measure={calibrationMeasure}
         lastGood={calibrationLastGood}
         receiverName={receiverName}
+      />
+      <ConfirmDialog
+        open={askUnpair}
+        variant="danger"
+        title={t("pairing.confirmUnpairTitle")}
+        message={t("pairing.confirmUnpairBody")}
+        confirmLabel={t("pairing.actionUnpair")}
+        typedPhrase="unpair"
+        onCancel={() => setAskUnpair(false)}
+        onConfirm={() => {
+          setAskUnpair(false);
+          void handleUnpair();
+        }}
       />
       {armedOverrideDialog}
     </>

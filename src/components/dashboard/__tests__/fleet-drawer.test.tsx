@@ -74,13 +74,13 @@ describe("Dashboard fleet drawer below md", () => {
     expect(classes(sidebar)).toContain("hidden");
   });
 
-  it("closes onto the picked node's detail, which carries the toggle", () => {
+  it("closes onto the picked node's detail, which carries the toggle", async () => {
     render(<DashboardPage />, { wrapper: IntlWrapper });
     fireEvent.click(screen.getByRole("button", { name: messages.fleet.title }));
     fireEvent.click(screen.getByText("pick-a"));
 
     expect(classes(screen.getByTestId("fleet-sidebar"))).toContain("hidden");
-    const detail = screen.getByTestId("detail");
+    const detail = await screen.findByTestId("detail");
     expect(detail.querySelector('[data-testid="fleet-drawer-open"]')).not.toBeNull();
   });
 });

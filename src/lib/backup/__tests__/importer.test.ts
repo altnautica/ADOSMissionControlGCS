@@ -1,7 +1,6 @@
 /**
  * Restoring a backup merges into what is already on this device: it must not
- * bring back flights deleted here, drop pending cloud deletes, orphan local
- * recordings, or leave restored flights claiming telemetry they do not have.
+ * replace a newer flight with an older copy, orphan local recordings, or leave restored flights claiming telemetry they do not have.
  *
  * @license GPL-3.0-only
  */
@@ -14,6 +13,12 @@ vi.mock("idb-keyval", () => ({
   get: async (k: string) => store.get(k),
   set: async (k: string, v: unknown) => {
     store.set(k, v);
+  },
+  del: async (k: string) => {
+    store.delete(k);
+  },
+  update: async (k: string, change: (v: unknown) => unknown) => {
+    store.set(k, change(store.get(k)));
   },
 }));
 
@@ -35,27 +40,25 @@ function flight(id: string, extra: Record<string, unknown> = {}) {
 beforeEach(() => store.clear());
 
 describe("importBackup", () => {
-  it("never brings back a flight permanently deleted on this device", async () => {
-    store.set("altcmd:flight-history", [flight("kept")]);
-    store.set("altcmd:flight-history-tombstones", { ids: ["gone"], pending: ["gone"] });
+  it("keeps the newer of a flight that is in both, and adds the rest", async () => {
+    store.set("altcmd:flight-index", ["kept", "older"]);
+    store.set("altcmd:flight:kept", flight("kept", { updatedAt: 9, notes: "here" }));
+    store.set("altcmd:flight:older", flight("older", { notes: "here" }));
 
     const result = await importBackup(
-      await backupFile({ "flight-history": [flight("gone"), flight("new")] }),
+      await backupFile({
+        "flight-history": [
+          flight("kept", { updatedAt: 5, notes: "backup" }),
+          flight("older", { updatedAt: 5, notes: "backup" }),
+          flight("new"),
+        ],
+      }),
     );
 
-    const ids = (store.get("altcmd:flight-history") as { id: string }[]).map((r) => r.id).sort();
-    expect(ids).toEqual(["kept", "new"]);
-    expect(result.recordsMerged).toBe(1);
-  });
-
-  it("unions tombstones so pending cloud deletes survive an older backup", async () => {
-    store.set("altcmd:flight-history-tombstones", { ids: ["a", "b"], pending: ["b"] });
-
-    await importBackup(
-      await backupFile({ "flight-history-tombstones": { ids: ["a", "c"], pending: ["c"] } }),
-    );
-
-    expect(store.get("altcmd:flight-history-tombstones")).toEqual({ ids: ["a", "b", "c"], pending: ["b", "c"] });
+    expect(store.get("altcmd:flight-index")).toEqual(["kept", "older", "new"]);
+    expect(store.get("altcmd:flight:kept")).toMatchObject({ notes: "here" });
+    expect(store.get("altcmd:flight:older")).toMatchObject({ notes: "backup" });
+    expect(result.recordsMerged).toBe(2);
   });
 
   it("merges the recordings index instead of replacing it", async () => {
@@ -86,14 +89,8 @@ describe("importBackup", () => {
       }),
     );
 
-    const byId = new Map(
-      (store.get("altcmd:flight-history") as { id: string; recordingId?: string; hasTelemetry?: boolean }[]).map(
-        (r) => [r.id, r],
-      ),
-    );
-    expect(byId.get("has-local")).toMatchObject({ recordingId: "rec-local", hasTelemetry: true });
-    expect(byId.get("missing")?.recordingId).toBeUndefined();
-    expect(byId.get("missing")?.hasTelemetry).toBe(false);
+    expect(store.get("altcmd:flight:has-local")).toMatchObject({ recordingId: "rec-local", hasTelemetry: true });
+    expect(store.get("altcmd:flight:missing")).toMatchObject({ recordingId: undefined, hasTelemetry: false });
   });
 
   it("does not index a recording whose chunks are missing from the backup", async () => {

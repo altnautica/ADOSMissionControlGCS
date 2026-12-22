@@ -13,6 +13,7 @@
  */
 
 import dynamic from "next/dynamic";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import { FcDisconnectedPlaceholder } from "@/components/fc/shared/FcDisconnectedPlaceholder";
 import type { SurfaceSpec } from "../surface-types";
 import { surfaceNodeDeviceId } from "../surface-types";
@@ -24,26 +25,26 @@ import { AGENT_SURFACE } from "../agent/agent-surface";
 
 // Every tab body loads on first open: the panel renders one at a time, and the
 // cockpit, parameter table and configure pages are each heavy.
-const NodeHome = dynamic(() =>
-  import("@/components/command/home/NodeHome").then((m) => m.NodeHome),
+const NodeHome = dynamic(
+  withLocale(["agent", "cockpit", "fc"], () => import("@/components/command/home/NodeHome").then((m) => m.NodeHome)),
 );
-const CockpitView = dynamic(() =>
-  import("@/components/cockpit/CockpitView").then((m) => m.CockpitView),
+const CockpitView = dynamic(
+  withLocale(["cockpit", "agent", "settings"], () => import("@/components/cockpit/CockpitView").then((m) => m.CockpitView)),
 );
-const DroneConfigureTab = dynamic(() =>
-  import("@/components/drone-detail/DroneConfigureTab").then((m) => m.DroneConfigureTab),
+const DroneConfigureTab = dynamic(
+  withLocale(["fc"], () => import("@/components/drone-detail/DroneConfigureTab").then((m) => m.DroneConfigureTab)),
 );
-const ParametersPanel = dynamic(() =>
-  import("@/components/fc/parameters/ParametersPanel").then((m) => m.ParametersPanel),
+const ParametersPanel = dynamic(
+  withLocale(["fc"], () => import("@/components/fc/parameters/ParametersPanel").then((m) => m.ParametersPanel)),
 );
-const RcElrsLinkTab = dynamic(() =>
-  import("@/components/command/nodes/RcElrsLinkTab").then((m) => m.RcElrsLinkTab),
+const RcElrsLinkTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/RcElrsLinkTab").then((m) => m.RcElrsLinkTab)),
 );
-const LogsTab = dynamic(() =>
-  import("@/components/drone-detail/LogsTab").then((m) => m.LogsTab),
+const LogsTab = dynamic(
+  withLocale(["logs", "agent"], () => import("@/components/drone-detail/LogsTab").then((m) => m.LogsTab)),
 );
-const DroneMapTab = dynamic(() =>
-  import("@/components/drone-detail/map/DroneMapTab").then((m) => m.DroneMapTab),
+const DroneMapTab = dynamic(
+  withLocale(["agent", "cockpit"], () => import("@/components/drone-detail/map/DroneMapTab").then((m) => m.DroneMapTab)),
 );
 
 export const DRONE_SURFACES: SurfaceSpec[] = [

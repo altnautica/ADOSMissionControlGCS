@@ -19,7 +19,11 @@ import { specOrAppText } from "@/lib/cockpit/spec-strings";
 import { activate, activateBound, buildSkillContext, useSkillRegistry, type Skill } from "@/lib/skills";
 import { resolveSkillIcon } from "@/lib/skills/skill-icon";
 import { skillDisplayLabel } from "@/lib/skills/skill-label";
+import { cn } from "@/lib/utils";
 import type { UnifiedFlightMode } from "@/lib/protocol/types";
+
+/** A command that is running now, and that the next press ends. */
+const ACTIVE = "border-accent-primary bg-accent-primary/15 text-accent-primary hover:border-accent-primary";
 
 /** Mode presets have the picker below; everything else gets a button. */
 const isAction = (s: Skill) =>
@@ -51,20 +55,23 @@ export function FlightActions({ droneId }: { droneId: string }) {
           {actions.map((skill) => {
             const Icon = resolveSkillIcon(skill.icon);
             const state = states.get(droneId)?.get(skill.id);
+            const running = skill.toggle && state?.kind === "active";
+            const label = skillDisplayLabel(skill, tRoot);
             const reason = state?.kind === "disabled" ? state.reason : undefined;
             return (
               <Button
                 key={skill.id}
                 size="lg"
                 variant={skill.id === "kill" ? "danger" : "secondary"}
-                className="justify-start"
+                className={cn("h-auto min-h-10 justify-start py-1.5 text-left", running && ACTIVE)}
+                aria-pressed={skill.toggle ? running === true : undefined}
                 icon={<Icon size={16} aria-hidden />}
                 aria-disabled={state?.kind === "disabled" || undefined}
                 disabled={state?.kind === "disabled"}
                 title={reason ? specOrAppText(tRoot, reason) : undefined}
                 onClick={() => void activateBound(skill.id, buildSkillContext(droneId))}
               >
-                <span className="truncate">{skillDisplayLabel(skill, tRoot)}</span>
+                <span className="min-w-0 leading-tight break-words">{running ? t("stop", { action: label }) : label}</span>
               </Button>
             );
           })}

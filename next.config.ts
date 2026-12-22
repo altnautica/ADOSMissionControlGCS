@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { watchLocales } from "./scripts/split-locales.mjs";
 
 // Pin tracing root to this package. Without it, repos under paths like
 // ~/src/ADOSMissionControlGCS can emit standalone output nested as
@@ -15,6 +16,10 @@ function analyticsOrigin(): string | null {
   const { origin } = new URL(url);
   return origin === "null" ? null : origin;
 }
+
+// The app loads its strings in groups generated from `locales/`. A build makes
+// them first (`prebuild`); a dev server makes them here and follows edits.
+if (process.env.NODE_ENV === "development") watchLocales();
 
 const nextConfig: NextConfig = {
   output: "standalone",

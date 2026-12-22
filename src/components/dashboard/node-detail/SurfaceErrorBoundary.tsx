@@ -14,7 +14,8 @@
  * @license GPL-3.0-only
  */
 
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, memo, type ErrorInfo, type ReactNode } from "react";
+import type { SurfaceContext, SurfaceSpec } from "./surface-types";
 
 /**
  * Calls a surface's render function INSIDE the boundary's subtree.
@@ -28,6 +29,14 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 export function SurfaceBody({ render }: { render: () => ReactNode }) {
   return <>{render()}</>;
 }
+
+/**
+ * {@link SurfaceBody} for the open tab. Memoized, so the tab renders when its
+ * context changes and not whenever the panel around it does.
+ */
+export const ActiveSurface = memo(function ActiveSurface({ surface, ctx }: { surface: SurfaceSpec; ctx: SurfaceContext }) {
+  return <>{surface.render(ctx)}</>;
+});
 
 interface SurfaceErrorBoundaryProps {
   children: ReactNode;

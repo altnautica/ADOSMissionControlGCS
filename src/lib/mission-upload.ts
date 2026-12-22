@@ -88,7 +88,60 @@ export function missionContentHash(
   waypoints: readonly Waypoint[],
   settings: MissionWireSettings,
 ): string {
-  return contentHash(missionUploadItems(missionWireWaypoints(waypoints, settings), DEFAULT_PLAN_PROFILE));
+  return wireFacts(waypoints, settings).hash();
+}
+
+interface WireFacts {
+  /** What the facts were computed from, besides the waypoint list. */
+  key: string;
+  hash: () => string;
+  /** Planner waypoint index per uploaded item; null when it maps onto none. */
+  owners: () => (number | null)[];
+}
+
+/**
+ * The facts of the last-asked settings per waypoint list. The store replaces
+ * the list on every edit, so its identity stands for its content, and the FC
+ * asks for the same facts with every progress message.
+ */
+const wireFactsByPlan = new WeakMap<readonly Waypoint[], WireFacts>();
+
+function lazy<T>(compute: () => T): () => T {
+  let cell: { value: T } | undefined;
+  return () => (cell ??= { value: compute() }).value;
+}
+
+function wireFacts(waypoints: readonly Waypoint[], settings: MissionWireSettings): WireFacts {
+  const { defaultFrame, defaultSpeed } = usePlannerStore.getState();
+  const key = JSON.stringify([settings.transitAltM, settings.homeGroundElevation, defaultFrame, defaultSpeed]);
+  const known = wireFactsByPlan.get(waypoints);
+  if (known?.key === key) return known;
+  const flown = lazy(() => missionWireWaypoints(waypoints, settings));
+  const facts: WireFacts = {
+    key,
+    hash: lazy(() => contentHash(missionUploadItems(flown(), DEFAULT_PLAN_PROFILE))),
+    owners: lazy(() => itemOwners(waypoints, flown(), defaultSpeed)),
+  };
+  wireFactsByPlan.set(waypoints, facts);
+  return facts;
+}
+
+function itemOwners(
+  waypoints: readonly Waypoint[],
+  flown: readonly Waypoint[],
+  defaultSpeed: number,
+): (number | null)[] {
+  const owners = expandedItemOwners(flown, { defaultSpeed });
+  if (flown === waypoints) return owners;
+  const planIndex = new Map(waypoints.map((w, i) => [w.id, i]));
+  // A generated leg belongs to the next waypoint of the plan.
+  const nextPlanned: (number | null)[] = new Array(flown.length);
+  let next: number | null = null;
+  for (let i = flown.length - 1; i >= 0; i--) {
+    next = planIndex.get(flown[i].id) ?? next;
+    nextPlanned[i] = next;
+  }
+  return owners.map((owner) => nextPlanned[owner]);
 }
 
 /**
@@ -107,14 +160,5 @@ export function missionSeqToWaypointIndex(
 ): number | null {
   const itemIndex = homeSlot ? seq - 1 : seq;
   if (!Number.isInteger(itemIndex) || itemIndex < 0) return null;
-  const { defaultSpeed } = usePlannerStore.getState();
-  const flown = missionWireWaypoints(waypoints, settings);
-  const owner = expandedItemOwners(flown, { defaultSpeed })[itemIndex];
-  if (owner === undefined) return null;
-  if (flown === waypoints) return owner;
-  for (let i = owner; i < flown.length; i++) {
-    const index = waypoints.findIndex((w) => w.id === flown[i].id);
-    if (index !== -1) return index;
-  }
-  return null;
+  return wireFacts(waypoints, settings).owners()[itemIndex] ?? null;
 }

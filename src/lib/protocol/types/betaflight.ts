@@ -5,8 +5,20 @@
  * @module protocol/types/betaflight
  */
 
-export interface MspLedStripConfig {
-  leds: number[];
+/** One LED of the strip on its 16 by 16 grid. The numbers' names differ per firmware. */
+export interface StripLed {
+  x: number;
+  y: number;
+  /** What the LED shows, one of the firmware's functions. */
+  fn: number;
+  /** Effect flags, one bit each. */
+  overlays: number;
+  /** Palette index. */
+  color: number;
+  /** Faces, one bit each: N, E, S, W, up, down. */
+  directions: number;
+  /** iNav's extra bits, which it does not use yet; 0 on Betaflight. */
+  params: number;
 }
 
 /** One entry of the 16-colour configurable HSV palette. */
@@ -20,7 +32,8 @@ export interface HsvColor {
  * One mode-colour assignment: which palette colour a given (mode, function)
  * pair uses. `mode` 0..5 = flight-mode groups (each with 6 direction funcs),
  * `mode` 6 = special-colour group, `mode` 7 = aux-channel selector (its
- * `color` field carries the RC aux channel, not a palette index).
+ * `color` field carries the RC aux channel, not a palette index). iNav has a
+ * seventh flight-mode group, special colours in 7 and no aux entry.
  */
 export interface BfLedModeColor {
   mode: number;

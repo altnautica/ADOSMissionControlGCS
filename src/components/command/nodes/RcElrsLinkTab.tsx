@@ -108,7 +108,7 @@ interface RcElrsLinkTabProps {
 export function RcElrsLinkTab({
   nodeDeviceId = null,
   crsf: crsfProp,
-}: RcElrsLinkTabProps = {}) {
+}: RcElrsLinkTabProps) {
   const t = useTranslations("rcElrsLink");
   const snapshot = useAgentCapabilitiesStore((s) =>
     selectDeviceCapabilities(s, nodeDeviceId),

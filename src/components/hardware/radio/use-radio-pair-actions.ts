@@ -126,16 +126,13 @@ export function useRadioPairActions(
     }
   }, [agentUrl, apiKey, bindBusy, toast, t]);
 
+  /** Wipes the keys; the card asks first. */
   const handleUnpair = useCallback(async () => {
     if (unpairBusy) return;
     // Gate on the GS CLIENT as well as the URL: in demo `agentUrl` is the
     // truthy non-HTTP string `mock://demo`, so a URL-only gate produced a
     // continuous stream of failed fetches to an unsupported scheme.
     if (!agentUrl || !groundStationApiFromAgent(agentUrl, apiKey)) return;
-    if (typeof window !== "undefined") {
-      const confirmed = window.confirm(t("pairing.confirmUnpairBody"));
-      if (!confirmed) return;
-    }
     setUnpairBusy(true);
     try {
       await withArmedOverride((force) =>

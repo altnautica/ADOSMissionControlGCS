@@ -58,7 +58,7 @@ describe("FcSourcePicker validation line", () => {
     useAgentSystemStore.setState({ status: status(), lastUpdatedAt: Date.now() });
     render(<FcSourcePicker nodeDeviceId={DEVICE} />);
     await act(async () => {});
-    expect(screen.getByText(/MAVLink validated/)).toBeTruthy();
+    expect(screen.getByText("validated")).toBeTruthy();
   });
 
   it("does not claim validated from a stale status", async () => {
@@ -66,8 +66,8 @@ describe("FcSourcePicker validation line", () => {
     useAgentSystemStore.setState({ status: status(), lastUpdatedAt: Date.now() - 50_000 });
     render(<FcSourcePicker nodeDeviceId={DEVICE} />);
     await act(async () => {});
-    expect(screen.queryByText(/MAVLink validated/)).toBeNull();
-    expect(screen.getByText(/waiting for a live status/)).toBeTruthy();
+    expect(screen.queryByText("validated")).toBeNull();
+    expect(screen.getByText(/waitingStatus/)).toBeTruthy();
   });
 
   it("waits for a post-apply status that reports the applied source", async () => {
@@ -77,22 +77,22 @@ describe("FcSourcePicker validation line", () => {
     useAgentSystemStore.setState({ status: status(), lastUpdatedAt: Date.now() - 500 });
     render(<FcSourcePicker nodeDeviceId={DEVICE} />);
     await act(async () => {});
-    expect(screen.getByText(/MAVLink validated/)).toBeTruthy();
+    expect(screen.getByText("validated")).toBeTruthy();
 
     // The form is seeded from the status (serial, /dev/ttyAMA0); apply it.
     await act(async () => {
       fireEvent.click(screen.getByText("apply"));
     });
     expect(setMavlinkSource).toHaveBeenCalled();
-    expect(screen.queryByText(/MAVLink validated/)).toBeNull();
-    expect(screen.getByText(/waiting for the agent to report the new source/)).toBeTruthy();
+    expect(screen.queryByText("validated")).toBeNull();
+    expect(screen.getByText(/waitingReport/)).toBeTruthy();
 
     // A newer live poll reporting the applied source/port confirms it.
     await act(async () => {
       vi.advanceTimersByTime(10);
       useAgentSystemStore.setState({ status: status(), lastUpdatedAt: Date.now() + 5 });
     });
-    expect(screen.getByText(/MAVLink validated/)).toBeTruthy();
+    expect(screen.getByText("validated")).toBeTruthy();
   });
 
   it("reports a failed port enumeration instead of 'no ports'", async () => {
@@ -102,7 +102,7 @@ describe("FcSourcePicker validation line", () => {
     useAgentSystemStore.setState({ status: status(), lastUpdatedAt: Date.now() });
     render(<FcSourcePicker nodeDeviceId={DEVICE} />);
     await act(async () => {});
-    expect(screen.getByText(/Could not list serial ports: Agent API 504/)).toBeTruthy();
-    expect(screen.queryByText("No serial ports detected")).toBeNull();
+    expect(screen.getByText("portsFailed")).toBeTruthy();
+    expect(screen.queryByText("noPorts")).toBeNull();
   });
 });

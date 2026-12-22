@@ -19,7 +19,7 @@ import { Select } from "@/components/ui/select";
 import { StatRow } from "@/components/ui/stat";
 import { formatDate } from "@/lib/utils";
 import { getJurisdictionConfig } from "@/lib/jurisdiction";
-import type { FleetDrone } from "@/lib/types";
+import type { NodeRow } from "@/stores/node-registry/use-fleet-drones";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useHistoryStore } from "@/stores/history-store";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
@@ -91,7 +91,7 @@ function EditableCard<Draft>({
   );
 }
 
-export function VehicleCard({ drone }: { drone: FleetDrone }) {
+export function VehicleCard({ drone }: { drone: NodeRow }) {
   const t = useTranslations("flightInfo");
   const metadata = useDroneMetadataStore((s) => s.profiles[drone.id]);
   const upsertProfile = useDroneMetadataStore((s) => s.upsertProfile);
@@ -137,7 +137,7 @@ export function VehicleCard({ drone }: { drone: FleetDrone }) {
   );
 }
 
-export function IdentityCard({ drone }: { drone: FleetDrone }) {
+export function IdentityCard({ drone }: { drone: NodeRow }) {
   const t = useTranslations("flightInfo");
   const jurisdiction = useSettingsStore((s) => s.jurisdiction);
   const metadata = useDroneMetadataStore((s) => s.profiles[drone.id]);
@@ -175,7 +175,7 @@ export function IdentityCard({ drone }: { drone: FleetDrone }) {
   );
 }
 
-export function StatisticsCard({ drone }: { drone: FleetDrone }) {
+export function StatisticsCard({ drone }: { drone: NodeRow }) {
   const t = useTranslations("flightInfo");
   const metadata = useDroneMetadataStore((s) => s.profiles[drone.id]);
   const upsertProfile = useDroneMetadataStore((s) => s.upsertProfile);

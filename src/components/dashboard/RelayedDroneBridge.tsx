@@ -21,7 +21,7 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useDemoFleetStore } from "@/stores/demo-fleet-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
@@ -43,6 +43,7 @@ import {
 } from "@/lib/agent/relayed-status-client";
 import { fetchFleetSlots } from "@/lib/agent/fleet-slots-client";
 import { useFleetSlotsStore } from "@/stores/ground-station/fleet-slots-store";
+import { usePoll } from "@/hooks/use-poll";
 import { parseNodeProfile } from "@/lib/nodes/node-profile";
 
 /** How often each directly-paired ground station is polled for the compact
@@ -50,6 +51,8 @@ import { parseNodeProfile } from "@/lib/nodes/node-profile";
  * own 20s sidecar-staleness gate, so a poll is very unlikely to straddle a
  * restart of the ground station's receive process. */
 const RELAYED_STATUS_POLL_MS = 5000;
+/** Slower in a hidden page, but never off: relayed sessions live on these rows. */
+const HIDDEN_RELAYED_STATUS_POLL_MS = 30_000;
 
 /** True only when the node's WFB link is verified up (frames confirmed
  * received). A missing or unproven radio block is NOT up (no fabricated reading). */
@@ -99,39 +102,33 @@ export function RelayedDroneBridge() {
     ReadonlyMap<string, ReadonlyMap<string, RelayedPeerStatus>>
   >(new Map());
 
-  useEffect(() => {
-    let cancelled = false;
+  const pollGroundStations = useCallback(async (signal: AbortSignal) => {
+    const groundStations = useLocalNodesStore
+      .getState()
+      .nodes.filter((n) => n.profile === "ground-station");
+    if (groundStations.length === 0) return;
 
-    async function pollOnce() {
-      const groundStations = useLocalNodesStore
-        .getState()
-        .nodes.filter((n) => n.profile === "ground-station");
-      if (groundStations.length === 0) return;
-
-      const results = await Promise.all(
-        groundStations.map(async (gs) => {
-          const [resp, slots] = await Promise.all([
-            fetchRelayedStatus(gs.hostname, gs.apiKey),
-            fetchFleetSlots(gs.hostname, gs.apiKey),
-          ]);
-          const byPeer = new Map<string, RelayedPeerStatus>();
-          for (const p of resp.peers) byPeer.set(p.deviceId, p);
-          return { deviceId: gs.deviceId, byPeer, slots };
-        }),
-      );
-      if (cancelled) return;
-      setRelayedStatusByGround(new Map(results.map((r) => [r.deviceId, r.byPeer] as const)));
-      const slotsStore = useFleetSlotsStore.getState();
-      for (const r of results) slotsStore.setGroundSlots(r.deviceId, r.slots);
-    }
-
-    pollOnce();
-    const timer = setInterval(pollOnce, RELAYED_STATUS_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
+    const results = await Promise.all(
+      groundStations.map(async (gs) => {
+        const [resp, slots] = await Promise.all([
+          fetchRelayedStatus(gs.hostname, gs.apiKey),
+          fetchFleetSlots(gs.hostname, gs.apiKey),
+        ]);
+        const byPeer = new Map<string, RelayedPeerStatus>();
+        for (const p of resp.peers) byPeer.set(p.deviceId, p);
+        return { deviceId: gs.deviceId, byPeer, slots };
+      }),
+    );
+    if (signal.aborted) return;
+    setRelayedStatusByGround(new Map(results.map((r) => [r.deviceId, r.byPeer] as const)));
+    const slotsStore = useFleetSlotsStore.getState();
+    for (const r of results) slotsStore.setGroundSlots(r.deviceId, r.slots);
   }, []);
+  usePoll({
+    fn: pollGroundStations,
+    intervalMs: RELAYED_STATUS_POLL_MS,
+    hiddenIntervalMs: HIDDEN_RELAYED_STATUS_POLL_MS,
+  });
 
   useEffect(() => {
     // Every device the GCS reaches directly (paired here, or simulated in demo mode). A relayed peer that

@@ -7,13 +7,16 @@
  * @license GPL-3.0-only
  */
 
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { stub } = vi.hoisted(() => ({ stub: (name: string) => () => ({ [name]: () => null }) }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
-vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (k: string) => k,
+  NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
 // `next/dynamic` loads the real (mocked below) module and renders it once the
 // import settles, so each lazily loaded shell piece shows as its own marker.
 vi.mock("next/dynamic", async () => {
@@ -78,6 +81,8 @@ import { seedDemoNodes } from "@/mock/engine-seed";
 import { useFlightScreenStore } from "@/stores/flight-screen-store";
 import { useNodeRegistryStore } from "@/stores/node-registry/node-registry-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { useUiStore } from "@/stores/ui-store";
+import { Modal } from "@/components/ui/modal";
 
 function setArmed(armed: boolean) {
   useNodeRegistryStore.setState({
@@ -256,5 +261,28 @@ describe("shell modals over a flight screen", () => {
     expect(late.hasAttribute("inert")).toBe(true);
     restore();
     expect(document.querySelector("header")?.hasAttribute("inert")).toBe(false);
+  });
+});
+
+describe("Escape in full screen", () => {
+  it("closes the dialog on top first, and leaves full screen on the next press", async () => {
+    settings("settled");
+    useUiStore.getState().enterImmersiveMode();
+    const onClose = vi.fn();
+    const view = render(
+      <CommandShell>
+        <Modal open onClose={onClose} title="Confirm">
+          <button type="button">ok</button>
+        </Modal>
+      </CommandShell>,
+    );
+    await settle();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(useUiStore.getState().immersiveMode).toBe(true);
+
+    view.rerender(<CommandShell>{null}</CommandShell>);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(useUiStore.getState().immersiveMode).toBe(false);
   });
 });

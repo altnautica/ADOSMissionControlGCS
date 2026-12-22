@@ -2,10 +2,7 @@
  * Full archive restore — imports a ZIP backup into IDB stores.
  *
  * Merge strategy:
- * - flight history merges by `id`, newer `updatedAt` winning, and never
- *   brings back a flight permanently deleted here (its id is tombstoned);
- * - tombstones are the union of the local and the backup's sets, so pending
- *   cloud deletes survive the restore;
+ * - flight history merges by `id`, newer `updatedAt` winning;
  * - the recordings index merges by `id`, keeping local entries, and only
  *   lists recordings whose telemetry the backup actually carried;
  * - paired nodes (present only when the backup was made with them) merge by
@@ -21,9 +18,10 @@
 
 import type JSZip from "jszip";
 import { get as idbGet, set as idbSet } from "idb-keyval";
+import { readFlightRecords, writeFlightRecords } from "../history/flight-records-db";
 import type { FlightRecord } from "../types";
 import type { TelemetryRecording } from "../telemetry-recorder";
-import { BACKUP_STORE_KEYS, LOCAL_NODES_ENTRY } from "./exporter";
+import { BACKUP_STORE_KEYS, FLIGHT_HISTORY_ENTRY, LOCAL_NODES_ENTRY } from "./exporter";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 
 /** Archive filenames → IDB keys, the same set the exporter writes. */
@@ -31,15 +29,8 @@ const STORE_MAP: Record<string, string> = Object.fromEntries(
   BACKUP_STORE_KEYS.map((key) => [`${key.replace("altcmd:", "")}.json`, key]),
 );
 
-const HISTORY_KEY = "altcmd:flight-history";
-const TOMBSTONES_KEY = "altcmd:flight-history-tombstones";
 const RECORDINGS_INDEX_KEY = "altcmd:recordings-index";
 const RECORDING_PREFIX = "altcmd:recording:";
-
-interface StoredTombstones {
-  ids: string[];
-  pending: string[];
-}
 
 export interface ImportResult {
   storesRestored: number;
@@ -47,26 +38,6 @@ export interface ImportResult {
   recordingsRestored: number;
   nodesRestored: number;
   errors: string[];
-}
-
-function readTombstones(value: unknown): StoredTombstones {
-  const t = (value ?? {}) as Partial<StoredTombstones>;
-  return {
-    ids: Array.isArray(t.ids) ? t.ids : [],
-    pending: Array.isArray(t.pending) ? t.pending : [],
-  };
-}
-
-/** Local entries first, then the backup's entries not already present. */
-function union(local: string[], incoming: string[]): string[] {
-  const seen = new Set(local);
-  const out = [...local];
-  for (const id of incoming) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    out.push(id);
-  }
-  return out;
 }
 
 /**
@@ -98,10 +69,6 @@ export async function importBackup(file: File): Promise<ImportResult> {
     result.errors.push("Missing manifest.json — not a valid ADOS backup.");
     return result;
   }
-
-  // Flights deleted here before the restore stay deleted.
-  const localTombstones = readTombstones(await idbGet(TOMBSTONES_KEY));
-  const tombstoned = new Set(localTombstones.ids);
 
   // Recordings first, so the index lists only recordings that were restored.
   // A recording is stored as chunks: `<id>` is chunk 0, `<id>:<n>` chunk n.
@@ -142,6 +109,18 @@ export async function importBackup(file: File): Promise<ImportResult> {
     }
   }
 
+  const historyEntry = zip.file(`stores/${FLIGHT_HISTORY_ENTRY}`);
+  if (historyEntry) {
+    try {
+      const data: unknown = JSON.parse(await historyEntry.async("text"));
+      if (!Array.isArray(data)) throw new Error("not a flight list");
+      result.recordsMerged = await mergeFlights(data as FlightRecord[], availableRecordings);
+      result.storesRestored++;
+    } catch (err) {
+      result.errors.push(`Failed to restore ${FLIGHT_HISTORY_ENTRY}: ${(err as Error).message}`);
+    }
+  }
+
   // Process named stores
   for (const [filename, idbKey] of Object.entries(STORE_MAP)) {
     const entry = zip.file(`stores/${filename}`);
@@ -151,36 +130,7 @@ export async function importBackup(file: File): Promise<ImportResult> {
       const text = await entry.async("text");
       const data: unknown = JSON.parse(text);
 
-      if (idbKey === HISTORY_KEY && Array.isArray(data)) {
-        // Merge by id — newer updatedAt wins; tombstoned ids are skipped.
-        const existing = ((await idbGet(idbKey)) as FlightRecord[] | undefined) ?? [];
-        const existingMap = new Map(existing.map((r) => [r.id, r]));
-
-        for (const record of data as FlightRecord[]) {
-          if (tombstoned.has(record.id)) continue;
-          const incoming =
-            record.recordingId && !availableRecordings.has(record.recordingId)
-              ? { ...record, recordingId: undefined, hasTelemetry: false }
-              : record;
-          const current = existingMap.get(incoming.id);
-          if (!current || (incoming.updatedAt ?? 0) > (current.updatedAt ?? 0)) {
-            existingMap.set(incoming.id, incoming);
-            result.recordsMerged++;
-          }
-        }
-
-        const merged = Array.from(existingMap.values()).sort(
-          (a, b) => (b.startTime ?? b.date) - (a.startTime ?? a.date),
-        );
-        await idbSet(idbKey, merged);
-      } else if (idbKey === TOMBSTONES_KEY) {
-        const incoming = readTombstones(data);
-        const merged: StoredTombstones = {
-          ids: union(localTombstones.ids, incoming.ids),
-          pending: union(localTombstones.pending, incoming.pending),
-        };
-        await idbSet(idbKey, merged);
-      } else if (idbKey === RECORDINGS_INDEX_KEY && Array.isArray(data)) {
+      if (idbKey === RECORDINGS_INDEX_KEY && Array.isArray(data)) {
         const existing = ((await idbGet(idbKey)) as TelemetryRecording[] | undefined) ?? [];
         const ids = new Set(existing.map((r) => r.id));
         const merged = [...existing];
@@ -218,6 +168,23 @@ export async function importBackup(file: File): Promise<ImportResult> {
   }
 
   return result;
+}
+
+/** Merge backed-up flights by `id`, newer `updatedAt` winning. Returns how many were stored. */
+async function mergeFlights(incoming: FlightRecord[], availableRecordings: ReadonlySet<string>): Promise<number> {
+  const updatedAt = new Map((await readFlightRecords()).map((r) => [r.id, r.updatedAt ?? 0]));
+  const merged = incoming
+    .filter((r) => {
+      const local = updatedAt.get(r.id);
+      return local === undefined || (r.updatedAt ?? 0) > local;
+    })
+    .map((r) =>
+      r.recordingId && !availableRecordings.has(r.recordingId)
+        ? { ...r, recordingId: undefined, hasTelemetry: false }
+        : r,
+    );
+  await writeFlightRecords(merged, []);
+  return merged.length;
 }
 
 /** Merge backed-up nodes into this browser's nodes by `deviceId` (see the

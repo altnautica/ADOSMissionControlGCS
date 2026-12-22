@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Settings, Zap, X, Star, BookOpen } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
+import { withLocale } from "./LocaleGroup";
 import { CommandNav } from "./CommandNav";
 import { ShellCompactMenu } from "./ShellCompactMenu";
 import { OPEN_COMMAND_PALETTE_EVENT, openCommandPalette, usePaletteChordLabel } from "@/lib/command-palette-open";
@@ -67,15 +68,15 @@ import { useSkillInputStore } from "@/stores/skill-input-store";
 // Rarely-open modals load as separate chunks so they stay out of every
 // route's first load (same pattern as CockpitView's sheets).
 const CommandPalette = dynamic(
-  () => import("@/components/shared/command-palette").then((m) => m.CommandPalette),
+  withLocale(["fc", "settings", "agent"], () => import("@/components/shared/command-palette").then((m) => m.CommandPalette)),
   { ssr: false },
 );
 const ConnectDialog = dynamic(
-  () => import("@/components/connect/ConnectDialog").then((m) => m.ConnectDialog),
+  withLocale(["agent"], () => import("@/components/connect/ConnectDialog").then((m) => m.ConnectDialog)),
   { ssr: false },
 );
 const WelcomeModal = dynamic(
-  () => import("@/components/onboarding/WelcomeModal").then((m) => m.WelcomeModal),
+  withLocale(["agent"], () => import("@/components/onboarding/WelcomeModal").then((m) => m.WelcomeModal)),
   { ssr: false },
 );
 const DisclaimerGate = dynamic(
@@ -167,11 +168,11 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("ados:navigate", handler);
   }, [router]);
 
-  // Escape key exits immersive mode
+  // Escape leaves immersive mode, unless a dialog or a list took the key.
   useEffect(() => {
     if (!immersiveMode) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") exitImmersiveMode();
+      if (e.key === "Escape" && !e.defaultPrevented) exitImmersiveMode();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);

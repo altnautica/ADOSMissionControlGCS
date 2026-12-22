@@ -9,7 +9,7 @@
  */
 
 import type { ReactNode } from "react";
-import type { FleetDrone } from "@/lib/types";
+import type { NodeRow } from "@/stores/node-registry/use-fleet-drones";
 import type {
   AgentRole,
   CapabilityPresence,
@@ -22,7 +22,9 @@ import type { NodeProfile } from "@/lib/nodes/node-profile";
  * render from the selected node + the focused agent's capabilities. */
 export interface SurfaceContext {
   droneId: string;
-  drone: FleetDrone;
+  /** The node's fleet row, without its live readings: a surface that shows
+   * battery, GPS or position subscribes to it. */
+  drone: NodeRow;
   displayName: string;
   isConnected: boolean;
   /** Firmware of this node's connected FC (from the managed protocol), or null

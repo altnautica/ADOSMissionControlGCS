@@ -11,13 +11,14 @@
 import type { CommandResult } from '../types'
 import type { MspSerialQueue } from '../msp/msp-serial-queue'
 import { MSP, MSP2 } from '../msp/msp-constants'
+import { INAV_MSP } from '../msp/decoders/inav/constants'
 import { decodeINavSerialConfig, decodeMspSerialConfig, decodeMspSerialConfig2, type MspSerialPort } from '../msp/decoders/config/serial'
 import { decodeMspRxConfig, decodeMspRxMap, type BfRxConfig } from '../msp/decoders/config/rx'
 import { encodeINavSetSerialConfig, encodeMspSetSerialConfig, encodeMspSetSerialConfig2, encodeMspSendDshotCommand, encodeMspSetRxConfig, encodeMspSetRxMap } from '../msp/encoders/config'
 import { decodeMspOsdConfig, type MspOsdConfig, type MspOsdGeneralConfig } from '../msp/decoders/config/osd'
-import { decodeMspLedStripConfig, decodeMspLedColors, decodeMspLedStripModeColors } from '../msp/decoders/config/led'
-import type { HsvColor, BfLedModeColor } from '@/lib/protocol/types/betaflight'
-import { encodeMspSetOsdConfig, encodeMspOsdCharWrite, encodeMspSetLedStripConfigEntry, encodeMspSetLedColors, encodeMspSetLedStripModeColor, encodeMspSetOsdGeneralConfig } from '../msp/encoders/osd-led'
+import { decodeInavLedStrip, decodeMspLedStripConfig, decodeMspLedColors, decodeMspLedStripModeColors } from '../msp/decoders/config/led'
+import type { HsvColor, BfLedModeColor, StripLed } from '@/lib/protocol/types/betaflight'
+import { encodeMspSetOsdConfig, encodeMspOsdCharWrite, encodeInavSetLed, encodeMspSetLedStripConfigEntry, encodeMspSetLedColors, encodeMspSetLedStripModeColor, encodeMspSetOsdGeneralConfig } from '../msp/encoders/osd-led'
 import { decodeMspStatusEx } from '../msp/msp-decoders-status'
 import { decodeMspVtxConfig } from '../msp/decoders/config/vtx'
 import { decodeMspVtxTablePowerLevel } from '../msp/msp-decoders-ext'
@@ -113,15 +114,18 @@ export async function bfUploadOsdFont(
 
 // ── LED strip ────────────────────────────────────────────────
 
-export async function bfGetLedStripConfig(queue: MspSerialQueue | null): Promise<number[]> {
-  return decodeMspLedStripConfig(await read(queue, MSP.MSP_LED_STRIP_CONFIG)).leds
+export async function mspGetLedStrip(queue: MspSerialQueue | null, inav: boolean): Promise<StripLed[]> {
+  return inav
+    ? decodeInavLedStrip(await read(queue, INAV_MSP.MSP2_INAV_LED_STRIP_CONFIG_EX))
+    : decodeMspLedStripConfig(await read(queue, MSP.MSP_LED_STRIP_CONFIG))
 }
 
-/** Write the per-LED packed configs (one MSP write per LED, by index). */
-export async function bfSetLedStripConfig(queue: MspSerialQueue | null, leds: number[]): Promise<CommandResult> {
+/** Write the given LEDs, one MSP write each. */
+export async function mspSetLedStrip(queue: MspSerialQueue | null, leds: readonly { index: number; led: StripLed }[], inav: boolean): Promise<CommandResult> {
   const q = requireQueue(queue)
-  for (let i = 0; i < leds.length; i++) {
-    await q.send(MSP.MSP_SET_LED_STRIP_CONFIG, encodeMspSetLedStripConfigEntry(i, leds[i]))
+  for (const { index, led } of leds) {
+    if (inav) await q.send(INAV_MSP.MSP2_INAV_SET_LED_STRIP_CONFIG_EX, encodeInavSetLed(index, led))
+    else await q.send(MSP.MSP_SET_LED_STRIP_CONFIG, encodeMspSetLedStripConfigEntry(index, led))
   }
   return OK
 }

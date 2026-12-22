@@ -167,8 +167,11 @@ export function Modal({
       if (!isTopModal(entry)) return;
       if (e.key === "Escape") {
         // A control inside the dialog (an open Select) already consumed it.
-        if (e.defaultPrevented || closeBlockedRef.current) return;
-        onCloseRef.current();
+        if (e.defaultPrevented) return;
+        // The key is the dialog's, even one that cannot close now: the shell
+        // behind it must not act on it (leave full screen, say).
+        e.preventDefault();
+        if (!closeBlockedRef.current) onCloseRef.current();
         return;
       }
       // Focus trap: keep Tab within the dialog's focusable elements.

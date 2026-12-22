@@ -17,10 +17,10 @@
  * @license GPL-3.0-only
  */
 
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
+import { nodeRowEqual, useFleetDrones, type NodeRow } from "@/stores/node-registry/use-fleet-drones";
 import { useDroneManager } from "@/stores/drone-manager";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
@@ -31,6 +31,7 @@ import {
   selectDeviceCapabilities,
   capabilityPresence,
 } from "@/stores/agent-capabilities";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useUiStore } from "@/stores/ui-store";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,8 +47,9 @@ import { useNodePluginPages } from "@/hooks/use-node-plugin-pages";
 import { isFcReachable } from "@/lib/agent/mavlink-link";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { resolveRelayReach } from "@/lib/nodes/relay-reach";
+import { withLocale } from "@/components/layout/LocaleGroup";
 import { cn } from "@/lib/utils";
-import { SurfaceErrorBoundary, SurfaceBody } from "./SurfaceErrorBoundary";
+import { ActiveSurface, SurfaceErrorBoundary } from "./SurfaceErrorBoundary";
 import { resolveSurfaces } from "./surfaces";
 import { surfaceNodeDeviceId, type SurfaceContext } from "./surface-types";
 import {
@@ -71,7 +73,10 @@ import { RelayedNodeNotices } from "./RelayedNodeNotices";
 import { CommandPathChip } from "./CommandPathChip";
 import { effectiveNodeProfile, nodeDisplayName } from "./node-brand";
 
-const NodePaletteCommands = dynamic(() => import("./NodePaletteCommands"), { ssr: false });
+const NodePaletteCommands = dynamic(
+  withLocale(["agent", "settings"], () => import("./NodePaletteCommands").then((m) => m.default)),
+  { ssr: false },
+);
 
 interface NodeDetailPanelProps {
   droneId: string;
@@ -89,9 +94,12 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
   // surviving), so the tab is reseeded per node.
   const [activeTab, setActiveTab] = useNodeTab(droneId);
 
-  // Only this node's row: the projector keeps a row's identity until the row
-  // itself changes, so another drone's telemetry does not re-render the panel.
-  const drone = useFleetDrones((drones) => drones.find((d) => d.id === droneId));
+  // Only this node's row, and only when something other than its live readings
+  // changes: telemetry must not re-render the panel and the open tab.
+  const drone = useFleetDrones<NodeRow | undefined>(
+    (drones) => drones.find((d) => d.id === droneId),
+    nodeRowEqual,
+  );
   // This drone is backed by a companion-computer agent when the fleet row
   // carries the agent's device id (cloud-paired or LAN-paired projector).
   const agentDeviceId = drone?.directDeviceId ?? null;
@@ -99,11 +107,14 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
   // When this drone is reached ONLY through a ground node's WFB relay, the
   // ground node's host + API key + the linked drone's device id form a
   // relay-proxy reach.
-  const relayReach = resolveRelayReach({
-    agentDeviceId,
-    reachedVia: drone?.reachedVia,
-    droneDeviceId: droneId,
-  });
+  const reachedVia = drone?.reachedVia;
+  const localNodes = useLocalNodesStore((s) => s.nodes);
+  const relayReach = useMemo(
+    () => resolveRelayReach({ agentDeviceId, reachedVia, droneDeviceId: droneId }),
+    // `resolveRelayReach` reads the ground station's address from this list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [agentDeviceId, reachedVia, droneId, localNodes],
+  );
 
   // The reachable identity of THIS node's agent: direct when the GCS holds it,
   // else the relayed drone's own peer id. The connect chip keys on it.
@@ -173,7 +184,47 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
     if (isConnected) useDroneManager.getState().selectDrone(droneId);
   }, [droneId, isConnected]);
 
-  if (!drone) {
+  const firmwareType = managedDrones.get(droneId)?.vehicleInfo.firmwareType ?? null;
+  const role = caps?.role ?? drone?.role ?? null;
+  const capabilitiesKnown = caps !== null;
+  // One identity until an input changes, so the open tab renders only then.
+  const ctx = useMemo<SurfaceContext | null>(
+    () =>
+      drone
+        ? {
+            droneId,
+            drone,
+            displayName,
+            isConnected,
+            firmwareType,
+            agentDeviceId,
+            agentIdentityKnown: agentDeviceId !== null || drone.agentIdentityKnown === true,
+            relayReach,
+            fcLinking,
+            radioPresent,
+            visionPresent,
+            crsfPresent,
+            gnssPresent,
+            loraPresent,
+            role,
+            capabilitiesKnown,
+            showLockedTabs: !showAgentTabs,
+            pluginAgentPages: pluginPages.agentPages,
+            liveMapFresh,
+          }
+        : null,
+    [
+      droneId, drone, displayName, isConnected, firmwareType, agentDeviceId, relayReach, fcLinking,
+      radioPresent, visionPresent, crsfPresent, gnssPresent, loraPresent, role, capabilitiesKnown,
+      showAgentTabs, pluginPages.agentPages, liveMapFresh,
+    ],
+  );
+  const surfaces = useMemo(
+    () => (ctx ? resolveSurfaces(ctx, pluginPages.surfaces) : []),
+    [ctx, pluginPages.surfaces],
+  );
+
+  if (!drone || !ctx) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center h-full gap-3">
         <p className="text-sm text-text-secondary">{t("nodeNotFound", { id: droneId })}</p>
@@ -184,30 +235,6 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
     );
   }
 
-  // Resolve the visible surfaces from the node's profile + role + caps. Plain
-  // computation (not a hook) so it can sit after the guard.
-  const ctx: SurfaceContext = {
-    droneId,
-    drone,
-    displayName,
-    isConnected,
-    firmwareType: managedDrones.get(droneId)?.vehicleInfo.firmwareType ?? null,
-    agentDeviceId,
-    agentIdentityKnown: agentDeviceId !== null || drone.agentIdentityKnown === true,
-    relayReach,
-    fcLinking,
-    radioPresent,
-    visionPresent,
-    crsfPresent,
-    gnssPresent,
-    loraPresent,
-    role: caps?.role ?? drone.role ?? null,
-    capabilitiesKnown: caps !== null,
-    showLockedTabs: !showAgentTabs,
-    pluginAgentPages: pluginPages.agentPages,
-    liveMapFresh,
-  };
-  const surfaces = resolveSurfaces(ctx, pluginPages.surfaces);
   const pluginIds = pluginTabIds(nodeDetailTabContributions);
   const { agentSubpage, requestedTab, resolved, visibleTab } = resolveNodeTab(
     activeTab,
@@ -218,10 +245,6 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
   const activeSurface = isPluginTabId(visibleTab)
     ? undefined
     : surfaces.find((s) => s.id === visibleTab);
-  // NOT called here: the call must happen inside the error boundary's own
-  // subtree or a throwing surface unwinds straight past it.
-  const renderActiveBody = activeSurface ? () => activeSurface.render(ctx) : null;
-
   return (
     <PluginHostProvider deviceId={bareDeviceId} contributions={pluginContributions}>
       {agentSubpage && <AgentSubpageHandoff subpage={agentSubpage} />}
@@ -345,7 +368,7 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
                   </div>
                 }
               >
-                {renderActiveBody && <SurfaceBody render={renderActiveBody} />}
+                {activeSurface && <ActiveSurface surface={activeSurface} ctx={ctx} />}
               </Suspense>
             </SurfaceErrorBoundary>
           </div>

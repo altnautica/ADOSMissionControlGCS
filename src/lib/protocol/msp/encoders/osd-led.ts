@@ -4,6 +4,7 @@
  * @module protocol/msp/encoders/osd-led
  */
 
+import type { StripLed } from "../../types/betaflight";
 import { makeBuffer, push8, push16, push32 } from "./helpers";
 
 /**
@@ -61,14 +62,22 @@ export function encodeMspOsdCharWrite(address: number, glyph: Uint8Array): Uint8
 }
 
 
-/**
- * MSP_SET_LED_STRIP_CONFIG (49)
- * Writes ONE LED per call: U8 index, U32 packed config.
- */
-export function encodeMspSetLedStripConfigEntry(index: number, config: number): Uint8Array {
+/** MSP_SET_LED_STRIP_CONFIG (49), one LED per call: U8 index, U32 in Betaflight's bit layout. */
+export function encodeMspSetLedStripConfigEntry(index: number, led: StripLed): Uint8Array {
   const { buf, dv } = makeBuffer(5);
   push8(dv, 0, index);
-  push32(dv, 1, config >>> 0);
+  push32(dv, 1, ((led.x & 0x0f) << 4 | (led.y & 0x0f) | (led.fn & 0x0f) << 8 | (led.overlays & 0x3ff) << 12 | (led.color & 0x0f) << 22 | (led.directions & 0x3f) << 26) >>> 0);
+  return buf;
+}
+
+/** MSP2_INAV_SET_LED_STRIP_CONFIG_EX (0x2049), one LED per call: U8 index, then the packed 5-byte `ledConfig_t`. */
+export function encodeInavSetLed(index: number, led: StripLed): Uint8Array {
+  const { buf, dv } = makeBuffer(6);
+  push8(dv, 0, index);
+  push8(dv, 1, (led.x & 0x0f) << 4 | (led.y & 0x0f));
+  push8(dv, 2, led.fn);
+  push8(dv, 3, led.overlays);
+  push16(dv, 4, (led.color & 0x0f) | (led.directions & 0x3f) << 4 | (led.params & 0x3f) << 10);
   return buf;
 }
 

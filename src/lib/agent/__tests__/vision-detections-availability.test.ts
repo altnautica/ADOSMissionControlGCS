@@ -41,6 +41,10 @@ describe("connectVisionDetections engine availability", () => {
     useVisionDetectionsStore.getState().clear();
   });
 
+  it("redials a silent socket: the agent keeps a quiet stream alive", () => {
+    expect(open().peerSendsKeepalive).toBe(true);
+  });
+
   it("flags vision not running when the agent closes with available:false", () => {
     open().onClose?.(1011, UNAVAILABLE_REASON);
     expect(useVisionDetectionsStore.getState().visionUnavailable[DRONE]).toBe(true);

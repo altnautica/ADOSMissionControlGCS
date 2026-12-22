@@ -26,7 +26,6 @@ import { tileEffProfile } from "./agent-feed-tile-format";
 import { TileActions } from "./AgentFeedTileActions";
 import { TileBadges } from "./AgentFeedTileBadges";
 import { AttitudeTile, LoadTile } from "./FeedTileMedia";
-import { useConnectWatchdog, useFeedVideoRetry } from "./use-feed-video-retry";
 
 interface AgentFeedTileProps {
   agent: CommandAgentSummary;
@@ -47,7 +46,6 @@ const BATTERY_TONE: Partial<Record<BatteryBand, StatTone>> = { warning: "warning
 export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTogglePause }: AgentFeedTileProps) {
   const t = useTranslations("commandFleet");
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
-  const { retryKey, retry } = useFeedVideoRetry();
 
   const profile = tileEffProfile(agent);
   const hasVideoArea = VIDEO_PROFILES[profile] === true;
@@ -60,7 +58,6 @@ export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTo
     apiKey: whepApiKey,
     enabled: videoEnabled,
     videoEl,
-    retryKey,
   });
   const setVideoRef = useCallback((el: HTMLVideoElement | null) => setVideoEl(el), []);
 
@@ -74,7 +71,6 @@ export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTo
 
   const playing = session.state === "connected";
   const connecting = session.state === "connecting";
-  useConnectWatchdog(connecting, retry);
 
   // Why there is no picture, when the node is one that could have one.
   let videoNote: ReactNode = null;
@@ -87,7 +83,11 @@ export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTo
         </>
       );
     } else if (session.state === "failed") {
-      videoNote = <span className="text-status-error">{session.error ?? t("videoFailed")}</span>;
+      videoNote = (
+        <span className="text-status-error" title={session.error ?? undefined}>
+          {t("videoFailed")}
+        </span>
+      );
     } else if (agent.video.queued) videoNote = t("queued");
     else if (paused) videoNote = t("paused");
     else if (agent.liveness === "live") videoNote = t("noVideo");
@@ -126,7 +126,7 @@ export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTo
             onOpen={onOpen}
             onTogglePin={onTogglePin}
             onTogglePause={onTogglePause}
-            onRetry={retry}
+            onRetry={session.retry}
           />
         </div>
         {playing && (

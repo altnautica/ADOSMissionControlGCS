@@ -35,7 +35,7 @@ import type { MspOsdConfig, MspOsdGeneralConfig } from '../../msp/decoders/confi
 import type { BfRxConfig } from '../../msp/decoders/config/rx';
 import type { DisplayPortOp } from '../../msp/decoders/config/displayport';
 import type { MspModeBox, MspModeRange, MspAdjustmentRange } from '../../msp/msp-decoders-status';
-import type { BfProfiles, HsvColor, BfLedModeColor, MspVtxTablePowerLevel } from '../betaflight';
+import type { BfProfiles, HsvColor, BfLedModeColor, StripLed, MspVtxTablePowerLevel } from '../betaflight';
 import type { SettingsCapability, CliSettingsCapability } from '../settings';
 
 /** One entry from a MAVLink FTP ListDirectory response. */
@@ -83,10 +83,10 @@ export interface MspFacet {
   downloadBlackbox(onProgress?: (p: { percentComplete: number }) => void): Promise<Uint8Array>;
   /** Erase the onboard blackbox flash, resolving once the FC reports it empty. */
   eraseDataflash(): Promise<void>;
-  /** Read the per-LED packed strip config. */
-  getLedStripConfig(): Promise<number[]>;
-  /** Write the per-LED packed strip config, one MSP write per LED. */
-  setLedStripConfig(leds: number[]): Promise<CommandResult>;
+  /** Read every slot of the LED strip. */
+  getLedStripConfig(): Promise<StripLed[]>;
+  /** Write the given LEDs and leave the other slots alone. */
+  setLedStripConfig(leds: readonly { index: number; led: StripLed }[]): Promise<CommandResult>;
   /** Read the 16-entry configurable HSV colour palette. */
   getLedColors(): Promise<HsvColor[]>;
   /** Write the 16-entry HSV colour palette. */

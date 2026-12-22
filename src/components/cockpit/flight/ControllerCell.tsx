@@ -9,6 +9,7 @@
  */
 
 import { Gamepad2 } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 
 import { specString } from "@/lib/cockpit/spec-strings";
 import { shortPadName, usePadStatusStore } from "@/lib/input/pad-status";
@@ -21,7 +22,9 @@ import { shortPadName, usePadStatusStore } from "@/lib/input/pad-status";
  * its layout never streams sticks.
  */
 export function ControllerCell() {
-  const pad = usePadStatusStore();
+  const pad = usePadStatusStore(
+    useShallow((s) => ({ name: s.name, connected: s.connected, seen: s.seen, needsCalibration: s.needsCalibration, rc: s.rc })),
+  );
   const name = shortPadName(pad.name);
   const label = name ? specString("cockpit.controller.named", { name }) : specString("cockpit.controller");
   const state: "none" | "seen" | "connected" | "not_standard" = !pad.connected

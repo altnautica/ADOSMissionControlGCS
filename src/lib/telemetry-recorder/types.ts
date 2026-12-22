@@ -44,6 +44,12 @@ export interface TelemetryRecording {
   /** Timeline markers, if any were placed during the recording. */
   markers?: RecordingMarker[];
   /**
+   * True while the recording is captured; its other fields then say what is
+   * stored so far. Still set after a crash or reload, until the next start
+   * closes it.
+   */
+  open?: boolean;
+  /**
    * True for a recording brought in from a log file. Imports are kept until
    * the operator deletes them.
    */
@@ -73,6 +79,8 @@ export interface RecorderSlot {
   markers: RecordingMarker[];
   /** Last write timestamp per channel for rate limiting (ms since epoch). */
   lastWriteAt: Map<string, number>;
+  /** When the buffered frames were last handed to IndexedDB. */
+  lastFlushAt: number;
   /** Chunks handed to IndexedDB (written or queued). */
   chunkCount: number;
   /** Frames whose chunk write completed. */
@@ -82,8 +90,16 @@ export interface RecorderSlot {
   /** Offset capture stopped at after a chunk write failed. */
   truncatedAtMs?: number;
 }
-/** Frames per stored chunk. */
+
+/** Most frames per stored chunk. */
 export const RECORDING_CHUNK_FRAMES = 50_000;
+
+/**
+ * A live recording stores its buffered frames once this many are waiting or
+ * this much time has passed, so a crash loses at most that much.
+ */
+export const LIVE_FLUSH_FRAMES = 2_000;
+export const LIVE_FLUSH_MS = 5_000;
 
 /**
  * Live recordings no flight record uses (manual, record-on-connect and plugin

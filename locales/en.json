@@ -1446,7 +1446,7 @@
     "px4ControlAllocation": "Control allocation",
     "streamRates": "Stream rates",
     "bfSettings": "All settings",
-    "signing": "MAVLink Signing",
+    "signing": "MAVLink signing",
     "can": "DroneCAN",
     "scripts": "Scripts",
     "inavNavConfig": "Navigation",
@@ -1491,7 +1491,7 @@
     "pidTuning": "PID tuning",
     "rateProfiles": "Stick rates",
     "adjustments": "Adjustments",
-    "sensorGraphs": "Sensor Graphs",
+    "sensorGraphs": "Sensor graphs",
     "osdEditor": "On-screen display",
     "ledStrip": "LED strip",
     "vtx": "Video transmitter",
@@ -1500,11 +1500,11 @@
     "configuration": "Configuration",
     "firmwarePanel": "Firmware",
     "cli": "CLI",
-    "mavlinkInspector": "MAVLink Inspector",
+    "mavlinkInspector": "MAVLink inspector",
     "blackbox": "Blackbox",
     "debugPanel": "Debug",
     "diagnostics": "Diagnostics",
-    "logAnalysis": "Log Analysis",
+    "logAnalysis": "Log analysis",
     "loadingPanel": "Loading panel...",
     "linkingTitle": "Linking to flight controller…",
     "linkingHint": "The agent reports a flight controller. Establishing the live MAVLink link…",
@@ -2901,7 +2901,29 @@
       "baud": "Baud",
       "apply": "Apply",
       "mspLinkActive": "MSP link active",
-      "retry": "Retry"
+      "help": "Where the node looks for the flight controller. It is the node's own setting, so it can be changed while the flight controller is out of reach.",
+      "sources": {
+        "auto": "Auto",
+        "serial": "Serial or USB",
+        "udp": "UDP",
+        "tcp": "TCP"
+      },
+      "sourceHelp": {
+        "auto": "Try every port and take the one that answers",
+        "serial": "One fixed port",
+        "udp": "MAVLink over UDP",
+        "tcp": "MAVLink over TCP"
+      },
+      "scanning": "Looking for ports",
+      "noPorts": "No serial ports found",
+      "portsUnknown": "Ports not listed",
+      "portsFailed": "The ports could not be listed: {reason}",
+      "validated": "Heartbeat received ({age})",
+      "waitingMavlink": "Port open, waiting for a heartbeat",
+      "waitingStatus": "Waiting for a live status",
+      "waitingReport": "Waiting for the agent to report the new source",
+      "lastStatus": "(last status {age})",
+      "noWritePath": "There is no direct network connection to this node, so its source cannot be changed from here."
     },
     "networkTab": {
       "network": "Network",
@@ -12327,6 +12349,17 @@
         "3": "high"
       }
     },
+    "source": {
+      "label": "Link between the node and the flight controller: {state}",
+      "node": "Node",
+      "vehicle": "Flight controller",
+      "speed": "{baud} baud",
+      "alive": "Heartbeat received",
+      "msp": "Answering over MSP",
+      "silent": "Port open, no heartbeat",
+      "down": "Not connected",
+      "unknown": "Not reported"
+    },
     "signing": {
       "label": "Commands from this browser: {browser}. Commands from the node: {node}.",
       "browser": "This browser",
@@ -13743,6 +13776,12 @@
     "scriptMemory": "Memory",
     "scriptWork": "Work per loop",
     "scriptReports": "Reports",
+    "scriptValue1": "Value 1",
+    "scriptValue2": "Value 2",
+    "scriptValue3": "Value 3",
+    "scriptValue4": "Value 4",
+    "scriptValue5": "Value 5",
+    "scriptValue6": "Value 6",
     "voltageDivider": "Voltage divider",
     "ampsPerVolt": "Amps per volt",
     "currentOffset": "Current sensor offset",
