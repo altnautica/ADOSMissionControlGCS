@@ -176,7 +176,8 @@ export function WelcomeModal() {
     setLocationChecking(true);
     const perm = await requestPermission();
     setLocationChecking(false);
-    setLocationPermission(perm);
+    // Still "prompt" after asking means the device gave no position in time.
+    setLocationPermission(perm === "prompt" ? "unavailable" : perm);
     if (perm === "granted") setLocalLocationEnabled(true);
   };
 

@@ -19,19 +19,18 @@ import { SERIES_COLORS } from "@/lib/theme/chart-palette";
 import { CHANNEL_REGISTRY } from "./custom-chart/channel-registry";
 import { UPlotChart } from "./custom-chart/UPlotChart";
 import type { TraceConfig } from "./custom-chart/types";
+import { useFieldNames, withUnit } from "./use-field-names";
 
-/** Every field a recording can hold, keyed the way the picker names it. */
+/** Every field a recording can hold, by its `channel.key` id. */
 const FIELDS = new Map(
   CHANNEL_REGISTRY.flatMap((c) =>
-    c.fields.map((f) => [
-      `${c.channel}.${f.key}`,
-      { channel: c.channel, field: f.key, name: `${c.label} · ${f.label}${f.unit ? ` (${f.unit})` : ""}` },
-    ]),
+    c.fields.map((f) => [`${c.channel}.${f.key}`, { channel: c.channel, field: f.key, unit: f.unit }]),
   ),
 );
 
 export function CustomChartBuilder({ frames }: { frames: TelemetryFrame[] }) {
   const t = useTranslations("history.customChartBuilder");
+  const names = useFieldNames();
   const [traces, setTraces] = useState<TraceConfig[]>([]);
 
   // Only channels the recording holds, and only fields not plotted yet.
@@ -39,12 +38,12 @@ export function CustomChartBuilder({ frames }: { frames: TelemetryFrame[] }) {
     const recorded = new Set(frames.map((f) => f.channel));
     const plotted = new Set(traces.map((tr) => tr.id));
     return CHANNEL_REGISTRY.filter((c) => recorded.has(c.channel)).map((c) => ({
-      label: c.label,
+      label: names.channel(c.channel),
       options: c.fields
-        .map((f) => ({ value: `${c.channel}.${f.key}`, label: f.unit ? `${f.label} (${f.unit})` : f.label }))
+        .map((f) => ({ value: `${c.channel}.${f.key}`, label: withUnit(names.field(c.channel, f.key), f.unit) }))
         .filter((o) => !plotted.has(o.value)),
     }));
-  }, [frames, traces]);
+  }, [frames, traces, names]);
 
   const addTrace = (id: string) => {
     const field = FIELDS.get(id);
@@ -75,7 +74,7 @@ export function CustomChartBuilder({ frames }: { frames: TelemetryFrame[] }) {
           />
         </div>
         {traces.map((tr) => {
-          const name = FIELDS.get(tr.id)?.name ?? tr.id;
+          const name = `${names.channel(tr.channel)} · ${withUnit(names.field(tr.channel, tr.field), FIELDS.get(tr.id)?.unit)}`;
           return (
             <span key={tr.id} className="inline-flex items-center gap-1.5 rounded-sm bg-bg-tertiary px-1.5 py-0.5 text-2xs">
               <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: tr.color }} />

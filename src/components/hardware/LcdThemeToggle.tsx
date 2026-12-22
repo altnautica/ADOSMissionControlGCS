@@ -16,7 +16,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Sun, Moon, RefreshCw } from "lucide-react";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useToast } from "@/components/ui/toast";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
@@ -26,10 +26,13 @@ import { cn } from "@/lib/utils";
 
 type AgentTheme = "dark" | "light";
 
+/** How long an applied theme may wait for the node to report it. */
+const THEME_CONFIRM_MS = 15_000;
+
 export function LcdThemeToggle({ nodeDeviceId }: { nodeDeviceId: string | null }) {
-  const uiTheme = useAgentCapabilitiesStore((s) => s.uiTheme);
-  const display = useAgentCapabilitiesStore((s) => s.display);
-  const loaded = useAgentCapabilitiesStore((s) => s.loaded);
+  const caps = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId));
+  const uiTheme = caps?.uiTheme;
+  const display = caps?.display;
   // This node's own connection only: the write must not land on another box.
   const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const gcsTheme = useSettingsStore((s) => s.themeMode);
@@ -39,35 +42,33 @@ export function LcdThemeToggle({ nodeDeviceId }: { nodeDeviceId: string | null }
   const [optimistic, setOptimistic] = useState<AgentTheme | null>(null);
   const [pending, setPending] = useState(false);
 
-  // Drop the optimistic shadow once the heartbeat reflects the new
-  // theme. Doing this in render breaks React's update rules, so it
-  // runs in an effect instead.
+  // The picked theme shows until the node reports its own, or until it had
+  // time to and did not: from then on the reported theme is the answer.
   useEffect(() => {
-    if (optimistic && uiTheme === optimistic) {
-      setOptimistic(null);
-    }
-  }, [uiTheme, optimistic]);
+    if (!optimistic || pending) return;
+    const timer = setTimeout(() => setOptimistic(null), uiTheme === optimistic ? 0 : THEME_CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [uiTheme, optimistic, pending]);
 
-  if (!loaded || !display || display.type === "none") {
+  if (!caps?.loaded || !display || display.type === "none") {
     return null;
   }
 
-  const effectiveTheme: AgentTheme = optimistic ?? (uiTheme ?? "dark");
+  const effectiveTheme: AgentTheme | null = optimistic ?? uiTheme ?? null;
   // The desktop slice can hold "dark" / "light" / "auto"; only push a
   // concrete dark/light to the agent.
   const gcsConcrete: AgentTheme | null =
     gcsTheme === "dark" || gcsTheme === "light" ? gcsTheme : null;
-  const inSync = gcsConcrete === effectiveTheme;
+  const inSync = gcsConcrete !== null && gcsConcrete === effectiveTheme;
 
   const apply = async (next: AgentTheme) => {
     if (!client || pending || next === effectiveTheme) return;
-    const previous = effectiveTheme;
     setOptimistic(next);
     setPending(true);
     try {
       await client.applySetup({ ui: { theme: next } });
     } catch (err) {
-      setOptimistic(previous);
+      setOptimistic(null);
       const msg = err instanceof Error ? err.message : t("applyError");
       toast(msg, "error");
     } finally {

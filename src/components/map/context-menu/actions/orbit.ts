@@ -34,13 +34,13 @@ export async function handleOrbitConfirmed({
   report,
 }: OrbitArgs): Promise<void> {
   if (!protocol?.orbit) {
-    report("This firmware does not support orbit", "error");
+    report("orbitUnsupported", "error");
     return;
   }
   // The orbit is flown at the vehicle's own height. Guessing one would send it
   // climbing or descending to a height nobody chose.
   if (relativeAlt === undefined) {
-    report("Orbit failed: the vehicle's height is unknown", "error");
+    report("orbitNoHeight", "error");
     return;
   }
   const signedRadius = clockwise ? radius : -radius;
@@ -54,10 +54,6 @@ export async function handleOrbitConfirmed({
     menuPos.lon,
     relativeAlt,
   );
-  report(
-    result.success
-      ? `Orbiting at ${Math.round(radius)} m`
-      : `Orbit failed: ${result.message}`,
-    result.success ? "success" : "error",
-  );
+  if (result.success) report("orbiting", "success", { radius: Math.round(radius) });
+  else report("orbitFailed", "error", { reason: result.message });
 }

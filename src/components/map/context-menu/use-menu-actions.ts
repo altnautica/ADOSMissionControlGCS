@@ -100,7 +100,7 @@ export function useMenuActions({
         case "loiter-here": {
           // The vehicle repositions at its own height; a guess would move it.
           if (relativeAlt === undefined) {
-            report("Loiter here failed: the vehicle's height is unknown", "error");
+            report("loiterNoHeight", "error");
             return true;
           }
           void loiterAtPoint({
@@ -116,7 +116,7 @@ export function useMenuActions({
         case "land-here": {
           // The vehicle repositions at its own height; a guess would move it.
           if (relativeAlt === undefined) {
-            report("Land here failed: the vehicle's height is unknown", "error");
+            report("landNoHeight", "error");
             return true;
           }
           void landAtPoint({
@@ -159,7 +159,7 @@ export function useMenuActions({
         }
         case "set-heading": {
           if (!latestPos) {
-            report("Set heading failed: no vehicle position", "error");
+            report("headingNoPosition", "error");
             return true;
           }
           void handleSetHeading({

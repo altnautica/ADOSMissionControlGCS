@@ -31,16 +31,20 @@ export interface Reanalysis {
   running: boolean;
   /** The last attempt found no stored frames for this record. */
   recordingMissing: boolean;
+  /** The last attempt could not read or analyze the recording. */
+  failed: boolean;
   run: () => Promise<void>;
 }
 
 export function useReanalysis(record: FlightRecord): Reanalysis {
   const [running, setRunning] = useState(false);
   const [missingFor, setMissingFor] = useState<string | null>(null);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
 
   const run = async () => {
     if (!record.recordingId) return;
     setRunning(true);
+    setFailedFor(null);
     try {
       const frames = await loadRecordingFrames(record.recordingId);
       if (frames.length === 0) {
@@ -57,6 +61,8 @@ export function useReanalysis(record: FlightRecord): Reanalysis {
         health: result.health,
       });
       void store.persistToIDB();
+    } catch {
+      setFailedFor(record.recordingId);
     } finally {
       setRunning(false);
     }
@@ -65,6 +71,7 @@ export function useReanalysis(record: FlightRecord): Reanalysis {
   return {
     running,
     recordingMissing: missingFor !== null && missingFor === record.recordingId,
+    failed: failedFor !== null && failedFor === record.recordingId,
     run,
   };
 }

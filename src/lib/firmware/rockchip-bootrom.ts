@@ -116,6 +116,7 @@ export class RockchipBootromFlasher implements SbcImageFlasher {
   async prepare(opts: RockchipPrepareOptions = {}): Promise<void> {
     this.usb.clearAbort();
     if (opts.signal) {
+      if (opts.signal.aborted) this.abort();
       opts.signal.addEventListener("abort", () => this.abort(), { once: true });
       this.usb.checkAbort();
     }
@@ -139,7 +140,9 @@ export class RockchipBootromFlasher implements SbcImageFlasher {
   ): Promise<void> {
     this.usb.clearAbort();
     if (signal) {
+      if (signal.aborted) this.abort();
       signal.addEventListener("abort", () => this.abort(), { once: true });
+      this.usb.checkAbort();
     }
 
     onProgress({

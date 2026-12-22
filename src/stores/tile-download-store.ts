@@ -6,7 +6,12 @@
  */
 
 import { create } from "zustand";
-import { downloadTiles, type DownloadProgress, type DownloadResult } from "@/lib/tile-downloader";
+import {
+  downloadTiles,
+  type DownloadProgress,
+  type DownloadResult,
+  type TileStorageError,
+} from "@/lib/tile-downloader";
 import { generateTileUrls, totalTileCount, type LatLngBounds, type TileProvider } from "@/lib/tile-math";
 
 /**
@@ -15,11 +20,18 @@ import { generateTileUrls, totalTileCount, type LatLngBounds, type TileProvider 
  */
 export const MAX_DOWNLOAD_TILES = 250_000;
 
+/** Why a download did not finish. */
+export type TileDownloadError =
+  | TileStorageError
+  | { kind: "tooMany"; count: number }
+  | { kind: "cancelled" }
+  | { kind: "failed"; reason: string };
+
 interface TileDownloadState {
   isDownloading: boolean;
   progress: DownloadProgress;
   result: DownloadResult | null;
-  error: string | null;
+  error: TileDownloadError | null;
 
   startDownload: (
     bounds: LatLngBounds,
@@ -44,11 +56,12 @@ export const useTileDownloadStore = create<TileDownloadState>((set, get) => ({
 
     const total = totalTileCount(bounds, zMin, zMax);
     if (total > MAX_DOWNLOAD_TILES) {
-      set({ result: null, error: `Too many tiles (${total.toLocaleString()}); the limit is ${MAX_DOWNLOAD_TILES.toLocaleString()}` });
+      set({ result: null, error: { kind: "tooMany", count: total } });
       return;
     }
 
-    abortController = new AbortController();
+    const controller = new AbortController();
+    abortController = controller;
     set({
       isDownloading: true,
       progress: { completed: 0, total, bytes: 0, skipped: 0, failed: 0 },
@@ -61,16 +74,19 @@ export const useTileDownloadStore = create<TileDownloadState>((set, get) => ({
         generateTileUrls(bounds, zMin, zMax, provider),
         total,
         (progress) => set({ progress }),
-        { signal: abortController.signal },
+        { signal: controller.signal },
       );
 
-      set({ isDownloading: false, result, error: result.storageError });
+      // The workers stop quietly on a cancel, so the partial count alone would
+      // read as a finished download.
+      set({ isDownloading: false, result, error: controller.signal.aborted ? { kind: "cancelled" } : result.storageError });
     } catch (err) {
-      if (abortController.signal.aborted) {
-        set({ isDownloading: false, error: "Download cancelled" });
-      } else {
-        set({ isDownloading: false, error: "Download failed" });
-      }
+      set({
+        isDownloading: false,
+        error: controller.signal.aborted
+          ? { kind: "cancelled" }
+          : { kind: "failed", reason: err instanceof Error ? err.message : String(err) },
+      });
     } finally {
       abortController = null;
     }

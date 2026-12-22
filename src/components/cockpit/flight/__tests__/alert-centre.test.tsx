@@ -164,6 +164,29 @@ describe("alert centre", () => {
     expect(error.textContent).not.toContain("some_new_code");
   });
 
+  it("says the outcome is unknown when the setup status cannot be read after a write", async () => {
+    const demo = demoSetupTransport("alert-centre-unreadable");
+    const transport: SetupTransport = {
+      ...demo,
+      get: async () => {
+        throw new Error("network");
+      },
+      openStream: () => () => {},
+      // The engine takes the write and is still working on it.
+      post: async (path, body) => {
+        const answer = (await demo.post(path, body)) as { step?: object };
+        return path.includes("/actions/") ? { ...answer, step: { ...answer.step, state: "running" } } : answer;
+      },
+    };
+    renderCentre(alerts(), actions({ transport }));
+    fireEvent.click(screen.getByTestId("alert-fix-apply"));
+    fireEvent.pointerDown(await screen.findByTestId("alert-apply-hold"), { pointerId: 1 });
+    const unknown = await screen.findByTestId("alert-apply-unknown", {}, { timeout: 5000 });
+    expect(unknown.textContent).toContain("Could not read whether the values were written.");
+    expect(within(unknown).getByRole("link")).toBeTruthy();
+    expect(screen.queryByTestId("alert-apply-writing")).toBeNull();
+  });
+
   it("titles a row with parameters by the words before the colon", () => {
     renderCentre(alerts([{ ...fcProfile, msg: "FC parameters differ from the ADOS profile: MAV_GCS_SYSID 255 (want 1)" }]));
     const row = within(screen.getAllByTestId("alert-section")[0]).getByTestId("alert-item");

@@ -14,6 +14,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   Cartesian2,
   Cartesian3,
@@ -148,6 +149,7 @@ export function FlightPathEntity({
   showLabels = true,
   isResolving = false,
 }: FlightPathEntityProps) {
+  const t = useTranslations("simulate");
   // Display-only corner smoothing (opt-in, default off). When on, the planned
   // path polyline is drawn with Hermite-rounded turns; the flight controller
   // still flies its own cornering, so this is a preview, not a trajectory.
@@ -310,7 +312,7 @@ export function FlightPathEntity({
           // Distance + altitude label
           if (showLabels) {
             const distText = i === 0
-              ? "START"
+              ? t("start")
               : formatDistance(cumulativeDistance, units);
             const altText = formatAltitudeWithDatum(wp.alt, wp.frame ?? defaultFrame, units);
 
@@ -381,7 +383,7 @@ export function FlightPathEntity({
       }
       if (!viewer.isDestroyed()) viewer.scene.requestRender();
     };
-  }, [viewer, waypoints, defaultFrame, resolvedPositions, waypointIndices, terrainHeights, homeTerrainHeight, showLabels, isResolving, roundedTurnsPreview, units]);
+  }, [viewer, waypoints, defaultFrame, resolvedPositions, waypointIndices, terrainHeights, homeTerrainHeight, showLabels, isResolving, roundedTurnsPreview, units, t]);
 
   return null;
 }

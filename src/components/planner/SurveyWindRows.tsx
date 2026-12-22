@@ -12,7 +12,7 @@ import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Wind } from "lucide-react";
 import { usePatternStore } from "@/stores/pattern-store";
-import { useSiteWeatherStore } from "@/stores/site-weather-store";
+import { useSiteForecast } from "@/hooks/use-site-forecast";
 import { optimalLineBearing, windPenalty } from "@/lib/patterns/wind-optimized";
 import { cn } from "@/lib/utils";
 import { PatternNumberRow } from "./PatternNumberRow";
@@ -24,7 +24,7 @@ export function SurveyWindRows() {
   const updateSurveyConfig = usePatternStore((s) => s.updateSurveyConfig);
   const wind = usePatternStore((s) => s.surveyWind);
   const setSurveyWind = usePatternStore((s) => s.setSurveyWind);
-  const forecast = useSiteWeatherStore((s) => s.report);
+  const forecast = useSiteForecast();
 
   const bearing = wind.bearingDeg ?? forecast?.windDirectionDeg ?? null;
   const speed = wind.speedMps ?? forecast?.windSpeedMps ?? null;

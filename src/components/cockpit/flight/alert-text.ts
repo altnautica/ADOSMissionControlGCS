@@ -42,6 +42,7 @@ const TEXT = {
   "apply.writing": "Writing values…",
   "apply.done": "Recommended values written",
   "apply.failed": "The values were not written.",
+  "apply.unknown": "Could not read whether the values were written. Check in Aircraft setup.",
   "chip.blocking": "What blocks take-off",
   "chip.noBlocking": "Nothing blocks take-off",
   "chip.warnings": "Warnings ({count})",

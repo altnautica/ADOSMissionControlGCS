@@ -150,17 +150,16 @@ describe("extractPositions — amsl tagging", () => {
     const frames: TelemetryFrame[] = [
       { offsetMs: 0, channel: "position", data: { lat: 12, lon: 77, alt: 512.5 } },
       { offsetMs: 100, channel: "globalPosition", data: { lat: 12.1, lon: 77.1, relativeAlt: 80 } },
-      // Neither channel present -> alt 0, amsl false (never faked as MSL).
+      // Neither channel present: no height to draw, so no point.
       { offsetMs: 200, channel: "position", data: { lat: 12.2, lon: 77.2 } },
       // Non-position channel is ignored entirely.
       { offsetMs: 300, channel: "battery", data: { voltage: 15.8 } },
     ];
 
     const pts = extractPositions(frames);
-    expect(pts).toHaveLength(3);
+    expect(pts).toHaveLength(2);
 
     expect(pts[0]).toEqual({ lat: 12, lon: 77, alt: 512.5, amsl: true });
     expect(pts[1]).toEqual({ lat: 12.1, lon: 77.1, alt: 80, amsl: false });
-    expect(pts[2]).toEqual({ lat: 12.2, lon: 77.2, alt: 0, amsl: false });
   });
 });

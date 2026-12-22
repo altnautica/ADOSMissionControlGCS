@@ -8,7 +8,7 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Gamepad2 } from "lucide-react";
 import { BluetoothPairModal } from "@/components/hardware/BluetoothPairModal";
@@ -19,6 +19,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusDot } from "@/components/ui/status-dot";
 import { useToast } from "@/components/ui/toast";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
+import { useGroundStationPoll } from "@/components/command/nodes/ground-station/use-gs-poll";
+import { nodeIdForDevice } from "@/lib/agent/node-id";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { RcTransmitterCard } from "./RcTransmitterCard";
@@ -43,42 +46,15 @@ export function GroundStationControllers() {
   const [pairOpen, setPairOpen] = useState(false);
   const [forgetTarget, setForgetTarget] = useState<{ mac: string; name: string } | null>(null);
 
-  const agentUrlRef = useRef(agentUrl);
-  const apiKeyRef = useRef(apiKey);
-  useEffect(() => {
-    agentUrlRef.current = agentUrl;
-    apiKeyRef.current = apiKey;
-  }, [agentUrl, apiKey]);
+  const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
+  const stationName = useNodeRegistryStore((s) =>
+    nodeDeviceId ? s.nodes[nodeIdForDevice(nodeDeviceId)]?.presence.name : undefined,
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const poll = () => {
-      if (typeof document !== "undefined" && document.hidden) return;
-      const client = groundStationApiFromAgent(agentUrlRef.current, apiKeyRef.current);
-      if (!client) return;
-      if (cancelled) return;
-      void loadGamepads(client);
-      void loadPairedBluetooth(client);
-    };
-
-    poll();
-    const timer = setInterval(poll, POLL_INTERVAL_MS);
-    const onVisibility = () => {
-      if (!document.hidden) poll();
-    };
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", onVisibility);
-    }
-
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-      if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", onVisibility);
-      }
-    };
-  }, [loadGamepads, loadPairedBluetooth]);
+  useGroundStationPoll(agentUrl, apiKey, POLL_INTERVAL_MS, async (api, live) => {
+    await loadGamepads(api);
+    if (live()) await loadPairedBluetooth(api);
+  });
 
   const handleSetPrimary = async (deviceId: string) => {
     const client = groundStationApiFromAgent(agentUrl, apiKey);
@@ -122,7 +98,7 @@ export function GroundStationControllers() {
   return (
     <>
       <Card
-        title={tk("groundStationTitle")}
+        title={stationName ? tk("groundStationTitleNamed", { name: stationName }) : tk("groundStationTitle")}
         help={tk("setAPrimaryControllerTo")}
         bodyClassName="gap-1"
         trailing={

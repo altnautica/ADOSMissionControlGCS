@@ -30,6 +30,18 @@ export interface ResolvedPath {
   homeTerrainHeight: number;
 }
 
+/** The point of a resolved path at `along`, in waypoint indices (1.25 is a
+ * quarter of the way from waypoint 1 to waypoint 2). */
+export function pointOnPath(path: Pick<ResolvedPath, "positions" | "waypointIndices">, along: number): Cartesian3 {
+  const leg = Math.floor(along);
+  const from = path.waypointIndices[leg];
+  const to = path.waypointIndices[leg + 1] ?? from;
+  // Sub-samples split a leg evenly, so the index runs linearly along it.
+  const at = from + (to - from) * (along - leg);
+  const before = Math.floor(at);
+  return Cartesian3.lerp(path.positions[before], path.positions[Math.ceil(at)], at - before, new Cartesian3());
+}
+
 /** Where relative-frame altitudes are measured from. */
 export interface HomePoint {
   lat: number;

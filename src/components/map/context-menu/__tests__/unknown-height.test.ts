@@ -53,7 +53,7 @@ describe("map reposition commands with an unknown height", () => {
     const { dispatch, guidedGoto, report } = menu(undefined);
     dispatch(id);
     expect(guidedGoto).not.toHaveBeenCalled();
-    expect(report).toHaveBeenCalledWith(expect.stringContaining("height is unknown"), "error");
+    expect(report).toHaveBeenCalledWith(expect.stringMatching(/NoHeight$/), "error");
   });
 
   it("repositions at the vehicle's own height when it is known", () => {
@@ -74,6 +74,6 @@ describe("map reposition commands with an unknown height", () => {
       report,
     });
     expect(orbit).not.toHaveBeenCalled();
-    expect(report).toHaveBeenCalledWith(expect.stringContaining("height is unknown"), "error");
+    expect(report).toHaveBeenCalledWith(expect.stringMatching(/NoHeight$/), "error");
   });
 });

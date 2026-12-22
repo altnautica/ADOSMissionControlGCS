@@ -168,6 +168,27 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
     onClose();
   }, [busy, handleCancel, onClose]);
 
+  // The panel is the only place that shows the download, so it ends with it,
+  // however the panel goes away.
+  useEffect(() => cancelDownload, [cancelDownload]);
+
+  const errorText = (() => {
+    switch (error?.kind) {
+      case undefined:
+        return null;
+      case "cancelled":
+        return t("cancelled");
+      case "storageFull":
+        return t("storageFull");
+      case "notSaved":
+        return t("notSaved", { reason: error.reason });
+      case "failed":
+        return t("downloadFailed", { reason: error.reason });
+      case "tooMany":
+        return t("tooMany", { count: error.count.toLocaleString(), limit: MAX_DOWNLOAD_TILES.toLocaleString() });
+    }
+  })();
+
   const progressPct = progress.total > 0 ? (progress.completed / progress.total) * 100 : 0;
   const terrainPct = terrain.progress && terrain.progress.total > 0
     ? (terrain.progress.done / terrain.progress.total) * 100
@@ -346,7 +367,7 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
 
         {/* Result */}
         {result && !isDownloading && (
-          <p className={cn("text-2xs", RESULT_TONE[resultTone(result)])}>
+          <p className={cn("text-2xs", RESULT_TONE[error && resultTone(result) === "success" ? "warning" : resultTone(result)])}>
             {t("downloaded", { count: result.completed.toLocaleString(), size: formatBytes(result.totalBytes) })}
             {result.skipped > 0 && t("downloadedSkipped", { count: result.skipped.toLocaleString() })}
             {result.failed > 0 && t("downloadedFailed", { count: result.failed.toLocaleString() })}
@@ -354,8 +375,10 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
         )}
 
         {/* Error */}
-        {error && !isDownloading && (
-          <p className="text-2xs text-status-error">{error}</p>
+        {errorText && !isDownloading && (
+          <p role="alert" className={cn("text-2xs", error?.kind === "cancelled" ? "text-text-secondary" : "text-status-error")}>
+            {errorText}
+          </p>
         )}
 
         {/* Elevation result and error */}

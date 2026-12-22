@@ -18,7 +18,25 @@ import {
   type CesiumWidget as CesiumViewer,
   type Entity,
 } from "@cesium/engine";
+import { circlePolygon } from "@/lib/geo/distance";
 import { useGeofenceStore } from "@/stores/geofence-store";
+
+/** Corners of a drawn circle outline. */
+const CIRCLE_CORNERS = 96;
+
+/** The dashed outline of a circle on the ground. An ellipse that lies on the
+ * terrain has no outline of its own in Cesium. */
+function circleOutline(center: [number, number], radiusM: number, color: Color, dashLength: number): Entity.ConstructorOptions {
+  const ring = circlePolygon(center[0], center[1], radiusM, CIRCLE_CORNERS).map(([lat, lon]) => Cartesian3.fromDegrees(lon, lat));
+  return {
+    polyline: {
+      positions: [...ring, ring[0]],
+      width: 2,
+      material: new PolylineDashMaterialProperty({ color, dashLength }),
+      clampToGround: true,
+    },
+  };
+}
 
 interface GeofenceEntitiesProps {
   viewer: CesiumViewer | null;
@@ -68,9 +86,11 @@ export function GeofenceEntities({ viewer, homeHeight }: GeofenceEntitiesProps) 
           ellipse: {
             semiMajorAxis: zone.circleRadius, semiMinorAxis: zone.circleRadius,
             material: zColor.withAlpha(0.15), heightReference: HeightReference.CLAMP_TO_GROUND,
-            outline: true, outlineColor: zColor.withAlpha(0.8), outlineWidth: 2,
           },
         }));
+        entities.push(viewer.entities.add(
+          circleOutline(zone.circleCenter, zone.circleRadius, zColor.withAlpha(0.8), zone.role === "exclusion" ? 8 : 16),
+        ));
       }
     }
 
@@ -126,12 +146,10 @@ export function GeofenceEntities({ viewer, homeHeight }: GeofenceEntitiesProps) 
           semiMinorAxis: circleRadius,
           material: fenceColor,
           heightReference: HeightReference.CLAMP_TO_GROUND,
-          outline: true,
-          outlineColor: fenceOutlineColor,
-          outlineWidth: 2,
         },
       });
       entities.push(circleEntity);
+      entities.push(viewer.entities.add(circleOutline(circleCenter, circleRadius, fenceOutlineColor, 12)));
     }
 
     // Max altitude ceiling plane, measured from home

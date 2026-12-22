@@ -72,13 +72,12 @@ export function GcsEntity({ viewer }: GcsEntityProps) {
     const ellipse = viewer.entities.add({
       id: GCS_ELLIPSE_ID,
       position: cartesian,
+      // No height: the ring lies on the ground. At a fixed height it would be
+      // hidden under any terrain above the ellipsoid.
       ellipse: {
         semiMajorAxis: Math.max(position.accuracy, 5),
         semiMinorAxis: Math.max(position.accuracy, 5),
-        material: Color.fromCssColorString("#22c55e").withAlpha(0.08),
-        outline: true,
-        outlineColor: Color.fromCssColorString("#22c55e").withAlpha(0.3),
-        height: 0,
+        material: Color.fromCssColorString("#22c55e").withAlpha(0.15),
       },
     });
     ellipseRef.current = ellipse;

@@ -18,7 +18,7 @@ import { useMissionStore } from "@/stores/mission-store";
 import { usePlannerStore } from "@/stores/planner-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { DEFAULT_BATTERY_PROFILE } from "@/stores/settings/planning-slice";
-import { useSiteWeatherStore } from "@/stores/site-weather-store";
+import { useSiteForecast } from "@/hooks/use-site-forecast";
 
 /** The flight plan of the open plan's waypoints at the planner default speed. */
 export function usePlannerFlightPlan(): FlightPlan {
@@ -57,7 +57,7 @@ export function usePlanEnergy(): PlanEnergy {
   const plan = usePlannerFlightPlan();
   const waypoints = useMissionStore((s) => s.waypoints);
   const pack = useSelectedBatteryPack();
-  const forecast = useSiteWeatherStore((s) => s.report);
+  const forecast = useSiteForecast();
   const windMps = forecast?.windSpeedMps ?? null;
   const tempC = forecast?.temperatureC ?? null;
   return useMemo(

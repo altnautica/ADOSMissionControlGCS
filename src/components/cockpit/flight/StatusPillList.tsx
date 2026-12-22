@@ -16,7 +16,7 @@ import { useMemo, useState, type RefObject } from "react";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { refusalText } from "@/lib/hud/refusal";
 import type { PillAlert } from "@/lib/hud/status-pill";
-import { requestPilotAction } from "@/lib/input/pilot-stream";
+import { PILOT_NO_LINK, pilotStreamOpen, requestPilotAction } from "@/lib/input/pilot-stream";
 import { AlertCentre } from "./AlertCentre";
 import { useFlightGrid } from "./flight-context";
 import { FlightSheetPortal, sheetPlacement } from "./flight-sheet";
@@ -25,14 +25,19 @@ import { useAlertActions } from "./use-alert-actions";
 /** The pill id of the pilot's `airframe_balance` readiness row. */
 const AIRFRAME_BALANCE_ID = "pilot:airframe_balance";
 
-/** "I rebalanced it" on the `airframe_balance` row: clears the connected
- *  flight controller's learned airframe record (`airframe_reset`), so the
- *  next lift-off finds the trim again. A refusal shows on the row. Offered
- *  only while the drone is known disarmed. */
-function AirframeResetButton() {
+/** "I rebalanced it" on the `airframe_balance` row: clears the learned
+ *  airframe record of this drone's flight controller (`airframe_reset`), so
+ *  the next lift-off finds the trim again. Refused while the open pilot stream
+ *  is not this drone's. A refusal shows on the row. Offered only while the
+ *  drone is known disarmed. */
+function AirframeResetButton({ droneId }: { droneId: string }) {
   const [refused, setRefused] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const reset = async () => {
+    if (!pilotStreamOpen(droneId)) {
+      setRefused(refusalText(PILOT_NO_LINK));
+      return;
+    }
     setBusy(true);
     const r = await requestPilotAction("airframe_reset", {});
     setBusy(false);
@@ -66,7 +71,7 @@ export function StatusPillList({
   alerts,
   listRef,
   armed,
-  droneId = "",
+  droneId,
   snoozed = NO_SNOOZE,
   onSnooze = () => {},
   onLeave,
@@ -76,7 +81,7 @@ export function StatusPillList({
   /** The drone's arm state as the pill reads it; null when unknown. */
   armed: boolean | null;
   /** The drone the fixes act on. */
-  droneId?: string;
+  droneId: string;
   /** The snoozed alert keys and how to change them. */
   snoozed?: ReadonlySet<string>;
   onSnooze?: (key: string, on: boolean) => void;
@@ -88,9 +93,10 @@ export function StatusPillList({
   const actions = useMemo(
     () => ({
       ...base,
-      extra: (a: PillAlert) => (a.id === AIRFRAME_BALANCE_ID && armed === false ? <AirframeResetButton /> : null),
+      extra: (a: PillAlert) =>
+        a.id === AIRFRAME_BALANCE_ID && armed === false ? <AirframeResetButton droneId={droneId} /> : null,
     }),
-    [base, armed],
+    [base, armed, droneId],
   );
   return (
     <FlightSheetPortal>

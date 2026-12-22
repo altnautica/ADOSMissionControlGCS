@@ -24,7 +24,7 @@ interface FlyHereArgs {
 
 export function handleFlyHere({ droneId, menuPos, rectLeft, rectTop, showConfirm, report }: FlyHereArgs): void {
   if (!droneId) {
-    report("No drone connected", "error");
+    report("noDrone", "error");
     return;
   }
   showConfirm({
@@ -48,11 +48,11 @@ interface LaunchHereArgs {
 /** Ask the cockpit Launch sheet to open with the point as its go-to. */
 export function handleLaunchHere({ droneId, menuPos, origin, requestLaunch, report }: LaunchHereArgs): void {
   if (!droneId) {
-    report("No drone connected", "error");
+    report("noDrone", "error");
     return;
   }
   if (!origin) {
-    report("Launch here needs the vehicle's EKF origin", "warning");
+    report("launchNoOrigin", "warning");
     return;
   }
   const [north, east] = latLonToNed(origin, menuPos.lat, menuPos.lon);

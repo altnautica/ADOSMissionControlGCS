@@ -61,7 +61,7 @@ describe("mission action state", () => {
       { id: "b", lat: 1.001, lon: 2, alt: 40, actions: [{ id: "d", command: "DO_DIGICAM" }] },
       { id: "c", lat: 1.002, lon: 2, alt: 40, actions: [{ id: "n", command: "DO_SET_ROI_NONE" }] },
     ];
-    expect(computeTriggerPoints(mission)).toEqual([{ lat: 1.001, lon: 2, alt: 40 }]);
+    expect(computeTriggerPoints(mission)).toEqual([{ lat: 1.001, lon: 2, alt: 40, along: 1 }]);
     expect(legActionStates(mission).map((s) => s.roiActive)).toEqual([true, true, false]);
   });
 });

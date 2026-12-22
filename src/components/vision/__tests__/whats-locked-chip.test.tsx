@@ -18,6 +18,11 @@ import {
 
 const DRONE = "node:d1";
 
+/** One node's own capability reading, as this browser remembers it. */
+function setCaps(caps: Record<string, unknown>, deviceId = "d1") {
+  useAgentCapabilitiesStore.setState({ byDevice: { [deviceId]: caps } } as never);
+}
+
 function render(node: ReactElement) {
   return rtlRender(
     <NextIntlClientProvider locale="en" messages={messages}>
@@ -89,10 +94,7 @@ describe("WhatsLockedChip", () => {
     useSelectedTargetStore.getState().reset();
     useVisionDetectionsStore.getState().clear();
     useNavStreamStore.getState().clear(DRONE);
-    useAgentCapabilitiesStore.setState({
-      perceptionTier: undefined,
-      perceptionOffloadTarget: undefined,
-    });
+    setCaps({});
   });
   afterEach(cleanup);
 
@@ -158,7 +160,7 @@ describe("WhatsLockedChip", () => {
   });
 
   it("shows 'Offload link lost' when a stale feed was running on the offload tier", () => {
-    useAgentCapabilitiesStore.setState({ perceptionTier: "offload" });
+    setCaps({ perceptionTier: "offload" });
     seedBatch(7, "locked", 5000);
     designateTrack7();
     render(<WhatsLockedChip droneId={DRONE} />);

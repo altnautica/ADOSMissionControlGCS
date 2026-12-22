@@ -28,10 +28,9 @@ export interface TrackPoint {
   alt: number;
   /**
    * True when `alt` is an absolute MSL/AMSL altitude (the log's `alt` channel);
-   * false when it is the `relativeAlt` fallback (height above home, already
-   * ellipsoidal-ish for placement). Lets the Cesium overlay geoid-correct only
-   * the AMSL points so the flown track does not float off the plan by the geoid
-   * undulation.
+   * false when it is the `relativeAlt` fallback (height above home). Lets the
+   * Cesium overlay geoid-correct the AMSL points and stand the others on the
+   * home terrain.
    */
   amsl?: boolean;
 }
@@ -73,7 +72,8 @@ function isValidFix(lat: number, lon: number): boolean {
  * Reads only `position` / `globalPosition` channel frames (the parsers emit
  * these from ArduPilot POS / MAVLink GLOBAL_POSITION_INT rows), preferring the
  * absolute `alt` and falling back to `relativeAlt` so the overlay sits at a
- * defensible height. Frames without a valid GPS fix are skipped — never faked.
+ * defensible height. Frames without a valid GPS fix or without any altitude
+ * are skipped — never faked.
  */
 export function extractPositions(frames: TelemetryFrame[]): TrackPoint[] {
   const positions: TrackPoint[] = [];
@@ -95,8 +95,7 @@ export function extractPositions(frames: TelemetryFrame[]): TrackPoint[] {
       alt = d.relativeAlt;
       amsl = false;
     } else {
-      alt = 0;
-      amsl = false;
+      continue;
     }
     positions.push({ lat, lon, alt, amsl });
   }

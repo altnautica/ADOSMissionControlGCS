@@ -8,7 +8,7 @@
 
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../../../locales/en.json";
 import {
@@ -20,6 +20,7 @@ import type { RadioAdaptersResponse } from "@/lib/api/ground-station-api";
 import { RadioAdaptersView } from "../RadioAdaptersView";
 import { RadioTab } from "../RadioTab";
 
+const capsAt = vi.hoisted(() => ({ value: Date.now() }));
 const adaptersRead = vi.hoisted(() => ({ value: null as RadioAdaptersResponse | null }));
 
 vi.mock("@/components/command/settings/use-node-direct-agent", () => ({
@@ -33,6 +34,7 @@ vi.mock("../UplinkHandoverCard", () => ({ UplinkHandoverCard: () => null }));
 vi.mock("@/stores/agent-capabilities", () => ({
   // The capability block still lists two adapters: the REST verdict must win.
   selectDeviceCapabilities: () => ({
+    receivedAt: capsAt.value,
     radio: { adapters: normalizeRadioAdapters([{ iface: "wlan1", role: "rx" }, { iface: "wlan2", role: "rx" }]) },
   }),
   useAgentCapabilitiesStore: (sel: (s: unknown) => unknown) => sel({}),
@@ -74,6 +76,30 @@ describe("RadioTab · no receive plane", () => {
     render(wrap(<RadioTab nodeDeviceId="gs-1" />));
     expect(screen.queryByText("No radio adapters")).toBeNull();
     expect(screen.getByRole("group", { name: "wlan1" })).toBeTruthy();
+  });
+});
+
+describe("RadioTab · old capability reading", () => {
+  it("does not show adapters from a reading the node stopped refreshing", () => {
+    adaptersRead.value = null;
+    capsAt.value = Date.now() - 60_000;
+    render(wrap(<RadioTab nodeDeviceId="gs-1" />));
+    expect(screen.queryByRole("group", { name: "wlan1" })).toBeNull();
+    capsAt.value = Date.now();
+  });
+});
+
+describe("RadioAdaptersView · refused role", () => {
+  it("shows the reported role again and says the write failed", async () => {
+    const adapters = normalizeRadioAdapters([{ iface: "wlan1", role: "rx", mac: "00:11:22:33:44:55" }]);
+    render(wrap(
+      <RadioAdaptersView adapters={adapters} summary={diversitySummary(adapters, null, null)} historyKey="k"
+        onSetRole={() => Promise.reject(new Error("no"))} />,
+    ));
+    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: "tx" } });
+    await screen.findByText(messages.hardware.radio.adapters.roleFailed);
+    expect(select.value).toBe("rx");
   });
 });
 

@@ -23,6 +23,8 @@ export interface StatusRadioRow {
     mdnsHost?: string;
     name?: string;
     updatedAt?: number;
+    /** Device ids of the peers this node hears over its radio. */
+    peers?: readonly string[];
   } | null;
   drone?: {
     deviceId?: string;
@@ -117,31 +119,36 @@ export function resolveRadioSource(input: RadioSourceInput): RadioSource {
 }
 
 /**
- * Pick the freshest fleet node that is RECEIVING a peer's downlink — it reports
- * a valid WFB decode rate. This is the calibration measurement source: the
- * receiver's decode-side stats are what a transmit-side sweep is scored
- * against. Returns nulls when no node in the fleet reports decode stats.
+ * Pick the fleet node that receives THIS transmitter's downlink: it reports a
+ * valid WFB decode rate and names `deviceId` as its pair or as a peer it
+ * hears. This is the calibration measurement source: the receiver's decode-side
+ * stats are what a transmit-side sweep is scored against, so another pair's
+ * receiver would score the sweep on a link it never changes. A receiver that
+ * names no peer is taken only when no other candidate names this one; a row
+ * older than {@link STATUS_ROW_MAX_AGE_MS} is not a receiver.
  */
-export function pickReceiverFromStatus(rows: unknown): PickedStatusRadio {
+export function pickReceiverFromStatus(rows: unknown, deviceId: string | null, now: number): PickedStatusRadio {
   const none: PickedStatusRadio = { radio: null, hostname: null, updatedAt: null };
-  if (!Array.isArray(rows) || rows.length === 0) return none;
-  let bestRadio: RadioState | null = null;
-  let bestHost: string | null = null;
-  let bestUpdatedAt = -Infinity;
+  if (!deviceId || !Array.isArray(rows)) return none;
+  let best: PickedStatusRadio = none;
+  let bestNamed = false;
   for (const row of rows as StatusRadioRow[]) {
     const radio = row.status?.radio;
-    if (!radio || radio.validRxPacketsPerS == null) continue;
-    const updatedAt = typeof row.status?.updatedAt === "number" ? row.status.updatedAt : 0;
-    if (updatedAt > bestUpdatedAt) {
-      bestUpdatedAt = updatedAt;
-      bestRadio = radio;
-      bestHost = row.drone?.mdnsHost ?? row.drone?.name ?? row.drone?.deviceId ?? null;
-    }
+    const updatedAt = row.status?.updatedAt;
+    if (!radio || radio.validRxPacketsPerS == null || typeof updatedAt !== "number") continue;
+    if (now - updatedAt > STATUS_ROW_MAX_AGE_MS) continue;
+    if ((row.drone?.deviceId ?? row.status?.deviceId) === deviceId) continue;
+    const peers = [radio.pairedWithDeviceId, ...(row.status?.peers ?? [])].filter((p) => !!p);
+    const named = peers.includes(deviceId);
+    if (!named && peers.length > 0) continue;
+    if (bestNamed && !named) continue;
+    if (bestNamed === named && best.updatedAt !== null && updatedAt <= best.updatedAt) continue;
+    bestNamed = named;
+    best = {
+      radio,
+      hostname: row.drone?.mdnsHost ?? row.drone?.name ?? row.drone?.deviceId ?? null,
+      updatedAt,
+    };
   }
-  if (bestRadio === null) return none;
-  return {
-    radio: bestRadio,
-    hostname: bestHost,
-    updatedAt: bestUpdatedAt > 0 ? bestUpdatedAt : null,
-  };
+  return best;
 }

@@ -13,14 +13,7 @@
  */
 
 import { useVideoStore } from "@/stores/video-store";
-import {
-  clearRecordedChunks,
-  getMediaRecorder,
-  getRecordedChunks,
-  getVideoElement,
-  pushRecordedChunk,
-  setMediaRecorder,
-} from "./session-state";
+import { getTake, getVideoElement, setTake } from "./session-state";
 
 /**
  * Container preference, most preferred first.
@@ -93,19 +86,19 @@ export function startRecording(): void {
   }
 
   const store = useVideoStore.getState();
-  // Clearing here is what stops the previous take's trailing chunk from
-  // being prepended to this one.
-  clearRecordedChunks();
 
   const stream = el.srcObject as MediaStream;
   const mimeType = pickRecordingMimeType();
   const recorder = mimeType
     ? new MediaRecorder(stream, { mimeType })
     : new MediaRecorder(stream);
-  setMediaRecorder(recorder);
+  // Each take keeps its own chunks: a stopped recorder still delivers its last
+  // one, and that must land in its own file, not in the next take.
+  const chunks: Blob[] = [];
+  setTake({ recorder, chunks });
 
   recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) pushRecordedChunk(e.data);
+    if (e.data.size > 0) chunks.push(e.data);
   };
 
   recorder.start(1000); // 1-second chunks
@@ -127,26 +120,23 @@ export function startRecording(): void {
  */
 export function stopRecording(): Promise<Blob | null> {
   const store = useVideoStore.getState();
-  const recorder = getMediaRecorder();
+  const take = getTake();
+  setTake(null);
 
-  if (!recorder || recorder.state === "inactive") {
+  if (!take || take.recorder.state === "inactive") {
     store.setRecording(false);
-    setMediaRecorder(null);
-    clearRecordedChunks();
     return Promise.resolve(null);
   }
+  const { recorder, chunks } = take;
 
   const mimeType = recorder.mimeType || "video/webm";
 
   return new Promise<Blob | null>((resolve) => {
     const finish = () => {
       try {
-        const chunks = getRecordedChunks();
         const blob = chunks.length
           ? new Blob(chunks, { type: mimeType })
           : null;
-        clearRecordedChunks();
-        setMediaRecorder(null);
         if (blob) {
           download(
             blob,
@@ -156,8 +146,6 @@ export function stopRecording(): Promise<Blob | null> {
         resolve(blob);
       } catch (err) {
         console.warn("[webrtc-client] recording finalize failed", err);
-        clearRecordedChunks();
-        setMediaRecorder(null);
         resolve(null);
       }
     };

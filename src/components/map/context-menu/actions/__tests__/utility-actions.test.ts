@@ -22,14 +22,14 @@ describe("map menu copy actions", () => {
     setClipboard(undefined);
     const report = vi.fn();
     await handleCopyCoords(menuPos, report);
-    expect(report).toHaveBeenCalledWith(expect.stringContaining("47.0012345, 8.0012345"), "info");
+    expect(report).toHaveBeenCalledWith("coordinatesNotCopied", "warning", { text: "47.0012345, 8.0012345" });
   });
 
   it("reports a refused clipboard write with the text", async () => {
     setClipboard({ writeText: () => Promise.reject(new Error("denied")) });
     const report = vi.fn();
     await handleMeasureFromDrone({ distLabel: "120 m", bearingDeg: 44.6, report });
-    expect(report).toHaveBeenCalledWith(expect.stringContaining("120 m at 45°"), "warning");
+    expect(report).toHaveBeenCalledWith("distanceNotCopied", "warning", { text: "120 m, 45°" });
   });
 
   it("reports a successful copy", async () => {
@@ -38,6 +38,6 @@ describe("map menu copy actions", () => {
     const report = vi.fn();
     await handleCopyCoords(menuPos, report);
     expect(writeText).toHaveBeenCalledWith("47.0012345, 8.0012345");
-    expect(report).toHaveBeenCalledWith(expect.any(String), "success");
+    expect(report).toHaveBeenCalledWith("coordinatesCopied", "success", { text: "47.0012345, 8.0012345" });
   });
 });

@@ -59,17 +59,19 @@ function setSrc(posxy: number, velxy: number) {
   });
 }
 
-function renderChip(widthClass: CockpitWidthClass = "expanded") {
-  return render(
+function chipFor(droneId: string, widthClass: CockpitWidthClass = "expanded") {
+  return (
     <NextIntlClientProvider locale="en" messages={messages}>
       <CockpitLayoutContext.Provider value={{ widthClass, width: 1280, height: 720 }}>
         <div className="ados-cockpit">
-          <NavSourceChip droneId={DRONE} />
+          <NavSourceChip droneId={droneId} />
         </div>
       </CockpitLayoutContext.Provider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
 }
+
+const renderChip = (widthClass?: CockpitWidthClass) => render(chipFor(DRONE, widthClass));
 
 const chip = () => screen.getByTestId("cockpit-nav");
 
@@ -218,6 +220,26 @@ describe("NavSourceChip", () => {
     // Acknowledged but not yet shown by the nav state: "sent", not "active".
     expect(mocks.toast).toHaveBeenCalledWith(specString("nav_source.set_sent", { n: 2 }), "info");
     expect(screen.getByRole("dialog", { name: specString("cockpit.status.source.nav_source") })).toBe(pop);
+  });
+
+  it("does not hold a set picked for one drone ready for the next", () => {
+    const NEXT = "node:nav-next";
+    const setOnNext = vi.fn(async () => ({ ok: true as const }));
+    useDroneManager.setState({
+      drones: new Map([
+        [DRONE, { protocol: { isConnected: false, setEkfSourceSet } }],
+        [NEXT, { protocol: { isConnected: false, setEkfSourceSet: setOnNext } }],
+      ]),
+    } as never);
+    const { rerender } = renderChip();
+    fireEvent.click(chip().querySelector("button")!);
+    fireEvent.click(screen.getByText(specString("nav_source.use_set", { n: 2 })));
+    const holdControl = () => screen.getByTestId("nav-source-popover").querySelector("[data-hold-control='true']");
+    expect(holdControl()).not.toBeNull();
+
+    rerender(chipFor(NEXT));
+    expect(holdControl()).toBeNull();
+    expect(setOnNext).not.toHaveBeenCalled();
   });
 
   it("disables the switches without live flight controller telemetry", () => {

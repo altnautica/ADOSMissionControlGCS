@@ -107,7 +107,7 @@ export function Planner3DView({
       />
       <WaypointEntities viewer={viewer} waypoints={waypoints} resolvedPositions={waypointPositions} selectOnClick={false} />
       <GcsEntity viewer={viewer} />
-      <CameraTriggerEntities viewer={viewer} waypoints={waypoints} visible={showCameraTriggers} />
+      <CameraTriggerEntities viewer={viewer} waypoints={waypoints} path={resolvedPath} visible={showCameraTriggers} />
       <GeofenceEntities viewer={viewer} homeHeight={resolvedPath?.homeTerrainHeight} />
       <RallyPointEntities viewer={viewer} homeHeight={resolvedPath?.homeTerrainHeight} terrainVersion={terrainVersion} />
       <PatternBoundaryEntities viewer={viewer} />

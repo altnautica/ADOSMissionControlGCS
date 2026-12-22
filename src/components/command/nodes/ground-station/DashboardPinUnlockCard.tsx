@@ -86,7 +86,7 @@ export function DashboardPinUnlockCard({ nodeDeviceId }: { nodeDeviceId: string 
           />
         </label>
         <Button type="submit" size="sm" disabled={busy || pin.length !== PIN_LENGTH}>
-          {busy ? "Checking…" : "Unlock"}
+          {busy ? tq("checking") : tq("unlock")}
         </Button>
       </form>
       {error && (

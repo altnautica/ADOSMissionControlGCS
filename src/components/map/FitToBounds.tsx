@@ -22,7 +22,7 @@ interface FitToBoundsProps {
 export function FitToBounds({ bounds, padding = 20, maxZoom = 17 }: FitToBoundsProps) {
   const map = useMap();
   useEffect(() => {
-    if (bounds) map.fitBounds(bounds, { padding: [padding, padding], maxZoom });
+    if (bounds) map.fitBounds(bounds, { padding: [padding, padding], maxZoom, animate: false });
   }, [bounds, map, padding, maxZoom]);
   return null;
 }

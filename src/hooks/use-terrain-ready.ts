@@ -13,26 +13,30 @@
 import { useState, useEffect } from "react";
 import { EllipsoidTerrainProvider, type CesiumWidget as CesiumViewer } from "@cesium/engine";
 
+/** How long the terrain source may take to load before it counts as missing. */
+export const TERRAIN_LOAD_TIMEOUT_MS = 15_000;
+
 interface TerrainReadyState {
   /** True when the terrain provider is NOT the default flat ellipsoid. */
   isReady: boolean;
+  /** No terrain source has loaded in time (no internet). Cleared if one still arrives. */
+  unavailable: boolean;
   /** Increments on every terrain provider change — use as effect dependency. */
   version: number;
 }
+
+const NOT_READY: TerrainReadyState = { isReady: false, unavailable: false, version: 0 };
 
 /**
  * Hook that listens to `viewer.scene.globe.terrainProviderChanged` and
  * reports whether the current terrain provider can return real elevation data.
  */
 export function useTerrainReady(viewer: CesiumViewer | null): TerrainReadyState {
-  const [state, setState] = useState<TerrainReadyState>({
-    isReady: false,
-    version: 0,
-  });
+  const [state, setState] = useState<TerrainReadyState>(NOT_READY);
 
   useEffect(() => {
     if (!viewer || viewer.isDestroyed()) {
-      setState({ isReady: false, version: 0 });
+      setState(NOT_READY);
       return;
     }
 
@@ -45,6 +49,7 @@ export function useTerrainReady(viewer: CesiumViewer | null): TerrainReadyState 
       const ready = !(provider instanceof EllipsoidTerrainProvider);
       setState((prev) => ({
         isReady: ready,
+        unavailable: prev.unavailable && !ready,
         version: prev.version + 1,
       }));
     }
@@ -59,10 +64,15 @@ export function useTerrainReady(viewer: CesiumViewer | null): TerrainReadyState 
     // Re-check after a microtask + a frame to catch that race.
     queueMicrotask(check);
     const rafId = requestAnimationFrame(check);
+    const timeout = setTimeout(
+      () => setState((prev) => (prev.isReady ? prev : { ...prev, unavailable: true })),
+      TERRAIN_LOAD_TIMEOUT_MS,
+    );
 
     return () => {
       removeListener();
       cancelAnimationFrame(rafId);
+      clearTimeout(timeout);
     };
   }, [viewer]);
 

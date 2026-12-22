@@ -244,7 +244,11 @@ export function VibrationSpectrogramPanel({ frames }: VibrationSpectrogramPanelP
       help={tq("help", { rate: sampleRate })}
       trailing={<SegmentedControl size="sm" ariaLabel={tq("axis")} options={AXES} value={axis} onChange={setAxis} />}
     >
-      {stft && <SpectrogramCanvas stft={stft} />}
+      {stft ? (
+        <SpectrogramCanvas stft={stft} />
+      ) : (
+        <p className="py-4 text-center text-xs text-text-tertiary">{tq("rateTooLow")}</p>
+      )}
     </Card>
   );
 }
@@ -281,7 +285,7 @@ function SpectrogramCanvas({ stft }: { stft: STFTResult }) {
         <span>{tMax.toFixed(0)}s</span>
       </div>
       <div className="absolute left-0 top-0 bottom-4 flex flex-col justify-between text-2xs font-mono text-text-tertiary px-0.5">
-        <span>{nyquist.toFixed(0)} Hz</span>
+        <span>{nyquist.toFixed(1)} Hz</span>
         <span>0 Hz</span>
       </div>
     </div>

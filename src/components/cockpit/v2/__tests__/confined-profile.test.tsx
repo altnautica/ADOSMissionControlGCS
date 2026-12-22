@@ -85,6 +85,22 @@ describe("Confined chip and route-check report", () => {
     expect(chip.getAttribute("data-route-check")).toBe("infeasible");
   });
 
+  it("drops the route check from the chip once the pilot frames stop", () => {
+    useNavStreamStore.getState().setPilot(DRONE, golden());
+    useNavStreamStore.setState((s) => ({
+      byDrone: { ...s.byDrone, [DRONE]: { ...s.byDrone[DRONE], pilot: { data: golden(), receivedAt: Date.now() - 60_000 } } },
+    }));
+    render(
+      <IntlWrapper>
+        <ConfinedChip droneId={DRONE} />
+      </IntlWrapper>,
+    );
+    const chip = screen.getByTestId("confined-chip");
+    expect(chip.textContent).toBe("Confined");
+    expect(chip.getAttribute("data-route-check")).toBe("none");
+    expect(screen.queryByTestId("confined-chip-dot")).toBeNull();
+  });
+
   it("opens the report: the tight leg, its clearance and need, where it is, and the cap", () => {
     mountChip(golden());
     fireEvent.click(screen.getByRole("button", { name: /Confined/ }));

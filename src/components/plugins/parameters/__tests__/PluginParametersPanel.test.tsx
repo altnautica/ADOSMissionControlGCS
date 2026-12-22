@@ -211,6 +211,21 @@ describe("PluginParametersPanel — status honesty", () => {
     expect(screen.getByText(DEFAULT_NOTE)).toBeTruthy();
     expect(toastMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["the drone's own refusal", new Error("value above the limit"), "The drone did not take this change: value above the limit", "error"],
+    ["no answer at all", new TypeError("Failed to fetch"), enMessages.plugins.parameters.agentUnreachable, "warning"],
+  ])("rolls back and names %s", async (_case, error, text, level) => {
+    writeMock.mockRejectedValue(error);
+    renderPanel([numberParam()]);
+    const input = screen.getByRole("spinbutton") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "15" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(toastMock).toHaveBeenCalledWith(text, level));
+    // The toast fires before React has rendered the rolled-back value.
+    await waitFor(() => expect(input.value).toBe("8"));
+    expect(screen.getByText(DEFAULT_NOTE)).toBeTruthy();
+  });
 });
 
 describe("PluginParametersPanel — plugin locale words", () => {

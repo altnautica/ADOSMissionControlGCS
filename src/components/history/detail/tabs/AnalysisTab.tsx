@@ -11,12 +11,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Stat } from "@/components/ui/stat";
 import type { FlightRecord } from "@/lib/types";
+import { useFindingText } from "../../use-finding-text";
 import { ReanalyzeButton } from "./ReanalyzeButton";
 import { SEVERITY_VARIANT } from "./severity";
 
 export function AnalysisTab({ record }: { record: FlightRecord }) {
   const tq = useTranslations("history.analysisTab");
   const tSeverity = useTranslations("history.severity");
+  const findings = useFindingText();
   const flags = record.flags ?? [];
   const health = record.health ?? {};
   const hasHealth = Object.values(health).some((v) => v !== undefined);
@@ -39,20 +41,24 @@ export function AnalysisTab({ record }: { record: FlightRecord }) {
 
       <Card title={tq("flags")} className="h-auto">
         {flags.length === 0 ? (
-          <p className="text-xs text-text-tertiary">{tq("noFlags")}</p>
+          // A flight whose analysis never ran is stored with an empty list too.
+          <p className="text-xs text-text-tertiary">{tq(hasHealth ? "noFlags" : "notAnalyzed")}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border-default">
-            {flags.map((f, i) => (
-              <li key={`${f.type}-${i}`} className="flex items-start gap-3 py-2 text-xs">
-                <Badge variant={SEVERITY_VARIANT[f.severity]} size="sm" className="shrink-0">
-                  {tSeverity(f.severity)}
-                </Badge>
-                <div className="min-w-0">
-                  <p className="text-text-primary">{f.message}</p>
-                  {f.suggestion && <p className="text-text-tertiary">{f.suggestion}</p>}
-                </div>
-              </li>
-            ))}
+            {flags.map((f, i) => {
+              const { message, suggestion } = findings.flag(f);
+              return (
+                <li key={`${f.type}-${i}`} className="flex items-start gap-3 py-2 text-xs">
+                  <Badge variant={SEVERITY_VARIANT[f.severity]} size="sm" className="shrink-0">
+                    {tSeverity(f.severity)}
+                  </Badge>
+                  <div className="min-w-0">
+                    <p className="text-text-primary">{message}</p>
+                    {suggestion && <p className="text-text-tertiary">{suggestion}</p>}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>

@@ -23,21 +23,21 @@ export interface DownloadProgress {
   failed: number;
 }
 
+/** Why the browser did not keep a tile. */
+export type TileStorageError = { kind: "storageFull" } | { kind: "notSaved"; reason: string };
+
 export interface DownloadResult {
   completed: number;
   failed: number;
   skipped: number;
   totalBytes: number;
   /** Set when a tile could not be saved: the download stopped there. */
-  storageError: string | null;
+  storageError: TileStorageError | null;
 }
 
-function storageErrorMessage(err: unknown): string {
-  if (err instanceof DOMException && err.name === "QuotaExceededError") {
-    return "Storage is full: the browser refused to save more tiles, so the download stopped. Free space or clear the tile cache, then download again.";
-  }
-  const detail = err instanceof Error ? err.message : String(err);
-  return `Tiles could not be saved to browser storage (${detail}), so the download stopped.`;
+function toStorageError(err: unknown): TileStorageError {
+  if (err instanceof DOMException && err.name === "QuotaExceededError") return { kind: "storageFull" };
+  return { kind: "notSaved", reason: err instanceof Error ? err.message : String(err) };
 }
 
 /**
@@ -62,7 +62,7 @@ export async function downloadTiles(
   let failed = 0;
   let skipped = 0;
   let bytes = 0;
-  let storageError: string | null = null;
+  let storageError: TileStorageError | null = null;
 
   // Shared queue of remaining URLs; next() is synchronous, so workers never
   // take the same URL.
@@ -78,7 +78,7 @@ export async function downloadTiles(
       failed: 0,
       skipped: 0,
       totalBytes: 0,
-      storageError: storageErrorMessage(new Error("Cache Storage is unavailable on this page")),
+      storageError: toStorageError(new Error("Cache Storage is unavailable on this page")),
     };
   }
   // Ask once that downloaded areas are not evicted under storage pressure.
@@ -88,7 +88,7 @@ export async function downloadTiles(
   try {
     cache = await caches.open(TILE_CACHE_PINNED);
   } catch (err) {
-    return { completed: 0, failed: 0, skipped: 0, totalBytes: 0, storageError: storageErrorMessage(err) };
+    return { completed: 0, failed: 0, skipped: 0, totalBytes: 0, storageError: toStorageError(err) };
   }
 
   async function fetchOne(): Promise<void> {
@@ -147,7 +147,7 @@ export async function downloadTiles(
         // A tile that is not stored is not available offline. Storage that
         // refused one write refuses the rest, so stop instead of reporting
         // tiles as downloaded that were never saved.
-        storageError ??= storageErrorMessage(err);
+        storageError ??= toStorageError(err);
         failed++;
         completed++;
         report();

@@ -37,7 +37,7 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
         backgroundColor: colors.bg,
         borderColor: colors.border,
       }}
-      aria-label={`${label} full preview`}
+      aria-label={label}
     >
       <div
         className="h-10 px-3 flex items-center gap-2"

@@ -240,13 +240,15 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
           <div className="flex flex-col gap-2 rounded-md border border-status-warning/60 bg-status-warning/10 p-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-status-warning">
               <ShieldAlert size={14} aria-hidden="true" />
-              {specString("confirm.checklist_failing")}
+              {openItems.length > 0 ? specString("confirm.checklist_failing") : t("skills.checklistNotRun")}
             </p>
-            <ul className="max-h-28 list-disc overflow-y-auto pl-5 text-2xs text-text-secondary">
-              {openItems.map((item) => (
-                <li key={item.id}>{item.label}</li>
-              ))}
-            </ul>
+            {openItems.length > 0 && (
+              <ul className="max-h-28 list-disc overflow-y-auto pl-5 text-2xs text-text-secondary">
+                {openItems.map((item) => (
+                  <li key={item.id}>{item.label}</li>
+                ))}
+              </ul>
+            )}
             <label className="flex items-center gap-2 text-xs text-text-primary">
               <input
                 type="checkbox"

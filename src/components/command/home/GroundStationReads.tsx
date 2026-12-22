@@ -41,9 +41,11 @@ export function GroundStationReads({ nodeDeviceId }: { nodeDeviceId: string | nu
   const loadMesh = useGroundStationStore((s) => s.loadMesh);
   const loadNetwork = useGroundStationStore((s) => s.loadNetwork);
   const loadLora = useLoraStore((s) => s.load);
-  useGroundStationPoll(agentUrl, apiKey, GS_SUMMARY_POLL_MS, async (api) => {
+  useGroundStationPoll(agentUrl, apiKey, GS_SUMMARY_POLL_MS, async (api, live) => {
     try {
       const gs = await api.getStatus();
+      // Another node's page is open now: its status must not read as this one's.
+      if (!live()) return;
       loadStatus(
         {
           paired_drone: gs.paired_drone ?? null,
@@ -54,14 +56,17 @@ export function GroundStationReads({ nodeDeviceId }: { nodeDeviceId: string | nu
         gs.link_health,
       );
     } catch (err) {
+      if (!live()) return;
       invalidateLinkHealth(err instanceof Error ? err.message : "status read failed");
       throw err;
     }
     await loadRole(api);
+    if (!live()) return;
     await loadMesh(api);
+    if (!live()) return;
     await loadNetwork(api);
     // The LoRa chip's governor state, only on a node that advertises the lane.
-    if (loraAdvertised) await loadLora(api);
+    if (loraAdvertised && live()) await loadLora(api);
   });
 
   // Uplink health (ok / degraded / down) and the failover log arrive only on

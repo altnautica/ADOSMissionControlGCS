@@ -222,7 +222,7 @@ function usePillState(droneId: string): { alerts: PillAlert[]; armed: boolean | 
       agentReachable: focused ? failures < AGENT_UNREACHABLE_FAILURES : undefined,
       armed,
       preflight,
-      storagePct: typeof disk === "number" ? disk : null,
+      storagePct: focused ? disk : null,
       navSource: nav,
     }),
     armed,

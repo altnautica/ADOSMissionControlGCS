@@ -56,7 +56,7 @@ export function useResolvedMissionPath(
   );
 
   // Wait for the real terrain provider before sampling.
-  const { isReady: terrainReady, version: terrainVersion } = useTerrainReady(viewer);
+  const { isReady: terrainReady, unavailable: terrainUnavailable, version: terrainVersion } = useTerrainReady(viewer);
 
   const [terrainResult, setTerrainResult] = useState<TerrainResultState | null>(null);
 
@@ -64,8 +64,11 @@ export function useResolvedMissionPath(
     terrainResult?.signature === missionSignature && !terrainResult.failed
       ? terrainResult.path
       : null;
+  // Without a terrain source nothing will ever be sampled: that is a failure,
+  // not a wait, so the path falls back and the drone still shows.
   const terrainFailed =
-    terrainResult?.signature === missionSignature && terrainResult.failed;
+    (terrainUnavailable && waypoints.length >= 2) ||
+    (terrainResult?.signature === missionSignature && terrainResult.failed);
   const terrainResolving =
     !!viewer && !viewer.isDestroyed() && waypoints.length >= 2 && !resolvedPath && !terrainFailed;
 

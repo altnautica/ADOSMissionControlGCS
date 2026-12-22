@@ -178,15 +178,23 @@ export function ApplyProfileFix({
     transportRef.current = transport;
     onReview?.(s.phase === "review" || s.phase === "writing");
   }, [s.phase, transport, onReview]);
-  // Unmounting with the review up aborts the step it holds open.
-  useEffect(
-    () => () => {
+  // Unmounting with the review up aborts the step it holds open. A step still
+  // being read at that point is aborted when its answer arrives, below.
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       if (phase.current === "review") abortWizard(transportRef.current, wizard).catch(() => undefined);
-    },
-    [wizard],
-  );
-  const reviewOrFail = (step: SetupStep) =>
+    };
+  }, [wizard]);
+  const reviewOrFail = (step: SetupStep) => {
+    if (gone.current) {
+      if (step.state !== "failed") abortWizard(transport, wizard).catch(() => undefined);
+      return;
+    }
     setS(step.state === "failed" ? { phase: "error", text: stepFailure(step) } : { phase: "review", step });
+  };
   const read = () => {
     setS({ phase: "reading" });
     rerunStep(transport, wizard, stepId).then(reviewOrFail, (err: unknown) => {
@@ -253,7 +261,7 @@ export function ApplyProfileFix({
       );
     }
     case "writing":
-      return <FollowApply transport={transport} onEnd={setS} />;
+      return <FollowApply transport={transport} setup={setup} onEnd={setS} />;
     case "done":
       return (
         <span role="status" data-testid="alert-apply-done" className="text-xs font-semibold">
@@ -272,9 +280,15 @@ export function ApplyProfileFix({
   }
 }
 
-/** Follow the written step on the setup stream until it ends. */
-function FollowApply({ transport, onEnd }: { transport: SetupTransport; onEnd: (s: ApplyPhase) => void }) {
-  const { status } = useFcSetup(transport);
+/** Follow the written step on the setup stream until it ends. While the step
+ *  cannot be read, or the engine no longer runs it, the outcome is unknown:
+ *  say that and link to Aircraft setup, and keep following in case it returns. */
+function FollowApply({ transport, setup, onEnd }: {
+  transport: SetupTransport;
+  setup: (step?: string) => FixLink;
+  onEnd: (s: ApplyPhase) => void;
+}) {
+  const { status, loadError } = useFcSetup(transport);
   const step = findStep(status, APPLY_PROFILE_STEP.wizard, APPLY_PROFILE_STEP.step);
   const state = step?.state;
   useEffect(() => {
@@ -282,6 +296,16 @@ function FollowApply({ transport, onEnd }: { transport: SetupTransport; onEnd: (
     if (state === "done") onEnd({ phase: "done" });
     else if (state === "failed") onEnd({ phase: "error", text: stepFailure(step) });
   }, [state, step, onEnd]);
+  if (loadError !== null || (status !== null && state !== "running" && state !== "done" && state !== "failed")) {
+    return (
+      <div className="flex flex-wrap items-center gap-2" data-testid="alert-apply-unknown">
+        <span role="alert" className="text-xs" style={{ color: "var(--fs-warn)" }}>
+          {alertText("apply.unknown")}
+        </span>
+        <FixLinkButton to={setup(APPLY_PROFILE_STEP.step)}>{alertText("action.openSetup")}</FixLinkButton>
+      </div>
+    );
+  }
   return (
     <span className={`flex items-center gap-1.5 text-xs ${DIM}`} role="status" data-testid="alert-apply-writing">
       <Loader2 className="h-3 w-3 animate-spin" aria-hidden />

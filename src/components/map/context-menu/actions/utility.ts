@@ -9,17 +9,13 @@
 
 import type { MenuPosition, MenuReport } from "../types";
 
-async function copyText(label: string, text: string, report: MenuReport): Promise<void> {
-  const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-  if (!clipboard) {
-    report(`Clipboard unavailable on this origin. ${label}: ${text}`, "info");
-    return;
-  }
+async function copyText(what: "coordinates" | "distance", text: string, report: MenuReport): Promise<void> {
   try {
-    await clipboard.writeText(text);
-    report(`Copied ${label}: ${text}`, "success");
+    // No clipboard on a non-secure origin: the read throws like a refusal.
+    await navigator.clipboard.writeText(text);
+    report(`${what}Copied`, "success", { text });
   } catch {
-    report(`Copy failed. ${label}: ${text}`, "warning");
+    report(`${what}NotCopied`, "warning", { text });
   }
 }
 
@@ -34,5 +30,5 @@ interface MeasureArgs {
 }
 
 export function handleMeasureFromDrone({ distLabel, bearingDeg, report }: MeasureArgs): Promise<void> {
-  return copyText("distance from drone", `${distLabel} at ${Math.round(bearingDeg)}°`, report);
+  return copyText("distance", `${distLabel}, ${Math.round(bearingDeg)}°`, report);
 }

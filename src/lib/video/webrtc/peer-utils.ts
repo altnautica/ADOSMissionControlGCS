@@ -20,7 +20,7 @@ import { resetLatencyBudget } from "../latency-budget";
 import { closePeerConnection } from "./teardown";
 import { stopRecording } from "./recording";
 import {
-  getMediaRecorder,
+  getTake,
   getPc,
   setSessionTeardown,
 } from "./session-state";
@@ -43,7 +43,7 @@ export { closePeerConnection };
  * session. It runs for a displaced session too, not only an explicit stop.
  */
 setSessionTeardown((pc) => {
-  if (getMediaRecorder()?.state === "recording") {
+  if (getTake()?.recorder.state === "recording") {
     stopRecording();
   }
   stopStatsPolling();

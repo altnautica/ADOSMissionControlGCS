@@ -14,6 +14,7 @@
  */
 
 import { useCallback, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Upload, AlertTriangle, FileBox } from "lucide-react";
 
 import { Modal } from "@/components/ui/modal";
@@ -26,13 +27,10 @@ import type {
   VisionUploadResult,
 } from "@/lib/agent/vision-client";
 
-const ACCEPT = ".rknn,.onnx,.tflite";
+const FORMATS = [".rknn", ".onnx", ".tflite"];
+const ACCEPT = FORMATS.join(",");
 
-const RUNTIME_OPTIONS = [
-  { value: "onnx", label: "ONNX (CPU / portable)" },
-  { value: "rknn", label: "RKNN (Rockchip NPU)" },
-  { value: "tflite", label: "TFLite" },
-];
+const RUNTIMES = ["onnx", "rknn", "tflite"] as const;
 
 /** Guess the runtime from a file extension so the form pre-fills sanely. */
 function runtimeFromName(name: string): string {
@@ -57,6 +55,7 @@ export function ModelUploadDialog({
   onUpload,
   onUploaded,
 }: ModelUploadDialogProps) {
+  const t = useTranslations("vision.uploadForm");
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [name, setName] = useState("");
@@ -91,11 +90,16 @@ export function ModelUploadDialog({
   }, [busy, reset, onClose]);
 
   const accept = useCallback((picked: File) => {
+    // A dropped file skips the picker's own filter.
+    if (!FORMATS.some((ext) => picked.name.toLowerCase().endsWith(ext))) {
+      setError(t("errorFormat", { formats: FORMATS.join(", ") }));
+      return;
+    }
     setFile(picked);
     setError(null);
     setName((prev) => prev || picked.name.replace(/\.[^.]+$/, ""));
     setRuntime(runtimeFromName(picked.name));
-  }, []);
+  }, [t]);
 
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
@@ -122,13 +126,13 @@ export function ModelUploadDialog({
       .map((c) => c.trim())
       .filter(Boolean);
     if (parsedClasses.length === 0) {
-      setError("Enter at least one detection class.");
+      setError(t("errorClasses"));
       return;
     }
     const w = Number(inputW);
     const h = Number(inputH);
     if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(h) || h <= 0) {
-      setError("Enter a valid input width and height.");
+      setError(t("errorSize"));
       return;
     }
     const meta: VisionUploadMeta = {
@@ -148,7 +152,7 @@ export function ModelUploadDialog({
     try {
       const result = await onUpload(file, meta);
       if (result.status === "error") {
-        setError(result.message || "Upload failed.");
+        setError(result.message || t("errorFailed"));
         setBusy(false);
         return;
       }
@@ -156,7 +160,7 @@ export function ModelUploadDialog({
       reset();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      setError(err instanceof Error ? err.message : t("errorFailed"));
       setBusy(false);
     }
   }, [
@@ -172,19 +176,20 @@ export function ModelUploadDialog({
     onUploaded,
     reset,
     onClose,
+    t,
   ]);
 
   return (
     <Modal
       open={open}
       onClose={close}
-      title="Upload custom model"
+      title={t("title")}
       size="md"
       closeBlocked={busy}
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="ghost" onClick={close} disabled={busy}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             variant="primary"
@@ -192,7 +197,7 @@ export function ModelUploadDialog({
             disabled={!file || busy}
             loading={busy}
           >
-            Upload to drone
+            {t("submit")}
           </Button>
         </div>
       }
@@ -213,7 +218,7 @@ export function ModelUploadDialog({
               onClick={() => inputRef.current?.click()}
               disabled={busy}
             >
-              Replace
+              {t("replace")}
             </Button>
             <input
               ref={inputRef}
@@ -240,11 +245,10 @@ export function ModelUploadDialog({
           >
             <Upload className="h-8 w-8 text-text-tertiary" />
             <p className="text-sm text-text-primary">
-              Drag a model file here, or pick one.
+              {t("drop")}
             </p>
             <p className="text-2xs text-text-tertiary">
-              <code>.rknn</code>, <code>.onnx</code>, <code>.tflite</code>,{" "}
-              <code>.engine</code>
+              <code>{FORMATS.join(", ")}</code>
             </p>
             <label className="cursor-pointer text-xs text-accent-primary underline">
               <input
@@ -253,7 +257,7 @@ export function ModelUploadDialog({
                 className="hidden"
                 onChange={onPick}
               />
-              Choose file
+              {t("choose")}
             </label>
           </div>
         )}
@@ -262,7 +266,7 @@ export function ModelUploadDialog({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Input
-                label="Model name"
+                label={t("name")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={busy}
@@ -270,36 +274,36 @@ export function ModelUploadDialog({
             </div>
             <div className="sm:col-span-2">
               <Input
-                label="Detection classes (comma-separated)"
+                label={t("classes")}
                 value={classes}
                 onChange={(e) => setClasses(e.target.value)}
                 disabled={busy}
               />
             </div>
             <Input
-              label="Head family"
+              label={t("head")}
               value={head}
               onChange={(e) => setHead(e.target.value)}
               disabled={busy}
             />
             <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-secondary">Runtime</span>
+              <span className="text-xs text-text-secondary">{t("runtime")}</span>
               <Select
-                options={RUNTIME_OPTIONS}
+                options={RUNTIMES.map((value) => ({ value, label: t(`runtimes.${value}`) }))}
                 value={runtime}
                 onChange={setRuntime}
                 disabled={busy}
               />
             </div>
             <Input
-              label="Input width"
+              label={t("width")}
               type="number"
               value={inputW}
               onChange={(e) => setInputW(e.target.value)}
               disabled={busy}
             />
             <Input
-              label="Input height"
+              label={t("height")}
               type="number"
               value={inputH}
               onChange={(e) => setInputH(e.target.value)}
@@ -307,7 +311,7 @@ export function ModelUploadDialog({
             />
             <div className="sm:col-span-2">
               <Input
-                label="Board match (optional, comma-separated board ids)"
+                label={t("boards")}
                 value={boardMatch}
                 onChange={(e) => setBoardMatch(e.target.value)}
                 disabled={busy}

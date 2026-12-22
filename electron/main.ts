@@ -19,8 +19,8 @@ const isDemoMode = process.argv.includes("--demo");
 const isDevMode = process.argv.includes("--dev");
 
 // In dev, silence Electron's CSP / insecure-content advisory warnings in the
-// renderer console. Our CSP intentionally allows 'unsafe-eval' for some libs,
-// so the warnings are dev-only noise. Must be set before the window loads.
+// renderer console: the dev server needs 'unsafe-eval', which a built app never
+// allows, so the warnings are dev-only noise. Must be set before the window loads.
 // Packaged builds suppress these warnings already.
 if (isDevMode) {
   process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = "true";

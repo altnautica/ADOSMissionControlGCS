@@ -79,8 +79,12 @@ let negotiatingPc: RTCPeerConnection | null = null;
 let pending: PendingNegotiation | null = null;
 
 let videoElement: HTMLVideoElement | null = null;
-let mediaRecorder: MediaRecorder | null = null;
-let recordedChunks: Blob[] = [];
+/** The take being recorded: its recorder and the chunks it delivered. */
+export interface Take {
+  recorder: MediaRecorder;
+  chunks: Blob[];
+}
+let take: Take | null = null;
 
 /** Teardown hook, injected so this module needs no peer-connection imports. */
 type Teardown = (pc: RTCPeerConnection | null) => void;
@@ -144,8 +148,7 @@ export function resetSessionStateForTest(): void {
   negotiatingPc = null;
   pending = null;
   videoElement = null;
-  mediaRecorder = null;
-  recordedChunks = [];
+  take = null;
   counters.negotiations = 0;
   counters.sharedLive = 0;
   counters.sharedPending = 0;
@@ -327,22 +330,10 @@ export function setVideoElementRef(el: HTMLVideoElement | null): void {
   videoElement = el;
 }
 
-export function getMediaRecorder(): MediaRecorder | null {
-  return mediaRecorder;
+export function getTake(): Take | null {
+  return take;
 }
 
-export function setMediaRecorder(next: MediaRecorder | null): void {
-  mediaRecorder = next;
-}
-
-export function getRecordedChunks(): Blob[] {
-  return recordedChunks;
-}
-
-export function pushRecordedChunk(chunk: Blob): void {
-  recordedChunks.push(chunk);
-}
-
-export function clearRecordedChunks(): void {
-  recordedChunks = [];
+export function setTake(next: Take | null): void {
+  take = next;
 }

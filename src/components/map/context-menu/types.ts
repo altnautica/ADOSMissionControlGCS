@@ -4,6 +4,8 @@
  * @license GPL-3.0-only
  */
 
+import type { GuidedReport } from "@/lib/skills/guided-target";
+
 export interface MenuPosition {
   x: number;
   y: number;
@@ -18,14 +20,11 @@ export interface MenuPosition {
  * the vehicle rejected looked identical to one it accepted. Flight-affecting
  * menu items report through this.
  */
-export type MenuReport = (
-  message: string,
-  status: "success" | "warning" | "error" | "info",
-) => void;
+export type MenuReport = GuidedReport;
 
 export interface MenuItemDef {
+  /** Its name is `flightMap.menu.items.<id>`. */
   id: string;
-  label: string;
   icon: string;
   group: number;
   shortcut?: string;

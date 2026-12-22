@@ -76,6 +76,10 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
   const [progress, setProgress] = useState(0);
   const [cal, setCal] = useState<GamepadCalibration | null>(null);
 
+  // The sampling timer of the current step, stopped when the wizard closes.
+  const samplingTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  useEffect(() => () => clearInterval(samplingTimer.current), []);
+
   // Range tracking refs (updated in the sampling interval, not state)
   const rangeMin = useRef<number[]>([]);
   const rangeMax = useRef<number[]>([]);
@@ -115,6 +119,7 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
         setStep("range");
       }
     }, 16); // ~60fps
+    samplingTimer.current = interval;
   }, []);
 
   // Step 2: Track range
@@ -147,6 +152,7 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
         setStep("verify");
       }
     }, 16);
+    samplingTimer.current = interval;
   }, []);
 
   // Auto-start sampling when entering each step

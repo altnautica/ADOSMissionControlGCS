@@ -65,10 +65,8 @@ export async function handleAddRallyConfirmed({
 }: AddRallyArgs): Promise<void> {
   addRally({ id: `rally-${Date.now()}`, lat: menuPos.lat, lon: menuPos.lon, alt });
   const r = await uploadRally();
-  report(
-    r.success ? `Rally point added at ${Math.round(alt)} m and uploaded` : `Rally upload failed: ${r.message}`,
-    r.success ? "success" : "error",
-  );
+  if (r.success) report("rallyAdded", "success", { altitude: Math.round(alt) });
+  else report("rallyFailed", "error", { reason: r.message });
 }
 
 interface AddPoiArgs {
@@ -105,7 +103,7 @@ export async function handleSetHeading({
   report,
 }: SetHeadingArgs): Promise<void> {
   if (!protocol) {
-    report("No drone connected", "error");
+    report("noDrone", "error");
     return;
   }
   const brng = bearing(fromLat, fromLon, menuPos.lat, menuPos.lon);
@@ -118,8 +116,6 @@ export async function handleSetHeading({
   } catch (err) {
     message = err instanceof Error ? err.message : String(err);
   }
-  report(
-    success ? `Turning to heading ${Math.round(brng)}°` : `Set heading failed: ${message}`,
-    success ? "success" : "error",
-  );
+  if (success) report("heading", "success", { degrees: Math.round(brng) });
+  else report("headingFailed", "error", { reason: message });
 }

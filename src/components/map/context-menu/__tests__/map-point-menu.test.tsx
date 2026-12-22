@@ -8,7 +8,8 @@
  * about the EKF origin for the Launch sheet.
  */
 
-import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, renderHook, screen } from "@testing-library/react";
+import { renderWithIntl as render } from "../../../../../tests/helpers/intl-wrapper";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const container = document.createElement("div");
@@ -81,9 +82,9 @@ describe("tile map point menu", () => {
     expect(fakeMap.tapHold.disable).toHaveBeenCalled();
     fireEvent.pointerDown(container, { pointerId: 1, pointerType: "touch", isPrimary: true, clientX: 50, clientY: 40 });
     act(() => vi.advanceTimersByTime(layoutSpec.map_long_press_ms - 1));
-    expect(screen.queryByText("Fly Here")).toBeNull();
+    expect(screen.queryByText("Fly here")).toBeNull();
     act(() => vi.advanceTimersByTime(1));
-    expect(screen.getByText("Fly Here")).toBeTruthy();
+    expect(screen.getByText("Fly here")).toBeTruthy();
   });
 
   it("draws above anything layered over the map: portalled to the body at the point's viewport position", () => {

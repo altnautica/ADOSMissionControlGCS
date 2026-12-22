@@ -128,7 +128,7 @@ export function EscSweepCard({ client }: EscSweepCardProps = {}) {
           await promise;
         }
       }
-      // Always send a zero command at the end to release the motor.
+      // A closed session has already sent its own release. Otherwise always send a zero command at the end to release the motor.
       if (client) {
         try {
           await client.sendEscRawCommand(new Array(CHANNEL_COUNT).fill(0));

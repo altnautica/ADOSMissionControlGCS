@@ -9,14 +9,12 @@
 
 export interface FieldDef {
   key: string;
-  label: string;
   unit?: string;
   extract: (data: Record<string, unknown>) => number | undefined;
 }
 
 export interface ChannelDef {
   channel: string;
-  label: string;
   fields: FieldDef[];
 }
 

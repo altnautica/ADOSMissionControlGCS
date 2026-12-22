@@ -43,7 +43,7 @@ import {
 } from "@/lib/plugins/node-agent-reach";
 import { loadPluginLocale, type PluginLocaleBundle } from "@/lib/plugins/plugin-locale";
 import { writePluginConfigValue } from "@/lib/skills/plugin-config-writer";
-import { isDemoMode } from "@/lib/utils";
+import { formatErrorMessage, isDemoMode } from "@/lib/utils";
 import { useDemoModule } from "@/lib/demo/load";
 
 import { ParameterControl } from "./ParameterControl";
@@ -245,10 +245,13 @@ function DroneParametersPanel({
           setConfirmed((c) => ({ ...c, [param.key]: wasConfirmed }));
           toast(t("agentUnreachable"), "warning");
         }
-      } catch {
+      } catch (err) {
         setState((s) => ({ ...s, [param.key]: previous }));
         setConfirmed((c) => ({ ...c, [param.key]: wasConfirmed }));
-        toast(t("agentUnreachable"), "warning");
+        // fetch() rejects with a TypeError when nothing answered; every other
+        // error is the agent's own answer.
+        if (err instanceof TypeError) toast(t("agentUnreachable"), "warning");
+        else toast(t("writeRefused", { reason: formatErrorMessage(err) }), "error");
       }
     },
     [droneId, pluginId, state, confirmed, toast, t],

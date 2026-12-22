@@ -22,6 +22,7 @@ import {
   useVisionPipelines,
   type VisionPipeline,
 } from "@/hooks/use-vision-pipelines";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { Card } from "@/components/ui/card";
 import { useVisionEngineStatus } from "@/hooks/use-vision-engine-models";
 import type { EngineModel } from "@/lib/agent/vision-client";
@@ -36,10 +37,12 @@ import {
   type ExecutionTarget,
 } from "@/lib/vision/perception-health";
 
-function ageLabel(ms: number): string {
-  if (ms < 1000) return "now";
+type VisionTranslator = ReturnType<typeof useTranslations<"vision">>;
+
+function ageLabel(t: VisionTranslator, ms: number): string {
+  if (ms < 1000) return t("ageNow");
   const s = Math.round(ms / 1000);
-  return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`;
+  return s < 60 ? t("ageSeconds", { count: s }) : t("ageMinutes", { count: Math.round(s / 60) });
 }
 
 /** Stable empty list while the engine status is unknown, so memos keep their identity. */
@@ -115,6 +118,7 @@ function PipelineRow({
   selected: boolean;
   onSelect?: (key: string) => void;
 }) {
+  const t = useTranslations("vision");
   const color = p.active
     ? "var(--status-success, #22c55e)"
     : "var(--status-warning, #f59e0b)";
@@ -132,7 +136,7 @@ function PipelineRow({
       onClick={clickable ? () => onSelect(p.key) : undefined}
       role={clickable ? "button" : undefined}
       aria-pressed={clickable ? selected : undefined}
-      title={clickable ? "Preview this pipeline" : undefined}
+      title={clickable ? t("previewPipeline") : undefined}
     >
       <span
         className="h-2 w-2 flex-none rounded-full"
@@ -162,7 +166,7 @@ function PipelineRow({
           ) : null}
         </div>
         <div className="text-2xs text-text-tertiary">
-          {ageLabel(p.ageMs)}
+          {ageLabel(t, p.ageMs)}
         </div>
       </div>
     </div>
@@ -228,7 +232,7 @@ export function VisionPipelinesPanel({
 }) {
   const t = useTranslations("vision");
   const pipelines = useVisionPipelines(droneId);
-  const engineStatus = useVisionEngineStatus();
+  const engineStatus = useVisionEngineStatus(useNodeDirectAgent(nodeDeviceId));
   const engineModels = engineStatus.known ? engineStatus.models : NO_ENGINE_MODELS;
   const runningCount = pipelines.filter((p) => p.active).length;
   const notRunning = useVisionDetectionsStore((s) => droneId in s.visionUnavailable);

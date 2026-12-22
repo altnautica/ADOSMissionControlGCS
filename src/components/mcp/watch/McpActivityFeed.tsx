@@ -20,6 +20,9 @@ import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { isDemoMode } from "@/lib/utils";
 import type { McpActivityWire, McpChannelFrame } from "@/lib/mcp/activity";
 
+/** Wait before opening the stream again after the server refused it. */
+const REOPEN_MS = 5_000;
+
 /** A small rotating script the demo emitter replays so the panel + auto-nav are
  *  exercisable with no MCP running. */
 const DEMO_SCRIPT: Array<Pick<McpActivityWire, "tool" | "args" | "result" | "latencyMs">> = [
@@ -62,27 +65,39 @@ export function McpActivityFeed() {
       return;
     }
 
-    const es = new EventSource("/api/mcp/activity/stream");
-    es.addEventListener("activity", (ev) => {
-      try {
-        ingest(JSON.parse((ev as MessageEvent).data) as McpActivityWire);
-      } catch {
-        /* skip an unparseable line */
-      }
-    });
-    es.addEventListener("channel", (ev) => {
-      try {
-        const frame = JSON.parse((ev as MessageEvent).data) as McpChannelFrame;
-        setChannelState(frame.channel);
-      } catch {
-        /* ignore */
-      }
-    });
-    es.onerror = () => {
-      // EventSource auto-reconnects; reflect the gap without tearing down.
-      setChannelState("connecting");
+    let es: EventSource;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const open = () => {
+      es = new EventSource("/api/mcp/activity/stream");
+      es.addEventListener("activity", (ev) => {
+        try {
+          ingest(JSON.parse((ev as MessageEvent).data) as McpActivityWire);
+        } catch {
+          /* skip an unparseable line */
+        }
+      });
+      es.addEventListener("channel", (ev) => {
+        try {
+          const frame = JSON.parse((ev as MessageEvent).data) as McpChannelFrame;
+          setChannelState(frame.channel);
+        } catch {
+          /* ignore */
+        }
+      });
+      es.onerror = () => {
+        setChannelState("connecting");
+        // A dropped stream reconnects by itself; one the server refused is
+        // closed for good and has to be opened again.
+        if (es.readyState !== EventSource.CLOSED) return;
+        clearTimeout(retry);
+        retry = setTimeout(open, REOPEN_MS);
+      };
     };
-    return () => es.close();
+    open();
+    return () => {
+      clearTimeout(retry);
+      es.close();
+    };
   }, [ingest, setChannelState]);
 
   return null;

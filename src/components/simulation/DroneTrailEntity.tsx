@@ -82,9 +82,11 @@ export function DroneTrailEntity({ viewer, trackId, positionProperty }: DroneTra
     }, UPDATE_INTERVAL);
 
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (!viewer.isDestroyed()) viewer.entities.removeById(entityId);
+      clearInterval(intervalRef.current ?? undefined);
       positionsRef.current = [];
+      if (viewer.isDestroyed()) return;
+      viewer.entities.removeById(entityId);
+      viewer.scene.requestRender();
     };
   }, [viewer, trackId, positionProperty]);
 

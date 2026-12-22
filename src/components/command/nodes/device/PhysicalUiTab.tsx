@@ -92,7 +92,8 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
   const [btPairOpen, setBtPairOpen] = useState(false);
   const [forgetTarget, setForgetTarget] = useState<{ mac: string; name: string } | null>(null);
 
-  const [brightness, setBrightness] = useState<number>(128);
+  // Null until this node's own value has been read: the slider then waits.
+  const [brightness, setBrightness] = useState<number | null>(null);
 
   const brightnessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -141,19 +142,26 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
 
   const handleBrightness = (v: number) => {
     setBrightness(v);
-    if (brightnessTimerRef.current) clearTimeout(brightnessTimerRef.current);
+    clearTimeout(brightnessTimerRef.current ?? undefined);
     // The node is fixed when the slider moves: the page may show another one
     // by the time the write goes out.
     const moved = client;
     brightnessTimerRef.current = setTimeout(() => {
-      if (demo) toast(t("demoReadOnly"), "info");
-      else if (moved) void applyOled(moved, { brightness: v });
+      if (demo) {
+        toast(t("demoReadOnly"), "info");
+        return;
+      }
+      if (!moved) return;
+      void applyOled(moved, { brightness: v }).then((saved) => {
+        // A refused write leaves the node as it was, so the slider goes back.
+        const held = useGroundStationStore.getState();
+        if (!saved && held.ui && held.uiFor === moved.baseUrl) setBrightness(held.ui.oled.brightness);
+      });
     }, SLIDER_DEBOUNCE_MS);
   };
 
   const hasAgent = direct !== null;
-  const screenOrder = ui?.screens.order ?? PANEL_SCREEN_DEFAULTS[profile];
-  const enabledScreens = new Set(ui?.screens.enabled ?? PANEL_SCREEN_DEFAULTS[profile]);
+  const enabledScreens = new Set(ui?.screens.enabled);
 
   if (!hasAgent) {
     return (
@@ -182,9 +190,14 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
         <ButtonMappingCard profile={profile} mapping={ui?.buttons.mapping ?? null} onSave={saveButtons} />
 
         {/* Read-only: this build has no writer for the screen order. */}
-        <Card title={t("screens.title")} help={t("screens.readOnlyNote")}>
+        <Card
+          title={t("screens.title")}
+          help={t("screens.readOnlyNote")}
+          state={ui ? "ready" : "empty"}
+          emptyText={t("screens.notRead")}
+        >
           <ol>
-            {screenOrder.map((name, idx) => (
+            {ui?.screens.order.map((name, idx) => (
               <li key={name}>
                 <StatRow
                   text
@@ -200,8 +213,15 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
         <Card title={t("oled.title")} help={tk("refreshesOncePerSecond")}>
           <div className="flex items-center gap-3 text-xs text-text-secondary">
             <span className="shrink-0">{t("oled.contrast")}</span>
-            <Slider label={t("oled.contrast")} value={brightness} min={0} max={255} onChange={handleBrightness} />
-            <span className="w-8 shrink-0 text-right font-mono text-text-primary tabular-nums">{brightness}</span>
+            <Slider
+              label={t("oled.contrast")}
+              value={brightness ?? 0}
+              min={0}
+              max={255}
+              disabled={brightness === null}
+              onChange={handleBrightness}
+            />
+            <span className="w-8 shrink-0 text-right font-mono text-text-primary tabular-nums">{brightness ?? "—"}</span>
           </div>
         </Card>
 

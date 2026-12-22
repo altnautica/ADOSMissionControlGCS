@@ -99,46 +99,46 @@ export function useMenuItems(ctx: MenuContext): MenuItemDef[] {
     // goto (any FC mode), else to the FC, which takes it only in GUIDED. On
     // the ground the point can instead be the Launch sheet's go-to.
     if (launchHere) {
-      items.push({ id: "launch-here", label: "Launch here", icon: "launch", group: 0 });
+      items.push({ id: "launch-here", icon: "launch", group: 0 });
     }
     if (flyHere) {
-      items.push({ id: "fly-here", label: "Fly Here", icon: "flyHere", group: 0, shortcut: "G" });
-      items.push({ id: "fly-here-alt", label: "Fly Here at Alt...", icon: "flyHereAlt", group: 0 });
+      items.push({ id: "fly-here", icon: "flyHere", group: 0, shortcut: "G" });
+      items.push({ id: "fly-here-alt", icon: "flyHereAlt", group: 0 });
     }
     if (canNavigate && isCopter && canOrbit) {
-      items.push({ id: "orbit-here", label: "Orbit Here...", icon: "orbit", group: 0, shortcut: "O" });
+      items.push({ id: "orbit-here", icon: "orbit", group: 0, shortcut: "O" });
     }
     if (canNavigate) {
-      items.push({ id: "loiter-here", label: "Loiter Here", icon: "loiter", group: 0 });
-      items.push({ id: "land-here", label: "Land Here", icon: "land", group: 0 });
+      items.push({ id: "loiter-here", icon: "loiter", group: 0 });
+      items.push({ id: "land-here", icon: "land", group: 0 });
     }
 
     // Group 1: Camera/Gimbal
     if (isConnected) {
-      items.push({ id: "point-camera", label: "Point Camera Here", icon: "roi", group: 1 });
-      items.push({ id: "clear-roi", label: "Clear Camera ROI", icon: "clearRoi", group: 1 });
-      items.push({ id: "trigger-camera", label: "Trigger Camera", icon: "camera", group: 1 });
+      items.push({ id: "point-camera", icon: "roi", group: 1 });
+      items.push({ id: "clear-roi", icon: "clearRoi", group: 1 });
+      items.push({ id: "trigger-camera", icon: "camera", group: 1 });
     }
 
     // Group 2: Home/Origin
     if (isConnected) {
-      items.push({ id: "set-home", label: "Set Home Here", icon: "home", group: 2 });
-      items.push({ id: "set-ekf-origin", label: "Set EKF Origin", icon: "ekf", group: 2 });
+      items.push({ id: "set-home", icon: "home", group: 2 });
+      items.push({ id: "set-ekf-origin", icon: "ekf", group: 2 });
     }
 
     // Group 3: Markers
     if (isConnected && canRally) {
-      items.push({ id: "add-rally", label: "Add Rally Point", icon: "rally", group: 3 });
+      items.push({ id: "add-rally", icon: "rally", group: 3 });
     }
-    items.push({ id: "add-poi", label: "Add POI Marker", icon: "poi", group: 3 });
+    items.push({ id: "add-poi", icon: "poi", group: 3 });
     if (isConnected && isArmed && YAW_COMMAND_MODES.has(flightMode)) {
-      items.push({ id: "set-heading", label: "Set Heading Toward", icon: "heading", group: 3 });
+      items.push({ id: "set-heading", icon: "heading", group: 3 });
     }
 
     // Group 4: Utility
-    items.push({ id: "copy-coords", label: "Copy Coordinates", icon: "copy", group: 4 });
+    items.push({ id: "copy-coords", icon: "copy", group: 4 });
     if (isConnected && hasDronePos) {
-      items.push({ id: "measure-from-drone", label: "Measure from Drone", icon: "measure", group: 4 });
+      items.push({ id: "measure-from-drone", icon: "measure", group: 4 });
     }
 
     return items;

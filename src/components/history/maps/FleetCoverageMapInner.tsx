@@ -52,8 +52,11 @@ function HeatLayer({ points, show }: { points: [number, number, number][]; show:
     }
 
     // leaflet.heat attaches L.heatLayer to the L namespace at import time.
-    // Dynamic import avoids SSR issues.
+    // Dynamic import avoids SSR issues. It can resolve after the layer was
+    // switched off or the map closed; nothing is drawn then.
+    let cancelled = false;
     void import("leaflet.heat").then(() => {
+      if (cancelled) return;
       if (layerRef.current) map.removeLayer(layerRef.current);
       const heat = L.heatLayer(points, {
         radius: 18,
@@ -73,6 +76,7 @@ function HeatLayer({ points, show }: { points: [number, number, number][]; show:
     });
 
     return () => {
+      cancelled = true;
       if (layerRef.current) {
         map.removeLayer(layerRef.current);
         layerRef.current = null;
@@ -97,6 +101,11 @@ function PolygonDrawTool({
   const markersRef = useRef<L.Marker[]>([]);
   const polylineRef = useRef<L.Polyline | null>(null);
   const polygonRef = useRef<L.Polygon | null>(null);
+  // Read when the area closes: a new callback must not restart the drawing.
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   const cleanup = useCallback(() => {
     for (const m of markersRef.current) map.removeLayer(m);
@@ -133,7 +142,7 @@ function PolygonDrawTool({
         );
         if (dist < 15) {
           // Complete
-          onComplete([...verts]);
+          onCompleteRef.current([...verts]);
           cleanup();
           container.style.cursor = "";
           return;
@@ -168,7 +177,7 @@ function PolygonDrawTool({
     const handleDblClick = (e: L.LeafletMouseEvent) => {
       L.DomEvent.stopPropagation(e);
       if (verticesRef.current.length >= 3) {
-        onComplete([...verticesRef.current]);
+        onCompleteRef.current([...verticesRef.current]);
         cleanup();
         container.style.cursor = "";
       }
@@ -185,7 +194,7 @@ function PolygonDrawTool({
       container.style.cursor = "";
       cleanup();
     };
-  }, [active, map, onComplete, cleanup]);
+  }, [active, map, cleanup]);
 
   return null;
 }
@@ -247,7 +256,8 @@ function flightColor(idx: number): string {
 
 interface FleetCoverageMapInnerProps {
   records: FlightRecord[];
-  onPolygonFilter?: (matchingIds: Set<string>) => void;
+  /** Receives the flights inside the drawn area, or null when it is cleared. */
+  onPolygonFilter?: (matchingIds: Set<string> | null) => void;
 }
 
 export default function FleetCoverageMapInner({
@@ -318,7 +328,7 @@ export default function FleetCoverageMapInner({
 
   const handleClearPolygon = useCallback(() => {
     setSearchPoly([]);
-    onPolygonFilter?.(new Set());
+    onPolygonFilter?.(null);
   }, [onPolygonFilter]);
 
   // Takeoff markers

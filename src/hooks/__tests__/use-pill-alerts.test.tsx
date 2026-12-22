@@ -62,27 +62,37 @@ describe("usePillAlerts", () => {
   });
 
   it("lists nothing for storage below the warning line", () => {
+    pairAgent("pill");
     withDisk(89);
-    expect(storageItems("drone-pill")).toEqual([]);
+    expect(storageItems("node:pill")).toEqual([]);
   });
 
   it("warns at 90 % used", () => {
+    pairAgent("pill");
     withDisk(90);
-    const items = storageItems("drone-pill");
+    const items = storageItems("node:pill");
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ severity: "warning", text: "90 % used" });
   });
 
   it("is critical at 97 % used", () => {
+    pairAgent("pill");
     withDisk(97);
-    expect(storageItems("drone-pill")[0]).toMatchObject({ severity: "critical", text: "97 % used" });
+    expect(storageItems("node:pill")[0]).toMatchObject({ severity: "critical", text: "97 % used" });
+  });
+
+  it("does not show the focused node's full disk on another drone", () => {
+    pairAgent("A");
+    withDisk(97);
+    expect(storageItems("node:pill")).toEqual([]);
   });
 
   it("sorts a critical item ahead of a warning from this surface's own rules", () => {
-    useDroneManager.setState({ selectedDroneId: "drone-pill" });
+    pairAgent("pill");
+    useDroneManager.setState({ selectedDroneId: "node:pill" });
     useVideoStore.setState({ isStreaming: true, degradedReason: "no-progress" });
     withDisk(97);
-    const { result } = renderHook(() => usePillAlerts("drone-pill"), { wrapper });
+    const { result } = renderHook(() => usePillAlerts("node:pill"), { wrapper });
     const ids = result.current.map((a) => a.id);
     const video = ids.findIndex((id) => id.startsWith("alert:videoFrozen"));
     const storage = result.current.findIndex((a) => a.source === "storage");

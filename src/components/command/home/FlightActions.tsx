@@ -18,7 +18,7 @@ import { useClockTick } from "@/lib/agent/freshness";
 import { specOrAppText } from "@/lib/cockpit/spec-strings";
 import { activate, activateBound, buildSkillContext, useSkillRegistry, type Skill } from "@/lib/skills";
 import { resolveSkillIcon } from "@/lib/skills/skill-icon";
-import { skillDisplayLabel } from "@/lib/skills/skill-label";
+import { skillDisplayLabel, skillEffectText } from "@/lib/skills/skill-label";
 import { cn } from "@/lib/utils";
 import type { UnifiedFlightMode } from "@/lib/protocol/types";
 
@@ -68,7 +68,7 @@ export function FlightActions({ droneId }: { droneId: string }) {
                 icon={<Icon size={16} aria-hidden />}
                 aria-disabled={state?.kind === "disabled" || undefined}
                 disabled={state?.kind === "disabled"}
-                title={reason ? specOrAppText(tRoot, reason) : undefined}
+                title={(reason ? specOrAppText(tRoot, reason) : skillEffectText(skill, tRoot)) || undefined}
                 onClick={() => void activateBound(skill.id, buildSkillContext(droneId))}
               >
                 <span className="min-w-0 leading-tight break-words">{running ? t("stop", { action: label }) : label}</span>

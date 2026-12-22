@@ -75,6 +75,13 @@ export function CanConfigPage() {
     const before = model.previous(f.param);
     return { id: f.param, label: f.label, before: before === undefined ? "—" : f.format(before), after: f.format(model.values.get(f.param)!) };
   });
+  if (!hasDrone) {
+    return (
+      <FcPage id="can" title={t("title")} help={t("subtitle")}>
+        <Card state="empty" emptyText={t("noDrone")} className="h-auto" />
+      </FcPage>
+    );
+  }
   return (
     <FcPage
       id="can"
@@ -93,26 +100,21 @@ export function CanConfigPage() {
             {t("px4BusSetup")}
           </p>
         )}
-        {hasDrone ? (
-          <CanSessionCard
-            state={sessionState}
-            canForward={canForward}
-            onOpen={(bus) => void openSession(bus)}
-            onClose={() => void closeSession()}
-          />
-        ) : (
-          <Card state="empty" emptyText={t("noDrone")} className="h-auto" />
-        )}
+        <CanSessionCard
+          state={sessionState}
+          canForward={canForward}
+          onOpen={(bus) => void openSession(bus)}
+          onClose={() => void closeSession()}
+        />
 
         <Tabs
-          className="overflow-x-auto"
           label={t("title")}
           tabs={sections}
           activeTab={activeSection}
           onChange={(id) => setActiveSection(id as SectionId)}
         />
         <div role="tabpanel" aria-labelledby={tabButtonId(activeSection)}>
-          {activeSection === "busSetup" && hasDrone && <BusSetupSection setup={setup} />}
+          {activeSection === "busSetup" && <BusSetupSection setup={setup} />}
           {activeSection === "nodeBrowser" && (
             <NodeBrowserSection onSelectNode={(id) => {
               setSelectedNodeIdForParams(id);

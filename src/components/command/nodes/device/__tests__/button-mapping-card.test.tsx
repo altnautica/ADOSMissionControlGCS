@@ -73,6 +73,27 @@ describe("ButtonMappingCard", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ B4_long: "menu" }));
   });
 
+  it("keeps an unsaved press when an equal mapping arrives, and takes a changed one", () => {
+    const card = (mapping: Record<string, string>) => (
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ButtonMappingCard profile="visor" mapping={mapping} onSave={async () => {}} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(card({ ...PANEL_BUTTON_DEFAULTS.visor }));
+    const saveOff = () => screen.getByRole("button", { name: "Save" }).hasAttribute("disabled");
+    fireEvent.click(screen.getByLabelText("B4 Long press action"));
+    fireEvent.click(screen.getByRole("option", { name: "Menu" }));
+    expect(saveOff()).toBe(false);
+
+    // Saving another panel setting returns the same mapping in a new object.
+    rerender(card({ ...PANEL_BUTTON_DEFAULTS.visor }));
+    expect(saveOff()).toBe(false);
+
+    rerender(card({ ...PANEL_BUTTON_DEFAULTS.visor, B1_short: "vendor_custom" }));
+    expect(saveOff()).toBe(true);
+    expect(screen.getByText("vendor_custom")).toBeTruthy();
+  });
+
   it("says the mapping is unread before the node answers", () => {
     renderCard("visor", null);
     expect(screen.getByText("The button mapping has not been read from this node yet.")).toBeTruthy();

@@ -50,7 +50,11 @@ export const AttitudeRadar = memo(function AttitudeRadar({ size }: { droneId: st
       role="img"
       aria-label={
         known
-          ? specString("cockpit.card.attitude_aria", { pitch: Math.round(pitch), roll: Math.round(roll), hdg: Math.round(hdg) })
+          ? specString(hdgKnown ? "cockpit.card.attitude_aria" : "cockpit.card.attitude_aria_no_heading", {
+              pitch: Math.round(pitch),
+              roll: Math.round(roll),
+              hdg: Math.round(hdg),
+            })
           : specString("cockpit.card.attitude_none")
       }
       data-testid="fs-attitude-radar"

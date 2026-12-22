@@ -140,6 +140,8 @@ export function analyzeFlight(frames: TelemetryFrame[]): AnalyzeResult {
             data: { remaining },
           });
           lastBatteryAlertedCritical = true;
+          // Below critical is below low too: the lesser event adds nothing.
+          lastBatteryAlertedLow = true;
         } else if (!lastBatteryAlertedLow && remaining <= THRESHOLDS.batteryLowPct) {
           events.push({
             t,
@@ -171,6 +173,7 @@ export function analyzeFlight(frames: TelemetryFrame[]): AnalyzeResult {
               severity: "warning",
               message: `Battery sag detected: ${(vMax - vMin).toFixed(2)} V drop within ${SAG_WINDOW_MS} ms`,
               suggestion: "Check battery health and current draw.",
+              data: { volts: vMax - vMin, windowMs: SAG_WINDOW_MS },
             });
             sagFlagged = true;
           }
@@ -257,7 +260,7 @@ export function analyzeFlight(frames: TelemetryFrame[]): AnalyzeResult {
           type: "battery_below",
           severity: "warning",
           label: `Battery below ${THRESHOLDS.batteryCriticalPct}%`,
-          data: { remaining },
+          data: { remaining, threshold: THRESHOLDS.batteryCriticalPct },
         });
         batteryBelowReported = true;
       }
@@ -324,6 +327,7 @@ export function analyzeFlight(frames: TelemetryFrame[]): AnalyzeResult {
       severity: "warning",
       message: `Mean vibration RMS ${meanVibrationRms.toFixed(1)} m/s² (threshold ${THRESHOLDS.vibrationHighRmsMean}).`,
       suggestion: "Check prop balance, motor mounts, frame rigidity.",
+      data: { rms: meanVibrationRms, limit: THRESHOLDS.vibrationHighRmsMean },
     });
   }
   if (
@@ -335,6 +339,7 @@ export function analyzeFlight(frames: TelemetryFrame[]): AnalyzeResult {
       severity: "warning",
       message: `GPS quality below threshold (sats avg ${meanSats?.toFixed(1) ?? "—"}, HDOP avg ${meanHdop?.toFixed(2) ?? "—"}).`,
       suggestion: "Avoid magnetic interference; check antenna mounting and sky visibility.",
+      data: { sats: meanSats, hdop: meanHdop },
     });
   }
 

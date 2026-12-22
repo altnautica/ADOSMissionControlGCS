@@ -20,6 +20,9 @@ export const DEFAULT_CENTER: [number, number] = [0, 0];
 /** Zoom paired with {@link DEFAULT_CENTER}: wide enough to read as "unlocated". */
 export const DEFAULT_ZOOM_UNLOCATED = 2;
 
+/** Zoom a map that follows one vehicle opens at. */
+export const VEHICLE_ZOOM = 17;
+
 /** Design-system color tokens used across map components. */
 export const MAP_COLORS = {
   /** Primary accent — waypoint fill, path stroke, chart stroke. */

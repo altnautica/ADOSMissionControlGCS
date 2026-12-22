@@ -113,7 +113,7 @@ describe("balance check readiness row", () => {
     renderWithIntl(
       <FlightGridContext.Provider value={flightGrid({ width: 1280, height: 800, widthClass: "expanded" })}>
         <div className="ados-cockpit" data-testid="flight-screen">
-          <StatusPillList listRef={{ current: null }} alerts={alerts} armed={false} />
+          <StatusPillList droneId="d1" listRef={{ current: null }} alerts={alerts} armed={false} />
         </div>
       </FlightGridContext.Provider>,
     );
@@ -133,7 +133,7 @@ describe("balance check readiness row", () => {
       renderWithIntl(
         <FlightGridContext.Provider value={flightGrid({ width: 1280, height: 800, widthClass: "expanded" })}>
           <div className="ados-cockpit" data-testid="flight-screen">
-            <StatusPillList listRef={{ current: null }} alerts={alerts} armed={armed} />
+            <StatusPillList droneId="d1" listRef={{ current: null }} alerts={alerts} armed={armed} />
           </div>
         </FlightGridContext.Provider>,
       );
@@ -153,12 +153,32 @@ describe("balance check readiness row", () => {
     renderWithIntl(
       <FlightGridContext.Provider value={flightGrid({ width: 1280, height: 800, widthClass: "expanded" })}>
         <div className="ados-cockpit" data-testid="flight-screen">
-          <StatusPillList listRef={{ current: null }} alerts={alerts} armed={false} />
+          <StatusPillList droneId="d1" listRef={{ current: null }} alerts={alerts} armed={false} />
         </div>
       </FlightGridContext.Provider>,
     );
     openSections();
     fireEvent.click(screen.getByTestId("airframe-reset"));
     expect((await screen.findByTestId("airframe-reset-refused")).textContent).toBe(refusalText("armed"));
+  });
+
+  it("sends no reset while the open pilot stream is another drone's", () => {
+    const frames: unknown[] = [];
+    setPilotSender(((f: unknown) => {
+      frames.push(f);
+      return true;
+    }) as never, "d2");
+    const alerts = pillAlerts({ alerts: [], readiness, prearm: undefined, storagePct: null, pilotAgeMs: 0 });
+    renderWithIntl(
+      <FlightGridContext.Provider value={flightGrid({ width: 1280, height: 800, widthClass: "expanded" })}>
+        <div className="ados-cockpit" data-testid="flight-screen">
+          <StatusPillList droneId="d1" listRef={{ current: null }} alerts={alerts} armed={false} />
+        </div>
+      </FlightGridContext.Provider>,
+    );
+    openSections();
+    fireEvent.click(screen.getByTestId("airframe-reset"));
+    expect(frames).toEqual([]);
+    expect(screen.getByTestId("airframe-reset-refused").textContent).toBe(refusalText("no pilot link"));
   });
 });

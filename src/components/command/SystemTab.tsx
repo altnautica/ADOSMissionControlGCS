@@ -62,7 +62,7 @@ export function SystemTab({
   const gate = useSurfaceGate("agent-online");
   const status = useAgentSystemStore((s) => s.status);
   const freshness = useFreshness();
-  const hasRadioSurface = useHasRadioSurface();
+  const hasRadioSurface = useHasRadioSurface(nodeDeviceId);
   const mayHaveRadio = useMayHaveRadio(nodeDeviceId);
   const hasLocalPairing = useLocalNode(nodeDeviceId) !== null;
   const hasUnstableAdapters = useUnstableAdapters().length > 0;

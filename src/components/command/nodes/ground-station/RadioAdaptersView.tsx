@@ -42,13 +42,21 @@ interface AdapterCardProps {
 
 function RoleSelect({ adapter, onSetRole }: { adapter: RadioAdapter; onSetRole: SetAdapterRole }) {
   const t = useTranslations("hardware.radio.adapters");
-  const [state, setState] = useState<{ role: RadioAdapterRole; status: "saving" | "saved" | "failed" } | null>(null);
-  const value = state?.role ?? adapter.role ?? "";
+  const [write, setWrite] = useState<{
+    role: RadioAdapterRole;
+    /** The role the node reported when this one was chosen. */
+    from: RadioAdapterRole | null;
+    status: "saving" | "saved" | "failed";
+  } | null>(null);
+  // Once the node reports another role, that report replaces the choice.
+  const state = write?.from === adapter.role ? write : null;
+  const value = (state?.status === "failed" ? null : state?.role) ?? adapter.role ?? "";
   const choose = (role: RadioAdapterRole) => {
-    setState({ role, status: "saving" });
+    const from = adapter.role;
+    setWrite({ role, from, status: "saving" });
     onSetRole(adapter, role).then(
-      () => setState({ role, status: "saved" }),
-      () => setState({ role, status: "failed" }),
+      () => setWrite({ role, from, status: "saved" }),
+      () => setWrite({ role, from, status: "failed" }),
     );
   };
   return (

@@ -25,7 +25,6 @@ interface BluetoothPairModalProps {
 
 export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
   const tq = useTranslations("hardware.bluetoothPairModal");
-  const t = useTranslations("hardware.bluetooth");
   const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
   const apiKey = useAgentConnectionStore((s) => s.apiKey);
 
@@ -36,6 +35,10 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
   const { toast } = useToast();
   const [progress, setProgress] = useState(0);
   const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // The node the listed devices were found by. The store keeps the last scan
+  // of any node, and a device found by one is not offered to another.
+  const [scannedBy, setScannedBy] = useState<string | null>(null);
+  const found = agentUrl !== null && scannedBy === agentUrl ? bluetooth.scan_results : [];
 
   useEffect(() => {
     if (!open) {
@@ -60,6 +63,7 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
     const client = groundStationApiFromAgent(agentUrl, apiKey);
     if (!client) return;
     setProgress(0);
+    setScannedBy(agentUrl);
     const start = Date.now();
     if (progressTimerRef.current) clearInterval(progressTimerRef.current);
     progressTimerRef.current = setInterval(() => {
@@ -77,10 +81,10 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
     if (!client) return;
     const ok = await pairBluetooth(client, mac);
     if (ok) {
-      toast(`${t("pairSuccess")} ${name}`, "success");
+      toast(tq("paired", { name }), "success");
       onClose();
     } else {
-      toast(`${t("pairFailed")} ${name}`, "error");
+      toast(tq("notPaired", { name }), "error");
     }
   };
 
@@ -97,7 +101,7 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
         disabled={!hasAgent || bluetooth.scanning}
         loading={bluetooth.scanning}
       >
-        {bluetooth.scanning ? "Scanning..." : "Scan"}
+        {bluetooth.scanning ? tq("scanning") : tq("scan")}
       </Button>
     </>
   );
@@ -128,19 +132,19 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
             </div>
           ) : null}
 
-          {bluetooth.scan_results.length === 0 && !bluetooth.scanning ? (
+          {found.length === 0 && !bluetooth.scanning ? (
             <div className="py-6 text-center text-xs text-text-secondary">
               {tq("tapScanToDiscoverNearby")}
             </div>
           ) : null}
 
-          {bluetooth.scan_results.length > 0 ? (
+          {found.length > 0 ? (
             <div className="flex flex-col gap-2">
               <div className="text-xs text-text-secondary">
                 {tq("scanResults")}
               </div>
               <ul className="flex flex-col gap-1">
-                {bluetooth.scan_results.map((dev) => {
+                {found.map((dev) => {
                   const isPairing = bluetooth.pairing_mac === dev.mac;
                   return (
                     <li
@@ -148,7 +152,7 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
                       className="flex items-center justify-between rounded border border-border-default/40 px-3 py-2"
                     >
                       <div className="flex flex-col">
-                        <span className="text-sm text-text-primary">{dev.name || "Unknown"}</span>
+                        <span className="text-sm text-text-primary">{dev.name || tq("unknownDevice")}</span>
                         <span className="font-mono text-xs text-text-secondary">
                           {dev.mac}
                           {dev.rssi_dbm != null ? "  " + dev.rssi_dbm + " dBm" : ""}
@@ -161,7 +165,7 @@ export function BluetoothPairModal({ open, onClose }: BluetoothPairModalProps) {
                         loading={isPairing}
                         disabled={isPairing || bluetooth.scanning}
                       >
-                        {isPairing ? "Pairing..." : "Pair"}
+                        {isPairing ? tq("pairing") : tq("pair")}
                       </Button>
                     </li>
                   );

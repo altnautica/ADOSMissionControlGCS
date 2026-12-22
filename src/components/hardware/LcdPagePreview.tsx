@@ -59,16 +59,17 @@ export function LcdPagePreview() {
     return () => obs.disconnect();
   }, []);
 
+  const url = display?.snapshotUrl ?? null;
+  /** A snapshot is on its way; the next one waits for it. */
+  const pendingRef = useRef(false);
+
   // 1 Hz polling. The src is recomputed on every tick so the browser
-  // refetches the framebuffer thumbnail. Pauses while the tab is
-  // hidden and tears down on unmount.
+  // refetches the framebuffer thumbnail. A snapshot slower than the poll is
+  // left to finish, or it would be replaced before it ever showed. Pauses
+  // while the tab is hidden and tears down on unmount.
   useEffect(() => {
     if (!visible || !loaded) return;
-    if (!display || !display.hasTouch && !display.snapshotUrl) {
-      // Still tick the UI so the placeholder updates if the URL
-      // appears mid-session.
-    }
-    const url = display?.snapshotUrl ?? null;
+    pendingRef.current = false;
     if (!url) {
       setSrc(null);
       return;
@@ -78,15 +79,16 @@ export function LcdPagePreview() {
     let timer: ReturnType<typeof setInterval> | null = null;
 
     const tick = () => {
-      if (cancelled) return;
+      if (cancelled || pendingRef.current) return;
       if (typeof document !== "undefined" && document.hidden) return;
       const cacheBust = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
       // Re-arm the image before each poll. onError unmounts the <img> (the
       // render gate is `src && !errored`), and onLoad is the only place that
       // clears `errored` — so without resetting it here a single transient
       // 404/blip would freeze the placeholder for the rest of the session
-      // even after the endpoint recovers. Clearing it lets the keyed <img>
-      // remount against the fresh URL and retry every second.
+      // even after the endpoint recovers. Clearing it lets the <img> remount
+      // against the fresh URL and retry every second.
+      pendingRef.current = true;
       setErrored(false);
       setSrc(cacheBust);
     };
@@ -108,7 +110,7 @@ export function LcdPagePreview() {
         document.removeEventListener("visibilitychange", onVisibility);
       }
     };
-  }, [visible, loaded, display]);
+  }, [visible, loaded, url]);
 
   // Don't render if the agent has no display bound. The Hardware
   // page already hides the parent wrapper in that case, but this
@@ -146,7 +148,6 @@ export function LcdPagePreview() {
           {src && !errored ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              key={src}
               src={src}
               alt={t("title")}
               width={PREVIEW_W}
@@ -155,10 +156,12 @@ export function LcdPagePreview() {
               loading="lazy"
               onLoadStart={() => setRefreshing(true)}
               onLoad={() => {
+                pendingRef.current = false;
                 setRefreshing(false);
                 setErrored(false);
               }}
               onError={() => {
+                pendingRef.current = false;
                 setRefreshing(false);
                 setErrored(true);
               }}

@@ -14,7 +14,9 @@
  *
  * The callback is held in a ref written from an effect (never during render —
  * a discarded concurrent render would leave the ref pointing at a URL that was
- * never committed), so a caller may pass an inline closure.
+ * never committed), so a caller may pass an inline closure. It also gets
+ * `live()`: false once the node changed or the page left, when a late answer
+ * must not be stored.
  * @license GPL-3.0-only
  */
 
@@ -34,7 +36,7 @@ export function useAgentPoll<Api>(
   agentUrl: string | null,
   apiKey: string | null,
   baseMs: number,
-  run: (api: Api) => Promise<void>,
+  run: (api: Api, live: () => boolean) => Promise<void>,
   resolveApi: (agentUrl: string | null, apiKey: string | null) => Api | null,
 ): void {
   const runRef = useRef(run);
@@ -55,7 +57,7 @@ export function useAgentPoll<Api>(
       if (cancelled) return;
       if (!document.hidden) {
         try {
-          await runRef.current(api);
+          await runRef.current(api, () => !cancelled);
         } catch {
           // The store each loader writes owns the operator-visible error.
         }
@@ -75,7 +77,7 @@ export function useGroundStationPoll(
   agentUrl: string | null,
   apiKey: string | null,
   baseMs: number,
-  run: (api: GroundStationApi) => Promise<void>,
+  run: (api: GroundStationApi, live: () => boolean) => Promise<void>,
   /** Builds the client from the connection. The Mesh & RX surface passes
    * `meshApiFromAgent`, which serves the in-memory demo mesh client in demo.
    * Must be a stable (module-level) function. */

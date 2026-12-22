@@ -59,6 +59,18 @@ export function interpolateLatLon(
   };
 }
 
+/** A closed-ring approximation of a circle as `[lat, lon]` corners; the first corner is not repeated. */
+export function circlePolygon(lat: number, lon: number, radiusM: number, points = 32): [number, number][] {
+  const result: [number, number][] = [];
+  for (let i = 0; i < points; i++) {
+    const angle = (2 * Math.PI * i) / points;
+    const dLat = (radiusM * Math.cos(angle)) / EARTH_RADIUS_M;
+    const dLon = (radiusM * Math.sin(angle)) / (EARTH_RADIUS_M * Math.cos(toRad(lat)));
+    result.push([lat + (dLat * 180) / Math.PI, lon + (dLon * 180) / Math.PI]);
+  }
+  return result;
+}
+
 /**
  * Distance in metres from `p` to the segment `a`-`b`, measured in a local
  * equirectangular plane centred on `a`. Accurate for the short legs and fence

@@ -127,6 +127,9 @@ export function PreferencesStep({
               {locationPermission === "denied" && (
                 <p className="text-2xs text-status-warning mt-0.5">{t("preferences.locationDenied")}</p>
               )}
+              {locationPermission === "unavailable" && (
+                <p className="text-2xs text-status-warning mt-0.5">{t("preferences.locationUnavailable")}</p>
+              )}
             </div>
             <Toggle
               label={t("preferences.yourPosition")}

@@ -38,14 +38,17 @@ export interface ButtonMappingCardProps {
 
 export function ButtonMappingCard({ profile, mapping, onSave }: ButtonMappingCardProps) {
   const t = useTranslations("hardware.buttons");
-  const effective = useMemo(
-    () => ({ ...PANEL_BUTTON_DEFAULTS[profile], ...mapping }),
-    [profile, mapping],
+  // Keyed by content: saving another panel setting hands back an equal mapping
+  // in a new object, which must not drop the presses edited here.
+  const mappingKey = JSON.stringify(mapping);
+  const effective = useMemo<Record<string, string>>(
+    () => ({ ...PANEL_BUTTON_DEFAULTS[profile], ...(JSON.parse(mappingKey) as Record<string, string> | null) }),
+    [profile, mappingKey],
   );
   const [draft, setDraft] = useState<Record<string, string>>(effective);
   const [saving, setSaving] = useState(false);
 
-  // A fresh read (or the node's echo after a save) replaces the draft.
+  // A changed mapping (or the node's echo after a save) replaces the draft.
   useEffect(() => {
     setDraft(effective);
   }, [effective]);

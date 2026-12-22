@@ -20,7 +20,7 @@ import { useEffect } from "react";
 import { Radio, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useRadioNetworkHealthStore } from "@/stores/radio-network-health-store";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ import {
   rfLinkReading,
   stackReading,
 } from "./radio-health-reading";
+import { useGsSliceFreshness } from "../shared/gs-slice-freshness";
 import { formatLogTime } from "../shared/LogViewer";
 
 const SEVERITY_DOT: Record<RadioEventSeverity, string> = {
@@ -62,16 +63,19 @@ const SEVERITY_TEXT: Record<RadioEventSeverity, string> = {
   error: "text-status-error",
 };
 
-/** Whether the attached agent advertises any radio at all; a compute node or a
- * drone with no air-side adapter has nothing for this panel. */
-export function useHasRadioSurface(): boolean {
-  return useAgentCapabilitiesStore(
-    (s) =>
-      s.radio !== null ||
-      s.radioStackState !== undefined ||
-      s.managementLink !== undefined ||
-      s.mgmtLinkMode !== undefined,
-  );
+/** Whether this node advertises any radio at all; a compute node or a drone
+ * with no air-side adapter has nothing for this panel. */
+export function useHasRadioSurface(nodeDeviceId: string | null): boolean {
+  return useAgentCapabilitiesStore((s) => {
+    const caps = selectDeviceCapabilities(s, nodeDeviceId);
+    return (
+      caps !== null &&
+      (caps.radio !== null ||
+        caps.radioStackState !== undefined ||
+        caps.managementLink !== undefined ||
+        caps.mgmtLinkMode !== undefined)
+    );
+  });
 }
 
 /** One live reading: words, coloured only when something is wrong. */
@@ -95,19 +99,11 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
   const t = useTranslations("hardware.radio");
   const tStore = useTranslations("blackbox");
   const tr = useTranslations("command.radioHealthReading");
-  const hasRadioSurface = useHasRadioSurface();
-  const radio = useAgentCapabilitiesStore((s) => s.radio);
-  const radioStackState = useAgentCapabilitiesStore((s) => s.radioStackState);
-  const macStability = useAgentCapabilitiesStore((s) => s.macStability);
-  const managementLink = useAgentCapabilitiesStore((s) => s.managementLink);
-  const mgmtLinkMode = useAgentCapabilitiesStore((s) => s.mgmtLinkMode);
-  const mgmtFailoverIface = useAgentCapabilitiesStore(
-    (s) => s.mgmtFailoverIface,
-  );
-  const usbRehomeState = useAgentCapabilitiesStore((s) => s.usbRehomeState);
-  const usbRehomeAttempts = useAgentCapabilitiesStore(
-    (s) => s.usbRehomeAttempts,
-  );
+  const hasRadioSurface = useHasRadioSurface(nodeDeviceId);
+  // This node's own reading, never whichever node is attached. The radio
+  // block is live state, so an old one is not shown as current.
+  const caps = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId));
+  const radio = useGsSliceFreshness(caps?.receivedAt ?? null) === "fresh" ? (caps?.radio ?? null) : null;
 
   // The activity feed is read through this node's own connection, never the
   // focused one (which lags the render on a node switch), and shown only when
@@ -137,10 +133,10 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
   const channel = channelReading(radio, tr);
   const rfLink = rfLinkReading(radio, recentEvents, tr);
   const txActive = radio?.txActive === true;
-  const stack = stackReading(radioStackState, tr);
-  const mgmt = managementReading(managementLink, tr);
-  const reachback = reachbackReading(mgmtLinkMode, mgmtFailoverIface, tr);
-  const rehome = rehomeReading(usbRehomeState, usbRehomeAttempts, tr);
+  const stack = stackReading(caps?.radioStackState, tr);
+  const mgmt = managementReading(caps?.managementLink, tr);
+  const reachback = reachbackReading(caps?.mgmtLinkMode, caps?.mgmtFailoverIface, tr);
+  const rehome = rehomeReading(caps?.usbRehomeState, caps?.usbRehomeAttempts, tr);
 
   // PHY muted: the adapter is at the muted txpower floor, injecting frames
   // yet radiating nothing. The agent advances tx_bytes so the link reads
@@ -161,7 +157,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
     injectionOk: radio?.adapterInjectionOk,
     chipset: radio?.adapterChipset,
   });
-  const pinnedAdapter = macStability?.adapters?.find(
+  const pinnedAdapter = caps?.macStability?.adapters?.find(
     (a) => a.state === "pinned",
   );
   const adapterValue = pinnedAdapter

@@ -57,12 +57,15 @@ export interface FlightFlag {
   message: string;
   /** Optional remediation hint. */
   suggestion?: string;
+  /** The measured values behind the message. */
+  data?: Record<string, unknown>;
 }
 
 export interface HealthSummary {
   avgSatellites?: number;
   avgHdop?: number;
   maxVibrationRms?: number;
+  /** Battery used in the flight, percent. Saved records store it under this name. */
   batteryHealthPct?: number;
 }
 

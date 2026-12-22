@@ -27,6 +27,7 @@ const SEVERITY: Record<ComplianceAlert["severity"], { icon: LucideIcon; classNam
 
 export function ComplianceAlertBell() {
   const t = useTranslations("history");
+  const tAlert = useTranslations("history.complianceAlert");
   const operator = useOperatorProfileStore((s) => s.profile);
   const aircraft = useAircraftRegistryStore((s) => s.aircraft);
   const batteries = useBatteryRegistryStore((s) => s.packs);
@@ -84,8 +85,8 @@ export function ComplianceAlertBell() {
                 <li key={alert.id} className="flex items-start gap-2 px-2 py-1.5 text-xs">
                   <Icon size={14} aria-hidden className={cn("mt-0.5 shrink-0", className)} />
                   <div className="min-w-0">
-                    <p className="font-medium text-text-primary">{alert.title}</p>
-                    <p className="text-text-tertiary">{alert.message}</p>
+                    <p className="font-medium text-text-primary">{tAlert(alert.title.key, alert.title.values)}</p>
+                    <p className="text-text-tertiary">{tAlert(alert.message.key, alert.message.values)}</p>
                   </div>
                 </li>
               );

@@ -33,6 +33,9 @@ export class STM32SerialFlasher implements FirmwareFlasher {
   private chipInfo: ChipInfo | null = null;
   private supportsExtendedErase = false;
   private readBuffer: number[] = [];
+  /** The read in flight. A timeout leaves it here for the next wait: a second
+   * read() would queue behind it and lose its bytes. */
+  private pendingRead: Promise<ReadableStreamReadResult<Uint8Array>> | null = null;
 
   constructor(port: SerialPort) { this.port = port; }
 
@@ -57,7 +60,8 @@ export class STM32SerialFlasher implements FirmwareFlasher {
     // An application image written at flash base would overwrite the board's
     // bootloader with an app that expects to start past it.
     if (firmware.bootloaderApp) throw new Error(WITH_BL_REQUIRED_MESSAGE);
-    this.aborted = false;
+    this.aborted = signal?.aborted ?? false;
+    this.checkAbort();
     if (signal) signal.addEventListener("abort", () => this.abort(), { once: true });
     try {
       onProgress({ phase: "bootloader_init", percent: 8, message: "Opening serial port..." });
@@ -135,6 +139,7 @@ export class STM32SerialFlasher implements FirmwareFlasher {
   private async openPort(): Promise<void> {
     await this.port.open({ baudRate: 115200, parity: "even", stopBits: 1, dataBits: 8 });
     this.readBuffer = [];
+    this.pendingRead = null;
     if (this.port.readable) this.reader = this.port.readable.getReader();
     if (this.port.writable) this.writer = this.port.writable.getWriter();
   }
@@ -193,12 +198,14 @@ export class STM32SerialFlasher implements FirmwareFlasher {
     while (this.readBuffer.length < count) {
       const remaining = deadline - Date.now();
       if (remaining <= 0) throw new Error(`Serial read timeout: expected ${count} bytes, got ${this.readBuffer.length}`);
-      const result = await Promise.race([
-        this.reader.read(),
-        new Promise<{ value: undefined; done: true }>((resolve) => setTimeout(() => resolve({ value: undefined, done: true }), remaining)),
-      ]);
+      this.pendingRead ??= this.reader.read();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), remaining); });
+      const result = await Promise.race([this.pendingRead, timeout]).finally(() => clearTimeout(timer));
+      if (result === null) continue;
+      this.pendingRead = null;
       if (result.value) for (const byte of result.value) this.readBuffer.push(byte);
-      if (result.done && !result.value) throw new Error("Serial read timeout");
+      if (result.done) throw new Error("Serial port closed while waiting for the bootloader");
     }
     return this.readBuffer.splice(0, count);
   }

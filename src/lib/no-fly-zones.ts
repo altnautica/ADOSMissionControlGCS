@@ -13,7 +13,7 @@
  * @license GPL-3.0-only
  */
 
-import { EARTH_RADIUS_M } from "@/lib/geo/distance";
+import { circlePolygon } from "@/lib/geo/distance";
 
 export interface NoFlyZone {
   name: string;
@@ -22,24 +22,6 @@ export interface NoFlyZone {
   center: [number, number];
   /** Polygon boundary points [lat, lon][]. For airports, approximated as circle vertices. */
   polygon: [number, number][];
-}
-
-/**
- * Generate a circle approximation polygon (32 vertices) centered at [lat, lon]
- * with given radius in meters.
- */
-function circlePolygon(lat: number, lon: number, radiusM: number, points = 32): [number, number][] {
-  const result: [number, number][] = [];
-  for (let i = 0; i < points; i++) {
-    const angle = (2 * Math.PI * i) / points;
-    const dLat = (radiusM * Math.cos(angle)) / EARTH_RADIUS_M;
-    const dLon = (radiusM * Math.sin(angle)) / (EARTH_RADIUS_M * Math.cos((lat * Math.PI) / 180));
-    result.push([
-      lat + (dLat * 180) / Math.PI,
-      lon + (dLon * 180) / Math.PI,
-    ]);
-  }
-  return result;
 }
 
 /** 5 km radius, the perimeter most civil authorities publish around an airport. */

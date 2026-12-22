@@ -15,17 +15,20 @@ import { useReanalysis } from "./use-reanalysis";
 
 export function ReanalyzeButton({ record, label }: { record: FlightRecord; label: string }) {
   const t = useTranslations("history.analysisTab");
-  const { running, recordingMissing, run } = useReanalysis(record);
+  const { running, recordingMissing, failed, run } = useReanalysis(record);
   if (recordingMissing) return <p className="text-xs text-text-tertiary">{t("theTelemetryRecordingForThis")}</p>;
   return (
-    <Button
-      variant="secondary"
-      className="self-start"
-      icon={<RefreshCcw size={14} />}
-      loading={running}
-      onClick={() => void run()}
-    >
-      {label}
-    </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        variant="secondary"
+        className="self-start"
+        icon={<RefreshCcw size={14} />}
+        loading={running}
+        onClick={() => void run()}
+      >
+        {label}
+      </Button>
+      {failed && <p role="alert" className="text-xs text-status-error">{t("failed")}</p>}
+    </div>
   );
 }

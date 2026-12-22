@@ -35,15 +35,18 @@ import {
   tierLabel,
 } from "@/lib/vision/perception-health";
 import { VISION_NOT_RUNNING_COPY, detectionVersionNotice } from "@/lib/agent/vision-detections-ws";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { deviceIdFromNodeId } from "@/lib/agent/node-id";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 
 export function CockpitPerceptionChip({ droneId }: { droneId: string }) {
   const batch = useVisionDetectionsStore((s) => s.batches[droneId]);
   const notRunning = useVisionDetectionsStore((s) => droneId in s.visionUnavailable);
   const outdated = useVisionDetectionsStore((s) => s.outdatedDetectionVersion[droneId]);
-  const tier = useAgentCapabilitiesStore((s) => s.perceptionTier);
-  const target = useAgentCapabilitiesStore((s) => s.perceptionOffloadTarget);
+  // This drone's own reading, never whichever node is attached.
+  const deviceId = deviceIdFromNodeId(droneId);
+  const tier = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, deviceId)?.perceptionTier);
+  const target = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, deviceId)?.perceptionOffloadTarget);
 
   // The shared 1 Hz tick re-renders the chip so the feed ages from fresh to
   // stale on its own even when no new batch arrives (the exact case this chip

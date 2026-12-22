@@ -72,6 +72,8 @@ export function NavSourceChip({ droneId, inMenu = false }: { droneId: string; in
       </button>
       {open && (
         <NavSourcePopover
+          // A source set picked for one drone is never held for the next.
+          key={droneId}
           droneId={droneId}
           view={view}
           anchor={anchorRef}

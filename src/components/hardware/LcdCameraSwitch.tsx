@@ -16,7 +16,7 @@
  * @license GPL-3.0-only
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Camera, RefreshCw, Loader2 } from "lucide-react";
 import {
@@ -60,6 +60,8 @@ export function LcdCameraSwitch({ nodeDeviceId }: { nodeDeviceId: string | null 
   const [refreshing, setRefreshing] = useState(false);
   const [pending, setPending] = useState(false);
   const [restarting, setRestarting] = useState(false);
+  const restartTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(restartTimerRef.current), []);
 
   const fetchCameras = useCallback(
     async (mode: "load" | "refresh") => {
@@ -70,6 +72,8 @@ export function LcdCameraSwitch({ nodeDeviceId }: { nodeDeviceId: string | null 
         const res = await client.listCameras();
         setCameras(res.cameras);
         setPrimaryPath(res.assignments["primary"] || null);
+        // What the node reports now is the answer, also when it kept the old camera.
+        setOptimisticPrimary(null);
       } catch (err) {
         const msg = err instanceof Error ? err.message : t("loadError");
         toast(msg, "error");
@@ -86,14 +90,6 @@ export function LcdCameraSwitch({ nodeDeviceId }: { nodeDeviceId: string | null 
     if (!client) return;
     void fetchCameras("load");
   }, [client, fetchCameras]);
-
-  // Drop the optimistic shadow when the agent confirms the new
-  // assignment.
-  useEffect(() => {
-    if (optimisticPrimary && primaryPath === optimisticPrimary) {
-      setOptimisticPrimary(null);
-    }
-  }, [primaryPath, optimisticPrimary]);
 
   const effectivePrimary = optimisticPrimary ?? primaryPath;
   const switchOptions = useMemo<SelectOption[]>(
@@ -112,20 +108,19 @@ export function LcdCameraSwitch({ nodeDeviceId }: { nodeDeviceId: string | null 
   const onSwitch = async (devicePath: string) => {
     if (!client || pending) return;
     if (devicePath === effectivePrimary) return;
-    const previous = effectivePrimary;
     setOptimisticPrimary(devicePath);
     setPending(true);
     try {
       await client.switchCamera(devicePath);
       setRestarting(true);
-      window.setTimeout(() => {
+      restartTimerRef.current = window.setTimeout(() => {
         setRestarting(false);
         // Re-fetch so the heartbeat-based assignment refreshes
         // even on agents that don't broadcast a new state push.
         void fetchCameras("refresh");
       }, RESTART_INDICATOR_MS);
     } catch (err) {
-      setOptimisticPrimary(previous);
+      setOptimisticPrimary(null);
       const msg = err instanceof Error ? err.message : t("switchError");
       toast(msg, "error");
     } finally {

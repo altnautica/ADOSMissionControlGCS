@@ -10,7 +10,7 @@ import { resolveVisionClient } from "@/lib/vision/resolve-vision-client";
 import { filterModelsForBoard, type FilteredModel } from "@/lib/vision/model-filter";
 import type { VisionClient, VisionModelsResponse } from "@/lib/agent/vision-client";
 import { setEngineDetector, uploadEngineModel } from "@/lib/skills/vision-detector-writer";
-import { POLL_INTERVAL_MS, TERMINAL_STATES, type DownloadState } from "./model-picker-labels";
+import { DOWNLOAD_STALL_MS, POLL_INTERVAL_MS, TERMINAL_STATES, type DownloadState } from "./model-picker-labels";
 
 /**
  * State and actions of the model picker: the board-filtered model list, the
@@ -54,7 +54,9 @@ export function useModelPicker(
   const [downloads, setDownloads] = useState<Record<string, DownloadState>>({});
   const [settingActive, setSettingActive] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const pollTimers = useRef<Record<string, ReturnType<typeof setInterval>>>({});
+  const pollTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  const mounted = useRef(true);
 
   const client: VisionClient | null = useMemo(
     () => resolveVisionClient(agentUrl, apiKey),
@@ -92,8 +94,10 @@ export function useModelPicker(
   // Tear down in-flight pollers on unmount.
   useEffect(() => {
     const timers = pollTimers.current;
+    mounted.current = true;
     return () => {
-      for (const id of Object.values(timers)) clearInterval(id);
+      mounted.current = false;
+      for (const id of Object.values(timers)) clearTimeout(id);
     };
   }, []);
 
@@ -138,36 +142,45 @@ export function useModelPicker(
         return;
       }
 
-      if (pollTimers.current[modelId]) {
-        clearInterval(pollTimers.current[modelId]);
-      }
-      pollTimers.current[modelId] = setInterval(async () => {
-        const c = resolveVisionClient(agentUrl, apiKey);
-        if (!c) return;
+      clearTimeout(pollTimers.current[modelId]);
+      const giveUp = () => {
+        delete pollTimers.current[modelId];
+        setDownloads((d) => ({ ...d, [modelId]: { state: "error", percent: d[modelId]?.percent ?? 0 } }));
+        toast(t("downloadStalled", { id: modelId }), "error");
+      };
+      let percent = -1;
+      let movedAt = Date.now();
+      const poll = async () => {
+        // The agent changed: this download is no longer the shown one's.
+        if (clientRef.current !== client) return;
         try {
-          const status = await c.modelStatus(modelId);
+          const status = await client.modelStatus(modelId);
           const dl = status.download;
-          const state = status.installed
-            ? "complete"
-            : (dl?.state ?? "downloading");
-          setDownloads((d) => ({
-            ...d,
-            [modelId]: { state, percent: dl?.percent ?? 0 },
-          }));
+          const state = status.installed ? "complete" : (dl?.state ?? "downloading");
+          if (clientRef.current !== client || !mounted.current) return;
+          setDownloads((d) => ({ ...d, [modelId]: { state, percent: dl?.percent ?? 0 } }));
           if (status.installed || TERMINAL_STATES.has(state)) {
-            clearInterval(pollTimers.current[modelId]);
             delete pollTimers.current[modelId];
             if (status.installed || state === "complete") {
               toast(t("downloadComplete", { id: modelId }), "success");
               refresh();
             }
+            return;
+          }
+          if ((dl?.percent ?? 0) !== percent) {
+            percent = dl?.percent ?? 0;
+            movedAt = Date.now();
           }
         } catch {
-          // Transient poll error — keep polling.
+          // One failed read is not a failed download; the limit below decides.
         }
-      }, POLL_INTERVAL_MS);
+        if (!mounted.current) return;
+        if (Date.now() - movedAt >= DOWNLOAD_STALL_MS) giveUp();
+        else pollTimers.current[modelId] = setTimeout(poll, POLL_INTERVAL_MS);
+      };
+      pollTimers.current[modelId] = setTimeout(poll, POLL_INTERVAL_MS);
     },
-    [client, agentUrl, apiKey, refresh, t, toast],
+    [client, refresh, t, toast],
   );
 
   const setActive = useCallback(

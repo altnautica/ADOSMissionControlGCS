@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Tabs, tabButtonId } from "@/components/ui/tabs";
 import { selectDroneAsOperator, useDroneManager } from "@/stores/drone-manager";
 import { resolveFleetRowId } from "@/lib/nodes/fleet-row";
+import { useReconnectStore } from "@/stores/reconnect-store";
 import { useUiStore } from "@/stores/ui-store";
 import { DASHBOARD_VIEWS, useUiPrefsStore } from "@/stores/ui-prefs-store";
 import { useConnectDialogStore } from "@/stores/connect-dialog-store";
@@ -70,6 +71,7 @@ export default function DashboardPage() {
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const selectDrone = useDroneManager((s) => s.selectDrone);
   const fleetNodes = useFleetNodes();
+  const reconnecting = useReconnectStore((s) => s.entries.size > 0);
   const dashboardView = useUiPrefsStore((s) => s.dashboardView);
   const setDashboardView = useUiPrefsStore((s) => s.setDashboardView);
   const immersiveMode = useUiStore((s) => s.immersiveMode);
@@ -111,8 +113,10 @@ export default function DashboardPage() {
 
   // Membership is the single unified hook (paired identities + live direct FCs),
   // so a directly-connected board and an offline paired node both keep the
-  // dashboard non-empty and appear in the sidebar/grid.
-  if (fleetNodes.length === 0) {
+  // dashboard non-empty and appear in the sidebar/grid. A direct flight
+  // controller whose link just dropped may be in the air: it is being re-dialled,
+  // and its row in the sidebar says so, where the first-run page would hide it.
+  if (fleetNodes.length === 0 && !reconnecting) {
     return (
       <Suspense>
         <EmptyFleetState />

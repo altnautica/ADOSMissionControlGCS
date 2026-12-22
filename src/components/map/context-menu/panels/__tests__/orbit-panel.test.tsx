@@ -5,7 +5,8 @@
  * @license GPL-3.0-only
  */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { renderWithIntl as render } from "../../../../../../tests/helpers/intl-wrapper";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -38,7 +39,7 @@ describe("OrbitPanel radius", () => {
       const next = input.value === "50" ? key : input.value + key;
       fireEvent.change(input, { target: { value: next } });
     }
-    fireEvent.click(screen.getByText("Start Orbit"));
+    fireEvent.click(screen.getByText("Start orbit"));
     expect(onConfirm).toHaveBeenCalledWith(20);
   });
 
@@ -49,7 +50,7 @@ describe("OrbitPanel radius", () => {
     fireEvent.change(input, { target: { value: "2" } });
     fireEvent.blur(input);
     expect(input.value).toBe("5");
-    fireEvent.click(screen.getByText("Start Orbit"));
+    fireEvent.click(screen.getByText("Start orbit"));
     expect(onConfirm).toHaveBeenCalledWith(5);
   });
 });

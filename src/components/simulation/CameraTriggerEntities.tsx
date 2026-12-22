@@ -19,17 +19,20 @@ import {
 } from "@cesium/engine";
 import type { Waypoint } from "@/lib/types";
 import { computeTriggerPoints } from "@/lib/simulation/mission-action-state";
+import { pointOnPath, type ResolvedPath } from "@/lib/terrain-utils";
 
 interface CameraTriggerEntitiesProps {
   viewer: CesiumViewer | null;
   waypoints: Waypoint[];
+  /** The path as drawn; null until terrain has resolved. */
+  path: ResolvedPath | null;
   visible: boolean;
 }
 
 const CAM_ENTITY_PREFIX = "sim-cam-";
 const TRIGGER_COLOR = "#EAB308"; // yellow
 
-export function CameraTriggerEntities({ viewer, waypoints, visible }: CameraTriggerEntitiesProps) {
+export function CameraTriggerEntities({ viewer, waypoints, path, visible }: CameraTriggerEntitiesProps) {
   const triggerPoints = useMemo(() => computeTriggerPoints(waypoints), [waypoints]);
 
   useEffect(() => {
@@ -37,18 +40,21 @@ export function CameraTriggerEntities({ viewer, waypoints, visible }: CameraTrig
 
     const entities: Entity[] = [];
     const color = Color.fromCssColorString(TRIGGER_COLOR);
+    // On the drawn path once it is known. Before that the only datum at hand
+    // is the ground under each marker.
+    const heightReference = path ? HeightReference.NONE : HeightReference.RELATIVE_TO_GROUND;
 
     for (let i = 0; i < triggerPoints.length; i++) {
       const tp = triggerPoints[i];
       const entity = viewer.entities.add({
         id: `${CAM_ENTITY_PREFIX}${i}`,
-        position: Cartesian3.fromDegrees(tp.lon, tp.lat, tp.alt),
+        position: path ? pointOnPath(path, tp.along) : Cartesian3.fromDegrees(tp.lon, tp.lat, tp.alt),
         point: {
           pixelSize: 6,
           color,
           outlineColor: Color.WHITE,
           outlineWidth: 1,
-          heightReference: HeightReference.RELATIVE_TO_GROUND,
+          heightReference,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
         label: {
@@ -57,7 +63,7 @@ export function CameraTriggerEntities({ viewer, waypoints, visible }: CameraTrig
           verticalOrigin: VerticalOrigin.BOTTOM,
           horizontalOrigin: HorizontalOrigin.CENTER,
           pixelOffset: new Cartesian2(0, -12),
-          heightReference: HeightReference.RELATIVE_TO_GROUND,
+          heightReference,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
           style: LabelStyle.FILL,
           fillColor: Color.WHITE,
@@ -78,7 +84,7 @@ export function CameraTriggerEntities({ viewer, waypoints, visible }: CameraTrig
       }
       if (!viewer.isDestroyed()) viewer.scene.requestRender();
     };
-  }, [viewer, triggerPoints, visible]);
+  }, [viewer, triggerPoints, path, visible]);
 
   return null;
 }

@@ -24,12 +24,18 @@ export type AlertCategory =
   | "battery_health"
   | "maintenance_due";
 
+/** A text as its `history.complianceAlert` key and the values it names. */
+export interface AlertText {
+  key: string;
+  values?: Record<string, string | number>;
+}
+
 export interface ComplianceAlert {
   id: string;
   category: AlertCategory;
   severity: AlertSeverity;
-  title: string;
-  message: string;
+  title: AlertText;
+  message: AlertText;
   /** Which settings section can fix this. */
   fixAction?: { section: "operator" | "aircraft" | "battery" | "equipment"; id?: string };
 }
@@ -60,18 +66,6 @@ function daysUntilExpiry(expiry: string, now: number): number {
   return Math.round((expiryDay - startOfLocalDay(now)) / DAYS_MS);
 }
 
-/** "today", "in 1 day", "in 5 days". */
-function expiresIn(daysLeft: number): string {
-  if (daysLeft === 0) return "today";
-  return `in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`;
-}
-
-/** "1 day ago", "5 days ago", for a negative `daysLeft`. */
-function expiredAgo(daysLeft: number): string {
-  const days = -daysLeft;
-  return `${days} day${days === 1 ? "" : "s"} ago`;
-}
-
 /**
  * Run all compliance checks. Returns an array of alerts sorted by severity
  * (errors first, then warnings, then info).
@@ -93,8 +87,8 @@ export function runComplianceChecks(
         id: "pilot-license-expired",
         category: "pilot_license",
         severity: "error",
-        title: "Pilot license expired",
-        message: `License expired ${expiredAgo(daysLeft)} (${operator.pilotLicenseExpiry}).`,
+        title: { key: "pilotLicenseExpired" },
+        message: { key: "licenseExpiredAgo", values: { days: -daysLeft, date: operator.pilotLicenseExpiry } },
         fixAction: { section: "operator" },
       });
     } else if (daysLeft <= WARNING_DAYS) {
@@ -102,8 +96,8 @@ export function runComplianceChecks(
         id: "pilot-license-expiring",
         category: "pilot_license",
         severity: daysLeft <= ERROR_DAYS ? "error" : "warning",
-        title: "Pilot license expiring soon",
-        message: `License expires ${expiresIn(daysLeft)} (${operator.pilotLicenseExpiry}).`,
+        title: { key: "pilotLicenseExpiring" },
+        message: { key: "licenseExpiresIn", values: { days: daysLeft, date: operator.pilotLicenseExpiry } },
         fixAction: { section: "operator" },
       });
     }
@@ -117,8 +111,8 @@ export function runComplianceChecks(
         id: "operator-cert-expired",
         category: "operator_cert",
         severity: "error",
-        title: "Operator certificate expired",
-        message: `Certificate expired ${expiredAgo(daysLeft)}.`,
+        title: { key: "operatorCertExpired" },
+        message: { key: "certificateExpiredAgo", values: { days: -daysLeft } },
         fixAction: { section: "operator" },
       });
     } else if (daysLeft <= WARNING_DAYS) {
@@ -126,8 +120,8 @@ export function runComplianceChecks(
         id: "operator-cert-expiring",
         category: "operator_cert",
         severity: daysLeft <= ERROR_DAYS ? "error" : "warning",
-        title: "Operator certificate expiring",
-        message: `Expires ${expiresIn(daysLeft)}.`,
+        title: { key: "operatorCertExpiring" },
+        message: { key: "expiresIn", values: { days: daysLeft } },
         fixAction: { section: "operator" },
       });
     }
@@ -141,8 +135,8 @@ export function runComplianceChecks(
         id: "insurance-expired",
         category: "insurance",
         severity: "error",
-        title: "Insurance expired",
-        message: `Insurance expired ${expiredAgo(daysLeft)}.`,
+        title: { key: "insuranceExpired" },
+        message: { key: "insuranceExpiredAgo", values: { days: -daysLeft } },
         fixAction: { section: "operator" },
       });
     } else if (daysLeft <= WARNING_DAYS) {
@@ -150,8 +144,8 @@ export function runComplianceChecks(
         id: "insurance-expiring",
         category: "insurance",
         severity: daysLeft <= ERROR_DAYS ? "error" : "warning",
-        title: "Insurance expiring",
-        message: `Expires ${expiresIn(daysLeft)}.`,
+        title: { key: "insuranceExpiring" },
+        message: { key: "expiresIn", values: { days: daysLeft } },
         fixAction: { section: "operator" },
       });
     }
@@ -166,8 +160,8 @@ export function runComplianceChecks(
         id: `airworthiness-expired-${ac.id}`,
         category: "airworthiness",
         severity: "error",
-        title: `${ac.name} airworthiness expired`,
-        message: `Certificate expired ${expiredAgo(daysLeft)}.`,
+        title: { key: "airworthinessExpired", values: { name: ac.name } },
+        message: { key: "certificateExpiredAgo", values: { days: -daysLeft } },
         fixAction: { section: "aircraft", id: ac.id },
       });
     } else if (daysLeft <= WARNING_DAYS) {
@@ -175,8 +169,8 @@ export function runComplianceChecks(
         id: `airworthiness-expiring-${ac.id}`,
         category: "airworthiness",
         severity: daysLeft <= ERROR_DAYS ? "error" : "warning",
-        title: `${ac.name} airworthiness expiring`,
-        message: `Expires ${expiresIn(daysLeft)}.`,
+        title: { key: "airworthinessExpiring", values: { name: ac.name } },
+        message: { key: "expiresIn", values: { days: daysLeft } },
         fixAction: { section: "aircraft", id: ac.id },
       });
     }
@@ -191,8 +185,8 @@ export function runComplianceChecks(
         id: `battery-cycles-${bat.id}`,
         category: "battery_cycles",
         severity: "error",
-        title: `${bat.label} — ${cycles} cycles`,
-        message: "Battery exceeds 200 cycle threshold. Consider retirement.",
+        title: { key: "batteryCycles", values: { name: bat.label, count: cycles } },
+        message: { key: "cyclesOver" },
         fixAction: { section: "battery", id: bat.id },
       });
     } else if (cycles >= 150) {
@@ -200,8 +194,8 @@ export function runComplianceChecks(
         id: `battery-cycles-${bat.id}`,
         category: "battery_cycles",
         severity: "warning",
-        title: `${bat.label} — ${cycles} cycles`,
-        message: "Battery approaching 200 cycle retirement threshold.",
+        title: { key: "batteryCycles", values: { name: bat.label, count: cycles } },
+        message: { key: "cyclesNear" },
         fixAction: { section: "battery", id: bat.id },
       });
     }
@@ -216,8 +210,8 @@ export function runComplianceChecks(
         id: `battery-health-${bat.id}`,
         category: "battery_health",
         severity: "error",
-        title: `${bat.label} — ${health}% health`,
-        message: "Battery health critically low. Replace immediately.",
+        title: { key: "batteryHealth", values: { name: bat.label, health } },
+        message: { key: "healthCritical" },
         fixAction: { section: "battery", id: bat.id },
       });
     } else if (health < 80) {
@@ -225,8 +219,8 @@ export function runComplianceChecks(
         id: `battery-health-${bat.id}`,
         category: "battery_health",
         severity: "warning",
-        title: `${bat.label} — ${health}% health`,
-        message: "Battery health degrading. Monitor closely.",
+        title: { key: "batteryHealth", values: { name: bat.label, health } },
+        message: { key: "healthLow" },
         fixAction: { section: "battery", id: bat.id },
       });
     }
@@ -241,8 +235,8 @@ export function runComplianceChecks(
         id: `equipment-inspection-${eq.id}`,
         category: "equipment_hours",
         severity: "error",
-        title: `${eq.label} — inspection overdue`,
-        message: `${hours.toFixed(1)}h flown since last inspection, interval ${eq.inspectionIntervalHours}h.`,
+        title: { key: "inspectionOverdue", values: { name: eq.label } },
+        message: { key: "inspectionHours", values: { hours: hours.toFixed(1), interval: eq.inspectionIntervalHours } },
         fixAction: { section: "equipment", id: eq.id },
       });
     } else if (hours >= eq.inspectionIntervalHours * 0.9) {
@@ -250,8 +244,8 @@ export function runComplianceChecks(
         id: `equipment-inspection-${eq.id}`,
         category: "equipment_hours",
         severity: "warning",
-        title: `${eq.label} — inspection approaching`,
-        message: `${hours.toFixed(1)}h flown since last inspection, interval ${eq.inspectionIntervalHours}h.`,
+        title: { key: "inspectionSoon", values: { name: eq.label } },
+        message: { key: "inspectionHours", values: { hours: hours.toFixed(1), interval: eq.inspectionIntervalHours } },
         fixAction: { section: "equipment", id: eq.id },
       });
     }
@@ -266,8 +260,8 @@ export function runComplianceChecks(
         id: `maintenance-due-${ac.id}`,
         category: "maintenance_due",
         severity: "error",
-        title: `${ac.name} — maintenance overdue`,
-        message: `${hours.toFixed(1)}h flown, maintenance due at ${ac.nextMaintenanceDueHours}h.`,
+        title: { key: "maintenanceOverdue", values: { name: ac.name } },
+        message: { key: "maintenanceHours", values: { hours: hours.toFixed(1), due: ac.nextMaintenanceDueHours } },
         fixAction: { section: "aircraft", id: ac.id },
       });
     } else if (hours >= ac.nextMaintenanceDueHours * 0.9) {
@@ -275,8 +269,8 @@ export function runComplianceChecks(
         id: `maintenance-due-${ac.id}`,
         category: "maintenance_due",
         severity: "warning",
-        title: `${ac.name} — maintenance approaching`,
-        message: `${hours.toFixed(1)}h flown, due at ${ac.nextMaintenanceDueHours}h.`,
+        title: { key: "maintenanceSoon", values: { name: ac.name } },
+        message: { key: "maintenanceHours", values: { hours: hours.toFixed(1), due: ac.nextMaintenanceDueHours } },
         fixAction: { section: "aircraft", id: ac.id },
       });
     }

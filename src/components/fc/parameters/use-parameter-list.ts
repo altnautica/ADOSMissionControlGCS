@@ -11,7 +11,9 @@
  */
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useReportedFirmware } from "@/hooks/use-param-metadata";
+import { metadataForRelease } from "@/lib/fc/option-versions";
 import { useDroneManager } from "@/stores/drone-manager";
 import {
   beginParamDownload,
@@ -181,5 +183,8 @@ export function useParameterList(onReset: () => void): ParameterListState {
     });
   }, []);
 
-  return { parameters, metadata, defaults, loading, progress, error, setError, downloadParams, applyWritten };
+  const firmware = useReportedFirmware();
+  const offered = useMemo(() => metadataForRelease(metadata, firmware), [metadata, firmware]);
+
+  return { parameters, metadata: offered, defaults, loading, progress, error, setError, downloadParams, applyWritten };
 }

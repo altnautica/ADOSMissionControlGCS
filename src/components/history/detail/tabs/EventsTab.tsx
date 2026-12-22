@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { FlightRecord } from "@/lib/types";
+import { useFindingText } from "../../use-finding-text";
 import { ReanalyzeButton } from "./ReanalyzeButton";
 import { SEVERITY_VARIANT } from "./severity";
 
@@ -23,6 +24,7 @@ function fmtOffset(ms: number): string {
 export function EventsTab({ record }: { record: FlightRecord }) {
   const tq = useTranslations("history.eventsTab");
   const tSeverity = useTranslations("history.severity");
+  const findings = useFindingText();
   const events = [...(record.events ?? [])].sort((a, b) => a.t - b.t);
 
   return (
@@ -37,7 +39,7 @@ export function EventsTab({ record }: { record: FlightRecord }) {
           {events.map((e, i) => (
             <li key={`${e.type}-${i}`} className="flex items-center gap-3 py-1.5">
               <span className="w-12 shrink-0 font-mono text-text-tertiary tabular-nums">{fmtOffset(e.t)}</span>
-              <span className="min-w-0 flex-1 text-text-primary">{e.label}</span>
+              <span className="min-w-0 flex-1 text-text-primary">{findings.event(e)}</span>
               {e.severity !== "info" && (
                 <Badge variant={SEVERITY_VARIANT[e.severity]} size="sm">{tSeverity(e.severity)}</Badge>
               )}

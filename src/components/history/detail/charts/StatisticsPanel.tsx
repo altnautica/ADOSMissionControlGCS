@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { TelemetryFrame } from "@/lib/telemetry-recorder";
+import { useFieldNames } from "./use-field-names";
 
 interface ChannelStats {
   channel: string;
@@ -78,38 +79,30 @@ function computeStats(
   };
 }
 
-const STAT_CHANNELS: { channel: string; label: string; fields: { key: string; label: string; unit?: string }[] }[] = [
-  { channel: "position", label: "Position", fields: [
-    { key: "relativeAlt", label: "Rel Alt", unit: "m" },
-    { key: "groundSpeed", label: "GS", unit: "m/s" },
-    { key: "climbRate", label: "Climb", unit: "m/s" },
+const STAT_CHANNELS: { channel: string; fields: { key: string; unit?: string }[] }[] = [
+  { channel: "position", fields: [
+    { key: "relativeAlt", unit: "m" },
+    { key: "groundSpeed", unit: "m/s" },
+    { key: "climbRate", unit: "m/s" },
   ]},
-  { channel: "attitude", label: "Attitude", fields: [
-    { key: "roll", label: "Roll", unit: "°" },
-    { key: "pitch", label: "Pitch", unit: "°" },
-    { key: "yaw", label: "Yaw", unit: "°" },
+  { channel: "attitude", fields: [
+    { key: "roll", unit: "°" },
+    { key: "pitch", unit: "°" },
+    { key: "yaw", unit: "°" },
   ]},
-  { channel: "battery", label: "Battery", fields: [
-    { key: "voltage", label: "Voltage", unit: "V" },
-    { key: "current", label: "Current", unit: "A" },
-    { key: "remaining", label: "Remaining", unit: "%" },
+  { channel: "battery", fields: [
+    { key: "voltage", unit: "V" },
+    { key: "current", unit: "A" },
+    { key: "remaining", unit: "%" },
   ]},
-  { channel: "gps", label: "GPS", fields: [
-    { key: "satellites", label: "Sats" },
-    { key: "hdop", label: "HDOP" },
+  { channel: "gps", fields: [{ key: "satellites" }, { key: "hdop" }] },
+  { channel: "vibration", fields: [
+    { key: "vibrationX", unit: "m/s²" },
+    { key: "vibrationY", unit: "m/s²" },
+    { key: "vibrationZ", unit: "m/s²" },
   ]},
-  { channel: "vibration", label: "Vibration", fields: [
-    { key: "vibrationX", label: "Vib X", unit: "m/s²" },
-    { key: "vibrationY", label: "Vib Y", unit: "m/s²" },
-    { key: "vibrationZ", label: "Vib Z", unit: "m/s²" },
-  ]},
-  { channel: "vfr", label: "VFR", fields: [
-    { key: "throttle", label: "Throttle", unit: "%" },
-  ]},
-  { channel: "ekf", label: "EKF", fields: [
-    { key: "velocityVariance", label: "Vel Var" },
-    { key: "posHorizVariance", label: "Pos H Var" },
-  ]},
+  { channel: "vfr", fields: [{ key: "throttle", unit: "%" }] },
+  { channel: "ekf", fields: [{ key: "velocityVariance" }, { key: "posHorizVariance" }] },
 ];
 
 interface StatisticsPanelProps {
@@ -118,17 +111,18 @@ interface StatisticsPanelProps {
 
 export function StatisticsPanel({ frames }: StatisticsPanelProps) {
   const tq = useTranslations("history.statisticsPanel");
+  const names = useFieldNames();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const stats = useMemo(() => {
-    const result: { group: string; stats: (ChannelStats & { label: string; unit?: string })[] }[] = [];
+    const result: { group: string; stats: (ChannelStats & { unit?: string })[] }[] = [];
     for (const ch of STAT_CHANNELS) {
-      const groupStats: (ChannelStats & { label: string; unit?: string })[] = [];
+      const groupStats: (ChannelStats & { unit?: string })[] = [];
       for (const f of ch.fields) {
         const s = computeStats(frames, ch.channel, f.key);
-        if (s) groupStats.push({ ...s, label: f.label, unit: f.unit });
+        if (s) groupStats.push({ ...s, unit: f.unit });
       }
-      if (groupStats.length > 0) result.push({ group: ch.label, stats: groupStats });
+      if (groupStats.length > 0) result.push({ group: ch.channel, stats: groupStats });
     }
     return result;
   }, [frames]);
@@ -162,7 +156,7 @@ export function StatisticsPanel({ frames }: StatisticsPanelProps) {
                 className="flex items-center gap-1 text-2xs font-semibold text-text-secondary hover:text-text-primary w-full py-0.5"
               >
                 {open ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
-                {group}
+                {names.channel(group)}
               </button>
               {open && (
                 <div className="overflow-x-auto mt-0.5">
@@ -184,7 +178,7 @@ export function StatisticsPanel({ frames }: StatisticsPanelProps) {
                       {groupStats.map((s) => (
                         <tr key={s.field} className="border-b border-border-default last:border-0">
                           <td className="py-0.5 px-1 text-text-secondary">
-                            {s.label} {s.unit && <span className="text-text-tertiary">({s.unit})</span>}
+                            {names.field(s.channel, s.field)} {s.unit && <span className="text-text-tertiary">({s.unit})</span>}
                           </td>
                           <td className="text-right py-0.5 px-1 text-text-tertiary">{s.count}</td>
                           <td className="text-right py-0.5 px-1 tabular-nums">{fmt(s.min)}</td>

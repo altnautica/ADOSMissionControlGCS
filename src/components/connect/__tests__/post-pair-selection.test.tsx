@@ -46,9 +46,9 @@ vi.mock("@/components/command/AgentConnectPanel", () => ({
   AgentConnectPanel: ({
     onPaired,
   }: {
-    onPaired?: (deviceId: string, apiKey: string, url: string) => void;
+    onPaired?: (deviceId: string) => void;
   }) => (
-    <button type="button" onClick={() => onPaired?.(DEVICE_ID, "", "")}>
+    <button type="button" onClick={() => onPaired?.(DEVICE_ID)}>
       fire-paired
     </button>
   ),

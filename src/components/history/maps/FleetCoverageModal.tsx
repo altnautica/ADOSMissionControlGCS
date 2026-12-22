@@ -59,8 +59,8 @@ export function FleetCoverageModal({
       <FleetCoverageMapInner
         records={located}
         onPolygonFilter={(ids) => {
-          setMatchCount(ids.size > 0 ? ids.size : null);
-          onPolygonFilter(ids);
+          setMatchCount(ids ? ids.size : null);
+          onPolygonFilter(ids ?? new Set());
         }}
       />
     </Modal>

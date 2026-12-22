@@ -34,6 +34,7 @@ import {
   useAgentCapabilitiesStore,
 } from "@/stores/agent-capabilities";
 import { Card } from "@/components/ui/card";
+import { useGsSliceFreshness } from "../../shared/gs-slice-freshness";
 import { CardPairs } from "../CardPairs";
 import { PhoneReceiversCard } from "./PhoneReceiversCard";
 import { RadioAdaptersView, type SetAdapterRole } from "./RadioAdaptersView";
@@ -50,7 +51,9 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
   const direct = useNodeDirectAgent(nodeDeviceId);
   const agentUrl = direct?.agentUrl ?? null;
   const apiKey = direct?.apiKey ?? null;
-  const radio = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId)?.radio ?? null);
+  const caps = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId));
+  // The capability block is a stored reading: an old one is not shown as live.
+  const radio = useGsSliceFreshness(caps?.receivedAt ?? null) === "fresh" ? (caps?.radio ?? null) : null;
   const restOwned = useRadioAdapters(agentUrl, apiKey);
   const absent = restOwned?.present === false;
   const adapters = absent

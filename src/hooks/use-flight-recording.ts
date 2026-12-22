@@ -13,7 +13,8 @@
  * drives the video. When auto-record is off, the button starts a per-drone
  * telemetry recording itself and downloads it as CSV on stop. Video is
  * opportunistic — recorded when a live stream is present (auto-downloads a WebM),
- * so an FC-only drone yields a telemetry-only flight recording.
+ * so an FC-only drone yields a telemetry-only flight recording, and the button
+ * says so. Anything asked for that did not start is reported.
  *
  * Start times live in stores, never in component state: the video start stamp
  * in the video store, the button-started telemetry stamp in the small store
@@ -97,24 +98,33 @@ export function useFlightRecording(droneId: string): FlightRecording {
   const isRecording = videoRecording || telemetryActive;
 
   const start = useCallback(() => {
-    // Opportunistic video: no-op when there is no live stream to record.
-    try {
-      startVideoRecording();
-    } catch {
-      /* no active video stream */
+    let failed = false;
+    // No live stream leaves nothing to record; with one, a refusal is a failure.
+    const hasVideo = useVideoStore.getState().isStreaming;
+    if (hasVideo) {
+      try {
+        startVideoRecording();
+      } catch {
+        failed = true;
+      }
     }
     // Telemetry: only start our own per-drone recording when one isn't already
     // running (the auto-recorder owns the slot otherwise).
-    if (!isRecordingFor(droneId)) {
+    const alreadyLogging = isRecordingFor(droneId);
+    if (!alreadyLogging) {
       try {
         const drone = useDroneManager.getState().drones.get(droneId);
         startRecordingFor(droneId, drone?.name);
         useButtonTelemetryRecordingStore.getState().mark(droneId, Date.now());
       } catch {
-        /* raced with the auto-recorder */
+        failed = true;
       }
     }
-  }, [droneId]);
+    if (failed) toast(specString("cockpit.toast.recording_failed"), "error");
+    else if (!hasVideo) {
+      toast(specString(alreadyLogging ? "cockpit.toast.recording_no_video" : "cockpit.toast.recording_telemetry_only"), "info");
+    }
+  }, [droneId, toast]);
 
   const stop = useCallback(async () => {
     let failed = false;

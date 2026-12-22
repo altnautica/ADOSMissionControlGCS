@@ -8,6 +8,11 @@ import { VISION_NOT_RUNNING_COPY } from "@/lib/agent/vision-detections-ws";
 
 const DRONE = "node:d1";
 
+/** One node's own capability reading, as this browser remembers it. */
+function setCaps(caps: Record<string, unknown>, deviceId = "d1") {
+  useAgentCapabilitiesStore.setState({ byDevice: { [deviceId]: caps } } as never);
+}
+
 /** Seed one detection batch aged `ageMs` in the past (0 = fresh, >2000 = stale). */
 function seedBatch(ageMs: number) {
   useVisionDetectionsStore.setState({
@@ -31,10 +36,7 @@ function chip(): HTMLElement | null {
 describe("CockpitPerceptionChip", () => {
   beforeEach(() => {
     useVisionDetectionsStore.getState().clear();
-    useAgentCapabilitiesStore.setState({
-      perceptionTier: undefined,
-      perceptionOffloadTarget: undefined,
-    });
+    setCaps({});
   });
   afterEach(cleanup);
 
@@ -45,7 +47,7 @@ describe("CockpitPerceptionChip", () => {
 
   it("shows LOCAL with a fresh feed dot when a batch is flowing", () => {
     seedBatch(0);
-    useAgentCapabilitiesStore.setState({ perceptionTier: "local" });
+    setCaps({ perceptionTier: "local" });
     render(<CockpitPerceptionChip droneId={DRONE} />);
     const el = chip();
     expect(el).not.toBeNull();
@@ -54,9 +56,17 @@ describe("CockpitPerceptionChip", () => {
     expect(screen.getByText("LOCAL")).toBeTruthy();
   });
 
+  it("does not show another node's tier", () => {
+    seedBatch(0);
+    setCaps({ perceptionTier: "offload", perceptionOffloadTarget: "other.local" }, "d2");
+    render(<CockpitPerceptionChip droneId={DRONE} />);
+    expect(screen.queryByText("OFFLOAD")).toBeNull();
+    expect(screen.queryByText(/other\.local/)).toBeNull();
+  });
+
   it("shows OFFLOAD with the workstation target when offloading", () => {
     seedBatch(0);
-    useAgentCapabilitiesStore.setState({
+    setCaps({
       perceptionTier: "offload",
       perceptionOffloadTarget: "forge-1.local:8092",
     });
@@ -67,7 +77,7 @@ describe("CockpitPerceptionChip", () => {
 
   it("escalates a LIVE feed that went stale to 'Perception feed stale' (warn)", () => {
     seedBatch(5000);
-    useAgentCapabilitiesStore.setState({ perceptionTier: "local" });
+    setCaps({ perceptionTier: "local" });
     render(<CockpitPerceptionChip droneId={DRONE} />);
     const el = chip();
     expect(el!.getAttribute("data-feed-state")).toBe("stale");
@@ -77,7 +87,7 @@ describe("CockpitPerceptionChip", () => {
 
   it("escalates a stale OFFLOAD feed to 'Offload link lost' (crit)", () => {
     seedBatch(5000);
-    useAgentCapabilitiesStore.setState({ perceptionTier: "offload" });
+    setCaps({ perceptionTier: "offload" });
     render(<CockpitPerceptionChip droneId={DRONE} />);
     const el = chip();
     expect(el!.className).toContain("crit");
@@ -85,7 +95,7 @@ describe("CockpitPerceptionChip", () => {
   });
 
   it("shows an idle (grey, no reason) chip when a tier is set but no feed started", () => {
-    useAgentCapabilitiesStore.setState({ perceptionTier: "local" });
+    setCaps({ perceptionTier: "local" });
     render(<CockpitPerceptionChip droneId={DRONE} />);
     const el = chip();
     expect(el).not.toBeNull();
@@ -106,7 +116,7 @@ describe("CockpitPerceptionChip", () => {
   });
 
   it("drops the not-running copy the moment a batch arrives again", () => {
-    useAgentCapabilitiesStore.setState({ perceptionTier: "local" });
+    setCaps({ perceptionTier: "local" });
     useVisionDetectionsStore.getState().setVisionAvailable(DRONE, false);
     render(<CockpitPerceptionChip droneId={DRONE} />);
     expect(screen.getByText(VISION_NOT_RUNNING_COPY)).toBeTruthy();

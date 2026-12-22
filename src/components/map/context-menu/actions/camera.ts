@@ -24,29 +24,24 @@ export async function handlePointCamera({
   report,
 }: CameraArgs): Promise<void> {
   if (!protocol) {
-    report("No drone connected", "error");
+    report("noDrone", "error");
     return;
   }
   const camera = protocol.facets.camera;
   if (!camera) {
-    report("This firmware does not support a gimbal ROI", "error");
+    report("roiUnsupported", "error");
     return;
   }
   const groundAmsl = await resolvePointElevation(menuPos, report);
   if (groundAmsl === null) {
-    report(
-      "Camera not pointed: terrain elevation for that point is unavailable or timed out, and the ROI altitude is AMSL",
-      "error",
-    );
+    report("roiNoElevation", "error");
     return;
   }
   // Ack-tracked: an ROI the vehicle refused used to look identical to one it
   // accepted, because the handler discarded the result.
   const result = await camera.setRoiLocation(menuPos.lat, menuPos.lon, groundAmsl);
-  report(
-    result.success ? "Camera pointed at the selected point" : `Point camera failed: ${result.message}`,
-    result.success ? "success" : "error",
-  );
+  if (result.success) report("roiSet", "success");
+  else report("roiFailed", "error", { reason: result.message });
 }
 
 export async function handleClearRoi(
@@ -54,14 +49,12 @@ export async function handleClearRoi(
   report: MenuReport,
 ): Promise<void> {
   if (!protocol?.facets.camera) {
-    report("This firmware does not support clearing the gimbal ROI", "error");
+    report("roiClearUnsupported", "error");
     return;
   }
   const result = await protocol.facets.camera.clearRoi();
-  report(
-    result.success ? "Gimbal ROI cleared" : `Clear ROI failed: ${result.message}`,
-    result.success ? "success" : "error",
-  );
+  if (result.success) report("roiCleared", "success");
+  else report("roiClearFailed", "error", { reason: result.message });
 }
 
 export async function handleTriggerCamera(
@@ -69,12 +62,10 @@ export async function handleTriggerCamera(
   report: MenuReport,
 ): Promise<void> {
   if (!protocol) {
-    report("No drone connected", "error");
+    report("noDrone", "error");
     return;
   }
   const result = await protocol.cameraTrigger();
-  report(
-    result.success ? "Shutter triggered" : `Shutter trigger failed: ${result.message}`,
-    result.success ? "success" : "error",
-  );
+  if (result.success) report("shutter", "success");
+  else report("shutterFailed", "error", { reason: result.message });
 }

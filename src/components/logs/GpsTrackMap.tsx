@@ -50,7 +50,7 @@ function FitBounds({ positions }: { positions: [number, number][] }) {
 
   useEffect(() => {
     if (userMoved.current || positions.length < 2) return;
-    map.fitBounds(L.latLngBounds(positions), { padding: [20, 20], maxZoom: 18 });
+    map.fitBounds(L.latLngBounds(positions), { padding: [20, 20], maxZoom: 18, animate: false });
   }, [map, positions]);
 
   return null;

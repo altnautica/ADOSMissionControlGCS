@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import type { TelemetryFrame } from "@/lib/telemetry-recorder";
-import { CHANNEL_REGISTRY } from "./channel-registry";
+import { useFieldNames } from "../use-field-names";
 import { extractTraceData } from "./trace-data";
 import type { TraceConfig } from "./types";
 import { CHART_GRID, CHART_TICK, resolveChartColor } from "@/lib/theme/chart-palette";
@@ -27,6 +27,7 @@ export interface UPlotChartProps {
 
 export function UPlotChart({ frames, traces }: UPlotChartProps) {
   const tk = useTranslations("history.uPlotChart");
+  const names = useFieldNames();
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<uPlot | null>(null);
 
@@ -45,17 +46,16 @@ export function UPlotChart({ frames, traces }: UPlotChartProps) {
     const tick = resolveChartColor(CHART_TICK);
     const grid = resolveChartColor(CHART_GRID);
     const series: uPlot.Series[] = [
-      { label: "Time (s)" },
-      ...traces.map((tr) => {
-        const chanDef = CHANNEL_REGISTRY.find((c) => c.channel === tr.channel);
-        const fieldDef = chanDef?.fields.find((f) => f.key === tr.field);
-        return {
-          label: `${chanDef?.label ?? tr.channel} · ${fieldDef?.label ?? tr.field}`,
-          stroke: resolveChartColor(tr.color),
-          width: 1.5,
-          spanGaps: true,
-        } satisfies uPlot.Series;
-      }),
+      { label: tk("time") },
+      ...traces.map(
+        (tr) =>
+          ({
+            label: `${names.channel(tr.channel)} · ${names.field(tr.channel, tr.field)}`,
+            stroke: resolveChartColor(tr.color),
+            width: 1.5,
+            spanGaps: true,
+          }) satisfies uPlot.Series,
+      ),
     ];
 
     const opts: uPlot.Options = {
@@ -100,7 +100,7 @@ export function UPlotChart({ frames, traces }: UPlotChartProps) {
       chartRef.current?.destroy();
       chartRef.current = null;
     };
-  }, [times, values, traces]);
+  }, [times, values, traces, names, tk]);
 
   // Resize handling
   useEffect(() => {

@@ -7,6 +7,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ICONS } from "../map-context-menu-icons";
 import type { MenuItemDef } from "./types";
 
@@ -18,6 +19,7 @@ interface MenuItemProps {
 }
 
 export function MenuItem({ item, highlighted, onClick, onMouseEnter }: MenuItemProps) {
+  const t = useTranslations("flightMap.menu");
   return (
     <button
       onClick={onClick}
@@ -36,7 +38,7 @@ export function MenuItem({ item, highlighted, onClick, onMouseEnter }: MenuItemP
         className="shrink-0"
         dangerouslySetInnerHTML={{ __html: ICONS[item.icon] || "" }}
       />
-      <span className="flex-1">{item.label}</span>
+      <span className="flex-1">{t(`items.${item.id}`)}</span>
       {item.shortcut && <span className="text-2xs text-text-tertiary">{item.shortcut}</span>}
     </button>
   );

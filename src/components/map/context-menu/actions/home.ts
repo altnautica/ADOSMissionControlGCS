@@ -33,24 +33,17 @@ export async function handleSetHomeConfirmed({
   report,
 }: HomeArgs): Promise<void> {
   if (!protocol) {
-    report("No drone connected", "error");
+    report("noDrone", "error");
     return;
   }
   const elevation = await resolvePointElevation(menuPos, report);
   if (elevation === null) {
-    report(
-      "Home not set: terrain elevation for that point is unavailable or timed out, and home altitude is AMSL",
-      "error",
-    );
+    report("homeNoElevation", "error");
     return;
   }
   const result = await protocol.setHome(false, menuPos.lat, menuPos.lon, elevation);
-  report(
-    result.success
-      ? `Home set at ${elevation.toFixed(0)} m AMSL`
-      : `Set home failed: ${result.message}`,
-    result.success ? "success" : "error",
-  );
+  if (result.success) report("homeSet", "success", { altitude: elevation.toFixed(0) });
+  else report("homeFailed", "error", { reason: result.message });
 }
 
 export async function handleSetEkfOrigin({
@@ -59,17 +52,15 @@ export async function handleSetEkfOrigin({
   report,
 }: HomeArgs): Promise<void> {
   if (!protocol?.setEkfOrigin) {
-    report("This firmware does not support setting the EKF origin", "error");
+    report("originUnsupported", "error");
     return;
   }
   const elevation = await resolvePointElevation(menuPos, report);
   if (elevation === null) {
-    report(
-      "EKF origin not set: terrain elevation for that point is unavailable or timed out, and the origin altitude is AMSL",
-      "error",
-    );
+    report("originNoElevation", "error");
     return;
   }
   const result = await protocol.setEkfOrigin(menuPos.lat, menuPos.lon, elevation);
-  report(result.message, result.success ? "success" : "error");
+  if (result.success) report("originSet", "success");
+  else report("originFailed", "error", { reason: result.message });
 }

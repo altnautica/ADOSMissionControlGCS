@@ -28,7 +28,7 @@ type FlagKind = "health" | "caution" | "fault";
 interface FlagDef {
   mask: number;
   label: string;
-  /** `indicators.ekfFlag.*` key. */
+  /** `indicators.ekfFlag.*` key; one that is bad when set has a `Clear` twin for when it is not. */
   name: string;
   kind: FlagKind;
 }
@@ -86,7 +86,7 @@ function FlagDots({ title, flags, defs }: { title: string; flags: number; defs: 
           return (
             <li key={mask} title={label} className="flex min-w-0 items-center gap-1.5" data-flag={label} data-flag-set={isSet}>
               <span className={cn("size-1.5 shrink-0 rounded-full", flagDotClass(kind, isSet))} />
-              <span className={cn("truncate", isSet ? "text-text-secondary" : "text-text-tertiary")}>{t(name)}</span>
+              <span className={cn("truncate", isSet ? "text-text-secondary" : "text-text-tertiary")}>{t(kind === "health" || isSet ? name : `${name}Clear`)}</span>
             </li>
           );
         })}

@@ -1,6 +1,8 @@
 import type { ModelFitReason } from "@/lib/vision/model-filter";
 
 export const POLL_INTERVAL_MS = 1500;
+/** A download with no progress and no answer for this long has failed. */
+export const DOWNLOAD_STALL_MS = 180_000;
 export const TERMINAL_STATES = new Set(["complete", "error", "idle"]);
 
 export interface DownloadState {

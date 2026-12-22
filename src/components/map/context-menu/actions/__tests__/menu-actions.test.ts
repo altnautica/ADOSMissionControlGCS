@@ -54,7 +54,7 @@ describe("map context-menu actions", () => {
       const protocol = withCamera({ setRoiLocation: rec("setRoiLocation") });
       await handlePointCamera({ protocol, menuPos, report });
       expect(calls).toEqual([["setRoiLocation", [menuPos.lat, menuPos.lon, 912.5]]]);
-      expect(report).toHaveBeenLastCalledWith("Camera pointed at the selected point", "success");
+      expect(report).toHaveBeenLastCalledWith("roiSet", "success");
     });
 
     it("refuses without an elevation instead of sending a home-relative altitude", async () => {
@@ -63,7 +63,7 @@ describe("map context-menu actions", () => {
       const protocol = withCamera({ setRoiLocation: rec("setRoiLocation") });
       await handlePointCamera({ protocol, menuPos, report });
       expect(calls).toEqual([]);
-      expect(report).toHaveBeenLastCalledWith(expect.stringContaining("Camera not pointed"), "error");
+      expect(report).toHaveBeenLastCalledWith("roiNoElevation", "error");
     });
 
     it("reports a refused ROI", async () => {
@@ -71,7 +71,7 @@ describe("map context-menu actions", () => {
       const { rec } = recorder();
       const protocol = withCamera({ setRoiLocation: rec("setRoiLocation", DENIED) });
       await handlePointCamera({ protocol, menuPos, report });
-      expect(report).toHaveBeenLastCalledWith("Point camera failed: denied", "error");
+      expect(report).toHaveBeenLastCalledWith("roiFailed", "error", { reason: "denied" });
     });
   });
 
@@ -82,7 +82,7 @@ describe("map context-menu actions", () => {
       const protocol = { setHome: rec("setHome") } as Partial<DroneProtocol> as DroneProtocol;
       await handleSetHomeConfirmed({ protocol, menuPos, report });
       expect(getElevation.mock.calls[0][2]).toBeInstanceOf(AbortSignal);
-      expect(report.mock.calls[0]).toEqual(["Resolving elevation…", "info"]);
+      expect(report.mock.calls[0]).toEqual(["elevationWait", "info"]);
       expect(calls).toEqual([["setHome", [false, menuPos.lat, menuPos.lon, 900]]]);
     });
 
@@ -92,7 +92,7 @@ describe("map context-menu actions", () => {
       const protocol = { setHome: rec("setHome") } as Partial<DroneProtocol> as DroneProtocol;
       await handleSetHomeConfirmed({ protocol, menuPos, report });
       expect(calls).toEqual([]);
-      expect(report).toHaveBeenLastCalledWith(expect.stringContaining("Home not set"), "error");
+      expect(report).toHaveBeenLastCalledWith("homeNoElevation", "error");
     });
 
     it("refuses Set EKF Origin without an elevation and reports a rejection", async () => {
@@ -104,7 +104,7 @@ describe("map context-menu actions", () => {
       getElevation.mockResolvedValueOnce(450);
       await handleSetEkfOrigin({ protocol, menuPos, report });
       expect(calls).toEqual([["setEkfOrigin", [menuPos.lat, menuPos.lon, 450]]]);
-      expect(report).toHaveBeenLastCalledWith("rejected", "error");
+      expect(report).toHaveBeenLastCalledWith("originFailed", "error", { reason: "rejected" });
     });
   });
 
@@ -120,14 +120,14 @@ describe("map context-menu actions", () => {
       expect(rate).toBe(30);
       expect(direction).toBe(0);
       expect(relative).toBe(false);
-      expect(report).toHaveBeenLastCalledWith("Turning to heading 90°", "success");
+      expect(report).toHaveBeenLastCalledWith("heading", "success", { degrees: 90 });
     });
 
     it("reports a refused yaw", async () => {
       const { rec } = recorder();
       const protocol = { setYaw: rec("setYaw", DENIED) } as Partial<DroneProtocol> as DroneProtocol;
       await handleSetHeading({ protocol, menuPos, fromLat: 47, fromLon: 8, report });
-      expect(report).toHaveBeenLastCalledWith("Set heading failed: denied", "error");
+      expect(report).toHaveBeenLastCalledWith("headingFailed", "error", { reason: "denied" });
     });
   });
 
@@ -143,7 +143,7 @@ describe("map context-menu actions", () => {
       const { rec } = recorder();
       const protocol = { orbit: rec("orbit", DENIED) } as Partial<DroneProtocol> as DroneProtocol;
       await handleOrbitConfirmed({ protocol, menuPos, radius: 40, clockwise: true, relativeAlt: 25, report });
-      expect(report).toHaveBeenLastCalledWith("Orbit failed: denied", "error");
+      expect(report).toHaveBeenLastCalledWith("orbitFailed", "error", { reason: "denied" });
     });
   });
 });

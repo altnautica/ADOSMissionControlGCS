@@ -41,6 +41,7 @@ import { PlaybackControls } from "./PlaybackControls";
 import { SimulationHUD } from "./SimulationHUD";
 import { MapControlsPanel } from "./MapControlsPanel";
 import { MissionWarningBanner } from "./MissionWarningBanner";
+import { FloatingPanel } from "@/components/ui/floating-panel";
 import { SimCameraCluster } from "./SimCameraCluster";
 import { SimBottomDock } from "./SimBottomDock";
 import { useResolvedMissionPath } from "./use-resolved-mission-path";
@@ -78,7 +79,7 @@ export function SimulationViewer({ waypoints, defaultSpeed, defaultFrame }: Simu
   );
 
   // ── Terrain-resolved positions for 3D flight path ──────────
-  const { missionSignature, resolvedPath, waypointPositions, terrainResolving, terrainVersion } =
+  const { missionSignature, resolvedPath, waypointPositions, terrainFailed, terrainResolving, terrainVersion } =
     useResolvedMissionPath(viewer, waypoints, defaultSpeed, defaultFrame);
 
   const hasAbsolutePositions = !!waypointPositions;
@@ -158,7 +159,7 @@ export function SimulationViewer({ waypoints, defaultSpeed, defaultFrame }: Simu
         isResolving={terrainResolving}
       />
       <WaypointEntities viewer={viewer} waypoints={waypoints} resolvedPositions={waypointPositions} />
-      <ActualPathEntity viewer={viewer} />
+      <ActualPathEntity viewer={viewer} homeHeight={resolvedPath?.homeTerrainHeight} />
       {tracks.map((track) => (
         <DroneEntity
           key={track.id}
@@ -179,7 +180,7 @@ export function SimulationViewer({ waypoints, defaultSpeed, defaultFrame }: Simu
         />
       ))}
       <GcsEntity viewer={viewer} />
-      <CameraTriggerEntities viewer={viewer} waypoints={waypoints} visible={showCameraTriggers} />
+      <CameraTriggerEntities viewer={viewer} waypoints={waypoints} path={resolvedPath} visible={showCameraTriggers} />
       <GeofenceEntities viewer={viewer} homeHeight={resolvedPath?.homeTerrainHeight} />
       <RallyPointEntities
         viewer={viewer}
@@ -191,7 +192,16 @@ export function SimulationViewer({ waypoints, defaultSpeed, defaultFrame }: Simu
       <MapControlsPanel hasIonToken={!!effectiveCesiumToken} />
       <SimulationHUD />
       <SimBottomDock
-        notice={<MissionWarningBanner waypoints={waypoints} />}
+        notice={
+          <>
+            {terrainFailed && (
+              <FloatingPanel docked padded={false} className="px-3 py-1.5">
+                <p role="status" className="text-xs text-text-secondary">{t("noTerrain")}</p>
+              </FloatingPanel>
+            )}
+            <MissionWarningBanner waypoints={waypoints} />
+          </>
+        }
         bar={<PlaybackControls waypoints={waypoints} totalDuration={flightPlan.totalDuration} />}
         cluster={viewer ? <SimCameraCluster viewer={viewer} /> : undefined}
       />

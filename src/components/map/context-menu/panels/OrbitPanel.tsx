@@ -10,6 +10,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 export const ORBIT_RADIUS_MIN_M = 5;
 export const ORBIT_RADIUS_MAX_M = 500;
@@ -39,6 +40,7 @@ export function OrbitPanel({
   onConfirm,
   onCancel,
 }: OrbitPanelProps) {
+  const t = useTranslations("flightMap.menu");
   const [draft, setDraft] = useState(String(radius));
 
   const commit = (): number => {
@@ -50,9 +52,9 @@ export function OrbitPanel({
 
   return (
     <div className="px-3 py-2 border-b border-border-default">
-      <div className="text-2xs font-mono text-text-secondary mb-1.5">Orbit Configuration</div>
+      <div className="text-2xs font-mono text-text-secondary mb-1.5">{t("orbit.title")}</div>
       <div className="flex items-center gap-2 mb-1.5">
-        <label className="text-2xs text-text-tertiary w-12">Radius</label>
+        <label className="text-2xs text-text-tertiary w-12">{t("orbit.radius")}</label>
         <input
           type="number"
           value={draft}
@@ -61,7 +63,7 @@ export function OrbitPanel({
           onKeyDown={(e) => {
             if (e.key === "Enter") onConfirm(commit());
           }}
-          aria-label="Orbit radius"
+          aria-label={t("orbit.radiusLabel")}
           min={ORBIT_RADIUS_MIN_M}
           max={ORBIT_RADIUS_MAX_M}
           step={5}
@@ -70,7 +72,7 @@ export function OrbitPanel({
         <span className="text-2xs text-text-tertiary">m</span>
       </div>
       <div className="flex items-center gap-2 mb-2">
-        <label className="text-2xs text-text-tertiary w-12">Direction</label>
+        <label className="text-2xs text-text-tertiary w-12">{t("orbit.direction")}</label>
         <div className="flex gap-1">
           <button
             onClick={() => setClockwise(true)}
@@ -80,7 +82,7 @@ export function OrbitPanel({
                 : "border-border-default text-text-tertiary"
             }`}
           >
-            CW
+            {t("orbit.cw")}
           </button>
           <button
             onClick={() => setClockwise(false)}
@@ -90,7 +92,7 @@ export function OrbitPanel({
                 : "border-border-default text-text-tertiary"
             }`}
           >
-            CCW
+            {t("orbit.ccw")}
           </button>
         </div>
       </div>
@@ -99,13 +101,13 @@ export function OrbitPanel({
           onClick={() => onConfirm(commit())}
           className="flex-1 px-2 py-1 text-2xs font-mono font-semibold bg-accent-primary/20 border border-accent-primary/40 text-accent-primary rounded hover:bg-accent-primary/30 cursor-pointer"
         >
-          Start Orbit
+          {t("orbit.start")}
         </button>
         <button
           onClick={onCancel}
           className="px-2 py-1 text-2xs font-mono text-text-tertiary border border-border-default rounded hover:text-text-primary cursor-pointer"
         >
-          Cancel
+          {t("cancel")}
         </button>
       </div>
     </div>

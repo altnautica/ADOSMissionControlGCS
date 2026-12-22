@@ -17,7 +17,7 @@ import { AgentConnectPanel } from "./AgentConnectPanel";
 interface PairingDialogProps {
   open: boolean;
   onClose: () => void;
-  onPaired?: (deviceId: string, apiKey: string, url: string) => void;
+  onPaired?: (deviceId: string) => void;
   /** Deep-link supplied host, pre-loaded into the Add-a-node field. */
   initialHost?: string;
 }

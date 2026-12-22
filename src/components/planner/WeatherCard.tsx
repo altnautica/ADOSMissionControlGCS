@@ -28,7 +28,7 @@ import {
 import { cn, isDemoMode } from "@/lib/utils";
 import { useClockTick } from "@/lib/agent/freshness";
 import { useClockStore } from "@/stores/clock-store";
-import { useSiteWeatherStore } from "@/stores/site-weather-store";
+import { useSiteWeatherStore, WEATHER_STALE_MS } from "@/stores/site-weather-store";
 import { fetchWeather, type WeatherReport } from "@/lib/weather/open-meteo";
 import {
   assessWeather,
@@ -62,8 +62,6 @@ const DEMO_REPORT: WeatherReport = {
 
 /** How often a shown report is refetched. */
 const WEATHER_REFRESH_MS = 5 * 60_000;
-/** A report older than this no longer backs a go / no-go judgment. */
-const WEATHER_STALE_MS = 60 * 60_000;
 
 const STALE_STYLE = { badge: "bg-bg-tertiary text-text-tertiary", Icon: Clock, labelKey: "weather.stale" };
 
@@ -167,10 +165,14 @@ export function WeatherCard({ lat, lon, className }: WeatherCardProps) {
   const report = demo
     ? DEMO_REPORT
     : fetched && fetched.lat === rLat && fetched.lon === rLon ? fetched.report : null;
-  // Share the report with the pattern editor (survey wind defaults).
+  // Share the report with the pattern editor and the energy estimate.
+  const fetchedAt = report && !demo ? (fetched?.at ?? null) : null;
   useEffect(() => {
-    if (report) useSiteWeatherStore.getState().setReport(report);
-  }, [report]);
+    if (!report) return;
+    useSiteWeatherStore.getState().setWeather({
+      report, lat: rLat, lon: rLon, at: report.observedAt ?? fetchedAt ?? Date.now(),
+    });
+  }, [report, rLat, rLon, fetchedAt]);
   // Age of the reading: its observation time, else when it was fetched.
   const observedAt = report?.observedAt ?? (report && !demo ? fetched?.at ?? null : null);
   const ageMin = observedAt !== null ? Math.max(0, Math.floor((now - observedAt) / 60_000)) : null;

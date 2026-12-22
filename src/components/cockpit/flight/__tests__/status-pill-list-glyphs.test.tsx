@@ -25,6 +25,7 @@ describe("status pill list glyphs", () => {
       <FlightGridContext.Provider value={grid}>
         <div className="ados-cockpit" data-testid="flight-screen">
           <StatusPillList
+            droneId="d1"
             listRef={{ current: null }}
             armed={null}
             alerts={[

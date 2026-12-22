@@ -19,7 +19,7 @@ export async function resolvePointElevation(
   menuPos: MenuPosition,
   report: MenuReport,
 ): Promise<number | null> {
-  report("Resolving elevation…", "info");
+  report("elevationWait", "info");
   return getElevation(
     menuPos.lat,
     menuPos.lon,

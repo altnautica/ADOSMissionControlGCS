@@ -19,6 +19,9 @@ export interface TriggerPoint {
   lat: number;
   lon: number;
   alt: number;
+  /** Where on the path it fires, in waypoint indices: 1.25 is a quarter of the
+   * way from waypoint 1 to waypoint 2. */
+  along: number;
 }
 
 /** Action state in force on the leg that starts at a waypoint. */
@@ -51,6 +54,7 @@ export function computeTriggerPoints(waypoints: Waypoint[]): TriggerPoint[] {
         points.push({
           ...interpolateLatLon(prev.lat, prev.lon, wp.lat, wp.lon, ratio),
           alt: prev.alt + (wp.alt - prev.alt) * ratio,
+          along: i - 1 + ratio,
         });
       }
     }
@@ -60,7 +64,7 @@ export function computeTriggerPoints(waypoints: Waypoint[]): TriggerPoint[] {
         const distance = action.param1 ?? 0;
         triggerDistance = Number.isFinite(distance) && distance > 0 ? distance : 0;
       } else if (action.command === "DO_DIGICAM") {
-        points.push({ lat: wp.lat, lon: wp.lon, alt: wp.alt });
+        points.push({ lat: wp.lat, lon: wp.lon, alt: wp.alt, along: i });
       }
     }
   }

@@ -22,6 +22,7 @@ import { Slider } from "@/components/ui/slider";
 import { CHART_ERROR, CHART_WARNING, SERIES_COLORS } from "@/lib/theme/chart-palette";
 import type { FlightEvent } from "@/lib/types";
 import { formatErrorMessage } from "@/lib/utils";
+import { useFindingText } from "./use-finding-text";
 
 const SPEED_OPTIONS = [
   { value: "0.25", label: "0.25x" },
@@ -53,6 +54,7 @@ interface ReplayPlaybackBarProps {
 
 export function ReplayPlaybackBar({ events = [] }: ReplayPlaybackBarProps = {}) {
   const tq = useTranslations("history.replayPlaybackBar");
+  const findings = useFindingText();
   const [status, setStatus] = useState<PlaybackStatus>(getPlaybackState());
   // Play, resume and seek refuse (throw) while a vehicle is connected or no
   // recording is loaded; the refusal is shown in the bar.
@@ -128,7 +130,7 @@ export function ReplayPlaybackBar({ events = [] }: ReplayPlaybackBarProps = {}) 
             {events.map((e, i) => {
               const pct = (e.t / status.totalDurationMs) * 100;
               if (pct < 0 || pct > 100) return null;
-              const name = `${e.label} @ ${formatTime(e.t)}`;
+              const name = `${findings.event(e)} @ ${formatTime(e.t)}`;
               return (
                 <button
                   key={`${e.type}-${i}`}

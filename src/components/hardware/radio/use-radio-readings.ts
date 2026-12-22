@@ -53,6 +53,7 @@ export function useRadioReadings(
           deviceId: st.deviceId,
           radio: (st.radio ?? undefined) as RadioState | undefined,
           updatedAt: st.updatedAt,
+          peers: [st.peerDeviceId, ...(st.linkedPeers ?? []).map((p) => p.deviceId)].filter((p) => p != null),
         },
         drone: { deviceId: st.deviceId, name: node?.name, mdnsHost: node?.mdnsHost },
       };
@@ -65,12 +66,12 @@ export function useRadioReadings(
     [rows, nodeDeviceId],
   );
 
-  // Calibration measurement source: the fleet node that is RECEIVING a peer's
+  // Calibration measurement source: the fleet node that receives THIS node's
   // downlink (reports a valid decode rate). The sweep runs on the connected
   // (transmit) agent; the score reads this receiver's decode-side stats. A ref
   // tracks the latest snapshot so the calibration loop reads fresh values
   // between heartbeats without re-rendering the wizard.
-  const receiver = useMemo(() => pickReceiverFromStatus(rows), [rows]);
+  const receiver = useMemo(() => pickReceiverFromStatus(rows, nodeDeviceId, now), [rows, nodeDeviceId, now]);
   const receiverName = receiver.hostname;
   const receiverRef = useRef(receiver);
   receiverRef.current = receiver;

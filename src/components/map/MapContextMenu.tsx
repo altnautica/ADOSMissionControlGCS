@@ -20,6 +20,7 @@
 import { useEffect, useEffectEvent, useCallback, useState, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useMap } from "react-leaflet";
+import { useTranslations } from "next-intl";
 import L from "leaflet";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useToast } from "@/components/ui/toast";
@@ -51,6 +52,7 @@ import { specString } from "@/lib/cockpit/spec-strings";
 
 export function MapContextMenu() {
   const map = useMap();
+  const t = useTranslations("flightMap.menu");
   const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
   const [highlightIdx, setHighlightIdx] = useState(-1);
   const [orbitOpen, setOrbitOpen] = useState(false);
@@ -222,8 +224,8 @@ export function MapContextMenu() {
   const { toast } = useToast();
   // Every flight-affecting menu action reports what the vehicle actually did.
   const report = useCallback<MenuReport>(
-    (message, status) => toast(message, status),
-    [toast],
+    (key, status, values) => toast(t(`report.${key}`, values), status),
+    [toast, t],
   );
 
   const { dispatch } = useMenuActions({

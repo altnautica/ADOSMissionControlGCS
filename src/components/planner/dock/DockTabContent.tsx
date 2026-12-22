@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Waypoint } from "@/lib/types";
+import { planSite } from "@/hooks/use-site-forecast";
 import type { DockTab } from "@/stores/planner-store";
 import { usePlannerStore } from "@/stores/planner-store";
 import { ValidationPanel } from "@/components/planner/ValidationPanel";
@@ -96,11 +97,7 @@ export function DockTabContent({
 function SiteConditions({ first }: { first: Waypoint | undefined }) {
   const t = useTranslations("planner");
   const mapCenter = usePlannerStore((s) => s.mapCenter);
-  const coords = first
-    ? { lat: first.lat, lon: first.lon }
-    : mapCenter && (mapCenter[0] !== 0 || mapCenter[1] !== 0)
-      ? { lat: mapCenter[0], lon: mapCenter[1] }
-      : null;
+  const coords = planSite(first, mapCenter);
   if (!coords) return <Empty>{t("dock.siteEmpty")}</Empty>;
   return (
     <Scroll>

@@ -77,7 +77,7 @@ export function Tabs({ tabs, activeTab, onChange, label, className }: TabsProps)
 
   return (
     <div
-      className={cn("flex border-b border-border-default flex-shrink-0", className)}
+      className={cn("flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-border-default [scrollbar-width:none]", className)}
       role="tablist"
       aria-label={label}
       aria-orientation="horizontal"

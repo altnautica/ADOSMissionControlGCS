@@ -11,6 +11,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Cartesian2,
   Cartesian3,
@@ -32,6 +33,9 @@ import { loadGeoidGrid, mslToEllipsoidal } from "@/lib/terrain/geoid";
 
 interface ActualPathEntityProps {
   viewer: CesiumViewer | null;
+  /** Terrain height at home (metres above the ellipsoid), the datum of a track
+   * logged as height above home. Undefined until terrain has resolved. */
+  homeHeight: number | undefined;
 }
 
 // Amber — deliberately distinct from the blue planned path (MAP_COLORS.accentPrimary
@@ -40,7 +44,8 @@ interface ActualPathEntityProps {
 // this is an intentional literal, not a design-token utility class.
 const ACTUAL_PATH_COLOR = "#fbbf24";
 
-export function ActualPathEntity({ viewer }: ActualPathEntityProps) {
+export function ActualPathEntity({ viewer, homeHeight }: ActualPathEntityProps) {
+  const t = useTranslations("simulate");
   const track = useSimReplayStore((s) => s.track);
 
   // Warm the bundled geoid grid once; flip on load so the track re-renders with
@@ -67,8 +72,8 @@ export function ActualPathEntity({ viewer }: ActualPathEntityProps) {
 
     // AMSL-logged points carry an MSL altitude that must be geoid-corrected to
     // ellipsoidal height so the flown track does not float off the planned path
-    // by the geoid undulation; relativeAlt-fallback points pass through. Place
-    // the polyline at that height above the ellipsoid rather than clamping.
+    // by the geoid undulation. A height above home stands on the home terrain.
+    // Place the polyline at that height rather than clamping.
     //
     // Drawn from the DECIMATED track: a raw log is tens of thousands of
     // sub-metre-apart vertices, and submitting all of them to one polyline
@@ -78,7 +83,7 @@ export function ActualPathEntity({ viewer }: ActualPathEntityProps) {
       Cartesian3.fromDegrees(
         p.lon,
         p.lat,
-        p.amsl ? mslToEllipsoidal(p.alt, p.lat, p.lon) : p.alt,
+        p.amsl ? mslToEllipsoidal(p.alt, p.lat, p.lon) : (homeHeight ?? 0) + p.alt,
       ),
     );
 
@@ -109,8 +114,8 @@ export function ActualPathEntity({ viewer }: ActualPathEntityProps) {
 
     // ── Start / end markers ──────────────────────────────────
     const markers: Array<{ pos: Cartesian3; text: string }> = [
-      { pos: positions[0], text: "FLOWN START" },
-      { pos: positions[positions.length - 1], text: "FLOWN END" },
+      { pos: positions[0], text: t("flownStart") },
+      { pos: positions[positions.length - 1], text: t("flownEnd") },
     ];
 
     for (const marker of markers) {
@@ -153,7 +158,7 @@ export function ActualPathEntity({ viewer }: ActualPathEntityProps) {
       }
       if (!viewer.isDestroyed()) viewer.scene.requestRender();
     };
-  }, [viewer, track, geoidReady]);
+  }, [viewer, track, geoidReady, homeHeight, t]);
 
   return null;
 }

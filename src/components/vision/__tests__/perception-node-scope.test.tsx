@@ -7,7 +7,7 @@
  * never A's tier, accelerator, engine summary or cameras.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
@@ -17,11 +17,24 @@ import { VisionSummaryCard } from "../VisionSummaryCard";
 import { PerceptionSessionCard } from "../PerceptionSessionCard";
 import { VisionPipelinesPanel } from "../VisionPipelinesPanel";
 import { VisionInputsPanel } from "../VisionInputsPanel";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { AgentCapabilitySnapshot } from "@/stores/agent-capabilities/types";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 
 const DRONE_B = "node:dev-b";
+
+/** Any engine that is asked answers with node A's model. */
+const getEngineStatus = vi.hoisted(() =>
+  vi.fn(async () => ({
+    known: true,
+    models: [{ id: "engine-model-on-a", kind: "detector", execution: "npu", backendLoaded: true }],
+  })),
+);
+vi.mock("@/lib/vision/resolve-vision-client", () => {
+  const client = { getEngineStatus };
+  return { resolveVisionClient: (url: string | null) => (url ? client : null) };
+});
 const v = messages.vision;
 
 /** Node A's reading: an NPU node running a detector on a named camera. */
@@ -63,7 +76,11 @@ beforeEach(() => {
   base = rest as unknown as AgentCapabilitySnapshot;
   useVisionDetectionsStore.getState().clear();
 });
-afterEach(cleanup);
+const noConnection = { agentUrl: null, apiKey: null, client: null, nodeDeviceId: null };
+afterEach(() => {
+  cleanup();
+  useAgentConnectionStore.setState(noConnection);
+});
 
 describe("Perception cards on node B while node A is attached", () => {
   it("execution card shows unknown, not node A's tier and accelerator", () => {
@@ -110,6 +127,20 @@ describe("Perception cards on node B while node A is attached", () => {
     wrap(<VisionPipelinesPanel droneId={DRONE_B} nodeDeviceId="dev-b" />);
     expect(screen.getAllByTestId("vision-pipeline-row")).toHaveLength(1);
     expect(screen.queryByTestId("exec-target-badge")).toBeNull();
+  });
+
+  it("pipelines panel lists the attached node's engine models on its own page only", async () => {
+    attachA({});
+    useAgentConnectionStore.setState({ ...noConnection, agentUrl: "http://node-a.local:8080", nodeDeviceId: "dev-a" });
+    const { unmount } = wrap(<VisionPipelinesPanel droneId="node:dev-a" nodeDeviceId="dev-a" />);
+    expect(await screen.findByText("engine-model-on-a")).toBeTruthy();
+    unmount();
+
+    getEngineStatus.mockClear();
+    wrap(<VisionPipelinesPanel droneId={DRONE_B} nodeDeviceId="dev-b" />);
+    expect(await screen.findByText(v.engineStatusUnavailable)).toBeTruthy();
+    expect(getEngineStatus).not.toHaveBeenCalled();
+    expect(screen.queryByText("engine-model-on-a")).toBeNull();
   });
 
   it("inputs panel does not list node A's cameras and says B's are not reported", () => {

@@ -2,8 +2,8 @@
  * @license GPL-3.0-only
  *
  * Regression guard for the "paired but offline, no heartbeat" bug: the
- * post-pair handoff forwards only the deviceId (onPaired(deviceId, "", "")),
- * so the connect path must read the hostname + apiKey from the local-nodes
+ * post-pair handoff forwards only the deviceId, so the connect path must read
+ * the hostname + apiKey from the local-nodes
  * store, NOT from caller args. Calling connect("","") here left the focused
  * agent store empty and the detail panel permanently "offline".
  */

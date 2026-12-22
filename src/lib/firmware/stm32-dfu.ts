@@ -67,7 +67,8 @@ export class STM32DfuFlasher implements FirmwareFlasher {
   async flash(firmware: ParsedFirmware, onProgress: FlashProgressCallback, signal?: AbortSignal, onLog?: FlashLogCallback, options?: FlashRunOptions): Promise<void> {
     // An application image at flash base would overwrite the bootloader.
     if (firmware.bootloaderApp) throw new Error(WITH_BL_REQUIRED_MESSAGE);
-    this.aborted = false;
+    this.aborted = signal?.aborted ?? false;
+    this.checkAbort();
     if (signal) signal.addEventListener("abort", () => this.abort(), { once: true });
     try {
       onProgress({ phase: "bootloader_init", percent: 8, message: "Opening USB device..." });

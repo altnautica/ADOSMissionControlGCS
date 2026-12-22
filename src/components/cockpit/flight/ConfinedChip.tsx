@@ -19,7 +19,7 @@ import { RouteCheckReport } from "@/components/cockpit/v2/RouteCheckReport";
 import type { PilotState } from "@/lib/hud/cockpit-frames";
 import { confinedChipText, routeCheckReport, speedCapLine } from "@/lib/hud/route-check";
 import { specString } from "@/lib/cockpit/spec-strings";
-import { usePilotState } from "@/lib/cockpit/use-pilot-state";
+import { useFreshPilot, usePilotState } from "@/lib/cockpit/use-pilot-state";
 
 const DOT: Record<string, string> = {
   ok: "var(--fs-ok, #50fa7b)",
@@ -61,10 +61,13 @@ function RouteCheckSheet({ pilot, onClose }: { pilot: PilotState; onClose: () =>
 
 export function ConfinedChip({ droneId }: { droneId: string }) {
   const { pilot } = usePilotState(droneId);
+  // The place class stays shown when the pilot goes quiet, but its route check
+  // and speed cap describe the past by then and are not shown as current.
+  const fresh = useFreshPilot(droneId);
   const [open, setOpen] = useFlightSheet("route_check");
   const text = pilot ? confinedChipText(pilot) : null;
   if (!pilot || !text) return null;
-  const report = routeCheckReport(pilot.routeCheck);
+  const report = fresh ? routeCheckReport(fresh.routeCheck) : null;
   return (
     <div className="stat" data-testid="confined-chip" data-route-check={report?.state ?? "none"}>
       <button
@@ -87,7 +90,7 @@ export function ConfinedChip({ droneId }: { droneId: string }) {
         )}
         <span className="v">{text}</span>
       </button>
-      {open && <RouteCheckSheet pilot={pilot} onClose={() => setOpen(false)} />}
+      {open && fresh && <RouteCheckSheet pilot={fresh} onClose={() => setOpen(false)} />}
     </div>
   );
 }

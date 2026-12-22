@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { MonitorPlay } from "lucide-react";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import {
@@ -27,6 +27,7 @@ import {
   setConfigValueViaAccess,
 } from "@/lib/agent/config-access";
 import { configWriteFailure } from "@/lib/agent/config-write";
+import { formatErrorMessage } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -69,9 +70,9 @@ export interface HdmiKioskCardProps {
 }
 
 export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) {
-  const displayType = useAgentCapabilitiesStore((s) => s.displayType);
-  const display = useAgentCapabilitiesStore((s) => s.display);
-  const loaded = useAgentCapabilitiesStore((s) => s.loaded);
+  const caps = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId));
+  const displayType = caps?.displayType;
+  const display = caps?.display;
   const storeClient = useAgentConnectionStore((s) => s.client);
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const localNodes = useLocalNodesStore((s) => s.nodes);
@@ -101,6 +102,7 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
   const [urlValue, setUrlValue] = useState("");
   const [savedUrl, setSavedUrl] = useState("");
   const [urlLoaded, setUrlLoaded] = useState(false);
+  const [urlReadError, setUrlReadError] = useState<string | null>(null);
   const [savingUrl, setSavingUrl] = useState(false);
 
   // Touch-calibration flow state. `calibrating` holds from the start request
@@ -122,10 +124,11 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
       const url = readKioskUrl(config);
       setSavedUrl(url);
       setUrlValue(url);
-    } catch {
-      // A read failure leaves the field blank; the operator can still write.
-    } finally {
       setUrlLoaded(true);
+      setUrlReadError(null);
+    } catch (err) {
+      // A blank field would read as "no page set", so it stays locked until read.
+      setUrlReadError(formatErrorMessage(err));
     }
   }, [access]);
 
@@ -205,7 +208,7 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
     };
   }, [calibrating, calibratedAtStart, nodeClient, t, toast]);
 
-  if (!loaded) return null;
+  if (!caps?.loaded) return null;
 
   const dirty = urlLoaded && urlValue !== savedUrl;
   // Calibration state: prefer the agent's status, fall back to the heartbeat flag.
@@ -314,6 +317,12 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
           {t("urlSave")}
         </Button>
       </div>
+      {urlReadError !== null && (
+        <div role="alert" className="flex items-center justify-between gap-2 text-2xs text-status-error">
+          <span>{t("urlReadError", { reason: urlReadError })}</span>
+          <Button variant="ghost" size="sm" onClick={() => void refreshUrl()}>{t("urlRetry")}</Button>
+        </div>
+      )}
 
       <div>
         <StatRow text label={t("displayPath")} value={pathLabel} />

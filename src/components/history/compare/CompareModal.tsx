@@ -150,16 +150,22 @@ interface Sample {
 function CompareCharts({ records }: { records: FlightRecord[] }) {
   const t = useTranslations("history.compareModal");
   const units = useSettingsStore((s) => s.units);
-  const [loaded, setLoaded] = useState<{ ids: string; series: SeriesData[] } | null>(null);
+  /** `series` is null when a recording could not be read. */
+  const [loaded, setLoaded] = useState<{ ids: string; series: SeriesData[] | null } | null>(null);
   const ids = records.map((r) => r.recordingId ?? "").join(",");
 
   useEffect(() => {
     let cancelled = false;
     const loadOne = async (id: string): Promise<SeriesData> =>
       id ? buildSeries(await loadRecordingFrames(id)) : EMPTY_SERIES;
-    void Promise.all(ids.split(",").map(loadOne)).then((series) => {
-      if (!cancelled) setLoaded({ ids, series });
-    });
+    Promise.all(ids.split(",").map(loadOne)).then(
+      (series) => {
+        if (!cancelled) setLoaded({ ids, series });
+      },
+      () => {
+        if (!cancelled) setLoaded({ ids, series: null });
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -190,6 +196,9 @@ function CompareCharts({ records }: { records: FlightRecord[] }) {
     ].filter((panel) => panel.data.some((samples) => samples.some((p) => p.v !== undefined)));
   }, [series, units, t]);
 
+  if (loaded?.ids === ids && !loaded.series) {
+    return <Card title={t("charts")} state="empty" emptyText={t("loadFailed")} className="h-80" />;
+  }
   if (!series) return <Card title={t("charts")} state="loading" className="h-80" />;
   if (panels.length === 0) return <Card title={t("charts")} state="empty" emptyText={t("noRecordings")} className="h-80" />;
   return (

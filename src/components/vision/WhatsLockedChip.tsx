@@ -33,7 +33,8 @@ import { useClockTick } from "@/lib/agent/freshness";
 import type { FollowState } from "@/lib/hud/nav-types";
 import { perceptionFeedState, staleReason } from "@/lib/vision/perception-health";
 import { classWord, holdReasonWord } from "@/lib/vision/target-format";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { deviceIdFromNodeId } from "@/lib/agent/node-id";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useClockStore } from "@/stores/clock-store";
 import { FOLLOW_STALE_MS, useNavStreamStore } from "@/stores/nav-stream-store";
 import { useSelectedTargetStore } from "@/stores/selected-target-store";
@@ -94,7 +95,9 @@ export function WhatsLockedChip({ droneId }: { droneId: string }) {
   const release = useSelectedTargetStore((s) => s.release);
   const here = designated && designated.droneId === droneId ? designated : null;
   const batch = useCameraDetectionBatch(droneId, here?.cameraId ?? null);
-  const tier = useAgentCapabilitiesStore((s) => s.perceptionTier);
+  // This drone's own tier, never whichever node is attached.
+  const deviceId = deviceIdFromNodeId(droneId);
+  const tier = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, deviceId)?.perceptionTier);
   const follow = useFollowStateEntry(here ? droneId : null);
   const event = useNavStreamStore((s) => (here ? s.byDrone[droneId]?.followEvent : undefined));
 

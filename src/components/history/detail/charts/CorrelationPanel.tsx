@@ -14,37 +14,34 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import type { TelemetryFrame } from "@/lib/telemetry-recorder";
 import { CHART_GRID, CHART_TICK, SERIES_COLORS, resolveChartColor, withAlpha } from "@/lib/theme/chart-palette";
-
-// ── Field registry (shared with CustomChartBuilder) ──────────
+import { useFieldNames, withUnit } from "./use-field-names";
 
 interface PickerField {
   channel: string;
-  channelLabel: string;
   key: string;
-  label: string;
   unit?: string;
 }
 
 const FIELDS: PickerField[] = [
-  { channel: "position", channelLabel: "Position", key: "relativeAlt", label: "Rel Alt", unit: "m" },
-  { channel: "position", channelLabel: "Position", key: "groundSpeed", label: "Ground Speed", unit: "m/s" },
-  { channel: "position", channelLabel: "Position", key: "climbRate", label: "Climb Rate", unit: "m/s" },
-  { channel: "attitude", channelLabel: "Attitude", key: "roll", label: "Roll", unit: "°" },
-  { channel: "attitude", channelLabel: "Attitude", key: "pitch", label: "Pitch", unit: "°" },
-  { channel: "attitude", channelLabel: "Attitude", key: "yaw", label: "Yaw", unit: "°" },
-  { channel: "battery", channelLabel: "Battery", key: "voltage", label: "Voltage", unit: "V" },
-  { channel: "battery", channelLabel: "Battery", key: "current", label: "Current", unit: "A" },
-  { channel: "battery", channelLabel: "Battery", key: "remaining", label: "Remaining", unit: "%" },
-  { channel: "vfr", channelLabel: "VFR", key: "throttle", label: "Throttle", unit: "%" },
-  { channel: "vfr", channelLabel: "VFR", key: "groundspeed", label: "Ground Speed", unit: "m/s" },
-  { channel: "vfr", channelLabel: "VFR", key: "climb", label: "Climb", unit: "m/s" },
-  { channel: "gps", channelLabel: "GPS", key: "satellites", label: "Satellites" },
-  { channel: "gps", channelLabel: "GPS", key: "hdop", label: "HDOP" },
-  { channel: "vibration", channelLabel: "Vibration", key: "vibrationX", label: "Vib X", unit: "m/s²" },
-  { channel: "vibration", channelLabel: "Vibration", key: "vibrationY", label: "Vib Y", unit: "m/s²" },
-  { channel: "vibration", channelLabel: "Vibration", key: "vibrationZ", label: "Vib Z", unit: "m/s²" },
-  { channel: "ekf", channelLabel: "EKF", key: "velocityVariance", label: "Vel Var" },
-  { channel: "ekf", channelLabel: "EKF", key: "posHorizVariance", label: "Pos H Var" },
+  { channel: "position", key: "relativeAlt", unit: "m" },
+  { channel: "position", key: "groundSpeed", unit: "m/s" },
+  { channel: "position", key: "climbRate", unit: "m/s" },
+  { channel: "attitude", key: "roll", unit: "°" },
+  { channel: "attitude", key: "pitch", unit: "°" },
+  { channel: "attitude", key: "yaw", unit: "°" },
+  { channel: "battery", key: "voltage", unit: "V" },
+  { channel: "battery", key: "current", unit: "A" },
+  { channel: "battery", key: "remaining", unit: "%" },
+  { channel: "vfr", key: "throttle", unit: "%" },
+  { channel: "vfr", key: "groundspeed", unit: "m/s" },
+  { channel: "vfr", key: "climb", unit: "m/s" },
+  { channel: "gps", key: "satellites" },
+  { channel: "gps", key: "hdop" },
+  { channel: "vibration", key: "vibrationX", unit: "m/s²" },
+  { channel: "vibration", key: "vibrationY", unit: "m/s²" },
+  { channel: "vibration", key: "vibrationZ", unit: "m/s²" },
+  { channel: "ekf", key: "velocityVariance" },
+  { channel: "ekf", key: "posHorizVariance" },
 ];
 
 /** Numeric samples of one field. Recorded attitude is already in degrees. */
@@ -63,9 +60,10 @@ function extractField(
   return pts;
 }
 
-function pearson(xs: number[], ys: number[]): number {
+/** Pearson's r, or null when it is undefined: one sample, or a constant field. */
+function pearson(xs: number[], ys: number[]): number | null {
   const n = xs.length;
-  if (n < 2) return 0;
+  if (n < 2) return null;
   const mx = xs.reduce((a, b) => a + b) / n;
   const my = ys.reduce((a, b) => a + b) / n;
   let num = 0;
@@ -79,7 +77,7 @@ function pearson(xs: number[], ys: number[]): number {
     dy2 += dy * dy;
   }
   const denom = Math.sqrt(dx2 * dy2);
-  return denom === 0 ? 0 : num / denom;
+  return denom === 0 ? null : num / denom;
 }
 
 interface CorrelationPanelProps {
@@ -88,6 +86,8 @@ interface CorrelationPanelProps {
 
 export function CorrelationPanel({ frames }: CorrelationPanelProps) {
   const tq = useTranslations("history.correlationPanel");
+  const names = useFieldNames();
+  const axisLabel = (f: PickerField) => `${names.channel(f.channel)} · ${withUnit(names.field(f.channel, f.key), f.unit)}`;
   const availableFields = useMemo(() => {
     const chans = new Set(frames.map((f) => f.channel));
     return FIELDS.filter((f) => chans.has(f.channel));
@@ -121,8 +121,9 @@ export function CorrelationPanel({ frames }: CorrelationPanelProps) {
 
   const r = useMemo(() => pearson(xVals, yVals), [xVals, yVals]);
 
+  const strength = Math.abs(r ?? 0);
   const rColor =
-    Math.abs(r) > 0.7 ? "text-status-success" : Math.abs(r) > 0.4 ? "text-status-warning" : "text-text-tertiary";
+    strength > 0.7 ? "text-status-success" : strength > 0.4 ? "text-status-warning" : "text-text-tertiary";
 
   return (
     <Card title={tq("correlation")} padding={true}>
@@ -133,7 +134,7 @@ export function CorrelationPanel({ frames }: CorrelationPanelProps) {
         </div>
         {xField && yField && xVals.length > 0 && (
           <p className="font-mono text-xs text-text-primary tabular-nums">
-            r = <span className={rColor}>{r.toFixed(4)}</span>
+            r = <span className={rColor}>{r === null ? "—" : r.toFixed(4)}</span>
             <span className="ml-2 text-text-tertiary">n = {xVals.length}</span>
           </p>
         )}
@@ -141,8 +142,8 @@ export function CorrelationPanel({ frames }: CorrelationPanelProps) {
           <ScatterPlot
             xVals={xVals}
             yVals={yVals}
-            xLabel={`${xField.channelLabel} · ${xField.label}${xField.unit ? ` (${xField.unit})` : ""}`}
-            yLabel={`${yField.channelLabel} · ${yField.label}${yField.unit ? ` (${yField.unit})` : ""}`}
+            xLabel={axisLabel(xField)}
+            yLabel={axisLabel(yField)}
           />
         )}
         {xField && yField && xVals.length === 0 && (
@@ -169,6 +170,7 @@ function FieldPicker({
   onChange: (f: PickerField) => void;
 }) {
   const tq = useTranslations("history.correlationPanel");
+  const names = useFieldNames();
   return (
     <Select
       label={label}
@@ -181,7 +183,7 @@ function FieldPicker({
       }}
       options={options.map((f) => ({
         value: `${f.channel}:${f.key}`,
-        label: `${f.channelLabel} · ${f.label}`,
+        label: `${names.channel(f.channel)} · ${names.field(f.channel, f.key)}`,
       }))}
       searchable
     />
