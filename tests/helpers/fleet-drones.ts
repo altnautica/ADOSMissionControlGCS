@@ -13,6 +13,7 @@
  * @license GPL-3.0-only
  */
 
+import { useRef } from "react";
 import { create } from "zustand";
 import type { FleetDrone } from "@/lib/types";
 import type * as FleetDronesModule from "@/stores/node-registry/use-fleet-drones";
@@ -27,8 +28,18 @@ export function setFixtureFleet(fleet: { drones: FleetDrone[] }): void {
 export function fleetDronesModuleMock(
   actual: typeof FleetDronesModule,
 ): typeof FleetDronesModule {
-  function useFleetDrones<T>(selector?: (drones: FleetDrone[]) => T): T | FleetDrone[] {
-    return useFixtureFleet((s) => (selector ? selector(s.drones) : s.drones));
+  function useFleetDrones<T>(
+    selector?: (drones: FleetDrone[]) => T,
+    isEqual?: (a: T, b: T) => boolean,
+  ): T | FleetDrone[] {
+    const last = useRef<{ value: T } | null>(null);
+    return useFixtureFleet((s) => {
+      if (!selector) return s.drones;
+      const next = selector(s.drones);
+      if (last.current && isEqual?.(last.current.value, next)) return last.current.value;
+      last.current = { value: next };
+      return next;
+    });
   }
   return {
     ...actual,

@@ -18,15 +18,15 @@ function DeltaBadge({ before, after, label, lowerIsBetter = false }: { before: n
 
   return (
     <div className="flex items-center justify-between py-1.5 border-b border-border-default/50">
-      <span className="text-[10px] text-text-secondary">{label}</span>
+      <span className="text-2xs text-text-secondary">{label}</span>
       <div className="flex items-center gap-2">
-        <span className="text-[10px] font-mono text-text-tertiary">{before?.toFixed(1) ?? "-"}</span>
+        <span className="text-2xs font-mono text-text-tertiary">{before?.toFixed(1) ?? "-"}</span>
         <ArrowRight size={10} className="text-text-tertiary" />
-        <span className="text-[10px] font-mono text-text-primary">{after?.toFixed(1) ?? "-"}</span>
+        <span className="text-2xs font-mono text-text-primary">{after?.toFixed(1) ?? "-"}</span>
         {!unchanged && (
           <span
             className={cn(
-              "text-[9px] font-mono px-1 py-0.5",
+              "text-2xs font-mono px-1 py-0.5",
               improved ? "bg-status-success/20 text-status-success" : "bg-status-error/20 text-status-error",
             )}
           >
@@ -42,9 +42,9 @@ export function PidComparisonView({ before, current }: PidComparisonViewProps) {
   const tm = useTranslations("fcPanels.pidComparisonView");
   if (!before) {
     return (
-      <div className="border border-border-default bg-bg-secondary p-4 text-center">
+      <div className="rounded-md bg-bg-tertiary/50 p-4 text-center">
         <p className="text-xs text-text-secondary">{tm("noBaselineSavedYet")}</p>
-        <p className="text-[10px] text-text-tertiary mt-1">
+        <p className="text-2xs text-text-tertiary mt-1">
           {tm("saveCurrentAnalysisAsBaseline")}
         </p>
       </div>
@@ -52,10 +52,10 @@ export function PidComparisonView({ before, current }: PidComparisonViewProps) {
   }
 
   return (
-    <div className="border border-border-default bg-bg-secondary p-4 space-y-1">
+    <div className="rounded-md bg-bg-tertiary/50 p-4 space-y-1">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-medium text-text-primary">{tm("beforeVsAfter")}</span>
-        <div className="flex items-center gap-3 text-[9px] text-text-tertiary">
+        <div className="flex items-center gap-3 text-2xs text-text-tertiary">
           <span>{tm("before")}</span>
           <span>{tm("after")}</span>
         </div>

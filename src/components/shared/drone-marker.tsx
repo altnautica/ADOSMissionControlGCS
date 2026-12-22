@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import L from "leaflet";
 import type { DroneStatus } from "@/lib/types";
 
@@ -64,17 +64,18 @@ function createDroneIcon(heading: number | undefined, status: DroneStatus): L.Di
   return icon;
 }
 
-export function DroneMarker({ id, name, lat, lon, heading, status, battery, onClick }: DroneMarkerProps) {
+export const DroneMarker = memo(function DroneMarker({ id, name, lat, lon, heading, status, battery, onClick }: DroneMarkerProps) {
   const quantizedHeading = heading === undefined ? undefined : Math.round(heading / 5) * 5;
   const icon = useMemo(() => createDroneIcon(quantizedHeading, status), [quantizedHeading, status]);
 
+  const position = useMemo<[number, number]>(() => [lat, lon], [lat, lon]);
+  const eventHandlers = useMemo(() => ({ click: () => onClick?.(id) }), [onClick, id]);
+
   return (
     <Marker
-      position={[lat, lon]}
+      position={position}
       icon={icon}
-      eventHandlers={{
-        click: () => onClick?.(id),
-      }}
+      eventHandlers={eventHandlers}
     >
       <Popup>
         <div className="text-xs font-mono text-text-primary bg-bg-primary" style={{ padding: "4px 8px", margin: "-8px -12px" }}>
@@ -85,4 +86,4 @@ export function DroneMarker({ id, name, lat, lon, heading, status, battery, onCl
       </Popup>
     </Marker>
   );
-}
+});

@@ -47,11 +47,11 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
   const { COMPASS_USE, COMPASS_ORIENT, COMPASS_AUTO_ROT, COMPASS_OFFS_MAX, COMPASS_LEARN, COMPASS_EXTERNAL } = compassParams;
 
   return (
-    <div className="border border-border-default bg-bg-secondary p-4">
-      <h3 className="text-xs font-medium text-text-primary mb-2">{tm("compassPreFlightChecks")}</h3>
+    <div className="rounded-md bg-bg-tertiary/50 px-3 py-2.5">
+      <h3 className="mb-2 text-xs font-medium text-text-primary">{tm("compassPreFlightChecks")}</h3>
       <div className="space-y-1.5">
         {/* COMPASS_USE */}
-        <div className="flex items-center justify-between text-[10px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-text-secondary font-mono">COMPASS_USE</span>
           {typeof COMPASS_USE !== "number" ? (
             <Pending value={COMPASS_USE} />
@@ -62,7 +62,7 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
           )}
         </div>
         {/* COMPASS_ORIENT */}
-        <div className="flex items-center justify-between text-[10px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-text-secondary font-mono">COMPASS_ORIENT</span>
           {typeof COMPASS_ORIENT !== "number" ? (
             <Pending value={COMPASS_ORIENT} />
@@ -73,7 +73,7 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
           )}
         </div>
         {/* COMPASS_AUTO_ROT */}
-        <div className="flex items-center justify-between text-[10px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-text-secondary font-mono">COMPASS_AUTO_ROT</span>
           {typeof COMPASS_AUTO_ROT !== "number" ? (
             <Pending value={COMPASS_AUTO_ROT} />
@@ -83,7 +83,7 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
             <span className="flex items-center gap-2">
               <span className="text-status-warning font-mono">{tm("recommendLenient", { value: COMPASS_AUTO_ROT })}</span>
               <button
-                className="text-[9px] text-accent-primary hover:underline"
+                className="text-xs text-accent-primary hover:underline"
                 onClick={() => writeParam("COMPASS_AUTO_ROT", 3)}
               >
                 {tm("fix")}
@@ -93,7 +93,7 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
         </div>
         {/* COMPASS_OFFS_MAX */}
         {COMPASS_OFFS_MAX !== undefined && (
-          <div className="flex items-center justify-between text-[10px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-text-secondary font-mono">COMPASS_OFFS_MAX</span>
             {COMPASS_OFFS_MAX === null ? (
               <Pending value={COMPASS_OFFS_MAX} />
@@ -104,7 +104,7 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
                 </span>
                 {COMPASS_OFFS_MAX < 2000 && (
                   <button
-                    className="text-[9px] text-accent-primary hover:underline"
+                    className="text-xs text-accent-primary hover:underline"
                     onClick={() => writeParam("COMPASS_OFFS_MAX", 2000)}
                   >
                     {tm("increaseTo", { value: 2000 })}
@@ -116,7 +116,7 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
         )}
         {/* COMPASS_LEARN */}
         {COMPASS_LEARN !== undefined && (
-          <div className="flex items-center justify-between text-[10px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-text-secondary font-mono">COMPASS_LEARN</span>
             {COMPASS_LEARN === null ? (
               <Pending value={COMPASS_LEARN} />
@@ -129,7 +129,7 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
         )}
         {/* COMPASS_EXTERNAL */}
         {COMPASS_EXTERNAL !== undefined && (
-          <div className="flex items-center justify-between text-[10px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-text-secondary font-mono">COMPASS_EXTERNAL</span>
             {COMPASS_EXTERNAL === null ? (
               <Pending value={COMPASS_EXTERNAL} />

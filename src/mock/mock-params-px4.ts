@@ -8,7 +8,7 @@
 
 import { mockParams, type MockParam } from "./mock-param";
 import { PX4_SETUP } from "./mock-params-setup";
-import { PX4_TUNING, PX4_WING_TUNING } from "./mock-params-tuning";
+import { PX4_TUNING, PX4_WING_TUNING } from "./mock-params-tuning-px4";
 
 /** The rotor slots the airframe leaves empty, at PX4's defaults. */
 const UNUSED_ROTORS = Object.assign({}, ...Array.from({ length: 8 }, (_, i) => i + 4).map((n) => ({
@@ -399,6 +399,7 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
 export const PX4_VTOL_MOCK_PARAMS: MockParam[] = [...PX4_MOCK_PARAMS, ...mockParams({
   ...PX4_WING_TUNING,
   VT_TYPE: 2, // standard VTOL
+  CA_AIRFRAME: 2, // standard VTOL
   VT_FWD_THRUST_EN: 0,
   VT_FWD_THRUST_SC: 0.7,
   VT_ARSP_TRANS: 17,

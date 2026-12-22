@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { Zap, AlertTriangle, Square } from "lucide-react";
@@ -91,66 +92,42 @@ export function MotorTestSection({ protocol, isHardBlocked, hardBlockMessage }: 
   );
 
   return (
-    <Card title={tr("motorTest")}>
-      <div className="space-y-4">
-        <div className="flex items-center gap-2 p-2 bg-status-error/10 border border-status-error/20">
-          <AlertTriangle size={14} className="text-status-error shrink-0" />
-          <span className="text-[10px] text-status-error">
-            {tr("removePropellersBeforeTestingMotors")}
-          </span>
+    <Card title={tr("motorTest")} className="h-auto">
+      <p className="mb-2 flex gap-2 rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
+        <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden />
+        {tr("removePropellersBeforeTestingMotors")}
+      </p>
+      <Toggle label={tr("enableMotorTestSafetyMaster")} checked={motorTestEnabled} onChange={setMotorTestEnabled} disabled={isHardBlocked} />
+      {isHardBlocked && <p className="mt-2 text-xs text-status-warning">{hardBlockMessage}</p>}
+      {motorTestEnabled && (
+        <div className="mt-2 flex flex-col gap-2">
+          <label className="flex items-center gap-2 text-ui text-text-primary">
+            <input type="checkbox" className="accent-accent-primary" checked={propsOff} onChange={(e) => setPropsOff(e.target.checked)} />
+            {tBf("iConfirmAllPropellersHave")}
+          </label>
+          <Select label={tr("motor")} options={motorOptions} value={testMotor} onChange={setTestMotor} disabled={testRunning} />
+          <div>
+            <span className="text-xs text-text-secondary">{tr("throttleLabel", { value: testThrottle, max: MOTOR_TEST_MAX_THROTTLE })}</span>
+            <Slider label={tr("throttle")} min={0} max={MOTOR_TEST_MAX_THROTTLE} value={testThrottle} onChange={setTestThrottle} />
+          </div>
+          <div>
+            <span className="text-xs text-text-secondary">{tr("durationLabel", { value: testDuration })}</span>
+            <Slider label={tr("duration")} min={1} max={10} value={testDuration} onChange={setTestDuration} />
+          </div>
         </div>
-
-        <Toggle label={tr("enableMotorTestSafetyMaster")} checked={motorTestEnabled} onChange={setMotorTestEnabled} disabled={isHardBlocked} />
-
-        {isHardBlocked && (
-          <div className="flex items-center gap-2 p-2 bg-status-error/10 border border-status-error/20">
-            <AlertTriangle size={14} className="text-status-error shrink-0" />
-            <span className="text-[10px] text-status-error">{hardBlockMessage}</span>
-          </div>
-        )}
-
-        {motorTestEnabled && (
-          <div className="space-y-3">
-            <label className="flex items-center gap-2 text-xs text-text-primary">
-              <input type="checkbox" checked={propsOff} onChange={(e) => setPropsOff(e.target.checked)} />
-              {tBf("iConfirmAllPropellersHave")}
-            </label>
-            <Select label={tr("motor")} options={motorOptions} value={testMotor} onChange={setTestMotor} disabled={testRunning} />
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-text-secondary">
-                {tr("throttleLabel", { value: testThrottle, max: MOTOR_TEST_MAX_THROTTLE })}
-              </label>
-              <input type="range" min={0} max={MOTOR_TEST_MAX_THROTTLE} value={testThrottle} onChange={(e) => setTestThrottle(Number(e.target.value))} className="w-full accent-accent-primary" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-text-secondary">{tr("durationLabel", { value: testDuration })}</label>
-              <input type="range" min={1} max={10} value={testDuration} onChange={(e) => setTestDuration(Number(e.target.value))} className="w-full accent-accent-primary" />
-            </div>
-          </div>
-        )}
-
-        {/* Stop stays reachable while a test may be spinning, even after the
-            safety toggle goes off. */}
-        {(motorTestEnabled || runningMotor !== null) && (
-          <div className="flex gap-2">
-            {motorTestEnabled && (
-              <Button
-                variant="danger"
-                size="sm"
-                icon={<Zap size={12} />}
-                loading={motorTesting}
-                disabled={!propsOff}
-                onClick={runMotorTest}
-              >
-                {tr("testMotorN", { n: testMotor })}
-              </Button>
-            )}
-            <Button variant="secondary" size="sm" icon={<Square size={12} />} onClick={stopMotorTest}>
-              {tr("stop")}
+      )}
+      {/* Stop stays reachable while a test may be spinning, even after the
+          safety toggle goes off. */}
+      {(motorTestEnabled || runningMotor !== null) && (
+        <div className="mt-2 flex gap-2">
+          {motorTestEnabled && (
+            <Button variant="danger" size="sm" icon={<Zap size={12} />} loading={motorTesting} disabled={!propsOff} onClick={runMotorTest}>
+              {tr("testMotorN", { n: testMotor })}
             </Button>
-          </div>
-        )}
-      </div>
+          )}
+          <Button variant="secondary" size="sm" icon={<Square size={12} />} onClick={stopMotorTest}>{tr("stop")}</Button>
+        </div>
+      )}
     </Card>
   );
 }

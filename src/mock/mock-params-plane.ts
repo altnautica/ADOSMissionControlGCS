@@ -7,7 +7,7 @@
 
 import { mockParams, type MockParam } from "./mock-param";
 import { PLANE_SETUP } from "./mock-params-setup";
-import { PLANE_TUNING, QUADPLANE_TUNING } from "./mock-params-tuning";
+import { PLANE_TUNING, QUADPLANE_TUNING } from "./mock-params-tuning-plane";
 import { ARDUPILOT_COMMON_PARAMS, TRAFFIC_PARAMS } from "./mock-params-ardupilot";
 
 export const ARDUPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({

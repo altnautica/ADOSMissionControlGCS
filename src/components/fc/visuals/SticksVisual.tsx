@@ -11,25 +11,28 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { live, pulse01, show, useLive, write } from "./live";
 import type { FcValues, FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
 import { Label, VisualFrame, firstOf } from "./VisualFrame";
 
 const CHANNELS = 16;
 const BOX = 104;
 
 /** 1-based channel numbers of the four stick axes. */
-export function stickChannels(values: FcValues): { roll: number; pitch: number; throttle: number; yaw: number } {
+export function stickChannels(values: FcValues, firmware: string | null): { roll: number; pitch: number; throttle: number; yaw: number } {
+  // MSP_RC reports the sticks after the receiver map: roll, pitch, yaw, throttle.
+  const msp = firmware === "betaflight" || firmware === "inav";
   const ch = (fallback: number, ...names: string[]) => firstOf(values, ...names)?.value || fallback;
   return {
     roll: ch(1, "RCMAP_ROLL", "RC_MAP_ROLL"),
     pitch: ch(2, "RCMAP_PITCH", "RC_MAP_PITCH"),
-    throttle: ch(3, "RCMAP_THROTTLE", "RC_MAP_THROTTLE"),
-    yaw: ch(4, "RCMAP_YAW", "RC_MAP_YAW"),
+    throttle: ch(msp ? 4 : 3, "RCMAP_THROTTLE", "RC_MAP_THROTTLE"),
+    yaw: ch(msp ? 3 : 4, "RCMAP_YAW", "RC_MAP_YAW"),
   };
 }
 
 export function SticksVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.sticks");
-  const map = stickChannels(values);
+  const map = stickChannels(values, useVehicle().firmware);
   const left = useRef<SVGCircleElement>(null);
   const right = useRef<SVGCircleElement>(null);
   const bars = useRef<(SVGRectElement | null)[]>([]);

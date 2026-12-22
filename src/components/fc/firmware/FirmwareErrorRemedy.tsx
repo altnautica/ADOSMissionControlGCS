@@ -36,13 +36,13 @@ export function FirmwareErrorRemedy({
         <div className="min-w-0">
           <p className="text-xs font-semibold text-status-error">{t(remedy.titleKey)}</p>
           {message && (
-            <p className="text-[10px] text-text-tertiary font-mono mt-1 break-all">{message}</p>
+            <p className="text-2xs text-text-tertiary font-mono mt-1 break-all">{message}</p>
           )}
         </div>
       </div>
 
       {remedy.stepKeys.length > 0 && (
-        <ol className="list-decimal list-inside space-y-1 text-[10px] text-text-secondary ml-1">
+        <ol className="list-decimal list-inside space-y-1 text-2xs text-text-secondary ml-1">
           {remedy.stepKeys.map((k) => (
             <li key={k}>{t(k)}</li>
           ))}
@@ -53,7 +53,7 @@ export function FirmwareErrorRemedy({
         {remedy.primaryAction === "select-bootloader" && onSelectBootloader && (
           <button
             onClick={onSelectBootloader}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold bg-accent-primary text-accent-foreground hover:bg-accent-primary/80 cursor-pointer transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold bg-accent-primary text-accent-foreground hover:bg-accent-primary/80 cursor-pointer transition-colors"
           >
             <Usb size={12} />
             {t("selectDevice")}
@@ -62,7 +62,7 @@ export function FirmwareErrorRemedy({
         {showRetry && onRetry && (
           <button
             onClick={onRetry}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold border border-accent-primary/50 text-accent-primary hover:bg-accent-primary/10 cursor-pointer transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-accent-primary/50 text-accent-primary hover:bg-accent-primary/10 cursor-pointer transition-colors"
           >
             <RefreshCw size={12} />
             {t("retry")}
@@ -71,7 +71,7 @@ export function FirmwareErrorRemedy({
       </div>
 
       {remedy.showManualBootloader && (
-        <details className="text-[10px] text-text-tertiary">
+        <details className="text-2xs text-text-tertiary">
           <summary className="cursor-pointer hover:text-text-secondary">{t("manualBootloader.summary")}</summary>
           <ol className="list-decimal list-inside space-y-1 ml-1 mt-2">
             <li>{t("manualBootloader.step1")}</li>

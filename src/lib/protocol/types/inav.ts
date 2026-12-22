@@ -92,33 +92,6 @@ export interface INavActiveProfiles {
   mixerProfile: number | null;
 }
 
-/**
- * MSP2_INAV_BATTERY_CONFIG. Voltage scale, voltage source and the current
- * sensor fields are board-wide; cells, cell voltages and capacities belong to
- * the active battery profile. Capacities are in the unit `capacityUnit` names
- * (0 = mAh, 1 = mWh).
- */
-export interface INavBatteryConfig {
-  /** vbat_scale. */
-  voltageScale: number;
-  voltageSource: number;
-  cells: number;
-  /** Cell-detect voltage (0.01 V). */
-  cellDetect: number;
-  /** Cell voltages (0.01 V). */
-  cellMin: number;
-  cellMax: number;
-  cellWarning: number;
-  /** Current sensor offset (mV). */
-  currentOffset: number;
-  /** Current sensor scale (0.1 mV/A). */
-  currentScale: number;
-  capacityMah: number;
-  capacityWarningMah: number;
-  capacityCriticalMah: number;
-  capacityUnit: number;
-}
-
 export interface INavRateProfile {
   throttleMid: number;
   throttleExpo: number;
@@ -155,54 +128,6 @@ export interface INavMixer {
   appliedMixerPreset: number;
   maxSupportedMotors: number;
   maxSupportedServos: number;
-}
-
-export interface INavOsdLayoutsHeader {
-  layoutCount: number;
-  itemCount: number;
-  variant: number;
-}
-
-export interface INavOsdAlarms {
-  rssi: number;              // U8,  percent
-  flyMinutes: number;        // U16, minutes
-  maxAltitude: number;       // U16, meters
-  distance: number;          // U16, meters
-  maxNegAltitude: number;    // U16
-  gforce: number;            // U16, x100
-  gforceAxisMin: number;     // S16, x100
-  gforceAxisMax: number;     // S16, x100
-  current: number;           // U8,  amps
-  imuTempMin: number;        // S16, deci-Celsius
-  imuTempMax: number;        // S16, deci-Celsius
-  baroTempMin: number;       // S16, deci-Celsius
-  baroTempMax: number;       // S16, deci-Celsius
-  adsbDistanceWarning: number; // S16, meters
-  adsbDistanceAlert: number;   // S16, meters
-}
-
-export interface INavOsdPreferences {
-  videoSystem: number;        // U8 (0=AUTO, 1=PAL, 2=NTSC)
-  mainVoltageDecimals: number;// U8 (0-1)
-  ahiReverseRoll: number;     // U8 (0-1)
-  crosshairsStyle: number;    // U8
-  leftSidebarScroll: number;  // U8
-  rightSidebarScroll: number; // U8
-  sidebarScrollArrows: number;// U8
-  units: number;              // U8 (0=IMPERIAL, 1=METRIC, 2=UK, 3=AVIATION)
-  statsEnergyUnit: number;    // U8 (0=MAH, 1=WH)
-  adsbWarningStyle: number;   // U8
-}
-
-export interface INavMcBraking {
-  speedThreshold: number;
-  disengageSpeed: number;
-  timeout: number;
-  boostFactor: number;
-  boostTimeout: number;
-  boostSpeedThreshold: number;
-  boostDisengage: number;
-  bankAngle: number;
 }
 
 export interface INavTimerOutputModeEntry {
@@ -318,31 +243,6 @@ export interface INavFwApproach {
   landHeading1: number;
   landHeading2: number;
   isSeaLevelRef: boolean;
-}
-
-export interface INavRateDynamics {
-  sensitivityRoll: number;
-  sensitivityPitch: number;
-  sensitivityYaw: number;
-  correctionRoll: number;
-  correctionPitch: number;
-  correctionYaw: number;
-  weightRoll: number;
-  weightPitch: number;
-  weightYaw: number;
-}
-
-export interface INavEzTune {
-  enabled: boolean;
-  filterHz: number;
-  axisRatio: number;
-  response: number;
-  damping: number;
-  stability: number;
-  aggressiveness: number;
-  rate: number;
-  expo: number;
-  snappiness: number;
 }
 
 /** One servo slot of MSP2_INAV_SERVO_CONFIG. */

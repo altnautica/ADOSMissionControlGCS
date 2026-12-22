@@ -2,12 +2,10 @@
 
 import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
+import { StatRow } from "@/components/ui/stat";
 import { CalibrationWizard } from "./CalibrationWizard";
 import { CalibrationRebootBanner } from "./CalibrationRebootBanner";
 import { RcCalibrationWizard } from "./RcCalibrationWizard";
-import { RcChannelMapSection } from "../receiver/RcChannelMapSection";
-import { GpsConfigSection } from "../sensors/GpsConfigSection";
-import { ServoCalibrationSection } from "../misc/ServoCalibrationSection";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import {
@@ -48,13 +46,12 @@ export function ArduPilotCalibrations({
   const tr = useTranslations("fcPanels.arduPilotCalibrations");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   // Airspeed calibration needs a pitot tube: only planes and VTOLs carry one.
-  const { firmwareType, vehicleClass } = useFirmwareCapabilities();
-  const isPx4 = firmwareType === "px4";
+  const { vehicleClass } = useFirmwareCapabilities();
   const hasAirspeed = vehicleClass === "plane" || vehicleClass === "vtol";
 
   return (
     <>
-      <AgentSetupStep setup={setup} wizard="ground" step="level"><CalibrationWizard
+      <AgentSetupStep setup={setup} wizard="ground" step="level" title={setupText("setup.level.title")}><CalibrationWizard
         title={setupText("setup.level.title")}
         description={tr("setTheReferenceLevelHorizon")}
         steps={ol(LEVEL_STEPS)}
@@ -71,7 +68,7 @@ export function ArduPilotCalibrations({
         <CalibrationRebootBanner label={tr("levelCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
       )}
 
-      {hasAirspeed && <AgentSetupStep setup={setup} wizard="ground" step="airspeed"><CalibrationWizard
+      {hasAirspeed && <AgentSetupStep setup={setup} wizard="ground" step="airspeed" title={tr("airspeedCalibration")}><CalibrationWizard
         title={tr("airspeedCalibration")}
         description={tr("arduplaneOnlyCoverThePitot")}
         steps={ol(AIRSPEED_STEPS)}
@@ -95,25 +92,16 @@ export function ArduPilotCalibrations({
         onStart={() => startCalibration("baro", setBaro, BARO_STEPS.length)}
         blockedReason={blockedReason}
         onCancel={() => cancelCalibration("baro", setBaro)}
-      />
-
-      {/* Baro live pressure readout */}
-      {connected && baroPressure && (
-        <div className="border border-border-default bg-bg-secondary px-4 py-2.5 -mt-4">
-          <div className="flex items-center gap-4 text-[10px] font-mono">
-            <span className="text-text-secondary">{tr("pressure")}</span>
-            <span className="text-text-primary">{baroPressure.pressAbs.toFixed(2)} hPa</span>
-            <span className="text-text-secondary">{tr("temp")}</span>
-            <span className="text-text-primary">{baroPressure.temperature.toFixed(1)} °C</span>
+      >
+        {connected && baroPressure && (
+          <div className="grid gap-x-8 @min-[480px]:grid-cols-2">
+            <StatRow label={tr("pressure")} value={`${baroPressure.pressAbs.toFixed(2)} hPa`} />
+            <StatRow label={tr("temp")} value={`${baroPressure.temperature.toFixed(1)} °C`} />
           </div>
-        </div>
-      )}
+        )}
+      </CalibrationWizard>
 
-      <AgentSetupStep setup={setup} wizard="ground" step="radio"><RcCalibrationWizard connected={connected} /></AgentSetupStep>
-      <RcChannelMapSection />
-      {/* GPS1_* and SERVOn_*: PX4 has its own GPS and actuator pages. */}
-      {!isPx4 && <GpsConfigSection />}
-      {!isPx4 && <ServoCalibrationSection />}
+      <AgentSetupStep setup={setup} wizard="ground" step="radio" title={setupText("setup.radio.title")}><RcCalibrationWizard connected={connected} /></AgentSetupStep>
 
       <CalibrationWizard
         title={tr("escCalibration")}

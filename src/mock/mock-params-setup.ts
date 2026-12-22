@@ -59,6 +59,13 @@ export const ARDUPILOT_SETUP: Values = {
 };
 
 export const PLANE_SETUP: Values = {
+  SERVO1_FUNCTION: 4, // Aileron
+  SERVO1_TRIM: 1500,
+  SERVO2_FUNCTION: 19, // Elevator
+  SERVO2_TRIM: 1500,
+  SERVO3_FUNCTION: 70, // Throttle
+  SERVO4_FUNCTION: 21, // Rudder
+  SERVO4_TRIM: 1500,
   ARSPD_ENABLE: 1,
   ARSPD_BUS: 1,
   ARSPD_TUBE_ORDR: 2,
@@ -75,6 +82,18 @@ export const PLANE_SETUP: Values = {
 };
 
 export const SUB_SETUP: Values = {
+  MOT_1_DIRECTION: 1,
+  MOT_2_DIRECTION: 1,
+  MOT_3_DIRECTION: 1,
+  MOT_4_DIRECTION: 1,
+  MOT_5_DIRECTION: 1,
+  MOT_6_DIRECTION: 1,
+  MOT_7_DIRECTION: 1,
+  MOT_8_DIRECTION: 1,
+  SERVO5_FUNCTION: 37, // Motor5
+  SERVO6_FUNCTION: 38, // Motor6
+  RC6_OPTION: 0,
+  RC7_OPTION: 0,
   RCMAP_FORWARD: 5,
   RCMAP_LATERAL: 6,
   MOT_FV_CPLNG_K: 1,

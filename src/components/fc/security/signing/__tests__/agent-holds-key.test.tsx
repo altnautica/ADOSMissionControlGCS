@@ -1,8 +1,7 @@
 /**
- * The "let the agent sign its own traffic" toggle reaches the enrollment
- * request as `agent_holds_key`, the enroll answer's `agent_holds_key` is read
- * back, the off-card copy follows the toggle, and the panel warns while the
- * FC would drop the agent's unsigned frames.
+ * The "node signs too" switch reaches the enrollment request as
+ * `agent_holds_key`, the enroll answer's `agent_holds_key` is read back, and
+ * the page warns while the FC would drop the agent's unsigned frames.
  * @license GPL-3.0-only
  */
 
@@ -11,7 +10,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderWithIntl as render } from "../../../../../../tests/helpers/intl-wrapper";
 import { enrollSigningKey } from "@/lib/agent/agent-client/extras";
 import { SigningDisabledSection } from "../SigningDisabledSection";
-import { UnsignedRiskBanner, UNSIGNED_RISK_COPY } from "../UnsignedRiskBanner";
+import { UnsignedRiskBanner } from "../UnsignedRiskBanner";
 import { enrollNewKey } from "../enroll-key";
 
 vi.mock("@/lib/protocol/signing-keystore", () => ({
@@ -64,34 +63,16 @@ describe("SigningDisabledSection", () => {
         busy={false}
         enrollStartedAt={null}
         enrollFailed={false}
+        error={null}
         onEnable={() => {}}
         onImport={() => {}}
-        onResetEnroll={() => {}}
         onCancelEnroll={() => {}}
         agentHoldsKey={false}
         onAgentHoldsKeyChange={onChange}
       />,
     );
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("switch"));
     expect(onChange).toHaveBeenCalledWith(true);
-  });
-
-  it("says where the key lives according to the toggle", () => {
-    const props = {
-      busy: false,
-      enrollStartedAt: null,
-      enrollFailed: false,
-      onEnable: () => {},
-      onImport: () => {},
-      onResetEnroll: () => {},
-      onCancelEnroll: () => {},
-      onAgentHoldsKeyChange: () => {},
-    };
-    const { rerender } = render(<SigningDisabledSection {...props} agentHoldsKey={false} />);
-    expect(screen.getByText(/The key lives only in this browser/)).toBeTruthy();
-    rerender(<SigningDisabledSection {...props} agentHoldsKey={true} />);
-    expect(screen.queryByText(/The key lives only in this browser/)).toBeNull();
-    expect(screen.getByText(/kept in this browser and on the node/)).toBeTruthy();
   });
 });
 
@@ -123,7 +104,7 @@ describe("enrollNewKey", () => {
 describe("UnsignedRiskBanner", () => {
   it("renders only for a true risk", () => {
     const { rerender } = render(<UnsignedRiskBanner risk={true} />);
-    expect(screen.getByRole("alert").textContent).toBe(UNSIGNED_RISK_COPY);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
     rerender(<UnsignedRiskBanner risk={null} />);
     expect(screen.queryByRole("alert")).toBeNull();
   });

@@ -106,6 +106,8 @@ export async function inavUploadMission(
   }
 }
 
+import { inavGetFwApproach, inavSetFwApproach } from './fw-approach'
+
 // ── Safehome download ─────────────────────────────────────────
 
 /**
@@ -130,6 +132,9 @@ export async function inavDownloadSafehomes(
 /**
  * Write every safehome slot the FC has. Slots past the provided list are
  * written disabled. A failure part-way names the slots that did change.
+ *
+ * The FC clears a slot's landing approach whenever its safehome is written, so
+ * each approach is read first and written back after it.
  */
 export async function inavUploadSafehomes(
   queue: MspSerialQueue | null,
@@ -142,7 +147,13 @@ export async function inavUploadSafehomes(
   for (let i = 0; i < INAV_LIMITS.SAFEHOMES; i++) {
     const sh = { ...(safehomes[i] ?? { enabled: false, lat: 0, lon: 0 }), index: i }
     try {
+      // Builds without autoland answer no approach, and have none to lose.
+      const approach = await inavGetFwApproach(queue, i).catch(() => null)
       await queue.send(INAV_MSP.MSP2_INAV_SET_SAFEHOME, encodeMspINavSetSafehome(sh))
+      if (approach) {
+        const kept = await inavSetFwApproach(queue, approach)
+        if (!kept.success) throw new Error(`its landing approach was cleared: ${kept.message}`)
+      }
     } catch (err) {
       const written = i === 0 ? 'no slots were written' : `slots 0-${i - 1} were written`
       return { success: false, resultCode: -1, message: `Safehome slot ${i} failed (${formatErrorMessage(err)}); ${written}` }

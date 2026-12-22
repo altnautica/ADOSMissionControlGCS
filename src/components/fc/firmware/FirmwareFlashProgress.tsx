@@ -74,10 +74,10 @@ export function FirmwareFlashProgress({
   }
 
   return (
-    <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
+    <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
       {/* Header: overall percent + cancel */}
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-text-primary">
+        <span className="text-ui font-medium text-text-primary">
           {isDone ? t("done") : isError ? t("failed") : t("flashing")}
         </span>
         <div className="flex items-center gap-2">
@@ -87,7 +87,7 @@ export function FirmwareFlashProgress({
           {isFlashing && !isDone && !isError && (
             <button
               onClick={onAbort}
-              className="flex items-center gap-1 px-2 py-0.5 text-[10px] border border-status-error/50 text-status-error hover:bg-status-error/10 cursor-pointer"
+              className="flex items-center gap-1 px-2 py-0.5 text-2xs border border-status-error/50 text-status-error hover:bg-status-error/10 cursor-pointer"
             >
               <X size={10} />
               {t("cancel")}
@@ -111,7 +111,7 @@ export function FirmwareFlashProgress({
         {STAGES.map((stage, i) => {
           const state = isError && i === activeStage ? "error" : i < activeStage || isDone ? "done" : i === activeStage ? "active" : "pending";
           return (
-            <li key={stage.key} className="flex items-center gap-2 text-[11px]">
+            <li key={stage.key} className="flex items-center gap-2 text-2xs">
               {state === "done" && <Check size={12} className="text-status-success shrink-0" />}
               {state === "active" && <Loader2 size={12} className="text-accent-primary animate-spin shrink-0" />}
               {state === "pending" && <Circle size={12} className="text-text-tertiary shrink-0" />}
@@ -120,7 +120,7 @@ export function FirmwareFlashProgress({
                 {t(`stage.${stage.key}`)}
               </span>
               {state === "active" && progress.bytesWritten != null && progress.bytesTotal != null && (
-                <span className="ml-auto text-[10px] font-mono text-text-tertiary">
+                <span className="ml-auto text-2xs font-mono text-text-tertiary">
                   {(progress.bytesWritten / 1024).toFixed(0)} / {(progress.bytesTotal / 1024).toFixed(0)} KB
                   {etaText ? ` · ${etaText}` : ""}
                 </span>
@@ -134,7 +134,7 @@ export function FirmwareFlashProgress({
       {waiting && (
         <div className="flex items-start gap-2 border border-accent-primary/30 bg-accent-primary/5 p-2.5">
           <Loader2 size={14} className="text-accent-primary animate-spin shrink-0 mt-0.5" />
-          <p className="text-[10px] text-text-secondary">{t("waitingHint")}</p>
+          <p className="text-2xs text-text-secondary">{t("waitingHint")}</p>
         </div>
       )}
 
@@ -146,12 +146,12 @@ export function FirmwareFlashProgress({
         >
           <div className="flex items-start gap-2">
             <AlertTriangle size={14} className="text-status-warning shrink-0 mt-0.5" />
-            <p className="text-[10px] text-text-secondary">{progress.message}</p>
+            <p className="text-2xs text-text-secondary">{progress.message}</p>
           </div>
           {onSelectBootloader && (
             <button
               onClick={onSelectBootloader}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold bg-accent-primary text-accent-foreground hover:bg-accent-primary/80 cursor-pointer transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold bg-accent-primary text-accent-foreground hover:bg-accent-primary/80 cursor-pointer transition-colors"
             >
               <Usb size={12} />
               {t("selectDevice")}
@@ -162,7 +162,7 @@ export function FirmwareFlashProgress({
 
       {/* Latest message line (suppressed while a dedicated sub-state shows it) */}
       {progress.message && !needsSelect && (
-        <p className="text-[10px] text-text-tertiary font-mono whitespace-pre-wrap">{progress.message}</p>
+        <p className="text-2xs text-text-tertiary font-mono whitespace-pre-wrap">{progress.message}</p>
       )}
     </div>
   );

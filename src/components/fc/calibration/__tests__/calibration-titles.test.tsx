@@ -31,9 +31,6 @@ vi.mock("../CalibrationWizard", () => ({
 vi.mock("../AgentSetupStep", () => ({
   AgentSetupStep: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("../../receiver/RcChannelMapSection", () => ({ RcChannelMapSection: () => null }));
-vi.mock("../../sensors/GpsConfigSection", () => ({ GpsConfigSection: () => null }));
-vi.mock("../../misc/ServoCalibrationSection", () => ({ ServoCalibrationSection: () => null }));
 
 import { RcCalibrationWizard } from "../RcCalibrationWizard";
 import { ArduPilotCalibrations } from "../ArduPilotCalibrations";

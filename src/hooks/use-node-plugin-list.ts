@@ -7,8 +7,8 @@
  * plugin installed by the agent installer, by `ados plugin install`, or from
  * another browser is listed exactly like one installed from this browser.
  *
- * The list is polled on a fixed interval for as long as any component reads
- * it, so an install, removal, enable or disable made anywhere converges here,
+ * The list is polled for as long as any component reads it and the page is
+ * visible, so an install, removal, enable or disable made anywhere converges here,
  * and an unreachable node is simply retried on the next tick. Every reader of
  * one node shares one poll.
  *
@@ -17,6 +17,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
+import { startPoll } from "@/lib/poll";
 import { isDemoMode } from "@/lib/utils";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { PluginAgentClient } from "@/lib/agent/plugin-client";
@@ -34,7 +35,6 @@ interface ListEntry {
   rows: NodePluginInstall[] | null;
   /** Serialized `rows`, so an unchanged answer keeps its array identity. */
   serialized: string;
-  inflight: boolean;
   listeners: Set<() => void>;
   stop: () => void;
 }
@@ -45,23 +45,19 @@ function entryKey(agentUrl: string, apiKey: string): string {
   return `${agentUrl}\n${apiKey}`;
 }
 
-function readList(entry: ListEntry, agentUrl: string, apiKey: string): void {
-  if (entry.inflight) return;
-  entry.inflight = true;
-  new PluginAgentClient(agentUrl, apiKey)
-    .list()
-    .then(({ installs }) => {
-      const serialized = JSON.stringify(installs);
-      if (entry.rows !== null && serialized === entry.serialized) return;
-      entry.rows = installs;
-      entry.serialized = serialized;
-      for (const listener of entry.listeners) listener();
-    })
-    // A failed read keeps the last answer; the next tick retries.
-    .catch(() => {})
-    .finally(() => {
-      entry.inflight = false;
-    });
+async function readList(entry: ListEntry, agentUrl: string, apiKey: string): Promise<void> {
+  let installs: NodePluginInstall[];
+  try {
+    ({ installs } = await new PluginAgentClient(agentUrl, apiKey).list());
+  } catch {
+    // A failed read keeps the last answer; the next round retries.
+    return;
+  }
+  const serialized = JSON.stringify(installs);
+  if (entry.rows !== null && serialized === entry.serialized) return;
+  entry.rows = installs;
+  entry.serialized = serialized;
+  for (const listener of entry.listeners) listener();
 }
 
 function subscribeList(
@@ -75,16 +71,13 @@ function subscribeList(
     const created: ListEntry = {
       rows: null,
       serialized: "",
-      inflight: false,
       listeners: new Set(),
       stop: () => {},
     };
-    readList(created, agentUrl, apiKey);
-    const timer = setInterval(
-      () => readList(created, agentUrl, apiKey),
-      NODE_PLUGIN_LIST_POLL_MS,
-    );
-    created.stop = () => clearInterval(timer);
+    created.stop = startPoll({
+      fn: () => readList(created, agentUrl, apiKey),
+      intervalMs: NODE_PLUGIN_LIST_POLL_MS,
+    });
     entries.set(key, created);
     entry = created;
   }

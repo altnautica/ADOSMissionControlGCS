@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDroneStatusLog, useDroneStatusLogStore } from "@/stores/drone-status-log-store";
 import {
   Download,
@@ -23,8 +25,13 @@ import {
   type SortDir,
   type CategoryFilter,
 } from "@/hooks/use-drone-log-filter";
-import { LogTelemetryGraph } from "./LogTelemetryGraph";
 import { downloadBlob } from "@/lib/download";
+
+// The charting library loads with the graph, not with the log.
+const LogTelemetryGraph = dynamic(() => import("./LogTelemetryGraph").then((m) => m.LogTelemetryGraph), { ssr: false });
+
+/** One line: 20 px of text and 4 px of padding. */
+const ROW_ESTIMATE_PX = 24;
 
 // ── Types ────────────────────────────────────────────────────
 
@@ -152,13 +159,22 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
 
   const logRef = useRef<HTMLDivElement>(null);
 
+  // Only the rows in view are in the DOM. A long message wraps, so each row is
+  // measured once it is drawn.
+  const rowCount = processedMessages.length;
+  const virt = useVirtualizer({
+    count: rowCount,
+    getScrollElement: () => logRef.current,
+    estimateSize: () => ROW_ESTIMATE_PX,
+    getItemKey: (index) => processedMessages[index].id,
+    overscan: 20,
+  });
+
   // ── Auto-scroll log to bottom ──────────────────────────────
 
   useEffect(() => {
-    if (following && logRef.current) {
-      logRef.current.scrollTop = logRef.current.scrollHeight;
-    }
-  }, [messages, following]);
+    if (following && rowCount > 0) virt.scrollToIndex(rowCount - 1, { align: "end" });
+  }, [messages, following, rowCount, virt]);
 
   // ── Export log to text file ────────────────────────────────
 
@@ -323,32 +339,32 @@ export function DroneLogsPanel({ droneId }: DroneLogsPanelProps) {
             }
           </div>
         ) : (
-          processedMessages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex items-start gap-3 px-3 py-0.5 hover:bg-bg-tertiary/50 ${
-                SEVERITY_BG[msg.severity] ?? ""
-              }`}
-            >
-              <span className="text-text-tertiary shrink-0 w-[60px]">
-                {formatTime(msg.timestamp)}
-              </span>
-              <span
-                className={`shrink-0 w-[72px] font-semibold ${
-                  SEVERITY_COLORS[msg.severity] ?? "text-text-tertiary"
-                }`}
-              >
-                {severityName(msg.severity)}
-              </span>
-              <span className="text-text-primary break-all">
-                <HighlightedText
-                  text={msg.text}
-                  query={debouncedSearch}
-                  regex={searchRegex}
-                />
-              </span>
-            </div>
-          ))
+          <div className="relative w-full" style={{ height: virt.getTotalSize() }}>
+            {virt.getVirtualItems().map((item) => {
+              const msg = processedMessages[item.index];
+              return (
+                <div
+                  key={item.key}
+                  ref={virt.measureElement}
+                  data-index={item.index}
+                  style={{ transform: `translateY(${item.start}px)` }}
+                  className={`absolute inset-x-0 top-0 flex items-start gap-3 px-3 py-0.5 hover:bg-bg-tertiary/50 ${
+                    SEVERITY_BG[msg.severity] ?? ""
+                  }`}
+                >
+                  <span className="text-text-tertiary shrink-0 w-[60px]">{formatTime(msg.timestamp)}</span>
+                  <span
+                    className={`shrink-0 w-[72px] font-semibold ${SEVERITY_COLORS[msg.severity] ?? "text-text-tertiary"}`}
+                  >
+                    {severityName(msg.severity)}
+                  </span>
+                  <span className="text-text-primary break-all">
+                    <HighlightedText text={msg.text} query={debouncedSearch} regex={searchRegex} />
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
 

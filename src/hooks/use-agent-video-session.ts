@@ -3,20 +3,14 @@
 /**
  * @module use-agent-video-session
  * @description Independent LAN WHEP session for one Command overview tile.
- * Focused views keep using the singleton VideoFeedCard stack. A paired node's
- * front refuses an unauthenticated WHEP request, so the offer and the session
- * DELETE both carry the node's pairing key.
+ * Focused views keep using the singleton VideoFeedCard stack. A tile whose
+ * feed drops, or never came up, keeps dialing with backoff for as long as the
+ * node reports live video.
  * @license GPL-3.0-only
  */
 
-import { useEffect, useState } from "react";
-import { LAN_ICE_GATHER_TIMEOUT_MS, LAN_ONTRACK_TIMEOUT_MS } from "@/lib/video/webrtc-constants";
-import {
-  applyJitterTarget,
-  NEGOTIATED_JITTER_TARGET_MS,
-} from "@/lib/video/webrtc/jitter-controller";
-import { closePeerConnection } from "@/lib/video/webrtc/teardown";
-import { whepAuthHeaders } from "@/lib/video/webrtc/whep-auth";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { startWhepPlayer, type WhepPlayer } from "@/lib/video/whep-player";
 
 export type AgentVideoSessionState = "idle" | "connecting" | "connected" | "failed";
 
@@ -29,182 +23,93 @@ interface AgentVideoSessionResult {
   state: AgentVideoSessionState;
   error: string | null;
   stats: AgentVideoSessionStats;
+  /** Dial again now instead of waiting for the next automatic attempt. */
+  retry: () => void;
 }
 
-const emptyStats: AgentVideoSessionStats = { fps: 0, bitrateKbps: 0 };
+const EMPTY_STATS: AgentVideoSessionStats = { fps: 0, bitrateKbps: 0 };
+const STATS_INTERVAL_MS = 1000;
+const TILE_RETRIES = { dropped: Infinity, neverLive: Infinity };
+
+async function videoCounters(pc: RTCPeerConnection): Promise<{ frames: number; bytes: number }> {
+  let frames = 0;
+  let bytes = 0;
+  (await pc.getStats()).forEach((entry) => {
+    const stat = entry as RTCInboundRtpStreamStats;
+    if (stat.type !== "inbound-rtp" || stat.kind !== "video") return;
+    frames = stat.framesDecoded ?? frames;
+    bytes = stat.bytesReceived ?? bytes;
+  });
+  return { frames, bytes };
+}
 
 export function useAgentVideoSession({
   whepUrl,
   apiKey,
   enabled,
   videoEl,
-  retryKey,
 }: {
   whepUrl: string | null;
   /** The node's pairing key, sent as `X-ADOS-Key`; null for a keyless URL. */
   apiKey: string | null;
   enabled: boolean;
   videoEl: HTMLVideoElement | null;
-  retryKey: number;
 }): AgentVideoSessionResult {
   const [state, setState] = useState<AgentVideoSessionState>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [stats, setStats] = useState<AgentVideoSessionStats>(emptyStats);
+  const [stats, setStats] = useState<AgentVideoSessionStats>(EMPTY_STATS);
+  const playerRef = useRef<WhepPlayer | null>(null);
 
   useEffect(() => {
     if (!enabled || !whepUrl || !videoEl) {
-      if (videoEl) videoEl.srcObject = null;
       setState("idle");
       setError(null);
-      setStats(emptyStats);
       return;
     }
+    const player = startWhepPlayer({
+      whepUrl,
+      apiKey,
+      videoEl,
+      retries: TILE_RETRIES,
+      onState: ({ status, error: reason }) => {
+        setState(status === "live" ? "connected" : status === "connecting" ? "connecting" : "failed");
+        setError(reason);
+      },
+    });
+    playerRef.current = player;
+    return () => {
+      playerRef.current = null;
+      player.stop();
+    };
+  }, [apiKey, enabled, videoEl, whepUrl]);
 
+  useEffect(() => {
+    if (state !== "connected") return;
     let cancelled = false;
-    let pc: RTCPeerConnection | null = null;
-    let statsInterval: ReturnType<typeof setInterval> | undefined;
-    const controller = new AbortController();
-    const authHeaders = whepAuthHeaders(apiKey);
-    // The server keeps a reader session at the answer's Location until it is
-    // deleted; a tile that unmounts or re-dials must not leave it behind.
-    let resourceUrl: string | null = null;
-
-    async function connect() {
-      if (!whepUrl) return;
-      setState("connecting");
-      setError(null);
-      setStats(emptyStats);
-
-      try {
-        pc = new RTCPeerConnection({ iceServers: [] });
-        pc.addTransceiver("video", { direction: "recvonly" });
-        pc.addTransceiver("audio", { direction: "recvonly" });
-
-        pc.onconnectionstatechange = () => {
-          if (!pc || cancelled) return;
-          if (pc.connectionState === "failed" || pc.connectionState === "closed") {
-            setState("failed");
-            setError(`Connection ${pc.connectionState}`);
-          }
-        };
-
-        const offer = await pc.createOffer();
-        if (cancelled) return;
-        await pc.setLocalDescription(offer);
-
-        await new Promise<void>((resolve) => {
-          if (!pc || pc.iceGatheringState === "complete") {
-            resolve();
-            return;
-          }
-          const timeout = setTimeout(resolve, LAN_ICE_GATHER_TIMEOUT_MS);
-          pc.onicegatheringstatechange = () => {
-            if (pc?.iceGatheringState === "complete") {
-              clearTimeout(timeout);
-              resolve();
-            }
-          };
+    let last: { frames: number; bytes: number; at: number } | null = null;
+    const read = async () => {
+      const pc = playerRef.current?.connection();
+      if (!pc) return;
+      const now = { ...(await videoCounters(pc)), at: performance.now() };
+      if (cancelled) return;
+      if (last) {
+        const elapsed = Math.max(1, now.at - last.at);
+        setStats({
+          fps: Math.max(0, Math.round(((now.frames - last.frames) * 1000) / elapsed)),
+          bitrateKbps: Math.max(0, Math.round(((now.bytes - last.bytes) * 8) / elapsed)),
         });
-        if (cancelled || !pc?.localDescription?.sdp) return;
-
-        const response = await fetch(whepUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/sdp", ...authHeaders },
-          body: pc.localDescription.sdp,
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          throw new Error(
-            response.status === 404
-              ? "No stream"
-              : `WHEP ${response.status}`,
-          );
-        }
-        const location = response.headers.get("Location");
-        if (location) resourceUrl = new URL(location, whepUrl).toString();
-        const answerSdp = await response.text();
-        if (cancelled || !pc) return;
-
-        const trackPromise = new Promise<MediaStream>((resolve, reject) => {
-          const timeout = setTimeout(
-            () => reject(new Error("No video track")),
-            LAN_ONTRACK_TIMEOUT_MS,
-          );
-          if (!pc) {
-            clearTimeout(timeout);
-            reject(new Error("Connection closed"));
-            return;
-          }
-          pc.ontrack = (event) => {
-            if (event.streams[0]) {
-              clearTimeout(timeout);
-              resolve(event.streams[0]);
-            }
-          };
-        });
-
-        await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
-        // Same negotiated receiver depth the cockpit session gets, applied at
-        // the same point (a target set before the answer is applied does not
-        // survive the receiver's association). A tile used to get whatever
-        // the browser chose while the cockpit got a deliberate value, so the
-        // two surfaces showed the same feed at different latencies.
-        applyJitterTarget(pc, NEGOTIATED_JITTER_TARGET_MS);
-        const stream = await trackPromise;
-        if (cancelled || !pc) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-
-        if (videoEl) videoEl.srcObject = stream;
-        setState("connected");
-
-        let lastFrames = 0;
-        let lastBytes = 0;
-        let lastAt = performance.now();
-        statsInterval = setInterval(async () => {
-          if (!pc || cancelled) return;
-          const report = await pc.getStats();
-          let frames = 0;
-          let bytes = 0;
-          report.forEach((entry) => {
-            const stat = entry as RTCInboundRtpStreamStats;
-            if (stat.type === "inbound-rtp" && stat.kind === "video") {
-              frames = stat.framesDecoded ?? frames;
-              bytes = stat.bytesReceived ?? bytes;
-            }
-          });
-          const now = performance.now();
-          const elapsed = Math.max(1, now - lastAt);
-          const fps = Math.max(0, Math.round(((frames - lastFrames) * 1000) / elapsed));
-          const bitrateKbps = Math.max(0, Math.round(((bytes - lastBytes) * 8) / elapsed));
-          lastFrames = frames;
-          lastBytes = bytes;
-          lastAt = now;
-          setStats({ fps, bitrateKbps });
-        }, 1000);
-      } catch (err) {
-        if (cancelled) return;
-        setState("failed");
-        setError(err instanceof Error ? err.message : String(err));
       }
-    }
-
-    connect();
-
+      last = now;
+    };
+    void read();
+    const timer = setInterval(() => void read(), STATS_INTERVAL_MS);
     return () => {
       cancelled = true;
-      controller.abort();
-      clearInterval(statsInterval);
-      closePeerConnection(pc);
-      if (videoEl) videoEl.srcObject = null;
-      if (resourceUrl) {
-        void fetch(resourceUrl, { method: "DELETE", headers: authHeaders, keepalive: true }).catch(
-          () => {},
-        );
-      }
+      clearInterval(timer);
+      setStats(EMPTY_STATS);
     };
-  }, [apiKey, enabled, retryKey, videoEl, whepUrl]);
+  }, [state]);
 
-  return { state, error, stats };
+  const retry = useCallback(() => playerRef.current?.retry(), []);
+  return { state, error, stats, retry };
 }

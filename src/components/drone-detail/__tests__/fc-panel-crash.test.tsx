@@ -1,16 +1,12 @@
 /**
  * @license GPL-3.0-only
  *
- * A Setup panel that throws stays inside the panel area, and the OSD editor
- * renders without re-running its parameter load forever.
+ * A Setup page that throws stays inside the page area.
  */
 
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { IntlWrapper } from "../../../../tests/helpers/intl-wrapper";
 import { FcPanelErrorBoundary } from "../FcPanelErrorBoundary";
-import { OsdEditorPanel } from "@/components/fc/osd/OsdEditorPanel";
-import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 
 function Boom(): never {
   throw new Error("boom");
@@ -34,22 +30,5 @@ describe("FcPanelErrorBoundary", () => {
     fireEvent.click(screen.getByText("Try again"));
     expect(screen.getByRole("alert")).toBeTruthy();
     vi.restoreAllMocks();
-  });
-});
-
-describe("panels with optional-only parameter lists", () => {
-  it("the OSD editor renders without an update loop", async () => {
-    const errors: unknown[] = [];
-    const spy = vi.spyOn(console, "error").mockImplementation((...a) => errors.push(a));
-    // The Setup tab subscribes to the panel's registered actions, so a panel
-    // that re-registers on every render re-renders itself through the tab.
-    function Tab() {
-      useFcPanelActionsStore((st) => st.saveToRam);
-      return <OsdEditorPanel />;
-    }
-    render(<Tab />, { wrapper: IntlWrapper });
-    await vi.waitFor(() => undefined);
-    expect(errors.map(String).join("\n")).not.toMatch(/Maximum update depth/);
-    spy.mockRestore();
   });
 });

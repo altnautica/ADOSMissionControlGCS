@@ -1,0 +1,49 @@
+import { fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
+import { selectTestProtocol } from "../../../../../tests/helpers/selected-drone";
+import { FeatureSwitches } from "../FeatureSwitches";
+import { refusedText } from "../SettingsPage";
+
+const NOTHING = new Set<string>();
+
+function showSwitches(values: Record<string, number>, minor: number) {
+  selectTestProtocol({ facets: {}, getVehicleInfo: () => ({ mspApiVersion: { major: 1, minor } }) });
+  const set = vi.fn();
+  renderWithIntl(<FeatureSwitches values={{ get: (p) => values[p], has: (p) => p in values }} dirty={NOTHING} set={set} />);
+  return set;
+}
+
+describe("feature switches", () => {
+  it("change one bit and keep every other", () => {
+    const set = showSwitches({ BF_FEATURE_MASK: 0b1000 }, 46);
+    fireEvent.click(screen.getByRole("switch", { name: "GPS" }));
+    expect(set).toHaveBeenCalledWith("BF_FEATURE_MASK", 0b10001000);
+  });
+  it("mute a sound by setting its bit", () => {
+    const set = showSwitches({ BF_BEEPER_DISABLED_MASK: 0 }, 46);
+    const armed = screen.getByRole("switch", { name: "Armed" });
+    expect(armed.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(armed);
+    expect(set).toHaveBeenCalledWith("BF_BEEPER_DISABLED_MASK", 1 << 15);
+  });
+  it("offer nothing while the mask is unread", () => {
+    showSwitches({}, 46);
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+  it("offer the dynamic filter only to firmware that still has it", () => {
+    showSwitches({ BF_FEATURE_MASK: 0 }, 43);
+    expect(screen.getByRole("switch", { name: "Dynamic filter" })).toBeTruthy();
+  });
+});
+
+describe("text of a setting", () => {
+  const meta = { name: "x", humanName: "", description: "", valueType: "uint8" as const, range: { min: 0, max: 10 } };
+  it.each([["5", false], ["11", true], ["-1", true], ["", true], ["abc", true]])("%j", (text, refused) => {
+    expect(refusedText(text, meta)).toBe(refused);
+  });
+  it("leaves a list and a name to the firmware", () => {
+    expect(refusedText("1,20,300", meta)).toBe(false);
+    expect(refusedText("anything", undefined)).toBe(false);
+  });
+});

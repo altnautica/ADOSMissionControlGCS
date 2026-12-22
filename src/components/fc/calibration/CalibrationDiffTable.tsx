@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 interface CalibrationDiffTableProps {
@@ -14,25 +16,14 @@ export function CalibrationDiffTable({ calDiff, calDiffType, onDismiss }: Calibr
   if (!calDiff || calDiff.length === 0 || !calDiffType) return null;
 
   return (
-    <div className="border border-border-default bg-bg-secondary p-4">
-      <div className="flex items-start justify-between mb-2">
-        <div>
-          <h3 className="text-xs font-medium text-text-primary">
-            {calDiffType.charAt(0).toUpperCase() + calDiffType.slice(1)} Calibration Changes
-          </h3>
-          <p className="text-[10px] text-text-tertiary mt-0.5">
-            {tl("parametersChangedDuringCalibration")}
-          </p>
-        </div>
-        <button
-          className="text-[10px] text-text-tertiary hover:text-text-secondary"
-          onClick={onDismiss}
-        >
-          {tl("dismiss")}
-        </button>
-      </div>
+    <Card
+      title={tl("title", { kind: calDiffType })}
+      help={tl("parametersChangedDuringCalibration")}
+      trailing={<Button variant="ghost" size="sm" onClick={onDismiss}>{tl("dismiss")}</Button>}
+      className="h-auto"
+    >
       <div className="overflow-x-auto">
-        <table className="w-full text-[10px] font-mono">
+        <table className="w-full text-xs font-mono">
           <thead>
             <tr className="text-text-tertiary">
               <th className="text-left px-1 py-0.5">{tl("parameter")}</th>
@@ -61,6 +52,6 @@ export function CalibrationDiffTable({ calDiff, calDiffType, onDismiss }: Calibr
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 }

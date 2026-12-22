@@ -22,7 +22,7 @@ import { useCanMonitorStore } from "./can-monitor-store";
 import { useGpsOriginStore } from "./gps-origin-store";
 import { useMavlinkCameraStore } from "./mavlink-camera-store";
 import { recordFrameFor } from "@/lib/telemetry-recorder";
-import { notifyArmed } from "@/lib/flight-lifecycle";
+import { notifyArmed, notifySessionStarted } from "@/lib/flight-lifecycle";
 import { usePrearmBufferStore } from "@/stores/prearm-buffer-store";
 import { asFlightMode } from "@/lib/flight-mode";
 import { useMissionStore } from "./mission-store";
@@ -47,6 +47,8 @@ export function bridgeTelemetry(
    */
   const telemetry = useTelemetryStore.getState().addDrone(droneId);
   const registry = useNodeRegistryStore.getState();
+  // A flight that was in the air when the last link dropped goes on in this session.
+  notifySessionStarted(droneId);
 
   /**
    * The single-slot stores still fed from here (trail, latched fence breach,
@@ -120,7 +122,7 @@ export function bridgeTelemetry(
     protocol.onPosition((data) => {
       telemetry.push("position", data);
       // The trail ring is a single global set of slots, so only the selected
-      // drone feeds it; `TelemetryStrip` reads its first point as "home".
+      // drone feeds it.
       if (isSelected()) useTrailStore.getState().pushPoint(data.lat, data.lon, data.relativeAlt);
       // Flight telemetry mirrors into the node registry (the single fleet
       // identity write target); the projection turns it into the fleet row.

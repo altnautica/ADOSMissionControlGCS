@@ -16,7 +16,6 @@ import { gunzipSync } from "node:zlib";
 import {
   PARAM_ENUM_FALLBACKS, fallbackParamKey, fallbackTable, resolveParamEnum, resolveParamBitmask,
 } from "../param-enum-fallbacks";
-import { GNSS_BIT } from "../../sensors/GnssConstellationEditor";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 
 type Entries = [number, string][];
@@ -90,16 +89,6 @@ describe("param enum fallback tables", () => {
     // The USB console port takes only the MAVLink values, so it is not collapsed.
     expect(fallbackParamKey("SERIAL0_PROTOCOL")).toBe("SERIAL0_PROTOCOL");
   });
-
-  it("pins the GNSS constellation bits the presets are built from", () => {
-    const bits = new Map(SNAPSHOTS.get("ardupilot-copter")!.get("GPS_GNSS_MODE")!.bitmask);
-    expect(bits.get(GNSS_BIT.GPS)).toBe("GPS");
-    expect(bits.get(GNSS_BIT.GALILEO)).toBe("Galileo");
-    expect(bits.get(GNSS_BIT.BEIDOU)).toBe("Beidou");
-    expect(bits.get(GNSS_BIT.QZSS)).toBe("QZSS");
-    expect(bits.get(GNSS_BIT.GLONASS)).toBe("GLONASS");
-    expect(1 << GNSS_BIT.GLONASS).toBe(64);
-  });
 });
 
 describe("RCx_OPTION safety functions", () => {
@@ -128,6 +117,15 @@ describe("RCx_OPTION safety functions", () => {
 
 describe("resolveParamEnum", () => {
   const empty = new Map<string, ParamMetadata>();
+
+  it("names the outputs, timers and drivers PX4 generates per board", () => {
+    const functions = new Map([[101, "Motor 1"]]);
+    const metadata = new Map([["PWM_MAIN_FUNC1", { name: "PWM_MAIN_FUNC1", humanName: "", description: "", values: functions }]]);
+    expect(resolveParamEnum("PWM_AUX_FUNC3", metadata, "px4").get(101)).toBe("Motor 1");
+    expect(resolveParamEnum("UAVCAN_EC_FUNC2", metadata, "px4").get(101)).toBe("Motor 1");
+    expect(resolveParamEnum("PWM_AUX_TIM1", metadata, "px4").get(-5)).toBe("DShot150");
+    expect(resolveParamEnum("SENS_EN_LL40LS", metadata, "px4").get(2)).toBe("I2C");
+  });
 
   it("gives each vehicle its own battery failsafe action enum", () => {
     expect(resolveParamEnum("BATT_FS_LOW_ACT", empty, "ardupilot-copter").get(1)).toBe("Land");

@@ -10,8 +10,31 @@
  */
 
 import { RingBuffer } from "@/lib/ring-buffer";
-import type { DebugValue, HistoryPoint } from "./debug-helpers";
-import { MAX_HISTORY } from "./debug-helpers";
+import { downloadBlob } from "@/lib/download";
+
+export interface DebugValue {
+  name: string;
+  value: number;
+  type: "float" | "int" | "debug";
+  lastUpdate: number;
+}
+
+export interface HistoryPoint {
+  t: number;
+  v: number;
+}
+
+const MAX_HISTORY = 300;
+
+/** Save every sample of every value, one row each. */
+export function saveDebugCsv(channels: DebugChannels): void {
+  const rows = ["timestamp,name,value,type"];
+  for (const [name, entries] of channels.allHistory()) {
+    const type = channels.values.get(name)?.type ?? "unknown";
+    for (const { t, v } of entries) rows.push(`${new Date(t).toISOString()},${name},${v},${type}`);
+  }
+  downloadBlob(new Blob([rows.join("\n")], { type: "text/csv" }), `debug-values-${new Date().toISOString().slice(0, 10)}.csv`);
+}
 
 /** What one ring sample contributes to a named channel. */
 export interface DebugEntry {

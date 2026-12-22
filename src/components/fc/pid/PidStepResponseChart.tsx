@@ -50,7 +50,7 @@ export function PidStepResponseChart({ event, color = AXIS_COLORS.roll }: PidSte
 
   if (chartData.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[180px] text-[10px] text-text-tertiary">
+      <div className="flex items-center justify-center h-[180px] text-2xs text-text-tertiary">
         {tk("noStepResponseData")}
       </div>
     );
@@ -109,18 +109,18 @@ export function PidStepResponseChart({ event, color = AXIS_COLORS.roll }: PidSte
       </ResponsiveContainer>
       {/* Metric annotations */}
       <div className="absolute top-2 right-2 flex flex-col gap-0.5">
-        <span className="text-[9px] font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
+        <span className="text-2xs font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
           Rise: {event.riseTimeMs.toFixed(1)}ms
         </span>
-        <span className="text-[9px] font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
+        <span className="text-2xs font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
           Overshoot: {event.overshootPercent.toFixed(1)}%
         </span>
         {event.undershootPercent > 0 && (
-          <span className="text-[9px] font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
+          <span className="text-2xs font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
             Undershoot: {event.undershootPercent.toFixed(1)}%
           </span>
         )}
-        <span className="text-[9px] font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
+        <span className="text-2xs font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
           Settling: {event.settlingTimeMs.toFixed(1)}ms
         </span>
       </div>

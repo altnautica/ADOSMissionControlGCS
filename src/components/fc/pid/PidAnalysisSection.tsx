@@ -2,7 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useCallback } from "react";
-import { Brain, ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { usePidAnalysisStore, type SuggestionTarget } from "@/stores/pid-analysis-store";
 import { PidAnalysisWizard } from "./PidAnalysisWizard";
@@ -49,41 +51,35 @@ export function PidAnalysisSection({ target, connected }: PidAnalysisSectionProp
   }, [target, requestAiAnalysis]);
 
   return (
-    <div className="border border-border-default bg-bg-secondary">
-      {/* Collapsible header */}
-      <button
-        onClick={() => setExpanded((e) => !e)}
-        className="flex items-center gap-2 w-full px-4 py-3 text-left cursor-pointer hover:bg-bg-tertiary/50"
-      >
-        <Brain size={14} className="text-accent-primary" />
-        <h2 className="text-sm font-medium text-text-primary">{tr("aiAnalysisAmpTuning")}</h2>
-        <span className="text-[10px] text-text-tertiary ml-auto">
-          {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        </span>
-      </button>
-
-      <div className={cn(
-        "grid transition-all duration-200 ease-in-out",
-        expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-      )}>
-        <div className="overflow-hidden px-4 pb-4 space-y-4">
+    <Card
+      title={tr("title")}
+      help={tr("help")}
+      className="h-auto"
+      trailing={
+        <Button variant="ghost" size="sm" aria-expanded={expanded} icon={expanded ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />} onClick={() => setExpanded((e) => !e)}>
+          {tr(expanded ? "close" : "open")}
+        </Button>
+      }
+    >
+      {expanded && (
+        <div className="space-y-4">
           {/* Live analysis strip */}
           <PidLiveAnalysis connected={connected} />
 
           {/* Mode toggle */}
-          <div className="flex items-center gap-1 bg-bg-tertiary/50 p-0.5 w-fit">
+          <div className="flex w-fit items-center gap-1 rounded-md bg-bg-tertiary/50 p-0.5">
             {(["wizard", "quick"] as const).map((mode) => (
               <button
                 key={mode}
                 onClick={() => setAnalysisMode(mode)}
                 className={cn(
-                  "px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                  "rounded px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                   analysisMode === mode
                     ? "bg-accent-primary text-accent-foreground"
                     : "text-text-secondary hover:text-text-primary",
                 )}
               >
-                {mode === "wizard" ? "Wizard" : "Quick"}
+                {tr(mode)}
               </button>
             ))}
           </div>
@@ -112,29 +108,29 @@ export function PidAnalysisSection({ target, connected }: PidAnalysisSectionProp
 
                   {/* Chart tabs */}
                   <div className="space-y-3">
-                    <div className="flex gap-1 bg-bg-tertiary/50 p-0.5">
+                    <div className="flex w-fit gap-1 rounded-md bg-bg-tertiary/50 p-0.5">
                       {(["fft", "step", "tracking", "motors"] as const).map((tab) => (
                         <button
                           key={tab}
                           onClick={() => setQuickTab(tab)}
                           className={cn(
-                            "px-3 py-1.5 text-[10px] font-medium transition-colors cursor-pointer",
+                            "rounded px-3 py-1.5 text-2xs font-medium transition-colors cursor-pointer",
                             quickTab === tab
                               ? "bg-accent-primary text-accent-foreground"
                               : "text-text-secondary hover:text-text-primary",
                           )}
                         >
-                          {tab === "fft" ? "FFT" : tab === "step" ? "Step Response" : tab === "tracking" ? "Tracking" : "Motors"}
+                          {tr(`tab.${tab}`)}
                         </button>
                       ))}
                     </div>
 
                     {quickTab === "fft" && (
-                      <div className="space-y-3">
+                      <div className="grid gap-3 @min-[900px]:grid-cols-3">
                         {(["roll", "pitch", "yaw"] as const).map((axis) => (
                           <div key={axis}>
-                            <span className="text-[10px] font-medium text-text-secondary uppercase tracking-wide mb-1 block">
-                              {axis}
+                            <span className="text-2xs font-medium text-text-secondary mb-1 block">
+                              {tr(axis)}
                             </span>
                             <PidFFTChart data={analysisResult.fft[axis]} color={AXIS_COLORS[axis]} />
                           </div>
@@ -143,13 +139,13 @@ export function PidAnalysisSection({ target, connected }: PidAnalysisSectionProp
                     )}
 
                     {quickTab === "step" && (
-                      <div className="space-y-3">
+                      <div className="grid gap-3 @min-[900px]:grid-cols-3">
                         {(["roll", "pitch", "yaw"] as const).map((axis) => {
                           const events = analysisResult.stepResponse[axis];
                           if (events.length === 0) {
                             return (
-                              <div key={axis} className="text-[10px] text-text-tertiary py-4 text-center">
-                                No step events on {axis}
+                              <div key={axis} className="text-2xs text-text-tertiary py-4 text-center">
+                                {tr("noSteps", { axis: tr(axis) })}
                               </div>
                             );
                           }
@@ -157,25 +153,25 @@ export function PidAnalysisSection({ target, connected }: PidAnalysisSectionProp
                           return (
                             <div key={axis}>
                               <div className="flex items-center justify-between mb-1">
-                                <span className="text-[10px] font-medium text-text-secondary uppercase tracking-wide">
-                                  {axis}
+                                <span className="text-2xs font-medium text-text-secondary">
+                                  {tr(axis)}
                                 </span>
                                 {events.length > 1 && (
                                   <div className="flex items-center gap-1">
                                     <button
                                       onClick={() => setStepEventIdx(Math.max(0, safeIdx - 1))}
                                       disabled={safeIdx === 0}
-                                      className="text-[9px] text-text-tertiary hover:text-text-primary disabled:opacity-30 cursor-pointer"
+                                      className="text-2xs text-text-tertiary hover:text-text-primary disabled:opacity-30 cursor-pointer"
                                     >
                                       {tr("prev")}
                                     </button>
-                                    <span className="text-[9px] text-text-tertiary">
+                                    <span className="text-2xs text-text-tertiary">
                                       {safeIdx + 1}/{events.length}
                                     </span>
                                     <button
                                       onClick={() => setStepEventIdx(Math.min(events.length - 1, safeIdx + 1))}
                                       disabled={safeIdx >= events.length - 1}
-                                      className="text-[9px] text-text-tertiary hover:text-text-primary disabled:opacity-30 cursor-pointer"
+                                      className="text-2xs text-text-tertiary hover:text-text-primary disabled:opacity-30 cursor-pointer"
                                     >
                                       {tr("next")}
                                     </button>
@@ -190,11 +186,11 @@ export function PidAnalysisSection({ target, connected }: PidAnalysisSectionProp
                     )}
 
                     {quickTab === "tracking" && (
-                      <div className="space-y-3">
+                      <div className="grid gap-3 @min-[900px]:grid-cols-3">
                         {(["roll", "pitch", "yaw"] as const).map((axis) => (
                           <div key={axis}>
-                            <span className="text-[10px] font-medium text-text-secondary uppercase tracking-wide mb-1 block">
-                              {axis}
+                            <span className="text-2xs font-medium text-text-secondary mb-1 block">
+                              {tr(axis)}
                             </span>
                             <PidTrackingChart data={analysisResult.tracking[axis]} color={AXIS_COLORS[axis]} />
                           </div>
@@ -223,7 +219,7 @@ export function PidAnalysisSection({ target, connected }: PidAnalysisSectionProp
             </div>
           )}
         </div>
-      </div>
-    </div>
+      )}
+    </Card>
   );
 }

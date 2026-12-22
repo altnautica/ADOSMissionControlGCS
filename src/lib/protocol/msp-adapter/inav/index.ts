@@ -1,10 +1,10 @@
 /**
  * iNav-specific MSP adapter functions.
  *
- * Mission upload/download, safehomes, geozones, battery config, mixer,
- * servo config, OSD, tuning (MC braking, rate dynamics, EZ tune), FW
- * approach, programming (logic conditions, programming PIDs, global vars),
- * and temp-sensor config readout.
+ * Mission upload/download, safehomes, geozones, profile selection, mixer,
+ * servo config, custom OSD elements, FW approach, programming (logic
+ * conditions, programming PIDs, global vars), and temp-sensor config readout.
+ * Everything with a named setting goes through the settings client instead.
  *
  * All multi-byte MSP2 codes (>254) route through the V2 encoder
  * automatically via the `MspSerialQueue`.
@@ -25,8 +25,6 @@ export {
 } from './mission'
 
 export {
-  inavGetBatteryConfig,
-  inavSetBatteryConfig,
   inavSelectBatteryProfile,
   inavGetActiveProfiles,
   inavSelectControlProfile,
@@ -49,25 +47,11 @@ export {
 export { inavGetTempSensorConfigs, inavGetTemperatures, inavGetCalibrationData } from './sensors'
 
 export {
-  inavGetMcBraking,
-  inavSetMcBraking,
-  inavGetRateDynamics,
-  inavSetRateDynamics,
-  inavGetEzTune,
-  inavSetEzTune,
-} from './tuning'
-
-export {
   inavGetFwApproach,
   inavSetFwApproach,
 } from './fw-approach'
 
 export {
-  inavGetOsdLayoutsHeader,
-  inavGetOsdAlarms,
-  inavSetOsdAlarms,
-  inavGetOsdPreferences,
-  inavSetOsdPreferences,
   inavGetCustomOsdElements,
   inavSetCustomOsdElement,
 } from './osd'

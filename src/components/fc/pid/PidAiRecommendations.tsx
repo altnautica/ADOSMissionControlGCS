@@ -53,7 +53,7 @@ function ConfidenceBadge({ confidence }: { confidence: number }) {
         : "bg-bg-tertiary text-text-tertiary";
 
   return (
-    <span className={cn("text-[9px] font-mono px-1.5 py-0.5", colorClass)}>
+    <span className={cn("text-2xs font-mono px-1.5 py-0.5", colorClass)}>
       {confidence}%
     </span>
   );
@@ -61,7 +61,7 @@ function ConfidenceBadge({ confidence }: { confidence: number }) {
 
 function SkeletonCard() {
   return (
-    <div className="border border-border-default bg-bg-secondary p-4 animate-pulse">
+    <div className="rounded-md bg-bg-tertiary/50 p-4 animate-pulse">
       <div className="h-4 bg-bg-tertiary w-2/3 mb-3" />
       <div className="h-3 bg-bg-tertiary w-full mb-2" />
       <div className="h-3 bg-bg-tertiary w-4/5 mb-3" />
@@ -89,7 +89,7 @@ function SuggestionTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[10px] font-mono">
+      <table className="w-full text-2xs font-mono">
         <thead>
           <tr className="border-b border-border-default text-text-tertiary">
             <th className="text-left py-1 pr-2">{tm("param")}</th>
@@ -139,7 +139,7 @@ function SuggestionTable({
         note === null ? null : (
           <p
             key={`note-${p.param}`}
-            className={cn("text-[9px] mt-1", check.status === "rejected" ? "text-status-error" : "text-status-warning")}
+            className={cn("text-2xs mt-1", check.status === "rejected" ? "text-status-error" : "text-status-warning")}
           >
             {note}
           </p>
@@ -186,7 +186,7 @@ export function PidAiRecommendations({
       <div className="flex flex-col items-center justify-center py-8 text-center">
         <Sparkles size={20} className="text-text-tertiary mb-2" />
         <p className="text-xs text-text-secondary">{tm("noRecommendationsYet")}</p>
-        <p className="text-[10px] text-text-tertiary mt-1">
+        <p className="text-2xs text-text-tertiary mt-1">
           {tm("clickQuotGetAISuggestions")}
         </p>
       </div>
@@ -228,7 +228,7 @@ export function PidAiRecommendations({
           <div key={priority} className="space-y-2">
             <div className="flex items-center gap-1.5">
               <Icon size={12} className={config.badge.split(" ")[1]} />
-              <span className="text-[10px] font-medium text-text-secondary uppercase tracking-wide">
+              <span className="text-2xs font-medium text-text-secondary">
                 {config.label}
               </span>
             </div>
@@ -241,7 +241,7 @@ export function PidAiRecommendations({
                 {/* Header */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className={cn("text-[9px] font-mono px-1.5 py-0.5", config.badge)}>
+                    <span className={cn("text-2xs font-mono px-1.5 py-0.5", config.badge)}>
                       {config.label}
                     </span>
                     <span className="text-xs font-medium text-text-primary">{rec.title}</span>
@@ -250,7 +250,7 @@ export function PidAiRecommendations({
                 </div>
 
                 {/* Explanation */}
-                <p className="text-[10px] text-text-secondary leading-relaxed">
+                <p className="text-2xs text-text-secondary leading-relaxed">
                   {rec.explanation}
                 </p>
 

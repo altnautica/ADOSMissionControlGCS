@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl as render } from "../../../../../tests/helpers/intl-wrapper";
-import { DisplayPortOsdPanel } from "../DisplayPortOsdPanel";
+import { DisplayPortPage } from "../DisplayPortPage";
 import { useDisplayPortStore } from "@/stores/displayport-store";
 import { useClockStore } from "@/stores/clock-store";
 
@@ -30,17 +30,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("DisplayPortOsdPanel status", () => {
+describe("DisplayPortPage status", () => {
   it("is live while the last frame is recent", () => {
     useDisplayPortStore.setState({ lastFrameAt: NOW - 500, lines: ["ALT 12"] });
-    render(<DisplayPortOsdPanel />);
-    expect(screen.getByText("live")).toBeTruthy();
+    render(<DisplayPortPage />);
+    expect(screen.getByText("Live")).toBeTruthy();
   });
 
   it("turns stale once frames stop arriving", () => {
     useDisplayPortStore.setState({ lastFrameAt: NOW - 30_000, lines: ["ALT 12"] });
-    render(<DisplayPortOsdPanel />);
-    expect(screen.queryByText("live")).toBeNull();
-    expect(screen.getByText("stale")).toBeTruthy();
+    render(<DisplayPortPage />);
+    expect(screen.queryByText("Live")).toBeNull();
+    expect(screen.getByText("Stopped")).toBeTruthy();
   });
 });

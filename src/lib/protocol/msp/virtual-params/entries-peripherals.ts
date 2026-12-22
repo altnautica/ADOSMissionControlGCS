@@ -20,11 +20,11 @@ const entries: Array<[string, VirtualParamDef]> = [];
 // ── GPS Config (MSP_GPS_CONFIG=132, MSP_SET_GPS_CONFIG=223) ──
 entries.push([
   'BF_GPS_PROVIDER',
-  u8Param(MSP_GPS_CONFIG, MSP_SET_GPS_CONFIG, 0, 0, 'GPS Provider', 0, 3),
+  u8Param(MSP_GPS_CONFIG, MSP_SET_GPS_CONFIG, 0, 0, 'GPS Provider', 0, 4),
 ]);
 entries.push([
   'BF_GPS_SBAS_MODE',
-  u8Param(MSP_GPS_CONFIG, MSP_SET_GPS_CONFIG, 1, 1, 'GPS SBAS Mode', 0, 4),
+  u8Param(MSP_GPS_CONFIG, MSP_SET_GPS_CONFIG, 1, 1, 'GPS SBAS Mode', 0, 5),
 ]);
 entries.push([
   'BF_GPS_AUTO_CONFIG',
@@ -50,15 +50,15 @@ entries.push([
 ]);
 entries.push([
   'BF_GPS_RESCUE_INITIAL_ALT',
-  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 2, 2, 'GPS Rescue Initial Altitude (m)', 20, 100),
+  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 2, 2, 'GPS Rescue Initial Altitude (m)', 5, 1000),
 ]);
 entries.push([
   'BF_GPS_RESCUE_DESCENT_DIST',
-  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 4, 4, 'GPS Rescue Descent Distance (m)', 30, 500),
+  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 4, 4, 'GPS Rescue Descent Distance (m)', 10, 500),
 ]);
 entries.push([
   'BF_GPS_RESCUE_GROUND_SPEED',
-  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 6, 6, 'GPS Rescue Ground Speed (cm/s)', 0, 2000),
+  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 6, 6, 'GPS Rescue Ground Speed (cm/s)', 0, 3000),
 ]);
 entries.push([
   'BF_GPS_RESCUE_THROTTLE_MIN',
@@ -82,11 +82,11 @@ entries.push([
 ]);
 entries.push([
   'BF_GPS_RESCUE_ASCEND_RATE',
-  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 16, 16, 'GPS Rescue Ascend Rate', 100, 2500),
+  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 16, 16, 'GPS Rescue Ascend Rate', 50, 2500),
 ]);
 entries.push([
   'BF_GPS_RESCUE_DESCEND_RATE',
-  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 18, 18, 'GPS Rescue Descend Rate', 100, 500),
+  u16Param(MSP_GPS_RESCUE, MSP_SET_GPS_RESCUE, 18, 18, 'GPS Rescue Descend Rate', 25, 500),
 ]);
 entries.push([
   'BF_GPS_RESCUE_ALLOW_ARMING_NO_FIX',
@@ -119,7 +119,7 @@ entries.push([
 ]);
 entries.push([
   'BF_BLACKBOX_SAMPLE_RATE',
-  u8Param(MSP_BLACKBOX_CONFIG, MSP_SET_BLACKBOX_CONFIG, 6, 5, 'Blackbox Sample Rate', 0, 255),
+  u8Param(MSP_BLACKBOX_CONFIG, MSP_SET_BLACKBOX_CONFIG, 6, 5, 'Blackbox Sample Rate', 0, 4),
 ]);
 
 
@@ -144,7 +144,7 @@ entries.push([
     encode: (v, p) => setU8(p, 7, v),
     type: 'uint8' as const,
     min: 0,
-    max: 5,
+    max: 8,
     description: 'VTX Band',
   },
 ]);
@@ -172,7 +172,7 @@ entries.push([
     encode: (v, p) => setU8(p, 2, v),
     type: 'uint8' as const,
     min: 0,
-    max: 5,
+    max: 8,
     description: 'VTX Power Level',
   },
 ]);

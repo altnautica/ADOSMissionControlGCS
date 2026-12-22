@@ -124,7 +124,7 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
         <Terminal size={14} />
         <span className="text-xs font-semibold">{t("title")}</span>
         {isFlashing && <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />}
-        <span className="ml-auto text-[10px] text-text-tertiary font-mono">{all.length}</span>
+        <span className="ml-auto text-2xs text-text-tertiary font-mono">{all.length}</span>
       </button>
     );
   }
@@ -143,12 +143,12 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
           <span className="text-xs font-semibold">{t("title")}</span>
         </button>
         {isFlashing && (
-          <span className="flex items-center gap-1 text-[10px] text-status-success">
+          <span className="flex items-center gap-1 text-2xs text-status-success">
             <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse" />
             {t("live")}
           </span>
         )}
-        <span className="ml-auto text-[10px] text-text-tertiary font-mono">{visible.length}/{all.length}</span>
+        <span className="ml-auto text-2xs text-text-tertiary font-mono">{visible.length}/{all.length}</span>
       </div>
 
       {/* Toolbar */}
@@ -158,7 +158,7 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
             key={f.key}
             onClick={() => setLevel(f.value)}
             className={cn(
-              "px-2 py-0.5 text-[10px] rounded transition-colors cursor-pointer",
+              "px-2 py-0.5 text-2xs rounded transition-colors cursor-pointer",
               level === f.value
                 ? "bg-accent-primary/20 text-accent-primary"
                 : "text-text-tertiary hover:text-text-secondary",
@@ -172,7 +172,7 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search")}
-          className="ml-1 flex-1 min-w-[80px] bg-bg-tertiary border border-border-default px-2 py-0.5 text-[10px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary"
+          className="ml-1 flex-1 min-w-[80px] bg-bg-tertiary border border-border-default px-2 py-0.5 text-2xs text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary"
         />
         <button
           onClick={() => setShowHex((v) => !v)}
@@ -219,7 +219,7 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
           aria-live="polite"
           aria-relevant="additions"
           aria-label={t("title")}
-          className="h-[240px] overflow-y-auto p-2 font-mono text-[11px] leading-relaxed"
+          className="h-[240px] overflow-y-auto p-2 font-mono text-2xs leading-relaxed"
         >
           {visible.length === 0 ? (
             <p className="text-text-tertiary text-center py-6">{t("empty")}</p>
@@ -228,7 +228,7 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
               <div key={i} className="py-0.5">
                 <div className="flex gap-2">
                   <span className="text-text-tertiary shrink-0">{clockTime(e.ts)}</span>
-                  <span className={cn("shrink-0 w-[56px] uppercase", LEVEL_COLOR[e.level])}>{e.level}</span>
+                  <span className={cn("shrink-0 w-[56px]", LEVEL_COLOR[e.level])}>{e.level}</span>
                   <span className="text-text-tertiary shrink-0">
                     [{e.source}]{e.phase ? ` (${e.phase})` : ""}
                   </span>
@@ -244,7 +244,7 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
         {!autoScroll && (
           <button
             onClick={jumpToLatest}
-            className="absolute bottom-2 right-3 flex items-center gap-1 px-2 py-1 text-[10px] bg-accent-primary text-accent-foreground rounded shadow cursor-pointer"
+            className="absolute bottom-2 right-3 flex items-center gap-1 px-2 py-1 text-2xs bg-accent-primary text-accent-foreground rounded shadow cursor-pointer"
           >
             <ArrowDown size={10} />
             {t("jumpToLatest")}

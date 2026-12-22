@@ -1,6 +1,6 @@
 /**
- * iNav battery adapter functions: config read/write, battery and control
- * profile selection, and the active-profile readout.
+ * iNav profile adapter functions: battery and control profile selection, and
+ * the active-profile readout.
  *
  * @module protocol/msp-adapter/inav/battery
  */
@@ -11,13 +11,11 @@ import { formatErrorMessage } from '@/lib/utils'
 import { MSP } from '../../msp/msp-constants'
 import {
   INAV_MSP,
-  decodeMspINavBatteryConfig,
   decodeMspINavStatus,
   decodeMspINavStatusMixerProfile,
 } from '../../msp/msp-decoders-inav'
-import type { INavActiveProfiles, INavBatteryConfig } from '@/lib/protocol/types/inav'
+import type { INavActiveProfiles } from '@/lib/protocol/types/inav'
 import {
-  encodeMspINavSetBatteryConfig,
   encodeMspINavSelectBatteryProfile,
 } from '../../msp/msp-encoders-inav'
 import { NOT_CONNECTED, dv } from './helpers'
@@ -48,22 +46,6 @@ export async function inavSelectControlProfile(queue: MspSerialQueue | null, idx
   try {
     await queue.send(MSP.MSP_SELECT_SETTING, new Uint8Array([idx & 0xff]))
     return { success: true, resultCode: 0, message: `Control profile ${idx + 1} selected` }
-  } catch (err) {
-    return { success: false, resultCode: -1, message: formatErrorMessage(err) }
-  }
-}
-
-export async function inavGetBatteryConfig(queue: MspSerialQueue | null): Promise<INavBatteryConfig> {
-  if (!queue) throw new Error('Not connected')
-  const frame = await queue.send(INAV_MSP.MSP2_INAV_BATTERY_CONFIG)
-  return decodeMspINavBatteryConfig(dv(frame.payload))
-}
-
-export async function inavSetBatteryConfig(queue: MspSerialQueue | null, cfg: INavBatteryConfig): Promise<CommandResult> {
-  if (!queue) return NOT_CONNECTED
-  try {
-    await queue.send(INAV_MSP.MSP2_INAV_SET_BATTERY_CONFIG, encodeMspINavSetBatteryConfig(cfg))
-    return { success: true, resultCode: 0, message: 'Battery config saved' }
   } catch (err) {
     return { success: false, resultCode: -1, message: formatErrorMessage(err) }
   }

@@ -41,13 +41,6 @@ export function PX4CalibrationsSection({
 
   return (
     <>
-      <div>
-        <h2 className="text-sm font-display font-semibold text-text-primary mt-2 mb-1">{tr("px4OnlyCalibrations")}</h2>
-        <p className="text-[10px] text-text-tertiary mb-4">
-          {tr("additionalCalibrationOptionsAvailableOn")}
-        </p>
-      </div>
-
       {/* PX4 Quick Level */}
       <CalibrationWizard
         title={tr("quickLevelPX4")}
@@ -67,51 +60,38 @@ export function PX4CalibrationsSection({
         <CalibrationRebootBanner label={tr("quickLevelCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
       )}
 
-      {/* Known-heading (fixed yaw) compass calibration */}
-      <div className="mb-2 max-w-[220px]">
-        <Input
-          id="fixed-yaw-mag-cal-heading"
-          label={tr("vehicleHeadingTrueDegrees")}
-          type="number"
-          min={0}
-          max={359}
-          step={1}
-          unit="°"
-          value={yawText}
-          onChange={(e) => setYawText(e.target.value)}
-          error={yawInvalid ? "Enter 0-359" : undefined}
-        />
-      </div>
       <CalibrationWizard
         title={tr("knownHeadingCompassCalibration")}
         description={tr("calibrateTheCompassFromThe")}
-        steps={[{ label: "Heading", description: "Point the vehicle at a known heading and enter it above" }]}
+        steps={[{ label: tr("heading"), description: tr("headingStep") }]}
         currentStep={px4GnssMagCal.currentStep}
         status={px4GnssMagCal.status}
         progress={px4GnssMagCal.progress}
         statusMessage={px4GnssMagCal.message}
-        preTips={[
-          "Ensure vehicle is outdoors with clear sky view",
-          "Wait for good GPS fix (>6 satellites) before starting",
-          "Point the vehicle nose at a known true heading and enter it above; a wrong heading miscalibrates the compass by the same error",
-          "This calibration is quick and does not require rotation",
-        ]}
+        preTips={[1, 2, 3].map((n) => tr(`headingTip${n}`))}
         onStart={() => startPx4GnssMagCal(yawDeg)}
         blockedReason={blockedReason}
-      />
+      >
+        <div className="max-w-60">
+          <Input
+            id="fixed-yaw-mag-cal-heading"
+            label={tr("vehicleHeadingTrueDegrees")}
+            type="number"
+            min={0}
+            max={359}
+            step={1}
+            unit="°"
+            value={yawText}
+            onChange={(e) => setYawText(e.target.value)}
+            error={yawInvalid ? tr("headingRange") : undefined}
+          />
+        </div>
+      </CalibrationWizard>
 
       {/* GNSS Mag Cal Reboot Banner */}
       {px4GnssMagCal.needsReboot && px4GnssMagCal.status === "success" && (
         <CalibrationRebootBanner label={tr("compassCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
       )}
-
-      {/* PX4 Thermal Calibration lives in its own panel */}
-      <div className="mt-4 p-3 rounded-md bg-bg-tertiary border border-border-default">
-        <div className="text-xs font-medium text-text-secondary">{tr("thermalCalibration")}</div>
-        <div className="text-[10px] text-text-tertiary">
-          {tr("configureAndTriggerThermalCalibration")}
-        </div>
-      </div>
     </>
   );
 }

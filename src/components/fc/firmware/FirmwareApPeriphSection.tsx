@@ -210,8 +210,8 @@ export function FirmwareApPeriphSection({
   return (
     <>
       {/* Connection card */}
-      <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
-        <h2 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+      <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
+        <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
           <Plug size={14} />
           {t("connection.title")}
         </h2>
@@ -269,14 +269,14 @@ export function FirmwareApPeriphSection({
 
         {transport === "slcan" && !demo && !slcanCapable && (
           <p
-            className="text-[10px] text-status-warning"
+            className="text-2xs text-status-warning"
             data-testid="ap-periph-slcan-requires-usb"
           >
             {t("connection.transport.slcanRequiresUsb")}
           </p>
         )}
 
-        <p className={slcanActive ? "text-[10px] text-status-success" : "text-[10px] text-text-tertiary"}>
+        <p className={slcanActive ? "text-2xs text-status-success" : "text-2xs text-text-tertiary"}>
           {slcanActive ? t("connection.slcanSessionActive") : t("connection.slcanInactive")}
         </p>
       </div>
@@ -326,7 +326,7 @@ export function FirmwareApPeriphSection({
           <h2 className="text-xs font-semibold text-status-success">
             {t("postFlash.doneTitle")}
           </h2>
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {t("postFlash.doneBody")}
           </p>
         </div>

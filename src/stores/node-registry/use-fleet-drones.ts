@@ -81,6 +81,24 @@ export function fleetFieldsEqual(
 }
 
 /**
+ * What a fleet row says about the node itself. The readings that move at
+ * telemetry rate are left out, so a surface that needs one subscribes to it.
+ */
+export type NodeRow = Omit<FleetDrone, keyof typeof LIVE_FIELDS>;
+
+const LIVE_FIELDS = { position: true, battery: true, gps: true, lastHeartbeat: true } as const;
+
+/** Equality over one node's row that ignores its live readings. */
+export function nodeRowEqual(a: NodeRow | undefined, b: NodeRow | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof NodeRow>) {
+    if (!(key in LIVE_FIELDS) && !Object.is(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+/**
  * Every row field the fleet summary (`selectFleetSummary`) and the dashboard
  * cards read. Position and attitude are deliberately absent: they move at
  * telemetry rate and no summary depends on them.

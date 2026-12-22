@@ -22,8 +22,8 @@ interface TriggerSpec {
   action: readonly string[];
   /** On or off lives elsewhere: the trigger is off while this one is 0. */
   enable?: readonly string[];
-  /** When it counts as failed, with the unit it is stored in. */
-  after?: readonly (readonly [name: string, unit: string, digits?: number])[];
+  /** When it counts as failed: unit, decimals, and what one stored step is worth. */
+  after?: readonly (readonly [name: string, unit: string, digits?: number, step?: number])[];
   /** Action values that switch the trigger off. Default: 0. */
   off?: Readonly<Record<string, readonly number[]>>;
 }
@@ -32,11 +32,11 @@ export const FAILSAFE_TRIGGERS: readonly TriggerSpec[] = [
   {
     id: "radio",
     icon: Radio,
-    action: ["FS_THR_ENABLE", "NAV_RCL_ACT", "FS_SHORT_ACTN", "failsafe_procedure", "BF_FAILSAFE_PROCEDURE"],
+    action: ["FS_THR_ENABLE", "NAV_RCL_ACT", "FS_SHORT_ACTN", "failsafe_procedure", "BF_FS_PROCEDURE"],
     enable: ["THR_FAILSAFE"],
-    after: [["COM_RC_LOSS_T", "s", 1], ["RC_FS_TIMEOUT", "s", 1], ["FS_THR_VALUE", "µs"], ["THR_FS_VALUE", "µs"]],
+    after: [["COM_RC_LOSS_T", "s", 1], ["RC_FS_TIMEOUT", "s", 1], ["FS_THR_VALUE", "µs"], ["THR_FS_VALUE", "µs"], ["failsafe_delay", "s", 1, 0.1], ["BF_FS_DELAY", "s", 1, 0.1]],
     // 3 disables Plane's short action and is "none" on iNav; Betaflight has no off.
-    off: { FS_SHORT_ACTN: [3], failsafe_procedure: [3], BF_FAILSAFE_PROCEDURE: [], NAV_RCL_ACT: [] },
+    off: { FS_SHORT_ACTN: [3], failsafe_procedure: [3], BF_FS_PROCEDURE: [], NAV_RCL_ACT: [] },
   },
   {
     id: "groundStation",
@@ -45,7 +45,14 @@ export const FAILSAFE_TRIGGERS: readonly TriggerSpec[] = [
     enable: ["FS_GCS_ENABL"],
     after: [["COM_DL_LOSS_T", "s"], ["FS_LONG_TIMEOUT", "s"], ["FS_GCS_TIMEOUT", "s"]],
   },
-  { id: "batteryLow", icon: BatteryLow, action: ["BATT_FS_LOW_ACT", "COM_LOW_BAT_ACT"], after: [["BATT_LOW_VOLT", "V", 1], ["BAT_LOW_THR", "", 2]] },
+  {
+    id: "batteryLow",
+    icon: BatteryLow,
+    action: ["BATT_FS_LOW_ACT", "COM_LOW_BAT_ACT"],
+    after: [["BATT_LOW_VOLT", "V", 1], ["BAT_LOW_THR", "%"]],
+    // PX4's 0 still warns.
+    off: { COM_LOW_BAT_ACT: [] },
+  },
   { id: "batteryCritical", icon: BatteryLow, action: ["BATT_FS_CRT_ACT"], after: [["BATT_CRT_VOLT", "V", 1]] },
   { id: "position", icon: Compass, action: ["FS_EKF_ACTION"], after: [["FS_EKF_THRESH", "", 1]] },
   { id: "fence", icon: Hexagon, action: ["FENCE_ACTION", "GF_ACTION"], enable: ["FENCE_ENABLE"] },
@@ -87,13 +94,15 @@ export function failsafeRows(values: FcValues): FailsafeRow[] {
     const enable = trigger.enable ? firstOf(values, ...trigger.enable) : null;
     const offValues = trigger.off?.[action.name] ?? [0];
     const after = trigger.after?.find(([name]) => (values.get(name) ?? 0) > 0);
+    const raw = after && values.get(after[0]);
     return [{
       id: trigger.id,
       icon: trigger.icon,
       param: action.name,
       value: action.value,
       off: enable?.value === 0 || offValues.includes(action.value),
-      after: after ? shown(values.get(after[0]), after[1], after[2] ?? 0) : null,
+      // PX4 stores a share of the pack, 0 to 1.
+      after: after ? shown(raw! * (after[3] ?? (after[1] === "%" ? 100 : 1)), after[1], after[2] ?? 0) : null,
     }];
   });
 }

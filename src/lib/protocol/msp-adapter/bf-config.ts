@@ -18,9 +18,10 @@ import { decodeMspOsdConfig, type MspOsdConfig, type MspOsdGeneralConfig } from 
 import { decodeMspLedStripConfig, decodeMspLedColors, decodeMspLedStripModeColors } from '../msp/decoders/config/led'
 import type { HsvColor, BfLedModeColor } from '@/lib/protocol/types/betaflight'
 import { encodeMspSetOsdConfig, encodeMspOsdCharWrite, encodeMspSetLedStripConfigEntry, encodeMspSetLedColors, encodeMspSetLedStripModeColor, encodeMspSetOsdGeneralConfig } from '../msp/encoders/osd-led'
+import { decodeMspStatusEx } from '../msp/msp-decoders-status'
 import { decodeMspVtxConfig } from '../msp/decoders/config/vtx'
 import { decodeMspVtxTablePowerLevel } from '../msp/msp-decoders-ext'
-import type { MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
+import type { BfProfiles, MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
 
 const OK: CommandResult = { success: true, resultCode: 0, message: 'OK' }
 
@@ -174,18 +175,47 @@ export async function bfSetRxMap(queue: MspSerialQueue | null, map: number[]): P
 
 // ── VTX table power levels (MSP_VTXTABLE_POWERLEVEL) ──
 
+/** iNav leaves out the frequency Betaflight sends, so its power count sits at byte 10. */
+const INAV_VTX_POWER_COUNT = 10
+
 /**
  * The VTX table's power levels: `BF_VTX_POWER` is a 1-based index into this
  * table, and each entry carries the label the VTX table assigns it. Empty when
  * the FC has no VTX table.
  */
-export async function bfGetVtxPowerLevels(queue: MspSerialQueue | null): Promise<MspVtxTablePowerLevel[]> {
-  const config = decodeMspVtxConfig(await read(queue, MSP.MSP_VTX_CONFIG))
-  if (!config.vtxTableAvailable) return []
+export async function mspGetVtxPowerLevels(queue: MspSerialQueue | null, betaflight: boolean): Promise<MspVtxTablePowerLevel[]> {
+  const reply = await read(queue, MSP.MSP_VTX_CONFIG)
+  let count: number
+  if (betaflight) {
+    const config = decodeMspVtxConfig(reply)
+    count = config.vtxTableAvailable ? config.vtxTablePowerLevels : 0
+  } else {
+    // iNav answers a lone "unknown device" byte without a VTX.
+    count = reply.byteLength > INAV_VTX_POWER_COUNT ? reply.getUint8(INAV_VTX_POWER_COUNT) : 0
+  }
   const levels: MspVtxTablePowerLevel[] = []
-  for (let level = 1; level <= config.vtxTablePowerLevels; level++) {
+  for (let level = 1; level <= count; level++) {
     const p = (await requireQueue(queue).send(MSP.MSP_VTXTABLE_POWERLEVEL, Uint8Array.of(level))).payload
     levels.push(decodeMspVtxTablePowerLevel(new DataView(p.buffer, p.byteOffset, p.byteLength)))
   }
   return levels
+}
+
+// ── PID and rate profiles ─────────────────────────────────────
+
+/** Betaflight CONTROL_RATE_PROFILE_COUNT; the status frame does not carry it. */
+const RATE_PROFILES = 4
+/** MSP_SELECT_SETTING: this bit makes the index a rate profile. */
+const RATE_PROFILE_MASK = 0x80
+
+export async function bfGetProfiles(queue: MspSerialQueue | null): Promise<BfProfiles> {
+  const status = decodeMspStatusEx(await read(queue, MSP.MSP_STATUS_EX))
+  return { pid: status.currentProfile, pidCount: status.profileCount, rate: status.rateProfile, rateCount: RATE_PROFILES }
+}
+
+/** The FC answers either way but ignores a PID profile switch while armed, so the result is read back. */
+export async function bfSelectProfile(queue: MspSerialQueue | null, kind: 'pid' | 'rate', index: number): Promise<CommandResult> {
+  await requireQueue(queue).send(MSP.MSP_SELECT_SETTING, new Uint8Array([kind === 'rate' ? index | RATE_PROFILE_MASK : index]))
+  const now = await bfGetProfiles(queue)
+  return now[kind] === index ? OK : { success: false, resultCode: -1, message: `The flight controller stayed on profile ${now[kind] + 1}` }
 }

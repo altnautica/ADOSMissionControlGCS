@@ -1,19 +1,23 @@
 "use client";
 
 /**
- * @module components/fc/security/signing/SigningEnabledSection
- * @description Rendered when this browser holds a signing key. Shows status,
- * key fingerprint, action buttons, and the debug sub-section. When the FC's state is unknown (an interrupted enrollment or an
- * unacknowledged disable) it asks the operator to settle it instead of
- * claiming either outcome.
+ * @module fc/security/signing/SigningEnabledSection
+ * @description This browser holds a key: which one, and rotating, exporting
+ * or giving it up. When the flight controller's state is unknown (an
+ * interrupted enrollment or an unacknowledged disable) it asks the operator to
+ * settle it instead of claiming either outcome.
+ * @license GPL-3.0-only
  */
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Lock, RotateCw, Trash2, AlertTriangle, KeyRound } from "lucide-react";
+import { AlertTriangle, KeyRound, Lock, RotateCw, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
 import type { DroneSigningState } from "@/stores/signing-store";
 import { KeyAgeNudge } from "../KeyAgeNudge";
-import { SigningDebugSection } from "../SigningDebugSection";
-import { FcSection } from "@/components/fc/shared/FcSection";
+import { SigningError } from "./SigningError";
 
 export interface SigningEnabledSectionProps {
   droneId: string;
@@ -30,134 +34,50 @@ export interface SigningEnabledSectionProps {
   nodeHoldsKey: boolean | null;
 }
 
+/** A state only the operator can settle. */
+function Settle({ title, body, children }: { title: string; body: string; children: ReactNode }) {
+  return (
+    <div role="alert" className="my-2 flex flex-col gap-2 rounded-md bg-status-warning/10 p-3">
+      <p className="flex items-center gap-2 text-ui font-medium text-status-warning">
+        <AlertTriangle size={14} className="shrink-0" aria-hidden />
+        {title}
+      </p>
+      <p className="text-xs text-text-secondary">{body}</p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
 export function SigningEnabledSection({
-  droneId,
-  state,
-  busy,
-  error,
-  onRotate,
-  onDisable,
-  onSettleNewKey,
-  onSettleDisable,
-  onExport,
-  nodeHoldsKey,
+  droneId, state, busy, error, onRotate, onDisable, onSettleNewKey, onSettleDisable, onExport, nodeHoldsKey,
 }: SigningEnabledSectionProps) {
+  const t = useTranslations("fcSigning");
   const tr = useTranslations("fcPanels.signingEnabledSection");
   const settling = state.enrollmentState === "unconfirmed" || state.enrollmentState === "disable_unconfirmed";
-
   return (
-    <FcSection>
-      <KeyAgeNudge
-        droneId={droneId}
-        enrolledAt={state.enrolledAt}
-        onRotate={onRotate}
-        busy={busy}
-      />
-      <div className="flex items-center gap-2 text-text-primary">
-        <Lock size={16} aria-hidden="true" className="text-status-success" />
-        <span className="font-medium">{tr("signingEnabled")}</span>
-      </div>
-      <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-text-secondary">
-        <dt className="text-text-tertiary">{tr("keyFingerprint")}</dt>
-        <dd className="font-mono">{state.keyId ?? "(unknown)"}</dd>
-        <dt className="text-text-tertiary">{tr("enrolled")}</dt>
-        <dd>{state.enrolledAt ?? "(unknown)"}</dd>
-      </dl>
-      <p className="text-xs text-text-tertiary">
-        {tr("withAKeyInIts")}
-      </p>
-
+    <Card title={tr("signingEnabled")} icon={Lock} help={tr("withAKeyInIts")} className="h-auto">
+      <KeyAgeNudge droneId={droneId} enrolledAt={state.enrolledAt} onRotate={onRotate} busy={busy} />
+      <StatRow label={tr("keyFingerprint")} value={state.keyId} />
+      <StatRow text label={tr("enrolled")} value={state.enrolledAt && new Date(state.enrolledAt).toLocaleString()} />
+      {nodeHoldsKey !== null && <StatRow text label={t("nodeSigns")} value={nodeHoldsKey ? t("yes") : t("no")} />}
       {state.enrollmentState === "unconfirmed" && (
-        <div role="alert" className="border border-status-warning/40 bg-status-warning/5 p-3 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-status-warning">
-            <AlertTriangle size={14} aria-hidden="true" />
-            {tr("theFlightControllerMayHold")}
-          </div>
-          <p className="text-xs text-text-secondary">
-            This browser keeps both ({state.keyId ?? "new"} and {state.previousKeyId ?? "none"}) and signs with the new key.
-            If commands from this browser are accepted, the flight controller took the new key. If they are rejected, it
-            kept the previous one.
-          </p>
-          <div className="flex gap-2 flex-wrap">
-            <button type="button" disabled={busy} onClick={() => onSettleNewKey("new")}
-              className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary disabled:opacity-50">
-              {tr("itHasTheNewKey")}
-            </button>
-            <button type="button" disabled={busy || !state.previousKeyId} onClick={() => onSettleNewKey("previous")}
-              className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary disabled:opacity-50">
-              {tr("itKeptThePreviousKey")}
-            </button>
-          </div>
-        </div>
+        <Settle title={tr("theFlightControllerMayHold")} body={t("settleBody", { current: state.keyId ?? "—", previous: state.previousKeyId ?? "—" })}>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => onSettleNewKey("new")}>{tr("itHasTheNewKey")}</Button>
+          <Button variant="secondary" size="sm" disabled={busy || !state.previousKeyId} onClick={() => onSettleNewKey("previous")}>{tr("itKeptThePreviousKey")}</Button>
+        </Settle>
       )}
-
       {state.enrollmentState === "disable_unconfirmed" && (
-        <div role="alert" className="border border-status-warning/40 bg-status-warning/5 p-3 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-status-warning">
-            <AlertTriangle size={14} aria-hidden="true" />
-            {tr("disableSentTheFlightController")}
-          </div>
-          <p className="text-xs text-text-secondary">
-            {tr("thisBrowserKeepsTheKey")}
-          </p>
-          <div className="flex gap-2 flex-wrap">
-            <button type="button" disabled={busy} onClick={() => onSettleDisable(true)}
-              className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary disabled:opacity-50">
-              {tr("signingIsOffForgetThe")}
-            </button>
-            <button type="button" disabled={busy} onClick={() => onSettleDisable(false)}
-              className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary disabled:opacity-50">
-              {tr("itIsStillSigningKeep")}
-            </button>
-          </div>
-        </div>
+        <Settle title={tr("disableSentTheFlightController")} body={tr("thisBrowserKeepsTheKey")}>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => onSettleDisable(true)}>{tr("signingIsOffForgetThe")}</Button>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => onSettleDisable(false)}>{tr("itIsStillSigningKeep")}</Button>
+        </Settle>
       )}
-      {nodeHoldsKey !== null && (
-        <p className="text-xs text-text-tertiary">
-          {nodeHoldsKey
-            ? "The node kept the key and signs its own traffic."
-            : "The key lives only in this browser; the node does not sign its own traffic."}
-        </p>
-      )}
-      {error && (
-        <div
-          className="flex items-start gap-2 text-sm text-status-error"
-          role="alert"
-        >
-          <AlertTriangle size={14} className="mt-0.5" aria-hidden="true" />
-          <span>{error}</span>
-        </div>
-      )}
-      <div className="flex gap-2 flex-wrap">
-        <button
-          type="button"
-          className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary disabled:opacity-50 inline-flex items-center gap-1.5"
-          onClick={onRotate}
-          disabled={busy || settling}
-        >
-          <RotateCw size={14} aria-hidden="true" />
-          {tr("rotateKey")}
-        </button>
-        <button
-          type="button"
-          className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary disabled:opacity-50 inline-flex items-center gap-1.5"
-          onClick={onExport}
-          disabled={busy || settling}
-        >
-          <KeyRound size={14} aria-hidden="true" />
-          {tr("exportKey")}
-        </button>
-        <button
-          type="button"
-          className="px-3 py-1.5 text-sm border border-status-error/40 text-status-error hover:bg-status-error/10 disabled:opacity-50 inline-flex items-center gap-1.5"
-          onClick={onDisable}
-          disabled={busy || settling}
-        >
-          <Trash2 size={14} aria-hidden="true" />
-          {tr("disableSigning")}
-        </button>
+      <SigningError message={error} />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button variant="secondary" icon={<RotateCw size={14} aria-hidden />} disabled={busy || settling} onClick={onRotate}>{tr("rotateKey")}</Button>
+        <Button variant="secondary" icon={<KeyRound size={14} aria-hidden />} disabled={busy || settling} onClick={onExport}>{tr("exportKey")}</Button>
+        <Button variant="danger" icon={<Trash2 size={14} aria-hidden />} disabled={busy || settling} onClick={onDisable}>{tr("disableSigning")}</Button>
       </div>
-      <SigningDebugSection droneId={droneId} />
-    </FcSection>
+    </Card>
   );
 }

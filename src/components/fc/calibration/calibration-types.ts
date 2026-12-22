@@ -1,4 +1,4 @@
-import type { CalibrationStatus, CalibrationStep } from "./CalibrationWizard";
+import type { CalibrationStatus, WizardStep } from "./CalibrationWizard";
 
 export interface CompassResult {
   ofsX: number; ofsY: number; ofsZ: number;
@@ -45,7 +45,7 @@ export const INITIAL_STATE: CalibrationState = {
 };
 
 // ArduPilot ACCELCAL_VEHICLE_POS enum: 1=Level, 2=Left, 3=Right, 4=NoseDown, 5=NoseUp, 6=Back
-export const ACCEL_STEPS: CalibrationStep[] = [
+export const ACCEL_STEPS: WizardStep[] = [
   { label: "Level", description: "Place vehicle level on a flat surface" },
   { label: "Left Side", description: "Rotate vehicle so left side faces down" },
   { label: "Right Side", description: "Rotate vehicle so right side faces down" },
@@ -54,40 +54,40 @@ export const ACCEL_STEPS: CalibrationStep[] = [
   { label: "Back", description: "Place vehicle upside-down" },
 ];
 
-export const GYRO_STEPS: CalibrationStep[] = [
+export const GYRO_STEPS: WizardStep[] = [
   { label: "Keep Still", description: "Keep the vehicle perfectly still on a level surface" },
 ];
 
-export const COMPASS_STEPS: CalibrationStep[] = [
+export const COMPASS_STEPS: WizardStep[] = [
   { label: "Rotate", description: "Slowly rotate the vehicle in all orientations — roll, pitch, and yaw" },
 ];
 
-export const LEVEL_STEPS: CalibrationStep[] = [
+export const LEVEL_STEPS: WizardStep[] = [
   { label: "Level Surface", description: "Place vehicle on a perfectly level surface" },
 ];
 
-export const AIRSPEED_STEPS: CalibrationStep[] = [
+export const AIRSPEED_STEPS: WizardStep[] = [
   { label: "Cover Pitot", description: "Cover the pitot tube opening to seal it from airflow" },
 ];
 
-export const BARO_STEPS: CalibrationStep[] = [
+export const BARO_STEPS: WizardStep[] = [
   { label: "Stabilize", description: "Keep vehicle still in current environment — do not cover barometer" },
 ];
 
-export const RC_CAL_STEPS: CalibrationStep[] = [
+export const RC_CAL_STEPS: WizardStep[] = [
   { label: "Center Sticks", description: "Move all sticks to center position and all switches to default" },
   { label: "Move Sticks", description: "Move all sticks and switches to their full extent in all directions" },
   { label: "Center Again", description: "Return all sticks to center position" },
 ];
 
-export const ESC_CAL_STEPS: CalibrationStep[] = [
+export const ESC_CAL_STEPS: WizardStep[] = [
   { label: "Safety", description: "REMOVE ALL PROPELLERS. Disconnect battery. Ensure ESCs are powered off" },
   { label: "Max Throttle", description: "Set throttle to maximum and connect battery" },
   { label: "Wait for Beep", description: "Wait for ESC beep sequence (high-low tones)" },
   { label: "Min Throttle", description: "Set throttle to minimum — wait for confirmation beeps" },
 ];
 
-export const COMPASSMOT_STEPS: CalibrationStep[] = [
+export const COMPASSMOT_STEPS: WizardStep[] = [
   { label: "Setup", description: "Place vehicle in open area. Ensure GPS fix. Remove nearby metal objects" },
   { label: "Run Test", description: "Motors will spin — stay clear. Interference is measured at various throttle levels" },
 ];

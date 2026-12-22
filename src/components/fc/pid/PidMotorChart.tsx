@@ -61,7 +61,7 @@ export function PidMotorChart({ data }: PidMotorChartProps) {
 
   if (chartData.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[200px] text-[10px] text-text-tertiary">
+      <div className="flex items-center justify-center h-[200px] text-2xs text-text-tertiary">
         {tk("noMotorData")}
       </div>
     );

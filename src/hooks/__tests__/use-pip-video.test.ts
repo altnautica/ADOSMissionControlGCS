@@ -8,11 +8,9 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  pipRetryDelayMs,
-  resolveWhepResource,
-  usePipVideo,
-} from "@/hooks/use-pip-video";
+import { usePipVideo } from "@/hooks/use-pip-video";
+import { whepRetryDelayMs } from "@/lib/video/whep-player";
+import { resolveWhepResource } from "@/lib/video/webrtc/whep";
 
 const WHEP = "http://host:8889/ir/whep";
 /** One ref for every render, as a component's `useRef` would give. */
@@ -26,16 +24,12 @@ class FakePeerConnection {
   iceGatheringState: RTCIceGathererState = "complete";
   localDescription: { sdp: string } | null = null;
   ontrack: ((event: { streams: unknown[] }) => void) | null = null;
-  private listeners = new Map<string, Array<() => void>>();
+  onconnectionstatechange: (() => void) | null = null;
 
   constructor() {
     peers.push(this);
   }
   addTransceiver() {}
-  addEventListener(type: string, fn: () => void) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
-  }
-  removeEventListener() {}
   async createOffer() {
     return { type: "offer", sdp: "offer" };
   }
@@ -52,7 +46,7 @@ class FakePeerConnection {
   /** Drive a connection-state change the way the browser would. */
   transition(state: RTCPeerConnectionState) {
     this.connectionState = state;
-    for (const fn of this.listeners.get("connectionstatechange") ?? []) fn();
+    this.onconnectionstatechange?.();
   }
 }
 
@@ -112,12 +106,12 @@ describe("usePipVideo", () => {
   });
 });
 
-describe("PiP reconnect helpers", () => {
+describe("WHEP player helpers", () => {
   it("doubles the backoff from one second and caps it", () => {
-    expect(pipRetryDelayMs(0)).toBe(1000);
-    expect(pipRetryDelayMs(1)).toBe(2000);
-    expect(pipRetryDelayMs(3)).toBe(8000);
-    expect(pipRetryDelayMs(10)).toBe(16_000);
+    expect(whepRetryDelayMs(0)).toBe(1000);
+    expect(whepRetryDelayMs(1)).toBe(2000);
+    expect(whepRetryDelayMs(3)).toBe(8000);
+    expect(whepRetryDelayMs(10)).toBe(16_000);
   });
 
   it("resolves a relative Location against the POST url", () => {

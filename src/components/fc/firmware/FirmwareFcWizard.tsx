@@ -72,13 +72,13 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
                 onClick={() => { if (i <= idx && !fw.isFlashing) setStep(s); }}
                 disabled={i > idx || fw.isFlashing}
                 className={cn(
-                  "flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold transition-colors w-full",
+                  "flex items-center gap-1.5 px-2 py-1 text-2xs font-semibold transition-colors w-full",
                   state === "active" ? "text-accent-primary" : state === "done" ? "text-text-secondary" : "text-text-tertiary",
                   i <= idx && !fw.isFlashing ? "cursor-pointer hover:text-text-primary" : "cursor-default",
                 )}
               >
                 <span className={cn(
-                  "flex items-center justify-center w-5 h-5 rounded-full border text-[10px]",
+                  "flex items-center justify-center w-5 h-5 rounded-full border text-2xs",
                   state === "active" ? "border-accent-primary text-accent-primary" : state === "done" ? "border-status-success text-status-success" : "border-border-default",
                 )}>
                   {state === "done" ? <Check size={11} /> : i + 1}
@@ -108,8 +108,8 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
             />
           )}
           {!fw.drone && (
-            <div className="bg-bg-secondary border border-border-default p-3">
-              <p className="text-[10px] text-text-tertiary">{t("noDroneHint")}</p>
+            <div className="rounded-lg border border-border-default bg-bg-secondary p-3">
+              <p className="text-2xs text-text-tertiary">{t("noDroneHint")}</p>
             </div>
           )}
           <NavRow
@@ -178,8 +178,8 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
         <div className="space-y-4">
           <PreFlashChecklist items={fw.checklistItems} checked={fw.checked} setChecked={fw.setChecked} />
           {fw.flashMessage && (
-            <div className="bg-bg-secondary border border-border-default p-3">
-              <p className="text-[10px] text-text-tertiary font-mono">{fw.flashMessage}</p>
+            <div className="rounded-lg border border-border-default bg-bg-secondary p-3">
+              <p className="text-2xs text-text-tertiary font-mono">{fw.flashMessage}</p>
             </div>
           )}
           <div className="flex items-center justify-between gap-3">
@@ -226,17 +226,17 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
             />
           )}
           {done && (
-            <div className="border border-status-success/40 bg-status-success/5 p-4 space-y-1">
+            <div className="rounded-md bg-status-success/10 p-3 space-y-1">
               <p className="text-xs font-semibold text-status-success flex items-center gap-2">
                 <Check size={14} /> {t("doneTitle")}
               </p>
-              <p className="text-[10px] text-text-secondary">{t("doneHint")}</p>
+              <p className="text-2xs text-text-secondary">{t("doneHint")}</p>
             </div>
           )}
           {/* Parameters saved before the flash: restored only after review. */}
           {done && fw.paramBackup && (
-            <div className="border border-border-default bg-bg-secondary p-4 flex items-center justify-between gap-3">
-              <p className="text-[10px] text-text-secondary">
+            <div className="rounded-lg border border-border-default bg-bg-secondary p-3 flex items-center justify-between gap-3">
+              <p className="text-2xs text-text-secondary">
                 {tk("postFlashSaved", { count: fw.paramBackup.params.length, createdAt: fw.paramBackup.createdAt })}
               </p>
               <div className="flex items-center gap-2 shrink-0">

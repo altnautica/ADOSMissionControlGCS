@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Loader2, CheckCircle, XCircle, Circle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CalibrationStep, type StepTone } from "./CalibrationStep";
 import { CompassProgressDisplay, CompassResultsDisplay } from "./compass-display";
 
 export type CalibrationStatus = "idle" | "in_progress" | "waiting_accept" | "cal_warning" | "success" | "error";
 
-export interface CalibrationStep {
+export interface WizardStep {
   label: string;
   description: string;
 }
@@ -36,7 +37,7 @@ export interface CompassResultEntry {
 interface CalibrationWizardProps {
   title: string;
   description: string;
-  steps: CalibrationStep[];
+  steps: WizardStep[];
   currentStep: number;
   status: CalibrationStatus;
   progress?: number;
@@ -63,26 +64,26 @@ interface CalibrationWizardProps {
    * (props removed, vehicle secured). Cleared again on every start.
    */
   startAcknowledgement?: string;
-  className?: string;
+  /** What the step needs beside its instructions: checks, an input, a reading. */
+  children?: ReactNode;
 }
 
-const statusBadge: Record<CalibrationStatus, string> = {
-  idle: "bg-bg-tertiary text-text-tertiary",
-  in_progress: "bg-accent-primary/20 text-accent-primary",
-  waiting_accept: "bg-status-warning/20 text-status-warning",
-  cal_warning: "bg-status-warning/20 text-status-warning",
-  success: "bg-status-success/20 text-status-success",
-  error: "bg-status-error/20 text-status-error",
+const STATUS_TONE: Record<CalibrationStatus, StepTone> = {
+  idle: "neutral",
+  in_progress: "info",
+  waiting_accept: "warning",
+  cal_warning: "warning",
+  success: "success",
+  error: "error",
 };
 
 export function CalibrationWizard({
   title, description, steps, currentStep, status, progress, statusMessage,
   waitingForConfirm, onConfirm, confirmLabel,
   compassProgress, compassResults, failureFixes, preTips,
-  onStart, onCancel, onForceSave, unsupportedNotice, blockedReason, startAcknowledgement, className,
+  onStart, onCancel, onForceSave, unsupportedNotice, blockedReason, startAcknowledgement, children,
 }: CalibrationWizardProps) {
   const t = useTranslations("fcCalibration.wizard");
-  const badgeClassName = statusBadge[status];
   const [acknowledged, setAcknowledged] = useState(false);
   const startBlocked = !!blockedReason || (!!startAcknowledgement && !acknowledged);
   const start = () => {
@@ -92,21 +93,13 @@ export function CalibrationWizard({
   const showAck = !!startAcknowledgement && status !== "in_progress" && !waitingForConfirm && !unsupportedNotice;
 
   return (
-    <div className={cn("border border-border-default bg-bg-secondary p-4", className)}>
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div>
-          <h3 className="text-sm font-medium text-text-primary">{title}</h3>
-          <p className="text-xs text-text-tertiary mt-0.5">{description}</p>
-        </div>
-        <span className={cn("text-[10px] font-mono px-2 py-0.5 shrink-0", badgeClassName)}>{t(`status.${status}`)}</span>
-      </div>
-
+    <CalibrationStep title={title} description={description} status={t(`status.${status}`)} tone={STATUS_TONE[status]} busy={status === "in_progress" || status === "waiting_accept" || status === "cal_warning"}>
       {preTips && preTips.length > 0 && status === "idle" && (
-        <div className="mb-4 bg-bg-tertiary/50 px-3 py-2.5">
-          <p className="text-[10px] font-medium text-text-secondary mb-1.5">{t("beforeYouStart")}</p>
+        <div className="rounded-md bg-bg-tertiary/50 px-3 py-2.5">
+          <p className="text-2xs font-medium text-text-secondary mb-1.5">{t("beforeYouStart")}</p>
           <ol className="space-y-1">
             {preTips.map((tip, i) => (
-              <li key={i} className="text-[10px] text-text-tertiary flex gap-1.5">
+              <li key={i} className="text-2xs text-text-tertiary flex gap-1.5">
                 <span className="text-text-secondary shrink-0">{i + 1}.</span>{tip}
               </li>
             ))}
@@ -115,7 +108,7 @@ export function CalibrationWizard({
       )}
 
       {steps.length > 0 && (
-        <div className="space-y-1.5 mb-4">
+        <div className="space-y-1.5">
           {steps.map((step, i) => {
             const isComplete = status === "success" || status === "waiting_accept" || status === "cal_warning" || (status === "in_progress" && i < currentStep);
             const isCurrent = status === "in_progress" && i === currentStep;
@@ -130,7 +123,7 @@ export function CalibrationWizard({
                 </div>
                 <div>
                   <span className={cn("text-xs", isCurrent ? "text-text-primary font-medium" : "text-text-secondary")}>{step.label}</span>
-                  {isCurrent && <p className="text-[10px] text-text-tertiary mt-0.5">{step.description}</p>}
+                  {isCurrent && <p className="text-2xs text-text-tertiary mt-0.5">{step.description}</p>}
                 </div>
               </div>
             );
@@ -143,11 +136,11 @@ export function CalibrationWizard({
       )}
 
       {(!compassProgress || compassProgress.length === 0) && status === "in_progress" && progress !== undefined && !waitingForConfirm && (
-        <div className="mb-3">
-          <div className="h-1.5 bg-bg-tertiary w-full">
-            <div className="h-full bg-accent-primary transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
+        <div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-tertiary">
+            <div className="h-full bg-accent-primary" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
           </div>
-          <span className="text-[10px] font-mono text-text-tertiary mt-1 block">{Math.round(progress)}%</span>
+          <span className="text-2xs font-mono text-text-tertiary mt-1 block">{Math.round(progress)}%</span>
         </div>
       )}
 
@@ -156,34 +149,36 @@ export function CalibrationWizard({
       )}
 
       {statusMessage && (
-        <p className={cn("text-[10px] font-mono mb-3",
+        <p className={cn("text-2xs",
           status === "error" ? "text-status-error" : (status === "waiting_accept" || status === "cal_warning") ? "text-status-warning" : "text-text-tertiary"
         )}>{statusMessage}</p>
       )}
 
       {(status === "error" || status === "cal_warning") && failureFixes && failureFixes.length > 0 && (
-        <div className={cn("mb-3 px-3 py-2.5 border", status === "cal_warning" ? "border-status-warning/20 bg-status-warning/5" : "border-status-error/20 bg-status-error/5")}>
-          <p className={cn("text-[10px] font-medium mb-1.5", status === "cal_warning" ? "text-status-warning" : "text-status-error")}>{t("troubleshooting")}</p>
+        <div className={cn("rounded-md px-3 py-2.5", status === "cal_warning" ? "bg-status-warning/10" : "bg-status-error/10")}>
+          <p className={cn("text-2xs font-medium mb-1.5", status === "cal_warning" ? "text-status-warning" : "text-status-error")}>{t("troubleshooting")}</p>
           <ul className="space-y-1">
             {failureFixes.map((fix, i) => (
-              <li key={i} className="text-[10px] text-text-secondary flex gap-1.5"><span className="text-status-error shrink-0">&bull;</span>{fix}</li>
+              <li key={i} className="text-2xs text-text-secondary flex gap-1.5"><span className="text-status-error shrink-0">&bull;</span>{fix}</li>
             ))}
           </ul>
         </div>
       )}
 
+      {children}
+
       {unsupportedNotice && status === "idle" && (
-        <div className="mb-3 border border-status-warning/20 bg-status-warning/5 px-3 py-2.5">
-          <p className="text-[10px] text-status-warning">{unsupportedNotice}</p>
+        <div className="rounded-md bg-status-warning/10 px-3 py-2.5">
+          <p className="text-2xs text-status-warning">{unsupportedNotice}</p>
         </div>
       )}
 
       {blockedReason && status !== "in_progress" && !waitingForConfirm && (
-        <p className="text-[10px] font-mono text-status-warning mb-3">{blockedReason}</p>
+        <p className="text-xs text-status-warning">{blockedReason}</p>
       )}
 
       {showAck && (
-        <label className="mb-3 flex items-center gap-2 text-[11px] text-text-primary">
+        <label className="flex items-center gap-2 text-ui text-text-primary">
           <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
           {startAcknowledgement}
         </label>
@@ -207,6 +202,6 @@ export function CalibrationWizard({
           </Button>
         )}
       </div>
-    </div>
+    </CalibrationStep>
   );
 }

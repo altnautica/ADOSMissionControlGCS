@@ -9,13 +9,33 @@
 
 import type { CommandResult } from '../core';
 import type { FtpDownloadProgressCallback } from '../mission';
-import type { INavSafehome, INavGeozone, INavGeozoneVertex, INavActiveProfiles, INavBatteryConfig, INavMixer, INavServoConfig, INavMcBraking, INavRateDynamics, INavTimerOutputModeEntry, INavOutputMappingExt2Entry, INavTempSensorConfigEntry, INavCalibrationData, INavLogicCondition, INavGvarStatus, INavProgrammingPid, INavProgrammingPidStatus, INavEzTune, INavFwApproach, INavOsdAlarms, INavOsdPreferences, INavOsdLayoutsHeader, INavCustomOsdElement, INavCustomOsdElementsInfo, MotorMixerRule, INavServoMixerRule } from '../inav';
+import type {
+  INavSafehome,
+  INavGeozone,
+  INavGeozoneVertex,
+  INavActiveProfiles,
+  INavMixer,
+  INavServoConfig,
+  INavTimerOutputModeEntry,
+  INavOutputMappingExt2Entry,
+  INavTempSensorConfigEntry,
+  INavCalibrationData,
+  INavLogicCondition,
+  INavGvarStatus,
+  INavProgrammingPid,
+  INavProgrammingPidStatus,
+  INavFwApproach,
+  INavCustomOsdElement,
+  INavCustomOsdElementsInfo,
+  MotorMixerRule,
+  INavServoMixerRule,
+} from '../inav';
 import type { MspSerialPort } from '../../msp/decoders/config/serial';
 import type { MspOsdConfig, MspOsdGeneralConfig } from '../../msp/decoders/config/osd';
 import type { BfRxConfig } from '../../msp/decoders/config/rx';
 import type { DisplayPortOp } from '../../msp/decoders/config/displayport';
 import type { MspModeBox, MspModeRange, MspAdjustmentRange } from '../../msp/msp-decoders-status';
-import type { HsvColor, BfLedModeColor, MspVtxTablePowerLevel } from '../betaflight';
+import type { BfProfiles, HsvColor, BfLedModeColor, MspVtxTablePowerLevel } from '../betaflight';
 import type { SettingsCapability, CliSettingsCapability } from '../settings';
 
 /** One entry from a MAVLink FTP ListDirectory response. */
@@ -85,6 +105,10 @@ export interface MspFacet {
   getRxMap(): Promise<number[]>;
   /** Write the RC channel map. */
   setRxMap(map: number[]): Promise<CommandResult>;
+  /** The PID and rate profiles in use (MSP_STATUS_EX). Betaflight only. */
+  getProfiles(): Promise<BfProfiles>;
+  /** Switch the PID or rate profile (MSP_SELECT_SETTING). Betaflight only. */
+  selectProfile(kind: "pid" | "rate", index: number): Promise<CommandResult>;
   /** Read the VTX table power levels; `BF_VTX_POWER` indexes them from 1. Empty without a VTX table. */
   getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]>;
 
@@ -116,8 +140,6 @@ export interface InavFacet {
   downloadGeozones(): Promise<{ zones: INavGeozone[]; vertices: INavGeozoneVertex[] }>;
 
   // ── Configuration ─────────────────────────────────────────
-  getBatteryConfig(): Promise<INavBatteryConfig>;
-  setBatteryConfig(cfg: INavBatteryConfig): Promise<CommandResult>;
   selectBatteryProfile(idx: number): Promise<CommandResult>;
   /** The control, battery and mixer profiles the FC is flying (MSP2_INAV_STATUS). */
   getActiveProfiles(): Promise<INavActiveProfiles>;
@@ -136,19 +158,8 @@ export interface InavFacet {
   getTemperatures(): Promise<(number | null)[]>;
   /** Accelerometer six-point progress and compass offsets (MSP_CALIBRATION_DATA). */
   getCalibrationData(): Promise<INavCalibrationData>;
-  getMcBraking(): Promise<INavMcBraking>;
-  setMcBraking(b: INavMcBraking): Promise<CommandResult>;
-  getRateDynamics(): Promise<INavRateDynamics>;
-  setRateDynamics(r: INavRateDynamics): Promise<CommandResult>;
-  getEzTune(): Promise<INavEzTune>;
-  setEzTune(cfg: INavEzTune): Promise<CommandResult>;
   getFwApproach(): Promise<INavFwApproach[]>;
   setFwApproach(a: INavFwApproach): Promise<CommandResult>;
-  getOsdLayoutsHeader(): Promise<INavOsdLayoutsHeader>;
-  getOsdAlarms(): Promise<INavOsdAlarms>;
-  setOsdAlarms(a: INavOsdAlarms): Promise<CommandResult>;
-  getOsdPreferences(): Promise<INavOsdPreferences>;
-  setOsdPreferences(p: INavOsdPreferences): Promise<CommandResult>;
   getCustomOsdElements(): Promise<{ info: INavCustomOsdElementsInfo; elements: INavCustomOsdElement[] }>;
   setCustomOsdElement(el: INavCustomOsdElement): Promise<CommandResult>;
 

@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 function start() {
-  renderWithIntl(<Px4ActuatorTest connected />);
+  renderWithIntl(<Px4ActuatorTest />);
   fireEvent.click(screen.getByRole("checkbox"));
 }
 

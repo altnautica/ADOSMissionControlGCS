@@ -15,7 +15,7 @@ import {
   inavAccelCaptureOutcome,
   wait,
 } from "./msp-calibration";
-import { FcSection } from "@/components/fc/shared/FcSection";
+import { CalibrationStep } from "./CalibrationStep";
 
 type Tone = "info" | "success" | "error";
 
@@ -36,8 +36,8 @@ function Note({ tone, text }: { tone: Tone; text: string }) {
 
 function PositionTile({ done, label }: { done: boolean; label: string }) {
   return (
-    <div className={cn("flex items-center gap-2 border px-3 py-2 text-xs", done ? "border-status-success/40 text-status-success" : "border-border-default text-text-tertiary")}>
-      {done ? <CheckCircle size={12} /> : <Circle size={12} />}
+    <div className={cn("flex items-center gap-2 rounded-md bg-bg-tertiary/50 px-3 py-2 text-xs", done ? "text-text-primary" : "text-text-tertiary")}>
+      {done ? <CheckCircle size={12} className="text-status-success" /> : <Circle size={12} />}
       {label}
     </div>
   );
@@ -155,9 +155,7 @@ export function InavCalibration() {
 
   return (
     <>
-      <FcSection>
-        <h3 className="text-sm font-medium text-text-primary">{t("inavAccelTitle")}</h3>
-        <p className="text-xs text-text-tertiary">{t("inavAccelDesc")}</p>
+      <CalibrationStep title={t("inavAccelTitle")} description={t("inavAccelDesc")} busy={accBusy}>
         {readError && <Note tone="error" text={readError} />}
         {flags !== null && (
           <>
@@ -173,27 +171,19 @@ export function InavCalibration() {
         )}
         {accNote && <Note tone={accNote.tone} text={accNote.text} />}
         {isHardBlocked && !accNote && <Note tone="error" text={hardBlockMessage} />}
-        <Button size="sm" variant="primary" loading={accBusy} disabled={accBusy || flags === null || isHardBlocked} onClick={captureOrientation}>
+        <Button className="self-start" size="sm" variant="primary" loading={accBusy} disabled={accBusy || flags === null || isHardBlocked} onClick={captureOrientation}>
           {t("inavAccelCapture")}
         </Button>
-      </FcSection>
+      </CalibrationStep>
 
-      <FcSection>
-        <h3 className="text-sm font-medium text-text-primary">{t("inavCompassTitle")}</h3>
-        <p className="text-xs text-text-tertiary">{t("inavCompassDesc")}</p>
+      <CalibrationStep title={t("inavCompassTitle")} description={t("inavCompassDesc")} busy={magLeft !== null}>
         {magLeft !== null && <Note tone="info" text={t("inavCompassRunning", { seconds: magLeft })} />}
         {magNote && <Note tone={magNote.tone} text={magNote.text} />}
         {isHardBlocked && !magNote && magLeft === null && <Note tone="error" text={hardBlockMessage} />}
-        <Button size="sm" variant="primary" disabled={magLeft !== null || flags === null || isHardBlocked} onClick={calibrateCompass}>
+        <Button className="self-start" size="sm" variant="primary" disabled={magLeft !== null || flags === null || isHardBlocked} onClick={calibrateCompass}>
           {t("inavCompassStart")}
         </Button>
-      </FcSection>
-
-      <div className="border border-border-default bg-bg-secondary p-4 space-y-2">
-        <h3 className="text-sm font-medium text-text-primary">{t("inavLevelTitle")}</h3>
-        <p className="text-xs text-text-tertiary">{t("inavLevelNote")}</p>
-        <p className="text-xs text-text-tertiary">{t("inavGyroNote")}</p>
-      </div>
+      </CalibrationStep>
     </>
   );
 }

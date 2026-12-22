@@ -45,7 +45,7 @@ export class MspAdapterCore {
   /** True only when the FC's receiver provider is MSP; RC override is inert otherwise. */
   private rxMspEnabled = false
   private rcOverride: MspRcOverride | null = null
-  private paramCache: Map<number, Uint8Array> = new Map()
+  protected paramCache: Map<number, Uint8Array> = new Map()
   private paramNameCache: string[] = []
   private settingsClient: SettingsClient | null = null
   private settingsCapability: SettingsCapability | null = null

@@ -15,9 +15,23 @@ import type { MspOsdConfig, MspOsdGeneralConfig } from '../msp/decoders/config/o
 import type { HsvColor, BfLedModeColor } from '@/lib/protocol/types/betaflight'
 import { decodeMspDisplayPort, type DisplayPortOp } from '../msp/decoders/config/displayport'
 import type { MspAdjustmentRange, MspModeBox, MspModeRange } from '../msp/msp-decoders-status'
-import type { MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
+import type { BfProfiles, MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
 import { getFlashSummary, downloadBlackboxLog, eraseBlackboxFlash, type BlackboxDownloadProgress } from '../msp/msp-blackbox'
-import type { INavSafehome, INavGeozone, INavGeozoneVertex, INavActiveProfiles, INavBatteryConfig, INavMixer, INavServoConfig, INavMcBraking, INavRateDynamics, INavTimerOutputModeEntry, INavOutputMappingExt2Entry, INavTempSensorConfigEntry, INavCalibrationData, MotorMixerRule, INavServoMixerRule, INavFwApproach } from '@/lib/protocol/types/inav'
+import type {
+  INavSafehome,
+  INavGeozone,
+  INavGeozoneVertex,
+  INavActiveProfiles,
+  INavMixer,
+  INavServoConfig,
+  INavTimerOutputModeEntry,
+  INavOutputMappingExt2Entry,
+  INavTempSensorConfigEntry,
+  INavCalibrationData,
+  MotorMixerRule,
+  INavServoMixerRule,
+  INavFwApproach,
+} from '@/lib/protocol/types/inav'
 import { INAV_LIMITS } from '../msp/decoders/inav/constants'
 import { MspAdapterCore } from './core'
 
@@ -61,8 +75,6 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
   async downloadGeozones(): Promise<{ zones: INavGeozone[]; vertices: INavGeozoneVertex[] }> { return inav.inavDownloadGeozones(this.queue) }
   async uploadGeozones(zones: INavGeozone[], vertices: INavGeozoneVertex[]): Promise<CommandResult> { return this.persist(() => inav.inavUploadGeozones(this.queue, zones, vertices)) }
 
-  async getBatteryConfig(): Promise<INavBatteryConfig> { return inav.inavGetBatteryConfig(this.queue) }
-  async setBatteryConfig(cfg: INavBatteryConfig): Promise<CommandResult> { return this.persist(() => inav.inavSetBatteryConfig(this.queue, cfg)) }
   // Profile selects are saved to EEPROM by the FC itself.
   async selectBatteryProfile(idx: number): Promise<CommandResult> { return inav.inavSelectBatteryProfile(this.queue, idx) }
   async getActiveProfiles(): Promise<INavActiveProfiles> { return inav.inavGetActiveProfiles(this.queue) }
@@ -93,12 +105,6 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
   async getTempSensorConfigs(): Promise<INavTempSensorConfigEntry[]> { return inav.inavGetTempSensorConfigs(this.queue) }
   async getTemperatures(): Promise<(number | null)[]> { return inav.inavGetTemperatures(this.queue) }
   async getCalibrationData(): Promise<INavCalibrationData> { return inav.inavGetCalibrationData(this.queue) }
-  async getMcBraking(): Promise<INavMcBraking> { return inav.inavGetMcBraking(this.queue) }
-  async setMcBraking(b: INavMcBraking): Promise<CommandResult> { return this.persist(() => inav.inavSetMcBraking(this.queue, b)) }
-  async getRateDynamics(): Promise<INavRateDynamics> { return inav.inavGetRateDynamics(this.queue) }
-  async setRateDynamics(r: INavRateDynamics): Promise<CommandResult> { return this.persist(() => inav.inavSetRateDynamics(this.queue, r)) }
-  async getEzTune() { return inav.inavGetEzTune(this.queue) }
-  async setEzTune(cfg: Parameters<typeof inav.inavSetEzTune>[1]) { return this.persist(() => inav.inavSetEzTune(this.queue, cfg)) }
   async getFwApproach(): Promise<INavFwApproach[]> {
     const approaches: INavFwApproach[] = []
     for (let i = 0; i < INAV_LIMITS.FW_APPROACHES; i++) {
@@ -107,11 +113,6 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
     return approaches
   }
   async setFwApproach(a: Parameters<typeof inav.inavSetFwApproach>[1]) { return this.persist(() => inav.inavSetFwApproach(this.queue, a)) }
-  async getOsdLayoutsHeader() { return inav.inavGetOsdLayoutsHeader(this.queue) }
-  async getOsdAlarms() { return inav.inavGetOsdAlarms(this.queue) }
-  async setOsdAlarms(a: Parameters<typeof inav.inavSetOsdAlarms>[1]) { return this.persist(() => inav.inavSetOsdAlarms(this.queue, a)) }
-  async getOsdPreferences() { return inav.inavGetOsdPreferences(this.queue) }
-  async setOsdPreferences(p: Parameters<typeof inav.inavSetOsdPreferences>[1]) { return this.persist(() => inav.inavSetOsdPreferences(this.queue, p)) }
   async getCustomOsdElements() { return inav.inavGetCustomOsdElements(this.queue) }
   async setCustomOsdElement(el: Parameters<typeof inav.inavSetCustomOsdElement>[1]) { return this.persist(() => inav.inavSetCustomOsdElement(this.queue, el)) }
   async downloadLogicConditions() { return inav.inavDownloadLogicConditions(this.queue) }
@@ -239,5 +240,12 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
   async setRxConfig(cfg: BfRxConfig): Promise<CommandResult> { return this.persist(() => bf.bfSetRxConfig(this.queue, cfg)) }
   async getRxMap(): Promise<number[]> { return bf.bfGetRxMap(this.queue) }
   async setRxMap(map: number[]): Promise<CommandResult> { return this.persist(() => bf.bfSetRxMap(this.queue, map)) }
-  async getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]> { return bf.bfGetVtxPowerLevels(this.queue) }
+  async getProfiles(): Promise<BfProfiles> { return bf.bfGetProfiles(this.queue) }
+  async selectProfile(kind: 'pid' | 'rate', index: number): Promise<CommandResult> {
+    const result = await bf.bfSelectProfile(this.queue, kind, index)
+    // Everything a profile holds now reads differently.
+    this.paramCache.clear()
+    return result
+  }
+  async getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]> { return bf.mspGetVtxPowerLevels(this.queue, this.isBetaflight) }
 }

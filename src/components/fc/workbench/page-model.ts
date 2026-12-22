@@ -1,0 +1,32 @@
+/**
+ * @module fc/workbench/page-model
+ * @description What a page needs from the values behind it, whatever holds
+ * them: MAVLink or MSP parameters, or iNav's named settings. Every name is the
+ * current one and every value is in its current unit; the backing translates
+ * for a vehicle on an older release.
+ * @license GPL-3.0-only
+ */
+
+import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import type { FcValues } from "./page-spec";
+
+export interface PageModel {
+  values: FcValues;
+  metadata: ReadonlyMap<string, ParamMetadata>;
+  dirty: ReadonlySet<string>;
+  set: (param: string, value: number) => void;
+  /** The value on the vehicle, before any edit here. */
+  previous: (param: string) => number | undefined;
+  /** The parameter is one of this page's and the vehicle gave no value for it. */
+  isUnread: (param: string) => boolean;
+  /** The vehicle stores whole numbers only. */
+  isInteger: (param: string) => boolean;
+  loading: boolean;
+  hasLoaded: boolean;
+  /** Why the last read did not finish. */
+  error: string | null;
+  refresh: () => void;
+  save: () => void;
+  saving: boolean;
+  discard: () => void;
+}

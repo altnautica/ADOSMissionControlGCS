@@ -7,7 +7,7 @@
  * choice across a hover, and labels severities through the locale.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useDroneManager } from "@/stores/drone-manager";
@@ -56,6 +56,14 @@ describe("StatusTextLogBridge", () => {
 });
 
 describe("DroneLogsPanel", () => {
+  // The list draws only the rows that fit, and this DOM lays nothing out.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(240);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   function panel() {
     return render(
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -79,5 +87,12 @@ describe("DroneLogsPanel", () => {
     fireEvent.mouseEnter(list);
     fireEvent.mouseLeave(list);
     expect(screen.getByTitle(messages.logs.autoScrollOff)).toBeTruthy();
+  });
+
+  it("keeps only the rows in view in the DOM", () => {
+    for (let i = 0; i < 1000; i++) useDroneStatusLogStore.getState().append("d1", 6, `line ${i}`);
+    const { container } = panel();
+    expect(container.querySelectorAll("[data-index]").length).toBeLessThan(80);
+    expect(screen.getByText(`1000 ${messages.logs.msgs}`)).toBeTruthy();
   });
 });

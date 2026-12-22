@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { imuSampleFromScaled } from "../waveform-chart";
+import { imuSampleFromScaled } from "../imu-samples";
 
 describe("imuSampleFromScaled", () => {
   const raw = {

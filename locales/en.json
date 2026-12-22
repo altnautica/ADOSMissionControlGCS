@@ -64,9 +64,7 @@
       "unknownError": "unknown error",
       "blackboxEraseUnavailable": "This connection cannot erase blackbox logs",
       "blackboxErased": "Blackbox logs erased",
-      "blackboxEraseFailed": "Failed to erase blackbox logs",
-      "shellOutputCopied": "Output copied to clipboard",
-      "rebootRefused": "Reboot refused: {message}"
+      "blackboxEraseFailed": "Failed to erase blackbox logs"
     },
     "firmware": {
       "connectBeforeFlash": "Connect a drone before flashing",
@@ -892,44 +890,10 @@
     },
     "newLogs": "New log messages",
     "messages": "Messages",
-    "scriptFileManager": {
-      "download": "Download",
-      "delete": "Delete",
-      "deleteScript": "Delete script",
-      "thisConnectionDoesNotSupport": "This connection does not support file upload.",
-      "onlyLuaScriptsCanBe": "Only .lua scripts can be uploaded.",
-      "scriptsOnFC": "Scripts on FC",
-      "refresh": "Refresh",
-      "dropA": "Drop a",
-      "noScriptsOnTheFlight": "No scripts on the flight controller yet."
-    },
-    "scrConfigCard": {
-      "scriptingEngine": "Scripting engine",
-      "enableTheOnboardLuaVM": "Enable the onboard Lua VM and size its resources",
-      "scripting": "Scripting",
-      "heapSize": "Heap size",
-      "vmInstructionCount": "VM instruction count",
-      "rebootCommandSentToThe": "Reboot command sent to the flight controller",
-      "failedToSendRebootCommand": "Failed to send reboot command",
-      "scrDEBUGOPTS": "SCR_DEBUG_OPTS",
-      "rebootFC": "Reboot flight controller",
-      "rebootRefused": "The flight controller refused the reboot command",
-      "debugOptions": "Debug options ({value})"
-    },
-    "appletCatalog": {
-      "starterScripts": "Starter scripts",
-      "minimalExamplesToUploadRun": "Minimal examples to upload, run, and adapt. Each runs on the flight controller after a reboot.",
-      "connectOverATransportThat": "Connect over a transport that supports file transfer to add scripts."
-    },
     "agentDiagnosticsStrip": {
       "theHardwareEncoderFailedVideo": "The hardware encoder failed; video is encoded on the CPU",
       "agentCommandPath": "Agent command path",
       "softwareEncode": "Software encode"
-    },
-    "scriptConsole": {
-      "clear": "Clear",
-      "scriptOutput": "Script output",
-      "scriptsOnly": "Scripts only"
     },
     "fleetTelemetryCard": {
       "fleetTelemetry": "Fleet telemetry",
@@ -958,11 +922,6 @@
       "newMission": "New mission",
       "connectDrone": "Add a node",
       "rthAll": "RTH all"
-    },
-    "droneScriptsTab": {
-      "luaScripts": "Lua scripts",
-      "fileTransferUnavailableOnThis": "File transfer unavailable on this connection",
-      "managingScriptsNeedsMAVLinkFile": "Managing scripts needs MAVLink file transfer. Connect to the flight controller directly (USB/serial/TCP) or through an ADOS agent to upload and manage scripts. The scripting-engine settings below still apply."
     },
     "overviewTitle": "Fleet",
     "fitFleet": "Fit fleet"
@@ -1450,32 +1409,6 @@
     "message": "MESSAGE",
     "waitingForMessages": "Waiting for status messages...",
     "noMessagesMatch": "No messages match current filters",
-    "externalAnalysis": {
-      "title": "External Analysis",
-      "plotterDescription": "Interactive DataFlash / .tlog graph plotter",
-      "reviewerDescription": "Automated log analysis and flight review"
-    },
-    "quickGraphs": {
-      "alt": "Alt",
-      "voltage": "Voltage",
-      "vspd": "VSpd",
-      "noRCInput": "No RC input",
-      "altitude": "Altitude",
-      "battery": "Battery",
-      "climbRate": "Climb Rate",
-      "rcInputs": "RC Inputs"
-    },
-    "logAnalysisPanel": {
-      "logAnalysis": "Log Analysis",
-      "live": "Live",
-      "file": "File",
-      "parsedLog": "Parsed Log",
-      "loadABinDataFlashLog": "Load a .bin DataFlash log to analyze"
-    },
-    "gpsTrackMap": {
-      "gpsTrack": "GPS Track",
-      "waitingForGPSData": "Waiting for GPS data..."
-    },
     "clear": "Clear",
     "severityLevel": {
       "emergency": "EMERGENCY",
@@ -3359,7 +3292,8 @@
     "restartAllServices": "Restart all services",
     "fcCommandGated": "Flight controller telemetry is arriving, but commands to it are held behind a safety gate on this link. Arm, mode and mission commands will not reach the flight controller.",
     "fleetSlotPending": "New fleet slot {slot} applies after landing.",
-    "fleetSlotFailed": "Radio restart onto fleet slot {slot} failed. Retrying."
+    "fleetSlotFailed": "Radio restart onto fleet slot {slot} failed. Retrying.",
+    "olderLimit": "Older lines stop here: {count, number} are loaded."
   },
   "fleetNetwork": {
     "title": "Fleet Network",
@@ -5829,7 +5763,7 @@
     "inavReadFailed": "Could not read calibration data: {message}",
     "mspCommandRefused": "The flight controller did not take the command: {message}",
     "betaflightHelp": "Place the craft level and still for the accelerometer. The gyroscope calibrates by itself at every start.",
-    "inavHelp": "iNav learns the accelerometer from six positions. The gyroscope calibrates by itself at every start.",
+    "inavHelp": "iNav learns the accelerometer from six positions, and the gyroscope at every start. If the horizon stays tilted, correct the board alignment.",
     "agentState": {
       "pending": "Ready",
       "running": "Running",
@@ -7023,7 +6957,7 @@
         "confirmTitle": "Confirm pairing",
         "confirmBody": "Type \"{phrase}\" to pair {selfRole} with {peer}.",
         "confirmUnpairTitle": "Unpair this rig?",
-        "confirmUnpairBody": "Wipes both key files and clears pair state. Type \"unpair\" to confirm.",
+        "confirmUnpairBody": "Wipes both key files and clears the pairing. The link stops until the two radios are paired again.",
         "progressGenerating": "Generating key…",
         "progressOpening": "Opening tunnel…",
         "progressWaiting": "Waiting for peer…",
@@ -10233,12 +10167,6 @@
       "peerApi": "The relay works, but the drone's own API failed: {detail}"
     }
   },
-  "diagnosticsExport": {
-    "exportJson": "Export JSON",
-    "copyToClipboard": "Copy to Clipboard",
-    "copied": "Copied",
-    "copyFailed": "Copy failed"
-  },
   "offlineMapManager": {
     "offlineWarning": "You are offline. Cached tiles will be used for maps.",
     "customSourceTitle": "Custom map source",
@@ -10264,7 +10192,8 @@
     "downloadedLabel": "Tiles in downloaded areas",
     "tileCount": "{count, plural, one {# tile} other {# tiles}}",
     "storageLabel": "Browser storage",
-    "clear": "Clear"
+    "clear": "Clear",
+    "storageNearlyFull": "Storage is almost full, so new flight recordings may not be saved. Clear map tiles, or back up and delete old flights."
   },
   "extensions": {
     "reach": {
@@ -10907,7 +10836,9 @@
       "iClearedIt": "I cleared it",
       "typeToContinue": "Type <word>EXPORT</word> to continue.",
       "pasteWithin": "Paste into the other browser or backup store within {seconds} s.",
-      "autoClearsIn": "Clipboard auto-clears in {seconds} s"
+      "autoClearsIn": "Clipboard auto-clears in {seconds} s",
+      "copyRefused": "The new key is on the flight controller and in this browser, but the clipboard refused it ({reason}). Copy it again before you close: exporting later replaces the key once more.",
+      "clearRefused": "The clipboard could not be cleared ({reason}). The key is still in it: copy something else now, and clear any clipboard history."
     },
     "arduPilotCalibrations": {
       "setTheReferenceLevelHorizon": "Set the reference level horizon for the flight controller.",
@@ -10951,19 +10882,6 @@
       "rotateKey": "Rotate key",
       "exportKey": "Export key",
       "disableSigning": "Disable signing"
-    },
-    "debugPanel": {
-      "debugValues": "Debug Values",
-      "table": "Table",
-      "graph": "Graph",
-      "exportCSV": "Export CSV",
-      "clear": "Clear",
-      "noDebugValuesReceived": "No debug values received",
-      "name": "Name",
-      "value": "Value",
-      "type": "Type",
-      "lastUpdate": "Last Update",
-      "selectValuesAboveToView": "Select values above to view graphs"
     },
     "pX4CalibrationsSection": {
       "quickLevelPX4": "Quick Level (PX4)",
@@ -11055,14 +10973,6 @@
       "px4Release": "PX4 Release",
       "targetBoard": "Target Board"
     },
-    "mavlinkShellPanel": {
-      "mavlinkShell": "MAVLink Shell",
-      "px4NuttXConsole": "PX4 NuttX Console",
-      "copyOutput": "Copy output",
-      "downloadOutput": "Download output",
-      "clearTerminal": "Clear terminal",
-      "enterNuttXCommand": "Enter NuttX command..."
-    },
     "signingDebugSection": {
       "debug": "Debug",
       "hasBrowserKey": "Has browser key",
@@ -11076,12 +10986,6 @@
       "unknownBoard": "The board did not say what it is.",
       "group": "Timer {n}",
       "unused": "Unused"
-    },
-    "cliPanel": {
-      "fcConsole": "FC Console",
-      "export": "Export",
-      "clear": "Clear",
-      "send": "Send"
     },
     "signingDisabledSection": {
       "mavlinkSigningIsOff": "MAVLink signing is off",
@@ -11179,36 +11083,18 @@
     },
     "firmwarePanel": {
       "flashTool": "Firmware",
-      "subtitle": "Flash firmware via USB DFU or serial bootloader"
+      "subtitle": "Flash firmware via USB DFU or serial bootloader",
+      "leaveTitle": "Leave while flashing?",
+      "leaveBody": "The firmware is being written. Leaving now can leave the flight controller half written, waiting in its bootloader.",
+      "leaveConfirm": "Leave anyway",
+      "stay": "Stay"
     },
     "calibrationRebootBanner": {
       "rebootRequired": "Reboot Required",
       "applyHint": "{label}. Reboot the flight controller to apply."
     },
-    "waveform-chart": {
-      "waiting": "Waiting..."
-    },
     "paramTooltip": {
       "rebootRequiredAfterChange": "Reboot required after change"
-    },
-    "debug-helpers": {
-      "waitingForData": "Waiting for data..."
-    },
-    "mavlinkInspectorPanel": {
-      "messageRates": "Message Rates",
-      "message": "Message",
-      "mavlinkInspector": "MAVLink Inspector",
-      "filterIDOrNameComma": "Filter: ID or name (comma-sep)",
-      "export": "Export",
-      "clear": "Clear",
-      "time": "Time",
-      "dir": "Dir",
-      "name": "Name",
-      "sys": "Sys",
-      "comp": "Comp",
-      "seq": "Seq",
-      "len": "Len",
-      "payload": "Payload"
     },
     "canMonitorPanel": {
       "canBusMonitor": "CAN Bus Monitor",
@@ -11387,20 +11273,6 @@
       "clickQuotGetAISuggestions": "Click \"Get AI Suggestions\" to analyze your tune",
       "apply": "Apply"
     },
-    "sensorGraphPanel": {
-      "sensorGraphs": "Sensor Graphs",
-      "connectADroneToView": "Connect a drone to view sensor data",
-      "vibration": "Vibration",
-      "imuVibrationLevelsMS": "IMU vibration levels (m/s/s)",
-      "ekfStatus": "EKF Status",
-      "extendedKalmanFilterVariance": "Extended Kalman Filter variance",
-      "gyroscope": "Gyroscope",
-      "angularRateDegS": "Angular rate (deg/s)",
-      "accelerometer": "Accelerometer",
-      "linearAccelerationMSU00b2": "Linear acceleration (m/s\\u00b2)",
-      "magnetometer": "Magnetometer",
-      "magneticFieldMGauss": "Magnetic field (mGauss)"
-    },
     "compassPreflightChecks": {
       "compassPreFlightChecks": "Compass Pre-flight Checks",
       "enabled": "Enabled",
@@ -11566,49 +11438,6 @@
       "managed": "Mission Control sets the rates"
     }
   },
-  "diagnostics": {
-    "ringBufferPanel": {
-      "ringBuffers": "Ring Buffers",
-      "noRingBuffersTracked": "No ring buffers tracked",
-      "buffer": "Buffer",
-      "count": "Count",
-      "cap": "Cap",
-      "fill": "Fill",
-      "bar": "Bar"
-    },
-    "messageRatePanel": {
-      "messageRates": "Message Rates",
-      "noMessageTraffic": "No message traffic",
-      "messageName": "Message Name",
-      "rateHz": "Rate (Hz)",
-      "bar": "Bar",
-      "connectADroneToSee": "Connect a drone to see per-message-type rates"
-    },
-    "eventTimeline": {
-      "eventTimeline": "Event Timeline",
-      "noEventsRecorded": "No events recorded",
-      "filter": "Filter",
-      "all": "All",
-      "none": "None",
-      "eventsLikeArmDisarmMode": "Events like arm/disarm, mode changes, errors, and param writes will appear here"
-    },
-    "frameInspector": {
-      "frameInspector": "Frame Inspector",
-      "noFramesCaptured": "No frames captured",
-      "rawMAVLinkFrameHexDump": "Raw MAVLink frame hex dump will appear here"
-    },
-    "diagnosticsPanel": {
-      "diagnostics": "Diagnostics",
-      "clearAll": "Clear All"
-    },
-    "commandQueuePanel": {
-      "commandQueue": "Command Queue",
-      "noPendingCommands": "No pending commands"
-    },
-    "performancePanel": {
-      "performance": "Performance"
-    }
-  },
   "configUi": {
     "controlsSettings": {
       "controller": "Controller",
@@ -11719,11 +11548,9 @@
       "exiting": "Leaving SLCAN mode",
       "reconnecting": "Reconnecting MAVLink"
     },
-    "timeSeriesChart": {
-      "waitingForData": "Waiting for data..."
-    },
-    "multiSeriesChart": {
-      "waitingForData": "Waiting for data..."
+    "liveChart": {
+      "waiting": "Waiting for data",
+      "seconds": "{s} s"
     }
   },
   "ui": {
@@ -11999,7 +11826,18 @@
     "vtxTramp": "VTX (Tramp)",
     "waitForBeep": "Wait for Beep",
     "waitForESCBeepSequenceHighLowTones": "Wait for ESC beep sequence (high-low tones)",
-    "waypointSpeedMS": "Waypoint Speed (m/s)"
+    "waypointSpeedMS": "Waypoint Speed (m/s)",
+    "opticalFlow": "Optical flow",
+    "debugLog": "Debug log",
+    "rangefinder": "Rangefinder",
+    "vtxFFPV": "VTX (FFPV)",
+    "escSerial": "ESC serial",
+    "simTelemetry": "SIM telemetry",
+    "djiHDOSD": "DJI HD OSD",
+    "servoSerial": "Servo serial",
+    "smartportMaster": "SmartPort master",
+    "mspDisplayPort": "MSP DisplayPort",
+    "gimbalHeadTracker": "Gimbal head tracker"
   },
   "agentErrors": {
     "E_ARMED": "Refused because the drone is armed. Disarm it and try again.",
@@ -12221,7 +12059,8 @@
     "actions": {
       "mode": "Flight mode",
       "modeUnknown": "No mode reported",
-      "setMode": "Set mode"
+      "setMode": "Set mode",
+      "stop": "Stop: {action}"
     },
     "outputs": {
       "title": "Output signals",
@@ -12293,7 +12132,8 @@
       },
       "flat": "From above",
       "solid": "In 3D",
-      "noLayout": "No drawing for this frame type"
+      "noLayout": "No drawing for this frame type",
+      "verticalThruster": "Vertical"
     },
     "outputs": {
       "label": "{count, plural, one {# output} other {# outputs}}",
@@ -12486,6 +12326,17 @@
         "2": "medium",
         "3": "high"
       }
+    },
+    "signing": {
+      "label": "Commands from this browser: {browser}. Commands from the node: {node}.",
+      "browser": "This browser",
+      "node": "Node",
+      "vehicle": "Flight controller",
+      "signed": "signed",
+      "unsigned": "not signed",
+      "unknown": "not reported",
+      "key": "key {id}",
+      "noKey": "no key"
     },
     "camera": {
       "label": "Ground covered by two photos in a row",
@@ -12999,9 +12850,240 @@
       "racing": "Racing",
       "cruise": "Cruise",
       "minimal": "Minimal"
+    },
+    "value": "Value"
+  },
+  "fcConsole": {
+    "copied": "Copied to the clipboard",
+    "copyFailed": "The browser refused the copy",
+    "copy": "Copy all",
+    "save": "Save as a file",
+    "clear": "Clear",
+    "command": "Command",
+    "send": "Send",
+    "commandLine": "Command line",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "quiet": "Nothing received yet. Type a command below.",
+    "connectFirst": "Connect a vehicle first",
+    "typeCommand": "Type a command",
+    "shellTitle": "PX4 shell",
+    "shellSilent": "No reply yet",
+    "shellStart": "Pick a command above, or type one below.",
+    "help": {
+      "betaflight": "The first command opens the command line and pauses telemetry. Type save to keep changes or exit to leave; neither reboots the board.",
+      "inav": "The first command opens the command line and pauses telemetry. Type save to keep changes or exit to leave; both reboot the board.",
+      "messages": "Messages from the autopilot appear here as they arrive. The up and down keys bring back earlier commands.",
+      "shell": "The autopilot's own system shell. The buttons only read; anything you type runs on the vehicle."
+    },
+    "shell": {
+      "load": "Running tasks and processor load",
+      "sensors": "Live motion sensor readings",
+      "bootLog": "Messages from start-up",
+      "params": "Every parameter and its value",
+      "airframe": "The selected airframe",
+      "links": "MAVLink links and their traffic",
+      "topics": "How often internal messages are published",
+      "counters": "Timing of internal work"
+    }
+  },
+  "fcLive": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "clear": "Clear",
+    "copied": "Copied to the clipboard",
+    "copyFailed": "The browser refused the copy",
+    "time": "Time",
+    "name": "Name",
+    "value": "Value",
+    "type": "Type",
+    "message": "Message",
+    "id": "ID",
+    "length": "Bytes",
+    "now": "now",
+    "seconds": "{s} s",
+    "sensorGraphsHelp": "Raw sensor readings as they arrive. Pause holds the picture while samples go on being kept.",
+    "whichSensor": "Sensor",
+    "whichImu": "Motion sensor unit",
+    "imuN": "IMU {n}",
+    "window": "Time shown",
+    "openRates": "Open stream rates",
+    "vibrationNow": "Vibration now",
+    "source": {
+      "gyro": "Gyroscope",
+      "accel": "Accelerometer",
+      "mag": "Compass",
+      "vibration": "Vibration",
+      "ekf": "Position estimate"
+    },
+    "none": {
+      "gyro": "The vehicle is not sending rotation rates.",
+      "accel": "The vehicle is not sending accelerations.",
+      "mag": "The vehicle is not sending compass readings.",
+      "vibration": "The vehicle is not sending vibration levels."
+    },
+    "debugHelp": "Named values sent by the flight controller, its scripts and vision sensors. An age in amber has stopped updating.",
+    "view": "View",
+    "table": "Table",
+    "charts": "Charts",
+    "saveCsv": "Save as CSV",
+    "lastUpdate": "Last update",
+    "noDebug": "No named values have arrived. Scripts send them with NAMED_VALUE_FLOAT.",
+    "openInspector": "Open the MAVLink inspector",
+    "pickValues": "Pick up to {count} values to chart",
+    "inspectorHelp": "Every message the vehicle sends. Pick a message to show only that one, or a frame to see its fields.",
+    "filter": "Filter messages",
+    "filterExample": "Name or ID, e.g. HEARTBEAT, 33",
+    "saveFrames": "Save the frames shown",
+    "showOnly": "Show only {name}",
+    "showAll": "Show all messages",
+    "system": "Sys",
+    "component": "Comp",
+    "sequence": "Seq",
+    "payload": "Payload",
+    "noFields": "{name} is shown as raw bytes only.",
+    "noFrames": "Waiting for messages from the vehicle",
+    "noFrameMatches": "No message received matches the filter.",
+    "framesPaused": "Paused before any message arrived.",
+    "logsHelp": "This flight from the telemetry kept so far, or the contents of a DataFlash .bin log. Nothing is uploaded.",
+    "logSource": "Log source",
+    "thisFlight": "This flight",
+    "logFile": "Log file",
+    "openLog": "Open a .bin log",
+    "noFile": "No log is open. Pick a DataFlash .bin file from the vehicle's memory card.",
+    "readingFile": "Reading {name}: {percent}%",
+    "fileFailed": "{name} could not be read: {reason}",
+    "fileUnreadable": "The file is not a DataFlash log",
+    "fileTotals": "{messages, number} messages of {types} types",
+    "plotterHelp": "Plots any field of a log in the browser",
+    "reviewerHelp": "Checks a log and reviews the flight",
+    "height": "Height",
+    "climb": "Climb rate",
+    "battery": "Battery",
+    "voltage": "Voltage",
+    "current": "Current",
+    "sticks": "Stick inputs",
+    "stick": {
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "throttle": "Throttle",
+      "yaw": "Yaw"
+    },
+    "track": "Track",
+    "noTrack": "Waiting for a position",
+    "trackSize": "{distance}, up to {height} m",
+    "diagnosticsHelp": "The link as this app sees it. Copy or save the report to attach it to a problem you are reporting.",
+    "copyReport": "Copy the report",
+    "saveReport": "Save the report",
+    "tab": {
+      "timeline": "Events",
+      "rates": "Message rates",
+      "frames": "Raw frames",
+      "queue": "Waiting commands",
+      "buffers": "Buffers",
+      "perf": "Timing"
+    },
+    "noEvents": "Nothing has happened yet. Arming, mode changes, errors and parameter writes are listed here.",
+    "showEvents": "Show only these events",
+    "eventKind": "Event",
+    "details": "Details",
+    "ago": "Age",
+    "secondsAgo": "{n} s ago",
+    "minutesAgo": "{n} min ago",
+    "hoursAgo": "{n} h ago",
+    "event": {
+      "connect": "Connected",
+      "disconnect": "Disconnected",
+      "arm": "Armed",
+      "disarm": "Disarmed",
+      "mode_change": "Mode change",
+      "error": "Error",
+      "calibration": "Calibration",
+      "param_write": "Parameter write",
+      "flash_commit": "Saved to flash",
+      "mission_upload": "Mission sent",
+      "mission_download": "Mission read",
+      "reconnect_attempt": "Reconnecting",
+      "link_lost": "Link lost",
+      "link_restored": "Link restored"
+    },
+    "direction": "Direction",
+    "received": "Received",
+    "sent": "Sent",
+    "bytes": "Contents",
+    "shareOf": "Share of {hz} Hz",
+    "command": "Command",
+    "retries": "Retries",
+    "waited": "Waited",
+    "noPending": "Every command has been answered.",
+    "buffer": "Buffer",
+    "held": "Samples",
+    "room": "Room for",
+    "fill": "Fill",
+    "decoded": "Messages decoded",
+    "decodedHelp": "Messages this app decodes each second.",
+    "frameTime": "Time per frame",
+    "frameTimeHelp": "Average time to decode one frame and pass it on.",
+    "callbackTime": "Time per callback",
+    "callbackTimeHelp": "Average time the app's own handlers take for one message."
+  },
+  "fcScripts": {
+    "library": "Scripts",
+    "libraryHelp": "Files in {folder} on the vehicle's memory card. Upload a .lua file or drop it here; it starts at the next reboot.",
+    "onVehicle": "On the vehicle",
+    "starters": "Starters",
+    "listing": "Reading the folder",
+    "listAgain": "Read the folder again",
+    "listFailed": "The folder could not be read: {reason}",
+    "noScripts": "No scripts yet",
+    "noTransfer": "This connection cannot move files. Connect over USB, serial or network, or through an ADOS agent.",
+    "upload": "Upload",
+    "add": "Add to vehicle",
+    "showCode": "Show code",
+    "notRead": "The script is still only on the vehicle.",
+    "save": "Save a copy",
+    "delete": "Delete",
+    "deleteTitle": "Delete {name}?",
+    "deleteBody": "The file is removed from the vehicle for good. A script already running goes on until the next reboot.",
+    "added": "{name} is on the vehicle. Reboot to start it.",
+    "deleted": "{name} deleted",
+    "failed": "{name}: {reason}",
+    "onlyLua": "Only .lua files can be uploaded",
+    "tooLarge": "The file is too large; the limit is {size}",
+    "engineOff": "Turn scripts on and reboot first: this script needs a value the vehicle cannot store yet.",
+    "notConfirmed": "the vehicle did not confirm {param}",
+    "rebooting": "The flight controller is rebooting",
+    "rebootRefused": "The flight controller refused to reboot",
+    "output": "Output",
+    "outputHelp": "Messages from the vehicle as they arrive. Scripts print here with gcs:send_text.",
+    "scriptsOnly": "Scripts only",
+    "clearOutput": "Clear the output",
+    "noOutput": "No messages yet",
+    "noScriptOutput": "No message mentions a script",
+    "starter": {
+      "hello": {
+        "name": "Hello world",
+        "help": "Prints a line every second, which shows that scripts are running."
+      },
+      "battery": {
+        "name": "Battery voltage",
+        "help": "Prints the pack voltage every 5 seconds and warns when it is low.",
+        "param": "Adding it sets {name} to {value}, the voltage it warns below."
+      },
+      "channel": {
+        "name": "Watch a switch",
+        "help": "Prints when a radio channel goes high or low. A start for a switch that does something of your own.",
+        "param": "Adding it sets {name} to {value}, the channel it watches."
+      },
+      "arming": {
+        "name": "Arming message",
+        "help": "Prints when the vehicle arms or disarms."
+      }
     }
   },
   "fcPages": {
+    "scripts": "Scripts",
+    "scriptsHelp": "Lua scripts that run on the flight controller itself, with no companion computer.",
     "power": "Power",
     "powerHelp": "How the battery is measured, and what the vehicle does as it runs down.",
     "failsafe": "Failsafe",
@@ -13184,6 +13266,11 @@
     "apOsdHelp": "Text drawn over the pilot's video. Drag an element to move it, or select it and use the arrow keys."
   },
   "fcGroups": {
+    "scriptEngine": "Script engine",
+    "scriptEngineHelp": "Turning scripts on, or changing their memory, takes effect after a reboot. Work per loop stops a script that would hold up the flight loop.",
+    "scriptValues": "Values for scripts",
+    "scriptValuesHelp": "Six numbers any script may read. What each one means is up to the script.",
+    "scriptMore": "More script settings",
     "battery": "Battery",
     "battery2": "Second battery",
     "batteryLevels": "Low battery",
@@ -13652,6 +13739,10 @@
     "osdSwitchingHelp": "A screen can change by itself on arming, disarming or failsafe. 0 leaves the current one."
   },
   "fcFields": {
+    "scriptsRun": "Scripts",
+    "scriptMemory": "Memory",
+    "scriptWork": "Work per loop",
+    "scriptReports": "Reports",
     "voltageDivider": "Voltage divider",
     "ampsPerVolt": "Amps per volt",
     "currentOffset": "Current sensor offset",
@@ -14397,7 +14488,8 @@
     "osdTextSize": "Text size",
     "osdPulseFrom": "Shown from pulse",
     "osdPulseTo": "Shown to pulse",
-    "osdEsc": "ESC to show"
+    "osdEsc": "ESC to show",
+    "vtolType": "VTOL type"
   },
   "flightMap": {
     "gps": "{fix} · {count} sats",

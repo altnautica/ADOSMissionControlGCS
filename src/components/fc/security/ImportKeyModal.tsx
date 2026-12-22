@@ -26,12 +26,13 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, KeyRound, AlertTriangle, Loader2, Check } from "lucide-react";
-
-
+import { Check, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { importAndStore } from "@/lib/protocol/signing-keystore";
 import { allocateLocalLinkId } from "@/lib/protocol/link-id-allocator";
 import { useSigningStore } from "@/stores/signing-store";
+import { SigningError } from "./signing/SigningError";
 
 interface Props {
   droneId: string;
@@ -62,7 +63,6 @@ export function ImportKeyModal({ droneId, open, onClose }: Props) {
     setHex("");
     setState("entry");
     setErrorMsg("");
-    setTimeout(() => inputRef.current?.focus(), 20);
   }, [open]);
 
   // Inline validation. Computed on every keystroke so the Import button
@@ -95,128 +95,56 @@ export function ImportKeyModal({ droneId, open, onClose }: Props) {
     }
   }
 
-  if (!open) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-labelledby="import-key-title"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/70"
-      onClick={(e) => e.target === e.currentTarget && state !== "importing" && onClose()}
-    >
-      <div className="bg-bg-secondary border border-border-default max-w-md w-full mx-4 p-6 space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <KeyRound size={18} className="text-accent-primary" aria-hidden="true" />
-            <h2 id="import-key-title" className="text-base font-semibold text-text-primary">
-              {tr("importSigningKey")}
-            </h2>
+    <Modal open={open} onClose={onClose} title={tr("importSigningKey")} size="sm" initialFocusRef={inputRef} closeBlocked={state === "importing"} disableBackdropClose={state === "importing"}>
+      {state === "entry" && (
+        <div className="flex flex-col gap-3 text-ui text-text-secondary">
+          <p>{tr("pasteA64CharacterHex")}</p>
+          <label className="flex flex-col gap-1">
+            <span>{tr("signingKeyHex")}</span>
+            <textarea
+              ref={inputRef}
+              value={hex}
+              onChange={(e) => setHex(e.target.value.trim())}
+              className="min-h-20 w-full resize-none break-all rounded-md border border-border-default bg-bg-tertiary px-3 py-2 font-mono text-xs text-text-primary focus-ring"
+              placeholder={tr("n64LowercaseHexChars")}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+            />
+          </label>
+          {hex.length > 0 && <SigningError message={validation.reason ?? null} />}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={onClose}>{tr("cancel")}</Button>
+            <Button disabled={!validation.valid} onClick={() => void handleImport()}>{tr("import")}</Button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={state === "importing"}
-            aria-label={tr("close")}
-            className="text-text-tertiary hover:text-text-primary disabled:opacity-40"
-          >
-            <X size={18} />
-          </button>
         </div>
+      )}
 
-        {state === "entry" && (
-          <div className="space-y-3">
-            <p className="text-sm text-text-secondary">
-              {tr("pasteA64CharacterHex")}
-            </p>
-            <label className="block text-sm text-text-secondary">
-              <span className="block mb-1">{tr("signingKeyHex")}</span>
-              <textarea
-                ref={inputRef}
-                value={hex}
-                onChange={(e) => setHex(e.target.value.trim())}
-                className="w-full bg-bg-primary border border-border-default px-3 py-2 text-xs font-mono text-text-primary break-all min-h-[80px] resize-none"
-                placeholder={tr("n64LowercaseHexChars")}
-                spellCheck={false}
-                autoCorrect="off"
-                autoCapitalize="off"
-              />
-            </label>
-            {hex.length > 0 && !validation.valid && (
-              <p
-                role="alert"
-                className="flex items-start gap-2 text-xs text-status-error"
-              >
-                <AlertTriangle size={12} className="mt-0.5" aria-hidden="true" />
-                <span>{validation.reason}</span>
-              </p>
-            )}
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 text-sm text-text-tertiary hover:text-text-secondary"
-              >
-                {tr("cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={handleImport}
-                disabled={!validation.valid}
-                className="px-3 py-1.5 text-sm bg-accent-primary text-accent-foreground disabled:opacity-40"
-              >
-                {tr("import")}
-              </button>
-            </div>
-          </div>
-        )}
+      {state === "importing" && (
+        <p role="status" className="flex items-center gap-3 py-4 text-ui text-text-secondary">
+          <Loader2 size={16} className="animate-spin" aria-hidden />
+          {tr("importingKey")}
+        </p>
+      )}
 
-        {state === "importing" && (
-          <div className="flex items-center gap-3 text-sm text-text-secondary py-4">
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            <span>{tr("importingKey")}</span>
-          </div>
-        )}
+      {state === "done" && (
+        <p role="status" className="flex items-center gap-2 py-4 text-ui text-status-success">
+          <Check size={16} aria-hidden />
+          {tr("keyImportedSignedCommandsWill")}
+        </p>
+      )}
 
-        {state === "done" && (
-          <div className="flex items-center gap-2 text-sm text-status-success py-4">
-            <Check size={16} aria-hidden="true" />
-            <span>{tr("keyImportedSignedCommandsWill")}</span>
+      {state === "error" && (
+        <div className="flex flex-col gap-3">
+          <SigningError message={errorMsg} />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={onClose}>{tr("close")}</Button>
+            <Button variant="secondary" onClick={() => setState("entry")}>{tr("tryAgain")}</Button>
           </div>
-        )}
-
-        {state === "error" && (
-          <div className="space-y-3">
-            <div
-              role="alert"
-              className="flex items-start gap-2 text-sm text-status-error border border-status-error/40 bg-status-error/5 p-3"
-            >
-              <AlertTriangle size={14} className="mt-0.5" aria-hidden="true" />
-              <span>{errorMsg || "Import failed."}</span>
-            </div>
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setState("entry");
-                  setErrorMsg("");
-                }}
-                className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary"
-              >
-                {tr("tryAgain")}
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 text-sm text-text-tertiary hover:text-text-secondary"
-              >
-                {tr("close")}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </Modal>
   );
 }
 

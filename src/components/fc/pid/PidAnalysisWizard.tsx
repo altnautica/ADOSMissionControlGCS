@@ -28,6 +28,7 @@ interface Props {
 
 export function PidAnalysisWizard({ target, connected }: Props) {
   const tr = useTranslations("fcPanels.pidAnalysisWizard");
+  const ts = useTranslations("fcPanels.pidAnalysisSection");
   const wizardStep = usePidAnalysisStore((s) => s.wizardStep);
   const setWizardStep = usePidAnalysisStore((s) => s.setWizardStep);
   const analysisResult = usePidAnalysisStore((s) => s.analysisResult);
@@ -89,7 +90,7 @@ export function PidAnalysisWizard({ target, connected }: Props) {
 
       {/* Error display */}
       {error && (
-        <div className="flex items-center gap-2 p-2 bg-status-error/10 border border-status-error/20 text-[10px] text-status-error">
+        <div className="flex items-center gap-2 p-2 bg-status-error/10 border border-status-error/20 text-2xs text-status-error">
           <AlertTriangle size={12} />
           <span>{error}</span>
         </div>
@@ -116,16 +117,16 @@ export function PidAnalysisWizard({ target, connected }: Props) {
           <div className="flex gap-0 border-b border-border-default">
             {ANALYSIS_TABS.map((tab) => (
               <button
-                key={tab.id}
-                onClick={() => setAnalysisTab(tab.id)}
+                key={tab}
+                onClick={() => setAnalysisTab(tab)}
                 className={cn(
-                  "px-3 py-1.5 text-[10px] font-medium border-b-2 transition-colors cursor-pointer",
-                  analysisTab === tab.id
+                  "px-3 py-1.5 text-2xs font-medium border-b-2 transition-colors cursor-pointer",
+                  analysisTab === tab
                     ? "border-accent-primary text-accent-primary"
                     : "border-transparent text-text-tertiary hover:text-text-secondary",
                 )}
               >
-                {tab.label}
+                {ts(`tab.${tab}`)}
               </button>
             ))}
           </div>
@@ -144,13 +145,13 @@ export function PidAnalysisWizard({ target, connected }: Props) {
           {analysisTab === "step" && (
             <div className="space-y-3">
               {stepEvents.length === 0 ? (
-                <div className="text-[10px] text-text-tertiary text-center py-6">
+                <div className="text-2xs text-text-tertiary text-center py-6">
                   {tr("noStepResponseEventsDetected")}
                 </div>
               ) : (
                 <>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-text-tertiary">{tr("event")}</span>
+                    <span className="text-2xs text-text-tertiary">{tr("event")}</span>
                     <Select
                       value={String(selectedStepEvent)}
                       onChange={(v) => setSelectedStepEvent(Number(v))}
@@ -207,7 +208,7 @@ export function PidAnalysisWizard({ target, connected }: Props) {
       {wizardStep === "apply" && analysisResult && (
         <div className="space-y-3">
           {/* SITL warning */}
-          <div className="flex items-center gap-2 p-2 bg-status-warning/10 border border-status-warning/20 text-[10px] text-status-warning">
+          <div className="flex items-center gap-2 p-2 bg-status-warning/10 border border-status-warning/20 text-2xs text-status-warning">
             <AlertTriangle size={12} />
             <span>{tr("testTheseSettingsInSITL")}</span>
           </div>
@@ -226,12 +227,12 @@ export function PidAnalysisWizard({ target, connected }: Props) {
             >
               {tr("saveAsBaseline")}
             </Button>
-            <span className="text-[10px] text-text-tertiary">
+            <span className="text-2xs text-text-tertiary">
               {tr("saveCurrentAnalysisThenRe")}
             </span>
           </div>
 
-          <p className="text-[10px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {tr("appliedValuesAppearInThe")}
           </p>
         </div>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FcPage } from "../workbench/FcPage";
 import { useFirmwareState } from "./useFirmwareState";
 import { FirmwareFcWizard } from "./FirmwareFcWizard";
 import { FirmwareFlashProgress } from "./FirmwareFlashProgress";
@@ -97,113 +98,114 @@ export function FirmwarePanel() {
   );
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="max-w-3xl mx-auto p-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Zap size={20} className="text-accent-primary" />
-          <div>
-            <h1 className="text-lg font-semibold text-text-primary">{tr("flashTool")}</h1>
-            <p className="text-xs text-text-tertiary">
-              {isAdos ? t("subtitle") : tr("subtitle")}
-            </p>
-          </div>
-        </div>
-
+    <FcPage id="firmware" title={tr("flashTool")} help={isAdos ? t("subtitle") : tr("subtitle")}>
+      <div className="grid items-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <FirmwareStackSelector
           firmwareStack={fw.firmwareStack} setFirmwareStack={fw.setFirmwareStack}
           isFlashing={fw.isFlashing} setUseCustom={fw.setUseCustom}
           droneType={fw.drone?.vehicleInfo.firmwareType}
         />
 
-        {/* Flight-controller stacks: stepped Connect -> Select -> Confirm -> Flash wizard */}
-        {isFc && <FirmwareFcWizard fw={fw} />}
+        <div className="flex min-w-0 flex-col gap-3">
+          {/* Flight-controller stacks: stepped Connect -> Select -> Confirm -> Flash wizard */}
+          {isFc && <FirmwareFcWizard fw={fw} />}
 
-        {/* ADOS companion-computer stacks */}
-        {isAdos && (
-          <>
-            <details className="bg-bg-secondary border border-border-default">
-              <summary className="px-4 py-2.5 text-xs text-text-secondary cursor-pointer hover:text-text-primary transition-colors">
-                {t("disclosure.pathChoice.summary")}
-              </summary>
-              <div className="px-4 pb-3 space-y-2 text-[10px] text-text-tertiary">
-                <p>{t("disclosure.pathChoice.browserFlash")}</p>
-                <p>{t("disclosure.pathChoice.installCommand")}</p>
-                <p>{t("disclosure.pathChoice.pickerHint")}</p>
-              </div>
-            </details>
+          {/* ADOS companion-computer stacks */}
+          {isAdos && (
+            <>
+              <details className="rounded-lg border border-border-default bg-bg-secondary">
+                <summary className="px-4 py-2.5 text-xs text-text-secondary cursor-pointer hover:text-text-primary">
+                  {t("disclosure.pathChoice.summary")}
+                </summary>
+                <div className="px-4 pb-3 space-y-2 text-xs text-text-tertiary">
+                  <p>{t("disclosure.pathChoice.browserFlash")}</p>
+                  <p>{t("disclosure.pathChoice.installCommand")}</p>
+                  <p>{t("disclosure.pathChoice.pickerHint")}</p>
+                </div>
+              </details>
 
-            <details className="bg-bg-secondary border border-border-default">
-              <summary className="px-4 py-2.5 text-xs text-text-secondary cursor-pointer hover:text-text-primary transition-colors">
-                {t("disclosure.bootrom.summary")}
-              </summary>
-              <div className="px-4 pb-3 space-y-2 text-[10px] text-text-tertiary">
-                <ol className="list-decimal list-inside space-y-1 ml-1">
-                  <li>{t("disclosure.bootrom.step1")}</li>
-                  <li>{t("disclosure.bootrom.step2")}</li>
-                  <li>{t("disclosure.bootrom.step3")}</li>
-                  <li>{t("disclosure.bootrom.step4")}</li>
-                  <li>{t("disclosure.bootrom.step5")}</li>
-                </ol>
-                <p className="mt-2">{t("disclosure.bootrom.hint")}</p>
-              </div>
-            </details>
+              <details className="rounded-lg border border-border-default bg-bg-secondary">
+                <summary className="px-4 py-2.5 text-xs text-text-secondary cursor-pointer hover:text-text-primary">
+                  {t("disclosure.bootrom.summary")}
+                </summary>
+                <div className="px-4 pb-3 space-y-2 text-xs text-text-tertiary">
+                  <ol className="list-decimal list-inside space-y-1 ml-1">
+                    <li>{t("disclosure.bootrom.step1")}</li>
+                    <li>{t("disclosure.bootrom.step2")}</li>
+                    <li>{t("disclosure.bootrom.step3")}</li>
+                    <li>{t("disclosure.bootrom.step4")}</li>
+                    <li>{t("disclosure.bootrom.step5")}</li>
+                  </ol>
+                  <p className="mt-2">{t("disclosure.bootrom.hint")}</p>
+                </div>
+              </details>
 
-            {fw.adosInstallMethod === "web-flash" && !fw.usbSupported && (
-              <div className="bg-status-error/10 border border-status-error/30 p-4">
-                <p className="text-xs text-status-error font-semibold">{t("webusbWarning.title")}</p>
-                <p className="text-[10px] text-text-tertiary mt-1">{t("webusbWarning.body")}</p>
-              </div>
-            )}
+              {fw.adosInstallMethod === "web-flash" && !fw.usbSupported && (
+                <div className="rounded-md bg-status-error/10 px-3 py-2">
+                  <p className="text-xs text-status-error font-semibold">{t("webusbWarning.title")}</p>
+                  <p className="text-xs text-text-tertiary mt-1">{t("webusbWarning.body")}</p>
+                </div>
+              )}
 
-            <AdosAgentSection
-              stack={fw.firmwareStack as AdosAgentStack}
-              boards={fw.adosBoards}
-              loading={fw.adosLoading}
-              error={fw.adosError}
-              selectedBoardId={fw.selectedAdosBoardId}
-              setSelectedBoardId={fw.setSelectedAdosBoardId}
-              onRetry={fw.loadAdosManifestRetry}
-              allChecked={fw.allChecked}
-              usbSupported={fw.usbSupported}
-            />
+              <AdosAgentSection
+                stack={fw.firmwareStack as AdosAgentStack}
+                boards={fw.adosBoards}
+                loading={fw.adosLoading}
+                error={fw.adosError}
+                selectedBoardId={fw.selectedAdosBoardId}
+                setSelectedBoardId={fw.setSelectedAdosBoardId}
+                onRetry={fw.loadAdosManifestRetry}
+                allChecked={fw.allChecked}
+                usbSupported={fw.usbSupported}
+              />
 
-            <PreFlashChecklist
-              items={fw.checklistItems}
-              checked={fw.checked}
-              setChecked={fw.setChecked}
-              intro={t("checklist.intro")}
-            />
+              <PreFlashChecklist
+                items={fw.checklistItems}
+                checked={fw.checked}
+                setChecked={fw.setChecked}
+                intro={t("checklist.intro")}
+              />
 
-            {fw.progress && (
-              <FirmwareFlashProgress progress={fw.progress} isFlashing={fw.isFlashing} onAbort={fw.handleAbort} />
-            )}
-            {fw.flashMessage && !fw.progress && (
-              <div className="bg-bg-secondary border border-border-default p-3">
-                <p className="text-[10px] text-text-tertiary font-mono">{fw.flashMessage}</p>
-              </div>
-            )}
-            {fw.currentError && (
-              <div className="bg-status-error/10 border border-status-error/30 p-3">
-                <p className="text-[10px] text-status-error">{fw.currentError}</p>
-              </div>
-            )}
-          </>
-        )}
+              {fw.progress && (
+                <FirmwareFlashProgress progress={fw.progress} isFlashing={fw.isFlashing} onAbort={fw.handleAbort} />
+              )}
+              {fw.flashMessage && !fw.progress && (
+                <div className="rounded-md bg-bg-tertiary/50 px-3 py-2">
+                  <p className="text-xs text-text-tertiary font-mono">{fw.flashMessage}</p>
+                </div>
+              )}
+              {fw.currentError && (
+                <div className="rounded-md bg-status-error/10 px-3 py-2">
+                  <p className="text-xs text-status-error">{fw.currentError}</p>
+                </div>
+              )}
+            </>
+          )}
 
-        {/* AP_Periph (CAN node) stack */}
-        {isPeripheral && (
-          <>
-            <PreFlashChecklist items={fw.checklistItems} checked={fw.checked} setChecked={fw.setChecked} />
-            <FirmwareApPeriphSection
-              checklistAllChecked={fw.allChecked}
-              initialTargetNodeId={linkedNodeId}
-              isFlashing={fw.isFlashing}
-              onFlash={handleApPeriphFlash}
-            />
-          </>
-        )}
+          {/* AP_Periph (CAN node) stack */}
+          {isPeripheral && (
+            <>
+              <PreFlashChecklist items={fw.checklistItems} checked={fw.checked} setChecked={fw.setChecked} />
+              <FirmwareApPeriphSection
+                checklistAllChecked={fw.allChecked}
+                initialTargetNodeId={linkedNodeId}
+                isFlashing={fw.isFlashing}
+                onFlash={handleApPeriphFlash}
+              />
+            </>
+          )}
+        </div>
       </div>
-    </div>
+      <ConfirmDialog
+        open={fw.leaving}
+        variant="danger"
+        title={tr("leaveTitle")}
+        message={tr("leaveBody")}
+        confirmLabel={tr("leaveConfirm")}
+        cancelLabel={tr("stay")}
+        onConfirm={fw.leave}
+        onCancel={fw.stay}
+      />
+    </FcPage>
   );
 }

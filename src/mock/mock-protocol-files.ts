@@ -54,9 +54,11 @@ export class MockFcFiles {
       await delay(120);
       return packed;
     }
-    const total = 2048;
-    const data = new Uint8Array(total);
-    for (let i = 0; i < total; i++) data[i] = i & 0xff;
+    // A script reads as text; anything else is filler.
+    const data = path.endsWith(".lua")
+      ? new TextEncoder().encode(`-- ${path}\nfunction update()\n  gcs:send_text(6, "Demo script is running")\n  return update, 1000\nend\n\nreturn update, 1000\n`)
+      : Uint8Array.from({ length: 2048 }, (_, i) => i & 0xff);
+    const total = data.length;
     for (let ofs = 0; ofs < total; ofs += FTP_CHUNK) {
       await delay(60);
       if (onProgress) onProgress(Math.min(ofs + FTP_CHUNK, total), total);

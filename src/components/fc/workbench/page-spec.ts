@@ -1,0 +1,111 @@
+/**
+ * @module fc/workbench/page-spec
+ * @description The data a configuration page is made of. A page lists the
+ * parameters it edits, in groups, and names the drawing beside them; the
+ * workbench reads, renders, checks and saves them. Text fields hold locale
+ * keys, never sentences: `fcPages.*` for a page, `fcGroups.*` for a group and
+ * `fcFields.*` for a field.
+ * @license GPL-3.0-only
+ */
+
+import type { ComponentType } from "react";
+import type { VehicleClass } from "@/lib/protocol/types";
+import type { FirmwareFamily } from "./vehicle-gate";
+
+/** The page's values as the vehicle reported them, staged edits included. */
+export interface FcValues {
+  /** Undefined when the vehicle lacks the parameter or has not answered. */
+  get(param: string): number | undefined;
+  has(param: string): boolean;
+}
+
+export interface FcVisualProps {
+  values: FcValues;
+  dirty: ReadonlySet<string>;
+  /** Stage a value, exactly as the field beside the drawing would. */
+  set(param: string, v: number): void;
+}
+
+export interface FcActionsProps {
+  /** Reads the page again, after the vehicle changed what its settings mean. */
+  reload: () => void;
+}
+
+export type FcFieldKind = "number" | "slider" | "enum" | "bitmask" | "toggle";
+
+export interface FcFieldSpec {
+  /** Current parameter name, resolved to the spelling the vehicle has. */
+  param: string;
+  /** `fcFields.*` key; without one the row shows the metadata's own name. */
+  label?: string;
+  /** Read as a name when neither a label nor the metadata gives one. */
+  short?: string;
+  /** Without one the metadata decides: bits, options, on/off or a number. */
+  kind?: FcFieldKind;
+  unit?: string;
+  /** Shown value divided by the stored one: 0.01 shows centimetres as metres. */
+  scale?: number;
+  /** Step of the shown value. */
+  step?: number;
+  /** Of an enum's values, the ones that fit; the vehicle's own value always stays. */
+  options?: readonly number[];
+  /** How the field reads when that depends on another setting: a rate model, a unit switch, a frame class. */
+  reads?: (v: FcValues) => Pick<FcFieldSpec, "label" | "unit" | "scale" | "step" | "options">;
+  /** Vehicles that have it, when only some of the page's vehicles do. */
+  vehicleClasses?: VehicleClass[];
+  showWhen?: (v: FcValues) => boolean;
+}
+
+/** A family of numbered parameters laid out as a table: SERVO1_MIN is row 1, column MIN. */
+export interface FcTableSpec {
+  /** Splits a name into the named groups `row` and `col`. */
+  parse: RegExp;
+  /** `fcFields.*` key of a row's name, with `n` for its number. */
+  row: string;
+  /** Added to the number in the name, where names count from 0. */
+  offset?: number;
+  /** In order: the `col` part of a name and the `fcFields.*` key of its heading. */
+  columns: readonly { col: string; label: string }[];
+  /** Rows in use; the ones after them are left out. */
+  rows?: (v: FcValues) => number | undefined;
+}
+
+export interface FcGroupSpec {
+  id: string;
+  /** `fcGroups.*` key. */
+  title: string;
+  /** `fcGroups.*` key. */
+  help?: string;
+  fields?: FcFieldSpec[];
+  /** Adds every parameter the vehicle has that matches, after `fields`. */
+  match?: RegExp;
+  /** Taken off the names `match` found, where the page already says it: /^vtx_/. */
+  strip?: RegExp;
+  /** One row per number instead of one per parameter. The card takes the full width. */
+  table?: FcTableSpec;
+  /** Edits the group's fields itself, instead of one row each. The card takes the full width. */
+  body?: ComponentType<FcVisualProps>;
+  /** Firmware the group's names belong to, on a page several firmwares share. */
+  firmware?: FirmwareFamily[];
+  vehicleClasses?: VehicleClass[];
+  showWhen?: (v: FcValues) => boolean;
+}
+
+export interface FcPageSpec {
+  id: string;
+  /** `fcPages.*` key. */
+  title: string;
+  /** `fcPages.*` key. */
+  help: string;
+  groups: FcGroupSpec[];
+  /** Without one the controls take the full width. */
+  visual?: ComponentType<FcVisualProps> | ComponentType;
+  /** What the page does besides editing parameters: cards under the fields. */
+  tools?: ComponentType<FcVisualProps & FcActionsProps> | ComponentType<FcVisualProps> | ComponentType;
+  /** Right end of the title row, for what decides which settings these are: a profile. */
+  actions?: ComponentType<FcActionsProps>;
+  /** Why the page cannot be saved as it is: an `fcPages.*` key and what it names. */
+  problem?: (v: FcValues) => { key: string; values?: Record<string, string | number> } | null;
+  /** Words the settings search also finds this page by, as an operator would type them. */
+  search?: string[];
+}

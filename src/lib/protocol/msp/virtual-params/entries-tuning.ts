@@ -47,7 +47,7 @@ entries.push([
 ]);
 entries.push([
   'BF_RC_EXPO',
-  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 1, 1, 'RC Expo', 0, 255),
+  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 1, 1, 'RC Expo', 0, 100),
 ]);
 entries.push([
   'BF_ROLL_RATE',
@@ -63,15 +63,15 @@ entries.push([
 ]);
 entries.push([
   'BF_THROTTLE_MID',
-  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 6, 6, 'Throttle Mid', 0, 255),
+  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 6, 6, 'Throttle Mid', 0, 100),
 ]);
 entries.push([
   'BF_THROTTLE_EXPO',
-  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 7, 7, 'Throttle Expo', 0, 255),
+  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 7, 7, 'Throttle Expo', 0, 100),
 ]);
 entries.push([
   'BF_RC_YAW_EXPO',
-  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 10, 10, 'RC Yaw Expo', 0, 255),
+  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 10, 10, 'RC Yaw Expo', 0, 100),
 ]);
 entries.push([
   'BF_RC_YAW_RATE',
@@ -83,7 +83,7 @@ entries.push([
 ]);
 entries.push([
   'BF_RC_PITCH_EXPO',
-  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 13, 13, 'RC Pitch Expo', 0, 255),
+  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 13, 13, 'RC Pitch Expo', 0, 100),
 ]);
 entries.push([
   'BF_THROTTLE_LIMIT_TYPE',
@@ -107,7 +107,7 @@ entries.push([
 ]);
 entries.push([
   'BF_RATES_TYPE',
-  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 22, 22, 'Rates Type', 0, 5),
+  u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 22, 22, 'Rates Type', 0, 4),
 ]);
 
 
@@ -152,11 +152,11 @@ entries.push([
 ]);
 entries.push([
   'BF_DTERM_LPF_TYPE',
-  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 17, 17, 'D-term Lowpass Type', 0, 2),
+  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 17, 17, 'D-term Lowpass Type', 0, 3),
 ]);
 entries.push([
   'BF_GYRO_HARDWARE_LPF',
-  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 18, 18, 'Gyro Hardware LPF', 0, 2),
+  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 18, 18, 'Gyro Hardware LPF', 0, 3),
 ]);
 entries.push([
   'BF_GYRO_LPF2_HZ',
@@ -164,11 +164,11 @@ entries.push([
 ]);
 entries.push([
   'BF_GYRO_LPF_TYPE',
-  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 24, 24, 'Gyro Lowpass Type', 0, 2),
+  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 24, 24, 'Gyro Lowpass Type', 0, 3),
 ]);
 entries.push([
   'BF_GYRO_LPF2_TYPE',
-  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 25, 25, 'Gyro Lowpass 2 Type', 0, 2),
+  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 25, 25, 'Gyro Lowpass 2 Type', 0, 3),
 ]);
 entries.push([
   'BF_DTERM_LPF2_HZ',
@@ -176,7 +176,7 @@ entries.push([
 ]);
 entries.push([
   'BF_DTERM_LPF2_TYPE',
-  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 28, 28, 'D-term Lowpass 2 Type', 0, 2),
+  u8Param(MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG, 28, 28, 'D-term Lowpass 2 Type', 0, 3),
 ]);
 entries.push([
   'BF_GYRO_LPF_DYN_MIN_HZ',
@@ -231,7 +231,7 @@ entries.push([
 ]);
 entries.push([
   'BF_MOTOR_PWM_PROTOCOL',
-  u8Param(MSP_ADVANCED_CONFIG, MSP_SET_ADVANCED_CONFIG, 3, 3, 'Motor PWM Protocol', 0, 9),
+  u8Param(MSP_ADVANCED_CONFIG, MSP_SET_ADVANCED_CONFIG, 3, 3, 'Motor PWM Protocol', 0, 10),
 ]);
 entries.push([
   'BF_MOTOR_PWM_RATE',

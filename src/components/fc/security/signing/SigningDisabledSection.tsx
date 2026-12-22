@@ -1,25 +1,28 @@
 "use client";
 
 /**
- * @module components/fc/security/signing/SigningDisabledSection
- * @description Rendered when the FC supports signing but no browser key is
- * enrolled. Shows the Enable button, the staged enrollment progress UI, and
- * the import path for a key that is already on the FC (from another browser
- * or an export backup).
+ * @module fc/security/signing/SigningDisabledSection
+ * @description The vehicle can sign and this browser holds no key: turning
+ * signing on, its progress, and taking a key that is already on the flight
+ * controller, from another browser or a backup.
+ * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
 import { ShieldOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Row, ToggleCell } from "@/components/fc/workbench/controls";
 import { EnrollmentProgress } from "../EnrollmentProgress";
-import { FcSection } from "@/components/fc/shared/FcSection";
+import { SigningError } from "./SigningError";
 
 export interface SigningDisabledSectionProps {
   busy: boolean;
   enrollStartedAt: number | null;
   enrollFailed: boolean;
+  error: string | null;
   onEnable: () => void;
   onImport: () => void;
-  onResetEnroll: () => void;
   onCancelEnroll: () => void;
   /** Whether the enrollment also stores the key on the node. */
   agentHoldsKey: boolean;
@@ -27,71 +30,25 @@ export interface SigningDisabledSectionProps {
 }
 
 export function SigningDisabledSection({
-  busy,
-  enrollStartedAt,
-  enrollFailed,
-  onEnable,
-  onImport,
-  onResetEnroll,
-  onCancelEnroll,
-  agentHoldsKey,
-  onAgentHoldsKeyChange,
+  busy, enrollStartedAt, enrollFailed, error, onEnable, onImport, onCancelEnroll, agentHoldsKey, onAgentHoldsKeyChange,
 }: SigningDisabledSectionProps) {
+  const t = useTranslations("fcSigning");
   const tr = useTranslations("fcPanels.signingDisabledSection");
+  const enrolling = enrollStartedAt !== null;
   return (
-    <FcSection>
-      <div className="flex items-center gap-2 text-text-primary">
-        <ShieldOff size={16} aria-hidden="true" />
-        <span className="font-medium">{tr("mavlinkSigningIsOff")}</span>
-      </div>
-      <p className="text-sm text-text-tertiary">
-        Enable signing to require a 32-byte HMAC key on every command sent to this drone.{" "}
-        {agentHoldsKey
-          ? "The key is kept in this browser and on the node, which signs its own traffic with it. A copy is pushed to the flight controller once."
-          : "The key lives only in this browser. A copy is pushed to the flight controller once."}
-      </p>
-      <label className="flex items-start gap-2 text-sm text-text-secondary">
-        <input
-          type="checkbox"
-          className="mt-0.5"
-          checked={agentHoldsKey}
-          disabled={busy || enrollStartedAt !== null}
-          onChange={(e) => onAgentHoldsKeyChange(e.target.checked)}
-        />
-        <span>
-          {tr("letTheAgentSignIts")}
-          <span className="block text-xs text-text-tertiary">
-            {tr("withoutThisTheFlightController")}
-          </span>
-        </span>
-      </label>
-      {enrollStartedAt !== null ? (
-        <EnrollmentProgress
-          startedAt={enrollStartedAt}
-          failed={enrollFailed}
-          onRetry={onResetEnroll}
-          onCancel={onCancelEnroll}
-        />
+    <Card title={tr("mavlinkSigningIsOff")} icon={ShieldOff} help={agentHoldsKey ? t("offHelpNode") : t("offHelp")} className="h-auto">
+      <Row label={t("nodeSigns")} help={tr("withoutThisTheFlightController")}>
+        <ToggleCell label={t("nodeSigns")} checked={agentHoldsKey} disabled={busy || enrolling} onChange={onAgentHoldsKeyChange} />
+      </Row>
+      {enrolling ? (
+        <EnrollmentProgress startedAt={enrollStartedAt} failed={enrollFailed} onRetry={onEnable} onCancel={onCancelEnroll} />
       ) : (
-        <div className="flex gap-2 flex-wrap">
-          <button
-            type="button"
-            className="px-4 py-2 bg-accent-primary text-accent-foreground text-sm font-medium disabled:opacity-50"
-            onClick={onEnable}
-            disabled={busy}
-          >
-            {tr("enableSigning")}
-          </button>
-          <button
-            type="button"
-            className="px-4 py-2 text-sm border border-border-default hover:bg-bg-tertiary disabled:opacity-50"
-            onClick={onImport}
-            disabled={busy}
-          >
-            {tr("importAnExistingKey")}
-          </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button disabled={busy} onClick={onEnable}>{tr("enableSigning")}</Button>
+          <Button variant="secondary" disabled={busy} onClick={onImport}>{tr("importAnExistingKey")}</Button>
         </div>
       )}
-    </FcSection>
+      <SigningError message={error} />
+    </Card>
   );
 }

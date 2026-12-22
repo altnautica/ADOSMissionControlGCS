@@ -42,6 +42,7 @@ import {
   usePluginSkillHostStore,
   type PluginSkillReportedState,
 } from "@/lib/skills/plugin-skill-host-store";
+import { startPoll } from "@/lib/poll";
 import { hasSpecString, specString } from "@/lib/cockpit/spec-strings";
 import type { FollowPhase } from "@/lib/hud/nav-types";
 import { holdReasonWord } from "@/lib/vision/target-format";
@@ -183,20 +184,14 @@ export function usePluginSkillEgress(droneId: string | null | undefined): void {
     // Only poll when there is a drone and a local-first plugin set to read.
     if (!droneId || !localPlugins || localPlugins.length === 0) return;
 
-    let cancelled = false;
-    // One sweep at a time: an agent slower than the interval would otherwise
-    // stack a new request per plugin on every tick.
-    let inFlight = false;
     // The agent `ts_ms` last republished per drone, plugin and topic.
     const lastPublished = new Map<string, number>();
 
-    const pollOnce = async () => {
+    const sweep = async (signal: AbortSignal) => {
       const id = droneRef.current;
       const plugins = pluginsRef.current;
-      if (!id || !plugins || inFlight) return;
-      inFlight = true;
+      if (!id || !plugins) return;
 
-      try {
       await Promise.all(
         plugins.map(async (plugin) => {
           // State egress polls the LAN agent that hosts the plugin; only an
@@ -214,7 +209,7 @@ export function usePluginSkillEgress(droneId: string | null | undefined): void {
             plugin.bundle.apiKey,
           );
           const state = await client.getState(plugin.pluginId);
-          if (cancelled || !state) return;
+          if (signal.aborted || !state) return;
 
           const origin = agentStateOrigin(plugin.pluginId, id);
           for (const [topic, entry] of Object.entries(state)) {
@@ -244,20 +239,10 @@ export function usePluginSkillEgress(droneId: string | null | undefined): void {
           }
         }),
       );
-      } finally {
-        inFlight = false;
-      }
     };
 
-    // Fire once immediately so the bar lights up without a poll-interval wait,
-    // then on the interval.
-    void pollOnce();
-    const handle = setInterval(() => void pollOnce(), POLL_INTERVAL_MS);
-
-    return () => {
-      cancelled = true;
-      clearInterval(handle);
-    };
+    // The first sweep is immediate, so the bar lights up without a wait.
+    return startPoll({ fn: sweep, intervalMs: POLL_INTERVAL_MS });
     // Re-arm on drone switch or when the local plugin set changes identity
     // (the source hook memoizes its array). The refs carry the live values
     // between re-arms.

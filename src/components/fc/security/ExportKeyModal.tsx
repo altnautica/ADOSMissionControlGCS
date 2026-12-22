@@ -30,12 +30,14 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X, AlertTriangle, Check, Clipboard, Loader2 } from "lucide-react";
-
-
+import { Check, Clipboard, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import type { AgentClient } from "@/lib/agent/client";
 import { useSigningStore } from "@/stores/signing-store";
 import { enrollNewKey } from "./signing/enroll-key";
+import { SigningError } from "./signing/SigningError";
 
 interface Props {
   client: AgentClient;
@@ -147,207 +149,83 @@ export function ExportKeyModal({ client, droneId, linkId, open, onClose }: Props
     await copyPendingKey();
   }
 
-  if (!open) return null;
-
+  const cancelButton = (label: string) => <Button variant="ghost" onClick={onClose}>{label}</Button>;
   return (
-    <div
-      role="dialog"
-      aria-labelledby="export-key-title"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/70"
-      onClick={(e) => e.target === e.currentTarget && state !== "rotating" && onClose()}
-    >
-      <div className="bg-bg-secondary border border-border-default max-w-md w-full mx-4 p-6 space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <AlertTriangle size={18} className="text-status-warning" aria-hidden="true" />
-            <h2 id="export-key-title" className="text-base font-semibold text-text-primary">
-              {tr("exportSigningKey")}
-            </h2>
+    <Modal open={open} onClose={onClose} title={tr("exportSigningKey")} size="sm" closeBlocked={state === "rotating"} disableBackdropClose={state === "rotating"}>
+      {state === "confirm" && (
+        <div className="flex flex-col gap-3 text-ui text-text-secondary">
+          <p>{tr("exportingRotatesTheKeyA")}</p>
+          <p>{tr("theNewKeyNeverAppears")}</p>
+          <label className="flex flex-col gap-1">
+            <span>{tr.rich("typeToContinue", { word: (c) => <span className="font-mono font-semibold text-text-primary">{c}</span> })}</span>
+            <Input type="text" value={phrase} onChange={(e) => setPhrase(e.target.value)} className="font-mono" autoFocus />
+          </label>
+          <div className="flex justify-end gap-2">
+            {cancelButton(tr("cancel"))}
+            <Button disabled={phrase !== "EXPORT"} onClick={() => void handleExport()}>{tr("rotateAndCopy")}</Button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={state === "rotating"}
-            aria-label={tr("close")}
-            className="text-text-tertiary hover:text-text-primary disabled:opacity-40"
-          >
-            <X size={18} />
-          </button>
         </div>
+      )}
 
-        {state === "confirm" && (
-          <div className="space-y-3">
-            <p className="text-sm text-text-secondary">
-              {tr("exportingRotatesTheKeyA")}
-            </p>
-            <p className="text-sm text-text-secondary">
-              {tr("theNewKeyNeverAppears")}
-            </p>
-            <label className="block text-sm text-text-secondary">
-              <span className="block mb-1">
-                {tr.rich("typeToContinue", { word: (c) => <span className="font-mono font-bold text-text-primary">{c}</span> })}
-              </span>
-              <input
-                type="text"
-                value={phrase}
-                onChange={(e) => setPhrase(e.target.value)}
-                className="w-full bg-bg-primary border border-border-default px-3 py-1.5 text-sm font-mono text-text-primary"
-                autoFocus
-              />
-            </label>
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 text-sm text-text-tertiary hover:text-text-secondary"
-              >
-                {tr("cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={handleExport}
-                disabled={phrase !== "EXPORT"}
-                className="px-3 py-1.5 text-sm bg-accent-primary text-accent-foreground disabled:opacity-40"
-              >
-                {tr("rotateAndCopy")}
-              </button>
+      {state === "rotating" && (
+        <p role="status" className="flex items-center gap-3 py-4 text-ui text-text-secondary">
+          <Loader2 size={16} className="animate-spin" aria-hidden />
+          {tr("rotatingKey")}
+        </p>
+      )}
+
+      {state === "copied" && (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start gap-2 text-status-success">
+            <Check size={16} className="mt-0.5 shrink-0" aria-hidden />
+            <div>
+              <p className="text-ui font-medium">{tr("copiedToClipboard")}</p>
+              <p className="text-xs text-text-tertiary">{tr("pasteWithin", { seconds: secondsLeft })}</p>
             </div>
           </div>
-        )}
-
-        {state === "rotating" && (
-          <div className="flex items-center gap-3 text-sm text-text-secondary py-4">
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            <span>{tr("rotatingKey")}</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs tabular-nums text-text-tertiary">
+              <Clipboard size={12} className="mr-1 inline" aria-hidden />
+              {tr("autoClearsIn", { seconds: secondsLeft })}
+            </span>
+            <Button variant="secondary" onClick={() => void clearClipboard(400)}>{tr("clearNow")}</Button>
           </div>
-        )}
+        </div>
+      )}
 
-        {state === "copied" && (
-          <div className="space-y-3">
-            <div className="flex items-start gap-2 text-status-success">
-              <Check size={16} className="mt-0.5" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium">{tr("copiedToClipboard")}</p>
-                <p className="text-xs text-text-tertiary">
-                  {tr("pasteWithin", { seconds: secondsLeft })}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs text-text-tertiary">
-                <Clipboard size={12} className="inline mr-1" aria-hidden="true" />
-                {tr("autoClearsIn", { seconds: secondsLeft })}
-              </span>
-              <button
-                type="button"
-                onClick={() => void clearClipboard(400)}
-                className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary"
-              >
-                {tr("clearNow")}
-              </button>
-            </div>
+      {state === "copy_failed" && (
+        <div className="flex flex-col gap-3">
+          <SigningError message={tr("copyRefused", { reason: errorMsg })} />
+          <div className="flex justify-end gap-2">
+            {cancelButton(tr("closeWithoutCopying"))}
+            <Button onClick={() => void copyPendingKey()}>{tr("copyAgain")}</Button>
           </div>
-        )}
+        </div>
+      )}
 
-        {state === "copy_failed" && (
-          <div className="space-y-3">
-            <div
-              role="alert"
-              className="flex items-start gap-2 text-sm text-status-warning border border-status-warning/40 bg-status-warning/5 p-3"
-            >
-              <AlertTriangle size={14} className="mt-0.5" aria-hidden="true" />
-              <span>
-                The new key is enrolled and stored in this browser, but the clipboard refused it
-                ({errorMsg || "copy failed"}). Copy it again before closing: this dialog only exports by
-                rotating, so exporting after it closes replaces the key again.
-              </span>
-            </div>
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 text-sm text-text-tertiary hover:text-text-secondary"
-              >
-                {tr("closeWithoutCopying")}
-              </button>
-              <button
-                type="button"
-                onClick={() => void copyPendingKey()}
-                className="px-3 py-1.5 text-sm bg-accent-primary text-accent-foreground"
-              >
-                {tr("copyAgain")}
-              </button>
-            </div>
-          </div>
-        )}
+      {(state === "clearing" || state === "cleared") && (
+        <p role="status" className="flex items-center gap-2 py-4 text-ui text-text-secondary">
+          {state === "clearing" ? <Clipboard size={16} aria-hidden /> : <Check size={16} className="text-status-success" aria-hidden />}
+          {state === "clearing" ? tr("clearingClipboard") : tr("clipboardCleared")}
+        </p>
+      )}
 
-        {state === "clearing" && (
-          <div className="flex items-center gap-2 text-sm text-text-secondary py-4">
-            <Clipboard size={16} aria-hidden="true" />
-            <span>{tr("clearingClipboard")}</span>
+      {state === "clear_failed" && (
+        <div className="flex flex-col gap-3">
+          <SigningError message={tr("clearRefused", { reason: errorMsg })} />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => void clearClipboard(400)}>{tr("tryAgain")}</Button>
+            <Button variant="secondary" onClick={onClose}>{tr("iClearedIt")}</Button>
           </div>
-        )}
+        </div>
+      )}
 
-        {state === "cleared" && (
-          <div className="flex items-center gap-2 text-sm text-text-secondary py-4">
-            <Check size={16} className="text-status-success" aria-hidden="true" />
-            <span>{tr("clipboardCleared")}</span>
-          </div>
-        )}
-
-        {state === "clear_failed" && (
-          <div className="space-y-3">
-            <div
-              role="alert"
-              className="flex items-start gap-2 text-sm text-status-warning border border-status-warning/40 bg-status-warning/5 p-3"
-            >
-              <AlertTriangle size={14} className="mt-0.5" aria-hidden="true" />
-              <span>
-                The clipboard could not be cleared ({errorMsg || "write refused"}). The signing key is
-                still in it: copy something else now, and clear any clipboard history.
-              </span>
-            </div>
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => void clearClipboard(400)}
-                className="px-3 py-1.5 text-sm text-text-tertiary hover:text-text-secondary"
-              >
-                {tr("tryAgain")}
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 text-sm border border-border-default hover:bg-bg-tertiary"
-              >
-                {tr("iClearedIt")}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {state === "error" && (
-          <div className="space-y-3">
-            <div
-              role="alert"
-              className="flex items-start gap-2 text-sm text-status-error border border-status-error/40 bg-status-error/5 p-3"
-            >
-              <AlertTriangle size={14} className="mt-0.5" aria-hidden="true" />
-              <span>{errorMsg || "Export failed."}</span>
-            </div>
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1.5 text-sm text-text-tertiary hover:text-text-secondary"
-              >
-                {tr("close")}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+      {state === "error" && (
+        <div className="flex flex-col gap-3">
+          <SigningError message={errorMsg} />
+          <div className="flex justify-end">{cancelButton(tr("close"))}</div>
+        </div>
+      )}
+    </Modal>
   );
 }

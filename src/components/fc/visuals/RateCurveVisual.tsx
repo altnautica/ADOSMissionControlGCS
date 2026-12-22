@@ -4,16 +4,18 @@
  * @module fc/visuals/RateCurveVisual
  * @description Turn rate against stick for each axis, with the stick where it
  * is now. Betaflight's rate models come from the shared rate arithmetic;
- * ArduPilot's and PX4's acro curves are drawn from their own settings.
+ * ArduPilot's, PX4's and iNav's curves are drawn from their own settings.
  * @license GPL-3.0-only
  */
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
+import { applyRates } from "@/lib/fc/bf-rates";
 import { live, pulse01, show, useLive, write } from "./live";
 import { curvePath, project, ticks, type Domain, type PlotBox } from "./plot";
 import { stickChannels } from "./SticksVisual";
 import type { FcValues, FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
 import { Label, VisualFrame, firstOf } from "./VisualFrame";
 
 export interface RateAxis {
@@ -41,13 +43,54 @@ export function rateAxes(values: FcValues): RateAxis[] {
       { axis: "yaw", rate: px4Curve(v("MC_ACRO_Y_MAX") ?? px4, v("MC_ACRO_EXPO_Y") ?? 0, v("MC_ACRO_SUPEXPOY") ?? 0) },
     ];
   }
+  const model = v("BF_RATES_TYPE");
+  if (model !== undefined) {
+    const betaflight = (axis: RateAxis["axis"], rc: string, expo: string, sup: string, limit: string): RateAxis => {
+      const rates = { rcRate: v(rc) ?? 0, expo: v(expo) ?? 0, superRate: v(sup) ?? 0, rateLimit: v(limit) ?? 1998 };
+      return { axis, rate: (x) => applyRates(model, rates, x) };
+    };
+    return [
+      betaflight("roll", "BF_RC_RATE", "BF_RC_EXPO", "BF_ROLL_RATE", "BF_ROLL_RATE_LIMIT"),
+      betaflight("pitch", "BF_RC_PITCH_RATE", "BF_RC_PITCH_EXPO", "BF_PITCH_RATE", "BF_PITCH_RATE_LIMIT"),
+      betaflight("yaw", "BF_RC_YAW_RATE", "BF_RC_YAW_EXPO", "BF_YAW_RATE", "BF_YAW_RATE_LIMIT"),
+    ];
+  }
+  // iNav stores tens of degrees a second and expo as a percentage.
+  const inav = v("roll_rate");
+  if (inav !== undefined) {
+    const expo = (v("rc_expo") ?? 0) / 100;
+    return [
+      { axis: "roll", rate: apCurve(inav * 10, expo) },
+      { axis: "pitch", rate: apCurve((v("pitch_rate") ?? inav) * 10, expo) },
+      { axis: "yaw", rate: apCurve((v("yaw_rate") ?? inav) * 10, (v("rc_yaw_expo") ?? 0) / 100) },
+    ];
+  }
+  const wing = v("FW_ACRO_X_MAX");
+  if (wing !== undefined) {
+    return [
+      { axis: "roll", rate: apCurve(wing, 0) },
+      { axis: "pitch", rate: apCurve(v("FW_ACRO_Y_MAX") ?? wing, 0) },
+      ...(v("FW_ACRO_Z_MAX") === undefined ? [] : [{ axis: "yaw" as const, rate: apCurve(v("FW_ACRO_Z_MAX")!, 0) }]),
+    ];
+  }
+  // ArduSub: the gain turns the full 45 degree stick into a rate.
+  const subGain = v("ACRO_RP_P");
+  if (subGain !== undefined) {
+    const expo = v("ACRO_EXPO") ?? 0;
+    return [
+      { axis: "roll", rate: apCurve(45 * subGain, expo) },
+      { axis: "pitch", rate: apCurve(45 * subGain, expo) },
+      { axis: "yaw", rate: apCurve(45 * (v("ACRO_YAW_P") ?? subGain), expo) },
+    ];
+  }
   const rp = firstOf(values, "ACRO_RP_RATE", "ACRO_ROLL_RATE")?.value;
   if (rp === undefined) return [];
   const pitch = v("ACRO_PITCH_RATE") ?? rp;
+  const yaw = firstOf(values, "ACRO_Y_RATE", "ACRO_YAW_RATE")?.value;
   return [
     { axis: "roll", rate: apCurve(rp, v("ACRO_RP_EXPO") ?? 0) },
     { axis: "pitch", rate: apCurve(pitch, v("ACRO_RP_EXPO") ?? 0) },
-    ...(v("ACRO_Y_RATE") === undefined ? [] : [{ axis: "yaw" as const, rate: apCurve(v("ACRO_Y_RATE")!, v("ACRO_Y_EXPO") ?? 0) }]),
+    ...(yaw === undefined ? [] : [{ axis: "yaw" as const, rate: apCurve(yaw, v("ACRO_Y_EXPO") ?? 0) }]),
   ];
 }
 
@@ -62,7 +105,7 @@ export function RateCurves({ axes, values }: { axes: readonly RateAxis[]; values
   const note = useRef<HTMLSpanElement>(null);
   const top = Math.max(100, ...axes.map((a) => Math.abs(a.rate(1))));
   const domain: Domain = { x: [-1, 1], y: [-top, top] };
-  const map = stickChannels(values);
+  const map = stickChannels(values, useVehicle().firmware);
   useLive(() => {
     const rc = live("rc");
     if (note.current) note.current.hidden = rc !== null;

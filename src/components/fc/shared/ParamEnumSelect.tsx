@@ -30,7 +30,7 @@ export interface ParamEnums {
  * the panel already holds from `useParamMetadataMap`; canonical names are
  * mapped to the firmware-native name (e.g. PX4 `COM_LOW_BAT_ACT`) first.
  */
-export function useParamEnums(metadata: Map<string, ParamMetadata>): ParamEnums {
+export function useParamEnums(metadata: ReadonlyMap<string, ParamMetadata>): ParamEnums {
   const { paramName, firmwareType } = useParamLabel();
   const enumValues = useCallback(
     (canonical: string) => resolveParamEnum(paramName(canonical), metadata, firmwareType),

@@ -13,28 +13,37 @@
  */
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Cpu, Play } from "lucide-react";
 
 import { StepCard } from "@/components/aircraft-setup/StepCard";
 import { Button } from "@/components/ui/button";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { findStep, type FcSetupController } from "@/lib/fc-setup/use-fc-setup";
+import type { StepState } from "@/lib/fc-setup/types";
 import { useArmedLock } from "@/hooks/use-armed-lock";
+import { CalibrationStep, type StepTone } from "./CalibrationStep";
+
+const STATE_TONE: Partial<Record<StepState, StepTone>> = { running: "info", waiting_user: "warning", done: "success", failed: "error" };
 
 export function AgentSetupStep({
   setup,
   wizard,
   step,
+  title,
   children,
 }: {
   /** The drone's agent setup controller; null keeps the MAVLink panel. */
   setup: FcSetupController | null;
   wizard: "ground" | "air";
   step: string;
+  /** In a list of calibrations: its row, which opens and closes the card. */
+  title?: string;
   children: ReactNode;
 }) {
   // Ground steps (calibrations) are refused by the engine while armed; the
   // button says so up front, like the MAVLink panels it replaces.
+  const t = useTranslations("calibration");
   const { isHardBlocked } = useArmedLock();
   const current = setup ? findStep(setup.status, wizard, step) : null;
   if (!setup || !current) return <>{children}</>;
@@ -45,9 +54,9 @@ export function AgentSetupStep({
   const armedLocked = wizard === "ground" && isHardBlocked;
   const runLabel = specString(current.state === "pending" ? "setup.action.start" : "setup.action.run_again");
 
-  return (
+  const card = (
     <div className="space-y-2" data-testid={`agent-setup-${wizard}-${step}`} data-agent-routed="true">
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-text-tertiary">
+      <div className="flex items-center gap-2 text-2xs text-text-tertiary">
         <Cpu size={12} aria-hidden />
         <span>{specString("setup.wizard.entry.settings")}</span>
       </div>
@@ -77,5 +86,11 @@ export function AgentSetupStep({
         </p>
       )}
     </div>
+  );
+  if (!title) return card;
+  return (
+    <CalibrationStep title={title} status={t(`agentState.${current.state}`)} tone={STATE_TONE[current.state] ?? "neutral"} busy={active}>
+      {card}
+    </CalibrationStep>
   );
 }

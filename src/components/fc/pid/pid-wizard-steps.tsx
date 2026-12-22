@@ -1,22 +1,23 @@
+import { useTranslations } from "next-intl";
 import { Upload, BarChart3, Sparkles, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WizardStep } from "@/lib/analysis/types";
 
-export const STEPS: { id: WizardStep; label: string; icon: typeof Upload }[] = [
-  { id: "upload", label: "Upload", icon: Upload },
-  { id: "analysis", label: "Analysis", icon: BarChart3 },
-  { id: "recommendations", label: "AI Recs", icon: Sparkles },
-  { id: "apply", label: "Apply", icon: CheckCircle },
+export const STEPS: { id: WizardStep; icon: typeof Upload }[] = [
+  { id: "upload", icon: Upload },
+  { id: "analysis", icon: BarChart3 },
+  { id: "recommendations", icon: Sparkles },
+  { id: "apply", icon: CheckCircle },
 ];
 
 export type AnalysisTab = "fft" | "step" | "tracking" | "motors" | "summary";
 
-export const ANALYSIS_TABS: { id: AnalysisTab; label: string }[] = [
-  { id: "summary", label: "Summary" },
-  { id: "fft", label: "Noise (FFT)" },
-  { id: "step", label: "Step Response" },
-  { id: "tracking", label: "Tracking" },
-  { id: "motors", label: "Motors" },
+export const ANALYSIS_TABS: readonly AnalysisTab[] = [
+  "summary",
+  "fft",
+  "step",
+  "tracking",
+  "motors",
 ];
 
 interface StepIndicatorProps {
@@ -25,6 +26,7 @@ interface StepIndicatorProps {
 }
 
 export function StepIndicator({ wizardStep, setWizardStep }: StepIndicatorProps) {
+  const t = useTranslations("fcPanels.pidAnalysisSection");
   const stepIndex = STEPS.findIndex((s) => s.id === wizardStep);
   return (
     <div className="flex items-center justify-center gap-0">
@@ -37,7 +39,7 @@ export function StepIndicator({ wizardStep, setWizardStep }: StepIndicatorProps)
             <button
               onClick={() => { if (isCompleted || isCurrent) setWizardStep(step.id); }}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-medium transition-colors cursor-pointer",
+                "flex items-center gap-1.5 px-3 py-1.5 text-2xs font-medium transition-colors cursor-pointer",
                 isCompleted && "text-status-success",
                 isCurrent && "text-accent-primary",
                 !isCompleted && !isCurrent && "text-text-tertiary",
@@ -51,7 +53,7 @@ export function StepIndicator({ wizardStep, setWizardStep }: StepIndicatorProps)
               )}>
                 {isCompleted ? <CheckCircle size={10} className="text-status-success" /> : <Icon size={10} />}
               </div>
-              <span className="hidden sm:inline">{step.label}</span>
+              <span className="hidden sm:inline">{t(`step.${step.id}`)}</span>
             </button>
             {i < STEPS.length - 1 && (
               <div className={cn("w-8 h-px", i < stepIndex ? "bg-status-success" : "bg-border-default")} />

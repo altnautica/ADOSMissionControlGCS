@@ -6,20 +6,27 @@
  * @license GPL-3.0-only
  */
 
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAgentVideoSession } from "@/hooks/use-agent-video-session";
 
 const WHEP = "http://192.168.1.50:8080/whep";
 
+/** Every peer connection the hook created, newest last. */
+const peers: FakePeerConnection[] = [];
+
 class FakePeerConnection {
+  closed = false;
   connectionState: RTCPeerConnectionState = "new";
   iceGatheringState: RTCIceGathererState = "complete";
   localDescription: { sdp: string } | null = null;
   ontrack: ((event: { streams: unknown[] }) => void) | null = null;
   onconnectionstatechange: (() => void) | null = null;
   onicegatheringstatechange: (() => void) | null = null;
+  constructor() {
+    peers.push(this);
+  }
   addTransceiver() {}
   async createOffer() {
     return { type: "offer", sdp: "offer" };
@@ -36,7 +43,14 @@ class FakePeerConnection {
   async getStats() {
     return new Map();
   }
-  close() {}
+  close() {
+    this.closed = true;
+  }
+  /** Drive a connection-state change the way the browser would. */
+  transition(state: RTCPeerConnectionState) {
+    this.connectionState = state;
+    this.onconnectionstatechange?.();
+  }
 }
 
 const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
@@ -56,6 +70,7 @@ const keyOf = (init: RequestInit | undefined) => new Headers(init?.headers).get(
 
 describe("useAgentVideoSession", () => {
   beforeEach(() => {
+    peers.length = 0;
     fetchMock.mockClear();
     vi.stubGlobal("RTCPeerConnection", FakePeerConnection);
     vi.stubGlobal("fetch", fetchMock);
@@ -68,7 +83,7 @@ describe("useAgentVideoSession", () => {
   it("sends the pairing key on the offer and on the session DELETE", async () => {
     const videoEl = fakeVideo();
     const { result, unmount } = renderHook(() =>
-      useAgentVideoSession({ whepUrl: WHEP, apiKey: "k-1", enabled: true, videoEl, retryKey: 0 }),
+      useAgentVideoSession({ whepUrl: WHEP, apiKey: "k-1", enabled: true, videoEl }),
     );
     await waitFor(() => expect(result.current.state).toBe("connected"));
     expect(posts()).toHaveLength(1);
@@ -85,20 +100,40 @@ describe("useAgentVideoSession", () => {
   it("sends no key header when it has none", async () => {
     const videoEl = fakeVideo();
     const { result } = renderHook(() =>
-      useAgentVideoSession({ whepUrl: WHEP, apiKey: null, enabled: true, videoEl, retryKey: 0 }),
+      useAgentVideoSession({ whepUrl: WHEP, apiKey: null, enabled: true, videoEl }),
     );
     await waitFor(() => expect(result.current.state).toBe("connected"));
     expect(keyOf(posts()[0][1])).toBeNull();
   });
 
-  it("reports a refused offer as WHEP <status>", async () => {
+  it("reports a refused offer with its status", async () => {
     fetchMock.mockImplementationOnce(async () => new Response("", { status: 401 }));
     const videoEl = fakeVideo();
     const { result } = renderHook(() =>
-      useAgentVideoSession({ whepUrl: WHEP, apiKey: null, enabled: true, videoEl, retryKey: 0 }),
+      useAgentVideoSession({ whepUrl: WHEP, apiKey: null, enabled: true, videoEl }),
     );
     await waitFor(() => expect(result.current.state).toBe("failed"));
-    expect(result.current.error).toBe("WHEP 401");
+    expect(result.current.error).toContain("401");
     expect(deletes()).toHaveLength(0);
+    // It dials again by itself.
+    await waitFor(() => expect(result.current.state).toBe("connected"), { timeout: 2000 });
+  });
+
+  it("drops a dead feed's last frame and its session at once, then reconnects", async () => {
+    const videoEl = fakeVideo();
+    const { result } = renderHook(() =>
+      useAgentVideoSession({ whepUrl: WHEP, apiKey: null, enabled: true, videoEl }),
+    );
+    await waitFor(() => expect(result.current.state).toBe("connected"));
+    expect(videoEl.srcObject).not.toBeNull();
+
+    act(() => peers[0].transition("failed"));
+    expect(result.current.state).toBe("failed");
+    expect(videoEl.srcObject).toBeNull();
+    expect(peers[0].closed).toBe(true);
+    expect(deletes()).toHaveLength(1);
+
+    await waitFor(() => expect(result.current.state).toBe("connected"), { timeout: 2000 });
+    expect(posts()).toHaveLength(2);
   });
 });

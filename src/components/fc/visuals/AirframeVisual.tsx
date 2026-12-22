@@ -9,7 +9,7 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { rotorsOf, silhouetteOf, type Silhouette } from "./airframe-geometry";
+import { rotorsOf, silhouetteOf, thrustersOf, type Silhouette } from "./airframe-geometry";
 import { live, pulse01, show, useLive } from "./live";
 import type { FcVisualProps } from "./types";
 import { useVehicle } from "./use-vehicle";
@@ -63,7 +63,8 @@ const PARTS: Partial<Record<Silhouette, { d: string; x: number; y: number; key: 
 export function AirframeVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.airframe");
   const { vehicleClass } = useVehicle();
-  const rotors = rotorsOf(values);
+  // A rover or a sub names its frame with the same parameters, for other shapes.
+  const rotors = vehicleClass === "rover" ? [] : vehicleClass === "sub" ? thrustersOf(values) : rotorsOf(values);
   const shape = silhouetteOf(values, vehicleClass);
   const rings = useRef(new Map<number, SVGCircleElement>());
   const note = useRef<HTMLSpanElement>(null);
@@ -89,7 +90,7 @@ export function AirframeVisual({ values }: FcVisualProps) {
       </defs>
       <path d={`M${CX} 6l7 13h-14z`} className="fill-text-tertiary" />
       <g transform={`translate(${CX} ${CY})`}>
-        {rotors.map((r) => (
+        {shape !== "sub" && rotors.map((r) => (
           <line key={r.number} x2={r.x * REACH} y2={-r.y * REACH} className="stroke-border-strong" strokeWidth={6} strokeLinecap="round" />
         ))}
         <path d={SHAPES[shape]} className={BODY} strokeWidth={1.5} strokeLinejoin="round" transform={winged ? "scale(1.12)" : undefined} />
@@ -105,7 +106,7 @@ export function AirframeVisual({ values }: FcVisualProps) {
           const y = -r.y * REACH;
           if (r.isServo) return <Label key={r.number} x={x} y={y - 14}>{t("yawServo", { n: r.number })}</Label>;
           return (
-            <g key={r.number} transform={`translate(${x} ${y})`}>
+            <g key={r.number} transform={`translate(${x} ${y})${r.thruster ? " scale(0.62)" : ""}`}>
               <circle r={R} className="fill-bg-secondary stroke-border-strong" strokeWidth={1.5} />
               <circle
                 ref={(el) => {
@@ -129,6 +130,7 @@ export function AirframeVisual({ values }: FcVisualProps) {
               )}
               <Label x={0} y={3} tone="ink" size={15} bold>{r.number}</Label>
               {r.spin && <Label x={0} y={17} size={8}>{r.spin}</Label>}
+              {r.thruster === "vertical" && <Label x={x > 0 ? 40 : -40} y={3} anchor={x > 0 ? "start" : "end"} size={16}>{t("verticalThruster")}</Label>}
             </g>
           );
         })}

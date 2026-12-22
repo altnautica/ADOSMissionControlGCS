@@ -8,6 +8,7 @@
 
 // Read commands
 export const MSP_BATTERY_CONFIG = 32;
+export const MSP_MIXER_CONFIG = 42;
 export const MSP_FEATURE_CONFIG = 36;
 export const MSP_ARMING_CONFIG = 61;
 export const MSP_FAILSAFE_CONFIG = 75;

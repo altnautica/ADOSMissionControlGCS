@@ -9,6 +9,11 @@
 
 import type { ParamBatchEntry } from "@/lib/fc/param-write";
 
+/** The vehicle's values by parameter name. */
+export interface CurrentValues {
+  get(name: string): number | undefined;
+}
+
 export interface RcChannelCapture {
   min: number;
   max: number;
@@ -17,7 +22,7 @@ export interface RcChannelCapture {
 
 export function rcCalibrationEntries(
   captures: readonly RcChannelCapture[],
-  current: ReadonlyMap<string, number>,
+  current: CurrentValues,
 ): ParamBatchEntry[] {
   const entries: ParamBatchEntry[] = [];
   captures.forEach((ch, i) => {

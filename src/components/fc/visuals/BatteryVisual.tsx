@@ -21,9 +21,12 @@ interface PackMarks {
   capacityMah: number | null;
 }
 
+/** Series cells the vehicle counted itself, when no setting states them. */
+const liveCells = () => live("battery")?.cellCount ?? null;
+
 /** Marks in pack volts. PX4 and iNav store volts per cell. */
 export function packMarks(values: FcValues): PackMarks {
-  const cells = firstOf(values, "BAT1_N_CELLS", "bat_cells")?.value || null;
+  const cells = firstOf(values, "BAT1_N_CELLS", "bat_cells")?.value || liveCells();
   const perCell = (name: string, scale = 1) => {
     const v = values.get(name);
     return v !== undefined && v > 0 && cells ? v * scale * cells : null;
@@ -40,11 +43,11 @@ export function packMarks(values: FcValues): PackMarks {
     return v !== undefined && px4Full !== null && px4Empty !== null ? px4Empty + v * (px4Full - px4Empty) : null;
   };
   return {
-    full: volts("BATT_MAX_VOLT") ?? volts("MOT_BAT_VOLT_MAX") ?? px4Full ?? perCell("vbat_max_cell_voltage", 0.01),
-    low: volts("BATT_LOW_VOLT") ?? share("BAT_LOW_THR") ?? perCell("vbat_warning_cell_voltage", 0.01),
-    critical: volts("BATT_CRT_VOLT") ?? share("BAT_CRIT_THR"),
+    full: volts("BATT_MAX_VOLT") ?? volts("MOT_BAT_VOLT_MAX") ?? px4Full ?? perCell("vbat_max_cell_voltage", 0.01) ?? perCell("BF_BATT_MAX_CELL", 0.01),
+    low: volts("BATT_LOW_VOLT") ?? share("BAT_LOW_THR") ?? perCell("vbat_warning_cell_voltage", 0.01) ?? perCell("BF_BATT_WARNING_CELL", 0.01),
+    critical: volts("BATT_CRT_VOLT") ?? share("BAT_CRIT_THR") ?? perCell("BF_BATT_MIN_CELL", 0.01),
     empty: volts("MOT_BAT_VOLT_MIN") ?? px4Empty ?? perCell("vbat_min_cell_voltage", 0.01),
-    capacityMah: firstOf(values, "BATT_CAPACITY", "BAT1_CAPACITY", "battery_capacity", "bat_capacity")?.value ?? null,
+    capacityMah: firstOf(values, "BATT_CAPACITY", "BAT1_CAPACITY", "battery_capacity", "BF_BATT_CAPACITY")?.value ?? null,
   };
 }
 

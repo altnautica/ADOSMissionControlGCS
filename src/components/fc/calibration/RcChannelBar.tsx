@@ -27,11 +27,11 @@ export function RcChannelBar({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[10px] font-mono text-text-secondary w-16 shrink-0">
+      <span className="text-2xs font-mono text-text-secondary w-16 shrink-0">
         CH{channel} <span className="text-text-tertiary">{label}</span>
       </span>
       <div className="relative h-4 bg-bg-tertiary flex-1">
-        <div className={cn("absolute top-0 left-0 h-full transition-all duration-100", barColor)}
+        <div className={cn("absolute top-0 left-0 h-full ", barColor)}
           style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
         {showCaptures && capturedMin < RC_PWM_MAX && (
           <div className="absolute top-0 h-full w-[2px] bg-status-error"
@@ -46,7 +46,7 @@ export function RcChannelBar({
             style={{ left: `${Math.min(100, Math.max(0, trimPct))}%` }} title={`Trim: ${capturedTrim}`} />
         )}
       </div>
-      <span className="text-[10px] font-mono text-text-tertiary w-10 text-right shrink-0">{value}</span>
+      <span className="text-2xs font-mono text-text-tertiary w-10 text-right shrink-0">{value}</span>
     </div>
   );
 }
@@ -59,8 +59,8 @@ export function RcCalSummaryTable({
 }) {
   const tm = useTranslations("fcPanels.rcChannelBar");
   return (
-    <div className="mb-3 overflow-x-auto">
-      <table className="w-full text-[10px] font-mono">
+    <div className="overflow-x-auto">
+      <table className="w-full text-2xs font-mono">
         <thead>
           <tr className="text-text-tertiary">
             <th className="text-left px-1 py-0.5">CH</th>

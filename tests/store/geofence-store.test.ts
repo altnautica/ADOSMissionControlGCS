@@ -34,6 +34,17 @@ describe('geofence-store', () => {
     useUploadReceiptsStore.setState({ receipts: {} });
   });
 
+  it('a repeated FENCE_STATUS changes nothing, so it does not save the fence again', () => {
+    useGeofenceStore.getState().updateBreachState(1, 2, 3);
+    const writes = vi.fn();
+    const unsubscribe = useGeofenceStore.subscribe(writes);
+    useGeofenceStore.getState().updateBreachState(1, 2, 3);
+    expect(writes).not.toHaveBeenCalled();
+    useGeofenceStore.getState().updateBreachState(1, 3, 3);
+    unsubscribe();
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
   // ------- Initial state -------
   it('has correct initial state', () => {
     const s = useGeofenceStore.getState();

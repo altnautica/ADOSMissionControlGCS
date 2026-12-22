@@ -36,16 +36,12 @@ export {
 // ── Battery / power ──────────────────────────────────────────
 export {
   decodeMspINavAnalog,
-  decodeMspINavBatteryConfig,
 } from "./decoders/inav/battery";
 
 // ── Rate, PID, EzTune, MC braking ────────────────────────────
 export {
   decodeMspINavRateProfile,
-  decodeMspINavMcBraking,
   decodeMspINavPid,
-  decodeMspINavRateDynamics,
-  decodeMspINavEzTune,
 } from "./decoders/inav/tuning";
 
 // ── Mixer / servo / output mapping ───────────────────────────
@@ -60,9 +56,6 @@ export {
 
 // ── OSD ──────────────────────────────────────────────────────
 export {
-  decodeMspINavOsdLayoutsHeader,
-  decodeMspINavOsdAlarms,
-  decodeMspINavOsdPreferences,
   decodeMspINavCustomOsdElementsInfo,
   decodeMspINavCustomOsdElement,
 } from "./decoders/inav/osd";

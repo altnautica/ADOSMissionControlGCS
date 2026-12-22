@@ -6,6 +6,7 @@
  */
 
 import {
+  MSP_MIXER_CONFIG,
   MSP_MOTOR_CONFIG, MSP_SET_MOTOR_CONFIG,
   MSP_BATTERY_CONFIG, MSP_SET_BATTERY_CONFIG,
   MSP_FEATURE_CONFIG, MSP_SET_FEATURE_CONFIG,
@@ -18,6 +19,17 @@ import {
 } from "./types";
 
 const entries: Array<[string, VirtualParamDef]> = [];
+
+// ── Mixer Config (MSP_MIXER_CONFIG=42): mixerMode_e, then the yaw reversal ──
+// Read only here: a new frame needs a reboot and a motor check.
+entries.push([
+  'BF_MIXER',
+  { ...u8Param(MSP_MIXER_CONFIG, MSP_MIXER_CONFIG, 0, 0, 'Frame', 0, 27), readOnly: true },
+]);
+entries.push([
+  'BF_MIXER_YAW_REVERSED',
+  { ...u8Param(MSP_MIXER_CONFIG, MSP_MIXER_CONFIG, 1, 1, 'Yaw motors reversed', 0, 1), readOnly: true },
+]);
 
 // ── Motor Config (MSP_MOTOR_CONFIG=131, MSP_SET_MOTOR_CONFIG=222) ──
 entries.push([
@@ -35,7 +47,7 @@ entries.push([
 entries.push([
   'BF_MOTOR_POLES',
   // Read offset 7, write offset 6 (write payload is shorter — no motorCount)
-  u8Param(MSP_MOTOR_CONFIG, MSP_SET_MOTOR_CONFIG, 7, 6, 'Motor Poles', 2, 36),
+  u8Param(MSP_MOTOR_CONFIG, MSP_SET_MOTOR_CONFIG, 7, 6, 'Motor Poles', 4, 255),
 ]);
 entries.push([
   'BF_MOTOR_USE_DSHOT_TELEMETRY',

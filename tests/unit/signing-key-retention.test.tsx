@@ -34,6 +34,8 @@ vi.mock("idb-keyval", () => ({
 
 import { useSigningActions } from "@/components/fc/security/signing/use-signing-actions";
 import { ExportKeyModal } from "@/components/fc/security/ExportKeyModal";
+import { SigningPage } from "@/components/fc/security/SigningPage";
+import { useDroneManager } from "@/stores/drone-manager";
 import { getRecord, getSigner, importAndStore } from "@/lib/protocol/signing-keystore";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { enrollSigningKey } from "@/lib/agent/agent-client/extras";
@@ -90,6 +92,23 @@ afterEach(() => {
   useAgentConnectionStore.setState(initialConnection, true);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe("the signing page", () => {
+  it("asks before it turns signing off", async () => {
+    await seedKey();
+    const client = stubClient(async () => ({}), async () => ({ sent: true, verified: true }));
+    useDroneManager.setState({ selectedDroneId: DRONE });
+    render(<SigningPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Disable signing" }));
+    expect(client.disableSigningOnFc).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    });
+    expect(client.disableSigningOnFc).toHaveBeenCalledTimes(1);
+    expect(await getRecord(DRONE)).toBeNull();
+    useDroneManager.setState({ selectedDroneId: null });
+  });
 });
 
 describe("enrollment that may have reached the FC", () => {

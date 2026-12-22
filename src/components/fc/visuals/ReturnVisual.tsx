@@ -9,6 +9,7 @@
 
 import { useTranslations } from "next-intl";
 import type { FcValues, FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
 import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
 
 export interface ReturnProfile {
@@ -49,8 +50,9 @@ const TOP = 66;
 
 export function ReturnVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.return");
+  const { vehicleClass } = useVehicle();
   const r = returnProfile(values);
-  const winged = firstOf(values, "LAND_FLARE_ALT", "FW_AIRSPD_TRIM") !== null && !values.has("LAND_SPD_MS");
+  const winged = (firstOf(values, "LAND_FLARE_ALT", "FW_AIRSPD_TRIM") !== null && !values.has("LAND_SPD_MS")) || (vehicleClass === "plane" && values.has("nav_rth_altitude"));
   const slowY = r.slowBelow !== null && r.height ? GROUND - Math.min(0.75, Math.max(0.12, r.slowBelow / r.height)) * (GROUND - TOP) : null;
   const way = winged ? `M330 170C312 110 300 ${TOP} 270 ${TOP}H180C130 ${TOP} 120 ${GROUND - 10} 56 ${GROUND - 4}` : `M330 170V${TOP}H92V${GROUND - 6}`;
   return (

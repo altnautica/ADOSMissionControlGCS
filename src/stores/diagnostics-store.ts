@@ -13,7 +13,7 @@ export interface MessageLogEntry {
    *
    * The producer already gates capture: `MAVLinkAdapter.diagnosticsEnabled`
    * is set true only while the Frames tab is mounted
-   * (`components/diagnostics/DiagnosticsPanel.tsx`), so nothing is formatted
+   * (`components/diagnostics/DiagnosticsPage.tsx`), so nothing is formatted
    * on a closed panel. This field is additionally released off all but the
    * newest {@link RAW_HEX_RETAIN} entries — the inspector only ever renders
    * the last 50, so retaining hex across the whole 2000-slot log pinned

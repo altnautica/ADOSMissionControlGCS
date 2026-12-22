@@ -93,20 +93,20 @@ export function FirmwareApPeriphNodeTable({ selectedNodeId, onSelect, slcanActiv
   }, [nodesMap]);
 
   return (
-    <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
-      <h2 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+    <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
+      <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
         <Cpu size={14} />
         {t("target.title")}
       </h2>
 
       {rows.length === 0 ? (
-        <p className="text-[10px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           {slcanActive ? t("target.noNodesActive") : t("target.noNodes")}
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[10px] text-text-secondary">
-            <thead className="text-text-tertiary uppercase">
+          <table className="w-full text-2xs text-text-secondary">
+            <thead className="text-text-tertiary">
               <tr>
                 <th className="text-left py-1.5 pr-2 font-normal w-8"></th>
                 <th className="text-left py-1.5 pr-2 font-normal">{t("target.column.id")}</th>

@@ -18,13 +18,14 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AgentClient } from "@/lib/agent/client";
 import type { BatteryHealth } from "@/lib/agent/agent-api.generated";
 import { relayProxyBaseUrl, type RelayReach } from "@/lib/nodes/relay-reach";
 import { isRecordingFor, markRecording } from "@/lib/telemetry-recorder";
 import { isDemoMode } from "@/lib/utils";
+import { usePoll } from "@/hooks/use-poll";
 import { Page } from "@/components/ui/page";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { useToast } from "@/components/ui/toast";
@@ -87,38 +88,24 @@ export function BatteryHealthPanel({
   const current = read.client === client ? read : EMPTY_READ;
   const data = current.data;
 
-  useEffect(() => {
-    if (!client) return;
-    let cancelled = false;
-    let inFlight = false;
-    const poll = async () => {
-      // A slow relay round-trip must not stack requests behind itself.
-      if (inFlight) return;
-      inFlight = true;
+  const poll = useCallback(
+    async (signal: AbortSignal) => {
+      if (!client) return;
       try {
         const next = await client.getBatteryHealth();
-        if (!cancelled) {
-          setRead({ client, data: next, failed: false, fetchedAt: Date.now() });
-        }
+        if (!signal.aborted) setRead({ client, data: next, failed: false, fetchedAt: Date.now() });
       } catch {
-        if (!cancelled) {
-          setRead((prev) =>
-            prev.client === client
-              ? { ...prev, failed: true }
-              : { client, data: null, failed: true, fetchedAt: null },
-          );
-        }
-      } finally {
-        inFlight = false;
+        if (signal.aborted) return;
+        setRead((prev) =>
+          prev.client === client
+            ? { ...prev, failed: true }
+            : { client, data: null, failed: true, fetchedAt: null },
+        );
       }
-    };
-    void poll();
-    const id = setInterval(() => void poll(), POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [client]);
+    },
+    [client],
+  );
+  usePoll({ fn: poll, intervalMs: POLL_MS, enabled: client !== null });
 
   // Announce each newly raised anomaly once.
   useEffect(() => {

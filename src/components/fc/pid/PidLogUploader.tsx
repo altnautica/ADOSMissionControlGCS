@@ -19,18 +19,18 @@ interface PidLogUploaderProps {
 /** Spinner, stage name and percentage while a log is being analysed. */
 export function AnalysisProgress({ progress }: { progress: { stage: string; percent: number } }) {
   return (
-    <div className="border border-border-default bg-bg-secondary p-6">
+    <div className="rounded-md bg-bg-tertiary/50 p-6">
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-8 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />
         <span className="text-xs font-medium text-text-primary">{progress.stage}</span>
         <div className="w-full max-w-xs">
           <div className="h-1.5 bg-bg-tertiary w-full">
             <div
-              className="h-full bg-accent-primary transition-all duration-300"
+              className="h-full bg-accent-primary transition-[width] duration-panel"
               style={{ width: `${Math.min(100, Math.max(0, progress.percent))}%` }}
             />
           </div>
-          <span className="text-[10px] font-mono text-text-tertiary mt-1 block text-center">
+          <span className="text-2xs font-mono text-text-tertiary mt-1 block text-center">
             {Math.round(progress.percent)}%
           </span>
         </div>
@@ -100,7 +100,7 @@ export function PidLogUploader({
   // Metadata summary after analysis
   if (metadata) {
     return (
-      <div className="border border-border-default bg-bg-secondary p-4">
+      <div className="rounded-md bg-bg-tertiary/50 p-4">
         <div className="flex items-center gap-2 mb-3">
           <FileText size={14} className="text-accent-primary" />
           <span className="text-xs font-medium text-text-primary">{tm("logLoaded")}</span>
@@ -109,28 +109,28 @@ export function PidLogUploader({
           <div className="bg-bg-tertiary/50 p-2">
             <div className="flex items-center gap-1.5 mb-1">
               <Clock size={10} className="text-text-tertiary" />
-              <span className="text-[9px] text-text-tertiary uppercase">{tm("duration")}</span>
+              <span className="text-2xs text-text-tertiary">{tm("duration")}</span>
             </div>
             <span className="text-xs font-mono text-text-primary">{formatDuration(metadata.durationSec)}</span>
           </div>
           <div className="bg-bg-tertiary/50 p-2">
             <div className="flex items-center gap-1.5 mb-1">
               <HardDrive size={10} className="text-text-tertiary" />
-              <span className="text-[9px] text-text-tertiary uppercase">{tm("size")}</span>
+              <span className="text-2xs text-text-tertiary">{tm("size")}</span>
             </div>
             <span className="text-xs font-mono text-text-primary">{formatBytes(metadata.fileSizeBytes)}</span>
           </div>
           <div className="bg-bg-tertiary/50 p-2">
             <div className="flex items-center gap-1.5 mb-1">
-              <span className="text-[10px] text-text-tertiary">Hz</span>
-              <span className="text-[9px] text-text-tertiary uppercase">{tm("gyroRate")}</span>
+              <span className="text-2xs text-text-tertiary">Hz</span>
+              <span className="text-2xs text-text-tertiary">{tm("gyroRate")}</span>
             </div>
             <span className="text-xs font-mono text-text-primary">{metadata.gyroSampleRate} Hz</span>
           </div>
         </div>
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="mt-3 text-[10px] text-accent-primary hover:underline cursor-pointer"
+          className="mt-3 text-2xs text-accent-primary hover:underline cursor-pointer"
         >
           {tm("uploadADifferentLog")}
         </button>
@@ -166,7 +166,7 @@ export function PidLogUploader({
         />
         <div className="text-center">
           <p className="text-sm text-text-secondary">{tm("dropBinLogFileHere")}</p>
-          <p className="text-[10px] text-text-tertiary mt-1">
+          <p className="text-2xs text-text-tertiary mt-1">
             {tm("ardupilotDataFlashBinaryLog")}
           </p>
         </div>
@@ -182,7 +182,7 @@ export function PidLogUploader({
           {isDemoMode() && (
             <button
               onClick={onLoadSample}
-              className="text-[10px] text-accent-primary hover:underline cursor-pointer"
+              className="text-2xs text-accent-primary hover:underline cursor-pointer"
             >
               {tm("loadSampleLog")}
             </button>

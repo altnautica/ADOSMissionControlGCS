@@ -70,21 +70,21 @@ export function FirmwareArduPilotSection({
 
   return (
     <>
-      <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
+      <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
             <HardDrive size={14} />
             {tr("targetBoard")}
           </h2>
           {apLoading && (
-            <span className="text-[10px] text-text-tertiary flex items-center gap-1">
+            <span className="text-2xs text-text-tertiary flex items-center gap-1">
               <RefreshCw size={10} className="animate-spin" /> {tr("loadingManifest")}
             </span>
           )}
         </div>
 
         {apError && (
-          <div className="text-[10px] text-status-error flex items-center justify-between">
+          <div className="text-2xs text-status-error flex items-center justify-between">
             <span>{apError}</span>
             <button onClick={onRetry} className="underline cursor-pointer">{tr("retry")}</button>
           </div>
@@ -98,11 +98,11 @@ export function FirmwareArduPilotSection({
           searchable
           options={boardGroups.length > 0 ? boardGroups : apBoards.map((b) => ({ value: b.name, label: b.name }))}
         />
-        <p className="text-[10px] text-text-tertiary">{apBoards.length} boards available from ArduPilot manifest</p>
+        <p className="text-2xs text-text-tertiary">{apBoards.length} boards available from ArduPilot manifest</p>
       </div>
 
-      <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
-        <h2 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+      <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
+        <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
           <Zap size={14} />
           {tr("firmwareVersion")}
         </h2>

@@ -4,11 +4,13 @@
  * @module fc/visuals/PortsVisual
  * @description The flight controller with its connectors around it, each named
  * for what is configured on it. A connector with nothing on it stays dim.
+ * ArduPilot names the use on the port, PX4 names the port on the use.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { PX4_PORTS, px4BoardParamEnum } from "@/lib/fc/px4-board-params";
 import type { FcVisualProps } from "./types";
 import { Label, VisualFrame } from "./VisualFrame";
 
@@ -24,12 +26,12 @@ const MAX_PORTS = 10;
 /** ArduPilot stores 57600 as 57 and 1500000 as 1500. */
 const baud = (v: number) => (v < 2000 ? ({ 1: 1200, 2: 2400, 4: 4800, 9: 9600, 19: 19200, 38: 38400, 57: 57600, 111: 111100, 115: 115200, 230: 230400, 460: 460800, 921: 921600 }[v] ?? v * 1000) : v);
 
-export function PortsDiagram({ ports }: { ports: readonly PortUse[] }) {
+export function PortsDiagram({ ports, label }: { ports: readonly PortUse[]; label?: string }) {
   const t = useTranslations("fcVisuals.ports");
   const half = Math.ceil(ports.length / 2);
   const step = Math.min(50, 260 / Math.max(half, 1));
   return (
-    <VisualFrame label={t("label", { used: ports.filter((p) => p.use !== null).length, count: ports.length })} height={310}>
+    <VisualFrame label={label ?? t("label", { used: ports.filter((p) => p.use !== null).length, count: ports.length })} height={310}>
       <rect x={150} y={20} width={100} height={270} rx={12} className="fill-bg-tertiary stroke-border-strong" strokeWidth={1.5} />
       <path d="M200 34l8 13h-16z" className="fill-text-tertiary" />
       {ports.map((p, i) => {
@@ -70,5 +72,38 @@ export function PortsVisual({ values, dirty }: FcVisualProps) {
       changed: dirty.has(param) || dirty.has(`SERIAL${n}_BAUD`),
     });
   }
+  return <PortsDiagram ports={ports} />;
+}
+
+const PX4_SERVICES = [
+  { param: "MAV_0_CONFIG", name: "MAVLink 1" },
+  { param: "MAV_1_CONFIG", name: "MAVLink 2" },
+  { param: "MAV_2_CONFIG", name: "MAVLink 3" },
+  { param: "GPS_1_CONFIG", name: "GPS 1" },
+  { param: "GPS_2_CONFIG", name: "GPS 2" },
+] as const;
+
+export function Px4PortsVisual({ values, dirty }: FcVisualProps) {
+  const codes = new Map(PX4_PORTS.map((port) => [port.code, port]));
+  const services = PX4_SERVICES.flatMap(({ param, name }) => {
+    const code = values.get(param);
+    return code ? [{ code, name, changed: dirty.has(param) }] : [];
+  });
+  // The connectors with a speed of their own, and any other a service runs on.
+  const shown = new Set([
+    ...PX4_PORTS.filter((port) => values.has(port.baud)).map((port) => port.code),
+    ...services.map((service) => service.code),
+  ]);
+  const ports = [...shown].sort((a, b) => a - b).map((code): PortUse => {
+    const port = codes.get(code);
+    const here = services.filter((service) => service.code === code);
+    const rate = port && values.get(port.baud);
+    return {
+      id: port?.name ?? px4BoardParamEnum("MAV_0_CONFIG")?.get(code) ?? String(code),
+      use: here.map((service) => service.name).join(", ") || null,
+      detail: here.length > 0 && rate ? String(rate) : undefined,
+      changed: here.some((service) => service.changed) || (port !== undefined && dirty.has(port.baud)),
+    };
+  });
   return <PortsDiagram ports={ports} />;
 }

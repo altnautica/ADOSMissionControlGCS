@@ -1,0 +1,117 @@
+"use client";
+
+/**
+ * @module fc/workbench/use-page-fields
+ * @description Gives each field of a page its label, unit, options and
+ * number format, from the page's spec first and the vehicle's metadata after.
+ * @license GPL-3.0-only
+ */
+
+import { useCallback } from "react";
+import { useTranslations } from "next-intl";
+import { useParamEnums } from "../shared/ParamEnumSelect";
+import { formatParamDisplayValue, formatParamNumber } from "@/lib/protocol/param-display";
+import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import type { FcFieldKind, FcFieldSpec } from "./page-spec";
+import { fieldKind } from "./resolve-page";
+
+export interface PageField {
+  param: string;
+  label: string;
+  kind: FcFieldKind;
+  unit: string | undefined;
+  /** Shown value per stored value. */
+  scale: number;
+  step: number | undefined;
+  meta: ParamMetadata | undefined;
+  values: ReadonlyMap<number, string> | undefined;
+  bitmask: ReadonlyMap<number, string> | undefined;
+  /** A stored value in shown units. */
+  shown: (value: number) => number;
+  /** A stored value as text: an option's name, the bits set, or a number with its unit. */
+  format: (value: number) => string;
+}
+
+/** Units as an operator reads them; `norm` and `fraction` say nothing. */
+const UNITS: Record<string, string | undefined> = {
+  norm: undefined, fraction: undefined, PWM: "µs", us: "µs", Ohm: "Ω", deg: "°", degC: "°C", celcius: "°C", "deg/s": "°/s", gauss: "Gauss",
+};
+const unitText = (unit: string | undefined) =>
+  unit && unit in UNITS ? UNITS[unit] : unit?.replace("/s/s/s", "/s³").replace("/s/s", "/s²").replaceAll("^2", "²").replaceAll("^3", "³");
+
+/** A metadata name as a label: "ground temperature" capitalized, "Altitude noise (m)" without the unit the field shows anyway. */
+function documentedName(meta: ParamMetadata | undefined): string | undefined {
+  if (!meta?.humanName) return undefined;
+  const unit = meta.units && ` (${meta.units})`;
+  const name = unit && meta.humanName.endsWith(unit) ? meta.humanName.slice(0, -unit.length) : meta.humanName;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** "failsafe_off_delay" reads as "Failsafe off delay" when nothing names it better. */
+export function readableName(param: string): string {
+  if (param !== param.toLowerCase()) return param;
+  const words = param.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (spec: FcFieldSpec, value: number | undefined) => PageField {
+  const t = useTranslations("fcFields");
+  const { enumValues, bitmaskBits } = useParamEnums(metadata);
+  return useCallback((spec, value) => {
+    const { param, scale = 1, step } = spec;
+    const meta = metadata.get(param);
+    const all = enumValues(param);
+    const { options } = spec;
+    const values = options && all
+      ? new Map([...all].filter(([code]) => options.includes(code) || code === value))
+      : all;
+    const bitmask = bitmaskBits(param);
+    const unit = spec.unit ?? unitText(meta?.units);
+    const shown = (v: number) => (scale === 1 ? v : Number((v * scale).toPrecision(9)));
+    const kind = fieldKind(spec, meta, { values, bitmask }, value);
+    return {
+      param,
+      label: spec.label ? t(spec.label) : documentedName(meta) || readableName(spec.short ?? param),
+      kind,
+      unit: kind === "number" || kind === "slider" ? unit : undefined,
+      scale,
+      step,
+      meta,
+      values,
+      bitmask,
+      shown,
+      format: (v) => {
+        if (kind === "bitmask") return formatParamDisplayValue(v, { ...EMPTY_META, bitmask: new Map(bitmask) });
+        if (kind === "enum" || kind === "toggle") return values.get(v) ?? formatParamNumber(v);
+        return [formatParamNumber(shown(v)), unit].filter(Boolean).join(" ");
+      },
+    };
+  }, [t, metadata, enumValues, bitmaskBits]);
+}
+
+/** The part of each name that tells it from the others: "1" and "2" of RC1_OPTION and RC2_OPTION. */
+function distinctParts(names: readonly string[]): string[] {
+  const shared = (at: (name: string, i: number) => string | undefined) => {
+    let n = 0;
+    while (at(names[0], n) !== undefined && names.every((name) => at(name, n) === at(names[0], n))) n += 1;
+    // A number is not cut in half: RC1 and RC10 differ by "1" and "10".
+    while (n > 0 && /\d/.test(at(names[0], n - 1)!)) n -= 1;
+    return n;
+  };
+  const head = shared((name, i) => name[i]);
+  const tail = shared((name, i) => name[name.length - 1 - i]);
+  return names.map((name) => name.slice(head, name.length - tail).replaceAll("_", " ").trim());
+}
+
+/** Metadata gives every instance of a parameter one name; number the ones that share a card. */
+export function withDistinctLabels(fields: readonly PageField[]): PageField[] {
+  const same = Map.groupBy(fields, (f) => f.label);
+  return fields.map((field) => {
+    const twins = same.get(field.label)!;
+    if (twins.length === 1) return field;
+    const part = distinctParts(twins.map((f) => f.param))[twins.indexOf(field)];
+    return part ? { ...field, label: `${field.label} ${part}` } : field;
+  });
+}
+
+const EMPTY_META: ParamMetadata = { name: "", humanName: "", description: "" };

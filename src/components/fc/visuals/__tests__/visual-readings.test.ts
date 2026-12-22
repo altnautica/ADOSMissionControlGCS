@@ -4,14 +4,16 @@
  * @license GPL-3.0-only
  */
 import { describe, expect, it } from "vitest";
-import { rotorsOf, silhouetteOf } from "../airframe-geometry";
+import { rotorsOf, silhouetteOf, thrustersOf } from "../airframe-geometry";
 import { packMarks } from "../BatteryVisual";
 import { failsafeRows, outcomeOf } from "../FailsafeVisual";
 import { fenceLimits } from "../FenceVisual";
 import { filterSpec } from "../FilterVisual";
 import { lowPassGain, notchGain, ticks, toDb } from "../plot";
+import { sinkRate } from "../GlidePolarVisual";
 import { rateAxes } from "../RateCurveVisual";
 import { returnProfile } from "../ReturnVisual";
+import { rampSpeed, rampTime, speedRamp } from "../SpeedRampVisual";
 
 const params = (entries: Record<string, number>) => ({
   get: (name: string) => entries[name],
@@ -86,6 +88,14 @@ describe("airframe", () => {
     expect(rotor).toMatchObject({ x: 0, y: 1, spin: "CW" });
   });
 
+  it("places a vectored submarine's thrusters by ArduSub's numbers, and none for a frame it does not know", () => {
+    const at = (n: number) => thrustersOf(params({ FRAME_CONFIG: 1 })).find((r) => r.number === n)!;
+    expect([Math.sign(at(1).x), Math.sign(at(1).y)]).toEqual([1, 1]);
+    expect([Math.sign(at(4).x), Math.sign(at(4).y)]).toEqual([-1, -1]);
+    expect(at(6)).toMatchObject({ thruster: "vertical" });
+    expect(thrustersOf(params({ FRAME_CONFIG: 7 }))).toEqual([]);
+  });
+
   it("tells a tailsitter from other winged vehicles", () => {
     expect(silhouetteOf(params({ VT_TYPE: 0 }), "vtol")).toBe("tailsitter");
     expect(silhouetteOf(params({ VT_TYPE: 2 }), "vtol")).toBe("vtol");
@@ -131,4 +141,59 @@ describe("rate curves", () => {
 it("ticks land on round numbers inside the domain", () => {
   expect(ticks([0, 200])).toEqual([0, 50, 100, 150, 200]);
   expect(ticks([-40, 0])).toEqual([-40, -30, -20, -10, 0]);
+});
+
+describe("speed ramp", () => {
+  it("reads a limit of 0 or -1 as none, and braking like starting when it has no limit of its own", () => {
+    expect(speedRamp(params({ CRUISE_SPEED: 2, ATC_ACCEL_MAX: 1, ATC_DECEL_MAX: 0, WP_JERK: 0 }))).toEqual({ cruise: 2, accel: 1, decel: 1, jerk: null });
+    expect(speedRamp(params({ RO_SPEED_LIM: -1 }))).toBeNull();
+  });
+
+  it("reaches the speed in the time it states, whether or not full acceleration is reached", () => {
+    for (const [v, a, j] of [[5, 3, 4], [1, 5, 4], [10, 2, null]] as const) {
+      const whole = rampTime(v, a, j);
+      expect(rampSpeed(whole * 0.999, v, a, j)).toBeCloseTo(v, 1);
+      // The ramp is symmetric, so half the time gives half the speed.
+      expect(rampSpeed(whole / 2, v, a, j)).toBeCloseTo(v / 2, 5);
+    }
+  });
+});
+
+describe("glide polar", () => {
+  const polar = { cd0: 0.027, b: 0.031, k: 25.6 };
+  it("sinks faster in a turn, and at both ends of the speed range", () => {
+    expect(sinkRate(polar, 9, 30)).toBeGreaterThan(sinkRate(polar, 9));
+    const best = sinkRate(polar, 5);
+    expect(sinkRate(polar, 2)).toBeGreaterThan(best);
+    expect(sinkRate(polar, 20)).toBeGreaterThan(best);
+  });
+});
+
+describe("acro rates", () => {
+  it("draws a sub's gain as the rate at full stick, and a plane's yaw", () => {
+    expect(rateAxes(params({ ACRO_RP_P: 4, ACRO_YAW_P: 2, ACRO_EXPO: 0 })).map((a) => a.rate(1))).toEqual([180, 180, 90]);
+    expect(rateAxes(params({ ACRO_ROLL_RATE: 180, ACRO_PITCH_RATE: 90, ACRO_YAW_RATE: 45 })).map((a) => a.axis)).toEqual(["roll", "pitch", "yaw"]);
+  });
+});
+
+describe("Betaflight and iNav readings", () => {
+  it("place a Betaflight quad's motors, turned over when the yaw is reversed", () => {
+    expect(rotorsOf(params({ BF_MIXER: 3 }))[0]).toMatchObject({ number: 1, x: 0.7, y: -0.7, spin: "CW" });
+    expect(rotorsOf(params({ BF_MIXER: 3, BF_MIXER_YAW_REVERSED: 1 }))[0].spin).toBe("CCW");
+    expect(rotorsOf(params({ BF_MIXER: 1 }))).toEqual([]);
+  });
+
+  it("widen a Betaflight notch from its cutoff, and skip one that is off", () => {
+    expect(filterSpec(params({ BF_GYRO_NOTCH_HZ: 200, BF_GYRO_NOTCH_CUTOFF: 100, BF_GYRO_NOTCH2_HZ: 0 })).notches)
+      .toEqual([{ centre: 200, bandwidth: 300, depthDb: 40 }]);
+  });
+
+  it("use the dynamic low-pass in place of the fixed one", () => {
+    expect(filterSpec(params({ BF_GYRO_LPF_HZ: 250, BF_GYRO_LPF_DYN_MIN_HZ: 180, BF_GYRO_LPF2_HZ: 500 })).lowPass).toEqual([180, 500]);
+    expect(filterSpec(params({ gyro_filter_mode: 2, gyro_main_lpf_hz: 60, gyro_dyn_lpf_min_hz: 90 })).lowPass).toEqual([90]);
+  });
+
+  it("read iNav rates in tens of degrees a second", () => {
+    expect(rateAxes(params({ roll_rate: 20, pitch_rate: 18, yaw_rate: 9, rc_expo: 70 })).map((a) => Math.round(a.rate(1)))).toEqual([200, 180, 90]);
+  });
 });

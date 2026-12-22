@@ -241,5 +241,6 @@ export function useFirmwareState() {
     preselectStack: (stack: FirmwareStack) => { core.hasAutoDetected.current = true; setFirmwareStack(stack); },
     handleAbort: core.handleAbort, handleCustomFile: core.handleCustomFile,
     handleDetectDfu: core.handleDetectDfu, handleSelectBootloader: core.handleSelectBootloader,
+    leaving: core.leaving, stay: core.stay, leave: core.leave,
   };
 }

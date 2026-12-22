@@ -131,8 +131,12 @@ export const useGeofenceStore = create<GeofenceStoreState>()(
   breachCount: 0,
   breachType: 0,
 
-  updateBreachState: (breachStatus, breachCount, breachType) =>
-    set({ breachStatus, breachCount, breachType }),
+  updateBreachState: (breachStatus, breachCount, breachType) => {
+    // The FC repeats this about once a second, and every `set` saves the fence.
+    const s = get();
+    if (s.breachStatus === breachStatus && s.breachCount === breachCount && s.breachType === breachType) return;
+    set({ breachStatus, breachCount, breachType });
+  },
 
   clearBreachState: () => set({ breachStatus: 0, breachCount: 0, breachType: 0 }),
   setEnabled: (enabled) => withPlannerHistory(() => set({ enabled })),

@@ -9,15 +9,19 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { useLive, show } from "./live";
+import { live, pulse01, show, useLive } from "./live";
 import { curvePath, project, ticks, type Domain, type PlotBox } from "./plot";
+import { stickChannels } from "./SticksVisual";
 import type { FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
 import { Label, VisualFrame, firstOf } from "./VisualFrame";
 
 export interface PlotCurve {
   id: string;
   f: (x: number) => number;
   tone?: "accent" | "muted" | "warn";
+  /** Named in a key above the plot. */
+  name?: string;
 }
 
 export interface PlotMark {
@@ -88,6 +92,12 @@ export function CurvePlot({ label, domain, xLabel, yLabel, curves, marks = [], l
       </g>
       <Label x={BOX.x + BOX.w} y={BOX.y + BOX.h + 32} anchor="end">{xLabel}</Label>
       <Label x={BOX.x} y={9} anchor="start">{yLabel}</Label>
+      {curves.filter((c) => c.name).toReversed().map((c, i) => (
+        <g key={c.id} transform={`translate(${BOX.x + BOX.w - 88 * (i + 1)} 9)`}>
+          <path d="M0 0h14" className={STROKE[c.tone ?? "accent"]} strokeWidth={3} />
+          <Label x={19} y={0} anchor="start" size={10}>{c.name}</Label>
+        </g>
+      ))}
     </VisualFrame>
   );
 }
@@ -116,6 +126,67 @@ export function ThrustCurveVisual({ values }: FcVisualProps) {
         { id: "thrust", f: (x) => ((1 - expo) * (x / 100) + expo * (x / 100) ** 2) * 100 },
       ]}
       marks={marks}
+    />
+  );
+}
+
+/** iNav: what the sensitivity at the centre and the end do to a steady stick. */
+export function StickFeelVisual({ values }: FcVisualProps) {
+  const t = useTranslations("fcVisuals.stickFeel");
+  const { firmware } = useVehicle();
+  const center = values.get("rate_dynamics_center_sensitivity") ?? 100;
+  const end = values.get("rate_dynamics_end_sensitivity") ?? 100;
+  const shape = (x: number) => (x * ((100 - x) * center + x * end)) / 10_000;
+  const roll = stickChannels(values, firmware).roll;
+  return (
+    <CurvePlot
+      label={t("label", { center, end })}
+      domain={{ x: [0, 100], y: [0, Math.max(100, end)] }}
+      xLabel={t("stick")}
+      yLabel={t("rate")}
+      curves={[
+        { id: "linear", f: (x) => x, tone: "muted", name: t("plain") },
+        { id: "shaped", f: shape, name: t("shaped") },
+      ]}
+      livePoint={() => {
+        const us = live("rc")?.channels[roll - 1];
+        if (!us) return null;
+        const x = Math.abs(pulse01(us) * 2 - 1) * 100;
+        return [x, shape(x)];
+      }}
+    />
+  );
+}
+
+/** iNav: how far a copter may lean to stop, by how fast it is going. */
+export function BrakingVisual({ values }: FcVisualProps) {
+  const t = useTranslations("fcVisuals.braking");
+  const metresPerSecond = (name: string) => (values.get(name) ?? 0) / 100;
+  const start = metresPerSecond("nav_mc_braking_speed_threshold");
+  const done = metresPerSecond("nav_mc_braking_disengage_speed");
+  const boost = metresPerSecond("nav_mc_braking_boost_speed_threshold");
+  const boostDone = metresPerSecond("nav_mc_braking_boost_disengage_speed");
+  const boosted = values.get("nav_mc_braking_bank_angle") ?? 0;
+  const normal = values.get("nav_mc_bank_angle") ?? 0;
+  const boosting = (values.get("nav_mc_braking_boost_factor") ?? 0) > 0;
+  const top = Math.max(10, start * 1.5, boost * 1.5);
+  return (
+    <CurvePlot
+      label={t("label", { start: start.toFixed(1), done: done.toFixed(1), boost: boost.toFixed(1) })}
+      domain={{ x: [0, Math.ceil(top)], y: [0, Math.max(45, boosted + 5, normal + 5)] }}
+      xLabel={t("speed")}
+      yLabel={t("lean")}
+      curves={[{ id: "lean", f: (v) => (v < done ? 0 : boosting && v >= boostDone ? Math.max(boosted, normal) : normal) }]}
+      marks={[
+        { x: done, label: t("done") },
+        { x: start, label: t("start"), tone: "warn" },
+        ...(boosting ? [{ x: boost, label: t("boost"), tone: "crit" as const }] : []),
+      ]}
+      livePoint={() => {
+        const speed = live("vfr")?.groundspeed;
+        const attitude = live("attitude");
+        return speed === undefined || !attitude ? null : [speed, Math.max(Math.abs(attitude.roll), Math.abs(attitude.pitch))];
+      }}
     />
   );
 }

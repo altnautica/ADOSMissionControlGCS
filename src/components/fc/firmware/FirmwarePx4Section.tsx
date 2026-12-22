@@ -30,21 +30,21 @@ export function FirmwarePx4Section({
 
   return (
     <>
-      <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
+      <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
             <Zap size={14} />
             {tr("px4Release")}
           </h2>
           {px4Loading && (
-            <span className="text-[10px] text-text-tertiary flex items-center gap-1">
+            <span className="text-2xs text-text-tertiary flex items-center gap-1">
               <RefreshCw size={10} className="animate-spin" /> {tr("loadingReleases")}
             </span>
           )}
         </div>
 
         {px4Error && (
-          <div className="text-[10px] text-status-error flex items-center justify-between">
+          <div className="text-2xs text-status-error flex items-center justify-between">
             <span>{px4Error}</span>
             <button onClick={onRetry} className="underline cursor-pointer">{tr("retry")}</button>
           </div>
@@ -63,8 +63,8 @@ export function FirmwarePx4Section({
         />
       </div>
 
-      <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
-        <h2 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+      <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
+        <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
           <HardDrive size={14} />
           {tr("targetBoard")}
         </h2>
@@ -81,7 +81,7 @@ export function FirmwarePx4Section({
           }))}
         />
         {px4Boards.length > 0 && (
-          <p className="text-[10px] text-text-tertiary">{px4Boards.length} boards in {selectedPx4Release}</p>
+          <p className="text-2xs text-text-tertiary">{px4Boards.length} boards in {selectedPx4Release}</p>
         )}
       </div>
     </>

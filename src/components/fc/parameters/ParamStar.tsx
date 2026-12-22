@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Small star icon that toggles a parameter as favorite.
- * Reusable across specialized FC panels (FailsafePanel, PowerPanel, etc.)
+ * Reusable across specialized FC panels
  * to match the ParameterGrid star behavior.
  */
 export function ParamStar({ name }: { name: string }) {

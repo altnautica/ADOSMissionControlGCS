@@ -24,6 +24,7 @@ import { createCallbackStore, bindCallbackMethods, bindMspCallbackMethods } from
 import { INAV_WP_FLAG_LAST, INAV_WP_ACTION, INAV_LIMITS } from "@/lib/protocol/msp/msp-decoders-inav";
 import type { ManualControlSample } from "./mock-control-samples";
 import * as E from "./mock-protocol-emitters";
+import { emitINavStatus } from "./inav-mock-status";
 import { INavMockOsd } from "./inav-mock-osd";
 import { ok, INAV_PLANE_VEHICLE_INFO, INAV_QUAD_VEHICLE_INFO, type INavMockConfig } from "./inav-mock-seeds";
 
@@ -39,14 +40,14 @@ const INAV_NO_GOTO: CommandResult = {
   message: 'Fly-to is not available: iNav takes a target position as an uploaded waypoint mission, not as a single command.',
 };
 
-/**
- * Full DroneProtocol implementation simulating an iNav flight controller. Like
- * the MSP adapter it carries the MSP and iNav facets itself.
- */
 /** Sticks as an MSP link reports them: roll, pitch, yaw, throttle, then the switches. */
 const IDLE_RC = [1500, 1500, 1500, 1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500];
 const CRUISE_RC = IDLE_RC.with(3, 1600).with(4, 1800);
 
+/**
+ * Full DroneProtocol implementation simulating an iNav flight controller. Like
+ * the MSP adapter it carries the MSP and iNav facets itself.
+ */
 export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspFacet, InavFacet {
   readonly protocolName = "msp";
   readonly facets: ProtocolFacets = { msp: this, inav: this };
@@ -430,42 +431,7 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
     });
     E.emitHeartbeat(this.cbs, this.armed, this.mode, this._vehicleInfo);
 
-    // iNav status words, so NavStatePill, TrafficPill and the PreArmPanel
-    // arming breakdown render against the demo drone as against a real FC.
-    // In flight, cycle every 15 s through idle, a waypoint leg and RTH en
-    // route, using the MSP_NAV_STATUS mode/state/action values the firmware
-    // sends. On the ground navigation is idle.
-    const modeCycle = [0, 3, 2]; // MW_GPS_MODE NONE, NAV, RTH
-    const stateCycle = [0, 5, 2]; // MW_NAV_STATE NONE, WP_ENROUTE, RTH_ENROUTE
-    const actionCycle = [0, 1, 0]; // NAV_WP_ACTION none, WAYPOINT, none
-    const cycleIdx = flying ? Math.floor(ts / 15000) % stateCycle.length : 0;
-    for (const cb of this.cbs.navStatusCallbacks) cb(modeCycle[cycleIdx], stateCycle[cycleIdx], actionCycle[cycleIdx]);
-    // Arming flags: iNav's word carries ONLY the reasons arming is disabled,
-    // and its enum starts at ARMED = 1<<2 — bits 0 and 1 are undefined and
-    // the firmware never sets them. So "ready to arm" is the empty word.
-    // While disarmed, every ~30 s raise NOT_LEVEL (bit 8) so PreArmPanel
-    // shows a blocker; while armed the word carries ARMED | WAS_EVER_ARMED.
-    const flags = this.armed ? 0x0000000c
-      : Math.floor(ts / 30000) % 2 === 0 ? 0x00000000 : 0x00000100;
-    for (const cb of this.cbs.armingFlagsCallbacks) cb(flags, null);
-    // One simulated ADS-B aircraft orbiting 2 km east of the aircraft, as the
-    // FC's ADS-B receiver reports it, so the TrafficPill shows a live contact.
-    const orbitBearing = (ts / 200) % 360;
-    const rad = (orbitBearing * Math.PI) / 180;
-    for (const cb of this.cbs.adsbVehicleCallbacks) {
-      cb({
-        timestamp: ts,
-        icao: 0xABCDEF,
-        callsign: "DEMO01",
-        lat: this.lat + (0.018 * Math.sin(rad)),
-        lon: this.lon + (0.018 * Math.cos(rad)),
-        altitudeM: 1200,
-        altitudeGeometric: true,
-        headingDeg: (orbitBearing + 90) % 360,
-        emitterType: 1,
-        tslc: 0,
-      });
-    }
+    emitINavStatus(this.cbs, { flying, armed: this.armed, lat: this.lat, lon: this.lon, now: ts });
   }
 
   // ── Subscriptions ────────────────────────────────────────────

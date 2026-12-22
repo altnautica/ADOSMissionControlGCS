@@ -21,7 +21,7 @@ export interface DecodedBitmask {
  */
 export function decodeBitmaskFlags(
   value: number,
-  bitmask: Map<number, string>,
+  bitmask: ReadonlyMap<number, string>,
 ): DecodedBitmask {
   const intVal = Math.trunc(value) >>> 0;
   const set: string[] = [];
@@ -42,7 +42,7 @@ export function decodeBitmaskFlags(
  */
 export function summarizeBitmask(
   value: number,
-  bitmask: Map<number, string>,
+  bitmask: ReadonlyMap<number, string>,
   maxLabels = 2,
 ): string {
   const intVal = Math.trunc(value) >>> 0;

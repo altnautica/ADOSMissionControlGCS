@@ -42,6 +42,7 @@ export function GpsVisual({ values }: FcVisualProps) {
   });
   return (
     <VisualFrame label={t("label")} note={note}>
+      <g transform={antennas.length ? undefined : "translate(90 0)"}>
       <g ref={rings} data-fix="unknown" className="group" transform="translate(110 112)">
         {[28, 56, 84].map((r) => (
           <circle key={r} r={r} className="fill-none stroke-border-strong group-data-[fix=good]:stroke-status-success/70 group-data-[fix=none]:stroke-status-warning/70" strokeWidth={r === 28 ? 3 : 1.5} />
@@ -54,6 +55,8 @@ export function GpsVisual({ values }: FcVisualProps) {
       <Label x={64} y={274}>{t("satellites")}</Label>
       <Label x={156} y={256} tone="ink" size={15} textRef={hdop} />
       <Label x={156} y={274}>HDOP</Label>
+      </g>
+      {antennas.length > 0 && <>
       <g transform="translate(300 122)">
         <path d="M0 -92l6 10h-12z" className="fill-text-tertiary" />
         <rect x={-70} y={-76} width={140} height={152} rx={12} className="fill-bg-tertiary/60 stroke-border-strong" />
@@ -65,10 +68,11 @@ export function GpsVisual({ values }: FcVisualProps) {
           </g>
         ))}
       </g>
-      <Label x={300} y={226} tone={antennas.length ? "ink" : "muted"} size={12}>
-        {antennas.length ? t("offset", { x: (antennas[0].y * 100).toFixed(0), y: (antennas[0].x * 100).toFixed(0) }) : "—"}
+      <Label x={300} y={226} tone="ink" size={12}>
+        {t("offset", { x: (antennas[0].y * 100).toFixed(0), y: (antennas[0].x * 100).toFixed(0) })}
       </Label>
       <Label x={300} y={246}>{t("antenna")}</Label>
+      </>}
     </VisualFrame>
   );
 }

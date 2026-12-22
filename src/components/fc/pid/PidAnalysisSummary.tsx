@@ -57,7 +57,7 @@ function ScoreRing({ score, size = 72, strokeWidth = 5 }: { score: number; size?
         strokeDasharray={circumference}
         strokeDashoffset={offset}
         strokeLinecap="butt"
-        className="transition-all duration-500"
+        className="transition-[stroke-dashoffset] duration-panel"
       />
     </svg>
   );
@@ -78,8 +78,8 @@ export function PidAnalysisSummary({ result }: PidAnalysisSummaryProps) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {/* Overall Tune Score */}
-      <div className="border border-border-default bg-bg-secondary p-3 flex flex-col items-center">
-        <span className="text-[9px] text-text-tertiary uppercase tracking-wide mb-2">{tm("tuneScore")}</span>
+      <div className="rounded-md bg-bg-tertiary/50 p-3 flex flex-col items-center">
+        <span className="text-2xs text-text-tertiary mb-2">{tm("tuneScore")}</span>
         <div className="relative">
           <ScoreRing score={result.tuneScore ?? 0} />
           <div className="absolute inset-0 flex items-center justify-center">
@@ -91,10 +91,10 @@ export function PidAnalysisSummary({ result }: PidAnalysisSummaryProps) {
       </div>
 
       {/* Noise Level */}
-      <div className="border border-border-default bg-bg-secondary p-3 flex flex-col items-center justify-center">
-        <span className="text-[9px] text-text-tertiary uppercase tracking-wide mb-1">{tm("noiseLevel")}</span>
+      <div className="rounded-md bg-bg-tertiary/50 p-3 flex flex-col items-center justify-center">
+        <span className="text-2xs text-text-tertiary mb-1">{tm("noiseLevel")}</span>
         <span className={cn("text-sm font-semibold", noise.color)}>{noise.label}</span>
-        <span className="text-[9px] font-mono text-text-tertiary mt-0.5">
+        <span className="text-2xs font-mono text-text-tertiary mt-0.5">
           {avgNoiseFloor === null ? "no IMU data" : `${avgNoiseFloor.toFixed(1)} dB avg`}
         </span>
       </div>
@@ -105,13 +105,13 @@ export function PidAnalysisSummary({ result }: PidAnalysisSummaryProps) {
         return (
           <div
             key={axis}
-            className="border border-border-default bg-bg-secondary p-3 flex flex-col items-center justify-center"
+            className="rounded-md bg-bg-tertiary/50 p-3 flex flex-col items-center justify-center"
           >
-            <span className="text-[9px] text-text-tertiary uppercase tracking-wide mb-1">{axis}</span>
+            <span className="text-2xs text-text-tertiary mb-1">{axis}</span>
             <span className={cn("text-lg font-bold font-mono", scoreColor(t.score))}>
               {t.score ?? "-"}
             </span>
-            <span className="text-[9px] font-mono text-text-tertiary mt-0.5">
+            <span className="text-2xs font-mono text-text-tertiary mt-0.5">
               {t.rmsError === null ? "no RATE data" : `${t.rmsError.toFixed(2)} deg/s RMS`}
             </span>
           </div>
@@ -119,29 +119,29 @@ export function PidAnalysisSummary({ result }: PidAnalysisSummaryProps) {
       })}
 
       {/* Issues */}
-      <div className="border border-border-default bg-bg-secondary p-3 flex flex-col items-center justify-center">
-        <span className="text-[9px] text-text-tertiary uppercase tracking-wide mb-1">{tm("issues")}</span>
+      <div className="rounded-md bg-bg-tertiary/50 p-3 flex flex-col items-center justify-center">
+        <span className="text-2xs text-text-tertiary mb-1">{tm("issues")}</span>
         <span className="text-lg font-bold font-mono text-text-primary">
           {result.issues.length}
         </span>
         <div className="flex items-center gap-2 mt-0.5">
           {criticalCount > 0 && (
-            <span className="flex items-center gap-0.5 text-[9px] text-status-error">
+            <span className="flex items-center gap-0.5 text-2xs text-status-error">
               <AlertTriangle size={9} /> {criticalCount}
             </span>
           )}
           {warningCount > 0 && (
-            <span className="flex items-center gap-0.5 text-[9px] text-status-warning">
+            <span className="flex items-center gap-0.5 text-2xs text-status-warning">
               <AlertCircle size={9} /> {warningCount}
             </span>
           )}
           {infoCount > 0 && (
-            <span className="flex items-center gap-0.5 text-[9px] text-text-tertiary">
+            <span className="flex items-center gap-0.5 text-2xs text-text-tertiary">
               <Info size={9} /> {infoCount}
             </span>
           )}
           {result.issues.length === 0 && (
-            <span className="text-[9px] text-status-success">{tm("allClear")}</span>
+            <span className="text-2xs text-status-success">{tm("allClear")}</span>
           )}
         </div>
       </div>

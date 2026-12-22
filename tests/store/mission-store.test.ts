@@ -411,6 +411,20 @@ describe('mission-store', () => {
     expect(at(0)).toBeNull(); // the home slot is not a planner waypoint
   });
 
+  it('a repeated MISSION_CURRENT changes nothing, so it does not save the plan again', async () => {
+    stubArduPilot();
+    useMissionStore.setState({ waypoints: arduPilotPlan() });
+    await useMissionStore.getState().uploadMission();
+    useMissionStore.getState().applyMissionCurrent('d1', 4);
+    const writes = vi.fn();
+    const unsubscribe = useMissionStore.subscribe(writes);
+    for (let i = 0; i < 5; i++) useMissionStore.getState().applyMissionCurrent('d1', 4);
+    expect(writes).not.toHaveBeenCalled();
+    useMissionStore.getState().applyMissionCurrent('d1', 5);
+    unsubscribe();
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
   it('MISSION_CURRENT reads as unknown without a matching receipt', async () => {
     stubArduPilot();
     useMissionStore.setState({ waypoints: arduPilotPlan() });

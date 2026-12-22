@@ -3,7 +3,7 @@
  * @description Live single-output actuator test for PX4 (MAV_CMD_ACTUATOR_TEST).
  * Runs one motor or servo at a chosen value for a short, bounded timeout after
  * which the FC restores the output; the FC also rejects the command while
- * armed. Rendered inside the PX4 Actuators panel.
+ * armed.
  * @license GPL-3.0-only
  */
 
@@ -15,7 +15,9 @@ import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager"
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { AlertTriangle, Play, Square } from "lucide-react";
 
 /** Test runs for at most this long; the FC auto-restores the output afterwards. */
@@ -29,9 +31,10 @@ const OUTPUT_OPTIONS = [
 
 const isMotor = (fn: number) => fn >= 1 && fn <= 16;
 
-export function Px4ActuatorTest({ connected }: { connected: boolean }) {
+export function Px4ActuatorTest() {
   const tr = useTranslations("fcPanels.px4ActuatorTest");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const connected = selectedProtocol !== null;
   const { isHardBlocked } = useArmedLock();
   const { toast } = useToast();
   const t = useTranslations("fcToasts.px4");
@@ -94,59 +97,30 @@ export function Px4ActuatorTest({ connected }: { connected: boolean }) {
   const disabled = !connected || isHardBlocked || busy || !propsRemoved;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-start gap-2 p-3 bg-status-error/10 border border-status-error/20 rounded">
-        <AlertTriangle size={16} className="text-status-error shrink-0 mt-0.5" />
-        <div>
-          <p className="text-xs font-medium text-status-error">{tr("removePropellers")}</p>
-          <p className="text-[10px] text-status-error/80 mt-0.5">{tr("testExplain", { seconds: TEST_TIMEOUT_S })}</p>
-        </div>
-      </div>
-
-      <label className="flex items-center gap-2 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={propsRemoved}
-          onChange={(e) => setPropsRemoved(e.target.checked)}
-          className="w-4 h-4 rounded border-border-default bg-bg-tertiary accent-accent-primary"
-        />
-        <span className="text-xs text-text-secondary">{tr("iConfirmAllPropellersHave")}</span>
+    <Card title={tr("title")} help={tr("testExplain", { seconds: TEST_TIMEOUT_S })} className="mb-3 h-auto">
+      <p className="mb-2 flex gap-2 rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
+        <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden />
+        {tr("removePropellers")}
+      </p>
+      <label className="flex cursor-pointer items-center gap-2 text-ui text-text-primary">
+        <input type="checkbox" checked={propsRemoved} onChange={(e) => setPropsRemoved(e.target.checked)} className="accent-accent-primary" />
+        {tr("iConfirmAllPropellersHave")}
       </label>
-      {isHardBlocked && <p className="text-[10px] text-status-error">{tr("disarmToTestActuators")}</p>}
-
-      <div className="flex items-end gap-3 flex-wrap">
-        <div className="w-32">
+      {isHardBlocked && <p className="mt-2 text-xs text-status-warning">{tr("disarmToTestActuators")}</p>}
+      <div className="mt-2 flex flex-wrap items-end gap-3">
+        <div className="w-36">
           <Select label={tr("output")} options={OUTPUT_OPTIONS} value={fn} onChange={selectFn} disabled={disabled} searchable />
         </div>
-        <div className="flex-1 min-w-[12rem]">
-          <div className="flex justify-between text-[10px] text-text-secondary mb-1">
-            <span>{motor ? tr("throttle") : tr("position")}</span>
+        <div className="min-w-48 flex-1">
+          <span className="flex justify-between text-xs text-text-secondary">
+            {motor ? tr("throttle") : tr("position")}
             <span className="font-mono tabular-nums">{pct}%</span>
-          </div>
-          <input
-            type="range"
-            min={min}
-            max={100}
-            value={pct}
-            onChange={(e) => setPct(Number(e.target.value))}
-            disabled={disabled}
-            className="w-full accent-accent-primary disabled:opacity-30"
-          />
+          </span>
+          <Slider label={motor ? tr("throttle") : tr("position")} min={min} max={100} value={pct} onChange={setPct} disabled={disabled} />
         </div>
-        <Button variant="secondary" size="sm" icon={<Play size={12} />} disabled={disabled} onClick={run}>
-          {tr("runSeconds", { seconds: TEST_TIMEOUT_S })}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Square size={12} />}
-          disabled={!connected || busy}
-          className="border-status-error text-status-error"
-          onClick={stop}
-        >
-          {tr("stop")}
-        </Button>
+        <Button variant="secondary" icon={<Play size={12} />} disabled={disabled} onClick={run}>{tr("runSeconds", { seconds: TEST_TIMEOUT_S })}</Button>
+        <Button variant="danger" icon={<Square size={12} />} disabled={!connected || busy} onClick={stop}>{tr("stop")}</Button>
       </div>
-    </div>
+    </Card>
   );
 }

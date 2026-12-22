@@ -33,3 +33,11 @@ export interface MspVtxTablePowerLevel {
   powerValue: number;
   powerLabel: string;
 }
+
+/** The PID and rate profiles in use, counted from 0, and how many the firmware has. */
+export interface BfProfiles {
+  pid: number;
+  pidCount: number;
+  rate: number;
+  rateCount: number;
+}

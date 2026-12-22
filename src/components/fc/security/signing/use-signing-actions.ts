@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * @module components/fc/security/signing/use-signing-actions
- * @description Extracted state and action handlers for the signing panel.
- *
- * Owns the lifecycle of enrollment, rotation and disable, plus the two settle
- * steps for an unconfirmed state. ArduPilot never acknowledges SETUP_SIGNING,
- * so a key that may be on the FC is never discarded: an interrupted enrollment keeps both keys until the operator says
- * which one the FC holds, and a disable the agent could not verify keeps the
- * key until the operator confirms unsigned commands are accepted. Also runs
- * the on-mount effect that pulls capability and key presence.
+ * @module fc/security/signing/use-signing-actions
+ * @description Enrolling, rotating and giving up a signing key, plus the two
+ * settle steps for an unconfirmed state. ArduPilot never acknowledges
+ * SETUP_SIGNING, so a key that may be on the FC is never discarded: an
+ * interrupted enrollment keeps both keys until the operator says which one the
+ * FC holds, and a disable the agent could not verify keeps the key until the
+ * operator confirms unsigned commands are accepted. The page asks before it
+ * rotates or disables. Also reads the capability and key presence on mount.
+ * @license GPL-3.0-only
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -34,24 +34,17 @@ export interface SigningActions {
   error: string | null;
   enrollStartedAt: number | null;
   enrollFailed: boolean;
-  exportOpen: boolean;
-  importOpen: boolean;
   /** Enroll with the key also stored on the node, so the agent signs its own traffic. */
   agentHoldsKey: boolean;
   setAgentHoldsKey: (holds: boolean) => void;
   /** What the last enrollment's answer said about the node keeping the key;
    * null before an enrollment in this session. */
   nodeHoldsKey: boolean | null;
-  // UI setters
-  setExportOpen: (open: boolean) => void;
-  setImportOpen: (open: boolean) => void;
-  setEnrollStartedAt: (at: number | null) => void;
-  setEnrollFailed: (failed: boolean) => void;
-  setBusy: (busy: boolean) => void;
-  // Action handlers
+  /** Send a new key to the flight controller. Also how a key is rotated. */
   handleEnable: () => Promise<void>;
+  /** Stop waiting for an enrollment that did not finish. */
+  cancelEnroll: () => void;
   handleDisable: () => Promise<void>;
-  handleRotate: () => Promise<void>;
   /** Settle an unconfirmed enrollment: the FC took the new key, or kept the old one. */
   handleSettleNewKey: (fcHolds: "new" | "previous") => Promise<void>;
   /** Settle an unconfirmed disable: signing is off on the FC, or it is still on. */
@@ -70,8 +63,6 @@ export function useSigningActions(droneId: string): SigningActions {
   const [error, setError] = useState<string | null>(null);
   const [enrollStartedAt, setEnrollStartedAt] = useState<number | null>(null);
   const [enrollFailed, setEnrollFailed] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
   const [agentHoldsKey, setAgentHoldsKey] = useState(false);
   const [nodeHoldsKey, setNodeHoldsKey] = useState<boolean | null>(null);
 
@@ -120,9 +111,7 @@ export function useSigningActions(droneId: string): SigningActions {
       capability = null;
     }
     if (capability && capability.reason === "fc_not_connected") {
-      setError(
-        "Flight controller is not connected. Enrollment needs an online drone. Try again once the drone reconnects.",
-      );
+      setError(t("vehicleOffline"));
       setBusy(false);
       return;
     }
@@ -135,8 +124,7 @@ export function useSigningActions(droneId: string): SigningActions {
       const outcome = await enrollNewKey({ client, droneId, linkId, agentHoldsKey });
       if (outcome.kind !== "failed") setNodeHoldsKey(outcome.nodeHoldsKey);
       const nodeRefusedKey = agentHoldsKey && outcome.kind !== "failed" && !outcome.nodeHoldsKey;
-      const nodeKeyWarning =
-        "The node did not keep the key, so the agent cannot sign its own traffic. Over a serial link the flight controller drops the agent's own frames while signing is on.";
+      const nodeKeyWarning = t("nodeRefusedKey");
 
       if (outcome.kind === "failed") {
         setError(outcome.error);
@@ -169,9 +157,6 @@ export function useSigningActions(droneId: string): SigningActions {
 
   const handleDisable = useCallback(async () => {
     if (!client || !droneId) return;
-    if (!confirm("Disable MAVLink signing for this drone?\n\nThis sends the flight controller an empty key. Unless the agent sees the flight controller stop signing, this browser keeps its key until you confirm unsigned commands are accepted.")) {
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
@@ -193,7 +178,7 @@ export function useSigningActions(droneId: string): SigningActions {
         return;
       }
       // The request may have reached the FC before it failed.
-      setError(`The disable request did not complete (${e instanceof Error ? e.message : String(e)}); it may have reached the flight controller.`);
+      setError(t("disableIncomplete", { reason: e instanceof Error ? e.message : String(e) }));
     }
     await updateEnrollmentState(droneId, "disable_unconfirmed");
     setEnrollmentState(droneId, "disable_unconfirmed");
@@ -217,38 +202,29 @@ export function useSigningActions(droneId: string): SigningActions {
     setError(null);
     const settled = await settleUnconfirmedKey(droneId, fcHolds === "new" ? "current" : "previous");
     if (!settled) {
-      setError("There is no retained key to restore for this drone.");
+      setError(t("noKeptKey"));
       return;
     }
     setBrowserKey(droneId, { keyId: settled.keyId, enrolledAt: settled.enrolledAt, enrollmentState: "enrolled" });
-  }, [droneId, setBrowserKey]);
+  }, [droneId, setBrowserKey, t]);
 
-  const handleRotate = useCallback(async () => {
-    if (!client || !droneId) return;
-    if (!confirm("Rotate the signing key?\n\nA new 32-byte key will be generated and enrolled with the flight controller. The old key is replaced once the agent reports the new one sent.")) {
-      return;
-    }
-    await handleEnable();
-  }, [client, droneId, handleEnable]);
+  const cancelEnroll = useCallback(() => {
+    setEnrollStartedAt(null);
+    setEnrollFailed(false);
+    setBusy(false);
+  }, []);
 
   return {
     busy,
     error,
     enrollStartedAt,
     enrollFailed,
-    exportOpen,
-    importOpen,
     agentHoldsKey,
     setAgentHoldsKey,
     nodeHoldsKey,
-    setExportOpen,
-    setImportOpen,
-    setEnrollStartedAt,
-    setEnrollFailed,
-    setBusy,
     handleEnable,
+    cancelEnroll,
     handleDisable,
-    handleRotate,
     handleSettleNewKey,
     handleSettleDisable,
   };

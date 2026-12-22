@@ -46,7 +46,7 @@ export function PidFFTChart({ data, color = AXIS_COLORS.roll }: PidFFTChartProps
 
   if (chartData.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[200px] text-[10px] text-text-tertiary">
+      <div className="flex items-center justify-center h-[200px] text-2xs text-text-tertiary">
         {tk("noFFTData")}
       </div>
     );

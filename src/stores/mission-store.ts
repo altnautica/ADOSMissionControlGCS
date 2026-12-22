@@ -275,10 +275,10 @@ export const useMissionStore = create<MissionStoreState>()(
   applyMissionCurrent: (droneId, seq) => {
     const { waypoints } = get();
     const index = planIndexForSeq(get(), droneId, seq);
-    set({
-      currentWaypoint: index,
-      progress: index === null ? 0 : Math.round(((index + 1) / waypoints.length) * 100),
-    });
+    const progress = index === null ? 0 : Math.round(((index + 1) / waypoints.length) * 100);
+    // The FC repeats this several times a second, and every `set` saves the plan.
+    if (get().currentWaypoint === index && get().progress === progress) return;
+    set({ currentWaypoint: index, progress });
   },
 
   setMissionState: (state) =>

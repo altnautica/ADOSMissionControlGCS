@@ -1,0 +1,115 @@
+"use client";
+
+/**
+ * @module fc/workbench/FcPage
+ * @description The shell of every configuration page: title, refresh, a
+ * drawing beside the controls where there is room, and the change bar. It
+ * takes the whole width it is given. A page with its own protocol puts its
+ * controls in here; a page of parameters is an `FcWorkbenchPage`.
+ * @license GPL-3.0-only
+ */
+
+import { Children, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { CircleAlert, RefreshCw, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { HelpTip } from "@/components/ui/help-tip";
+import { useArmedLock } from "@/hooks/use-armed-lock";
+import { usePanelScroll } from "@/hooks/use-panel-scroll";
+import { cn } from "@/lib/utils";
+import { ChangeBar, type PageChanges } from "./ChangeBar";
+
+interface FcPageProps {
+  /** Registry id; remembers the scroll position. */
+  id: string;
+  title: string;
+  /** One or two sentences behind the info icon. */
+  help?: ReactNode;
+  /** Right end of the title row: a profile picker, a status chip. */
+  actions?: ReactNode;
+  /** The drawing. Without one the controls take the full width. */
+  visual?: ReactNode;
+  children: ReactNode;
+  loading?: boolean;
+  /** Why the last read did not finish; the page stays, with a way to retry. */
+  error?: string | null;
+  onRefresh?: () => void;
+  changes?: PageChanges;
+}
+
+export function FcPage({ id, title, help, actions, visual, children, loading = false, error, onRefresh, changes }: FcPageProps) {
+  const t = useTranslations("fcWorkbench");
+  const scrollRef = usePanelScroll(id);
+  const { isArmed, lockMessage } = useArmedLock();
+  return (
+    <div ref={scrollRef} data-fc-page={id} className="@container flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <header className="flex min-h-8 items-center gap-2">
+          <h1 className="min-w-0 truncate text-base font-semibold text-text-primary">{title}</h1>
+          {help && <HelpTip subject={title}>{help}</HelpTip>}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {actions}
+            {onRefresh && (
+              <Button variant="ghost" size="icon" aria-label={t("refresh")} title={t("refresh")} disabled={loading} onClick={onRefresh}>
+                <RefreshCw size={14} className={cn(loading && "animate-spin")} />
+              </Button>
+            )}
+          </div>
+        </header>
+        {isArmed && (
+          <p className="flex items-center gap-2 rounded-md bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
+            <ShieldAlert size={14} className="shrink-0" aria-hidden />
+            {lockMessage}
+          </p>
+        )}
+        {error && !loading && (
+          <div role="alert" className="flex items-center gap-2 rounded-md bg-status-error/10 px-3 py-1.5 text-xs text-status-error">
+            <CircleAlert size={14} className="shrink-0" aria-hidden />
+            <span className="mr-auto min-w-0 break-words">{error}</span>
+            {onRefresh && <Button variant="secondary" size="sm" onClick={onRefresh}>{t("retry")}</Button>}
+          </div>
+        )}
+        {visual ? (
+          <div className="grid flex-1 content-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div className="min-w-0">
+              <Card
+                className="h-[260px]! @min-[980px]:sticky @min-[980px]:top-4 @min-[980px]:aspect-[4/3] @min-[980px]:h-auto! @min-[980px]:max-h-[70dvh] @min-[980px]:w-full"
+                bodyClassName="grid overflow-y-auto"
+              >
+                {visual}
+              </Card>
+            </div>
+            <div className="@container min-w-0">{children}</div>
+          </div>
+        ) : (
+          <div className="@container flex min-w-0 flex-1 flex-col">{children}</div>
+        )}
+      </div>
+      <ChangeBar changes={changes} />
+    </div>
+  );
+}
+
+const COLUMNS = [
+  "",
+  "@min-[760px]:columns-2",
+  "@min-[760px]:columns-2 @min-[1140px]:columns-3",
+] as const;
+
+/**
+ * Cards packed into as many columns as the space holds. It never opens more
+ * columns than there are cards, so a page with one group stays full width.
+ */
+export function FcGroups({ count, children }: { count: number; children: ReactNode }) {
+  // Padding, not a margin: a margin at the foot of a column is dropped, and
+  // the card there would touch whatever comes under the columns.
+  return (
+    <div className={cn("columns-1 gap-3", COLUMNS[Math.min(count, 3) - 1])}>
+      {Children.map(children, (card) => <div className="break-inside-avoid pb-3">{card}</div>)}
+    </div>
+  );
+}
+
+/** Field rows that flow side by side when their card is wide. */
+export const FIELD_GRID = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-x-8";

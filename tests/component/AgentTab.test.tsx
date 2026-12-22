@@ -127,6 +127,12 @@ const sectionHeaders = (container: HTMLElement) =>
 const currentLabel = (container: HTMLElement) =>
   container.querySelector('[aria-current="page"]')?.textContent;
 
+/** The page's explanation sits behind the info icon beside its title. */
+function openHelp() {
+  const title = screen.getByRole("heading", { level: 1 });
+  fireEvent.click(title.parentElement!.querySelector('[aria-haspopup="dialog"]')!);
+}
+
 beforeEach(() => {
   useLocalNodesStore.setState({ nodes: [] });
   useAgentConnectionStore.setState({
@@ -217,9 +223,8 @@ describe("the Agent page has one sidebar", () => {
   it("reaches every page that used to live behind the third sidebar", () => {
     renderWithIntl(<AgentTab ctx={ctxFor("drone")} />);
     for (const label of [
-      "Profile",
+      "About this node",
       "Link",
-      "Network",
       "Wi-Fi",
       "MAC pinning",
       "Discovery",
@@ -229,7 +234,6 @@ describe("the Agent page has one sidebar", () => {
       "Operating region",
       "Self-heal",
       "Security",
-      "Advanced",
     ]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
@@ -239,23 +243,25 @@ describe("the Agent page has one sidebar", () => {
 });
 
 describe("the config banners follow the pages that read the config", () => {
-  it("shows the no-path banner on a config page and on no other page", () => {
+  it("shows the no-path banner on a config page and on no other page", async () => {
     renderWithIntl(<AgentTab ctx={ctxFor("ground-station")} />);
 
     // Default page is Health — a live surface that never opens the config
     // document, so a "configuration is read-only" line above it would be false.
-    expect(screen.getByText("agent-health-body")).toBeTruthy();
+    expect(await screen.findByText("agent-health-body")).toBeTruthy();
     expect(screen.queryByText(NO_PATH)).toBeNull();
     expect(screen.queryByText(CONFIG_SUBTITLE)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Remote access" }));
     expect(screen.getByText(NO_PATH)).toBeTruthy();
+    openHelp();
     expect(screen.getByText(CONFIG_SUBTITLE)).toBeTruthy();
 
     // Wi-Fi is a config page, but it scans and joins over the agent's own
     // network endpoints and never reads the config document — chrome yes,
     // config banner no.
     fireEvent.click(screen.getByText("Wi-Fi"));
+    openHelp();
     expect(screen.getByText(CONFIG_SUBTITLE)).toBeTruthy();
     expect(screen.queryByText(NO_PATH)).toBeNull();
 
@@ -278,13 +284,14 @@ describe("the config banners follow the pages that read the config", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Remote access" }));
+    openHelp();
     expect(screen.getByText(CONFIG_SUBTITLE_RELAYED)).toBeTruthy();
     expect(screen.queryByText(CONFIG_SUBTITLE)).toBeNull();
   });
 });
 
 describe("deep links and per-node memory across the merged id space", () => {
-  it("falls back to the first visible page when the remembered id no longer resolves", () => {
+  it("falls back to the first visible page when the remembered id no longer resolves", async () => {
     // `settings` was the id of the retired sub-page that hosted the third
     // sidebar; a browser that remembers it must not render a blank pane.
     useUiPrefsStore.setState({
@@ -294,7 +301,7 @@ describe("deep links and per-node memory across the merged id space", () => {
       <AgentTab ctx={ctxFor("ground-station")} />,
     );
     expect(currentLabel(container)).toBe("Health");
-    expect(screen.getByText("agent-health-body")).toBeTruthy();
+    expect(await screen.findByText("agent-health-body")).toBeTruthy();
   });
 
   it("falls back when a remembered page is gated off for this node's profile", () => {
@@ -324,9 +331,9 @@ describe("deep links and per-node memory across the merged id space", () => {
   });
 
   it("consumes a deep-link handoff to a hoisted configuration page", () => {
-    useUiStore.setState({ pendingAgentPanel: "advanced" });
+    useUiStore.setState({ pendingAgentPanel: "security" });
     const { container } = renderWithIntl(<AgentTab ctx={ctxFor("drone")} />);
-    expect(currentLabel(container)).toBe("Advanced");
+    expect(currentLabel(container)).toBe("Security");
     expect(useUiStore.getState().pendingAgentPanel).toBeNull();
   });
 

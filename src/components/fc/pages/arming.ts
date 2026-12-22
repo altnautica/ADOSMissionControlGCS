@@ -1,0 +1,38 @@
+/**
+ * @module fc/pages/arming
+ * @description What the vehicle checks before the motors may start.
+ * @license GPL-3.0-only
+ */
+
+import dynamic from "next/dynamic";
+import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { field, fields } from "./field-labels";
+
+const PreArmVisual = dynamic(() => import("@/components/fc/visuals/PreArmVisual").then((m) => m.PreArmVisual), { ssr: false });
+
+export const apArmingPage: FcPageSpec = {
+  id: "ap-arming",
+  title: "arming",
+  help: "armingHelp",
+  visual: PreArmVisual,
+  search: ["pre-arm", "rudder arming", "skip checks"],
+  groups: [
+    { id: "checks", title: "armingChecks", help: "armingSkipHelp", fields: fields("ARMING_SKIPCHK", "ARMING_MIS_ITEMS") },
+    { id: "how", title: "armingHow", fields: [field("ARMING_RUDDER", { vehicleClasses: ["copter", "plane", "vtol", "rover"] }), field("ARMING_REQUIRE", { vehicleClasses: ["plane", "vtol", "rover"] }), ...fields("ARMING_OPTIONS")] },
+    { id: "more", title: "armingLimits", match: /^ARMING_/ },
+  ],
+};
+
+export const px4ArmingPage: FcPageSpec = {
+  id: "px4-arming",
+  title: "arming",
+  help: "armingHelp",
+  visual: PreArmVisual,
+  search: ["preflight", "arm without gps", "disarm after landing"],
+  groups: [
+    { id: "needs", title: "armingChecks", fields: fields("COM_ARM_WO_GPS", "COM_ARM_BAT_MIN", "COM_ARM_MIS_REQ", "COM_ARM_SDCARD", "COM_ARM_CHK_ESCS", "COM_ARM_ODID") },
+    { id: "how", title: "armingHow", fields: fields("COM_ARM_SWISBTN", "COM_PREARM_MODE", "COM_DISARM_LAND", "COM_DISARM_PRFLT", "COM_DISARM_MAN") },
+    { id: "sensors", title: "armingLimits", help: "armingAgreementHelp", fields: fields("COM_ARM_IMU_ACC", "COM_ARM_IMU_GYR", "COM_ARM_MAG_ANG", "COM_ARM_MAG_STR") },
+    { id: "more", title: "armingMore", match: /^COM_ARM/ },
+  ],
+};

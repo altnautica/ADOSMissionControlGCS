@@ -13,10 +13,9 @@ import type { ReactNode } from "react";
 import messages from "../../locales/en.json";
 import { optionLabelKey, useOptionLabels } from "@/lib/i18n/option-labels";
 import { BF_SERIAL_FUNCTIONS, BF_SERIAL_FUNCTIONS_EXTENDED } from "@/components/fc/msp/bf-ports";
+import { INAV_SERIAL_FUNCTIONS, INAV_SERIAL_FUNCTIONS_EXTENDED } from "@/components/fc/msp/inav-ports";
 import { ACCEL_STEPS, AIRSPEED_STEPS, BARO_STEPS, COMPASSMOT_STEPS, COMPASS_STEPS, ESC_CAL_STEPS, GYRO_STEPS, LEVEL_STEPS } from "@/components/fc/calibration/calibration-types";
-import { PX4_BAUD_OPTIONS } from "@/components/fc/comms/ports-constants";
 import { FIRMWARE_STACKS, VEHICLE_TYPES } from "@/components/fc/firmware/firmware-constants";
-import { MNT_MODE_OPTIONS, MNT_TYPE_OPTIONS } from "@/components/fc/gimbal/gimbal-constants";
 import { TIMER_OUTPUT_MODE_OPTIONS } from "@/components/fc/inav/inav-output-mapping";
 
 const LISTS: Record<string, readonly { label?: string; description?: string }[]> = {
@@ -30,10 +29,9 @@ const LISTS: Record<string, readonly { label?: string; description?: string }[]>
   ESC_CAL_STEPS,
   FIRMWARE_STACKS,
   GYRO_STEPS,
+  INAV_SERIAL_FUNCTIONS,
+  INAV_SERIAL_FUNCTIONS_EXTENDED,
   LEVEL_STEPS,
-  MNT_MODE_OPTIONS,
-  MNT_TYPE_OPTIONS,
-  PX4_BAUD_OPTIONS,
   TIMER_OUTPUT_MODE_OPTIONS,
   VEHICLE_TYPES,
 };

@@ -46,11 +46,11 @@ export function CalibrationRebootBanner({
 
   return (
     <div
-      className="flex items-center justify-between gap-3 border border-status-warning/30 bg-status-warning/10 px-4 py-3 transition-all"
+      className="flex items-center justify-between gap-3 rounded-md bg-status-warning/10 px-3 py-2.5"
       style={fadingOut ? { animation: "fade-out-down 0.4s ease-out forwards" } : undefined}
     >
       <div>
-        <p className="text-sm font-medium text-status-warning">{tr("rebootRequired")}</p>
+        <p className="text-ui font-medium text-status-warning">{tr("rebootRequired")}</p>
         <p className="text-xs text-text-secondary mt-0.5">
           {tr("applyHint", { label })}
         </p>

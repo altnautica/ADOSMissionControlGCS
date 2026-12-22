@@ -16,6 +16,7 @@ import { bridgeTelemetry } from "./drone-manager-bridge";
 import { bindSigning } from "@/lib/fc/signing-binding";
 import { useNodeRegistryStore } from "./node-registry";
 import { guardFlightActions } from "@/lib/nodes/flight-guard";
+import { attachSession, detachSession } from "./drone-session-registry";
 import { bindDroneSelection } from "./drone-selection";
 import {
   resetAllDroneState,
@@ -186,26 +187,9 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
 
     const ownsFleetRow = options?.ownsFleetRow ?? true;
 
-    // Every managed session is keyed by its node id, so the drone manager is
-    // the one place that attaches the FC to the node registry and binds the
-    // connection; no bridge has to remember to. A session that owns its row
-    // (a direct USB/serial/BLE FC) creates the row here; a session behind a
-    // paired or relayed agent attaches onto the presence row. Attach BEFORE
-    // bridgeTelemetry so the row exists when the first telemetry mirror
-    // (updateFcTelemetry, which no-ops on a missing row) lands.
-    const registry = useNodeRegistryStore.getState();
-    registry.attachFc(id, id);
-    const metaType = connectionMeta?.type;
-    registry.updateConnection(id, {
-      ...(metaType === "websocket"
-        ? { transport: metaType, mavlinkUrl: connectionMeta?.url }
-        : {}),
-      fcConnected: true,
-      // Recorded from the transport rather than assumed from the fact that a
-      // connection was established: on the relay the FC can be attached and
-      // talking while the send lane is refused.
-      canCommand: transport.canCommand,
-    });
+    // Before `bridgeTelemetry`, so the row exists when the first telemetry
+    // mirror lands.
+    attachSession(id, transport, connectionMeta);
 
     const unsubscribers = bridgeTelemetry(id, name, protocol);
     // Outbound frames carry the drone's signature whenever a key is stored.
@@ -305,14 +289,7 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
       stopRecordingFor(id).catch(() => {});
     }
 
-    // Detach the FC from the node registry for every session. A row with no
-    // presence anchor (a direct USB/serial/BLE FC) is then GC'd and its fleet
-    // card disappears; a presence-anchored row stays and reverts to "flight
-    // controller not connected". detachFc and updateConnection guard a missing
-    // row, so this is safe if the registry row is already gone.
-    const registry = useNodeRegistryStore.getState();
-    registry.updateConnection(id, { fcConnected: false });
-    registry.detachFc(id);
+    detachSession(id);
 
     // Its telemetry record is dropped; the trail and latched breach hold the
     // selected drone's state, so they reset only when it is the one removed.
@@ -450,16 +427,13 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
 
   clear: () => {
     const { drones } = get();
-    const registry = useNodeRegistryStore.getState();
     drones.forEach((drone) => {
       drone._disconnectReason = "intentional";
       drone.unsubscribers.forEach((unsub) => unsub());
       if (drone.protocol.isConnected) {
         drone.protocol.disconnect();
       }
-      // Same registry contract as removeDrone: no session, no attached FC.
-      registry.updateConnection(drone.id, { fcConnected: false });
-      registry.detachFc(drone.id);
+      detachSession(drone.id);
     });
     useReconnectStore.getState().cancelAll();
     set({ drones: new Map(), selectedDroneId: null });

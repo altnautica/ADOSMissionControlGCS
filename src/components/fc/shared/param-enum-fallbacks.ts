@@ -19,6 +19,7 @@
 
 import type { FirmwareType } from "@/lib/protocol/types";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import { px4BoardParamEnum, px4DocumentedTwin } from "@/lib/fc/px4-board-params";
 import tables from "./param-enum-fallbacks.json";
 
 export type EnumEntries = ReadonlyArray<readonly [number, string]>;
@@ -116,18 +117,22 @@ export function fallbackTable(
  */
 export function resolveParamEnum(
   nativeName: string,
-  metadata: Map<string, ParamMetadata>,
+  metadata: ReadonlyMap<string, ParamMetadata>,
   firmwareType: FirmwareType | null | undefined,
 ): ReadonlyMap<number, string> {
   const live = metadata.get(nativeName)?.values;
   if (live && live.size > 0) return live;
+  if (firmwareType === "px4") {
+    const board = px4BoardParamEnum(nativeName) ?? metadata.get(px4DocumentedTwin(nativeName))?.values;
+    if (board) return board;
+  }
   return fallbackTable("values", nativeName, firmwareType) ?? EMPTY;
 }
 
 /** Bitmask bit index → label, resolved the same way as {@link resolveParamEnum}. */
 export function resolveParamBitmask(
   nativeName: string,
-  metadata: Map<string, ParamMetadata>,
+  metadata: ReadonlyMap<string, ParamMetadata>,
   firmwareType: FirmwareType | null | undefined,
 ): ReadonlyMap<number, string> {
   const live = metadata.get(nativeName)?.bitmask;

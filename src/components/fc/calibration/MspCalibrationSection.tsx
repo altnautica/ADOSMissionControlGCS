@@ -44,23 +44,16 @@ function BetaflightAccelCalibration() {
   }
 
   return (
-    <>
-      <CalibrationWizard
-        title={t("bfAccelTitle")}
-        description={t("bfAccelDesc")}
-        steps={[{ label: t("calibrating"), description: t("bfAccelStepDesc") }]}
-        currentStep={status === "success" ? 1 : 0}
-        status={status}
-        progress={status === "success" ? 100 : 0}
-        statusMessage={message || undefined}
-        onStart={start}
-        blockedReason={isHardBlocked ? hardBlockMessage : undefined}
-      />
-      <div className="border border-border-default bg-bg-secondary p-4 space-y-2">
-        <h3 className="text-sm font-medium text-text-primary">{t("bfCalibrationTitle")}</h3>
-        <p className="text-xs text-text-tertiary">{t("bfCalibrationNote1")}</p>
-        <p className="text-xs text-text-tertiary">{t("bfCalibrationNote2")}</p>
-      </div>
-    </>
+    <CalibrationWizard
+      title={t("bfAccelTitle")}
+      description={t("bfAccelDesc")}
+      steps={[{ label: t("calibrating"), description: t("bfAccelStepDesc") }]}
+      currentStep={status === "success" ? 1 : 0}
+      status={status}
+      progress={status === "success" ? 100 : 0}
+      statusMessage={message || undefined}
+      onStart={start}
+      blockedReason={isHardBlocked ? hardBlockMessage : undefined}
+    />
   );
 }

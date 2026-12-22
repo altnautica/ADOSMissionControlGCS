@@ -43,8 +43,15 @@ export function outputMarks(values: FcValues): OutputMarks[] {
 }
 
 /** The bars alone, for a page that knows its outputs from elsewhere. */
-export function OutputBarsDrawing({ outputs }: { outputs: readonly OutputMarks[] }) {
+export function OutputBarsDrawing({ outputs, reported = true, none }: {
+  outputs: readonly OutputMarks[];
+  /** False when the live output stream is about other outputs: MSP reports motors, not servos. */
+  reported?: boolean;
+  /** Said when there is nothing to draw, by a page about one kind of output. */
+  none?: string;
+}) {
   const t = useTranslations("fcVisuals.outputs");
+  const nothing = none ?? t("none");
   const bars = useRef(new Map<number, { bar: SVGRectElement | null; value: SVGTextElement | null }>());
   const note = useRef<HTMLSpanElement>(null);
   const slot = Math.min(56, 360 / Math.max(outputs.length, 1));
@@ -52,7 +59,7 @@ export function OutputBarsDrawing({ outputs }: { outputs: readonly OutputMarks[]
   const left = 200 - (slot * outputs.length) / 2 + slot / 2;
 
   useLive(() => {
-    const out = live("servoOutput");
+    const out = reported ? live("servoOutput") : null;
     if (note.current) note.current.hidden = out !== null;
     for (const [n, el] of bars.current) {
       const us = out?.servos[n - 1];
@@ -75,8 +82,8 @@ export function OutputBarsDrawing({ outputs }: { outputs: readonly OutputMarks[]
 
   if (outputs.length === 0) {
     return (
-      <VisualFrame label={t("none")}>
-        <Label x={200} y={150} size={12}>{t("none")}</Label>
+      <VisualFrame label={nothing}>
+        <Label x={200} y={150} size={12}>{nothing}</Label>
       </VisualFrame>
     );
   }

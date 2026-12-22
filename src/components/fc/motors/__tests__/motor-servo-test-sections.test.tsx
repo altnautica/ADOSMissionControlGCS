@@ -9,7 +9,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
-import type { OutputRow } from "../../misc/ServoMappingTable";
 
 const toast = vi.fn();
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
@@ -17,8 +16,6 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
 import { MotorTestSection } from "../MotorTestSection";
 import { ServoTestSection } from "../ServoTestSection";
 import { ServoCommandCoalescer } from "../servo-command-coalescer";
-
-const ROW: OutputRow = { function: 33, min: 1000, max: 2000, trim: 1500, reversed: false };
 
 function ok(): Promise<CommandResult> {
   return Promise.resolve({ success: true, resultCode: 0, message: "ok" });
@@ -85,23 +82,19 @@ describe("MotorTestSection while a test runs", () => {
 });
 
 describe("ServoTestSection", () => {
-  it("keeps the FC output number for every row after a GPIO output", () => {
+  it("drives the output of the row it is on, around the ones left out", () => {
     const setServo = vi.fn(ok);
     const protocol = { setServo } as Partial<DroneProtocol> as DroneProtocol;
-    const outputs: (OutputRow | null)[] = Array.from({ length: 16 }, () => ROW);
-    outputs[15] = null;
     renderWithIntl(
       <ServoTestSection
         protocol={protocol}
         isHardBlocked={false}
         hardBlockMessage=""
-        outputs={outputs}
-        gpioOutputs={new Set([3])}
+        outputs={[1, 2, 4]}
       />,
     );
     fireEvent.click(screen.getByRole("switch"));
     expect(screen.queryByLabelText("Servo 3 PWM")).toBeNull();
-    expect(screen.queryByLabelText("Servo 16 PWM")).toBeNull();
     fireEvent.change(screen.getByLabelText("Servo 4 PWM"), { target: { value: "1600" } });
     expect(setServo).toHaveBeenCalledWith(4, 1600);
   });

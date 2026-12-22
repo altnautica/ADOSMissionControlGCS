@@ -71,11 +71,9 @@ export async function inavSetTimerOutputMode(queue: MspSerialQueue | null, entry
 // ── Servo config ─────────────────────────────────────────────
 
 export async function inavGetServoConfigs(queue: MspSerialQueue | null): Promise<INavServoConfig[]> {
-  if (!queue) return []
-  try {
-    const frame = await queue.send(INAV_MSP.MSP2_INAV_SERVO_CONFIG)
-    return decodeMspINavServoConfig(dv(frame.payload))
-  } catch { return [] }
+  if (!queue) throw new Error('Not connected')
+  const frame = await queue.send(INAV_MSP.MSP2_INAV_SERVO_CONFIG)
+  return decodeMspINavServoConfig(dv(frame.payload))
 }
 
 export async function inavSetServoConfig(queue: MspSerialQueue | null, idx: number, cfg: INavServoConfig): Promise<CommandResult> {

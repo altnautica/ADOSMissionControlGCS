@@ -1,0 +1,105 @@
+"use client";
+
+/**
+ * @module fc/visuals/VtxVisual
+ * @description The 5.8 GHz channel grid: every band and channel by its
+ * frequency, the one in use marked, and a press to pick another.
+ * @license GPL-3.0-only
+ */
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
+import { cn } from "@/lib/utils";
+import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+import type { FcVisualProps } from "./types";
+import { firstOf } from "./VisualFrame";
+
+/** Bands in the order both firmwares number them, from 1. */
+export const VTX_BANDS = [
+  { name: "A", mhz: [5865, 5845, 5825, 5805, 5785, 5765, 5745, 5725] },
+  { name: "B", mhz: [5733, 5752, 5771, 5790, 5809, 5828, 5847, 5866] },
+  { name: "E", mhz: [5705, 5685, 5665, 5645, 5885, 5905, 5925, 5945] },
+  { name: "F", mhz: [5740, 5760, 5780, 5800, 5820, 5840, 5860, 5880] },
+  { name: "R", mhz: [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917] },
+] as const;
+
+/** iNav `vtx_frequency_group`: 0 is 5.8 GHz; the other groups have other channels. */
+const GROUP_5G8 = 0;
+
+/** The transmitter's own name for each power level; empty when it reports none. */
+function usePowerLevels(): readonly MspVtxTablePowerLevel[] {
+  const protocol = useDroneManager(selectSelectedProtocol);
+  const [levels, setLevels] = useState<{ from: object; list: MspVtxTablePowerLevel[] } | null>(null);
+  useEffect(() => {
+    let current = true;
+    protocol?.facets.msp?.getVtxPowerLevels().then(
+      (list) => { if (current) setLevels({ from: protocol, list }); },
+      // Without a table the level keeps its number.
+      () => undefined,
+    );
+    return () => { current = false; };
+  }, [protocol]);
+  return levels && levels.from === protocol ? levels.list : [];
+}
+
+export function VtxVisual({ values, set }: FcVisualProps) {
+  const t = useTranslations("fcVisuals.vtx");
+  const levels = usePowerLevels();
+  const band = firstOf(values, "BF_VTX_BAND", "vtx_band");
+  const channel = firstOf(values, "BF_VTX_CHANNEL", "vtx_channel");
+  const power = firstOf(values, "BF_VTX_POWER", "vtx_power")?.value;
+  const group = values.get("vtx_frequency_group");
+  if (!band || !channel) return <p className="m-auto text-xs text-text-tertiary">{t("none")}</p>;
+  if (group !== undefined && group !== GROUP_5G8) return <p className="m-auto text-xs text-text-tertiary">{t("otherGroup")}</p>;
+
+  const picked = VTX_BANDS[band.value - 1];
+  const direct = band.value === 0 ? values.get("BF_VTX_FREQUENCY") : undefined;
+  const mhz = picked ? picked.mhz[channel.value - 1] : direct || undefined;
+  const powerName = levels.find((l) => l.powerNumber === power)?.powerLabel.trim();
+  return (
+    <div className="flex h-full flex-col justify-center gap-3" role="group" aria-label={t("label", { mhz: mhz ?? "—" })}>
+      <p className="flex items-baseline gap-2">
+        <span className="font-mono text-2xl font-semibold text-text-primary">{mhz ?? "—"}</span>
+        <span className="text-xs text-text-tertiary">MHz</span>
+        <span className="ml-auto text-xs text-text-secondary">
+          {picked ? t("channel", { name: `${picked.name}${channel.value}` }) : t("direct")}
+          {power !== undefined && ` · ${powerName ? t("power", { name: powerName }) : t("powerLevel", { n: power })}`}
+        </span>
+      </p>
+      <div className="grid grid-cols-[1.25rem_repeat(8,minmax(0,1fr))] gap-1">
+        <span />
+        {VTX_BANDS[0].mhz.map((_, i) => <span key={i} className="text-center text-2xs text-text-tertiary">{i + 1}</span>)}
+        {VTX_BANDS.map((b, bi) => (
+          <div key={b.name} className="contents">
+            <span className="self-center text-xs font-medium text-text-secondary">{b.name}</span>
+            {b.mhz.map((f, ci) => {
+              const on = band.value === bi + 1 && channel.value === ci + 1;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={t("pick", { name: `${b.name}${ci + 1}`, mhz: f })}
+                  onClick={() => {
+                    set(band.name, bi + 1);
+                    set(channel.name, ci + 1);
+                  }}
+                  className={cn(
+                    "h-8 cursor-pointer rounded-md font-mono text-2xs tabular-nums transition-colors duration-press focus-ring",
+                    on ? "bg-accent-primary text-accent-foreground" : "bg-bg-tertiary text-text-secondary hover:bg-border-strong hover:text-text-primary",
+                  )}
+                >
+                  {f}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {levels.length > 0 && (
+        <p className="text-2xs text-text-tertiary">{levels.map((l) => `${l.powerNumber} = ${l.powerLabel.trim() || l.powerValue}`).join("   ")}</p>
+      )}
+    </div>
+  );
+}

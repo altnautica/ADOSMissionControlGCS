@@ -39,13 +39,13 @@ function BuildOptionGroup({ label, options, selected, onToggle }: {
   if (options.length === 0) return null;
   return (
     <div>
-      <p className="text-[10px] text-text-secondary font-semibold mb-1">{label}</p>
+      <p className="text-2xs text-text-secondary font-semibold mb-1">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {options.map((opt) => (
           <button
             key={opt}
             onClick={() => onToggle(opt)}
-            className={`px-2 py-0.5 text-[10px] border cursor-pointer ${
+            className={`px-2 py-0.5 text-2xs border cursor-pointer ${
               selected.includes(opt)
                 ? "border-accent-primary text-accent-primary bg-accent-primary/10"
                 : "border-border-default text-text-tertiary"
@@ -73,21 +73,21 @@ export function FirmwareBetaflightSection({
 
   return (
     <>
-      <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
+      <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
             <HardDrive size={14} />
             {tm("targetBoard")}
           </h2>
           {bfLoading && (
-            <span className="text-[10px] text-text-tertiary flex items-center gap-1">
+            <span className="text-2xs text-text-tertiary flex items-center gap-1">
               <RefreshCw size={10} className="animate-spin" /> {tm("loadingTargets")}
             </span>
           )}
         </div>
 
         {bfError && (
-          <div className="text-[10px] text-status-error flex items-center justify-between">
+          <div className="text-2xs text-status-error flex items-center justify-between">
             <span>{bfError}</span>
             <button onClick={onRetry} className="underline cursor-pointer">{tm("retry")}</button>
           </div>
@@ -104,11 +104,11 @@ export function FirmwareBetaflightSection({
             description: `${t.manufacturer} / ${t.mcu}`,
           }))}
         />
-        <p className="text-[10px] text-text-tertiary">{bfTargets.length} targets available</p>
+        <p className="text-2xs text-text-tertiary">{bfTargets.length} targets available</p>
       </div>
 
-      <div className="bg-bg-secondary border border-border-default p-4 space-y-3">
-        <h2 className="text-xs font-semibold text-text-primary flex items-center gap-2">
+      <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
+        <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
           <Zap size={14} />
           {tm("firmwareVersion")}
         </h2>
@@ -127,7 +127,7 @@ export function FirmwareBetaflightSection({
             <Wrench size={12} />
             {tm("customCloudBuild")}
           </label>
-          <p className="text-[10px] text-text-tertiary mt-1 ml-6">
+          <p className="text-2xs text-text-tertiary mt-1 ml-6">
             {tm("buildFirmwareWithSpecificFeatures")}
           </p>
         </div>
@@ -141,20 +141,20 @@ export function FirmwareBetaflightSection({
             <BuildOptionGroup label={tm("otherOptions")} options={bfBuildOptions.otherOptions} selected={bfSelectedOptions} onToggle={onToggleOption} />
 
             {bfSelectedOptions.length > 0 && (
-              <p className="text-[10px] text-text-tertiary">Selected: {bfSelectedOptions.join(", ")}</p>
+              <p className="text-2xs text-text-tertiary">Selected: {bfSelectedOptions.join(", ")}</p>
             )}
 
             <button
               onClick={onCloudBuild}
               disabled={bfBuildPolling || !selectedBfTarget || !selectedBfRelease}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold border border-accent-primary text-accent-primary hover:bg-accent-primary/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-accent-primary text-accent-primary hover:bg-accent-primary/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {bfBuildPolling ? <Loader2 size={12} className="animate-spin" /> : <Wrench size={12} />}
               {bfBuildPolling ? "Building..." : "Build Firmware"}
             </button>
 
             {bfBuildStatus && (
-              <div className={`text-[10px] p-2 border ${
+              <div className={`text-2xs p-2 border ${
                 bfBuildStatus.status === "success" ? "border-status-success/40 text-status-success"
                 : bfBuildStatus.status === "error" ? "border-status-error/40 text-status-error"
                 : "border-border-default text-text-tertiary"
@@ -169,7 +169,7 @@ export function FirmwareBetaflightSection({
                   <button
                     onClick={onCloudBuild}
                     disabled={bfBuildPolling}
-                    className="mt-1.5 flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold border border-status-error/40 text-status-error hover:bg-status-error/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="mt-1.5 flex items-center gap-1 px-2 py-0.5 text-2xs font-semibold border border-status-error/40 text-status-error hover:bg-status-error/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   >
                     <RefreshCw size={10} />
                     {tm("retryBuild")}
@@ -181,7 +181,7 @@ export function FirmwareBetaflightSection({
                     <button
                       onClick={onCheckBuildAgain}
                       disabled={bfBuildPolling}
-                      className="mt-1 flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold border border-border-default text-text-secondary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      className="mt-1 flex items-center gap-1 px-2 py-0.5 text-2xs font-semibold border border-border-default text-text-secondary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                     >
                       <RefreshCw size={10} />
                       {tm("checkAgain")}

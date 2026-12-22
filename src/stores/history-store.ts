@@ -8,9 +8,9 @@
 import { create } from "zustand";
 import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys } from "idb-keyval";
 import type { FlightRecord } from "@/lib/types";
+import { byStartTime, readFlightRecords, writeFlightRecords } from "@/lib/history/flight-records-db";
 import { createIdbStoreLoader } from "@/lib/idb-store-loader";
 
-const IDB_HISTORY_KEY = "altcmd:flight-history";
 /** Written by earlier builds; removed on load. */
 const IDB_RETIRED_TOMBSTONES_KEY = "altcmd:flight-history-tombstones";
 const IDB_RECORDINGS_PREFIX = "altcmd:recording:";
@@ -47,7 +47,8 @@ interface HistoryActions {
   /** One-time init from mock/history.ts seed data. */
   initWithSeedData: (records: FlightRecord[]) => void;
   /**
-   * Add a new flight record (cap at 500).
+   * Add a new flight record. History has no cap: a flight goes only when the
+   * operator deletes it.
    * A record whose id is already stored is left alone; returns false then.
    */
   addRecord: (record: FlightRecord) => boolean;
@@ -66,7 +67,7 @@ interface HistoryActions {
    * records win on id conflict). Idempotent; concurrent callers share one read.
    */
   ensureLoaded: () => Promise<void>;
-  /** Async: write current records to IndexedDB, after the load completes. */
+  /** Async: write the records that changed to IndexedDB, after the load completes. */
   persistToIDB: () => Promise<void>;
   /**
    * Async: drop demo flight records (id prefix "demo-") and demo telemetry
@@ -82,8 +83,6 @@ interface HistoryActions {
   completeLogDownload: () => void;
   cancelLogDownload: () => void;
 }
-
-const MAX_RECORDS = 500;
 
 /** Drop the stored media blobs of records that are gone for good. */
 function deleteMediaBlobs(records: FlightRecord[]): void {
@@ -111,17 +110,12 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
     // collide by id. This lets demo seed and real persisted history coexist.
     const existing = new Map(get().records.map((r) => [r.id, r] as const));
     for (const r of records) if (!existing.has(r.id)) existing.set(r.id, r);
-    const merged = Array.from(existing.values()).sort(
-      (a, b) => (b.startTime ?? b.date) - (a.startTime ?? a.date),
-    );
-    set({ records: merged.slice(0, MAX_RECORDS), _seeded: true });
+    set({ records: Array.from(existing.values()).sort(byStartTime), _seeded: true });
   },
 
   addRecord: (record) => {
     if (get().records.some((r) => r.id === record.id)) return false;
-    set((s) => ({
-      records: [record, ...s.records].slice(0, MAX_RECORDS),
-    }));
+    set((s) => ({ records: [record, ...s.records] }));
     return true;
   },
 
@@ -183,10 +177,7 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
   // Demo seed records (id prefix "demo-") are reseeded on every demo mode
   // load and must never pollute IDB. Real imports, dataflash logs, and
   // live-hardware flights use other id schemes and persist normally.
-  persistToIDB: () =>
-    idb.persist(async () => {
-      await idbSet(IDB_HISTORY_KEY, get().records.filter((r) => !r.id.startsWith("demo-")));
-    }),
+  persistToIDB: () => idb.persist(() => enqueueSave(get().records)),
 
   resetDemoData: async () => {
     // Finish the stored-history read first so it cannot land after the
@@ -194,8 +185,6 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
     await idb.ensureLoaded();
     const keep = (r: FlightRecord) => !r.id.startsWith("demo-");
     try {
-      const stored = ((await idbGet(IDB_HISTORY_KEY)) ?? []) as FlightRecord[];
-      await idbSet(IDB_HISTORY_KEY, Array.isArray(stored) ? stored.filter(keep) : []);
       // Drop demo telemetry recordings (id prefix "demo-rec-").
       const allKeys = await idbKeys();
       const demoKeys = allKeys.filter(
@@ -210,6 +199,7 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
       console.warn("[history-store] resetDemoData failed", err);
     }
     set((s) => ({ records: s.records.filter(keep), _seeded: false }));
+    await get().persistToIDB();
   },
 
   setLogEntries: (droneId, entries) => {
@@ -260,18 +250,37 @@ function withoutRetiredFields(r: FlightRecord): FlightRecord {
   return rest;
 }
 
+/**
+ * The stored value of each record, by id. Records are replaced on every
+ * change, never mutated, so a different object is a record to write.
+ */
+let stored = new Map<string, FlightRecord>();
+let saving: Promise<void> = Promise.resolve();
+
+/** Write what differs from the stored records. Saves run one after another. */
+function enqueueSave(records: FlightRecord[]): Promise<void> {
+  const run = saving.then(async () => {
+    const next = new Map(records.filter((r) => !r.id.startsWith("demo-")).map((r) => [r.id, r]));
+    const changed = [...next.values()].filter((r) => stored.get(r.id) !== r);
+    const removed = [...stored.keys()].filter((id) => !next.has(id));
+    if (changed.length === 0 && removed.length === 0) return;
+    await writeFlightRecords(changed, removed);
+    stored = next;
+  });
+  saving = run.catch(() => undefined);
+  return run;
+}
+
 const idb = createIdbStoreLoader("history-store", async () => {
-  const stored = (await idbGet(IDB_HISTORY_KEY)) as FlightRecord[] | undefined;
+  const read = (await readFlightRecords()).map(withoutRetiredFields);
   idbDel(IDB_RETIRED_TOMBSTONES_KEY).catch(() => {});
-  if (!stored || !Array.isArray(stored)) return;
+  stored = new Map(read.map((r) => [r.id, r]));
+  if (read.length === 0) return;
   useHistoryStore.setState((s) => {
     // Merge with anything already in memory (a demo seed or a flight armed
     // before the read finished). Stored records win on id conflict.
     const existing = new Map(s.records.map((r) => [r.id, r] as const));
-    for (const r of stored) existing.set(r.id, withoutRetiredFields(r));
-    const merged = Array.from(existing.values()).sort(
-      (a, b) => (b.startTime ?? b.date) - (a.startTime ?? a.date),
-    );
-    return { records: merged.slice(0, MAX_RECORDS) };
+    for (const r of read) existing.set(r.id, r);
+    return { records: Array.from(existing.values()).sort(byStartTime) };
   });
 });

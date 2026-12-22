@@ -13,8 +13,6 @@ describe("PX4_PARAM_MAP canonical name mappings", () => {
   const handler = createPX4Handler("copter");
 
   const NEW_MAPPINGS: Array<[string, string]> = [
-    // Camera trigger distance (camera_trigger_params.yaml names it TRIG_DISTANCE)
-    ["CAM1_TRIGG_DIST", "TRIG_DISTANCE"],
     // Accelerometer calibration (offset + scale)
     ["INS_ACCOFFS_X", "CAL_ACC0_XOFF"],
     ["INS_ACCOFFS_Y", "CAL_ACC0_YOFF"],
@@ -37,8 +35,6 @@ describe("PX4_PARAM_MAP canonical name mappings", () => {
     ["GPS_POS1_Z", "EKF2_GPS_POS_Z"],
     // MAVLink identity
     ["SYSID_THISMAV", "MAV_SYS_ID"],
-    // Camera trigger neutral PWM
-    ["CAM1_SERVO_OFF", "TRIG_PWM_NEUTRAL"],
     // Optical flow orientation
     ["FLOW_ORIENT_YAW", "SENS_FLOW_ROT"],
   ];

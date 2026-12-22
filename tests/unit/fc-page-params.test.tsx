@@ -58,7 +58,7 @@ const VEHICLES: readonly MockFirmware[] = [
 
 /** Pages that talk to the companion or read no flight-controller parameter. */
 const NOT_PARAMETER_PAGES: Record<string, true> = {
-  "aircraft-setup": true, "fc-source": true, firmware: true, mavlink: true, logs: true, cli: true, scripts: true,
+  "aircraft-setup": true, "fc-source": true, firmware: true, mavlink: true, logs: true, cli: true,
   "sensor-graphs": true, diagnostics: true, debug: true, signing: true,
 };
 

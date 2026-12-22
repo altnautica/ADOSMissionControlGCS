@@ -112,9 +112,9 @@ export function PidLiveAnalysis({ connected }: PidLiveAnalysisProps) {
 
   if (!connected || !stats.hasData) {
     return (
-      <div className="flex items-center gap-2 py-2 px-3 bg-bg-tertiary/30 border border-border-default">
+      <div className="flex items-center gap-2 py-2 px-3 rounded-md bg-bg-tertiary/50">
         <Activity size={12} className="text-text-tertiary" />
-        <span className="text-[10px] text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {connected ? "Waiting for telemetry data..." : "No telemetry data"}
         </span>
       </div>
@@ -122,7 +122,7 @@ export function PidLiveAnalysis({ connected }: PidLiveAnalysisProps) {
   }
 
   return (
-    <div className="flex items-center gap-3 py-2 px-3 bg-bg-tertiary/30 border border-border-default overflow-x-auto">
+    <div className="flex items-center gap-3 py-2 px-3 rounded-md bg-bg-tertiary/50 overflow-x-auto">
       {([
         ["Roll", stats.rollRms],
         ["Pitch", stats.pitchRms],
@@ -130,9 +130,9 @@ export function PidLiveAnalysis({ connected }: PidLiveAnalysisProps) {
       ] as const).map(([label, rms]) => (
         <div key={label} className="flex items-center gap-3 shrink-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-[9px] text-text-tertiary">{label}</span>
-            <span className="text-[10px] font-mono text-text-primary">{rms.toFixed(1)}</span>
-            <span className="text-[8px] text-text-tertiary">deg/s</span>
+            <span className="text-2xs text-text-tertiary">{label}</span>
+            <span className="text-2xs font-mono text-text-primary">{rms.toFixed(1)}</span>
+            <span className="text-2xs text-text-tertiary">deg/s</span>
           </div>
           <div className="w-px h-4 bg-border-default" />
         </div>
@@ -141,7 +141,7 @@ export function PidLiveAnalysis({ connected }: PidLiveAnalysisProps) {
       {/* Vibration */}
       <div className="flex items-center gap-1.5 shrink-0">
         <Waves size={10} className="text-text-tertiary" />
-        <span className={cn("text-[10px] font-mono", vibe.color)}>{vibe.label}</span>
+        <span className={cn("text-2xs font-mono", vibe.color)}>{vibe.label}</span>
       </div>
 
       {stats.hasOscillation && (
@@ -149,7 +149,7 @@ export function PidLiveAnalysis({ connected }: PidLiveAnalysisProps) {
           <div className="w-px h-4 bg-border-default shrink-0" />
           <div className="flex items-center gap-1 shrink-0">
             <AlertTriangle size={10} className="text-status-warning" />
-            <span className="text-[9px] text-status-warning">{tr("oscillation")}</span>
+            <span className="text-2xs text-status-warning">{tr("oscillation")}</span>
           </div>
         </>
       )}

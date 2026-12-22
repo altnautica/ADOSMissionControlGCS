@@ -33,10 +33,13 @@ const MAX_HARMONIC = 8;
 export function filterSpec(values: FcValues): FilterSpec {
   const v = (name: string) => values.get(name) ?? 0;
   const lowPass = [
-    "INS_GYRO_FILTER", "IMU_GYRO_CUTOFF", "BF_GYRO_LPF1_STATIC_HZ", "BF_GYRO_LPF2_STATIC_HZ", "gyro_main_lpf_hz",
-  ].map(v).filter((hz) => hz > 0);
+    v("INS_GYRO_FILTER"), v("IMU_GYRO_CUTOFF"),
+    // A dynamic low-pass replaces the fixed one and passes least at idle.
+    v("BF_GYRO_LPF_DYN_MIN_HZ") || v("BF_GYRO_LPF_HZ"), v("BF_GYRO_LPF2_HZ"),
+    v("gyro_filter_mode") === 2 ? v("gyro_dyn_lpf_min_hz") : v("gyro_main_lpf_hz"), v("gyro_anti_aliasing_lpf_hz"),
+  ].filter((hz) => hz > 0);
   const notches: NotchSpec[] = [];
-  for (const p of ["INS_HNTCH", "INS_HNTC2"]) {
+  for (const p of ["INS_HNTCH", "INS_HNTC2", "INS_HNTC3", "INS_HNTC4"]) {
     if (v(`${p}_ENABLE`) !== 1) continue;
     const harmonics = v(`${p}_HMNCS`);
     for (let i = 0; i < MAX_HARMONIC; i++) {
@@ -48,6 +51,12 @@ export function filterSpec(values: FcValues): FilterSpec {
   for (const n of [0, 1]) {
     const centre = v(`IMU_GYRO_NF${n}_FRQ`);
     if (centre > 0) notches.push({ centre, bandwidth: v(`IMU_GYRO_NF${n}_BW`), depthDb: DEEP_DB });
+  }
+  for (const p of ["BF_GYRO_NOTCH", "BF_GYRO_NOTCH2"]) {
+    const centre = v(`${p}_HZ`);
+    const cutoff = v(`${p}_CUTOFF`);
+    // Betaflight names the lower -3 dB edge; the width follows from both.
+    if (centre > cutoff && cutoff > 0) notches.push({ centre, bandwidth: (centre ** 2 - cutoff ** 2) / cutoff, depthDb: DEEP_DB });
   }
   return { lowPass, notches };
 }

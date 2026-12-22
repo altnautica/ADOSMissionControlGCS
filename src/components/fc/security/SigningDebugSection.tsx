@@ -1,109 +1,67 @@
 "use client";
 
 /**
- * @module components/fc/security/SigningDebugSection
- * @description Diagnostics panel for a drone's signing state.
- *
- * Renders a collapsed disclosure with:
- *   - The browser key's fingerprint, enrollment state, and any key kept
- *     beside it while an enrollment is unconfirmed.
- *   - A "Copy diagnostics" button that writes a JSON blob to the
- *     clipboard for support tickets.
- *
- * Inbound signed-frame counters live in InboundSigningSection, per link;
- * the agent's own counters are unobserved and are not shown.
- *
- * All fields are safe to share: no keyHex, only the keyId fingerprint.
- *
+ * @module fc/security/SigningDebugSection
+ * @description The signing state in detail, with a copy for support. Only
+ * the key's fingerprint is in it, never the key. Counters of received frames
+ * are in InboundSigningSection; the agent's own are not observed, so they are
+ * not shown.
  * @license GPL-3.0-only
  */
 
-import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, ClipboardCopy, Bug } from "lucide-react";
 import { useState } from "react";
-
-import { useSigningStore } from "@/stores/signing-store";
+import { useTranslations } from "next-intl";
+import { ClipboardCopy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { useToast } from "@/components/ui/toast";
 import { getOrCreateDeviceId } from "@/lib/protocol/link-id-allocator";
+import { useSigningStore, type DroneSigningState } from "@/stores/signing-store";
 
-interface Props {
-  droneId: string;
-}
+const COPIED_MS = 2000;
 
-export function SigningDebugSection({ droneId }: Props) {
+export function SigningDebugSection({ droneId }: { droneId: string }) {
+  const t = useTranslations("fcSigning");
   const tr = useTranslations("fcPanels.signingDebugSection");
-  const [open, setOpen] = useState(false);
+  const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const state = useSigningStore((s) => s.drones[droneId]);
 
-  async function handleCopy() {
-    const snapshot = buildDiagnostics(droneId, state);
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(snapshot, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify(buildDiagnostics(droneId, state), null, 2));
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), COPIED_MS);
     } catch {
-      // Clipboard write can fail in some browser contexts; swallow.
+      toast(t("copyFailed"), "error");
     }
-  }
+  };
 
   return (
-    <details
-      className="border-t border-border-default pt-3"
-      open={open}
-      onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
+    <Card
+      title={tr("debug")}
+      className="h-auto"
+      bodyClassName="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-x-8"
+      trailing={
+        <Button variant="ghost" size="sm" icon={<ClipboardCopy size={13} aria-hidden />} onClick={() => void copy()}>
+          {copied ? t("copied") : t("copyDetails")}
+        </Button>
+      }
     >
-      <summary className="list-none cursor-pointer flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary">
-        {open ? (
-          <ChevronDown size={14} aria-hidden="true" />
-        ) : (
-          <ChevronRight size={14} aria-hidden="true" />
-        )}
-        <Bug size={12} aria-hidden="true" />
-        <span className="font-medium">{tr("debug")}</span>
-      </summary>
-      {open && (
-        <div className="mt-3 space-y-2">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs text-text-secondary">
-            <dt className="text-text-tertiary">{tr("keyFingerprint")}</dt>
-            <dd className="font-mono">{state?.keyId ?? "—"}</dd>
-            <dt className="text-text-tertiary">{tr("hasBrowserKey")}</dt>
-            <dd>{state?.hasBrowserKey ? "yes" : "no"}</dd>
-            <dt className="text-text-tertiary">{tr("enrollmentState")}</dt>
-            <dd>{state?.enrollmentState ?? "—"}</dd>
-            <dt className="text-text-tertiary">{tr("previousKeyKept")}</dt>
-            <dd className="font-mono">{state?.previousKeyId ?? "—"}</dd>
-          </dl>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="px-2.5 py-1 text-xs border border-border-default hover:bg-bg-tertiary inline-flex items-center gap-1.5"
-          >
-            <ClipboardCopy size={12} aria-hidden="true" />
-            {copied ? "Copied" : "Copy diagnostics"}
-          </button>
-        </div>
-      )}
-    </details>
+      <StatRow text label={tr("hasBrowserKey")} value={state?.hasBrowserKey ? t("yes") : t("no")} />
+      <StatRow text label={tr("enrollmentState")} value={state && t(`state.${state.enrollmentState}`)} />
+      <StatRow label={tr("previousKeyKept")} value={state?.previousKeyId} />
+    </Card>
   );
 }
 
-interface SigningStateSubset {
-  keyId: string | null;
-  enrolledAt: string | null;
-  previousKeyId: string | null;
-  hasBrowserKey: boolean;
-  enrollmentState: string;
-}
-
-export function buildDiagnostics(
-  droneId: string,
-  state: SigningStateSubset | undefined,
-): Record<string, unknown> {
+export function buildDiagnostics(droneId: string, state: DroneSigningState | undefined): Record<string, unknown> {
   return {
     droneId,
     deviceFingerprint: shortFingerprint(getOrCreateDeviceId()),
     capturedAt: new Date().toISOString(),
-    userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
+    userAgent: navigator.userAgent,
     signing: {
       keyId: state?.keyId ?? null,
       hasBrowserKey: state?.hasBrowserKey ?? false,

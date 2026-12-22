@@ -34,7 +34,7 @@ export function FirmwarePreflightGate({ serialSupported, usbSupported, usbRequir
 
   if (apiOk && secure && !usbRequired) {
     return (
-      <div className="flex items-center gap-2 text-[10px] text-status-success border border-status-success/30 bg-status-success/5 px-3 py-2">
+      <div className="flex items-center gap-2 text-2xs text-status-success border border-status-success/30 bg-status-success/5 px-3 py-2">
         <Check size={12} />
         {t("ready")}
       </div>
@@ -50,16 +50,16 @@ export function FirmwarePreflightGate({ serialSupported, usbSupported, usbRequir
       <GateRow ok={apiOk} label={t("chromium")} />
       <GateRow ok={secure} label={t("secureContext")} />
       <GateRow ok={!usbRequired} label={t("usbLink")} />
-      {!apiOk && <p className="text-[10px] text-text-tertiary mt-1">{t("unsupported")}</p>}
-      {!secure && <p className="text-[10px] text-text-tertiary mt-1">{t("insecure")}</p>}
-      {usbRequired && <p className="text-[10px] text-text-tertiary mt-1">{t("usbRequired")}</p>}
+      {!apiOk && <p className="text-2xs text-text-tertiary mt-1">{t("unsupported")}</p>}
+      {!secure && <p className="text-2xs text-text-tertiary mt-1">{t("insecure")}</p>}
+      {usbRequired && <p className="text-2xs text-text-tertiary mt-1">{t("usbRequired")}</p>}
     </div>
   );
 }
 
 function GateRow({ ok, label }: { ok: boolean; label: string }) {
   return (
-    <div className="flex items-center gap-2 text-[10px] text-text-secondary">
+    <div className="flex items-center gap-2 text-2xs text-text-secondary">
       {ok ? (
         <Check size={12} className="text-status-success" />
       ) : (

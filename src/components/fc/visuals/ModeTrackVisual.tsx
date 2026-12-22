@@ -10,8 +10,10 @@
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { PX4_DEFAULT_CALIBRATION, px4ModeBands, type Px4ChannelCalibration } from "@/lib/protocol/firmware/px4-mode-channel";
+import { useVehicleParams } from "../workbench/use-vehicle-params";
 import { live, pulse01, show, useLive } from "./live";
-import type { FcVisualProps } from "./types";
+import type { FcValues, FcVisualProps } from "./types";
 import { Label, VisualFrame, firstOf } from "./VisualFrame";
 
 export interface ModeRange {
@@ -67,24 +69,38 @@ export function ModeTrack({ ranges, channel }: { ranges: readonly ModeRange[]; c
   );
 }
 
+function calibration(values: Pick<FcValues, "get">, channel: number | null): Px4ChannelCalibration {
+  const d = PX4_DEFAULT_CALIBRATION;
+  if (!channel) return d;
+  const of = (what: string) => values.get(`RC${channel}_${what}`);
+  return {
+    min: of("MIN") ?? d.min,
+    trim: of("TRIM") ?? d.trim,
+    max: of("MAX") ?? d.max,
+    deadzone: of("DZ") ?? d.deadzone,
+    reversed: of("REV") === -1,
+  };
+}
+
 export function ModeTrackVisual({ values }: FcVisualProps) {
   const metadata = useParamMetadataMap();
+  const { values: all } = useVehicleParams();
   const t = useTranslations("fcVisuals.modes");
   const name = (param: string, value: number) => metadata.get(param)?.values?.get(value) ?? String(value);
   // Rover spells its slots MODEn, Copter and Plane FLTMODEn, PX4 COM_FLTMODEn.
   const prefix = ["FLTMODE", "MODE", "COM_FLTMODE"].find((p) => values.get(`${p}1`) !== undefined);
-  const px4 = prefix === "COM_FLTMODE";
+  const channel = firstOf(values, "FLTMODE_CH", "MODE_CH", "RC_MAP_FLTMODE")?.value || null;
+  // PX4 splits the calibrated travel of the channel, not fixed pulse widths.
+  const bands = prefix === "COM_FLTMODE" ? px4ModeBands(calibration(all ?? values, channel)) : null;
   const ranges = prefix
     ? Array.from({ length: 6 }, (_, i): ModeRange => {
         const param = `${prefix}${i + 1}`;
         const value = values.get(param);
         return {
-          from: px4 ? 1000 + (i * 1000) / 6 : AP_EDGES[i],
-          to: px4 ? 1000 + ((i + 1) * 1000) / 6 : AP_EDGES[i + 1],
+          ...(bands ? { from: bands[i].min, to: bands[i].max + 1 } : { from: AP_EDGES[i], to: AP_EDGES[i + 1] }),
           label: value === undefined ? t("notReported") : name(param, value),
         };
-      }).map((r) => ({ ...r, from: Math.round(r.from), to: Math.round(r.to) }))
+      })
     : [];
-  const channel = firstOf(values, "FLTMODE_CH", "MODE_CH", "RC_MAP_FLTMODE")?.value || null;
   return <ModeTrack ranges={ranges} channel={channel} />;
 }

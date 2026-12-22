@@ -167,20 +167,6 @@ export const PX4_PARAM_MAP: Record<string, string> = {
   // ── MAVLink identity ──────────────────────────────────
   SYSID_THISMAV: 'MAV_SYS_ID',
 
-  // ── Gimbal ───────────────────────────────
-  MNT1_TYPE: 'MNT_MODE_IN',
-  MNT1_RC_IN_TILT: 'MNT_MAN_PITCH',
-  MNT1_RC_IN_ROLL: 'MNT_MAN_ROLL',
-  MNT1_RC_IN_PAN: 'MNT_MAN_YAW',
-  MNT1_RC_RATE: 'MNT_RATE_PITCH',
-
-  // ── Camera ─────────────────────────────
-  CAM1_TYPE: 'TRIG_MODE',
-  CAM1_DURATION: 'TRIG_ACT_TIME',
-  CAM1_TRIGG_DIST: 'TRIG_DISTANCE',
-  CAM1_SERVO_ON: 'TRIG_PWM_SHOOT',
-  CAM1_SERVO_OFF: 'TRIG_PWM_NEUTRAL',
-
   // ── EKF failsafe (PX4-only, passthrough) ────────────────────
   COM_POS_FS_EPH: 'COM_POS_FS_EPH',
   COM_VEL_FS_EVH: 'COM_VEL_FS_EVH',
@@ -201,10 +187,6 @@ export const PX4_PARAM_MAP: Record<string, string> = {
 
   // Intentionally NOT mapped (no clean 1:1 PX4 equivalent; the two firmwares'
   // parameter trees diverge here, so an unmapped name passes through unchanged):
-  //   MNT1_DEFLT_MODE ..... PX4 MNT_MODE_OUT is the gimbal wire protocol, not
-  //                         the default operating mode.
-  //   MNT1_{PITCH,ROLL,YAW}_{MIN,MAX} ... PX4 uses one MNT_RANGE_* per axis,
-  //                         not a min/max pair.
   //   BATT_FS_CRT_ACT ..... PX4 has a single COM_LOW_BAT_ACT (already used by
   //                         BATT_FS_LOW_ACT); no separate critical-action param.
   //   BATT_{LOW,CRT}_MAH, BATT2_FS_* ... PX4 has no mAh-based or per-battery

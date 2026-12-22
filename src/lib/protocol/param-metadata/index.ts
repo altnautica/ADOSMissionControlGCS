@@ -64,7 +64,12 @@ async function loadCoreParamMetadata(
 ): Promise<Map<string, ParamMetadata>> {
   const mem = memoryCache.get(q.firmwareType);
   if (mem) return mem;
-  const base = await loadBundled(q.firmwareType);
+  let base = await loadBundled(q.firmwareType);
+  if (q.firmwareType === "betaflight") {
+    // MSP has no parameter names of its own; the adapter's are described here.
+    const { BF_VIRTUAL_METADATA } = await import("./bf-virtual");
+    base = new Map([...base, ...BF_VIRTUAL_METADATA]);
+  }
   memoryCache.set(q.firmwareType, base);
   return base;
 }
@@ -80,13 +85,16 @@ async function loadCoreParamMetadata(
  * `px4-live-overlay.ts`) is layered on top as the highest-precedence tier.
  * It is exact to the connected vehicle (a custom board or firmware fork), so
  * it is kept per connection and never shared; an empty answer is asked for
- * again next time.
+ * again next time. The vehicle serves its overlay over a link that can take
+ * a while, so `onBundled` hears the bundled metadata first.
  */
 export async function loadParamMetadata(
   q: ParamMetadataQuery,
+  onBundled?: (metadata: Map<string, ParamMetadata>) => void,
 ): Promise<Map<string, ParamMetadata>> {
   const core = await loadCoreParamMetadata(q);
   if (!q.protocol || q.firmwareType !== "px4") return core;
+  onBundled?.(core);
   const protocol = q.protocol;
   let pending = liveCache.get(protocol);
   if (!pending) {

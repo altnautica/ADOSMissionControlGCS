@@ -131,7 +131,7 @@ export function ParamRestoreDialog({
         {diffs && diffs.length > 0 && (
           <div className="max-h-[50vh] overflow-y-auto border border-border-default">
             <table className="w-full font-mono">
-              <thead className="bg-bg-tertiary text-text-tertiary text-[10px] uppercase">
+              <thead className="bg-bg-tertiary text-text-tertiary text-2xs">
                 <tr>
                   <th className="w-6" />
                   <th className="text-left px-2 py-1">{tl("name")}</th>
