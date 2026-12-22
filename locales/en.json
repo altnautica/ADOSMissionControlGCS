@@ -1041,6 +1041,7 @@
       "noPath": "No configuration path reaches the selected slots.",
       "confirmTitle": "{action} selected slots",
       "confirmMessage": "{action} will be sent to {ready} of {total} selected slots.",
+      "confirmTargets": "Drones: {names}",
       "formationConfirmTitle": "Set formation to {formation}",
       "formationConfirmMessage": "{formation} will be written to {ready} of {total} selected slots: {names}",
       "formationDone": "{formation} saved on {count} slots. Each drone's swarm controller picks it up within a few seconds and flies it while in formation mode.",
@@ -3477,6 +3478,7 @@
       },
       "progress": "Uploading mission {sent}/{total}",
       "flyMission": "Fly this mission",
+      "retryFailed": "Retry failed",
       "result": {
         "noAnswer": "The flight controller did not answer. Check the link and try again.",
         "stalled": "The flight controller stopped asking for mission items. Check the link and try again.",
@@ -8145,7 +8147,11 @@
         "data": "Data (hex)",
         "button": "Send",
         "echoSeen": "✓ heard back at t+{ms}ms",
-        "echoMissed": "no echo within 100 ms window"
+        "echoMissed": "no echo within 100 ms window",
+        "armedRefused": "Disarm the vehicle before sending a CAN frame.",
+        "confirmTitle": "Send a raw CAN frame?",
+        "confirmMessage": "A raw frame can drive any device on the bus, including motors. Remove the props first. You will not be asked again until you reopen the CAN session.",
+        "confirmSend": "Send frame"
       },
       "conflictScan": {
         "title": "Node-ID conflict scanner",
@@ -9684,7 +9690,10 @@
     "primary": "Primary",
     "noData": "No data yet",
     "age": "{seconds}s ago",
-    "remove": "Remove link {label}"
+    "remove": "Remove link {label}",
+    "removePrimaryTitle": "Remove the primary link?",
+    "removePrimaryMessage": "{label} carries commands to this drone. Once it is removed, another link has to carry them.",
+    "removePrimaryConfirm": "Remove link"
   },
   "armedLock": {
     "soft": "Vehicle is armed. Parameter changes write live, so review before saving.",

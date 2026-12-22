@@ -15,7 +15,8 @@
  *   1. the beacon rows, read once from `swarm-beacon-store`;
  *   2. the slot -> node join, so no band re-derives it and no two bands can
  *      disagree about which aircraft sits in which slot;
- *   3. the slot selection every fleet-wide action reads;
+ *   3. the slot selection; fleet-wide actions take the part of it the active
+ *      severity chip shows;
  *   4. the severity chip currently narrowing the board;
  *   5. the one hero request state the table and the video rail share.
  *
@@ -185,6 +186,7 @@ export function SwarmView({
           rows={rows}
           nodesBySlot={nodesBySlot}
           selectedSlots={selected}
+          activeFilter={activeFilter}
           laneOptions={laneOptions}
           onClear={() => setSelected(new Set())}
         />
@@ -214,6 +216,7 @@ export function SwarmView({
             rows={rows}
             nodesBySlot={nodesBySlot}
             selected={selected}
+            activeFilter={activeFilter}
             onSelectSlots={(slots) => setSelected(new Set(slots))}
           />
         </div>

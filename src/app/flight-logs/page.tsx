@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, type SetStateAction } from "react";
 import { HistoryStatsBar } from "@/components/history/HistoryStatsBar";
 import { HistoryBulkActions } from "@/components/history/HistoryBulkActions";
 import { EmptyState } from "@/components/history/EmptyState";
@@ -47,6 +47,19 @@ export default function FlightHistoryPage() {
 
   const replay = useReplay(selectedRecord);
 
+  // Bulk actions reach only the selected rows the table shows.
+  const visibleSelectedIds = useMemo(
+    () => filter.filteredRecords.filter((r) => selectedIds.has(r.id)).map((r) => r.id),
+    [filter.filteredRecords, selectedIds],
+  );
+
+  // The trash and the live list never share a selection.
+  const { setShowTrash } = filter;
+  const handleShowTrashChange = useCallback((next: SetStateAction<boolean>) => {
+    setShowTrash(next);
+    setSelectedIds(new Set());
+  }, [setShowTrash]);
+
   // keyboard shortcuts for the history page
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -66,13 +79,13 @@ export default function FlightHistoryPage() {
         else if (selectedIds.size > 0) setSelectedIds(new Set());
       }
       if (e.key === "t" && !e.metaKey && !e.ctrlKey) {
-        filter.setShowTrash((v) => !v);
+        handleShowTrashChange((v) => !v);
       }
       // Trash view: Restore / Delete permanently live in the bulk bar, behind
       // a confirmation. The key only moves live flights to the trash, behind
       // the same confirmation the bulk bar's Delete uses.
       if ((e.key === "Delete" || e.key === "Backspace") && !filter.showTrash) {
-        if (selectedIds.size > 0 && !e.metaKey) {
+        if (visibleSelectedIds.length > 0 && !e.metaKey) {
           e.preventDefault();
           setTrashConfirmOpen(true);
         }
@@ -80,15 +93,15 @@ export default function FlightHistoryPage() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [selectedRecord, selectedIds, filter, trashConfirmOpen]);
+  }, [selectedRecord, selectedIds, visibleSelectedIds, filter, handleShowTrashChange, trashConfirmOpen]);
 
   const confirmMoveToTrash = useCallback(() => {
     const store = useHistoryStore.getState();
-    for (const id of selectedIds) store.removeRecord(id);
+    for (const id of visibleSelectedIds) store.removeRecord(id);
     void store.persistToIDB();
     setSelectedIds(new Set());
     setTrashConfirmOpen(false);
-  }, [selectedIds]);
+  }, [visibleSelectedIds]);
 
   // Shift-click selects every visible row between the last clicked row and
   // this one, in the table's current sort/filter order.
@@ -153,7 +166,7 @@ export default function FlightHistoryPage() {
 
       {/* Toolbar */}
       <LogFilter
-        filter={{ ...filter, handleReset: handleResetAll }}
+        filter={{ ...filter, handleReset: handleResetAll, setShowTrash: handleShowTrashChange }}
         allRecords={allRecords}
         filteredRecords={filter.filteredRecords}
       />
@@ -210,7 +223,7 @@ export default function FlightHistoryPage() {
         open={trashConfirmOpen}
         variant="danger"
         title={t("moveToTrashTitle")}
-        message={t("moveToTrashConfirm", { count: selectedIds.size })}
+        message={t("moveToTrashConfirm", { count: visibleSelectedIds.length })}
         confirmLabel={t("moveToTrashTitle")}
         onConfirm={confirmMoveToTrash}
         onCancel={() => setTrashConfirmOpen(false)}

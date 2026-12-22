@@ -17,6 +17,7 @@ import { usePlannerStore } from "@/stores/planner-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useRallyUploadStatus } from "@/hooks/use-upload-status";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { checkFenceUpload, currentFenceUploadPlan } from "@/lib/planner/fence-upload-guard";
 import { cn } from "@/lib/utils";
 
 const SECONDARY_BUTTON =
@@ -32,6 +33,7 @@ interface RallyPointEditorProps {
 export function RallyPointEditor({ focusId = null }: RallyPointEditorProps = {}) {
   const t = useTranslations("rally");
   const tCommon = useTranslations("common");
+  const tSend = useTranslations("planner.send");
   // Rally placement is the single sticky "rally" tool — keep clicking to drop
   // several points. The panel button is just another way to arm the same tool.
   const activeTool = usePlannerStore((s) => s.activeTool);
@@ -71,12 +73,16 @@ export function RallyPointEditor({ focusId = null }: RallyPointEditorProps = {})
   const canDownload = useDroneManager((s) => !!s.getSelectedProtocol()?.downloadRallyPoints);
 
   const handleUpload = useCallback(async () => {
-    setUploading(true);
     setTransferError(null);
+    if (checkFenceUpload(currentFenceUploadPlan()).rallyOutsideFence) {
+      setTransferError(tSend("rallyOutsideFence"));
+      return;
+    }
+    setUploading(true);
     const r = await uploadRallyPoints();
     if (!r.success) setTransferError(`${t("rallyUploadFailed")}: ${r.message}`);
     setUploading(false);
-  }, [uploadRallyPoints, t]);
+  }, [uploadRallyPoints, t, tSend]);
 
   const runDownload = useCallback(async () => {
     setConfirmReplace(false);

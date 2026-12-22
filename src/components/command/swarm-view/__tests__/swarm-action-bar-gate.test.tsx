@@ -87,6 +87,7 @@ function renderBar() {
       rows={[]}
       nodesBySlot={new Map([[1, node]])}
       selectedSlots={new Set([1])}
+      activeFilter={null}
       laneOptions={{} as never}
       onClear={vi.fn()}
     />,

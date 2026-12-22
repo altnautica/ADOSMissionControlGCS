@@ -34,6 +34,7 @@ export function SwarmSkillConfirm({
   skill,
   targets,
   selectedCount,
+  nameByDeviceId,
   onRun,
   onCancel,
 }: {
@@ -41,6 +42,7 @@ export function SwarmSkillConfirm({
   /** The rows that passed the gate stack — the "N" the dialog states. */
   targets: readonly NodeRowModel[];
   selectedCount: number;
+  nameByDeviceId: ReadonlyMap<string, string>;
   onRun: () => void;
   onCancel: () => void;
 }) {
@@ -54,11 +56,17 @@ export function SwarmSkillConfirm({
       variant={batchConfirmPolicy(skill)?.variant ?? "danger"}
       typedPhrase={batchConfirmPhrase(skill)}
       title={tSwarm("bulk.confirmTitle", { action })}
-      message={tSwarm("bulk.confirmMessage", {
+      // Every target is named: a count alone lets an operator send a flight
+      // command to a drone they did not mean to include.
+      message={`${tSwarm("bulk.confirmMessage", {
         action,
         ready: targets.length,
         total: selectedCount,
-      })}
+      })} ${tSwarm("bulk.confirmTargets", {
+        names: targets
+          .map(({ node }) => nameByDeviceId.get(node.deviceId) ?? node.name)
+          .join(", "),
+      })}`}
       confirmLabel={action}
       onConfirm={onRun}
       onCancel={onCancel}

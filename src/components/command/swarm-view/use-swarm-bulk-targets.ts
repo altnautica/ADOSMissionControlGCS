@@ -22,19 +22,25 @@ import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import type { NodeRowModel } from "@/lib/nodes/node-rows";
 import { useFleetConfigWrite, type FleetConfigWriter } from "@/hooks/use-fleet-config-write";
 import type { SwarmBeaconRow } from "@/stores/swarm-beacon-store";
-import { swarmRowDeviceId, swarmRowName, type SwarmSlotRow } from "./swarm-rows";
+import {
+  matchesSeverityFilter,
+  swarmRowDeviceId,
+  swarmRowName,
+  type SwarmSeverityId,
+  type SwarmSlotRow,
+} from "./swarm-rows";
 import { useSwarmSlotRows } from "./use-swarm-slot-rows";
 
 export interface SwarmBulkTargets {
   /** Every slot on the board, exception-first. */
   slotRows: SwarmSlotRow[];
-  /** The selected subset, in the same order. */
+  /** The selected slots the active filter shows, in the same order. */
   selectedRows: SwarmSlotRow[];
   /** Selected slots that carry a registered node — the flight-command candidates. */
   nodeRows: NodeRowModel[];
   /** Selected device ids a config transport reaches right now. */
   configTargets: string[];
-  /** Display name per device id, so a confirm can name what it will write to. */
+  /** Display name per device id on the board, so a confirm can name what it will write to. */
   nameByDeviceId: ReadonlyMap<string, string>;
   /** True when the selection is every slot the board knows about. */
   isBroadcast: boolean;
@@ -45,6 +51,9 @@ export function useSwarmBulkTargets(
   rows: readonly SwarmBeaconRow[],
   nodesBySlot: ReadonlyMap<number, FleetNodeEntry>,
   selectedSlots: ReadonlySet<number>,
+  /** The severity chip narrowing the board. A selected slot it hides is not a
+   * target: an action never reaches a drone the operator cannot see. */
+  activeFilter: SwarmSeverityId | null,
 ): SwarmBulkTargets {
   const tSwarm = useTranslations("swarmView");
   const configWrite = useFleetConfigWrite();
@@ -52,8 +61,13 @@ export function useSwarmBulkTargets(
 
   const slotRows = useSwarmSlotRows(rows, nodesBySlot);
   const selectedRows = useMemo(
-    () => slotRows.filter((row) => selectedSlots.has(row.slot)),
-    [slotRows, selectedSlots],
+    () =>
+      slotRows.filter(
+        (row) =>
+          selectedSlots.has(row.slot) &&
+          matchesSeverityFilter(activeFilter, row.severity),
+      ),
+    [slotRows, selectedSlots, activeFilter],
   );
 
   // A slot with no registered node has no command lane, so it cannot be a
@@ -81,10 +95,11 @@ export function useSwarmBulkTargets(
   );
 
   // A config fan-out addresses device ids, but the confirm has to name drones,
-  // so the row's display name must be reachable from one.
+  // so the row's display name must be reachable from one. Every slot is named:
+  // a target whose severity changes under an open confirm keeps its name.
   const nameByDeviceId = useMemo(() => {
     const out = new Map<string, string>();
-    for (const row of selectedRows) {
+    for (const row of slotRows) {
       const deviceId = swarmRowDeviceId(row);
       if (deviceId) {
         out.set(
@@ -94,7 +109,7 @@ export function useSwarmBulkTargets(
       }
     }
     return out;
-  }, [selectedRows, tSwarm]);
+  }, [slotRows, tSwarm]);
 
   return {
     slotRows,

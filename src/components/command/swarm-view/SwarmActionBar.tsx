@@ -34,7 +34,7 @@ import { skillDisplayLabel } from "@/lib/skills/skill-label";
 import { useSkillRegistry, type Skill } from "@/lib/skills";
 import type { NodeCommandSinkOptions } from "@/lib/nodes/command-sink";
 import type { NodeRowModel } from "@/lib/nodes/node-rows";
-import type { SwarmSlotRow } from "./swarm-rows";
+import type { SwarmSeverityId, SwarmSlotRow } from "./swarm-rows";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/toast";
@@ -63,14 +63,24 @@ import {
  */
 export const SWARM_BULK_SKILL_IDS: readonly string[] = ["pause", "rth", "land"];
 
+/** An action waiting on its confirm, fixed at the moment it was chosen: a live
+ * severity change cannot alter what the open dialog says it will do. */
 type Pending =
-  | { kind: "skill"; skill: Skill; targets: NodeRowModel[] }
-  | { kind: "formation"; formation: SwarmFormation; targets: string[] };
+  | { kind: "skill"; skill: Skill; targets: NodeRowModel[]; selectedCount: number }
+  | {
+      kind: "formation";
+      formation: SwarmFormation;
+      targets: string[];
+      selectedCount: number;
+      broadcast: boolean;
+    };
 
 export interface SwarmActionBarProps {
   rows: readonly SwarmBeaconRow[];
   nodesBySlot: ReadonlyMap<number, FleetNodeEntry>;
   selectedSlots: ReadonlySet<number>;
+  /** The severity chip narrowing the board; slots it hides take no action. */
+  activeFilter: SwarmSeverityId | null;
   laneOptions: NodeCommandSinkOptions;
   onClear: () => void;
 }
@@ -79,6 +89,7 @@ export function SwarmActionBar({
   rows,
   nodesBySlot,
   selectedSlots,
+  activeFilter,
   laneOptions,
   onClear,
 }: SwarmActionBarProps) {
@@ -96,12 +107,12 @@ export function SwarmActionBar({
     nameByDeviceId,
     isBroadcast,
     configWrite,
-  } = useSwarmBulkTargets(rows, nodesBySlot, selectedSlots);
+  } = useSwarmBulkTargets(rows, nodesBySlot, selectedSlots, activeFilter);
 
   const broadcast = useBroadcastArm();
   const gated = isBroadcast && !broadcast.armed;
 
-  if (selectedRows.length === 0) return null;
+  if (selectedRows.length === 0 && !pending) return null;
 
   const skillOptions = SWARM_BULK_SKILL_IDS.flatMap((id) => {
     const skill = skills.get(id);
@@ -150,14 +161,20 @@ export function SwarmActionBar({
     if (!skill) return;
     const targets = resolveFleetSkillTargets(skill, nodeRows, laneOptions);
     if (targets.length === 0) return;
-    setPending({ kind: "skill", skill, targets });
+    setPending({ kind: "skill", skill, targets, selectedCount: selectedRows.length });
   }
 
   function beginFormation(name: string) {
     if (gated) return;
     const picked = SWARM_FORMATIONS.find((f) => f === name);
     if (!picked || configTargets.length === 0) return;
-    setPending({ kind: "formation", formation: picked, targets: configTargets });
+    setPending({
+      kind: "formation",
+      formation: picked,
+      targets: configTargets,
+      selectedCount: selectedRows.length,
+      broadcast: isBroadcast,
+    });
   }
 
   async function runFormation(targets: string[], name: SwarmFormation) {
@@ -251,7 +268,8 @@ export function SwarmActionBar({
         <SwarmSkillConfirm
           skill={pending.skill}
           targets={pending.targets}
-          selectedCount={selectedRows.length}
+          selectedCount={pending.selectedCount}
+          nameByDeviceId={nameByDeviceId}
           onRun={() => {
             const { skill, targets } = pending;
             setPending(null);
@@ -270,9 +288,9 @@ export function SwarmActionBar({
         <SwarmFormationConfirm
           formation={pending.formation}
           targets={pending.targets}
-          selectedCount={selectedRows.length}
+          selectedCount={pending.selectedCount}
           nameByDeviceId={nameByDeviceId}
-          broadcast={isBroadcast}
+          broadcast={pending.broadcast}
           onRun={() => {
             const { formation: name, targets } = pending;
             setPending(null);

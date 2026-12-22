@@ -4,7 +4,8 @@
  * Floating bulk-actions bar that appears when ≥1 history row is selected.
  *
  * Actions: Export CSV, Favorite/Unfavorite, Delete, Clear. In the trash
- * view Delete is replaced by Restore and Delete permanently.
+ * view Delete is replaced by Restore and Delete permanently. Every action
+ * applies to the selected rows the table shows, never to rows a filter hides.
  *
  * @license GPL-3.0-only
  */
@@ -47,9 +48,12 @@ export function HistoryBulkActions({
   // Which destructive action is waiting on its confirmation, if any.
   const [pendingConfirm, setPendingConfirm] = useState<"trash" | "purge" | null>(null);
 
-  if (selectedIds.size === 0) return null;
-
   const selectedRecords = records.filter((r) => selectedIds.has(r.id));
+  if (selectedRecords.length === 0) {
+    // The rows a confirmation was about are gone; it must not reopen for others.
+    if (pendingConfirm !== null) setPendingConfirm(null);
+    return null;
+  }
   const canCompare = selectedRecords.length === 2;
   const canOverlay = selectedRecords.length >= 2 && selectedRecords.length <= 5;
 
@@ -59,7 +63,7 @@ export function HistoryBulkActions({
 
   const handleFavorite = (favorite: boolean) => {
     const store = useHistoryStore.getState();
-    for (const id of selectedIds) {
+    for (const { id } of selectedRecords) {
       store.updateRecord(id, { favorite });
     }
     void store.persistToIDB();
@@ -67,7 +71,7 @@ export function HistoryBulkActions({
 
   const moveToTrash = () => {
     const store = useHistoryStore.getState();
-    for (const id of selectedIds) {
+    for (const { id } of selectedRecords) {
       store.removeRecord(id);
     }
     void store.persistToIDB();
@@ -76,7 +80,7 @@ export function HistoryBulkActions({
 
   const handleRestore = () => {
     const store = useHistoryStore.getState();
-    for (const id of selectedIds) {
+    for (const { id } of selectedRecords) {
       store.restoreRecord(id);
     }
     void store.persistToIDB();
@@ -85,7 +89,7 @@ export function HistoryBulkActions({
 
   const deletePermanently = () => {
     const store = useHistoryStore.getState();
-    for (const id of selectedIds) {
+    for (const { id } of selectedRecords) {
       store.permanentlyDelete(id);
     }
     void store.persistToIDB();
@@ -96,7 +100,7 @@ export function HistoryBulkActions({
     <>
       <div className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 rounded-md border border-border-default bg-bg-secondary px-3 py-2 shadow-lg">
         <span className="text-xs font-mono text-text-secondary mr-2">
-          {t("selected", { count: selectedIds.size })}
+          {t("selected", { count: selectedRecords.length })}
         </span>
         <Button
           variant="ghost"
@@ -243,8 +247,8 @@ export function HistoryBulkActions({
         title={pendingConfirm === "purge" ? t("deletePermanently") : t("moveToTrashTitle")}
         message={
           pendingConfirm === "purge"
-            ? t("deletePermanentlyConfirm", { count: selectedIds.size })
-            : t("moveToTrashConfirm", { count: selectedIds.size })
+            ? t("deletePermanentlyConfirm", { count: selectedRecords.length })
+            : t("moveToTrashConfirm", { count: selectedRecords.length })
         }
         confirmLabel={pendingConfirm === "purge" ? t("deletePermanently") : t("moveToTrashTitle")}
         onConfirm={() => {

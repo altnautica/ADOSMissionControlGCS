@@ -23,7 +23,7 @@ describe("swarm board layout", () => {
   it("sizes the map beside the table only from 1500 px", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <SwarmFleetMap rows={[]} nodesBySlot={new Map()} selected={new Set()} onSelectSlots={() => {}} />
+        <SwarmFleetMap rows={[]} nodesBySlot={new Map()} selected={new Set()} activeFilter={null} onSelectSlots={() => {}} />
       </NextIntlClientProvider>,
     );
     const cls = screen.getByTestId("swarm-fleet-map").className;

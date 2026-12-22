@@ -269,8 +269,9 @@ describe("SendToVehicleDialog", () => {
     await waitFor(() => expect(screen.queryByTestId("send-mission-progress")).toBeNull());
   });
 
-  it("offers Fly this mission once the mission is uploaded, opening the drone's Flight tab with Launch set to the mission", async () => {
+  it("offers Fly this mission once everything chosen is uploaded, opening the drone's Flight tab with Launch set to the mission", async () => {
     seedDrones(["d1"], "d1");
+    useGeofenceStore.setState({ uploadFence: vi.fn(async () => ({ success: true, message: "ok" })) });
     const props = renderDialog();
     expect(screen.queryByRole("button", { name: "Fly this mission" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
@@ -286,6 +287,65 @@ describe("SendToVehicleDialog", () => {
     renderDialog({ p: makePlanner(async () => ({ success: false, message: "no" })) });
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(within(screen.getByTestId("send-row-mission")).getByText("Failed")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Fly this mission" })).toBeNull();
+  });
+
+  it("keeps retrying a failed fence as the primary action, and resends only the fence", async () => {
+    seedDrones(["d1"], "d1");
+    renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    const retry = await screen.findByRole("button", { name: "Retry failed" });
+    expect(screen.queryByRole("button", { name: "Fly this mission" })).toBeNull();
+
+    useGeofenceStore.setState({
+      uploadFence: vi.fn(async () => { calls.push("geofence"); return { success: true, message: "ok" }; }),
+    });
+    fireEvent.click(retry);
+    expect(await screen.findByRole("button", { name: "Fly this mission" })).toBeInTheDocument();
+    expect(calls).toEqual(["mission", "geofence", "rally", "geofence"]);
+  });
+
+  it("offers Fly this mission once the operator leaves the failed fence out", async () => {
+    seedDrones(["d1"], "d1");
+    renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    await screen.findByRole("button", { name: "Retry failed" });
+    fireEvent.click(screen.getByLabelText("Geofence"));
+    expect(screen.getByRole("button", { name: "Fly this mission" })).toBeInTheDocument();
+  });
+
+  it("does not offer to fly a drone that never got the mission after the target is switched", async () => {
+    seedDrones(["d1", "d2"], "d2");
+    useDroneManager.setState({ selectDrone: (id) => useDroneManager.setState({ selectedDroneId: id }) });
+    useGeofenceStore.setState({ uploadFence: vi.fn(async () => ({ success: true, message: "ok" })) });
+    renderDialog({ p: makePlanner(async () => ({ success: true, message: "ok" }), {
+      drones: [{ id: "d1", name: "Alpha" }, { id: "d2", name: "Bravo" }], selectedDroneId: "d1",
+    }) });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    await screen.findByRole("button", { name: "Fly this mission" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Alpha" }));
+    expect(screen.queryByRole("button", { name: "Fly this mission" })).toBeNull();
+    expect(screen.queryByText("Uploaded")).toBeNull();
+    expect(screen.getByRole("button", { name: "Upload" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Fly this mission" }));
+    expect(useLaunchRequestStore.getState().pending).toMatchObject({ droneId: "d1" });
+  });
+
+  it("stops the run when the target changes part way, so no item reaches the other drone", async () => {
+    seedDrones(["d1", "d2"], "d1");
+    const upload = Promise.withResolvers<{ success: boolean; message: string }>();
+    renderDialog({ p: makePlanner(() => upload.promise) });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    await act(async () => {
+      useDroneManager.setState({ selectedDroneId: "d2" });
+      upload.resolve({ success: true, message: "ok" });
+      await upload.promise;
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Upload" })).toBeEnabled());
+    expect(calls).toEqual([]);
     expect(screen.queryByRole("button", { name: "Fly this mission" })).toBeNull();
   });
 });

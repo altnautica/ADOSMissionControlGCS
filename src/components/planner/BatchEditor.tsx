@@ -5,7 +5,8 @@
  * @description Multi-select waypoint editing. Shift+click and Ctrl/Cmd+click
  * build the selection. Each field shows the shared value, or "Mixed" when the
  * selected waypoints differ; a typed value is applied to every selected
- * waypoint with Set, and only the field set is changed.
+ * waypoint with Set, and only the field set is changed. A new command also
+ * resets the parameters that belonged to the old one.
  * @license GPL-3.0-only
  */
 
@@ -16,15 +17,21 @@ import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PropertyRow } from "@/components/ui/property-row";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
+import { commandChangeUpdate } from "@/components/planner/waypoint-constants";
 import { useMissionStore } from "@/stores/mission-store";
-import type { Waypoint, WaypointCommand } from "@/lib/types";
+import { usePlannerStore } from "@/stores/planner-store";
+import type { NavCommand, Waypoint } from "@/lib/types";
 
 interface BatchEditorProps {
   selectedIds: string[];
   onClearSelection: () => void;
 }
 
-const BATCH_COMMANDS: WaypointCommand[] = ["WAYPOINT", "LOITER", "LOITER_TIME", "SPLINE_WAYPOINT"];
+const BATCH_COMMANDS: NavCommand[] = ["WAYPOINT", "LOITER", "LOITER_TIME", "SPLINE_WAYPOINT"];
+
+function isBatchCommand(command: string): command is NavCommand {
+  return BATCH_COMMANDS.some((c) => c === command);
+}
 
 /** Whether every waypoint has the same value for `field`. */
 function allSame(wps: Waypoint[], field: keyof Waypoint): boolean {
@@ -39,6 +46,7 @@ export function BatchEditor({ selectedIds, onClearSelection }: BatchEditorProps)
   const batchUpdateWaypoints = useMissionStore((s) => s.batchUpdateWaypoints);
   const setWaypoints = useMissionStore((s) => s.setWaypoints);
   const waypoints = useMissionStore((s) => s.waypoints);
+  const defaultAcceptRadius = usePlannerStore((s) => s.defaultAcceptRadius);
 
   const [batchAlt, setBatchAlt] = useState<number | null>(null);
   const [batchSpeed, setBatchSpeed] = useState<number | null>(null);
@@ -56,7 +64,7 @@ export function BatchEditor({ selectedIds, onClearSelection }: BatchEditorProps)
   const sharedCommand = allSame(selected, "command") ? first?.command : undefined;
   const commandPlaceholder = !sharedCommand
     ? t("mixedCommand")
-    : BATCH_COMMANDS.includes(sharedCommand) ? t(`commands.${sharedCommand}`) : sharedCommand;
+    : isBatchCommand(sharedCommand) ? t(`commands.${sharedCommand}`) : sharedCommand;
 
   const commandOptions = useMemo(
     () => BATCH_COMMANDS.map((value) => ({ value, label: t(`commands.${value}`) })),
@@ -77,10 +85,12 @@ export function BatchEditor({ selectedIds, onClearSelection }: BatchEditorProps)
   }, [selectedIds, batchSpeed, batchUpdateWaypoints]);
 
   const applyCommand = useCallback(() => {
-    if (!batchCommand) return;
-    batchUpdateWaypoints(selectedIds, { command: batchCommand as WaypointCommand });
+    if (!isBatchCommand(batchCommand)) return;
+    // A waypoint already on this command keeps its own parameters.
+    const changed = selected.filter((wp) => (wp.command ?? "WAYPOINT") !== batchCommand);
+    batchUpdateWaypoints(changed.map((wp) => wp.id), commandChangeUpdate(batchCommand, defaultAcceptRadius));
     setBatchCommand("");
-  }, [selectedIds, batchCommand, batchUpdateWaypoints]);
+  }, [selected, batchCommand, defaultAcceptRadius, batchUpdateWaypoints]);
 
   const deleteSelected = useCallback(() => {
     const remaining = waypoints.filter((wp) => !selectedIds.includes(wp.id));

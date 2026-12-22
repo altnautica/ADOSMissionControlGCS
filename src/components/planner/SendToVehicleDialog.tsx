@@ -23,8 +23,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useValidationOptions } from "@/hooks/use-validation-options";
-import { validateMission } from "@/lib/validation/mission-validator";
-import { fenceAndRallyIssues } from "@/lib/validation/fence-rules";
+import { checkFenceUpload } from "@/lib/planner/fence-upload-guard";
 import { buildFenceElements } from "@/lib/geofence-elements";
 import { useGeofenceStore } from "@/stores/geofence-store";
 import { useRallyStore } from "@/stores/rally-store";
@@ -45,21 +44,6 @@ import type { Planner } from "@/app/plan/use-planner";
 
 type SendItem = "mission" | "geofence" | "rally";
 const ORDER: readonly SendItem[] = ["mission", "geofence", "rally"];
-
-/** Mission errors that mean the mission crosses the plan's own fence (its floor included). */
-const FENCE_BREACH_CODES: Record<string, true> = {
-  OUTSIDE_GEOFENCE: true,
-  LEG_OUTSIDE_GEOFENCE: true,
-  INSIDE_EXCLUSION_ZONE: true,
-  LEG_CROSSES_EXCLUSION_ZONE: true,
-  BELOW_MIN_ALTITUDE: true,
-};
-
-/** Errors that mean a rally point lies where the plan's own fence forbids flight. */
-const RALLY_FENCE_CODES: Record<string, true> = {
-  RALLY_OUTSIDE_GEOFENCE: true,
-  RALLY_INSIDE_EXCLUSION_ZONE: true,
-};
 
 interface TransferResult {
   success: boolean;
@@ -108,23 +92,10 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
 
   const validationOptions = useValidationOptions();
   const describeUploadFailure = useDescribeUploadFailure();
-  const { errorCount, crossesFence, rallyOutsideFence } = useMemo(() => {
-    const errors = p.waypoints.length > 0 ? validateMission(p.waypoints, validationOptions).errors : [];
-    // With no separate hard ceiling, an altitude over the limit is over the fence ceiling.
-    const ceilingIsFence = validationOptions.maxAltitude === undefined;
-    return {
-      errorCount: errors.length,
-      // A fence the plan's own mission breaks: sending it would leave the
-      // vehicle holding a fence that its mission flies through.
-      crossesFence: errors.some(
-        (e) => FENCE_BREACH_CODES[e.code] === true || (ceilingIsFence && e.code === "ALTITUDE_EXCEEDED"),
-      ),
-      // A rally point the fence forbids: checked with or without a mission.
-      rallyOutsideFence: fenceAndRallyIssues(validationOptions.geofence, validationOptions.rally ?? []).errors.some(
-        (e) => RALLY_FENCE_CODES[e.code] === true,
-      ),
-    };
-  }, [p.waypoints, validationOptions]);
+  const { missionErrorCount: errorCount, crossesFence, rallyOutsideFence } = useMemo(
+    () => checkFenceUpload({ waypoints: p.waypoints, options: validationOptions }),
+    [p.waypoints, validationOptions],
+  );
 
   const fenceType = useGeofenceStore((s) => s.fenceType);
   const polygonPoints = useGeofenceStore((s) => s.polygonPoints);
@@ -155,6 +126,8 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
   const [deselected, setDeselected] = useState<Partial<Record<SendItem, boolean>>>({});
   const [rows, setRows] = useState<Partial<Record<SendItem, RowState>>>({});
   const [running, setRunning] = useState(false);
+  // The drone the row results belong to.
+  const [sentTo, setSentTo] = useState<string | null>(null);
   // Each opening starts fresh: everything applicable selected, no results.
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
@@ -164,9 +137,16 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
       setRows({});
     }
   }
+  // Results say what one drone holds; another target starts with none.
+  if (!running && sentTo !== targetId && Object.keys(rows).length > 0) setRows({});
 
   const isSelected = (item: SendItem) => !blocked[item] && !deselected[item];
   const selected = items.filter(isSelected);
+  const unsent = selected.filter((item) => rows[item]?.status !== "ok");
+  // A failed row stays failed until it is retried or the operator unticks it.
+  const hasFailed = items.some((item) => rows[item]?.status === "failed" && !deselected[item]);
+  const toSend = hasFailed || unsent.length > 0 ? unsent : selected;
+  const readyToFly = rows.mission?.status === "ok" && !running && !hasFailed && unsent.length === 0;
 
   const runners: Record<SendItem, () => Promise<TransferResult>> = {
     mission: () => p.handleUpload(resumeFromIndex),
@@ -175,10 +155,13 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
   };
 
   const handleSend = async () => {
-    const plan = selected;
+    const plan = toSend;
     setRunning(true);
-    setRows({});
+    setSentTo(targetId);
+    setRows((r) => Object.fromEntries(Object.entries(r).filter(([item]) => !plan.some((i) => i === item))));
     for (const item of plan) {
+      // Every upload goes to the selected drone: stop if that changed mid-run.
+      if (useDroneManager.getState().selectedDroneId !== targetId) break;
       setRows((r) => ({ ...r, [item]: { status: "running" } }));
       let result: TransferResult;
       try {
@@ -228,23 +211,23 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
           <Button variant="secondary" size="md" disabled={running} onClick={onClose}>
             {Object.keys(rows).length > 0 ? t("close") : t("cancel")}
           </Button>
-          {/* Once the mission is on the drone, the next step is flying it:
-              its Flight tab, with Launch set to start the mission. */}
-          {rows.mission?.status === "ok" && !running && targetId ? (
+          {/* Once everything chosen is on the drone, the next step is flying
+              the mission: that drone's Flight tab, with Launch set to start it. */}
+          {readyToFly && sentTo ? (
             <Button
               variant="primary"
               size="md"
               icon={<Plane size={14} />}
               onClick={() => {
-                flyThisMission(targetId, (href) => router.push(href));
+                flyThisMission(sentTo, (href) => router.push(href));
                 onClose();
               }}
             >
               {t("flyMission")}
             </Button>
           ) : (
-            <Button variant="primary" size="md" loading={running} disabled={selected.length === 0} onClick={() => void handleSend()}>
-              {running ? t("sending") : t("send")}
+            <Button variant="primary" size="md" loading={running} disabled={toSend.length === 0} onClick={() => void handleSend()}>
+              {running ? t("sending") : hasFailed ? t("retryFailed") : t("send")}
             </Button>
           )}
         </div>

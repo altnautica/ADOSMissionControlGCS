@@ -27,6 +27,7 @@ import { ChevronDown, ChevronRight, MapPin, SquareDashedMousePointer } from "luc
 import { cn } from "@/lib/utils";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import type { SwarmBeaconRow } from "@/stores/swarm-beacon-store";
+import { matchesSeverityFilter, type SwarmSeverityId } from "./swarm-rows";
 import { useSwarmSlotRows } from "./use-swarm-slot-rows";
 
 const SwarmFleetMapInner = dynamic(() => import("./SwarmFleetMapInner"), {
@@ -37,6 +38,9 @@ export interface SwarmFleetMapProps {
   rows: readonly SwarmBeaconRow[];
   nodesBySlot: ReadonlyMap<number, FleetNodeEntry>;
   selected: ReadonlySet<number>;
+  /** The severity chip narrowing the board. A selected slot it hides is not
+   * drawn as selected, because no action would reach it. */
+  activeFilter: SwarmSeverityId | null;
   /** Replaces the selection with exactly these slots. */
   onSelectSlots: (slots: readonly number[]) => void;
 }
@@ -45,6 +49,7 @@ export function SwarmFleetMap({
   rows,
   nodesBySlot,
   selected,
+  activeFilter,
   onSelectSlots,
 }: SwarmFleetMapProps) {
   const t = useTranslations("swarmView.map");
@@ -55,6 +60,17 @@ export function SwarmFleetMap({
   const positioned = useMemo(
     () => slotRows.filter((row) => row.beacon !== null),
     [slotRows],
+  );
+  const highlighted = useMemo(
+    () =>
+      new Set(
+        positioned.flatMap((row) =>
+          selected.has(row.slot) && matchesSeverityFilter(activeFilter, row.severity)
+            ? [row.slot]
+            : [],
+        ),
+      ),
+    [positioned, selected, activeFilter],
   );
 
   return (
@@ -110,7 +126,7 @@ export function SwarmFleetMap({
               <div className="h-[320px] overflow-hidden rounded border border-border-default">
                 <SwarmFleetMapInner
                   rows={positioned}
-                  selected={selected}
+                  selected={highlighted}
                   onSelectSlots={onSelectSlots}
                   selectMode={selectMode}
                 />

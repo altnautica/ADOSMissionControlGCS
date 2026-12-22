@@ -57,7 +57,7 @@ interface HistoryActions {
   removeRecord: (id: string) => void;
   /** Restore a soft-deleted record from trash. */
   restoreRecord: (id: string) => void;
-  /** Permanently delete a record (bypasses trash) and drop its media blobs. */
+  /** Permanently delete a trashed record and its media blobs. A record that is not in the trash is kept. */
   permanentlyDelete: (id: string) => void;
   /** Permanently delete all trashed records, like {@link permanentlyDelete}. */
   emptyTrash: () => void;
@@ -164,7 +164,8 @@ export const useHistoryStore = create<HistoryState & HistoryActions>((set, get) 
   },
 
   permanentlyDelete: (id) => {
-    const doomed = get().records.filter((r) => r.id === id);
+    const doomed = get().records.filter((r) => r.id === id && r.deleted);
+    if (doomed.length === 0) return;
     set((s) => ({ records: s.records.filter((r) => r.id !== id) }));
     deleteMediaBlobs(doomed);
   },

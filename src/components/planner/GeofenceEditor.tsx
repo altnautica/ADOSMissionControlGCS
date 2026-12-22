@@ -25,6 +25,7 @@ import { Upload, Download, Pentagon, Circle, Trash2, ShieldPlus } from "lucide-r
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { usePlannerStore } from "@/stores/planner-store";
 import { usePlanVehicleProfile } from "@/hooks/use-plan-profile";
+import { checkFenceUpload, currentFenceUploadPlan } from "@/lib/planner/fence-upload-guard";
 import { cn } from "@/lib/utils";
 
 const SECONDARY_BUTTON =
@@ -62,6 +63,7 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
   const t = useTranslations("geofence");
   const tCommon = useTranslations("common");
   const tEditor = useTranslations("planner.inspector.editor");
+  const tSend = useTranslations("planner.send");
   const { toast } = useToast();
   const drawingFence = usePlannerStore((s) => s.mode.kind === "draw" && s.mode.drawingFor === "geofence");
 
@@ -116,6 +118,15 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
       return;
     }
     generateFromBoundary(boundary, autoFenceBuffer);
+  };
+
+  const handleUpload = async () => {
+    if (checkFenceUpload(currentFenceUploadPlan()).crossesFence) {
+      toast(tSend("fenceCrossed"), "error");
+      return;
+    }
+    const result = await uploadFence();
+    if (!result.success) toast(result.message, "error");
   };
 
   return (
@@ -219,7 +230,7 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
           <div className="flex gap-1">
             <button
               type="button"
-              onClick={() => { void uploadFence().then((r) => { if (!r.success) toast(r.message, "error"); }); }}
+              onClick={() => void handleUpload()}
               disabled={!hasFenceGeometry}
               className={`${SECONDARY_BUTTON} flex-1`}
             >
