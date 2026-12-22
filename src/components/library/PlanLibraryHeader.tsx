@@ -10,6 +10,7 @@ import { useState, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, FolderPlus, ChevronLeft } from "lucide-react";
 import { usePlanLibraryStore } from "@/stores/plan-library-store";
+import { ROW_ACTION } from "./row-actions";
 
 interface PlanLibraryHeaderProps {
   onNew: () => void;
@@ -48,7 +49,7 @@ export function PlanLibraryHeader({ onNew, onCollapse }: PlanLibraryHeaderProps)
   }, []);
 
   return (
-    <div className="flex items-center justify-between px-3 py-2 border-b border-border-default">
+    <div className="flex h-10 items-center justify-between pr-1.5 pl-3 border-b border-border-default">
       {creating ? (
         <input
           ref={inputRef}
@@ -60,34 +61,23 @@ export function PlanLibraryHeader({ onNew, onCollapse }: PlanLibraryHeaderProps)
           }}
           onBlur={confirmCreate}
           placeholder={t("folderName")}
-          className="flex-1 min-w-0 mr-2 px-2 py-0.5 text-xs bg-bg-tertiary border border-border-default text-text-primary outline-none"
+          aria-label={t("folderName")}
+          className="flex-1 min-w-0 mr-2 h-7 rounded-md px-2 text-xs bg-bg-tertiary border border-border-default text-text-primary focus-ring"
         />
       ) : (
-        <span className="text-xs font-semibold text-text-secondary">
+        <span className="text-xs font-medium text-text-primary">
           {t("title")}
         </span>
       )}
       <div className="flex items-center gap-1 shrink-0">
-        <button
-          onClick={startCreate}
-          className="p-1 text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
-          title={t("newFolder")}
-        >
-          <FolderPlus size={14} />
+        <button type="button" onClick={startCreate} aria-label={t("newFolder")} title={t("newFolder")} className={ROW_ACTION}>
+          <FolderPlus size={14} aria-hidden />
         </button>
-        <button
-          onClick={onNew}
-          className="p-1 text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
-          title={t("newPlan")}
-        >
-          <Plus size={14} />
+        <button type="button" onClick={onNew} aria-label={t("newPlan")} title={t("newPlan")} className={ROW_ACTION}>
+          <Plus size={14} aria-hidden />
         </button>
-        <button
-          onClick={onCollapse}
-          className="p-1 text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
-          title={t("collapsePanel")}
-        >
-          <ChevronLeft size={14} />
+        <button type="button" onClick={onCollapse} aria-label={t("collapsePanel")} title={t("collapsePanel")} className={ROW_ACTION}>
+          <ChevronLeft size={14} aria-hidden />
         </button>
       </div>
     </div>

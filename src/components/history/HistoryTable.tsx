@@ -1,12 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { formatKilometres } from "@/lib/i18n/format";
+/**
+ * @module history/HistoryTable
+ * @description The paged flight list. Column headers sort by button, and each
+ * flight's name is a button, so the list works from the keyboard. Beside an
+ * open flight (`compact`) a row folds into two lines: name over drone and date.
+ * @license GPL-3.0-only
+ */
+
+import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, HardDrive, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { cn, formatDate } from "@/lib/utils";
 import type { FlightRecord } from "@/lib/types";
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Star, HardDrive, X } from "lucide-react";
 import { FlightDuration, FlightStatusBadge } from "./FlightStatus";
 
 const PAGE_SIZE = 20;
@@ -36,29 +44,8 @@ interface HistoryTableProps {
   trashMode?: boolean;
   /** Clears search and filters; offered when no flight matches them. */
   onResetFilters?: () => void;
-}
-
-interface SortHeaderProps {
-  label: string;
-  sortKey: SortKey;
-  activeKey: SortKey;
-  dir: SortDir;
-  onClick: (key: SortKey) => void;
-}
-
-function SortHeader({ label, sortKey, activeKey, dir, onClick }: SortHeaderProps) {
-  const active = activeKey === sortKey;
-  return (
-    <th
-      onClick={() => onClick(sortKey)}
-      className="px-3 py-2 text-left font-semibold text-text-secondary cursor-pointer select-none hover:text-text-primary"
-    >
-      <span className="inline-flex items-center gap-1">
-        {label}
-        {active && (dir === "desc" ? <ChevronDown size={12} /> : <ChevronUp size={12} />)}
-      </span>
-    </th>
-  );
+  /** Actions for the selected rows, shown over the pagination. */
+  bulkBar?: ReactNode;
 }
 
 export function HistoryTable({
@@ -74,9 +61,10 @@ export function HistoryTable({
   compact = false,
   trashMode = false,
   onResetFilters,
+  bulkBar,
 }: HistoryTableProps) {
   const t = useTranslations("history");
-  const locale = useLocale();
+  const fmt = useUnitFormat();
   const [page, setPage] = useState(0);
 
   // Page is clamped at render-time via safePage; no effect needed.
@@ -89,13 +77,37 @@ export function HistoryTable({
   const pageIds = pageRecords.map((r) => r.id);
   const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
 
+  const sortHeader = (key: SortKey, label: string, numeric = false) => {
+    const active = sortKey === key;
+    const Arrow = sortDir === "desc" ? ArrowDown : ArrowUp;
+    return (
+      <th
+        scope="col"
+        aria-sort={active ? (sortDir === "desc" ? "descending" : "ascending") : "none"}
+        className={cn("px-1.5 py-1 font-medium", numeric ? "text-right" : "text-left")}
+      >
+        <button
+          type="button"
+          onClick={() => onSortChange(key)}
+          className={cn(
+            "inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm px-1.5 transition-colors duration-press hover:text-text-primary focus-ring",
+            active ? "text-text-primary" : "text-text-secondary",
+          )}
+        >
+          {label}
+          {active && <Arrow size={12} aria-hidden />}
+        </button>
+      </th>
+    );
+  };
+
   return (
     <div className="flex flex-col h-full w-full overflow-hidden">
       <div className="overflow-auto flex-1">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-border-default">
-              <th className="px-3 py-2 w-[30px]">
+        <table className={cn("w-full text-xs", compact && "table-fixed")}>
+          <thead className="sticky top-0 z-10 bg-bg-primary shadow-[inset_0_-1px_0_var(--color-border-default)]">
+            <tr>
+              <th scope="col" className="w-9 px-3 py-1">
                 <input
                   type="checkbox"
                   checked={allOnPageSelected}
@@ -103,28 +115,25 @@ export function HistoryTable({
                   aria-label={t("selectAll")}
                 />
               </th>
-              <th className="px-1 py-2 w-[24px]" />
-              <SortHeader label={t("date")} sortKey="date" activeKey={sortKey} dir={sortDir} onClick={onSortChange} />
-              <SortHeader label={t("drone")} sortKey="drone" activeKey={sortKey} dir={sortDir} onClick={onSortChange} />
-              <SortHeader label={t("duration")} sortKey="duration" activeKey={sortKey} dir={sortDir} onClick={onSortChange} />
-              {!compact && (
+              {sortHeader("date", compact ? t("flight") : t("date"))}
+              {!compact && sortHeader("drone", t("drone"))}
+              {compact ? (
+                <th scope="col" className="w-28 px-3 py-1 text-right font-medium text-text-secondary">{t("status")}</th>
+              ) : (
                 <>
-                  <SortHeader label={t("distance")} sortKey="distance" activeKey={sortKey} dir={sortDir} onClick={onSortChange} />
-                  <SortHeader label={t("maxAlt")} sortKey="maxAlt" activeKey={sortKey} dir={sortDir} onClick={onSortChange} />
+                  {sortHeader("duration", t("duration"), true)}
+                  {sortHeader("distance", t("distance"), true)}
+                  {sortHeader("maxAlt", t("maxAlt"), true)}
+                  {sortHeader("battery", t("battUsed"), true)}
+                  <th scope="col" className="w-36 px-3 py-1 text-left font-medium text-text-secondary">{t("status")}</th>
                 </>
-              )}
-              <th className="px-3 py-2 text-left font-semibold text-text-secondary">
-                {t("status")}
-              </th>
-              {!compact && (
-                <SortHeader label={t("battUsed")} sortKey="battery" activeKey={sortKey} dir={sortDir} onClick={onSortChange} />
               )}
             </tr>
           </thead>
           <tbody>
             {records.length === 0 && (
               <tr>
-                <td colSpan={compact ? 6 : 9} className="px-3 py-8 text-center text-text-secondary">
+                <td colSpan={compact ? 3 : 8} className="px-3 py-8 text-center text-text-secondary">
                   {trashMode ? (
                     t("trashIsEmpty")
                   ) : (
@@ -142,87 +151,79 @@ export function HistoryTable({
             )}
             {pageRecords.map((rec) => {
               const checked = selectedIds.has(rec.id);
+              const open = selectedId === rec.id;
+              const date = rec.startTimeUnknown ? t("dateUnknown") : formatDate(rec.startTime ?? rec.date);
+              const place = [rec.locality, rec.country].filter(Boolean).join(", ");
+              const second = compact
+                ? [rec.droneName, rec.customName && date].filter(Boolean).join(" · ")
+                : rec.customName && date;
               return (
                 <tr
                   key={rec.id}
                   onClick={() => onSelect(rec)}
                   className={cn(
                     "border-b border-border-default cursor-pointer transition-colors",
-                    "hover:bg-bg-tertiary",
-                    selectedId === rec.id && "bg-accent-primary/10",
-                    checked && "bg-accent-primary/5",
+                    open ? "bg-accent-primary/10" : checked ? "bg-accent-primary/5" : "hover:bg-bg-hover",
                   )}
                 >
                   <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={(e) => {
-                        const ev = e.nativeEvent as MouseEvent;
-                        onToggleSelect(rec.id, ev.shiftKey);
-                      }}
-                      aria-label={t("selectFlight", { drone: rec.droneName })}
+                      onChange={(e) => onToggleSelect(rec.id, (e.nativeEvent as MouseEvent).shiftKey)}
+                      aria-label={t("selectFlight", { drone: rec.customName ?? rec.droneName })}
                     />
                   </td>
-                  <td className="px-1 py-2 text-center">
-                    {rec.favorite && <Star size={12} className="inline text-accent-primary fill-current" />}
-                  </td>
-                  <td className="px-3 py-2 text-text-primary font-mono">
-                    {/* A named flight shows its name over its date, so the
-                        date is never lost from the list. */}
-                    <div className="flex flex-col leading-tight">
-                      {rec.customName && (
-                        <span className="text-text-primary font-sans">{rec.customName}</span>
-                      )}
-                      {rec.startTimeUnknown ? (
-                        <span className="text-text-tertiary" title={t("dateUnknownHint")}>{t("dateUnknown")}</span>
-                      ) : (
-                        <span className={rec.customName ? "text-2xs text-text-tertiary" : undefined}>
-                          {formatDate(rec.startTime ?? rec.date)}
+                  <td className="px-3 py-2">
+                    {/* The press bubbles to the row, which opens the flight. */}
+                    <button
+                      type="button"
+                      aria-current={open || undefined}
+                      className="flex w-full min-w-0 cursor-pointer flex-col rounded-sm text-left leading-tight focus-ring"
+                    >
+                      <span className="flex w-full min-w-0 items-center gap-1.5 text-text-primary">
+                        <span className="truncate" title={rec.startTimeUnknown ? t("dateUnknownHint") : undefined}>
+                          {rec.customName ?? date}
                         </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2 text-text-primary">
-                    <div className="flex flex-col leading-tight">
-                      <span className="inline-flex items-center gap-1">
-                        {rec.droneName}
-                        {rec.source === "dataflash" && (
-                          <HardDrive
-                            size={10}
-                            className="text-text-tertiary"
-                            aria-label={t("importedFromDataflash")}
-                          />
+                        {rec.favorite && (
+                          <Star size={12} role="img" aria-label={t("favorite")} className="shrink-0 fill-current text-accent-primary" />
                         )}
                       </span>
-                      {(rec.locality || rec.country) && (
-                        <span
-                          className="text-2xs text-text-tertiary truncate max-w-[160px]"
-                          title={rec.takeoffPlaceName}
-                        >
-                          {[rec.locality, rec.country].filter(Boolean).join(", ")}
+                      {second && <span className="w-full truncate text-2xs text-text-tertiary">{second}</span>}
+                    </button>
+                  </td>
+                  {!compact && (
+                    <td className="px-3 py-2 text-text-primary">
+                      <div className="flex min-w-0 flex-col leading-tight">
+                        <span className="inline-flex items-center gap-1">
+                          {rec.droneName}
+                          {rec.source === "dataflash" && (
+                            <HardDrive size={11} role="img" className="text-text-tertiary" aria-label={t("importedFromDataflash")} />
+                          )}
                         </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2 text-text-primary font-mono">
-                    <FlightDuration record={rec} />
-                  </td>
-                  {!compact && (
-                    <>
-                      <td className="px-3 py-2 text-text-primary font-mono">
-                        {rec.distance !== undefined ? formatKilometres(rec.distance / 1000, 1, locale) : "—"}
-                      </td>
-                      <td className="px-3 py-2 text-text-primary font-mono">{rec.maxAlt !== undefined ? `${rec.maxAlt}m` : "—"}</td>
-                    </>
-                  )}
-                  <td className="px-3 py-2">
-                    <FlightStatusBadge status={rec.status} size="sm" />
-                  </td>
-                  {!compact && (
-                    <td className="px-3 py-2 text-text-primary font-mono">
-                      {rec.batteryUsed !== undefined ? `${rec.batteryUsed}%` : "—"}
+                        {place && (
+                          <span className="max-w-60 truncate text-2xs text-text-tertiary" title={rec.takeoffPlaceName}>
+                            {place}
+                          </span>
+                        )}
+                      </div>
                     </td>
+                  )}
+                  {compact ? (
+                    <td className="px-3 py-2 text-right">
+                      <FlightStatusBadge status={rec.status} size="sm" />
+                      <div className="mt-0.5 font-mono text-2xs text-text-tertiary tabular-nums">
+                        <FlightDuration record={rec} />
+                      </div>
+                    </td>
+                  ) : (
+                    <>
+                      <td className={NUMBER_CELL}><FlightDuration record={rec} /></td>
+                      <td className={NUMBER_CELL}>{fmt.distance(rec.distance)}</td>
+                      <td className={NUMBER_CELL}>{fmt.altitude(rec.maxAlt)}</td>
+                      <td className={NUMBER_CELL}>{rec.batteryUsed !== undefined ? `${rec.batteryUsed}%` : "—"}</td>
+                      <td className="px-3 py-2"><FlightStatusBadge status={rec.status} size="sm" /></td>
+                    </>
                   )}
                 </tr>
               );
@@ -231,28 +232,17 @@ export function HistoryTable({
         </table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between px-3 py-2 border-t border-border-default shrink-0">
-        <span className="text-2xs text-text-tertiary font-mono">
+      {bulkBar}
+
+      <div className="flex items-center justify-between px-3 py-1.5 border-t border-border-default shrink-0">
+        <span className="text-2xs text-text-tertiary tabular-nums">
           {t("recordsPageInfo", { from, to, total: records.length })}
         </span>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={safePage === 0}
-            onClick={() => setPage(safePage - 1)}
-            icon={<ChevronLeft size={14} />}
-          >
+          <Button variant="ghost" size="sm" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} icon={<ChevronLeft size={14} />}>
             {t("prev")}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={safePage >= totalPages - 1}
-            onClick={() => setPage(safePage + 1)}
-            icon={<ChevronRight size={14} />}
-          >
+          <Button variant="ghost" size="sm" disabled={safePage >= totalPages - 1} onClick={() => setPage(safePage + 1)} icon={<ChevronRight size={14} />}>
             {t("next")}
           </Button>
         </div>
@@ -260,3 +250,5 @@ export function HistoryTable({
     </div>
   );
 }
+
+const NUMBER_CELL = "px-3 py-2 text-right font-mono text-text-primary tabular-nums";

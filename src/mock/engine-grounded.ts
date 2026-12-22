@@ -15,6 +15,7 @@ import { mockEkfFlags } from "./mock-ekf-source";
 
 /** Sticks centred, throttle and the mode channel low. */
 const IDLE_RC = [1500, 1500, 1000, 1500, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500];
+const IDLE_RC_MSP = [1500, 1500, 1500, 1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500];
 
 export function tickGroundedDrone(
   nodeId: string,
@@ -51,8 +52,10 @@ export function tickGroundedDrone(
   if (battery) protocol.emitBattery({ ...battery, id: 0 });
   if (gps) protocol.emitGps(gps);
   protocol.emitVfr({ timestamp: now, airspeed: 0, groundspeed: 0, heading, throttle: 0, alt: position?.alt ?? 0, climb: 0 });
-  protocol.emitRc({ timestamp: now, channels: IDLE_RC, rssi: 230 });
-  protocol.setRcChannelValues(IDLE_RC);
+  // MSP links report the sticks as roll, pitch, yaw, throttle.
+  const channels = protocol.facets.msp ? IDLE_RC_MSP : IDLE_RC;
+  protocol.emitRc({ timestamp: now, channels, rssi: 230 });
+  protocol.setRcChannelValues(channels);
   if (tickCount % 5 === 0) {
     protocol.emitHeartbeat(protocol.flight.armed, protocol.flight.mode);
     // EXTENDED_SYS_STATE: MAV_LANDED_STATE_ON_GROUND.

@@ -337,7 +337,7 @@ export default function MissionPlannerPage() {
               <>
                 <PlaceSearchBox />
                 {!is3d && <CoordinateWidget bottomOffset={coordinateLift} />}
-                <MapToolbar activeTool={p.activeTool} onToolChange={p.setActiveTool}
+                <MapToolbar bottomInset={coordinateLift} activeTool={p.activeTool} onToolChange={p.setActiveTool}
                   canUndo={p.canUndo} canRedo={p.canRedo} onUndo={p.undo} onRedo={p.redo}
                   onToggleOverlays={toggleOverlayPanel} overlayPanelOpen={overlayPanelOpen} overlaysDisabled={is3d}
                   onToggleDownload={toggleDownloadPanel} downloadPanelOpen={downloadPanelOpen} downloadDisabled={!mapBounds || is3d} />
@@ -378,8 +378,8 @@ export default function MissionPlannerPage() {
         onCancel={() => p.setShowPatternApplyConfirm(false)}
         title={t("applyConfirmTitle")} message={t("applyConfirmBody")}
         confirmLabel={t("applyConfirmButton")} variant="danger" />
-      <UnsavedChangesDialog open={p.showDownloadConfirm} onSaveAndSwitch={p.handleSaveAndDownload}
-        onDiscardAndSwitch={p.handleDiscardAndDownload} onCancel={p.handleCancelDownload} />
+      <UnsavedChangesDialog open={p.pendingReplace !== null} onSaveAndSwitch={() => p.resolveReplace(true)}
+        onDiscardAndSwitch={() => p.resolveReplace(false)} onCancel={() => p.setPendingReplace(null)} />
     </>
   );
 }

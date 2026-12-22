@@ -84,7 +84,6 @@ async function seedKey(): Promise<string> {
 beforeEach(() => {
   for (const s of storeById.values()) s.clear();
   useSigningStore.getState().clearAll();
-  vi.stubGlobal("confirm", vi.fn(() => true));
 });
 
 afterEach(() => {

@@ -56,15 +56,16 @@ afterEach(() => {
 });
 
 describe("LocalDisplayCard", () => {
-  it("renders nothing when neither display nor displayType is reported", () => {
+  it("says no display is reported when neither display nor displayType is", () => {
     useAgentCapabilitiesStore.setState({
       ...initial,
       loaded: true,
       display: { type: "none" },
       displayType: undefined,
     });
-    const { container } = renderWithIntl(<LocalDisplayCard nodeDeviceId="gs-1" relayReach={null} />);
-    expect(container.firstChild).toBeNull();
+    renderWithIntl(<LocalDisplayCard nodeDeviceId="gs-1" relayReach={null} />);
+    expect(screen.getByText("No display reported by this node.")).toBeDefined();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 
   it("renders the override picker when displayType is reported even without a bound LCD", () => {

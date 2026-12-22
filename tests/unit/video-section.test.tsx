@@ -1,5 +1,5 @@
 /**
- * Tests for the node Settings "Video" page: the profile gates, the read-only
+ * Tests for the node Settings "Video" page: the read-only
  * multi-stream camera list vs the single-camera fallback, and the writable
  * encode fields over the shared config writer.
  *
@@ -11,8 +11,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { screen, waitFor } from "@testing-library/react";
+import { editAndSave, renderSettingsPage } from "../helpers/settings-form";
 
 import {
   VideoSection,
@@ -70,20 +70,10 @@ const MULTI_CONFIG = {
   ],
 };
 
-function renderSection(
-  profile: "drone" | "ground-station" | "workstation",
-  config: Record<string, unknown> | null = BASE_CONFIG,
-) {
+function renderSection(config: Record<string, unknown> | null = BASE_CONFIG) {
   const setValue = vi.fn(async () => {});
-  const utils = renderWithIntl(
-    <VideoSection
-      profile={profile}
-      config={config}
-      readOnly={false}
-      setValue={setValue}
-    />,
-  );
-  return { setValue, utils };
+  renderSettingsPage(<VideoSection />, { config, setValue });
+  return { setValue };
 }
 
 describe("parseCameraLegs", () => {
@@ -110,19 +100,9 @@ describe("parseCameraLegs", () => {
   });
 });
 
-describe("VideoSection profile gates", () => {
-  it("renders nothing on a workstation", () => {
-    const { utils } = renderSection("workstation");
-    expect(utils.container.innerHTML).toBe("");
-  });
-
-  it("renders nothing on a ground station, which encodes no camera", () => {
-    const { utils } = renderSection("ground-station");
-    expect(utils.container.innerHTML).toBe("");
-  });
-
+describe("VideoSection scope", () => {
   it("renders no radio field at all — that surface moved to the Radio page", () => {
-    renderSection("drone");
+    renderSection();
     for (const label of [
       "Video radio link (WFB)",
       "Link preset",
@@ -139,13 +119,13 @@ describe("VideoSection profile gates", () => {
 
 describe("VideoSection camera streams", () => {
   it("renders the single camera block when no multi-stream list is declared", () => {
-    renderSection("drone");
+    renderSection();
     expect(screen.getByText("csi")).toBeTruthy();
     expect(screen.getByText("1280×720 @ 30 fps")).toBeTruthy();
   });
 
   it("renders the persisted multi-stream legs verbatim", () => {
-    renderSection("drone", MULTI_CONFIG);
+    renderSection(MULTI_CONFIG);
     expect(screen.getByText("main")).toBeTruthy();
     expect(screen.getByText("ir")).toBeTruthy();
     expect(screen.getByText(/rtsp:\/\/192\.168\.144\.25:8554\/main\.264/)).toBeTruthy();
@@ -155,26 +135,24 @@ describe("VideoSection camera streams", () => {
   });
 
   it("offers no camera-block writers the multi-stream pipeline never reads", () => {
-    renderSection("drone", MULTI_CONFIG);
+    renderSection(MULTI_CONFIG);
     expect(screen.queryByLabelText("Encode bitrate (kbps)")).toBeNull();
     expect(screen.queryByLabelText("Rotation")).toBeNull();
-    expect(screen.getByText(/each stream takes its orientation and bitrate/)).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 });
 
 describe("VideoSection writable fields", () => {
   it("writes the encode bitrate through the shared config writer", async () => {
-    const { setValue } = renderSection("drone");
-    const input = screen.getByLabelText("Encode bitrate (kbps)");
-    fireEvent.change(input, { target: { value: "6000" } });
-    fireEvent.click(screen.getByText("Apply"));
+    const { setValue } = renderSection();
+    editAndSave("Encode bitrate (kbps)", "6000");
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith("video.camera.bitrate_kbps", "6000"),
     );
   });
 
   it("offers no wire codec control, since the encoder sends H.264 only", () => {
-    renderSection("drone");
+    renderSection();
     expect(screen.queryByLabelText("Wire codec preference")).toBeNull();
     expect(screen.queryByText("H.265")).toBeNull();
   });

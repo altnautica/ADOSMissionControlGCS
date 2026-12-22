@@ -29,10 +29,13 @@ vi.mock("@/mock/history", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/mock/history")>()),
   seedDemoTelemetryRecordings: async () => new Map<string, string>(),
 }));
+vi.mock("@/components/history/compare/CompareMapInner", () => ({ default: () => null }));
 
 import { HistoryTable } from "@/components/history/HistoryTable";
 import { HistoryBulkActions } from "@/components/history/HistoryBulkActions";
 import { HistoryStatsBar } from "@/components/history/HistoryStatsBar";
+import { CompareModal } from "@/components/history/compare/CompareModal";
+import { MediaUploader } from "@/components/history/media/MediaUploader";
 import { LocalStoreHydrator } from "@/components/history/LocalStoreHydrator";
 import { DroneFlightsTab } from "@/components/drone-detail/DroneFlightsTab";
 import { useHistoryStore } from "@/stores/history-store";
@@ -120,6 +123,42 @@ describe("flight logs table", () => {
     expect(screen.getByText(deMessages.history.dateUnknown)).toBeTruthy();
     expect(screen.queryByText("Date unknown")).toBeNull();
     expect(screen.getByLabelText(deMessages.history.importedFromDataflash)).toBeTruthy();
+  });
+
+  it("sorts from its headers, says which way, and opens a flight from a button", () => {
+    const onSortChange = vi.fn();
+    const onSelect = vi.fn();
+    const record = flight({ customName: "North field" });
+    wrap(<HistoryTable {...tableProps} records={[record]} onSortChange={onSortChange} onSelect={onSelect} />);
+    expect(screen.getByRole("columnheader", { name: "Date" })).toHaveAttribute("aria-sort", "descending");
+    fireEvent.click(screen.getByRole("button", { name: "Duration" }));
+    expect(onSortChange).toHaveBeenCalledWith("duration");
+    fireEvent.click(screen.getByRole("button", { name: /North field/ }));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(record);
+    expect(screen.getByRole("checkbox", { name: "Select North field" })).toBeTruthy();
+  });
+});
+
+describe("compare", () => {
+  it("shows a value one flight never measured as a gap, not as zero", async () => {
+    wrap(
+      <CompareModal
+        records={[flight({ batteryUsed: 40 }), flight({ id: "f2", droneName: "Bravo" })]}
+        onClose={() => {}}
+      />,
+    );
+    const row = screen.getByRole("rowheader", { name: "Battery used" }).closest("tr");
+    expect(Array.from(row?.cells ?? []).map((c) => c.textContent)).toEqual(["Battery used", "40%", "—", "—"]);
+    expect(await screen.findByText("Bravo")).toBeTruthy();
+  });
+});
+
+describe("media import", () => {
+  it("names the files it cannot take", () => {
+    wrap(<MediaUploader open onClose={() => {}} />);
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(input!, { target: { files: [new File(["x"], "notes.pdf", { type: "application/pdf" })] } });
+    expect(screen.getByText(/notes\.pdf/)).toBeTruthy();
   });
 });
 

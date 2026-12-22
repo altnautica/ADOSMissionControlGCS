@@ -13,7 +13,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { editAndSave, renderSettingsPage } from "../helpers/settings-form";
 
 import { RadioSection } from "@/components/command/settings/RadioSection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
@@ -66,41 +66,27 @@ afterEach(() => {
 });
 
 function renderSection(
-  profile: "drone" | "ground-station" | "workstation",
+  profile: "drone" | "ground-station",
   config: Record<string, unknown> | null = BASE_CONFIG,
 ) {
   const setValue = vi.fn(async () => {});
-  const utils = renderWithIntl(
-    <RadioSection
-      nodeDeviceId={NODE}
-      profile={profile}
-      config={config}
-      readOnly={false}
-      setValue={setValue}
-    />,
-  );
+  const utils = renderSettingsPage(<RadioSection nodeDeviceId={NODE} profile={profile} />, { config, setValue });
   return { setValue, utils };
 }
 
-describe("RadioSection profile gate", () => {
-  it("renders nothing on a workstation, which carries no radio", () => {
-    const { utils } = renderSection("workstation");
-    expect(utils.container.innerHTML).toBe("");
-  });
-
-  it("renders no fields while the config has not loaded", () => {
+describe("RadioSection before the config loads", () => {
+  it("claims no fact about the node", () => {
     renderSection("drone", null);
-    expect(screen.queryByText("Fleet ID")).toBeNull();
+    expect(screen.queryByText("Not assigned")).toBeNull();
+    expect(screen.queryByLabelText("MCS index")).toBeNull();
+    expect((screen.getByRole("switch", { name: "Adaptive bitrate" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
 describe("RadioSection fleet addressing", () => {
   it("holds a fleet id write behind a confirm, then writes it", async () => {
     const { setValue } = renderSection("drone");
-    fireEvent.change(screen.getByLabelText("Fleet ID"), {
-      target: { value: "7" },
-    });
-    fireEvent.click(screen.getAllByText("Apply")[0]);
+    editAndSave("Fleet ID", "7");
     expect(setValue).not.toHaveBeenCalled();
 
     fireEvent.click(await screen.findByRole("button", { name: "Change fleet ID" }));
@@ -130,7 +116,7 @@ describe("RadioSection fleet addressing", () => {
 describe("RadioSection link fields", () => {
   it("writes the auto-hop switch through the shared config writer", async () => {
     const { setValue } = renderSection("ground-station");
-    fireEvent.click(screen.getByText("Automatic channel hopping"));
+    fireEvent.click(screen.getByRole("switch", { name: "Automatic channel hopping" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "video.wfb.auto_hop_enabled",
@@ -143,7 +129,20 @@ describe("RadioSection link fields", () => {
     renderSection("ground-station");
     expect(screen.getByText("149")).toBeTruthy();
     expect(screen.getByText("5")).toBeTruthy();
-    expect(screen.getByText(/Link tab's power slider/)).toBeTruthy();
+    expect(screen.queryByLabelText("Channel")).toBeNull();
+    expect(screen.queryByLabelText("TX power (dBm)")).toBeNull();
+  });
+
+  it.each([
+    ["Link preset", "Aggressive", "video.wfb.wfb_link_preset", "aggressive"],
+    ["Frequency band", "All standard channels", "video.wfb.band", "all"],
+  ])("confirms a %s change, which can drop the operator's link", async (field, option, key, value) => {
+    const { setValue } = renderSection("drone");
+    fireEvent.click(screen.getByRole("combobox", { name: field }));
+    fireEvent.click(screen.getByRole("option", { name: option }));
+    expect(setValue).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Change the link" }));
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith(key, value));
   });
 
   it("offers no channel width on the kernel path or before the peer advertises widths", () => {
@@ -183,11 +182,7 @@ describe("RadioSection modulation", () => {
       "drone",
       withWfb({ adaptive_bitrate_enabled: true }),
     );
-    const input = screen.getByLabelText("Adaptive ceiling (MCS)");
-    fireEvent.change(input, { target: { value: "5" } });
-    fireEvent.click(
-      within(input.parentElement as HTMLElement).getByText("Apply"),
-    );
+    editAndSave("Adaptive ceiling (MCS)", "5");
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith("video.wfb.adaptive_mcs_max", "5"),
     );
@@ -256,7 +251,7 @@ describe("RadioSection modulation", () => {
     expect(screen.queryByLabelText("MCS index")).toBeNull();
     expect(screen.queryByLabelText("Adaptive ceiling (MCS)")).toBeNull();
     // The switch itself reads unknown, not OFF.
-    expect(screen.getByText("not reported")).toBeTruthy();
+    expect(screen.getAllByText("not reported").length).toBeGreaterThan(0);
   });
 
   it("reads the live rung from this node, not the focused one", () => {

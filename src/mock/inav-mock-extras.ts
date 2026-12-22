@@ -12,7 +12,10 @@ import type {
   BfRxConfig, CommandResult, MspAdjustmentRange, MspModeRange,
 } from "@/lib/protocol/types";
 import type {
-  INavFwApproach, INavLogicCondition, INavProgrammingPid, INavProgrammingPidStatus, INavRateDynamics,
+  INavFwApproach,
+  INavLogicCondition,
+  INavProgrammingPid,
+  INavProgrammingPidStatus,
 } from "@/lib/protocol/types/inav";
 import type { DisplayPortOp } from "@/lib/protocol/msp/decoders/config/displayport";
 import { INAV_LIMITS } from "@/lib/protocol/msp/msp-decoders-inav";
@@ -40,16 +43,14 @@ export abstract class INavMockExtras {
   private storage = new MockBfStorage();
   private rx = createMockBfRx();
   private displayPortTimers = new Set<ReturnType<typeof setInterval>>();
-  private logic: INavLogicCondition[] = Array.from({ length: INAV_LIMITS.LOGIC_CONDITIONS }, () => ({ ...EMPTY_LOGIC }));
+  private logic: INavLogicCondition[] = Array.from({ length: INAV_LIMITS.LOGIC_CONDITIONS }, (_, i) =>
+    // The first rule holds while home is more than 200 m away.
+    (i === 0 ? { ...EMPTY_LOGIC, enabled: true, operation: 2, operandAType: 2, operandAValue: 1, operandBType: 0, operandBValue: 200 } : { ...EMPTY_LOGIC }));
   private pids: INavProgrammingPid[] = Array.from({ length: PROGRAMMING_PIDS }, () => ({ ...EMPTY_PID, gains: { ...EMPTY_PID.gains } }));
   private approaches: INavFwApproach[] = Array.from({ length: INAV_LIMITS.FW_APPROACHES }, (_, number) => ({
-    number, approachAlt: 0, landAlt: 0, approachDirection: 0, landHeading1: 0, landHeading2: 0, isSeaLevelRef: false,
+    number, approachDirection: 0, landHeading2: 0, isSeaLevelRef: false,
+    ...(number === 0 ? { approachAlt: 5000, landAlt: 500, landHeading1: 90 } : { approachAlt: 0, landAlt: 0, landHeading1: 0 }),
   }));
-  private rateDynamics: INavRateDynamics = {
-    sensitivityRoll: 100, sensitivityPitch: 100, sensitivityYaw: 100,
-    correctionRoll: 10, correctionPitch: 10, correctionYaw: 10,
-    weightRoll: 0, weightPitch: 0, weightYaw: 0,
-  };
 
   // ── Mode and adjustment ranges ─────────────────────────
   async getModeBoxes() { return this.ranges.boxes(); }
@@ -68,6 +69,8 @@ export abstract class INavMockExtras {
   getDataflashSummary() { return this.storage.getDataflashSummary(); }
   downloadBlackbox(...a: Parameters<MockBfStorage["downloadBlackbox"]>) { return this.storage.downloadBlackbox(...a); }
   eraseDataflash() { return this.storage.eraseDataflash(); }
+  getProfiles() { return this.storage.getProfiles(); }
+  selectProfile(...a: Parameters<MockBfStorage["selectProfile"]>) { return this.storage.selectProfile(...a); }
   getVtxPowerLevels() { return this.storage.getVtxPowerLevels(); }
   onDisplayPort(cb: (op: DisplayPortOp) => void): () => void {
     const id = startMockDisplayPort(cb);
@@ -97,8 +100,6 @@ export abstract class INavMockExtras {
     this.approaches[a.number] = { ...a };
     return ok("Approach saved");
   }
-  async getRateDynamics(): Promise<INavRateDynamics> { return { ...this.rateDynamics }; }
-  async setRateDynamics(r: INavRateDynamics): Promise<CommandResult> { this.rateDynamics = { ...r }; return ok("Rate dynamics saved"); }
 
   /** Stop every DisplayPort stream; the subclass calls this on disconnect. */
   protected stopDisplayPort(): void {

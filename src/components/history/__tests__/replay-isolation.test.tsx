@@ -190,12 +190,12 @@ describe("replay surfaces", () => {
       play();
       vi.advanceTimersByTime(100);
     });
-    expect(screen.getByText("ALT").nextElementSibling?.textContent).toContain("10.0");
+    expect(screen.getByText("altitude").parentElement?.nextElementSibling?.textContent).toContain("10");
     // Later samples land in the same ring, so only the version signal moves.
     act(() => {
       vi.advanceTimersByTime(1100);
     });
-    expect(screen.getByText("ALT").nextElementSibling?.textContent).toContain("30.0");
+    expect(screen.getByText("altitude").parentElement?.nextElementSibling?.textContent).toContain("30");
   });
 });
 
@@ -234,13 +234,13 @@ describe("ReplayView", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
     });
-    expect(screen.getByText("ALT")).toBeTruthy();
+    expect(screen.getByText("altitude")).toBeTruthy();
     act(() => {
       manageArmedVehicle();
       pushLiveSample();
     });
     expect(screen.getByText(/Disconnect every vehicle/)).toBeTruthy();
-    expect(screen.queryByText("ALT")).toBeNull();
+    expect(screen.queryByText("altitude")).toBeNull();
     fireEvent.keyDown(window, { key: " " });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);

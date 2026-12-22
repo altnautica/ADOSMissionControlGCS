@@ -8,7 +8,7 @@
  */
 
 import type { CommandResult, MspOsdConfig, MspOsdGeneralConfig } from "@/lib/protocol/types";
-import type { MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
+import type { BfProfiles, MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
 import type { DisplayPortOp } from "@/lib/protocol/msp/decoders/config/displayport";
 
 /** Demo VTX table: a four-level SmartAudio power table. */
@@ -77,6 +77,13 @@ export class MockBfStorage {
 
   async eraseDataflash(): Promise<void> {
     this.flashUsed = 0;
+  }
+
+  private profiles: BfProfiles = { pid: 0, pidCount: 4, rate: 0, rateCount: 4 };
+  async getProfiles(): Promise<BfProfiles> { return { ...this.profiles }; }
+  async selectProfile(kind: "pid" | "rate", index: number): Promise<CommandResult> {
+    this.profiles[kind] = index;
+    return { success: true, resultCode: 0, message: `Profile ${index + 1} selected` };
   }
 
   async getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]> {

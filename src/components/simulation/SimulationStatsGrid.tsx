@@ -1,118 +1,82 @@
 /**
  * @module SimulationStatsGrid
- * @description Mission overview stats grid plus altitude and terrain profile
- * sections for the simulation panel. Pure presentational; receives all data
- * and collapsible state from the parent.
+ * @description Mission totals, playback progress, and the altitude or terrain
+ * profile for the simulation panel. The momentary readings live on the map's
+ * own readout, not here.
  * @license GPL-3.0-only
  */
 
 "use client";
 
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { Mountain, ChevronDown } from "lucide-react";
 import type { Waypoint } from "@/lib/types";
 import type { FlightPlan } from "@/lib/simulation-utils";
 import { formatEta } from "@/lib/simulation-utils";
-import { cn } from "@/lib/utils";
+import { Meter } from "@/components/ui/meter";
+import { PropertySection } from "@/components/ui/property-section";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Stat } from "@/components/ui/stat";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { AltitudeProfile } from "./AltitudeProfile";
-import { TerrainProfileChart } from "@/components/planner/TerrainProfileChart";
+
+// The chart library loads when the terrain profile is first shown.
+const TerrainProfileChart = dynamic(
+  () => import("@/components/planner/TerrainProfileChart").then((m) => m.TerrainProfileChart),
+  { ssr: false },
+);
 
 interface SimulationStatsGridProps {
   waypoints: Waypoint[];
   flightPlan: FlightPlan;
   totalDuration: number;
-  speed: number;
-  heading: number;
   progressPct: number;
-  terrainExpanded: boolean;
-  onToggleTerrain: () => void;
 }
 
 export function SimulationStatsGrid({
   waypoints,
   flightPlan,
   totalDuration,
-  speed,
-  heading,
   progressPct,
-  terrainExpanded,
-  onToggleTerrain,
 }: SimulationStatsGridProps) {
   const t = useTranslations("simulate");
+  const fmt = useUnitFormat();
+  const [profile, setProfile] = useState<"altitude" | "terrain">("altitude");
+  const distance = fmt.parts("distance", flightPlan.totalDistance);
 
   return (
     <>
-      {/* Mission overview stats grid (2x3) */}
-      <div className="px-3 py-2 border-b border-border-default grid grid-cols-3 gap-2">
-        <div>
-          <span className="text-2xs font-mono text-text-tertiary">{t("duration")}</span>
-          <p className="text-xs font-mono text-text-primary">{formatEta(totalDuration)}</p>
+      <div className="flex flex-col gap-2 p-3">
+        <div className="grid grid-cols-3 gap-2">
+          <Stat surface="inset" label={t("duration")} value={formatEta(totalDuration)} />
+          <Stat surface="inset" label={t("distance")} value={distance.value} unit={distance.unit} />
+          <Stat surface="inset" label={t("waypoints")} value={waypoints.length} />
         </div>
-        <div>
-          <span className="text-2xs font-mono text-text-tertiary">{t("distance")}</span>
-          <p className="text-xs font-mono text-text-primary">
-            {flightPlan.totalDistance >= 1000
-              ? `${(flightPlan.totalDistance / 1000).toFixed(2)} km`
-              : `${Math.round(flightPlan.totalDistance)} m`}
-          </p>
-        </div>
-        <div>
-          <span className="text-2xs font-mono text-text-tertiary">{t("speed")}</span>
-          <p className="text-xs font-mono text-text-primary">{speed.toFixed(1)} m/s</p>
-        </div>
-        <div>
-          <span className="text-2xs font-mono text-text-tertiary">{t("heading")}</span>
-          <p className="text-xs font-mono text-text-primary">{Math.round(heading)}&deg;</p>
-        </div>
-        <div>
-          <span className="text-2xs font-mono text-text-tertiary">{t("waypoints")}</span>
-          <p className="text-xs font-mono text-text-primary">{waypoints.length}</p>
-        </div>
-        <div>
-          <span className="text-2xs font-mono text-text-tertiary">{t("progress")}</span>
-          <div className="flex items-center gap-1.5">
-            <div className="flex-1 h-1.5 bg-bg-tertiary rounded-full overflow-hidden">
-              <div
-                className="h-full bg-accent-primary rounded-full transition-[width]"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <span className="text-2xs font-mono text-text-primary">{Math.round(progressPct)}%</span>
-          </div>
-        </div>
+        <Meter badWhen="none" label={t("progress")} value={progressPct} />
       </div>
-
-      {/* Altitude profile */}
-      <div className="px-3 py-2 border-b border-border-default">
-        <h3 className="text-2xs font-mono text-text-tertiary mb-1">
-          {t("altitudeProfile")}
-        </h3>
-        <AltitudeProfile waypoints={waypoints} flightPlan={flightPlan} />
-      </div>
-
-      {/* Terrain profile (collapsible) */}
       {waypoints.length >= 2 && (
-        <div className="border-b border-border-default">
-          <button
-            onClick={onToggleTerrain}
-            className="w-full flex items-center gap-1.5 px-3 py-2 cursor-pointer hover:bg-bg-tertiary transition-colors"
-          >
-            <Mountain size={12} className="text-text-tertiary" />
-            <span className="text-2xs font-mono text-text-tertiary flex-1 text-left">
-              {t("terrainProfile")}
-            </span>
-            <ChevronDown
-              size={12}
-              className={cn(
-                "text-text-tertiary transition-transform",
-                terrainExpanded && "rotate-180"
-              )}
+        <PropertySection
+          title={t("profile")}
+          action={
+            <SegmentedControl
+              size="sm"
+              ariaLabel={t("profile")}
+              value={profile}
+              onChange={setProfile}
+              options={[
+                { value: "altitude", label: t("altitude") },
+                { value: "terrain", label: t("terrain") },
+              ]}
             />
-          </button>
-          {terrainExpanded && (
+          }
+        >
+          {profile === "altitude" ? (
+            <AltitudeProfile waypoints={waypoints} flightPlan={flightPlan} />
+          ) : (
             <TerrainProfileChart waypoints={waypoints} />
           )}
-        </div>
+        </PropertySection>
       )}
     </>
   );

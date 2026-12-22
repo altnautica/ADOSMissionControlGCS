@@ -30,18 +30,21 @@ function segment(origin: [number, number] | null, bearingDeg: number | undefined
     : null;
 }
 
-/** GPS fix badge over the map; "GPS --" until a fresh fix report exists. */
+/** GPS fix badge over the map: absent until the vehicle has reported a fix,
+ *  "GPS --" once those reports stop. */
 export function PlannerGpsBadge() {
   useClockTick();
   const now = useClockStore((s) => s.now);
-  const gps = freshOnly(useTelemetryLatest("gps"), now);
+  const latest = useTelemetryLatest("gps");
+  if (!latest) return null;
+  const gps = freshOnly(latest, now);
   const fixType = gps?.fixType;
   const fixLabel = fixType != null ? (GPS_FIX_LABELS[fixType] ?? `FIX ${fixType}`) : "GPS --";
   const tone = fixType == null
     ? "text-text-tertiary"
     : fixType >= 3 ? "text-status-success" : fixType >= 2 ? "text-status-warning" : "text-status-error";
   return (
-    <span className={`absolute top-2 left-2 z-[1000] text-2xs font-mono bg-bg-primary/80 backdrop-blur-md rounded px-1.5 py-0.5 border border-border-strong shadow-lg ${tone}`}>
+    <span className={`absolute top-15 left-3 z-[1000] rounded-md border border-border-default bg-bg-secondary/90 px-1.5 py-0.5 font-mono text-2xs backdrop-blur-sm ${tone}`}>
       {fixLabel} | {gps?.satellites ?? "--"} SAT
     </span>
   );

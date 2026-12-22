@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Star, Trash2, Usb, Wifi, Network } from "lucide-react";
 import {
@@ -18,12 +19,14 @@ export function ConnectionPresets({
 }) {
   const t = useTranslations("connect");
   const [presets, setPresets] = useState<ConnectionPreset[]>([]);
+  const [removing, setRemoving] = useState<ConnectionPreset | null>(null);
 
   useEffect(() => {
     getPresets().then(setPresets);
   }, []);
 
   async function handleDelete(id: string) {
+    setRemoving(null);
     await deletePreset(id);
     setPresets(await getPresets());
   }
@@ -44,6 +47,7 @@ export function ConnectionPresets({
           className="flex items-center justify-between gap-2 py-1.5 border-b border-border-default last:border-0"
         >
           <button
+            type="button"
             onClick={() => onApply(preset)}
             className="flex items-center gap-2 min-w-0 text-left cursor-pointer hover:text-text-primary transition-colors"
           >
@@ -69,11 +73,23 @@ export function ConnectionPresets({
           <Button
             variant="ghost"
             size="sm"
-            icon={<Trash2 size={10} />}
-            onClick={() => handleDelete(preset.id)}
+            icon={<Trash2 size={12} />}
+            aria-label={t("deletePreset", { name: preset.name })}
+            onClick={() => setRemoving(preset)}
           />
         </div>
       ))}
+      <ConfirmDialog
+        open={removing !== null}
+        title={removing?.name ?? ""}
+        message={t("deletePresetConfirm")}
+        confirmLabel={t("deletePresetAction")}
+        variant="danger"
+        onConfirm={() => {
+          if (removing) void handleDelete(removing.id);
+        }}
+        onCancel={() => setRemoving(null)}
+      />
     </div>
   );
 }

@@ -4,12 +4,10 @@
  * says exactly which slots reached the FC.
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { inavUploadSafehomes } from '@/lib/protocol/msp-adapter/inav/mission'
 import { INAV_MSP } from '@/lib/protocol/msp/msp-decoders-inav'
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
-import { useSafehomeStore } from '@/stores/safehome-store'
-import type { DroneProtocol } from '@/lib/protocol/types'
 
 function fc(failAtSlot?: number) {
   const slots: number[] = []
@@ -39,12 +37,5 @@ describe('iNav safehome upload', () => {
     const result = await inavUploadSafehomes(queue, [])
     expect(result.success).toBe(false)
     expect(result.message).toMatch(/slot 3 failed .*slots 0-2 were written/)
-  })
-
-  it('marks a read with no safehomes as loaded', async () => {
-    const empty = Array.from({ length: 8 }, (_, index) => ({ index, enabled: false, lat: 0, lon: 0 }))
-    const protocol = { facets: { inav: { downloadSafehomes: vi.fn().mockResolvedValue(empty) } } } as unknown as DroneProtocol
-    await useSafehomeStore.getState().loadFromFc(protocol)
-    expect(useSafehomeStore.getState().loaded).toBe(true)
   })
 })

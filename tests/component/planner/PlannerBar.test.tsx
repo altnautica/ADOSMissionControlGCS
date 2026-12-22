@@ -263,10 +263,9 @@ describe("PlannerBar overflow menu", () => {
     expect(usePlannerStore.getState().inspectorOpen).toBe(true);
   });
 
-  it("Simulate in 3D navigates to the simulator", () => {
+  it("Simulate has its own button in the bar and navigates to the simulator", () => {
     renderBar();
-    openMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Simulate in 3D" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simulate" }));
     expect(mocks.push).toHaveBeenCalledWith("/simulate");
   });
 });

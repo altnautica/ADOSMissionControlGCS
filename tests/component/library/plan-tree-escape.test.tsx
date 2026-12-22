@@ -28,7 +28,7 @@ const FOLDER: PlanFolder = { id: "f1", name: "Survey runs", parentId: null, crea
 function renderTree() {
   return renderWithIntl(
     <PlanTree plans={[]} folders={[FOLDER]} activePlanId={null} isDirty={false}
-      expandedFolders={["f1"]} context="plan" onSelect={() => {}} />,
+      onSelect={() => {}} />,
   );
 }
 

@@ -68,7 +68,6 @@ export function FlightPlanLibrary({ context, onPlanLoaded, onSave, onPlanRenamed
   const searchQuery = usePlanLibraryStore((s) => s.searchQuery);
   const sortBy = usePlanLibraryStore((s) => s.sortBy);
   const sortDirection = usePlanLibraryStore((s) => s.sortDirection);
-  const expandedFolders = usePlanLibraryStore((s) => s.expandedFolders);
 
   const createPlan = usePlanLibraryStore((s) => s.createPlan);
   const toggleLibrary = usePlanLibraryStore((s) => s.toggleLibrary);
@@ -205,11 +204,13 @@ export function FlightPlanLibrary({ context, onPlanLoaded, onSave, onPlanRenamed
     return (
       <div className="w-10 shrink-0 flex flex-col items-center h-full border-r border-border-default bg-bg-secondary">
         <button
+          type="button"
           onClick={toggleLibrary}
-          className="p-2 mt-2 text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+          aria-label={t("expandFlightPlans")}
           title={t("expandFlightPlans")}
+          className="mt-1 flex size-8 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors duration-press hover:bg-bg-hover hover:text-text-primary focus-ring"
         >
-          <ChevronRight size={14} />
+          <ChevronRight size={14} aria-hidden />
         </button>
       </div>
     );
@@ -234,8 +235,6 @@ export function FlightPlanLibrary({ context, onPlanLoaded, onSave, onPlanRenamed
               folders={folders}
               activePlanId={activePlanId}
               isDirty={isDirty}
-              expandedFolders={expandedFolders}
-              context={context}
               onSelect={handleSelectPlan}
               onSave={onSave}
               onPlanRenamed={onPlanRenamed}

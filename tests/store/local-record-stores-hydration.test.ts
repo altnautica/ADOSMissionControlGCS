@@ -34,10 +34,12 @@ vi.mock("idb-keyval", () => ({
   del: vi.fn(async (key: string) => {
     idb.store.delete(key);
   }),
+  update: vi.fn(async (key: string, change: (value: unknown) => unknown) => {
+    idb.store.set(key, change(idb.store.get(key)));
+  }),
   keys: vi.fn(async () => Array.from(idb.store.keys())),
 }));
 
-const HISTORY_KEY = "altcmd:flight-history";
 const AIRCRAFT_KEY = "altcmd:aircraft-registry";
 const OPERATOR_KEY = "altcmd:operator-profile";
 
@@ -58,6 +60,15 @@ function flight(id: string, startTime: number): FlightRecord {
     status: "completed",
     updatedAt: startTime,
   };
+}
+
+function storeFlights(records: FlightRecord[]): void {
+  idb.store.set("altcmd:flight-index", records.map((r) => r.id));
+  for (const r of records) idb.store.set(`altcmd:flight:${r.id}`, r);
+}
+
+function storedFlightIds(): string[] {
+  return [...(idb.store.get("altcmd:flight-index") as string[])].sort();
 }
 
 function deferred(): { promise: Promise<void>; resolve: () => void } {
@@ -87,7 +98,7 @@ beforeEach(() => {
 describe("history store", () => {
   it("keeps stored flights when a new flight is persisted while the load is in flight", async () => {
     const stored = [flight("stored-1", 1_000), flight("stored-2", 2_000)];
-    idb.store.set(HISTORY_KEY, stored);
+    storeFlights(stored);
     const read = deferred();
     idb.gate = read.promise;
 
@@ -102,8 +113,7 @@ describe("history store", () => {
     read.resolve();
     await Promise.all([loading, persisting]);
 
-    const written = idb.store.get(HISTORY_KEY) as FlightRecord[];
-    expect(written.map((r) => r.id).sort()).toEqual(["draft", "stored-1", "stored-2"]);
+    expect(storedFlightIds()).toEqual(["draft", "stored-1", "stored-2"]);
     expect(useHistoryStore.getState().records.map((r) => r.id)).toEqual([
       "draft",
       "stored-2",
@@ -112,20 +122,51 @@ describe("history store", () => {
   });
 
   it("does not write while the stored history cannot be read, and retries the read on the next write", async () => {
-    idb.store.set(HISTORY_KEY, [flight("stored-1", 1_000)]);
+    storeFlights([flight("stored-1", 1_000)]);
     idb.failReads = 1;
 
     const { useHistoryStore } = await import("@/stores/history-store");
     useHistoryStore.getState().addRecord(flight("draft", 3_000));
     await useHistoryStore.getState().persistToIDB();
 
-    expect((idb.store.get(HISTORY_KEY) as FlightRecord[]).map((r) => r.id)).toEqual(["stored-1"]);
+    expect(storedFlightIds()).toEqual(["stored-1"]);
 
     await useHistoryStore.getState().persistToIDB();
-    expect((idb.store.get(HISTORY_KEY) as FlightRecord[]).map((r) => r.id).sort()).toEqual([
+    expect(storedFlightIds()).toEqual([
       "draft",
       "stored-1",
     ]);
+  });
+});
+
+describe("history storage", () => {
+  it("has no cap, and saving one flight writes only that flight", async () => {
+    storeFlights(Array.from({ length: 600 }, (_, i) => flight(`old-${i}`, i + 1)));
+    const { useHistoryStore } = await import("@/stores/history-store");
+    await useHistoryStore.getState().ensureLoaded();
+    const { set } = await import("idb-keyval");
+    vi.mocked(set).mockClear();
+
+    useHistoryStore.getState().addRecord(flight("new", 10_000));
+    await useHistoryStore.getState().persistToIDB();
+
+    expect(useHistoryStore.getState().records).toHaveLength(601);
+    expect(storedFlightIds()).toHaveLength(601);
+    expect(vi.mocked(set).mock.calls.map(([key]) => key)).toEqual(["altcmd:flight:new"]);
+  });
+
+  it("splits a history stored as one value into records, and deletes what the operator deletes", async () => {
+    idb.store.set("altcmd:flight-history", [flight("a", 1), flight("b", 2)]);
+    const { useHistoryStore } = await import("@/stores/history-store");
+    await useHistoryStore.getState().ensureLoaded();
+    expect(storedFlightIds()).toEqual(["a", "b"]);
+    expect(idb.store.has("altcmd:flight-history")).toBe(false);
+
+    useHistoryStore.getState().removeRecord("a");
+    useHistoryStore.getState().permanentlyDelete("a");
+    await useHistoryStore.getState().persistToIDB();
+    expect(storedFlightIds()).toEqual(["b"]);
+    expect(idb.store.has("altcmd:flight:a")).toBe(false);
   });
 });
 

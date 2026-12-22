@@ -1,27 +1,35 @@
 "use client";
 
 /**
- * Floating bulk-actions bar that appears when ≥1 history row is selected.
- *
- * Actions: Export CSV, Favorite/Unfavorite, Delete, Clear. In the trash
- * view Delete is replaced by Restore and Delete permanently. Every action
- * applies to the selected rows the table shows, never to rows a filter hides.
- *
+ * @module history/HistoryBulkActions
+ * @description Row above the list's pagination while flights are selected.
+ * Export, compare and delete are buttons; everything else is in the More menu.
+ * Every action applies to the selected rows the table shows, never to rows a
+ * filter hides. In the trash view Delete becomes Restore and Delete
+ * permanently.
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import {
+  ArchiveRestore, Download, FileType, GitCompare, Map, MoreHorizontal, Star, StarOff, Trash2, X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Download, Star, StarOff, Trash2, X, FileType, GitCompare, Layers, Map, ArchiveRestore } from "lucide-react";
-import type { FlightRecord } from "@/lib/types";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { exportFlightRecordsAsCsv } from "@/lib/csv-export";
-import { useHistoryStore } from "@/stores/history-store";
+import { useHistoryStore, type HistoryStore } from "@/stores/history-store";
+import type { FlightRecord } from "@/lib/types";
 import { BulkExportModal } from "./compliance/BulkExportModal";
-import { CompareModal } from "./compare/CompareModal";
-import { OverlayModal } from "./compare/OverlayModal";
 import { FleetCoverageModal } from "./maps/FleetCoverageModal";
+
+// Charts load with the first comparison, not with the flight list.
+const CompareModal = dynamic(() => import("./compare/CompareModal").then((m) => m.CompareModal), { ssr: false });
+
+/** The most flights one comparison can tell apart. */
+const MAX_COMPARED = 5;
 
 interface HistoryBulkActionsProps {
   records: FlightRecord[];
@@ -33,6 +41,25 @@ interface HistoryBulkActionsProps {
   trashMode: boolean;
 }
 
+/** A button whose label gives way to its icon while the list is narrow. */
+function BarButton({
+  label,
+  icon,
+  danger = false,
+  onClick,
+}: {
+  label: string;
+  icon: ReactNode;
+  danger?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button variant={danger ? "danger" : "secondary"} size="sm" icon={icon} aria-label={label} title={label} onClick={onClick}>
+      <span className="hidden @min-[640px]:inline">{label}</span>
+    </Button>
+  );
+}
+
 export function HistoryBulkActions({
   records,
   selectedIds,
@@ -41,198 +68,76 @@ export function HistoryBulkActions({
   trashMode,
 }: HistoryBulkActionsProps) {
   const t = useTranslations("history");
-  const [bulkOpen, setBulkOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
-  const [overlayOpen, setOverlayOpen] = useState(false);
-  const [fleetMapOpen, setFleetMapOpen] = useState(false);
+  const [dialog, setDialog] = useState<"logbook" | "compare" | "fleet" | null>(null);
   // Which destructive action is waiting on its confirmation, if any.
   const [pendingConfirm, setPendingConfirm] = useState<"trash" | "purge" | null>(null);
 
-  const selectedRecords = records.filter((r) => selectedIds.has(r.id));
-  if (selectedRecords.length === 0) {
+  const selected = records.filter((r) => selectedIds.has(r.id));
+  if (selected.length === 0) {
     // The rows a confirmation was about are gone; it must not reopen for others.
     if (pendingConfirm !== null) setPendingConfirm(null);
     return null;
   }
-  const canCompare = selectedRecords.length === 2;
-  const canOverlay = selectedRecords.length >= 2 && selectedRecords.length <= 5;
+  const canCompare = selected.length >= 2 && selected.length <= MAX_COMPARED;
 
-  const handleExport = () => {
-    exportFlightRecordsAsCsv(selectedRecords);
-  };
-
-  const handleFavorite = (favorite: boolean) => {
+  const forEachSelected = (act: (store: HistoryStore, id: string) => void) => {
     const store = useHistoryStore.getState();
-    for (const { id } of selectedRecords) {
-      store.updateRecord(id, { favorite });
-    }
+    for (const { id } of selected) act(store, id);
     void store.persistToIDB();
   };
 
-  const moveToTrash = () => {
-    const store = useHistoryStore.getState();
-    for (const { id } of selectedRecords) {
-      store.removeRecord(id);
-    }
-    void store.persistToIDB();
-    onClearSelection();
+  const runMenuAction = (id: string) => {
+    if (id === "logbook" || id === "fleet") setDialog(id);
+    else forEachSelected((store, rec) => store.updateRecord(rec, { favorite: id === "favorite" }));
   };
 
-  const handleRestore = () => {
-    const store = useHistoryStore.getState();
-    for (const { id } of selectedRecords) {
-      store.restoreRecord(id);
-    }
-    void store.persistToIDB();
-    onClearSelection();
-  };
-
-  const deletePermanently = () => {
-    const store = useHistoryStore.getState();
-    for (const { id } of selectedRecords) {
-      store.permanentlyDelete(id);
-    }
-    void store.persistToIDB();
-    onClearSelection();
-  };
+  const purge = pendingConfirm === "purge";
+  const confirmLabel = purge ? t("deletePermanently") : t("moveToTrashTitle");
+  const closeDialog = () => setDialog(null);
 
   return (
-    <>
-      <div className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 rounded-md border border-border-default bg-bg-secondary px-3 py-2 shadow-lg">
-        <span className="text-xs font-mono text-text-secondary mr-2">
-          {t("selected", { count: selectedRecords.length })}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<Download size={14} />}
-          onClick={handleExport}
-          title={t("exportBtn")}
-        >
-          {t("exportBtn")}
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={<FileType size={14} />}
-          onClick={() => setBulkOpen(true)}
-          title={t("complianceLogbook")}
-        >
-          {t("logbook")}
-        </Button>
+    <div className="@container shrink-0 border-t border-border-default bg-bg-tertiary/50">
+      <div className="flex items-center gap-2 px-3 py-1.5">
+        <span className="mr-auto truncate text-xs text-text-primary">{t("selected", { count: selected.length })}</span>
         {canCompare && (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<GitCompare size={14} />}
-            onClick={() => setCompareOpen(true)}
-            title={t("compareFlights")}
-          >
-            {t("compare")}
-          </Button>
+          <BarButton label={t("compare")} icon={<GitCompare size={14} />} onClick={() => setDialog("compare")} />
         )}
-        {canOverlay && (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Layers size={14} />}
-            onClick={() => setOverlayOpen(true)}
-            title={t("overlayFlights", { count: selectedRecords.length })}
-          >
-            {t("overlay")}
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<Map size={14} />}
-          onClick={() => setFleetMapOpen(true)}
-          title={t("fleetCoverage")}
-        >
-          {t("fleetMap")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<Star size={14} />}
-          onClick={() => handleFavorite(true)}
-          title={t("favorite")}
-        >
-          {t("favorite")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<StarOff size={14} />}
-          onClick={() => handleFavorite(false)}
-          title={t("unfavorite")}
-        >
-          {t("unfavorite")}
-        </Button>
+        <BarButton label={t("exportBtn")} icon={<Download size={14} />} onClick={() => exportFlightRecordsAsCsv(selected)} />
         {trashMode ? (
           <>
-            <Button
-              variant="ghost"
-              size="sm"
+            <BarButton
+              label={t("restore")}
               icon={<ArchiveRestore size={14} />}
-              onClick={handleRestore}
-              title={t("restore")}
-            >
-              {t("restore")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Trash2 size={14} />}
-              onClick={() => setPendingConfirm("purge")}
-              title={t("deletePermanently")}
-            >
-              {t("deletePermanently")}
-            </Button>
+              onClick={() => {
+                forEachSelected((store, id) => store.restoreRecord(id));
+                onClearSelection();
+              }}
+            />
+            <BarButton label={t("deletePermanently")} icon={<Trash2 size={14} />} danger onClick={() => setPendingConfirm("purge")} />
           </>
         ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Trash2 size={14} />}
-            onClick={() => setPendingConfirm("trash")}
-            title={t("delete")}
-          >
-            {t("delete")}
-          </Button>
+          <BarButton label={t("delete")} icon={<Trash2 size={14} />} danger onClick={() => setPendingConfirm("trash")} />
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<X size={14} />}
-          onClick={onClearSelection}
-          title={t("clear")}
+        <DropdownMenu
+          align="right"
+          trigger={<Button variant="ghost" size="sm" icon={<MoreHorizontal size={14} />} aria-label={t("moreActions")} title={t("moreActions")} />}
+          onSelect={runMenuAction}
+          items={[
+            { id: "logbook", label: t("complianceLogbook"), icon: <FileType size={14} /> },
+            { id: "fleet", label: t("fleetCoverage"), icon: <Map size={14} /> },
+            { id: "favorite", label: t("favorite"), icon: <Star size={14} /> },
+            { id: "unfavorite", label: t("unfavorite"), icon: <StarOff size={14} /> },
+          ]}
         />
+        <Button variant="ghost" size="sm" icon={<X size={14} />} aria-label={t("clear")} title={t("clear")} onClick={onClearSelection} />
       </div>
 
-      <BulkExportModal
-        open={bulkOpen}
-        records={selectedRecords}
-        onClose={() => setBulkOpen(false)}
-      />
-
-      <CompareModal
-        open={compareOpen}
-        recordA={selectedRecords[0] ?? null}
-        recordB={selectedRecords[1] ?? null}
-        onClose={() => setCompareOpen(false)}
-      />
-
-      <OverlayModal
-        open={overlayOpen}
-        records={selectedRecords}
-        onClose={() => setOverlayOpen(false)}
-      />
-
+      <BulkExportModal open={dialog === "logbook"} records={selected} onClose={closeDialog} />
+      {dialog === "compare" && canCompare && <CompareModal records={selected} onClose={closeDialog} />}
       <FleetCoverageModal
-        open={fleetMapOpen}
+        open={dialog === "fleet"}
         records={records}
-        onClose={() => setFleetMapOpen(false)}
+        onClose={closeDialog}
         // A drawn search area selects the flights it matched, so the table
         // shows them and every bulk action applies to them. Clearing the area
         // keeps the selection (an empty one would close this bar and the map).
@@ -244,20 +149,16 @@ export function HistoryBulkActions({
       <ConfirmDialog
         open={pendingConfirm !== null}
         variant="danger"
-        title={pendingConfirm === "purge" ? t("deletePermanently") : t("moveToTrashTitle")}
-        message={
-          pendingConfirm === "purge"
-            ? t("deletePermanentlyConfirm", { count: selectedRecords.length })
-            : t("moveToTrashConfirm", { count: selectedRecords.length })
-        }
-        confirmLabel={pendingConfirm === "purge" ? t("deletePermanently") : t("moveToTrashTitle")}
+        title={confirmLabel}
+        message={t(purge ? "deletePermanentlyConfirm" : "moveToTrashConfirm", { count: selected.length })}
+        confirmLabel={confirmLabel}
         onConfirm={() => {
-          if (pendingConfirm === "purge") deletePermanently();
-          else moveToTrash();
+          forEachSelected((store, id) => (purge ? store.permanentlyDelete(id) : store.removeRecord(id)));
           setPendingConfirm(null);
+          onClearSelection();
         }}
         onCancel={() => setPendingConfirm(null)}
       />
-    </>
+    </div>
   );
 }

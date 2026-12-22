@@ -28,6 +28,9 @@ export interface ContextMenuState {
   waypointId?: string;
 }
 
+/** An action that replaces the open plan's contents. */
+export type PendingReplace = "download" | "new";
+
 /** The planner's toast callback: a message and its status. */
 export type PlannerToast = (message: string, status?: "success" | "warning" | "error" | "info") => void;
 
@@ -114,8 +117,8 @@ export function usePlannerState() {
   // Pattern-apply confirm (destructive: replaces every waypoint)
   const [showPatternApplyConfirm, setShowPatternApplyConfirm] = useState(false);
 
-  // Download from drone confirm (unsaved changes)
-  const [showDownloadConfirm, setShowDownloadConfirm] = useState(false);
+  // The action that would replace unsaved work, held until the operator answers.
+  const [pendingReplace, setPendingReplace] = useState<PendingReplace | null>(null);
 
   // Plan library integration
   const activePlanId = usePlanLibraryStore((s) => s.activePlanId);
@@ -152,7 +155,7 @@ export function usePlannerState() {
     contextMenu, setContextMenu,
     showClearConfirm, setShowClearConfirm,
     showPatternApplyConfirm, setShowPatternApplyConfirm,
-    showDownloadConfirm, setShowDownloadConfirm,
+    pendingReplace, setPendingReplace,
     activePlanId, isDirty,
     rallyPoints, addRallyPoint,
     drawingMode, drawnPolygons, drawnCircles, measureLine, clearDrawings,

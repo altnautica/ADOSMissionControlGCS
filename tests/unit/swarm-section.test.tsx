@@ -4,8 +4,8 @@
  *
  * Four properties matter more than the fields themselves: formation is a
  * closed set (a free-text name produced no formation at all, silently), the
- * flocking gains stay collapsed and carry their float meaning, the two
- * separation values are gated because they are the safety layer, and the
+ * flocking gains carry their float meaning, the two separation values are
+ * gated and kept in order because they are the safety layer, and the
  * runtime notice stays honest about what the Enabled toggle and GUIDED mode
  * actually gate, now that the onboard swarm runtime consumes these keys.
  *
@@ -13,8 +13,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { editAndSave, renderSettingsPage } from "../helpers/settings-form";
 
 import { SwarmSection } from "@/components/command/settings/SwarmSection";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -63,26 +63,16 @@ const OFF_CONFIG = { ...BASE_CONFIG, swarm: { ...BASE_CONFIG.swarm, enabled: fal
 const enableSwitch = () =>
   screen.getByRole("switch", { name: "Enable swarm participation" }) as HTMLButtonElement;
 
-/** Type into the int field named `label` and press ITS Apply — the page has
- * several, and clicking the wrong one is a test bug that looks like a
- * product bug. */
-function editAndApply(label: string, value: string) {
-  const input = screen.getByLabelText(label);
-  fireEvent.change(input, { target: { value } });
-  fireEvent.click(within(input.parentElement as HTMLElement).getByText("Apply"));
-}
-
 function renderSection(config: Record<string, unknown> | null = BASE_CONFIG) {
   const setValue = vi.fn(async () => {});
-  const utils = renderWithIntl(
-    <SwarmSection droneId="node:swarm" config={config} readOnly={false} setValue={setValue} />,
-  );
+  const utils = renderSettingsPage(<SwarmSection droneId="node:swarm" />, { config, setValue });
   return { setValue, utils };
 }
 
 describe("SwarmSection honesty", () => {
   it("keeps the runtime notice honest about what Enabled + GUIDED gate", () => {
     renderSection();
+    fireEvent.click(screen.getByRole("button", { name: "About Participation" }));
     expect(
       screen.getByText(/commands the flight controller only while Enabled is on/),
     ).toBeTruthy();
@@ -165,30 +155,16 @@ describe("SwarmSection formation", () => {
   });
 });
 
-describe("SwarmSection flocking disclosure", () => {
-  it("keeps the gains collapsed until the operator asks for them", () => {
-    renderSection();
-    expect(screen.queryByLabelText("Cohesion gain (%)")).toBeNull();
-    fireEvent.click(screen.getByText("Advanced parameters"));
-    expect(screen.getByLabelText("Cohesion gain (%)")).toBeTruthy();
-    expect(screen.getByLabelText("Alignment gain (%)")).toBeTruthy();
-    expect(screen.getByLabelText("Separation gain (%)")).toBeTruthy();
-    expect(screen.getByLabelText("Flocking radius (m)")).toBeTruthy();
-    expect(screen.getByLabelText("Weighted neighbours")).toBeTruthy();
-  });
-
+describe("SwarmSection flocking", () => {
   it("states the float weight each stored percent will apply as", () => {
     renderSection();
-    fireEvent.click(screen.getByText("Advanced parameters"));
-    expect(screen.getByText(/Applies as 0\.40\./)).toBeTruthy();
-    expect(screen.getByText(/Applies as 0\.60\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "About Separation gain (%)" }));
     expect(screen.getByText(/Applies as 1\.50\./)).toBeTruthy();
   });
 
   it("writes a gain as the integer percent, not the float", async () => {
     const { setValue } = renderSection();
-    fireEvent.click(screen.getByText("Advanced parameters"));
-    editAndApply("Cohesion gain (%)", "85");
+    editAndSave("Cohesion gain (%)", "85");
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith("swarm.flock.cohesion", "85"),
     );
@@ -198,7 +174,7 @@ describe("SwarmSection flocking disclosure", () => {
 describe("SwarmSection separation gate", () => {
   it("holds a safety-envelope write behind a confirm and applies it on accept", async () => {
     const { setValue } = renderSection();
-    editAndApply("Repulsion radius (m)", "12");
+    editAndSave("Repulsion radius (m)", "12");
 
     // Nothing written yet — the dialog is the gate, not a notification.
     expect(setValue).not.toHaveBeenCalled();
@@ -212,9 +188,27 @@ describe("SwarmSection separation gate", () => {
 
   it("writes nothing when the operator cancels the confirm", () => {
     const { setValue } = renderSection();
-    editAndApply("Hard floor (m)", "2");
+    editAndSave("Hard floor (m)", "2");
     fireEvent.click(screen.getByText("Cancel"));
     expect(setValue).not.toHaveBeenCalled();
+  });
+});
+
+describe("SwarmSection separation order", () => {
+  it("refuses a repulsion radius at or below the hard floor", () => {
+    const { setValue } = renderSection();
+    editAndSave("Repulsion radius (m)", "4");
+    expect(screen.getByText("The repulsion radius must be larger than the hard floor.")).toBeTruthy();
+    expect(screen.queryByText("Change it")).toBeNull();
+    expect(setValue).not.toHaveBeenCalled();
+  });
+
+  it("judges the pair as edited, not as stored", () => {
+    renderSection();
+    fireEvent.change(screen.getByLabelText("Hard floor (m)"), { target: { value: "9" } });
+    expect(screen.getByRole("alert").textContent).toContain("larger than the hard floor");
+    fireEvent.change(screen.getByLabelText("Repulsion radius (m)"), { target: { value: "15" } });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

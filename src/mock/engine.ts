@@ -21,7 +21,21 @@ import { INavMockProtocol } from "./inav-mock-protocol";
 type DemoProtocol = MockProtocol | INavMockProtocol;
 
 function createDemoProtocol(firmware: string | undefined): DemoProtocol {
-  if (firmware === "inav-plane") return new INavMockProtocol({ vehicleClass: "plane" });
+  if (firmware === "inav-plane") {
+    return new INavMockProtocol({
+      vehicleClass: "plane",
+      safehomes: [{ index: 0, enabled: true, lat: 12.9212, lon: 77.5938 }, { index: 1, enabled: true, lat: 12.9176, lon: 77.5979 }],
+      geozones: [
+        { number: 0, type: 1, shape: 1, minAlt: 0, maxAlt: 12000, isSeaLevelRef: false, fenceAction: 3, vertexCount: 4 },
+        { number: 1, type: 0, shape: 0, minAlt: 0, maxAlt: 0, isSeaLevelRef: false, fenceAction: 1, vertexCount: 2 },
+      ],
+      geozoneVertices: [
+        { geozoneId: 0, vertexIdx: 0, lat: 12.9150, lon: 77.5900 }, { geozoneId: 0, vertexIdx: 1, lat: 12.9150, lon: 77.6010 },
+        { geozoneId: 0, vertexIdx: 2, lat: 12.9250, lon: 77.6010 }, { geozoneId: 0, vertexIdx: 3, lat: 12.9250, lon: 77.5900 },
+        { geozoneId: 1, vertexIdx: 0, lat: 12.9225, lon: 77.5982, radius: 12000 },
+      ],
+    });
+  }
   return new MockProtocol((firmware as ConstructorParameters<typeof MockProtocol>[0]) ?? "ardupilot-copter");
 }
 import { MockTransport } from "./mock-transport";
@@ -89,7 +103,7 @@ class MockFlightEngine {
   private running = false;
 
   constructor() {
-    this.states = DEMO_DRONES.map((cfg) => {
+    this.states = DEMO_DRONES.map((cfg, index) => {
       const path = cfg.pathIndex >= 0 ? FLIGHT_PATHS[cfg.pathIndex] : null;
       const segmentDistances: number[] = [];
       if (path && path.length >= 2) {
@@ -111,11 +125,19 @@ class MockFlightEngine {
         protocol.flight.init({ armed: flying, airborne: flying, mode: cfg.flightMode });
         for (let i = 0; i < path.length; i++) missionSeqs.push(missionSeqForTarget(path, i, homeSlot));
         missionTotal = items.length - (homeSlot ? 1 : 0);
-        protocol.flight.missionProgress = { seq: missionSeqs[1], total: missionTotal };
+      }
+
+      // Drones that fly the same loop start apart on it. Released together
+      // they would sit on one point and read as one aircraft drawn twice.
+      const sharing = DEMO_DRONES.filter((d) => d.pathIndex === cfg.pathIndex);
+      const ahead = DEMO_DRONES.slice(0, index).filter((d) => d.pathIndex === cfg.pathIndex).length;
+      const startIdx = path ? Math.floor((ahead * path.length) / sharing.length) : 0;
+      if (path && missionSeqs.length > 0 && protocol instanceof MockProtocol) {
+        protocol.flight.missionProgress = { seq: missionSeqs[(startIdx + 1) % path.length], total: missionTotal };
       }
 
       return {
-        config: cfg, pathProgress: 0, currentWaypointIdx: 0,
+        config: cfg, pathProgress: 0, currentWaypointIdx: startIdx,
         battery: cfg.batteryStart, tickCount: 0, lastAlertTick: 0,
         protocol,
         transport: new MockTransport(),
@@ -422,6 +444,7 @@ class MockFlightEngine {
         const stickJitter = () => Math.round((Math.random() - 0.5) * 40);
         const rcChannels = [
           1500 + stickJitter(), 1538 + stickJitter(),
+          // Throttle and yaw: both rest near the middle here, so either order reads the same.
           1500 + stickJitter(), 1500 + stickJitter(),
           ch5Pwm, 1000, 1000, 1000,
           1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500,

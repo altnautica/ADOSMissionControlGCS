@@ -28,6 +28,7 @@ import {
   computeBeforeReady,
   type Step,
 } from "./step-state";
+import { Button } from "@/components/ui/button";
 import { useGcsLocationStore, type GeoPermission } from "@/stores/gcs-location-store";
 import { type Jurisdiction } from "@/lib/jurisdiction";
 import type { UnitSystem, ThemeMode } from "@/stores/settings-store";
@@ -43,12 +44,24 @@ import { ReadyStep } from "./steps/ReadyStep";
 import {
   OTHER_REGION_VALUE,
   UNRESTRICTED_VALUE,
+  isCommonRegion,
   normalizeRegionCode,
 } from "@/lib/operating-region";
 
+/** The region picker's selection for a stored region (null = unrestricted). */
+function regionChoice(region: string | null): string {
+  if (region === null) return UNRESTRICTED_VALUE;
+  return isCommonRegion(region) ? region : OTHER_REGION_VALUE;
+}
+
+/** Mounted by the shell while the operator has not finished setup. */
 export function WelcomeModal() {
-  const onboarded = useSettingsStore((s) => s.onboarded);
-  const hasHydrated = useSettingsStore((s) => s._hasHydrated);
+  // The settings as the wizard opened. An operator who accepted the disclaimer
+  // before is running setup again: the steps start from what they saved, and
+  // cancelling puts back the choices the steps apply at once.
+  const [saved] = useState(() => useSettingsStore.getState());
+  const rerun = saved.disclaimerAccepted;
+  const tCommon = useTranslations("common");
   const setOnboarded = useSettingsStore((s) => s.setOnboarded);
   const setJurisdictionStored = useSettingsStore((s) => s.setJurisdiction);
   const setOperatorRegionStored = useSettingsStore((s) => s.setOperatorRegion);
@@ -75,24 +88,28 @@ export function WelcomeModal() {
   const [direction, setDirection] = useState<"forward" | "back">("forward");
 
   // Step 1: selected locale
-  const [selectedLocale, setSelectedLocale] = useState<string>(() => detectBrowserLocale());
+  const [selectedLocale, setSelectedLocale] = useState<string>(() =>
+    rerun ? saved.locale : detectBrowserLocale(),
+  );
 
   // Step 2: disclaimer acceptance
   const [disclaimerChecked, setDisclaimerChecked] = useState(false);
 
   // Step 3: preferences
-  const [jurisdiction, setLocalJurisdiction] = useState<Jurisdiction | "">("");
-  const [units, setLocalUnits] = useState<UnitSystem>("metric");
-  const [demoMode, setLocalDemoMode] = useState(true);
-  const [audioEnabled, setLocalAudioEnabled] = useState(false);
-  const [locationEnabled, setLocalLocationEnabled] = useState(() => isSupported);
+  const [jurisdiction, setLocalJurisdiction] = useState<Jurisdiction | "">(saved.jurisdiction ?? "");
+  const [units, setLocalUnits] = useState<UnitSystem>(saved.units);
+  const [demoMode, setLocalDemoMode] = useState(rerun ? saved.demoMode : true);
+  const [audioEnabled, setLocalAudioEnabled] = useState(rerun && saved.audioEnabled);
+  const [locationEnabled, setLocalLocationEnabled] = useState(rerun ? saved.locationEnabled : isSupported);
   const [locationPermission, setLocationPermission] = useState<GeoPermission>("prompt");
   const [locationChecking, setLocationChecking] = useState(() => isSupported);
 
   // Step 4: operating region (default Unrestricted). `regionSelection` is
   // the picker sentinel/code; `regionOtherCode` holds a free-text ISO code.
-  const [regionSelection, setRegionSelection] = useState<string>(UNRESTRICTED_VALUE);
-  const [regionOtherCode, setRegionOtherCode] = useState<string>("");
+  const [regionSelection, setRegionSelection] = useState<string>(() => regionChoice(saved.operatorRegion));
+  const [regionOtherCode, setRegionOtherCode] = useState<string>(() =>
+    regionChoice(saved.operatorRegion) === OTHER_REGION_VALUE ? (saved.operatorRegion ?? "") : "",
+  );
 
   // Step 5: theme order (preview slot first, then library)
   const [themeOrder, setThemeOrder] = useState<ThemeMode[]>(() => {
@@ -101,31 +118,29 @@ export function WelcomeModal() {
     return [themeMode, ...values.filter((value) => value !== themeMode)];
   });
 
-  // While the wizard is showing, read the current location permission
-  // (no browser prompt, no position fix) to preset the Preferences toggle.
-  // Onboarded operators never reach this probe; the prompt only appears when
-  // the operator turns location on in the Preferences step.
-  const showWizard = hasHydrated && !onboarded;
-
   // The language step opens with the browser's language highlighted, so that
   // language is applied as the wizard first shows; otherwise the highlighted
   // tile and the UI language disagree until the operator clicks a tile.
   useEffect(() => {
-    if (showWizard) setLocaleStored(selectedLocale);
-    // Apply once per wizard showing; tile clicks set the locale themselves.
+    if (!rerun) setLocaleStored(selectedLocale);
+    // Applied once; tile clicks set the locale themselves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showWizard]);
+  }, []);
+
+  // Read the current location permission (no browser prompt, no position fix)
+  // to preset the Preferences toggle. The prompt only appears when the
+  // operator turns location on in that step.
   useEffect(() => {
-    if (!showWizard || !isSupported) return;
+    if (!isSupported) return;
     let cancelled = false;
     checkPermission().then((perm) => {
       if (cancelled) return;
       setLocationChecking(false);
       setLocationPermission(perm);
-      setLocalLocationEnabled(perm === "granted");
+      setLocalLocationEnabled(perm === "granted" && (!rerun || saved.locationEnabled));
     });
     return () => { cancelled = true; };
-  }, [showWizard, isSupported, checkPermission]);
+  }, [isSupported, checkPermission, rerun, saved.locationEnabled]);
 
   const skipDownloadStep = isElectron();
   const totalSteps = computeTotalSteps(skipDownloadStep);
@@ -135,7 +150,12 @@ export function WelcomeModal() {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
 
-  if (!hasHydrated || onboarded) return null;
+  const cancelRerun = () => {
+    setLocaleStored(saved.locale);
+    setThemeMode(saved.themeMode);
+    setAccentColor(saved.accentColor);
+    setOnboarded(true);
+  };
 
   const advance = (n: Step) => {
     setDirection("forward");
@@ -241,7 +261,8 @@ export function WelcomeModal() {
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[200] bg-bg-primary overflow-hidden transition-colors duration-300"
+      // Over the map views' own panels, which sit high above Leaflet's panes.
+      className="fixed inset-0 z-[2000] bg-bg-primary overflow-hidden transition-colors duration-300"
       role="dialog"
       aria-modal="true"
       // Was a hardcoded English string — and this is the very first dialog an
@@ -349,6 +370,12 @@ export function WelcomeModal() {
               totalSteps={totalSteps}
             />
           </div>
+        )}
+
+        {rerun && (
+          <Button variant="ghost" size="sm" onClick={cancelRerun} className="absolute top-3 right-3 z-10 sm:top-6 sm:right-6">
+            {tCommon("cancel")}
+          </Button>
         )}
 
         {/* Step 7: Ready */}

@@ -56,6 +56,9 @@ vi.mock("@/lib/validation/mission-validator", () => ({
         },
 }));
 vi.mock("@/components/planner/MissionAdvisories", () => ({ MissionAdvisories: () => null }));
+// The charts load on demand with a heavy library that these tests do not look at.
+vi.mock("@/components/planner/AltitudeProfile", () => ({ AltitudeProfile: () => null }));
+vi.mock("@/components/planner/TerrainProfileChart", () => ({ TerrainProfileChart: () => null }));
 
 import { PlannerDock } from "@/components/planner/dock/PlannerDock";
 import { usePlannerStore, type DockTab } from "@/stores/planner-store";

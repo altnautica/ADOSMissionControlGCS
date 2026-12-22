@@ -2,15 +2,15 @@
  * Tests for the node Settings "Cellular" page: presence rendered from the
  * node's own modem-status snapshot (with the agent's reasons), the modem
  * view's sentinel connectivity legs and unreported usage excluded rather than
- * shown as facts, a write whose rendered result is the agent's own read-back
- * response, and nothing at all on a profile with no modem manager.
+ * shown as facts, and a write whose rendered result is the agent's own
+ * read-back response.
  *
  * @license GPL-3.0-only
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { screen, waitFor } from "@testing-library/react";
+import { editAndSave, renderSettingsPage } from "../helpers/settings-form";
 
 import {
   CellularSection,
@@ -100,10 +100,8 @@ function stubGsFetch(overrides?: {
   return { puts };
 }
 
-function renderSection(profile: "drone" | "ground-station") {
-  return renderWithIntl(
-    <CellularSection nodeDeviceId="node-1" profile={profile} readOnly={false} />,
-  );
+function renderSection() {
+  return renderSettingsPage(<CellularSection nodeDeviceId="node-1" />);
 }
 
 describe("CellularSection on a ground station", () => {
@@ -115,7 +113,7 @@ describe("CellularSection on a ground station", () => {
     });
     stubGsFetch({ present: false, reason: "no_modem" });
 
-    renderSection("ground-station");
+    renderSection();
 
     await waitFor(() =>
       expect(screen.getByText("No modem detected")).toBeTruthy(),
@@ -125,8 +123,7 @@ describe("CellularSection on a ground station", () => {
     // Sentinel legs (signal -1, technology "unknown", empty operator) are
     // excluded, not rendered as facts.
     expect(screen.queryByText("-1%")).toBeNull();
-    expect(screen.queryByText("Technology")).toBeNull();
-    expect(screen.queryByText("Operator")).toBeNull();
+    expect(screen.queryByText("unknown")).toBeNull();
     // Config + usage legs are real.
     const apn = screen.getByLabelText("APN") as HTMLInputElement;
     expect(apn.value).toBe("internet");
@@ -142,7 +139,7 @@ describe("CellularSection on a ground station", () => {
     });
     stubGsFetch({ present: false, reason: "modemmanager_not_installed" });
 
-    renderSection("ground-station");
+    renderSection();
 
     await waitFor(() =>
       expect(
@@ -159,7 +156,7 @@ describe("CellularSection on a ground station", () => {
     });
     stubGsFetch({ present: null, reason: "not_probed" });
 
-    renderSection("ground-station");
+    renderSection();
 
     await waitFor(() => expect(screen.getByText("not reported")).toBeTruthy());
     expect(screen.queryByText("No modem detected")).toBeNull();
@@ -174,7 +171,7 @@ describe("CellularSection on a ground station", () => {
     });
     stubGsFetch({ view: { data_used_mb: null, percent: null } });
 
-    renderSection("ground-station");
+    renderSection();
 
     await waitFor(() => expect(screen.getByText("not reported yet")).toBeTruthy());
     expect(screen.queryByText(/0 MB of 2048 MB/)).toBeNull();
@@ -188,21 +185,18 @@ describe("CellularSection on a ground station", () => {
     });
     const { puts } = stubGsFetch();
 
-    renderSection("ground-station");
+    renderSection();
     await waitFor(() =>
       expect((screen.getByLabelText("APN") as HTMLInputElement).value).toBe(
         "internet",
       ),
     );
 
-    const apn = screen.getByLabelText("APN") as HTMLInputElement;
-    fireEvent.change(apn, { target: { value: "iot.provider" } });
-    const applyButtons = screen.getAllByText("Apply");
-    fireEvent.click(applyButtons[0]);
+    editAndSave("APN", "iot.provider");
 
     await waitFor(() => expect(puts.length).toBe(1));
     expect(puts[0].body).toEqual({ apn: "iot.provider" });
-    await waitFor(() => expect(apn.value).toBe("iot.provider"));
+    await waitFor(() => expect((screen.getByLabelText("APN") as HTMLInputElement).value).toBe("iot.provider"));
   });
 
   it("rejects an invalid data cap before any write", async () => {
@@ -213,22 +207,19 @@ describe("CellularSection on a ground station", () => {
     });
     const { puts } = stubGsFetch();
 
-    renderSection("ground-station");
+    renderSection();
     await waitFor(() =>
       expect(
         (screen.getByLabelText("Data cap (GB)") as HTMLInputElement).value,
       ).toBe("2"),
     );
 
-    const cap = screen.getByLabelText("Data cap (GB)") as HTMLInputElement;
-    fireEvent.change(cap, { target: { value: "-3" } });
+    editAndSave("Data cap (GB)", "-3");
     await waitFor(() =>
       expect(
         screen.getByText("Enter a number of gigabytes (0 or more)."),
       ).toBeTruthy(),
     );
-    const applyButtons = screen.getAllByText("Apply");
-    fireEvent.click(applyButtons[1]);
     expect(puts.length).toBe(0);
   });
 
@@ -243,30 +234,12 @@ describe("CellularSection on a ground station", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    renderSection("ground-station");
+    renderSection();
 
     expect(
       screen.getByText(/Live network status needs a direct connection/),
     ).toBeTruthy();
     expect(screen.queryByLabelText("APN")).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("CellularSection on other profiles", () => {
-  it("renders nothing and never fetches where no modem manager runs", () => {
-    useAgentConnectionStore.setState({
-      agentUrl: "http://drone.local:8080",
-      apiKey: "KEY",
-      nodeDeviceId: "node-1",
-    });
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-
-    const { container } = renderSection("drone");
-
-    expect(container.textContent).toBe("");
-    expect(screen.queryByText("Cellular uplink")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

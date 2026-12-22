@@ -8,6 +8,7 @@
 
 import { useTranslations } from "next-intl";
 import { CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { StatRow } from "@/components/ui/stat";
 import type { PreflightSnapshot } from "@/lib/types";
 
 export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
@@ -21,7 +22,7 @@ export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
   return (
     <div className="flex flex-col gap-2">
       {/* Summary */}
-      <div className="flex items-center gap-3 text-2xs">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         {preflight.checklistComplete ? (
           <span className="inline-flex items-center gap-1 text-status-success">
             <CheckCircle2 size={12} />
@@ -36,8 +37,8 @@ export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
           </span>
         )}
         {items.length > 0 && (
-          <span className="text-2xs font-mono text-text-tertiary">
-            {passed} pass · {skipped} skip · {failed} fail · {pending} pending
+          <span className="text-2xs text-text-tertiary">
+            {tq("itemCounts", { passed, skipped, failed, pending })}
           </span>
         )}
       </div>
@@ -73,18 +74,16 @@ export function PreflightCard({ preflight }: { preflight: PreflightSnapshot }) {
         </div>
       )}
 
-      {/* SYS_STATUS bitmasks */}
-      {preflight.sysStatusHealth !== undefined && (
-        <div className="flex flex-col gap-0.5 mt-1 text-2xs font-mono text-text-tertiary">
-          <span>Health: 0x{preflight.sysStatusHealth.toString(16).padStart(8, "0")}</span>
-          {preflight.sysStatusEnabled !== undefined && (
-            <span>Enabled: 0x{preflight.sysStatusEnabled.toString(16).padStart(8, "0")}</span>
-          )}
-          {preflight.sysStatusPresent !== undefined && (
-            <span>Present: 0x{preflight.sysStatusPresent.toString(16).padStart(8, "0")}</span>
-          )}
-        </div>
-      )}
+      {/* SYS_STATUS sensor bitmasks */}
+      <div>
+        <Bitmask label={tq("sensorsPresent")} value={preflight.sysStatusPresent} />
+        <Bitmask label={tq("sensorsEnabled")} value={preflight.sysStatusEnabled} />
+        <Bitmask label={tq("sensorsHealthy")} value={preflight.sysStatusHealth} />
+      </div>
     </div>
   );
+}
+
+function Bitmask({ label, value }: { label: string; value: number | undefined }) {
+  return value === undefined ? null : <StatRow label={label} value={`0x${value.toString(16).padStart(8, "0")}`} />;
 }

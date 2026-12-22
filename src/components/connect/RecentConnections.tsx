@@ -10,6 +10,7 @@ import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useDroneManager } from "@/stores/drone-manager";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Usb, Wifi, Network, Bluetooth, RotateCw, Trash2 } from "lucide-react";
 import { resolveNodeId } from "@/lib/agent/node-id";
@@ -121,11 +122,12 @@ async function openRecent(
   }
 }
 
-export function RecentConnections() {
+export function RecentConnections({ onConnected }: { onConnected: () => void }) {
   const t = useTranslations("connect");
   const [connections, setConnections] = useState<RecentConnection[]>([]);
   const [reconnecting, setReconnecting] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   const addDrone = useDroneManager((s) => s.addDrone);
 
   useEffect(() => {
@@ -133,6 +135,7 @@ export function RecentConnections() {
   }, []);
 
   async function clearHistory() {
+    setConfirmClear(false);
     await clearRecentConnections();
     setConnections([]);
   }
@@ -162,6 +165,7 @@ export function RecentConnections() {
         name: droneName,
         date: Date.now(),
       });
+      onConnected();
     } catch (err) {
       setError(
         err instanceof RecentOpenError
@@ -254,11 +258,20 @@ export function RecentConnections() {
           variant="ghost"
           size="sm"
           icon={<Trash2 size={10} />}
-          onClick={clearHistory}
+          onClick={() => setConfirmClear(true)}
         >
           {t("clear")}
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirmClear}
+        title={t("clearRecent")}
+        message={t("clearRecentConfirm")}
+        confirmLabel={t("clear")}
+        variant="danger"
+        onConfirm={() => void clearHistory()}
+        onCancel={() => setConfirmClear(false)}
+      />
     </div>
   );
 }

@@ -71,25 +71,26 @@ export abstract class MockProtocolPeripherals {
   async downloadRallyPoints() { return [...this.rallyPoints]; }
 
   // ── Betaflight LED strip (mock) ────────────────────────
-  async getLedStripConfig(): Promise<number[]> {
-    // 8 LEDs, palette colour index cycling 0..7 (color field = bits 22..25).
-    return Array.from({ length: 8 }, (_, i) => (i << 22) >>> 0);
+  /** Two LEDs on each arm; the rest of the 32 slots empty. Column at bits 4-7, row 0-3, colour 22-25. */
+  private leds = Array.from({ length: 32 }, (_, i) => {
+    const place = ([[2, 2], [3, 3], [13, 2], [12, 3], [2, 13], [3, 12], [13, 13], [12, 12]] as const)[i];
+    return place ? ((place[0] << 4) | place[1] | ((i < 4 ? 0 : 5) << 22)) >>> 0 : 0;
+  });
+  private ledColors = Array.from({ length: 16 }, (_, i) => ({ h: Math.round((i * 360) / 16), s: 255, v: 255 }));
+  private ledModes = [
+    ...Array.from({ length: 36 }, (_, i) => ({ mode: Math.floor(i / 6), fun: i % 6, color: (Math.floor(i / 6) + (i % 6)) % 16 })),
+    ...Array.from({ length: 11 }, (_, fun) => ({ mode: 6, fun, color: fun })),
+    { mode: 7, fun: 0, color: 0 },
+  ];
+  async getLedStripConfig(): Promise<number[]> { return [...this.leds]; }
+  async setLedStripConfig(leds: number[]): Promise<CommandResult> { this.leds = [...leds]; return ok("LED config written"); }
+  async getLedColors() { return this.ledColors.map((c) => ({ ...c })); }
+  async setLedColors(colors: { h: number; s: number; v: number }[]): Promise<CommandResult> { this.ledColors = colors.map((c) => ({ ...c })); return ok("LED colors written"); }
+  async getLedStripModeColors() { return this.ledModes.map((m) => ({ ...m })); }
+  async setLedStripModeColors(entries: { mode: number; fun: number; color: number }[]): Promise<CommandResult> {
+    this.ledModes = this.ledModes.map((m) => entries.find((e) => e.mode === m.mode && e.fun === m.fun) ?? m);
+    return ok("Mode colors written");
   }
-  async setLedStripConfig(): Promise<CommandResult> { return ok("LED config written"); }
-  async getLedColors() {
-    // A 16-entry rainbow palette.
-    return Array.from({ length: 16 }, (_, i) => ({ h: Math.round((i * 360) / 16), s: 255, v: 255 }));
-  }
-  async setLedColors(): Promise<CommandResult> { return ok("LED colours written"); }
-  async getLedStripModeColors() {
-    const out: { mode: number; fun: number; color: number }[] = [];
-    for (let mode = 0; mode < 6; mode++)
-      for (let dir = 0; dir < 6; dir++) out.push({ mode, fun: dir, color: (mode + dir) % 16 });
-    for (let fun = 0; fun < 11; fun++) out.push({ mode: 6, fun, color: fun % 16 });
-    out.push({ mode: 7, fun: 0, color: 0 });
-    return out;
-  }
-  async setLedStripModeColors(): Promise<CommandResult> { return ok("Mode colours written"); }
 
   // ── Mode and adjustment ranges (mock) ──────────────────
   private ranges = new MockRanges();
@@ -117,5 +118,7 @@ export abstract class MockProtocolPeripherals {
   getDataflashSummary() { return this.bfStorage.getDataflashSummary(); }
   downloadBlackbox(...a: Parameters<MockBfStorage["downloadBlackbox"]>) { return this.bfStorage.downloadBlackbox(...a); }
   eraseDataflash() { return this.bfStorage.eraseDataflash(); }
+  getProfiles() { return this.bfStorage.getProfiles(); }
+  selectProfile(...a: Parameters<MockBfStorage["selectProfile"]>) { return this.bfStorage.selectProfile(...a); }
   getVtxPowerLevels() { return this.bfStorage.getVtxPowerLevels(); }
 }

@@ -6,36 +6,27 @@
  */
 "use client";
 
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { StatRow } from "@/components/ui/stat";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useTelemetryVersion } from "@/hooks/use-telemetry-latest";
 import { formatDecimal } from "@/lib/i18n/format";
 import { knownRemainingPct } from "@/lib/battery";
 
-function Row({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between py-0.5">
-      <span className="text-2xs text-text-tertiary font-mono">{label}</span>
-      <span className="text-2xs text-text-primary font-mono">
-        {value}{unit && <span className="text-text-tertiary ml-0.5">{unit}</span>}
-      </span>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="px-3 py-2 border-b border-border-default last:border-b-0">
-      <span className="text-2xs text-text-tertiary font-mono font-semibold">{title}</span>
-      <div className="mt-1">{children}</div>
-    </div>
+    <section className="border-b border-border-default px-3 py-2 last:border-b-0">
+      <h3 className="text-xs font-medium text-text-primary">{title}</h3>
+      {children}
+    </section>
   );
 }
 
 /**
  * MAVLink GPS_FIX_TYPE -> its `indicators.gpsFix.*` key. Fix type 1 and the
- * 7/8 STATIC/PPP tail have no entry and read as "no fix", which is what this
- * panel showed for them before.
+ * 7/8 STATIC/PPP tail have no entry and read as "no fix".
  */
 const FIX_KEYS: Record<number, string> = {
   0: "noGps",
@@ -47,55 +38,46 @@ const FIX_KEYS: Record<number, string> = {
 };
 
 export function ReplayTelemetryPanel() {
-  const tk = useTranslations("history.replayTelemetryPanel");
+  const t = useTranslations("history.replayTelemetryPanel");
+  const tFix = useTranslations("indicators.gpsFix");
+  const locale = useLocale();
+  const fmt = useUnitFormat();
   // The rings are mutated in place, so the buffer references never change;
   // the telemetry version is what moves on every replayed push.
   useTelemetryVersion();
-  const posBuffer = useTelemetryStore((s) => s.position);
-  const attBuffer = useTelemetryStore((s) => s.attitude);
-  const batBuffer = useTelemetryStore((s) => s.battery);
-  const gpsBuffer = useTelemetryStore((s) => s.gps);
-  const vfrBuffer = useTelemetryStore((s) => s.vfr);
-  const locale = useLocale();
-  const t = useTranslations("indicators.gpsFix");
+  const pos = useTelemetryStore((s) => s.position).latest();
+  const att = useTelemetryStore((s) => s.attitude).latest();
+  const bat = useTelemetryStore((s) => s.battery).latest();
+  const gps = useTelemetryStore((s) => s.gps).latest();
+  const vfr = useTelemetryStore((s) => s.vfr).latest();
 
-  const pos = posBuffer.latest();
-  const att = attBuffer.latest();
-  const bat = batBuffer.latest();
-  const gps = gpsBuffer.latest();
-  const vfr = vfrBuffer.latest();
-
-  const fixLabel = gps ? t(FIX_KEYS[gps.fixType] ?? "noFix") : "—";
+  /** One decimal and a unit, or undefined when the reading is absent. */
+  const reading = (value: number | undefined, unit = "", digits = 1) =>
+    value === undefined || !Number.isFinite(value) ? undefined : `${formatDecimal(value, digits, locale)}${unit}`;
 
   return (
-    <div className="w-48 bg-bg-secondary border-l border-border-default overflow-y-auto shrink-0">
-      <Section title={tk("position")}>
-        <Row label="ALT" value={formatDecimal(pos?.relativeAlt, 1, locale)} unit="m" />
-        <Row label="SPD" value={formatDecimal(pos?.groundSpeed, 1, locale)} unit="m/s" />
-        <Row label="HDG" value={pos?.heading !== undefined ? Math.round(pos.heading) : "—"} unit="°" />
-        <Row label="VS" value={formatDecimal(pos?.climbRate, 1, locale)} unit="m/s" />
+    <div className="w-60 shrink-0 overflow-y-auto border-l border-border-default bg-bg-secondary">
+      <Section title={t("position")}>
+        <StatRow label={t("altitude")} value={fmt.altitude(pos?.relativeAlt)} />
+        <StatRow label={t("speed")} value={fmt.speed(pos?.groundSpeed)} />
+        <StatRow label={t("climb")} value={fmt.speed(pos?.climbRate)} />
+        <StatRow label={t("heading")} value={reading(pos?.heading, "°", 0)} />
       </Section>
-
-      <Section title={tk("battery")}>
-        <Row label="BAT" value={knownRemainingPct(bat?.remaining)?.toFixed(0) ?? "—"} unit="%" />
-        <Row label="VOLT" value={formatDecimal(bat?.voltage, 1, locale)} unit="V" />
-        <Row label="AMP" value={formatDecimal(bat?.current, 1, locale)} unit="A" />
+      <Section title={t("attitude")}>
+        <StatRow label={t("roll")} value={reading(att?.roll, "°")} />
+        <StatRow label={t("pitch")} value={reading(att?.pitch, "°")} />
+        <StatRow label={t("yaw")} value={reading(att?.yaw, "°")} />
+        <StatRow label={t("throttle")} value={reading(vfr?.throttle, "%", 0)} />
       </Section>
-
+      <Section title={t("battery")}>
+        <StatRow label={t("remaining")} value={reading(knownRemainingPct(bat?.remaining) ?? undefined, "%", 0)} />
+        <StatRow label={t("voltage")} value={reading(bat?.voltage, " V")} />
+        <StatRow label={t("current")} value={reading(bat?.current, " A")} />
+      </Section>
       <Section title="GPS">
-        <Row label="FIX" value={fixLabel} />
-        <Row label="SAT" value={gps?.satellites ?? "—"} />
-        <Row label="HDOP" value={formatDecimal(gps?.hdop, 1, locale)} />
-      </Section>
-
-      <Section title={tk("attitude")}>
-        <Row label="ROLL" value={formatDecimal(att?.roll, 1, locale)} unit="°" />
-        <Row label="PITCH" value={formatDecimal(att?.pitch, 1, locale)} unit="°" />
-        <Row label="YAW" value={formatDecimal(att?.yaw, 1, locale)} unit="°" />
-      </Section>
-
-      <Section title={tk("flight")}>
-        <Row label="THR" value={vfr?.throttle !== undefined ? Math.round(vfr.throttle) : "—"} unit="%" />
+        <StatRow text label={t("fix")} value={gps ? tFix(FIX_KEYS[gps.fixType] ?? "noFix") : undefined} />
+        <StatRow label={t("satellites")} value={gps?.satellites} />
+        <StatRow label="HDOP" value={reading(gps?.hdop)} />
       </Section>
     </div>
   );

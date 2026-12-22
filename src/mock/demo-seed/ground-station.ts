@@ -98,7 +98,7 @@ export function seedGroundStationStore(): void {
       ssid: "ADOS-GS-AP",
       passphrase: "altnautica",
       channel: 6,
-      connected_clients: 1,
+      connected_clients: ["02:00:5e:10:20:30"],
     },
     network: {
       ap: {
@@ -106,7 +106,7 @@ export function seedGroundStationStore(): void {
         ssid: "ADOS-GS-AP",
         passphrase: "altnautica",
         channel: 6,
-        connected_clients: 1,
+        connected_clients: ["02:00:5e:10:20:30"],
       },
       wifi_client: {
         available: true,

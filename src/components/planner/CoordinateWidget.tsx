@@ -38,8 +38,9 @@ export function CoordinateWidget({ bottomOffset }: { bottomOffset?: number }) {
       corner="bottom-right"
       layer="overlay"
       padded={false}
-      className="flex flex-col items-end gap-1 px-1.5 py-1 pointer-events-none"
-      style={bottomOffset !== undefined ? { bottom: bottomOffset } : undefined}
+      // One row, clear of the map's locate button in the corner.
+      className="flex items-center gap-2 py-1 pr-1 pl-2 pointer-events-none"
+      style={{ right: 52, ...(bottomOffset !== undefined ? { bottom: bottomOffset } : {}) }}
     >
       {coord && (
         <div className="text-2xs font-mono text-text-secondary whitespace-nowrap">
@@ -51,7 +52,7 @@ export function CoordinateWidget({ bottomOffset }: { bottomOffset?: number }) {
           </span>
         </div>
       )}
-      <div className="pointer-events-auto w-28">
+      <div className="pointer-events-auto -ml-1 w-28">
         <Select
           label={<span className="sr-only">{t("coordFormat.label")}</span>}
           options={options}

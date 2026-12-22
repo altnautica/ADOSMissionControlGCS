@@ -2,7 +2,7 @@
  * @license GPL-3.0-only
  *
  * Settings leads to where a setting is changed and uses the drone's words:
- * the Video page opens the selected drone's Cameras page, and the Settings
+ * the Video card opens the selected drone's Cameras page, and the Settings
  * nav calls the flash page "Firmware" under a plain "Settings" header.
  */
 
@@ -13,7 +13,7 @@ import en from "../../../../locales/en.json";
 
 const push = vi.fn();
 const dm = { selectedDroneId: "d1" as string | null };
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/config/video" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/config/data" }));
 vi.mock("@/stores/drone-manager", () => ({
   useDroneManager: (sel: (s: unknown) => unknown) => sel(dm),
 }));
@@ -21,7 +21,7 @@ vi.mock("@/stores/node-registry/use-fleet-drones", () => ({
   useFleetDrones: (sel: (drones: unknown[]) => unknown) => sel([{ id: "d1", name: "Hangar Quad" }]),
 }));
 
-import { VideoSection } from "@/components/config/VideoSection";
+import { VideoCard } from "@/components/config/VideoCard";
 import { ConfigNav } from "@/components/config/ConfigNav";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -33,14 +33,14 @@ function wrap(node: React.ReactElement) {
   );
 }
 
-describe("Settings › Video", () => {
+describe("Settings › Data › Video", () => {
   beforeEach(() => {
     push.mockReset();
     dm.selectedDroneId = "d1";
   });
 
   it("opens the selected drone's Cameras page", () => {
-    wrap(<VideoSection />);
+    wrap(<VideoCard />);
     fireEvent.click(screen.getByRole("button", { name: en.video.openCameras.replace("{drone}", "Hangar Quad") }));
     const ui = useUiStore.getState();
     expect(ui.pendingDetailTab).toBe("agent");
@@ -50,8 +50,8 @@ describe("Settings › Video", () => {
 
   it("offers no link without a selected drone", () => {
     dm.selectedDroneId = null;
-    wrap(<VideoSection />);
-    expect(screen.queryByRole("button")).toBeNull();
+    wrap(<VideoCard />);
+    expect(screen.queryByRole("button", { name: /Cameras/ })).toBeNull();
   });
 });
 

@@ -52,6 +52,8 @@ function seedDrone(): void {
     arm,
     getFirmwareHandler: () => null,
     getCapabilities: () => ({}),
+    getVehicleInfo: () => null,
+    facets: {},
     getCachedParameterNames: () => [],
   } as unknown as DroneProtocol;
   const drones = new Map([[DRONE, { id: DRONE, protocol } as unknown as ManagedDrone]]);

@@ -10,7 +10,7 @@
  */
 "use client";
 
-import { forwardRef, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   MousePointer2, MapPin, Pentagon, Circle, Ruler, Undo2, Redo2, HelpCircle,
@@ -41,6 +41,8 @@ interface MapToolbarProps {
   downloadPanelOpen?: boolean;
   /** The map has not reported its bounds yet, so there is no area to download. */
   downloadDisabled?: boolean;
+  /** Pixels at the bottom of the map the dock covers; the rail stays above them. */
+  bottomInset: number;
 }
 
 // `labelKey` is a `planner` i18n key; the shortcut letter is derived from the
@@ -117,7 +119,7 @@ const RailButton = forwardRef<
  * A rail button standing for a group of tools. The face arms the group's
  * last-used tool; the strip on its right edge (or a right-click on the face)
  * opens a flyout listing every tool in the group with its shortcut. The strip
- * is 16 × 32 px on screen with a 32 × 48 px hit area.
+ * is 16 × 32 px on screen with a 48 × 48 px hit area.
  */
 function SplitTool({
   tools,
@@ -187,7 +189,7 @@ function SplitTool({
                     setOpen(false);
                   }}
                   className={cn(
-                    "flex h-7 w-full items-center gap-2 rounded px-2 text-left text-[12px] transition-colors cursor-pointer",
+                    "flex h-7 w-full items-center gap-2 rounded px-2 text-left text-xs transition-colors cursor-pointer",
                     active
                       ? "bg-accent-primary/15 text-accent-primary"
                       : "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary",
@@ -247,8 +249,22 @@ export function MapToolbar({
   onToggleDownload,
   downloadPanelOpen,
   downloadDisabled,
+  bottomInset,
 }: MapToolbarProps) {
   const t = useTranslations("planner");
+  const railRef = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  // The rail clips only while it is taller than the room above the dock:
+  // clipping also cuts off the group openers' hit areas over the map.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const rail = railRef.current;
+      if (rail) setScrolls(rail.scrollHeight > rail.clientHeight + 1);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [bottomInset]);
   const single = (tool: ToolDef) => (
     <RailButton
       active={activeTool === tool.id}
@@ -262,11 +278,16 @@ export function MapToolbar({
 
   return (
     <div
+      ref={railRef}
       role="toolbar"
       aria-orientation="vertical"
       aria-label={t("rail.ariaLabel")}
-      style={{ zIndex: MAP_OVERLAY_Z.panel }}
-      className="absolute left-3 top-24 flex flex-col gap-0.5 rounded-lg border border-border-default bg-bg-secondary/90 p-1 backdrop-blur-sm"
+      // Capped above the dock: on a short window the rail scrolls.
+      style={{ zIndex: MAP_OVERLAY_Z.panel, maxHeight: `calc(100% - 6rem - ${bottomInset}px)` }}
+      className={cn(
+        "absolute left-3 top-24 flex flex-col gap-0.5 rounded-lg border border-border-default bg-bg-secondary/90 p-1 backdrop-blur-sm *:shrink-0",
+        scrolls && "overflow-x-hidden overflow-y-auto scrollbar-hide",
+      )}
     >
       {single(SELECT_TOOL)}
       <SplitTool tools={WAYPOINT_TOOLS} activeTool={activeTool} onToolChange={onToolChange} groupLabel={t("rail.waypointTools")} />

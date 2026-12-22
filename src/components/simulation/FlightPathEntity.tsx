@@ -36,6 +36,7 @@ import { roundCorners, type LatLonAlt } from "@/lib/simulation/spline-path";
 import { mslToEllipsoidal } from "@/lib/terrain/geoid";
 import { altitudeDatumFor, formatAltitudeWithDatum } from "@/lib/mission/altitude-frame";
 import { hasDepictedActions, legActionStates } from "@/lib/simulation/mission-action-state";
+import { formatDistance } from "@/lib/units/format";
 import { haversineDistance } from "@/lib/geo/distance";
 
 /**
@@ -63,12 +64,6 @@ interface FlightPathEntityProps {
   showLabels?: boolean;
   /** True while terrain provider is loading or resolution is in progress. */
   isResolving?: boolean;
-}
-
-/** Format distance as km or m depending on magnitude. */
-function formatDistance(meters: number): string {
-  if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
-  return `${Math.round(meters)} m`;
 }
 
 /** Segment color constants. */
@@ -157,6 +152,7 @@ export function FlightPathEntity({
   // path polyline is drawn with Hermite-rounded turns; the flight controller
   // still flies its own cornering, so this is a preview, not a trajectory.
   const roundedTurnsPreview = useSettingsStore((s) => s.roundedTurnsPreview);
+  const units = useSettingsStore((s) => s.units);
 
   useEffect(() => {
     if (!viewer || viewer.isDestroyed() || waypoints.length < 2) return;
@@ -315,8 +311,8 @@ export function FlightPathEntity({
           if (showLabels) {
             const distText = i === 0
               ? "START"
-              : formatDistance(cumulativeDistance);
-            const altText = formatAltitudeWithDatum(wp.alt, wp.frame ?? defaultFrame);
+              : formatDistance(cumulativeDistance, units);
+            const altText = formatAltitudeWithDatum(wp.alt, wp.frame ?? defaultFrame, units);
 
             const label = viewer.entities.add({
               position: topPos,
@@ -385,7 +381,7 @@ export function FlightPathEntity({
       }
       if (!viewer.isDestroyed()) viewer.scene.requestRender();
     };
-  }, [viewer, waypoints, defaultFrame, resolvedPositions, waypointIndices, terrainHeights, homeTerrainHeight, showLabels, isResolving, roundedTurnsPreview]);
+  }, [viewer, waypoints, defaultFrame, resolvedPositions, waypointIndices, terrainHeights, homeTerrainHeight, showLabels, isResolving, roundedTurnsPreview, units]);
 
   return null;
 }

@@ -14,12 +14,17 @@ import { MapContainer, Polyline, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapControl } from "@/components/map/MapControl";
+import { Button } from "@/components/ui/button";
 import type { FlightRecord } from "@/lib/types";
 import { DEFAULT_CENTER } from "@/lib/map-constants";
 import { pointInPolygon } from "@/lib/geo/distance";
 import { BasemapLayer } from "@/components/map/BasemapLayer";
 import { FitToBounds } from "@/components/map/FitToBounds";
-import { SERIES_COLORS } from "@/lib/theme/chart-palette";
+import {
+  CHART_ERROR, CHART_SUCCESS, CHART_SURFACE, CHART_WARNING, SERIES_COLORS, resolveChartColor, withAlpha,
+} from "@/lib/theme/chart-palette";
+
+const AREA_COLOR = SERIES_COLORS[0];
 
 // leaflet.heat adds heatLayer to the L namespace at import time and ships no
 // type declarations of its own.
@@ -54,12 +59,13 @@ function HeatLayer({ points, show }: { points: [number, number, number][]; show:
         radius: 18,
         blur: 20,
         maxZoom: 17,
+        // The heat layer paints a canvas, which cannot read CSS variables.
         gradient: {
-          0.2: "#0a0a3f",
-          0.4: "#3a82ff",
-          0.6: "#22c55e",
-          0.8: "#eab308",
-          1.0: "#ef4444",
+          0.2: resolveChartColor(withAlpha(SERIES_COLORS[0], 0.5)),
+          0.4: resolveChartColor(SERIES_COLORS[0]),
+          0.6: resolveChartColor(CHART_SUCCESS),
+          0.8: resolveChartColor(CHART_WARNING),
+          1.0: resolveChartColor(CHART_ERROR),
         },
       });
       heat.addTo(map);
@@ -140,7 +146,7 @@ function PolygonDrawTool({
       const marker = L.marker(pt, {
         icon: L.divIcon({
           className: "",
-          html: `<div style="width:8px;height:8px;background:#3a82ff;border-radius:50%;border:1px solid #000000"></div>`,
+          html: `<div style="width:8px;height:8px;background:${AREA_COLOR};border-radius:50%;border:1px solid ${CHART_SURFACE}"></div>`,
           iconSize: [8, 8],
           iconAnchor: [4, 4],
         }),
@@ -151,7 +157,7 @@ function PolygonDrawTool({
       if (polylineRef.current) map.removeLayer(polylineRef.current);
       if (verts.length >= 2) {
         polylineRef.current = L.polyline(verts, {
-          color: "#3a82ff",
+          color: AREA_COLOR,
           weight: 2,
           dashArray: "4 4",
           opacity: 0.7,
@@ -204,9 +210,9 @@ function SearchPolygonOverlay({
     }
     if (vertices.length >= 3) {
       polygonRef.current = L.polygon(vertices, {
-        color: "#3a82ff",
+        color: AREA_COLOR,
         weight: 2,
-        fillColor: "#3a82ff",
+        fillColor: AREA_COLOR,
         fillOpacity: 0.1,
       }).addTo(map);
     }
@@ -223,23 +229,15 @@ function SearchPolygonOverlay({
   return (
     <MapControl className="leaflet-top leaflet-right">
       <div
-        className="leaflet-control bg-bg-secondary border border-border-default rounded px-2 py-1 flex items-center gap-1.5"
+        className="leaflet-control flex items-center gap-1 rounded-md bg-bg-secondary py-1 pr-1 pl-3 text-xs text-text-primary shadow-popover"
         style={{ marginTop: 8, marginRight: 8 }}
       >
-        <span className="text-2xs text-text-secondary font-mono">
-          {tk("searchPolygonActive")}
-        </span>
-        <button
-          onClick={onClear}
-          className="text-2xs text-accent-primary hover:underline"
-        >
-          {tk("clear")}
-        </button>
+        {tk("searchPolygonActive")}
+        <Button variant="ghost" size="sm" onClick={onClear}>{tk("clear")}</Button>
       </div>
     </MapControl>
   );
 }
-
 
 function flightColor(idx: number): string {
   return SERIES_COLORS[idx % SERIES_COLORS.length];
@@ -328,7 +326,7 @@ export default function FleetCoverageMapInner({
     () =>
       L.divIcon({
         className: "",
-        html: `<div style="width:6px;height:6px;background:#22c55e;border-radius:50%;border:1px solid #000000"></div>`,
+        html: `<div style="width:6px;height:6px;background:${CHART_SUCCESS};border-radius:50%;border:1px solid ${CHART_SURFACE}"></div>`,
         iconSize: [6, 6],
         iconAnchor: [3, 3],
       }),
@@ -338,49 +336,23 @@ export default function FleetCoverageMapInner({
   return (
     <div className="relative h-full w-full">
       {/* Layer toggles */}
-      <div className="absolute top-2 left-2 z-[1000] flex flex-col gap-1">
-        <button
-          onClick={() => setShowHeat((v) => !v)}
-          className={`text-2xs px-2 py-0.5 rounded border ${
-            showHeat
-              ? "bg-accent-primary/20 border-accent-primary text-accent-primary"
-              : "bg-bg-secondary border-border-default text-text-secondary"
-          }`}
-        >
+      <div className="absolute top-2 left-12 z-[1000] flex gap-1">
+        <Button variant={showHeat ? "primary" : "secondary"} size="sm" aria-pressed={showHeat} onClick={() => setShowHeat((v) => !v)}>
           {tk("heatmap")}
-        </button>
-        <button
-          onClick={() => setShowPaths((v) => !v)}
-          className={`text-2xs px-2 py-0.5 rounded border ${
-            showPaths
-              ? "bg-accent-primary/20 border-accent-primary text-accent-primary"
-              : "bg-bg-secondary border-border-default text-text-secondary"
-          }`}
-        >
+        </Button>
+        <Button variant={showPaths ? "primary" : "secondary"} size="sm" aria-pressed={showPaths} onClick={() => setShowPaths((v) => !v)}>
           {tk("paths")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant={drawing ? "primary" : "secondary"}
+          size="sm"
           onClick={() => {
-            if (drawing) {
-              setDrawing(false);
-            } else {
-              handleClearPolygon();
-              setDrawing(true);
-            }
+            if (!drawing) handleClearPolygon();
+            setDrawing(!drawing);
           }}
-          className={`text-2xs px-2 py-0.5 rounded border ${
-            drawing
-              ? "bg-status-warning/20 border-status-warning text-status-warning"
-              : "bg-bg-secondary border-border-default text-text-secondary"
-          }`}
         >
-          {drawing ? "Cancel draw" : "Search area"}
-        </button>
-      </div>
-
-      {/* Stats overlay */}
-      <div className="absolute bottom-2 left-2 z-[1000] bg-bg-secondary/80 border border-border-default rounded px-2 py-1 text-2xs font-mono text-text-tertiary">
-        {records.length} flights · {heatPoints.length.toLocaleString()} points
+          {tk(drawing ? "cancelDraw" : "searchArea")}
+        </Button>
       </div>
 
       <MapContainer

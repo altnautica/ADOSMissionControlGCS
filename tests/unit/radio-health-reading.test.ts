@@ -7,6 +7,8 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { createTranslator } from "next-intl";
+import en from "../../locales/en.json";
 import type { RadioState } from "@/lib/api/ground-station/types";
 import type { RadioNetworkActivity } from "@/lib/agent/radio-network-events";
 import {
@@ -17,14 +19,16 @@ import {
   rehomeReading,
   rfLinkReading,
   stackReading,
+  type ReadingTranslator,
 } from "@/components/command/system/radio-health-reading";
 
+const t = createTranslator({ locale: "en", messages: en, namespace: "command.radioHealthReading" }) as ReadingTranslator;
 const radio = (fields: Partial<RadioState>): RadioState => fields as RadioState;
 
 describe("regionReading", () => {
   it("reads unrestricted when nothing is pinned", () => {
-    expect(regionReading(null)).toEqual({ value: "Unrestricted", unrestricted: true });
-    expect(regionReading(radio({ regPosture: null, pinnedRegion: null, regDomain: null }))).toEqual({
+    expect(regionReading(null, t)).toEqual({ value: "Unrestricted", unrestricted: true });
+    expect(regionReading(radio({ regPosture: null, pinnedRegion: null, regDomain: null }), t)).toEqual({
       value: "Unrestricted",
       unrestricted: true,
     });
@@ -32,29 +36,29 @@ describe("regionReading", () => {
 
   it("falls back to the legacy regDomain and marks a home-channel pin", () => {
     expect(
-      regionReading(radio({ regPosture: null, pinnedRegion: null, regDomain: "US", homeChannel: 149, channel: 149 })),
+      regionReading(radio({ regPosture: null, pinnedRegion: null, regDomain: "US", homeChannel: 149, channel: 149 }), t),
     ).toEqual({ value: "US (pinned)", unrestricted: false });
     expect(
-      regionReading(radio({ regPosture: "pinned", pinnedRegion: "IN", homeChannel: 149, channel: 157 })),
+      regionReading(radio({ regPosture: "pinned", pinnedRegion: "IN", homeChannel: 149, channel: 157 }), t),
     ).toEqual({ value: "IN", unrestricted: false });
   });
 
   it("honours an explicit unrestricted posture over a stale region", () => {
-    expect(regionReading(radio({ regPosture: "unrestricted", pinnedRegion: "US" })).unrestricted).toBe(true);
+    expect(regionReading(radio({ regPosture: "unrestricted", pinnedRegion: "US" }), t).unrestricted).toBe(true);
   });
 });
 
 describe("channelReading", () => {
   it("shows no lock and a muted tone when nothing is reported", () => {
-    expect(channelReading(null)).toEqual({ value: "n/a / No lock", tone: "muted" });
+    expect(channelReading(null, t)).toEqual({ value: "Not reported / No lock", tone: "muted" });
   });
 
   it("reports lock from either the lock flag or the acquirer state", () => {
-    expect(channelReading(radio({ channel: 149, freqMhz: 5745, channelLocked: true }))).toEqual({
+    expect(channelReading(radio({ channel: 149, freqMhz: 5745, channelLocked: true }), t)).toEqual({
       value: "Ch 149 (5745 MHz) / Lock OK",
       tone: "success",
     });
-    expect(channelReading(radio({ channel: 36, acquireState: "searching" }))).toEqual({
+    expect(channelReading(radio({ channel: 36, acquireState: "searching" }), t)).toEqual({
       value: "Ch 36 / Searching",
       tone: "warning",
     });
@@ -63,7 +67,7 @@ describe("channelReading", () => {
 
 describe("rfLinkReading", () => {
   it("labels an inference as inferred", () => {
-    const r = rfLinkReading(radio({ txActive: true, acquireState: "searching", channelLocked: false }), []);
+    const r = rfLinkReading(radio({ txActive: true, acquireState: "searching", channelLocked: false }), [], t);
     expect(r.value).toBe("Unverified (inferred)");
     expect(r.tone).toBe("error");
   });
@@ -71,13 +75,12 @@ describe("rfLinkReading", () => {
   it("uses the radio's own verdict without an inferred label", () => {
     const r = rfLinkReading(
       radio({ txActive: true, rfUnverified: false, acquireState: "searching", channelLocked: false }),
-      [],
-    );
+      [], t,);
     expect(r).toMatchObject({ value: "TX + reception", tone: "success" });
   });
 
   it("keeps an idle radio muted, unless the newest episode is an unverified entry", () => {
-    expect(rfLinkReading(radio({ txActive: false }), []).value).toBe("Idle");
+    expect(rfLinkReading(radio({ txActive: false }), [], t).value).toBe("Idle");
     const entry: RadioNetworkActivity = {
       id: "e1",
       kind: "radio.rf_unverified",
@@ -86,56 +89,56 @@ describe("rfLinkReading", () => {
       summary: "RF unverified",
       severity: "error",
     };
-    expect(rfLinkReading(radio({ txActive: false }), [entry]).value).toBe("Unverified (inferred)");
+    expect(rfLinkReading(radio({ txActive: false }), [entry], t).value).toBe("Unverified (inferred)");
   });
 });
 
 describe("stackReading", () => {
   it("never reads an unreported stack as healthy", () => {
-    expect(stackReading(undefined)).toEqual({ value: "n/a", tone: "warning" });
-    expect(stackReading("ok")).toEqual({ value: "OK", tone: "success" });
-    expect(stackReading("no_injection").tone).toBe("warning");
+    expect(stackReading(undefined, t)).toEqual({ value: "Not reported", tone: "warning" });
+    expect(stackReading("ok", t)).toEqual({ value: "OK", tone: "success" });
+    expect(stackReading("no_injection", t).tone).toBe("warning");
   });
 });
 
 describe("managementReading", () => {
   it("hides the pill when the link state is unknown", () => {
-    expect(managementReading(undefined).value).toBeNull();
+    expect(managementReading(undefined, t).value).toBeNull();
   });
 
   it("renders a degraded link as a warning, never green", () => {
-    const m = managementReading({ state: "degraded", repairing: false } as never);
+    const m = managementReading({ state: "degraded", repairing: false } as never, t);
     expect(m).toMatchObject({ value: "Degraded (no data path)", tone: "warning", note: null });
   });
 
   it("names the repair rung and interface while repairing", () => {
-    const m = managementReading({ state: "down", repairing: true, lastRung: "renew_dhcp", iface: "eth0" } as never);
+    const m = managementReading({ state: "down", repairing: true, lastRung: "renew_dhcp", iface: "eth0" } as never, t);
     expect(m.tone).toBe("error");
-    expect(m.note).toBe("Management link down: renewing DHCP (eth0).");
+    expect(m.note).toBe("Management link: Down. Now renewing DHCP (eth0).");
   });
 });
 
 describe("reachbackReading", () => {
   it("shows nothing on the primary link", () => {
-    expect(reachbackReading("primary", null)).toEqual({ value: null, tone: "warning", note: null });
+    expect(reachbackReading("primary", null, t)).toEqual({ value: null, tone: "warning", note: null });
   });
 
   it("warns on the WiFi heartbeat and errors with no reach-back", () => {
-    expect(reachbackReading("wifi_heartbeat", "wlan1")).toMatchObject({
-      value: "WiFi heartbeat (wlan1)",
+    expect(reachbackReading("wifi_heartbeat", "wlan1", t)).toMatchObject({
+      value: "Wi-Fi heartbeat (wlan1)",
       tone: "warning",
     });
-    expect(reachbackReading("none", null)).toMatchObject({ value: "No reach-back", tone: "error" });
+    expect(reachbackReading("none", null, t)).toMatchObject({ value: "No reach-back", tone: "error" });
   });
 });
 
 describe("rehomeReading", () => {
   it("shows no pill while idle", () => {
-    expect(rehomeReading("idle", 0).value).toBeNull();
+    expect(rehomeReading("idle", 0, t).value).toBeNull();
   });
 
   it("counts attempts while rehoming", () => {
-    expect(rehomeReading("rehoming", 2)).toMatchObject({ value: "Rehoming (attempt 2)", tone: "warning" });
-    expect(rehomeReading("rehoming", 0).value).toBe("Rehoming");
+    expect(rehomeReading("rehoming", 2, t)).toMatchObject({ value: "Rehoming (attempt 2)", tone: "warning" });
+    expect(rehomeReading("rehoming", 0, t).value).toBe("Rehoming");
   });
 });

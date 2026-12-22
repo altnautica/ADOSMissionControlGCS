@@ -17,12 +17,12 @@ describe("BatteryRegistryEditor", () => {
     useBatteryRegistryStore.setState({ packs: {}, persistToIDB: vi.fn(async () => {}) });
   });
 
-  it("decays a new pack's health with its recorded cycles", () => {
+  it("decays a new pack's health with its entered cycles", () => {
     render(<BatteryRegistryEditor />);
     fireEvent.click(screen.getByText("add"));
     const [pack] = Object.values(useBatteryRegistryStore.getState().packs);
     act(() => {
-      for (let i = 0; i < 300; i++) useBatteryRegistryStore.getState().recordCycle(pack.id);
+      useBatteryRegistryStore.getState().update(pack.id, { cycleCount: 300 });
     });
     expect(screen.getByText("85.0%")).toBeDefined();
   });
@@ -32,8 +32,7 @@ describe("BatteryRegistryEditor", () => {
     fireEvent.click(screen.getByText("add"));
     const [pack] = Object.values(useBatteryRegistryStore.getState().packs);
     act(() => {
-      useBatteryRegistryStore.getState().update(pack.id, { healthOverridePercent: 72 });
-      useBatteryRegistryStore.getState().recordCycle(pack.id);
+      useBatteryRegistryStore.getState().update(pack.id, { cycleCount: 300, healthOverridePercent: 72 });
     });
     expect(screen.getByText("72.0%")).toBeDefined();
   });

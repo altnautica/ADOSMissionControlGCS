@@ -6,7 +6,7 @@
 
 import { describe, it, expect } from "vitest";
 import { encodeMspSendDshotCommand } from "@/lib/protocol/msp/encoders/config";
-import { DSHOT_CMD, DSHOT_COMMAND_TYPE, DSHOT_ALL_MOTORS } from "@/components/fc/betaflight/bf-dshot-constants";
+import { DSHOT_CMD, DSHOT_COMMAND_TYPE, DSHOT_ALL_MOTORS } from "@/components/fc/motors/dshot-commands";
 
 describe("MSP2_SEND_DSHOT_COMMAND encoder", () => {
   it("encodes [commandType, motorIndex, count, ...commands]", () => {

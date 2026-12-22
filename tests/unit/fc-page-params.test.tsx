@@ -6,7 +6,8 @@
  * metadata, the rename table nor PX4's board-generated families is a mistake:
  * the page would show it as "not present" on every aircraft.
  *
- * Page specs under `src/components/fc/pages/` are picked up by name.
+ * A page made of a spec is also checked field by field, so a name behind a
+ * condition the demo vehicle does not meet is caught too.
  *
  * @license GPL-3.0-only
  */
@@ -19,10 +20,11 @@ import { ungzip } from "pako";
 import { Suspense, lazy, type ComponentType } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { IntlWrapper } from "../helpers/intl-wrapper";
+import messages from "../../locales/en.json";
 
 vi.mock("next/dynamic", () => ({
-  default: (load: () => Promise<{ default: ComponentType<object> }>) => {
-    const Page = lazy(load);
+  default: (load: () => Promise<{ default: ComponentType<object> } | ComponentType<object>>) => {
+    const Page = lazy(() => load().then((loaded) => ("default" in loaded ? loaded : { default: loaded })));
     return function DynamicPage(props: object) {
       return <Suspense fallback={null}><Page {...props} /></Suspense>;
     };
@@ -35,9 +37,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-import { FC_NAV_ITEMS, isNavItemVisible, type NavVehicle } from "@/components/drone-detail/fc-nav-items";
-import { FcPanelRouter } from "@/components/drone-detail/FcPanelRouter";
-import * as pidConstants from "@/components/fc/pid/pid-constants";
+import { FC_PAGES, visiblePages, type FcPageEntry } from "@/components/fc/pages";
+import { resolvePage } from "@/components/fc/workbench/resolve-page";
+import { firmwareFamily, type GateVehicle } from "@/components/fc/workbench/vehicle-gate";
+import { COPTER_PRESETS } from "@/components/fc/pid/pid-presets";
 import { PARAM_RENAMES } from "@/lib/fc/param-renames";
 import { isPx4BoardParam } from "@/lib/fc/px4-board-params";
 import { VIRTUAL_PARAMS } from "@/lib/protocol/msp/virtual-params";
@@ -86,7 +89,7 @@ function unknownNames(protocol: DroneProtocol, names: Iterable<string>): string[
   return bad.sort();
 }
 
-function navVehicle(protocol: DroneProtocol): NavVehicle {
+function gateVehicle(protocol: DroneProtocol): GateVehicle {
   const info = protocol.getVehicleInfo()!;
   return {
     supports: (cap) => !!protocol.getCapabilities()[cap],
@@ -97,11 +100,22 @@ function navVehicle(protocol: DroneProtocol): NavVehicle {
   };
 }
 
-const shownPages = (protocol: DroneProtocol) =>
-  FC_NAV_ITEMS.filter((item) => isNavItemVisible(item, navVehicle(protocol))).map((item) => item.id);
+const shownPages = (protocol: DroneProtocol) => visiblePages(gateVehicle(protocol));
+
+/** The names one vehicle's version of a spec page asks for, and the groups that match nothing it has. */
+async function specNames(entry: FcPageEntry, protocol: DroneProtocol, has: Set<string>) {
+  const info = protocol.getVehicleInfo()!;
+  const vehicle = { family: firmwareFamily(info.firmwareType), vehicleClass: info.vehicleClass, metadata: new Map() };
+  const spec = await entry.spec!();
+  const named = resolvePage(spec, { ...vehicle, names: null });
+  return {
+    names: named.flatMap((g) => g.fields.map((f) => f.param)),
+    empty: resolvePage(spec, { ...vehicle, names: has }).filter((g) => g.spec.match && g.fields.length === 0).map((g) => g.spec.id),
+  };
+}
 
 /** Mount one page and return every parameter name it asked the vehicle for. */
-async function namesReadBy(page: string, protocol: MockProtocol | INavMockProtocol): Promise<Set<string>> {
+async function namesReadBy(page: FcPageEntry, protocol: MockProtocol | INavMockProtocol): Promise<Set<string>> {
   const asked = new Set<string>();
   const real = protocol.getParameter.bind(protocol) as DroneProtocol["getParameter"];
   protocol.getParameter = (name: string, opts?: ParameterReadOptions) => {
@@ -109,17 +123,20 @@ async function namesReadBy(page: string, protocol: MockProtocol | INavMockProtoc
     return real(name, opts);
   };
   if (protocol instanceof INavMockProtocol) {
-    const { getSetting } = protocol.settings;
+    const { getSetting, getSettingInfo } = protocol.settings;
     protocol.settings.getSetting = (name) => {
       asked.add(name);
       return getSetting(name);
     };
+    protocol.settings.getSettingInfo = (name) => {
+      asked.add(name);
+      return getSettingInfo(name);
+    };
   }
-  const info = protocol.getVehicleInfo()!;
   await act(async () => {
     render(
       <IntlWrapper>
-        <FcPanelRouter activePanel={page} firmwareType={info.firmwareType} droneId="d1" droneName="Drone" />
+        <page.component droneId="d1" droneName="Drone" nodeDeviceId={null} />
       </IntlWrapper>,
     );
   });
@@ -167,68 +184,79 @@ describe.each(VEHICLES)("%s", (firmware) => {
     expect(unknownNames(protocol, protocol.getCachedParameterNames())).toEqual([]);
   });
 
-  const pages = shownPages(new MockProtocol(firmware)).filter((id) => !NOT_PARAMETER_PAGES[id]);
-  it.each(pages)("%s asks only for parameters the vehicle has", async (page) => {
+  const pages = shownPages(new MockProtocol(firmware)).filter((entry) => !NOT_PARAMETER_PAGES[entry.id]);
+  it.each(pages)("$id asks only for parameters the vehicle has", async (page) => {
     const protocol = new MockProtocol(firmware);
     select(protocol);
     const asked = await namesReadBy(page, protocol);
-    expect(unknownNames(protocol, asked), `${page} on ${firmware}`).toEqual([]);
+    expect(unknownNames(protocol, asked), `${page.id} on ${firmware}`).toEqual([]);
   }, 20_000);
 });
 
 describe("inav", () => {
   const settingNames = metadataNames("inav");
-  const pages = shownPages(new INavMockProtocol({ vehicleClass: "plane" })).filter((id) => !NOT_PARAMETER_PAGES[id]);
+  const pages = shownPages(new INavMockProtocol({ vehicleClass: "plane" })).filter((entry) => !NOT_PARAMETER_PAGES[entry.id]);
 
-  it.each(pages)("%s asks only for settings iNav has", async (page) => {
+  it.each(pages)("$id asks only for settings iNav has", async (page) => {
     const protocol = new INavMockProtocol({ vehicleClass: "plane" });
+    await protocol.connect(null as never);
     select(protocol);
     const asked = await namesReadBy(page, protocol);
-    expect([...asked].filter((name) => !settingNames.has(name)).sort(), page).toEqual([]);
+    expect([...asked].filter((name) => !settingNames.has(name)).sort(), page.id).toEqual([]);
   }, 20_000);
 });
 
-describe("PID page tables", () => {
-  const tables: [MockFirmware, string[]][] = [
-    ["ardupilot-copter", [
-      ...pidConstants.COPTER_AXES.flatMap((a) => a.params), ...pidConstants.COPTER_ACRO_PARAMS, ...pidConstants.FILTER_PARAMS,
-    ].map((p) => p.param)],
-    ["ardupilot-plane", [
-      ...pidConstants.PLANE_AXES.flatMap((a) => a.params), ...pidConstants.PLANE_ACRO_PARAMS, ...pidConstants.FILTER_PARAMS,
-    ].map((p) => p.param)],
-    ["ardupilot-rover", [
-      ...pidConstants.ROVER_AXES.flatMap((a) => a.params), ...pidConstants.ROVER_NAV_PARAMS, ...pidConstants.FILTER_PARAMS,
-    ].map((p) => p.param)],
-  ];
-  it.each(tables)("%s", (firmware, names) => {
-    expect(unknownNames(new MockProtocol(firmware), names)).toEqual([]);
+describe("PID starting points", () => {
+  it("set only gains the copter has", () => {
+    const names = COPTER_PRESETS.flatMap((preset) => Object.keys(preset.values));
+    expect(unknownNames(new MockProtocol("ardupilot-copter"), names)).toEqual([]);
   });
 });
 
-/** The part of a page spec that names parameters. */
-interface SpecNames {
-  id: string;
-  groups: { fields?: { param: string }[]; vehicleClasses?: VehicleClass[] }[];
-}
-
-const specModules = import.meta.glob<Record<string, unknown>>("../../src/components/fc/pages/*.{ts,tsx}", { eager: true });
-const specs = Object.values(specModules).flatMap((module) =>
-  Object.values(module).filter((v): v is SpecNames =>
-    typeof v === "object" && v !== null && "id" in v && Array.isArray((v as Partial<SpecNames>).groups)));
-
 describe("page specs", () => {
-  it("name only parameters each vehicle that shows the page has", () => {
-    const wrong = VEHICLES.flatMap((firmware) => {
-      const protocol = new MockProtocol(firmware);
-      const shown = new Set(shownPages(protocol));
-      const vehicleClass = protocol.getVehicleInfo()!.vehicleClass as VehicleClass;
-      return specs.filter((spec) => shown.has(spec.id)).flatMap((spec) => {
-        const names = spec.groups
-          .filter((g) => !g.vehicleClasses || g.vehicleClasses.includes(vehicleClass))
-          .flatMap((g) => (g.fields ?? []).map((f) => f.param));
-        return unknownNames(protocol, names).map((name) => `${spec.id} on ${firmware}: ${name}`);
-      });
-    });
-    expect(wrong).toEqual([]);
+  const specPages = FC_PAGES.filter((entry) => entry.spec);
+
+  it("name only parameters a PX4 rover has", async () => {
+    const known = knownByFirmware.get("px4")!;
+    const spec = await FC_PAGES.find((entry) => entry.id === "px4-rover")!.spec!();
+    const groups = resolvePage(spec, { family: "px4", vehicleClass: "rover", metadata: new Map(), names: known });
+    const named = spec.groups.flatMap((g) => g.fields ?? []).map((f) => f.param);
+    expect(named.filter((name) => !known.has(name))).toEqual([]);
+    expect(groups.filter((g) => g.fields.length === 0).map((g) => g.spec.id)).toEqual([]);
+  });
+
+  it.each(VEHICLES)("name only parameters %s has", async (firmware) => {
+    const protocol = new MockProtocol(firmware);
+    const known = knownByFirmware.get(protocol.getVehicleInfo()!.firmwareType)!;
+    for (const entry of shownPages(protocol).filter((e) => e.spec)) {
+      const { names, empty } = await specNames(entry, protocol, known);
+      expect(unknownNames(protocol, names), entry.id).toEqual([]);
+      expect(names.filter((name, i) => names.indexOf(name) !== i), `${entry.id} names a parameter twice`).toEqual([]);
+      expect(empty, `${entry.id} has groups that match nothing`).toEqual([]);
+    }
+  });
+
+  it("name only settings iNav has", async () => {
+    const settingNames = metadataNames("inav");
+    const protocol = new INavMockProtocol({ vehicleClass: "plane" });
+    for (const entry of shownPages(protocol).filter((e) => e.spec)) {
+      const { names, empty } = await specNames(entry, protocol, settingNames);
+      expect(names.filter((name) => !settingNames.has(name)), entry.id).toEqual([]);
+      expect(empty, entry.id).toEqual([]);
+    }
+  });
+
+  it("carry the id they are registered under, with every text in the locale file", async () => {
+    for (const entry of specPages) {
+      const spec = await entry.spec!();
+      expect(spec.id).toBe(entry.id);
+      const missing = [
+        ...[spec.title, spec.help].filter((k) => !(k in messages.fcPages)),
+        ...spec.groups.flatMap((g) => [g.title, g.help]).filter((k) => k && !(k in messages.fcGroups)),
+        ...spec.groups.flatMap((g) => g.fields ?? []).flatMap((f) => f.label ?? []).filter((k) => !(k in messages.fcFields)),
+        ...spec.groups.flatMap((g) => (g.table ? [g.table.row, ...g.table.columns.map((c) => c.label)] : [])).filter((k) => !(k in messages.fcFields)),
+      ];
+      expect(missing, entry.id).toEqual([]);
+    }
   });
 });

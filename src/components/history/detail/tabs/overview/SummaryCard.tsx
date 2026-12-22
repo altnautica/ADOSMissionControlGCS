@@ -30,31 +30,22 @@ export function SummaryCard({ record }: { record: FlightRecord }) {
 
   return (
     <Card title={tq("summary")} padding={true}>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-start gap-1.5">
-          <Wand2 size={11} className="text-accent-primary shrink-0 mt-0.5" />
-          <p className="text-2xs text-text-primary leading-relaxed">{summary}</p>
+      <p className="text-xs leading-relaxed text-text-primary">{summary}</p>
+      {newTags.length > 0 && (
+        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+          <span className="text-2xs text-text-tertiary">{tq("suggestedTags")}</span>
+          {newTags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => addTag(tag)}
+              className="cursor-pointer rounded-sm bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-secondary transition-colors duration-press hover:text-text-primary focus-ring"
+            >
+              + {tag}
+            </button>
+          ))}
         </div>
-        {newTags.length > 0 && (
-          <div className="flex flex-col gap-1 mt-1 border-t border-border-default pt-2">
-            <div className="flex items-center gap-1 text-2xs text-text-secondary">
-              <Tag size={10} />
-              {tq("suggestedTags")}
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {newTags.map((tag) => (
-                <button
-                  key={tag}
-                  onClick={() => addTag(tag)}
-                  className="text-2xs px-1.5 py-0.5 rounded bg-bg-tertiary text-text-secondary hover:bg-accent-primary/20 hover:text-accent-primary transition-colors"
-                >
-                  + {tag}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+      )}
     </Card>
   );
 }

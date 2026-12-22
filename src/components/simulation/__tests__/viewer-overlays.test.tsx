@@ -1,8 +1,8 @@
 /**
  * @license GPL-3.0-only
  *
- * Simulate's mission warning banner names the first issue and keeps clear of
- * the Map panel and the HUD.
+ * Simulate's mission warning names the first issue and docks with the playback
+ * bar.
  */
 
 import { describe, it, expect, afterEach, vi } from "vitest";
@@ -18,6 +18,7 @@ vi.mock("@/lib/validation/mission-validator", () => ({ validateMission: () => mo
 
 import { renderWithIntl } from "../../../../tests/helpers/intl-wrapper";
 import { MissionWarningBanner } from "../MissionWarningBanner";
+import { SimBottomDock } from "../SimBottomDock";
 import type { Waypoint } from "@/lib/types";
 
 const WAYPOINTS: Waypoint[] = [{ id: "a", lat: 1, lon: 1, alt: 30 }];
@@ -36,21 +37,18 @@ describe("MissionWarningBanner", () => {
     expect(screen.getByText("WP3: Outside geofence polygon +1 more")).toBeInTheDocument();
   });
 
-  it("sits in a strip that leaves the Map panel and the HUD uncovered", () => {
+  it("sits over the playback bar in the bottom dock, clear of the map options and the readout", () => {
     mocks.result = { valid: true, errors: [], warnings: [issue("wpOutsideGeofencePolygon", { v0: 1 })] };
-    renderWithIntl(<MissionWarningBanner waypoints={WAYPOINTS} />);
-    const strip = screen.getByTestId("mission-warning-banner");
-    // Map panel: top-left, 16 px inset, about 263 px wide. HUD: top-right, under 200 px.
-    expect(strip.className).toContain("pl-[19rem]");
-    expect(strip.className).toContain("pr-52");
-    expect(strip.className).not.toContain("left-1/2");
-    expect(screen.getByText("WP1: Outside geofence polygon")).toBeInTheDocument();
+    renderWithIntl(<SimBottomDock notice={<MissionWarningBanner waypoints={WAYPOINTS} />} bar={<div>bar</div>} />);
+    const column = screen.getByTestId("sim-bottom-dock-bar");
+    expect(column.contains(screen.getByText("WP1: Outside geofence polygon"))).toBe(true);
+    expect(column.lastElementChild?.textContent).toBe("bar");
   });
 
   it("dismisses from a labelled button", () => {
     mocks.result = { valid: true, errors: [], warnings: [issue("wpOutsideGeofencePolygon", { v0: 1 })] };
     renderWithIntl(<MissionWarningBanner waypoints={WAYPOINTS} />);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss warning" }));
-    expect(screen.queryByTestId("mission-warning-banner")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

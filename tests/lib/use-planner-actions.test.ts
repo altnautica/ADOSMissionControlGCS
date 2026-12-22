@@ -93,7 +93,6 @@ function buildActions(activeTool = "polygon", over: Partial<Deps> = {}) {
     setContextMenu: vi.fn(),
     setSelectedWaypoint: vi.fn(),
     setShowClearConfirm: vi.fn(),
-    setShowDownloadConfirm: vi.fn(),
     toast,
     ...over,
   };

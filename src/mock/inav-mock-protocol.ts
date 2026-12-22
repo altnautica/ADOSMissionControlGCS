@@ -43,6 +43,10 @@ const INAV_NO_GOTO: CommandResult = {
  * Full DroneProtocol implementation simulating an iNav flight controller. Like
  * the MSP adapter it carries the MSP and iNav facets itself.
  */
+/** Sticks as an MSP link reports them: roll, pitch, yaw, throttle, then the switches. */
+const IDLE_RC = [1500, 1500, 1500, 1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500];
+const CRUISE_RC = IDLE_RC.with(3, 1600).with(4, 1800);
+
 export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspFacet, InavFacet {
   readonly protocolName = "msp";
   readonly facets: ProtocolFacets = { msp: this, inav: this };
@@ -102,7 +106,7 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
   get isConnected(): boolean { return this._connected; }
 
   async connect(_t: Transport): Promise<VehicleInfo> {
-    await new Promise<void>((r) => setTimeout(r, 300));
+    await Promise.all([this.loadDefaultSettings(), new Promise<void>((r) => setTimeout(r, 300))]);
     this._connected = true;
     this.startMockTelemetryTick();
     return this._vehicleInfo;
@@ -406,6 +410,7 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
           heading: this.yaw, groundSpeed: 0, timestamp: ts,
         });
     E.emitVfr(this.cbs, { timestamp: ts, alt: relAlt, climb });
+    E.emitRc(this.cbs, { timestamp: ts, channels: flying ? CRUISE_RC : IDLE_RC, rssi: 230 });
     const cellV = (16.8 * (this.battery / 100)) / 4;
     E.emitBattery(this.cbs, {
       id: 0,

@@ -7,6 +7,8 @@
  */
 
 import { mockParams, type MockParam } from "./mock-param";
+import { PX4_SETUP } from "./mock-params-setup";
+import { PX4_TUNING, PX4_WING_TUNING } from "./mock-params-tuning";
 
 /** The rotor slots the airframe leaves empty, at PX4's defaults. */
 const UNUSED_ROTORS = Object.assign({}, ...Array.from({ length: 8 }, (_, i) => i + 4).map((n) => ({
@@ -24,6 +26,8 @@ const OUTPUTS = Object.assign({}, ...["PWM_MAIN", "PWM_AUX"].flatMap((bank) => [
 ])) as Record<string, number>;
 
 export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
+  ...PX4_SETUP,
+  ...PX4_TUNING,
   TC_A_ENABLE: 1,
   TC_G_ENABLE: 1,
   TC_B_ENABLE: 0,
@@ -180,6 +184,20 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   COM_ARM_AUTH_REQ: 0,
   COM_POS_FS_EPH: 5,
   COM_VEL_FS_EVH: 1,
+  NAV_RCL_ACT: 2,
+  COM_RCL_EXCEPT: 0,
+  NAV_DLL_ACT: 0,
+  COM_DLL_EXCEPT: 0,
+  COM_OBL_RC_ACT: 0,
+  COM_OF_LOSS_T: 1,
+  COM_FLTT_LOW_ACT: 3,
+  COM_POS_LOW_ACT: 3,
+  COM_POS_LOW_EPH: -1,
+  COM_FAIL_ACT_T: 5,
+  COM_ACT_FAIL_ACT: 0,
+  COM_IMB_PROP_ACT: 0,
+  COM_WIND_MAX_ACT: 0,
+  COM_QC_ACT: 0,
 
   BAT1_SOURCE: 0,
   BAT1_CAPACITY: 3300,
@@ -191,6 +209,9 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   BAT_EMERGEN_THR: 0.05,
   BAT1_N_CELLS: 4,
   BAT1_R_INTERNAL: 0.005,
+  BAT1_V_CHARGED: 4.05,
+  BAT1_V_EMPTY: 3.6,
+  BAT_AVRG_CURRENT: 15,
 
   GF_ACTION: 1,
   GF_MAX_VER_DIST: 120,
@@ -237,15 +258,32 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   EKF2_RNG_CTRL: 1,
 
   MNT_MODE_IN: 0,
-  MNT_MAN_PITCH: 0,
+  MNT_MODE_OUT: 0,
+  MNT_DO_STAB: 1,
+  MNT_RC_IN_MODE: 1,
+  MNT_MAN_PITCH: 1,
   MNT_MAN_ROLL: 0,
-  MNT_MAN_YAW: 0,
-  MNT_RATE_PITCH: 90,
-  MNT_RATE_YAW: 90,
+  MNT_MAN_YAW: 2,
+  MNT_RATE_PITCH: 30,
+  MNT_RATE_YAW: 30,
+  MNT_RANGE_ROLL: 90,
+  MNT_RANGE_PITCH: 120,
+  MNT_RANGE_YAW: 360,
+  MNT_OFF_ROLL: 0,
+  MNT_OFF_PITCH: 0,
+  MNT_OFF_YAW: 0,
+  MNT_LND_P_MIN: -90,
+  MNT_LND_P_MAX: 90,
+  MNT_MAV_SYSID: 1,
+  MNT_MAV_COMPID: 154,
 
-  TRIG_MODE: 0,
+  TRIG_MODE: 4, // Distance based, on command
+  TRIG_INTERFACE: 4, // Generic PWM
   TRIG_ACT_TIME: 40,
   TRIG_DISTANCE: 25,
+  TRIG_INTERVAL: 40,
+  TRIG_MIN_INTERVA: 1,
+  TRIG_POLARITY: 0,
   TRIG_PWM_SHOOT: 1900,
   TRIG_PWM_NEUTRAL: 1500,
 
@@ -331,7 +369,26 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
 
   MAV_0_CONFIG: 101,
   MAV_1_CONFIG: 102,
-  MAV_2_CONFIG: 0,
+  MAV_2_CONFIG: 1000,
+  ...Object.fromEntries([0, 1, 2].flatMap((n) => [
+    [`MAV_${n}_MODE`, n === 1 ? 2 : 0],
+    [`MAV_${n}_RATE`, n === 0 ? 1200 : n === 1 ? 0 : 100000],
+    [`MAV_${n}_FORWARD`, n === 1 ? 0 : 1],
+    [`MAV_${n}_RADIO_CTL`, 1],
+    [`MAV_${n}_FLOW_CTRL`, 2],
+    [`MAV_${n}_HL_FREQ`, 0.015],
+    [`MAV_${n}_UDP_PRT`, 14556 + n],
+    [`MAV_${n}_REMOTE_PRT`, 14550 + n],
+    [`MAV_${n}_BROADCAST`, n === 2 ? 1 : 0],
+  ])),
+
+  SDLOG_MODE: 0,
+  SDLOG_PROFILE: 1,
+  SDLOG_MISSION: 0,
+  SDLOG_BOOT_BAT: 0,
+  SDLOG_DIRS_MAX: 0,
+  SDLOG_UTC_OFFSET: 0,
+  SDLOG_UUID: 1,
 
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`CA_R${i}_SLEW`, 0])),
   ...UNUSED_ROTORS,
@@ -340,6 +397,7 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
 
 /** A standard VTOL with a pusher: the transition group and the fixed-wing controllers. */
 export const PX4_VTOL_MOCK_PARAMS: MockParam[] = [...PX4_MOCK_PARAMS, ...mockParams({
+  ...PX4_WING_TUNING,
   VT_TYPE: 2, // standard VTOL
   VT_FWD_THRUST_EN: 0,
   VT_FWD_THRUST_SC: 0.7,

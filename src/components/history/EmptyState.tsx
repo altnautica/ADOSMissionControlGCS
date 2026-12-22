@@ -1,27 +1,30 @@
 "use client";
 
 /**
- * Empty state for the Flight History page when no records exist.
+ * Empty state for the Flight logs page when no records exist, with the way to
+ * get the first one in.
  *
  * @license GPL-3.0-only
  */
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { History as HistoryIcon } from "lucide-react";
+import { History as HistoryIcon, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ImportLogModal } from "./import/ImportLogModal";
 
 export function EmptyState() {
   const t = useTranslations("history");
+  const [importOpen, setImportOpen] = useState(false);
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border-default bg-bg-secondary text-text-tertiary">
-        <HistoryIcon size={24} />
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+      <HistoryIcon size={24} className="text-text-tertiary" aria-hidden />
+      <div>
+        <h2 className="text-sm font-display font-semibold text-text-primary">{t("emptyTitle")}</h2>
+        <p className="mt-1 max-w-md text-xs text-text-tertiary">{t("emptySubtitle")}</p>
       </div>
-      <h2 className="text-sm font-display font-semibold text-text-primary">
-        {t("emptyTitle")}
-      </h2>
-      <p className="mt-2 max-w-md text-xs text-text-tertiary leading-relaxed">
-        {t("emptySubtitle")}
-      </p>
+      <Button icon={<Upload size={14} />} onClick={() => setImportOpen(true)}>{t("importLogs")}</Button>
+      <ImportLogModal open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }

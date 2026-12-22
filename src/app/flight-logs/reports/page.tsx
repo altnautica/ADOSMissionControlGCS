@@ -11,147 +11,111 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/components/ui/card";
-import { DataValue } from "@/components/ui/data-value";
+import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Page } from "@/components/ui/page";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Stat } from "@/components/ui/stat";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { useHistoryStore } from "@/stores/history-store";
 import { useClockStore } from "@/stores/clock-store";
-import Link from "next/link";
 import { computeAggregateKpis } from "./kpis";
 
 type DatePreset = "all" | "7d" | "30d" | "90d" | "year";
 
+const PRESET_DAYS: Record<Exclude<DatePreset, "all">, number> = { "7d": 7, "30d": 30, "90d": 90, year: 365 };
+
 export default function ReportsPage() {
   const t = useTranslations("history");
   const tr = useTranslations("history.reports");
+  const fmt = useUnitFormat();
   const records = useHistoryStore((s) => s.records);
   const clockNow = useClockStore((s) => s.now);
   const [preset, setPreset] = useState<DatePreset>("30d");
-
-  const PRESET_LABELS = useMemo<Record<DatePreset, string>>(
-    () => ({
-      all: t("presetAll"),
-      "7d": t("preset7d"),
-      "30d": t("preset30d"),
-      "90d": t("preset90d"),
-      year: t("presetYear"),
-    }),
-    [t],
-  );
 
   const filtered = useMemo(() => {
     // Trashed flights are out of every report until restored.
     const live = records.filter((r) => !r.deleted);
     if (preset === "all") return live;
-    const days = preset === "7d" ? 7 : preset === "30d" ? 30 : preset === "90d" ? 90 : 365;
-    const cutoff = clockNow - days * 86_400_000;
+    const cutoff = clockNow - PRESET_DAYS[preset] * 86_400_000;
     return live.filter((r) => (r.startTime ?? r.date) >= cutoff);
   }, [records, preset, clockNow]);
 
   const kpis = useMemo(() => computeAggregateKpis(filtered), [filtered]);
+  const distance = fmt.parts("distance", kpis.totalDistanceKm * 1000);
+  const avgDistance = fmt.parts("distance", kpis.avgDistanceKm === null ? null : kpis.avgDistanceKm * 1000);
+  const avgMaxAlt = fmt.parts("altitude", kpis.avgMaxAlt);
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-bg-primary">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border-default shrink-0">
-        <div className="flex items-center gap-3">
-          {/* One link styled as a ghost button: a button inside a link is a
-              nested interactive control with two tab stops. */}
-          <Link
-            href="/flight-logs"
-            className="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 text-xs font-medium transition-colors focus-ring text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            {t("title")}
-          </Link>
-          <h2 className="text-sm font-semibold text-text-primary">
-            {t("reportsTitle")}
-          </h2>
-        </div>
-        <div
-          role="group"
-          aria-label={t("datePresetLabel")}
-          className="flex items-center gap-1"
-        >
-          {(["7d", "30d", "90d", "year", "all"] as DatePreset[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setPreset(p)}
-              aria-pressed={preset === p}
-              className={`focus-ring text-2xs px-2 py-0.5 rounded ${
-                preset === p
-                  ? "bg-accent-primary/20 text-accent-primary"
-                  : "text-text-secondary hover:text-text-primary"
-              }`}
+    <div className="h-full w-full overflow-y-auto bg-bg-primary">
+      <Page
+        variant="wide"
+        title={t("reportsTitle")}
+        actions={
+          <>
+            <SegmentedControl
+              ariaLabel={t("datePresetLabel")}
+              value={preset}
+              onChange={setPreset}
+              options={[
+                { value: "7d", label: t("preset7d") },
+                { value: "30d", label: t("preset30d") },
+                { value: "90d", label: t("preset90d") },
+                { value: "year", label: t("presetYear") },
+                { value: "all", label: t("presetAll") },
+              ]}
+            />
+            {/* A link styled as a button: a button inside a link would be two
+                nested controls with two tab stops. */}
+            <Link
+              href="/flight-logs"
+              className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs font-medium text-text-secondary transition-colors duration-press hover:bg-bg-tertiary hover:text-text-primary focus-ring"
             >
-              {PRESET_LABELS[p]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="max-w-4xl mx-auto flex flex-col gap-4">
-          {/* Summary cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Card padding={true}>
-              <DataValue label={tr("totalFlights")} value={kpis.totalFlights} />
-            </Card>
-            <Card padding={true}>
-              <DataValue label={tr("totalHours")} value={kpis.totalHours.toFixed(1)} unit="h" />
-            </Card>
-            <Card padding={true}>
-              <DataValue label={tr("totalDistance")} value={kpis.totalDistanceKm.toFixed(1)} unit="km" />
-            </Card>
-            <Card padding={true}>
-              <DataValue label={tr("avgBattery")} value={kpis.avgBatteryUsed === null ? "—" : kpis.avgBatteryUsed.toFixed(0)} unit="%" />
-            </Card>
-          </div>
-
-          {/* Averages */}
-          <Card title={tr("averages")} padding={true}>
-            <div className="grid grid-cols-3 gap-3">
-              <DataValue label={tr("avgDuration")} value={kpis.avgDurationMin === null ? "—" : kpis.avgDurationMin.toFixed(1)} unit="min" />
-              <DataValue label={tr("avgDistance")} value={kpis.avgDistanceKm === null ? "—" : kpis.avgDistanceKm.toFixed(2)} unit="km" />
-              <DataValue label={tr("avgMaxAlt")} value={kpis.avgMaxAlt === null ? "—" : kpis.avgMaxAlt.toFixed(0)} unit="m" />
+              <ArrowLeft size={14} aria-hidden />
+              {t("title")}
+            </Link>
+          </>
+        }
+      >
+        {filtered.length === 0 ? (
+          <Card state="empty" emptyText={t("reportsNoFlights")} className="h-48" />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 @min-[900px]:grid-cols-4">
+              <Stat label={tr("totalFlights")} value={kpis.totalFlights} />
+              <Stat label={tr("totalHours")} value={kpis.totalHours.toFixed(1)} unit="h" />
+              <Stat label={tr("totalDistance")} value={distance.value} unit={distance.unit} />
+              <Stat label={tr("avgBattery")} value={kpis.avgBatteryUsed?.toFixed(0)} unit="%" />
             </div>
-          </Card>
-
-          {/* By drone */}
-          {kpis.byDrone.length > 0 && (
-            <Card title={tr("byDrone")} padding={true}>
+            <div className="grid grid-cols-3 gap-3">
+              <Stat label={tr("avgDuration")} value={kpis.avgDurationMin?.toFixed(1)} unit="min" />
+              <Stat label={tr("avgDistance")} value={avgDistance.value} unit={avgDistance.unit} />
+              <Stat label={tr("avgMaxAlt")} value={avgMaxAlt.value} unit={avgMaxAlt.unit} />
+            </div>
+            <Card title={tr("byDrone")} className="h-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-border-default">
-                    <th scope="col" className="text-left py-1.5 px-2 text-2xs text-text-secondary font-semibold">{t("drone")}</th>
-                    <th scope="col" className="text-right py-1.5 px-2 text-2xs text-text-secondary font-semibold">{t("statsFlights")}</th>
-                    <th scope="col" className="text-right py-1.5 px-2 text-2xs text-text-secondary font-semibold">{t("statsHours")}</th>
+                  <tr className="border-b border-border-default text-text-secondary">
+                    <th scope="col" className="py-1.5 text-left font-medium">{t("drone")}</th>
+                    <th scope="col" className="py-1.5 text-right font-medium">{t("statsFlights")}</th>
+                    <th scope="col" className="py-1.5 text-right font-medium">{t("statsHours")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {kpis.byDrone.map((d) => (
                     <tr key={d.drone} className="border-b border-border-default last:border-0">
-                      <td className="py-1.5 px-2 text-text-primary">{d.drone}</td>
-                      <td className="py-1.5 px-2 text-right text-text-primary font-mono tabular-nums">{d.count}</td>
-                      <td className="py-1.5 px-2 text-right text-text-primary font-mono tabular-nums">{d.hours.toFixed(1)}</td>
+                      <td className="py-1.5 text-text-primary">{d.drone}</td>
+                      <td className="py-1.5 text-right font-mono text-text-primary tabular-nums">{d.count}</td>
+                      <td className="py-1.5 text-right font-mono text-text-primary tabular-nums">{d.hours.toFixed(1)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </Card>
-          )}
-
-          {filtered.length === 0 && (
-            <Card padding={true}>
-              <p className="text-2xs text-text-tertiary text-center py-8">
-                {t("reportsNoFlights")}
-              </p>
-            </Card>
-          )}
-        </div>
-      </div>
+          </>
+        )}
+      </Page>
     </div>
   );
 }

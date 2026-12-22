@@ -16,6 +16,7 @@ import { acceptRadiusDefault } from "@/components/planner/waypoint-constants";
 import { clearAutoSave } from "@/lib/mission-io";
 import { useDrawingStore } from "@/stores/drawing-store";
 import { useRallyStore } from "@/stores/rally-store";
+import { usePlanPoiStore } from "@/stores/plan-poi-store";
 import { withPlannerHistory } from "@/lib/planner-history";
 import { buildResumeMission } from "@/lib/mission/resume";
 import { DEFAULT_PLAN_PROFILE, profileFromVehicleInfo } from "@/lib/mission/plan-profile";
@@ -55,7 +56,6 @@ interface ActionsDeps {
   // Optional so the composition layer can omit it; the pattern-apply gate
   // no-ops safely (no destructive apply) until it is provided.
   setShowPatternApplyConfirm?: (show: boolean) => void;
-  setShowDownloadConfirm: (show: boolean) => void;
   toast: PlannerToast;
 }
 
@@ -157,6 +157,7 @@ export function usePlannerActions(deps: ActionsDeps) {
     toast,
   } = deps;
   const t = useTranslations("planner.toast");
+  const tMenu = useTranslations("planner.contextMenu");
   const describeUploadFailure = useDescribeUploadFailure();
 
   const handleMapClick = useCallback(
@@ -224,18 +225,18 @@ export function usePlannerActions(deps: ActionsDeps) {
       setContextMenu({
         x, y, lat, lon,
         items: [
-          { id: "add-wp", label: "Add Waypoint" },
-          { id: "add-takeoff", label: "Add Takeoff" },
-          { id: "add-land", label: "Add Land" },
-          { id: "add-roi", label: "Set ROI" },
+          { id: "add-wp", label: tMenu("addWaypoint") },
+          { id: "add-takeoff", label: tMenu("addTakeoff") },
+          { id: "add-land", label: tMenu("addLand") },
+          { id: "add-roi", label: tMenu("setRoi") },
           { id: "div1", label: "", divider: true },
-          { id: "add-rally", label: "Add Rally Point Here" },
+          { id: "add-rally", label: tMenu("addRally") },
           { id: "div2", label: "", divider: true },
-          { id: "center", label: "Center Map Here" },
+          { id: "center", label: tMenu("centerMap") },
         ],
       });
     },
-    [setContextMenu]
+    [setContextMenu, tMenu]
   );
 
   const handleWaypointRightClick = useCallback(
@@ -243,15 +244,15 @@ export function usePlannerActions(deps: ActionsDeps) {
       setContextMenu({
         x, y, waypointId: id,
         items: [
-          { id: "edit", label: "Edit" },
-          { id: "insert-before", label: "Insert Before" },
-          { id: "insert-after", label: "Insert After" },
+          { id: "edit", label: tMenu("edit") },
+          { id: "insert-before", label: tMenu("insertBefore") },
+          { id: "insert-after", label: tMenu("insertAfter") },
           { id: "div1", label: "", divider: true },
-          { id: "delete-wp", label: "Delete", danger: true },
+          { id: "delete-wp", label: tMenu("delete"), danger: true },
         ],
       });
     },
-    [setContextMenu]
+    [setContextMenu, tMenu]
   );
 
   // Insert a fresh waypoint just before or after an existing one, nudged off
@@ -372,17 +373,20 @@ export function usePlannerActions(deps: ActionsDeps) {
     const draw = useDrawingStore.getState();
     const hasContent =
       waypoints.length > 0 ||
+      usePlanPoiStore.getState().points.length > 0 ||
       useRallyStore.getState().points.length > 0 ||
       draw.polygons.length > 0 || draw.circles.length > 0 || draw.measureLine !== null ||
       geo.enabled || geo.polygonPoints.length > 0 || geo.circleCenter !== null || geo.zones.length > 0;
     if (hasContent) setShowClearConfirm(true);
-  }, [waypoints.length, setShowClearConfirm]);
+    else toast(t("nothingToClear"), "info");
+  }, [waypoints.length, setShowClearConfirm, toast, t]);
 
   const confirmClear = useCallback(() => {
     // One undo step restores every domain "Clear All" wiped.
     withPlannerHistory(() => {
       clearMission();
       useRallyStore.getState().clearPoints();
+      usePlanPoiStore.getState().clearPoints();
       useDrawingStore.getState().clearAll();
       useGeofenceStore.getState().clearFence();
     });

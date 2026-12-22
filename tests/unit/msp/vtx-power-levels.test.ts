@@ -1,14 +1,12 @@
 /**
- * VTX type labels follow Betaflight's vtxDevType_e, and power levels are read
- * from the FC's VTX table (MSP_VTXTABLE_POWERLEVEL, 1-based) rather than a
- * fixed mW list.
+ * Power levels are read from the FC's VTX table (MSP_VTXTABLE_POWERLEVEL,
+ * 1-based) rather than a fixed mW list.
  */
 
 import { describe, it, expect } from 'vitest'
-import { bfGetVtxPowerLevels } from '@/lib/protocol/msp-adapter/bf-config'
+import { mspGetVtxPowerLevels } from '@/lib/protocol/msp-adapter/bf-config'
 import { MSP } from '@/lib/protocol/msp/msp-constants'
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
-import { VTX_TYPE_LABELS } from '@/components/fc/misc/vtx-constants'
 
 /** MSP_VTX_CONFIG reply: type, band, channel, power, pit, freq, ready, lowPower, pitFreq, table flag + sizes. */
 function vtxConfig(tableAvailable: boolean, powerLevels: number): Uint8Array {
@@ -48,18 +46,9 @@ function fakeQueue(tableAvailable: boolean, labels: string[]) {
 }
 
 describe('Betaflight VTX', () => {
-  it('labels the device type by vtxDevType_e', () => {
-    expect(VTX_TYPE_LABELS[1]).toBe('RTC6705')
-    expect(VTX_TYPE_LABELS[2]).toBeUndefined()
-    expect(VTX_TYPE_LABELS[3]).toBe('SmartAudio')
-    expect(VTX_TYPE_LABELS[4]).toBe('Tramp')
-    expect(VTX_TYPE_LABELS[5]).toBe('MSP')
-    expect(VTX_TYPE_LABELS[255]).toBe('No device detected')
-  })
-
   it('reads each 1-based power level of the VTX table', async () => {
     const { queue, requests } = fakeQueue(true, ['25 ', '200', '500', '800'])
-    const levels = await bfGetVtxPowerLevels(queue)
+    const levels = await mspGetVtxPowerLevels(queue, true)
     expect(levels.map((l) => [l.powerNumber, l.powerLabel])).toEqual([
       [1, '25 '], [2, '200'], [3, '500'], [4, '800'],
     ])
@@ -68,6 +57,16 @@ describe('Betaflight VTX', () => {
 
   it('reports no levels when the FC has no VTX table', async () => {
     const { queue } = fakeQueue(false, ['25 '])
-    expect(await bfGetVtxPowerLevels(queue)).toEqual([])
+    expect(await mspGetVtxPowerLevels(queue, true)).toEqual([])
+  })
+
+  it('finds the count where iNav puts it, three bytes earlier', async () => {
+    // type, band, channel, power, pit, ready, lowPower, table flag, bands, channels, powers, lowest power
+    const config = Uint8Array.of(3, 5, 1, 2, 0, 1, 0, 1, 5, 8, 3, 1)
+    const queue = {
+      send: async (command: number, payload?: Uint8Array) =>
+        ({ command, payload: command === MSP.MSP_VTX_CONFIG ? config : powerLevel(payload![0], 0, ['25', '200', '800'][payload![0] - 1]) }),
+    } as Partial<MspSerialQueue> as MspSerialQueue
+    expect((await mspGetVtxPowerLevels(queue, false)).map((l) => l.powerLabel)).toEqual(['25', '200', '800'])
   })
 })

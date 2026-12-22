@@ -9,8 +9,10 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Play } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { formatDecimal } from "@/lib/i18n/format";
+import { controlOwnsKey, shortcutBlocked } from "@/lib/keyboard-scope";
 import {
   loadPlayback, unloadPlayback, replayBlockedReason,
   play as playerPlay, pause as playerPause, resume as playerResume,
@@ -21,7 +23,7 @@ import { ReplayPlaybackBar } from "./ReplayPlaybackBar";
 import { ReplayTelemetryPanel } from "./ReplayTelemetryPanel";
 import type { TelemetryRecording } from "@/lib/telemetry-recorder";
 import type { FlightRecord } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatErrorMessage } from "@/lib/utils";
 import { useDroneManager } from "@/stores/drone-manager";
 
 const SPEED_LADDER: PlaybackSpeed[] = [0.25, 0.5, 1, 2, 4, 8];
@@ -63,7 +65,7 @@ export function ReplayView({ recording, flightRecord, onExit }: ReplayViewProps)
         setLoading(false);
       } catch (err) {
         if (!mounted) return;
-        setError(err instanceof Error ? err.message : "Failed to load recording");
+        setError(formatErrorMessage(err));
         setLoading(false);
       }
     }
@@ -90,17 +92,12 @@ export function ReplayView({ recording, flightRecord, onExit }: ReplayViewProps)
       try {
         action();
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(formatErrorMessage(err));
       }
     };
     const handler = (e: KeyboardEvent) => {
-      // Ignore if user is typing in a form field
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
-        return;
-      }
-      // Chorded keys belong to the app (Ctrl/Cmd+K opens the command palette).
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // A field, a dialog, a chord or a focused control owns the key.
+      if (shortcutBlocked(e) || controlOwnsKey(e.target, e.key)) return;
       const status = getPlaybackState();
 
       if (e.key === " " || e.code === "Space") {
@@ -161,33 +158,19 @@ export function ReplayView({ recording, flightRecord, onExit }: ReplayViewProps)
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">
       {/* Header bar */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-border-default bg-bg-secondary shrink-0">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onExit}
-            className="flex items-center gap-1 text-xs text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-          >
-            <ArrowLeft size={14} />
-            {tq("exitReplay")}
-          </button>
-          <div className="w-px h-4 bg-border-default" />
-          <div className="flex items-center gap-2">
-            <Play size={12} className="text-accent-primary" />
-            <span className="text-xs font-mono text-text-primary">
-              {flightRecord.droneName}
-            </span>
-            <span className="text-2xs text-text-tertiary font-mono">
-              {dateStr}
-            </span>
-          </div>
-        </div>
-
-        {/* Recording info */}
-        <div className="flex items-center gap-3 text-2xs font-mono text-text-tertiary">
-          <span>{recording.frameCount.toLocaleString()} frames</span>
-          <span>{recording.channels.length} channels</span>
-          <span>{formatDecimal(recording.durationMs / 1000, 0, locale)}s</span>
-        </div>
+      <div className="flex shrink-0 items-center gap-3 border-b border-border-default bg-bg-secondary px-2 py-1.5">
+        <Button variant="ghost" size="sm" icon={<ArrowLeft size={14} />} onClick={onExit}>
+          {tq("exitReplay")}
+        </Button>
+        <span className="text-xs font-medium text-text-primary">{flightRecord.customName ?? flightRecord.droneName}</span>
+        <span className="text-xs text-text-tertiary">{dateStr}</span>
+        <span className="ml-auto pr-2 text-xs text-text-tertiary">
+          {tq("recordingInfo", {
+            frames: recording.frameCount,
+            channels: recording.channels.length,
+            seconds: formatDecimal(recording.durationMs / 1000, 0, locale),
+          })}
+        </span>
       </div>
 
       {/* Main content */}
@@ -195,19 +178,14 @@ export function ReplayView({ recording, flightRecord, onExit }: ReplayViewProps)
         <div className="flex-1 flex items-center justify-center bg-bg-tertiary">
           <div className="flex flex-col items-center gap-2">
             <div className="w-5 h-5 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />
-            <span className="text-xs text-text-tertiary font-mono">{tq("loadingRecording")}</span>
+            <span className="text-xs text-text-tertiary">{tq("loadingRecording")}</span>
           </div>
         </div>
       ) : shownError ? (
         <div className="flex-1 flex items-center justify-center bg-bg-tertiary">
           <div className="flex flex-col items-center gap-2">
-            <span className="text-xs text-status-error font-mono">{shownError}</span>
-            <button
-              onClick={onExit}
-              className="text-xs text-accent-primary hover:underline cursor-pointer"
-            >
-              {tq("returnToHistory")}
-            </button>
+            <span className="text-xs text-status-error">{shownError}</span>
+            <Button variant="secondary" size="sm" onClick={onExit}>{tq("returnToHistory")}</Button>
           </div>
         </div>
       ) : (

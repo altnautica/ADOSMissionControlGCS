@@ -8,8 +8,12 @@
 
 import { useTranslations } from "next-intl";
 import { MapPin } from "lucide-react";
+import { StatRow, toneAbove } from "@/components/ui/stat";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import type { MissionAdherence } from "@/lib/types";
-import { Row } from "./shared";
+
+/** Cross-track error, in metres, at which a flight reads as off its route. */
+const TRACK_ERROR_M = { warn: 20, crit: 50 };
 
 export function AdherenceCard({
   adherence,
@@ -18,57 +22,34 @@ export function AdherenceCard({
   adherence: MissionAdherence;
   missionName?: string;
 }) {
-  const tq = useTranslations("history.adherenceCard");
-  const reachedPct =
-    adherence.totalWaypoints > 0
-      ? Math.round((adherence.waypointsReached / adherence.totalWaypoints) * 100)
-      : 0;
-
-  // Severity colour based on max cross-track error.
-  const errColour =
-    adherence.maxCrossTrackErrorM > 50
-      ? "text-status-error"
-      : adherence.maxCrossTrackErrorM > 20
-        ? "text-status-warning"
-        : "text-status-success";
+  const t = useTranslations("history.adherenceCard");
+  const fmt = useUnitFormat();
+  const { waypointsReached, totalWaypoints, maxCrossTrackErrorM: maxError, deviationSegments } = adherence;
+  const tone = toneAbove(maxError, TRACK_ERROR_M);
+  const verdict =
+    maxError > TRACK_ERROR_M.crit ? "significant" : maxError > TRACK_ERROR_M.warn ? "moderate" : "close";
 
   return (
-    <div className="flex flex-col gap-2">
-      {missionName && (
-        <div className="flex items-center gap-1.5 text-2xs text-text-secondary">
-          <MapPin size={12} />
-          <span className="text-text-primary">{missionName}</span>
-        </div>
+    <>
+      {missionName && <StatRow text icon={MapPin} label={t("mission")} value={missionName} />}
+      <StatRow
+        label={t("waypoints")}
+        value={
+          totalWaypoints > 0
+            ? `${waypointsReached}/${totalWaypoints} (${Math.round((waypointsReached / totalWaypoints) * 100)}%)`
+            : undefined
+        }
+      />
+      <StatRow
+        label={t("maxXTE")}
+        value={fmt.distance(maxError)}
+        tone={tone}
+        hint={maxError > 0 ? t(verdict) : undefined}
+      />
+      <StatRow label={t("meanXTE")} value={fmt.distance(adherence.meanCrossTrackErrorM)} />
+      {deviationSegments && deviationSegments.length > 0 && (
+        <StatRow label={t("deviations")} value={deviationSegments.length} />
       )}
-      <div className="grid grid-cols-2 gap-2 text-2xs">
-        <Row
-          label={tq("waypoints")}
-          value={`${adherence.waypointsReached}/${adherence.totalWaypoints} (${reachedPct}%)`}
-        />
-        <Row
-          label={tq("maxXTE")}
-          value={`${adherence.maxCrossTrackErrorM} m`}
-        />
-        <Row
-          label={tq("meanXTE")}
-          value={`${adherence.meanCrossTrackErrorM} m`}
-        />
-        {adherence.deviationSegments && adherence.deviationSegments.length > 0 && (
-          <Row
-            label={tq("deviations")}
-            value={`${adherence.deviationSegments.length}`}
-          />
-        )}
-      </div>
-      {adherence.maxCrossTrackErrorM > 0 && (
-        <div className={`text-2xs font-mono ${errColour}`}>
-          {adherence.maxCrossTrackErrorM > 50
-            ? "Significant deviation from intended path"
-            : adherence.maxCrossTrackErrorM > 20
-              ? "Moderate deviation"
-              : "Tracked the intended path closely"}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

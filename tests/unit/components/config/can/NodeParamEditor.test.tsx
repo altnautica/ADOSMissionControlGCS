@@ -7,9 +7,11 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../../../helpers/intl-wrapper";
 import { ValueTag } from "@/lib/dronecan/dsdl/param-getset";
+import { useDirtyPanelsStore } from "@/stores/dirty-panels-store";
+import { useDroneStore } from "@/stores/drone-store";
 import { useDroneCanNodeStore } from "@/stores/dronecan/node-store";
 
 vi.mock("next/navigation", () => ({
@@ -74,6 +76,8 @@ function buildClient() {
 describe("NodeParamEditor", () => {
   beforeEach(() => {
     useDroneCanNodeStore.setState({ nodes: new Map(), _version: 0 } as never);
+    useDroneStore.setState({ connectionState: "disconnected", armState: "unknown" });
+    useDirtyPanelsStore.setState(useDirtyPanelsStore.getInitialState(), true);
   });
 
   it("renders rows from the mock client", async () => {
@@ -122,5 +126,28 @@ describe("NodeParamEditor", () => {
     renderWithIntl(<NodeParamEditor nodeId={11} client={null} onClose={() => undefined} />);
     // The empty-state placeholder is "—"; just confirm the dialog renders.
     expect(screen.getByTestId("node-param-editor")).toBeDefined();
+  });
+
+  it("asks before leaving edits that were not sent", async () => {
+    const { client } = buildClient();
+    const onClose = vi.fn();
+    renderWithIntl(<NodeParamEditor nodeId={11} client={client} onClose={onClose} />);
+    fireEvent.change(await screen.findByLabelText("GPS_TYPE value"), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: /^close/i }));
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => useDirtyPanelsStore.getState().discardAndLeave());
+    expect(onClose).toHaveBeenCalled();
+    expect(client.paramSet).not.toHaveBeenCalled();
+  });
+
+  it("neither edits nor sends parameters while the vehicle may be armed", async () => {
+    const { client } = buildClient();
+    renderWithIntl(<NodeParamEditor nodeId={11} client={client} onClose={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText("GPS_TYPE value"), { target: { value: "12" } });
+    act(() => useDroneStore.setState({ connectionState: "connected", armState: "armed" }));
+    expect(screen.getByLabelText("GPS_TYPE value")).toBeDisabled();
+    expect(screen.getByTestId("node-param-editor-send-all")).toBeDisabled();
+    await act(() => useDirtyPanelsStore.getState().saveAndLeave());
+    expect(client.paramSet).not.toHaveBeenCalled();
   });
 });

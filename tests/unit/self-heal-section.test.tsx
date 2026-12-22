@@ -11,7 +11,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { renderSettingsPage } from "../helpers/settings-form";
 
 import { SelfHealSection } from "@/components/command/settings/SelfHealSection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
@@ -30,17 +30,10 @@ const NODE = "node-1";
 
 function renderSection() {
   const setValue = vi.fn(async () => {});
-  renderWithIntl(
-    <SelfHealSection
-      nodeDeviceId={NODE}
-      config={{
+  renderSettingsPage(<SelfHealSection nodeDeviceId={NODE} />, { config: {
         network: { wifi_selfheal: { enabled: true } },
         video: { usb_recovery: { enabled: true } },
-      }}
-      readOnly={false}
-      setValue={setValue}
-    />,
-  );
+      }, setValue });
   return { setValue };
 }
 
@@ -72,14 +65,14 @@ function stubLoggingClient(rows: unknown[]) {
 describe("SelfHealSection switches", () => {
   it("writes the exposed protection switches through the shared writer", async () => {
     const { setValue } = renderSection();
-    fireEvent.click(screen.getByText("Onboard Wi-Fi self-heal"));
+    fireEvent.click(screen.getByRole("switch", { name: "Onboard Wi-Fi self-heal" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "network.wifi_selfheal.enabled",
         "false",
       ),
     );
-    fireEvent.click(screen.getByText("Camera USB recovery"));
+    fireEvent.click(screen.getByRole("switch", { name: "Camera USB recovery" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "video.usb_recovery.enabled",
@@ -93,7 +86,7 @@ describe("SelfHealSection live status", () => {
   it("renders 'not reported' when the node has not reported guardian state", () => {
     renderSection();
     // Guardian + camera recovery both unreported.
-    expect(screen.getAllByText("Not reported")).toHaveLength(2);
+    expect(screen.getAllByText("not reported")).toHaveLength(2);
     // The always-on reconciler renders as status, never a toggle.
     expect(screen.getByText("Always on")).toBeTruthy();
   });
@@ -118,7 +111,7 @@ describe("SelfHealSection live status", () => {
     });
     renderSection();
     expect(screen.queryByText(/^Down/)).toBeNull();
-    expect(screen.getAllByText("Not reported")).toHaveLength(2);
+    expect(screen.getAllByText("not reported")).toHaveLength(2);
   });
 
   it("renders a recovery step with its attempt count and no invented budget", () => {

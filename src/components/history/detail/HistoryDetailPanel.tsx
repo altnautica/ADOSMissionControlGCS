@@ -8,11 +8,14 @@
  * @license GPL-3.0-only
  */
 
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { X, Play, Lock, Unlock, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
 import type { FlightRecord, FlightEvent } from "@/lib/types";
 import { listRecordings, type TelemetryRecording } from "@/lib/telemetry-recorder";
 import { signRecord, verifyRecord } from "@/lib/compliance/sign";
@@ -20,15 +23,20 @@ import { useHistoryStore } from "@/stores/history-store";
 import { useOperatorProfileStore } from "@/stores/operator-profile-store";
 import { OverviewTab } from "./tabs/OverviewTab";
 import { MapTab } from "./tabs/MapTab";
-import { ChartsTab } from "./tabs/ChartsTab";
 import { EventsTab } from "./tabs/EventsTab";
 import { AnalysisTab } from "./tabs/AnalysisTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { ExportTab } from "./tabs/ExportTab";
 import { MediaTab } from "./tabs/MediaTab";
 import { MANUAL_EVENT_TYPE } from "./tabs/use-reanalysis";
-import { cn } from "@/lib/utils";
+import { cn, formatErrorMessage } from "@/lib/utils";
 import { FlightStatusBadge } from "../FlightStatus";
+
+// The chart library loads with the first look at a flight's charts.
+const ChartsTab = dynamic(() => import("./tabs/ChartsTab").then((m) => m.ChartsTab), {
+  ssr: false,
+  loading: () => <div className="h-56 animate-pulse rounded-lg bg-bg-tertiary" />,
+});
 
 type TabId = "overview" | "map" | "charts" | "events" | "analysis" | "notes" | "media" | "export";
 
@@ -47,6 +55,8 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
   const [active, setActive] = useState<TabId>("overview");
   const [recordings, setRecordings] = useState<TelemetryRecording[]>([]);
   const [signing, setSigning] = useState(false);
+  const [confirmUnseal, setConfirmUnseal] = useState(false);
+  const { toast } = useToast();
   const operatorProfile = useOperatorProfileStore((s) => s.profile);
 
   useEffect(() => {
@@ -63,18 +73,14 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
       store.updateRecord(record.id, patch);
       void store.persistToIDB();
     } catch (err) {
-      console.error("[HistoryDetailPanel] sign failed", err);
-      if (typeof window !== "undefined") window.alert(tq("signFailed", { error: (err as Error).message }));
+      toast(tq("signFailed", { error: formatErrorMessage(err) }), "error");
     } finally {
       setSigning(false);
     }
   };
 
-  const handleUnseal = async () => {
-    if (typeof window !== "undefined") {
-      const ok = window.confirm(tq("unsealConfirm"));
-      if (!ok) return;
-    }
+  const unseal = () => {
+    setConfirmUnseal(false);
     const store = useHistoryStore.getState();
     const auditEvent: FlightEvent = {
       t: 0,
@@ -93,9 +99,7 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
 
   const handleVerify = async () => {
     const ok = await verifyRecord(record, operatorProfile.signatureImageBase64);
-    if (typeof window !== "undefined") {
-      window.alert(ok ? tq("verifyOk") : tq("verifyBad"));
-    }
+    toast(ok ? tq("verifyOk") : tq("verifyBad"), ok ? "success" : "error");
   };
 
   const matchedRecording = matchRecording(recordings, record);
@@ -139,7 +143,7 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
                 variant="ghost"
                 size="sm"
                 icon={<Unlock size={12} />}
-                onClick={handleUnseal}
+                onClick={() => setConfirmUnseal(true)}
                 title={tq("unsealToAllowEdits")}
               >
                 {tq("unseal")}
@@ -185,7 +189,7 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
       )}
 
       {/* Tab strip */}
-      <div className="flex border-b border-border-default shrink-0 overflow-x-auto scrollbar-hide" role="tablist" aria-label={tq("flightDetailTabs")}>
+      <div className="flex border-b border-border-default px-1 shrink-0 overflow-x-auto scrollbar-hide" role="tablist" aria-label={tq("flightDetailTabs")}>
         {TABS.map((id) => (
           <button
             key={id}
@@ -194,10 +198,10 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
             aria-controls={`tabpanel-${id}`}
             onClick={() => setActive(id)}
             className={cn(
-              "px-3 py-2 text-2xs font-semibold transition-colors whitespace-nowrap",
+              "h-8 cursor-pointer border-b-2 border-transparent px-3 text-xs font-medium transition-colors whitespace-nowrap focus-ring",
               active === id
-                ? "text-accent-primary border-b border-accent-primary"
-                : "text-text-tertiary hover:text-text-primary",
+                ? "border-accent-primary text-text-primary"
+                : "text-text-secondary hover:text-text-primary",
             )}
           >
             {tq(`tabs.${id}`)}
@@ -206,7 +210,7 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
       </div>
 
       {/* Tab body */}
-      <div className="flex-1 overflow-y-auto p-4" role="tabpanel" id={`tabpanel-${active}`}>
+      <div className="flex-1 overflow-y-auto bg-bg-primary p-3" role="tabpanel" id={`tabpanel-${active}`}>
         {active === "overview" && <OverviewTab record={record} />}
         {active === "map" && <MapTab record={record} />}
         {active === "charts" && <ChartsTab record={record} />}
@@ -216,6 +220,14 @@ export function HistoryDetailPanel({ record, onClose, onReplay, listCollapsed, o
         {active === "media" && <MediaTab record={record} />}
         {active === "export" && <ExportTab record={record} matchedRecording={matchedRecording} />}
       </div>
+      <ConfirmDialog
+        open={confirmUnseal}
+        title={tq("unseal")}
+        message={tq("unsealConfirm")}
+        confirmLabel={tq("unseal")}
+        onConfirm={unseal}
+        onCancel={() => setConfirmUnseal(false)}
+      />
     </div>
   );
 }

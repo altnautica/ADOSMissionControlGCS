@@ -99,14 +99,14 @@ describe("settings store slices", () => {
   describe("command-tab slice", () => {
     it("initial state surfaces command-tab defaults", () => {
       const s = useSettingsStore.getState();
-      expect(s.lastActivePanel).toBe("outputs");
+      expect(s.lastActivePanel).toBe("setup-overview");
       expect(s.panelScrollPositions).toEqual({});
     });
 
     it("setLastActivePanel updates the active panel id", () => {
       useSettingsStore.getState().setLastActivePanel("failsafe");
       expect(useSettingsStore.getState().lastActivePanel).toBe("failsafe");
-      useSettingsStore.getState().setLastActivePanel("outputs");
+      useSettingsStore.getState().setLastActivePanel("setup-overview");
     });
 
     it("setPanelScrollPosition records the offset for one panel", () => {

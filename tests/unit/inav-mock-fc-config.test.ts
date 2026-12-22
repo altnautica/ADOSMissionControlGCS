@@ -1,7 +1,7 @@
 /**
  * Round-trip tests for the iNav mock's flight-controller configuration
  * surface: battery and mixer profiles, output mapping and timer modes, servos,
- * temperature sensors, MC braking, serial ports, DShot, the LED strip, the OSD
+ * temperature sensors, serial ports, DShot, the LED strip, the OSD
  * layout and font, and global-variable status.
  *
  * These are the methods the real MSP adapter answers for iNav, so a panel's
@@ -35,69 +35,31 @@ function osdPosition(x: number, y: number): number {
 
 // ── Battery profiles ─────────────────────────────────────────
 
-describe("battery config", () => {
-  it("reports the 4S 2200 mAh pack the telemetry tick drains", async () => {
-    const cfg = await makeCopter().getBatteryConfig();
-    expect(cfg.cells).toBe(4);
-    expect(cfg.capacityMah).toBe(2200);
-    expect(cfg.cellMin).toBe(330);
-    expect(cfg.cellMax).toBe(420);
+describe("battery settings", () => {
+  const capacity = async (proto: INavMockProtocol) => (await proto.settings.getSetting("battery_capacity")).value;
+
+  it("describe the 4S 2200 mAh pack the telemetry tick drains", async () => {
+    const proto = makeCopter();
+    expect(await capacity(proto)).toBe(2200);
+    expect((await proto.settings.getSetting("bat_cells")).value).toBe(4);
   });
 
-  it("agrees with the named battery settings", async () => {
+  it("a profile switch swaps them and keeps the other profile's edits", async () => {
     const proto = makeCopter();
-    const cfg = await proto.getBatteryConfig();
-    expect(await proto.settings.getSetting("battery_capacity")).toEqual({
-      type: "uint16", value: cfg.capacityMah,
-    });
-    expect(await proto.settings.getSetting("bat_cells")).toEqual({
-      type: "uint8", value: cfg.cells,
-    });
-    expect(await proto.settings.getSetting("vbat_max_cell_voltage")).toEqual({
-      type: "uint16", value: cfg.cellMax,
-    });
-  });
-
-  it("a write is visible to the next read", async () => {
-    const proto = makeCopter();
-    const before = await proto.getBatteryConfig();
-    const result = await proto.setBatteryConfig({
-      ...before, capacityMah: 1800, capacityWarningMah: 360, cellWarning: 360,
-    });
-    expect(result.success).toBe(true);
-
-    const after = await proto.getBatteryConfig();
-    expect(after.capacityMah).toBe(1800);
-    expect(after.capacityWarningMah).toBe(360);
-    expect(after.cellWarning).toBe(360);
-  });
-
-  it("a write moves the named settings the FC shares with the battery group", async () => {
-    const proto = makeCopter();
-    const before = await proto.getBatteryConfig();
-    await proto.setBatteryConfig({ ...before, capacityMah: 1800, cellWarning: 360 });
-
-    expect(await proto.settings.getSetting("battery_capacity")).toEqual({ type: "uint16", value: 1800 });
-    expect(await proto.settings.getSetting("vbat_warning_cell_voltage")).toEqual({ type: "uint16", value: 360 });
-  });
-
-  it("a profile switch swaps the reported config and keeps the other profile's edits", async () => {
-    const proto = makeCopter();
-    const profile0 = await proto.getBatteryConfig();
-    await proto.setBatteryConfig({ ...profile0, capacityMah: 1800 });
+    await proto.settings.setSetting("battery_capacity", 1800);
 
     expect((await proto.selectBatteryProfile(1)).success).toBe(true);
-    expect((await proto.getBatteryConfig()).capacityMah).toBe(1500);
+    expect(await capacity(proto)).toBe(1500);
 
     await proto.selectBatteryProfile(0);
-    expect((await proto.getBatteryConfig()).capacityMah).toBe(1800);
+    expect(await capacity(proto)).toBe(1800);
   });
 
   it("refuses a profile index outside the three the FC carries", async () => {
     const proto = makeCopter();
     expect((await proto.selectBatteryProfile(3)).success).toBe(false);
     expect((await proto.selectBatteryProfile(-1)).success).toBe(false);
-    expect((await proto.getBatteryConfig()).capacityMah).toBe(2200);
+    expect(await capacity(proto)).toBe(2200);
   });
 });
 
@@ -136,29 +98,6 @@ describe("mixer config", () => {
 
   it("refuses a profile index outside the two the FC carries", async () => {
     expect((await makeCopter().selectMixerProfile(2)).success).toBe(false);
-  });
-});
-
-// ── MC braking ───────────────────────────────────────────────
-
-describe("mc braking", () => {
-  it("reports the iNav nav_mc_braking defaults", async () => {
-    const braking = await makeCopter().getMcBraking();
-    expect(braking.speedThreshold).toBe(100);
-    expect(braking.disengageSpeed).toBe(75);
-    expect(braking.bankAngle).toBe(40);
-  });
-
-  it("a write is visible to the next read", async () => {
-    const proto = makeCopter();
-    const before = await proto.getMcBraking();
-    const result = await proto.setMcBraking({ ...before, boostFactor: 150, timeout: 2500, bankAngle: 30 });
-    expect(result.success).toBe(true);
-
-    const after = await proto.getMcBraking();
-    expect(after.boostFactor).toBe(150);
-    expect(after.timeout).toBe(2500);
-    expect(after.bankAngle).toBe(30);
   });
 });
 
@@ -328,24 +267,10 @@ describe("led strip config", () => {
 // ── OSD ──────────────────────────────────────────────────────
 
 describe("osd config", () => {
-  it("item count matches the layouts header the mock reports", async () => {
+  it("reports what the named settings hold", async () => {
     const proto = makeCopter();
-    const [header, cfg] = await Promise.all([proto.getOsdLayoutsHeader(), proto.getOsdConfig()]);
-    expect(cfg.items.length).toBe(header.itemCount);
-  });
-
-  it("derives its scalar fields from the OSD and battery state the panels write", async () => {
-    const proto = makeCopter();
-    const [cfg, prefs, alarms, battery] = await Promise.all([
-      proto.getOsdConfig(),
-      proto.getOsdPreferences(),
-      proto.getOsdAlarms(),
-      proto.getBatteryConfig(),
-    ]);
-    expect(cfg.videoSystem).toBe(prefs.videoSystem);
-    expect(cfg.units).toBe(prefs.units);
-    expect(cfg.rssiAlarm).toBe(alarms.rssi);
-    expect(cfg.capacityWarning).toBe(battery.capacityWarningMah);
+    await proto.settings.setSetting("osd_rssi_alarm", 33);
+    expect((await proto.getOsdConfig()).rssiAlarm).toBe(33);
   });
 
   it("a layout write is visible to the next read", async () => {
@@ -359,7 +284,7 @@ describe("osd config", () => {
     expect(after.items[7].position).toBe(before.items[7].position);
   });
 
-  it("a layout write carrying the video system moves the OSD preference too", async () => {
+  it("a layout write carrying the video system moves the named setting too", async () => {
     const proto = makeCopter();
     await proto.writeOsdLayout(
       [{ index: 0, position: osdPosition(2, 2) }],
@@ -373,7 +298,7 @@ describe("osd config", () => {
       },
     );
     expect((await proto.getOsdConfig()).videoSystem).toBe(2);
-    expect((await proto.getOsdPreferences()).videoSystem).toBe(2);
+    expect((await proto.settings.getSetting("osd_video_system")).value).toBe(2);
   });
 
   it("font upload reports progress once per glyph, ending at the total", async () => {

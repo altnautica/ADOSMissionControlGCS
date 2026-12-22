@@ -8,6 +8,8 @@
  * - concurrent recording writes never drop an index entry, imports are
  *   never trimmed by the live-recording cap, and neither is a recording a
  *   flight in history uses;
+ * - a reconnect in flight goes on recording the same flight;
+ * - a flight cut off by a reload is finished from what was stored;
  * - a storage failure stops a recording at the chunk that failed and keeps
  *   what was written.
  *
@@ -30,6 +32,7 @@ vi.mock("idb-keyval", () => {
         ? Promise.reject(new DOMException("Quota exceeded", "QuotaExceededError"))
         : later(void store.set(k, v)),
     del: (k: string) => later(void store.delete(k)),
+    update: (k: string, change: (v: unknown) => unknown) => later(void store.set(k, change(store.get(k)))),
     keys: () => later([...store.keys()]),
     createStore: () => ({}),
   };
@@ -37,14 +40,14 @@ vi.mock("idb-keyval", () => {
 vi.mock("@/lib/environment/weather-provider", () => ({ getWeatherSnapshot: async () => null }));
 vi.mock("@/lib/geocoding/reverse", () => ({ reverseGeocode: async () => null }));
 
-import { clearLifecycleState, notifyArmed } from "@/lib/flight-lifecycle";
+import { clearLifecycleState, notifyArmed, notifySessionStarted, recoverFlights } from "@/lib/flight-lifecycle";
 import {
   isRecordingFor,
   listRecordings,
   loadRecordingFrames,
   onRecordingStorageFailure,
   recordFrameFor,
-  RECORDING_CHUNK_FRAMES,
+  LIVE_FLUSH_FRAMES,
   setRecordingFromFrames,
   startRecordingFor,
   stopRecordingFor,
@@ -248,19 +251,90 @@ describe("storage failure", () => {
     const unsubscribe = onRecordingStorageFailure((err) => failures.push(err));
     const id = startRecordingFor("node:full", "Full");
     // The high-rate IMU channel bypasses rate limiting, so every frame lands.
-    for (let i = 0; i < RECORDING_CHUNK_FRAMES; i++) recordFrameFor("node:full", "imu_highrate", { i });
+    for (let i = 0; i < LIVE_FLUSH_FRAMES; i++) recordFrameFor("node:full", "imu_highrate", { i });
     idbFail.key = new RegExp(`${id}:1$`);
     tick(5000);
     for (let i = 0; i < 10; i++) recordFrameFor("node:full", "imu_highrate", { i });
     tick(5000);
-    for (let i = 0; i < RECORDING_CHUNK_FRAMES; i++) recordFrameFor("node:full", "imu_highrate", { i });
+    for (let i = 0; i < LIVE_FLUSH_FRAMES; i++) recordFrameFor("node:full", "imu_highrate", { i });
     const recording = await stopRecordingFor("node:full");
     unsubscribe();
 
     expect(failures).toHaveLength(1);
     expect(recording?.truncatedAtMs).toBe(5000);
-    expect(recording?.frameCount).toBe(RECORDING_CHUNK_FRAMES);
+    expect(recording?.frameCount).toBe(LIVE_FLUSH_FRAMES);
     idbFail.key = null;
-    expect(await loadRecordingFrames(id)).toHaveLength(RECORDING_CHUNK_FRAMES);
+    expect(await loadRecordingFrames(id)).toHaveLength(LIVE_FLUSH_FRAMES);
+  });
+});
+
+describe("a link that drops in flight", () => {
+  it("goes on recording, and landing joins the pieces into one recording", async () => {
+    notifyArmed(DRONE, "Drone 1", true, {});
+    tick(1000);
+    recordFrameFor(DRONE, "position", { lat: 12.97, lon: 77.59, relativeAlt: 10 });
+    tick(1000);
+    await stopRecordingFor(DRONE); // what losing the session does
+
+    tick(8000);
+    notifySessionStarted(DRONE);
+    notifyArmed(DRONE, "Drone 1", true, {});
+    expect(isRecordingFor(DRONE)).toBe(true);
+    tick(1000);
+    recordFrameFor(DRONE, "position", { lat: 12.98, lon: 77.59, relativeAlt: 60 });
+    tick(1000);
+    notifyArmed(DRONE, "Drone 1", false, {});
+
+    const [flight] = await completed(DRONE);
+    expect(recordFor(DRONE)).toHaveLength(1);
+    expect(flight.maxAlt).toBe(60);
+    const frames = await loadRecordingFrames(flight.recordingId!);
+    expect(frames.map((f) => f.offsetMs)).toEqual([1000, 11_000]);
+    const own = (await listRecordings()).filter((r) => r.droneId === DRONE && r.startTime >= flight.startTime);
+    expect(own.map((r) => r.id)).toEqual([flight.recordingId]);
+  });
+
+  it("does not restart a recording the operator stopped in the same session", async () => {
+    notifyArmed(DRONE, "Drone 1", true, {});
+    await stopRecordingFor(DRONE);
+    notifyArmed(DRONE, "Drone 1", true, {});
+    expect(isRecordingFor(DRONE)).toBe(false);
+  });
+});
+
+describe("a page that closed in flight", () => {
+  it("finishes the flight as aborted from the frames stored before it closed", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const id = "rec-cut-off";
+    const started = now;
+    await setRecordingFromFrames(id, "Cut off", [
+      { offsetMs: 0, channel: "position", data: { lat: 12.97, lon: 77.59, relativeAlt: 0 } },
+      { offsetMs: 5000, channel: "position", data: { lat: 12.98, lon: 77.59, relativeAlt: 40 } },
+    ], { droneId: "node:gone", startTimeMs: started });
+    const { get, set } = await import("idb-keyval");
+    const index = (await get<{ id: string }[]>("altcmd:recordings-index"))!;
+    await set("altcmd:recordings-index", index.map((r) => (r.id === id ? { ...r, imported: undefined, open: true } : r)));
+    useHistoryStore.getState().addRecord({
+      id: "flight-cut-off", droneId: "node:gone", droneName: "Gone", date: started, startTime: started, endTime: started,
+      duration: 0, waypointCount: 0, status: "in_progress", recordingId: id, recordingSegments: [id], updatedAt: started,
+    });
+
+    const recovering = recoverFlights();
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+    vi.runAllTimers();
+    vi.useRealTimers();
+    await recovering;
+
+    const [flight] = recordFor("node:gone");
+    expect(flight).toMatchObject({ status: "aborted", duration: 5, maxAlt: 40, hasTelemetry: true, recordingId: id });
+    expect((await listRecordings()).find((r) => r.id === id)?.open).toBeUndefined();
+  });
+
+  it("leaves a flight this page is flying alone", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    notifyArmed(DRONE, "Drone 1", true, {});
+    await recoverFlights();
+    vi.useRealTimers();
+    expect(recordFor(DRONE)[0].status).toBe("in_progress");
   });
 });

@@ -9,7 +9,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { renderSettingsPage } from "../helpers/settings-form";
 
 import { DiscoverySection } from "@/components/command/settings/DiscoverySection";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
@@ -27,14 +27,7 @@ const CONFIG = {
 
 function renderSection(config: Record<string, unknown> | null = CONFIG) {
   const setValue = vi.fn(async () => {});
-  renderWithIntl(
-    <DiscoverySection
-      nodeDeviceId="node-1"
-      config={config}
-      readOnly={false}
-      setValue={setValue}
-    />,
-  );
+  renderSettingsPage(<DiscoverySection nodeDeviceId="node-1" />, { config, setValue });
   return { setValue };
 }
 
@@ -72,7 +65,7 @@ function reportWith(overrides: Record<string, unknown> = {}) {
 describe("DiscoverySection config switch", () => {
   it("writes the mDNS announcement flag through the shared config writer", async () => {
     const { setValue } = renderSection();
-    fireEvent.click(screen.getByText("Advertise over mDNS"));
+    fireEvent.click(screen.getByRole("switch", { name: "Advertise over mDNS" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith("discovery.mdns_enabled", "false"),
     );
@@ -88,8 +81,8 @@ describe("DiscoverySection advertised reach", () => {
   it("states the LAN requirement when no client is attached", () => {
     renderSection();
     expect(
-      screen.getByText(/can only be read over the node's LAN connection/),
-    ).toBeTruthy();
+      screen.getAllByText(/can only be read over the node's LAN connection/).length,
+    ).toBeGreaterThan(0);
   });
 
   it("renders the node-reported names and URLs verbatim", async () => {
@@ -124,8 +117,8 @@ describe("DiscoverySection advertised reach", () => {
     renderSection();
 
     expect(
-      screen.getByText(/can only be read over the node's LAN connection/),
-    ).toBeTruthy();
+      screen.getAllByText(/can only be read over the node's LAN connection/).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText("benchnode")).toBeNull();
     expect(getSetupStatus).not.toHaveBeenCalled();
   });
@@ -172,8 +165,8 @@ describe("DiscoverySection advertised reach", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("Could not read the node's advertised names."),
-      ).toBeTruthy(),
+        screen.getAllByText("Could not read the node's advertised names.").length,
+      ).toBeGreaterThan(0),
     );
   });
 });

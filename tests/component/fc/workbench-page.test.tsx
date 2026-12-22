@@ -1,0 +1,219 @@
+/**
+ * A page made of a spec: what it shows for the connected vehicle, what an
+ * edit looks like, and what reaches the vehicle on Save.
+ *
+ * @license GPL-3.0-only
+ */
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithIntl } from "../../helpers/intl-wrapper";
+import { selectTestProtocol } from "../../helpers/selected-drone";
+
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
+
+import { inavFailsafePage } from "@/components/fc/pages/inav-failsafe";
+import { outputsPage } from "@/components/fc/pages/outputs";
+import { powerPage } from "@/components/fc/pages/power";
+import { FcWorkbenchPage } from "@/components/fc/workbench/FcWorkbenchPage";
+import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { INavMockProtocol } from "@/mock/inav-mock-protocol";
+import { MockProtocol } from "@/mock/mock-protocol";
+import type { MockFirmware } from "@/mock/mock-firmware";
+import { useDirtyPanelsStore } from "@/stores/dirty-panels-store";
+import { useDroneStore } from "@/stores/drone-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
+import { usePanelCacheStore } from "@/stores/panel-cache-store";
+import { invalidateParamList } from "@/stores/param-list-cache";
+import { useParamSafetyStore } from "@/stores/param-safety-store";
+
+const DRONE = "workbench-drone";
+/** No drawing: these are about the controls. */
+const plain = (spec: FcPageSpec): FcPageSpec => ({ ...spec, visual: undefined });
+
+const row = (param: string) => document.querySelector<HTMLElement>(`[data-param="${param}"]`);
+const input = async (param: string) => {
+  await waitFor(() => expect(row(param)?.querySelector("input")).toBeTruthy());
+  return row(param)!.querySelector("input")!;
+};
+const press = (name: string | RegExp) => act(async () => { fireEvent.click(screen.getByRole("button", { name })); });
+
+beforeAll(() => {
+  vi.stubGlobal("fetch", async (url: string) =>
+    new Response(readFileSync(path.resolve(__dirname, `../../../public${url}`))));
+});
+beforeEach(() => {
+  vi.clearAllMocks();
+  useNodeRegistryStore.getState().attachFc(DRONE, DRONE);
+  useNodeRegistryStore.getState().updateFcTelemetry(DRONE, { armState: "disarmed" });
+  useDroneStore.setState({ connectionState: "connected", armState: "disarmed" });
+});
+afterEach(() => {
+  cleanup();
+  selectTestProtocol(null);
+  invalidateParamList();
+  usePanelCacheStore.getState().clear();
+  useNodeRegistryStore.getState().clear();
+  useParamSafetyStore.setState(useParamSafetyStore.getInitialState(), true);
+});
+
+function connect(firmware: MockFirmware): MockProtocol {
+  const protocol = new MockProtocol(firmware);
+  selectTestProtocol(protocol, { vehicleInfo: protocol.getVehicleInfo() }, DRONE);
+  return protocol;
+}
+
+describe("a spec page over parameters", () => {
+  it("marks an edit with its previous value, reviews it and saves it", async () => {
+    const protocol = connect("ardupilot-copter");
+    const write = vi.spyOn(protocol, "setParameter");
+    renderWithIntl(<FcWorkbenchPage spec={plain(powerPage)} />);
+    const field = await input("BATT_LOW_VOLT");
+    const before = field.value;
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+
+    fireEvent.change(field, { target: { value: "13.2" } });
+    expect(row("BATT_LOW_VOLT")).toHaveTextContent(`was ${before} V`);
+    expect(screen.getByText("1 change")).toBeInTheDocument();
+    await press("Review");
+    expect(within(screen.getByRole("list", { name: "Review" })).getByText("13.2 V")).toBeInTheDocument();
+
+    await press("Save");
+    expect(write.mock.calls).toEqual([["BATT_LOW_VOLT", 13.2]]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Write to flash" })).toBeInTheDocument());
+    expect(row("BATT_LOW_VOLT")).not.toHaveTextContent("was");
+  });
+
+  it("discards every edit at once", async () => {
+    connect("ardupilot-copter");
+    renderWithIntl(<FcWorkbenchPage spec={plain(powerPage)} />);
+    const field = await input("BATT_LOW_VOLT");
+    const before = field.value;
+    fireEvent.change(field, { target: { value: "9" } });
+    expect(useDirtyPanelsStore.getState().panels.get("power")?.count).toBe(1);
+    await press("Discard");
+    expect(field.value).toBe(before);
+    expect(useDirtyPanelsStore.getState().panels.size).toBe(0);
+  });
+
+  it("writes nothing when a value is out of range, and marks the field", async () => {
+    const protocol = connect("px4");
+    const write = vi.spyOn(protocol, "setParameter");
+    renderWithIntl(<FcWorkbenchPage spec={plain(powerPage)} />);
+    // Shown as a percentage; the vehicle stores a fraction of 0.12 to 0.5.
+    const field = await input("BAT_LOW_THR");
+    expect(field.value).toBe("15");
+    fireEvent.change(field, { target: { value: "80" } });
+    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"));
+    await press("Save");
+    expect(write).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("BAT_LOW_THR = 0.8 is outside 0.12 to 0.5"), "warning");
+  });
+
+  it("shows and writes an older release's parameter in today's unit", async () => {
+    const protocol = connect("ardupilot-copter");
+    const { getAllParameters, getParameter } = protocol;
+    const old = { name: "RTL_ALT", value: 1500, type: 9, index: 0, count: 1 };
+    protocol.getAllParameters = async () =>
+      [...(await getAllParameters.call(protocol)).filter((p) => p.name !== "RTL_ALT_M"), old];
+    protocol.getParameter = async (name) => (name === "RTL_ALT" ? old : getParameter.call(protocol, name));
+    const write = vi.spyOn(protocol, "setParameter").mockResolvedValue({ success: true, resultCode: 0, message: "" });
+    renderWithIntl(<FcWorkbenchPage spec={{ id: "rtl", title: "power", help: "powerHelp", groups: [{ id: "g", title: "battery", match: /^RTL_ALT_M$/ }] }} />);
+    const field = await input("RTL_ALT_M");
+    expect(field.value).toBe("15");
+    fireEvent.change(field, { target: { value: "20" } });
+    await press("Save");
+    expect(write.mock.calls).toEqual([["RTL_ALT", 2000]]);
+  });
+
+  it("leaves out what the vehicle lacks, and says so when nothing is left", async () => {
+    connect("ardupilot-copter");
+    renderWithIntl(<FcWorkbenchPage spec={{ id: "none", title: "power", help: "powerHelp", groups: [{ id: "g", title: "battery", match: /^SOAR_/ }] }} />);
+    expect(await screen.findByText("This vehicle does not have these settings.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Parameters" })).toBeInTheDocument();
+  });
+
+  it("keeps Betaflight's stored hundredths behind volts", async () => {
+    const protocol = connect("betaflight");
+    const write = vi.spyOn(protocol, "setParameter");
+    renderWithIntl(<FcWorkbenchPage spec={plain(powerPage)} />);
+    fireEvent.change(await input("BF_BATT_WARNING_CELL"), { target: { value: "3.45" } });
+    await press("Save");
+    expect(write.mock.calls).toEqual([["BF_BATT_WARNING_CELL", 345]]);
+  });
+});
+
+describe("numbered parameters as a table", () => {
+  const outputs = { ...plain(outputsPage), tools: undefined };
+
+  it("names a cell by its row and column, and its change the same way", async () => {
+    connect("ardupilot-copter");
+    renderWithIntl(<FcWorkbenchPage spec={outputs} />);
+    fireEvent.change(await input("SERVO3_MIN"), { target: { value: "1050" } });
+    expect(screen.getByLabelText("Output 3 Minimum")).toHaveValue(1050);
+    await press("Review");
+    expect(within(screen.getByRole("list", { name: "Review" })).getByText("Output 3 Minimum")).toBeInTheDocument();
+  });
+
+  it("does not save an output whose limits cross, and says which", async () => {
+    const protocol = connect("ardupilot-copter");
+    const write = vi.spyOn(protocol, "setParameter");
+    renderWithIntl(<FcWorkbenchPage spec={outputs} />);
+    fireEvent.change(await input("SERVO2_MIN"), { target: { value: "2100" } });
+    expect(await screen.findByText(/Output 2: the minimum must be below the maximum/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.change(await input("SERVO2_MIN"), { target: { value: "1000" } });
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("locks the frame while the vehicle may be armed", async () => {
+    connect("ardupilot-copter");
+    renderWithIntl(<FcWorkbenchPage spec={{ id: "t", title: "outputs", help: "outputsHelp", groups: [{ id: "g", title: "outputs", fields: [{ param: "FRAME_CLASS" }] }] }} />);
+    const choice = () => row("FRAME_CLASS")?.querySelector("button[role=combobox]");
+    await waitFor(() => expect(choice()).toBeEnabled());
+    act(() => useDroneStore.setState({ connectionState: "connected", armState: "armed" }));
+    expect(choice()).toBeDisabled();
+  });
+});
+
+describe("a spec page over iNav settings", () => {
+  async function openFailsafe(vehicleClass: "copter" | "plane" = "copter") {
+    const protocol = new INavMockProtocol({ vehicleClass });
+    await protocol.connect(null as never);
+    selectTestProtocol(protocol, { vehicleInfo: protocol.getVehicleInfo() }, DRONE);
+    const write = vi.spyOn(protocol.settings, "setSetting");
+    const store = vi.spyOn(protocol, "commitParamsToFlash");
+    renderWithIntl(<FcWorkbenchPage spec={plain(inavFailsafePage)} />);
+    return { write, store };
+  }
+
+  it("writes only the setting that changed, in its stored unit, and stores it", async () => {
+    const { write, store } = await openFailsafe();
+    const field = await input("failsafe_min_distance");
+    fireEvent.change(field, { target: { value: "25" } });
+    expect(row("failsafe_min_distance")).toHaveTextContent("was 0 m");
+    await press("Save");
+    await waitFor(() => expect(store).toHaveBeenCalledTimes(1));
+    expect(write.mock.calls).toEqual([["failsafe_min_distance", 2500]]);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
+  });
+
+  it("gives a plane its landing attitude", async () => {
+    await openFailsafe("plane");
+    expect((await input("failsafe_fw_roll_angle")).value).toBe("-20");
+  });
+
+  it("gives a copter no plane settings, and typing a value back is no change", async () => {
+    await openFailsafe();
+    const field = await input("failsafe_delay");
+    expect(field.value).toBe("0.5");
+    expect(row("failsafe_fw_roll_angle")).toBeNull();
+    fireEvent.change(field, { target: { value: "0.8" } });
+    fireEvent.change(field, { target: { value: "0.5" } });
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(useDirtyPanelsStore.getState().panels.size).toBe(0);
+  });
+});

@@ -62,7 +62,7 @@ export function EnergyCard() {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-3 text-xs md:grid-cols-[minmax(240px,300px)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-x-6 gap-y-3 text-xs md:grid-cols-[minmax(240px,380px)_minmax(0,1fr)]">
       <section className="flex min-w-0 flex-col gap-1.5" aria-label={t("packSection")}>
         <PropertyRow label={t("battery")}>
           <div className="flex min-w-0 items-center gap-1">

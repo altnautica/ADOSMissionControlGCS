@@ -6,9 +6,12 @@
  */
 
 import { mockParams, type MockParam } from "./mock-param";
-import { ARDUPILOT_COMMON_PARAMS } from "./mock-params-ardupilot";
+import { COPTER_TUNING, SUB_TUNING } from "./mock-params-tuning";
+import { SUB_SETUP } from "./mock-params-setup";
+import { ARDUPILOT_COMMON_PARAMS, TRAFFIC_PARAMS } from "./mock-params-ardupilot";
 
 export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
+  ...COPTER_TUNING,
   ATC_RAT_RLL_P: 0.135,
   ATC_RAT_RLL_I: 0.135,
   ATC_RAT_RLL_D: 0.0036,
@@ -54,7 +57,7 @@ export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockPara
 
   ARMING_RUDDER: 2,
 
-  FRAME_CLASS: 1, // 1 = Rover
+  FRAME_CLASS: 1, // Quad
   FRAME_TYPE: 1, // X
 
   MOT_BAT_VOLT_MAX: 25.2,
@@ -83,6 +86,7 @@ export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockPara
   FLTMODE5: 6, // RTL
   FLTMODE6: 9, // LAND
   FLTMODE_CH: 5,
+  FLTMODE_GCSBLOCK: 0,
 
   SIMPLE: 0,
 
@@ -111,16 +115,16 @@ export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockPara
   BCN_ALT: 0,
   BCN_ORIENT_YAW: 0,
 
-  ADSB_TYPE: 0,
-  ADSB_LIST_MAX: 25,
-  ADSB_LIST_RADIUS: 2000,
-  ADSB_ICAO_ID: 0,
-  ADSB_EMIT_TYPE: 14,
+  ...TRAFFIC_PARAMS,
 
-  AVD_ENABLE: 0,
-  AVD_F_ACTION: 2,
-  AVD_F_DIST_XY: 300,
-  AVD_F_DIST_Z: 100,
+  SERVO10_FUNCTION: 88, // Winch
+  WINCH_TYPE: 1, // PWM
+  WINCH_RATE_MAX: 1,
+  WINCH_POS_P: 1,
+  WINCH_RATE_UP: 1,
+  WINCH_RATE_DN: 2,
+  WINCH_OPTIONS: 7,
+  WINCH_RC_FUNC: 0,
 
   AVOID_ENABLE: 7,
   AVOID_MARGIN: 2,
@@ -138,8 +142,9 @@ export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockPara
   ACRO_Y_RATE: 202.5,
 })];
 
-/** A traditional helicopter: a swashplate and a governed main rotor instead of motors. */
-export const HELI_MOCK_PARAMS: MockParam[] = [...MOCK_PARAMS, ...mockParams({
+/** A traditional helicopter: a swashplate and a governed main rotor (its H_ group)
+ * instead of motors, so it has no MOT_ one. */
+export const HELI_MOCK_PARAMS: MockParam[] = [...MOCK_PARAMS.filter((p) => !p.name.startsWith("MOT_")), ...mockParams({
   FRAME_CLASS: 6, // Heli
 
   H_SW_TYPE: 3,
@@ -178,6 +183,8 @@ export const HELI_MOCK_PARAMS: MockParam[] = [...MOCK_PARAMS, ...mockParams({
 })];
 
 export const ARDUSUB_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
+  ...SUB_SETUP,
+  ...SUB_TUNING,
   ATC_RAT_RLL_P: 0.135,
   ATC_RAT_RLL_I: 0.135,
   ATC_RAT_RLL_D: 0.0036,

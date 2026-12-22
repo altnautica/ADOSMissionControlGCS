@@ -6,22 +6,22 @@
  * @license GPL-3.0-only
  */
 import { describe, it, expect } from "vitest";
-import { NAV_COMMAND_OPTIONS } from "../../../src/components/planner/waypoint-constants";
+import { NAV_COMMANDS } from "../../../src/components/planner/waypoint-constants";
 import { cmdMap } from "../../../src/lib/mission/command-map";
 import { createPX4Handler } from "../../../src/lib/protocol/firmware/px4";
 
-/** The same predicate the waypoint inspector's command select applies to NAV_COMMAND_OPTIONS. */
-function filterNav(supported: Set<number> | null, current: string) {
-  if (!supported) return NAV_COMMAND_OPTIONS;
-  return NAV_COMMAND_OPTIONS.filter(
-    (o) => o.value === current || supported.has(cmdMap[o.value]),
+/** The same predicate the waypoint inspector's command select applies to NAV_COMMANDS. */
+function filterNav(supported: Set<number> | null, current: string): readonly string[] {
+  if (!supported) return NAV_COMMANDS;
+  return NAV_COMMANDS.filter(
+    (c) => c === current || supported.has(cmdMap[c]),
   );
 }
 
 describe("planner nav-command firmware gate", () => {
   it("hides the ArduPilot-only spline waypoint on PX4, keeps the standard waypoint", () => {
     const supported = new Set(createPX4Handler("copter").getSupportedMissionCommands?.() ?? []);
-    const values = filterNav(supported, "WAYPOINT").map((o) => o.value);
+    const values = filterNav(supported, "WAYPOINT");
     expect(values).toContain("WAYPOINT");
     expect(values).not.toContain("SPLINE_WAYPOINT");
   });
@@ -30,11 +30,11 @@ describe("planner nav-command firmware gate", () => {
     const supported = new Set(createPX4Handler("copter").getSupportedMissionCommands?.() ?? []);
     // A waypoint already set to SPLINE (e.g. an imported ArduPilot plan) still
     // shows its value so the user can see and change it.
-    const values = filterNav(supported, "SPLINE_WAYPOINT").map((o) => o.value);
+    const values = filterNav(supported, "SPLINE_WAYPOINT");
     expect(values).toContain("SPLINE_WAYPOINT");
   });
 
   it("shows every nav command when the firmware imposes no restriction (null)", () => {
-    expect(filterNav(null, "WAYPOINT")).toEqual(NAV_COMMAND_OPTIONS);
+    expect(filterNav(null, "WAYPOINT")).toEqual(NAV_COMMANDS);
   });
 });

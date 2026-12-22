@@ -7,96 +7,55 @@
  */
 
 import { useTranslations } from "next-intl";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DataValue } from "@/components/ui/data-value";
-import { Play } from "lucide-react";
-import type { FlightRecord, FlightFlag } from "@/lib/types";
-import { useReanalysis } from "./use-reanalysis";
+import { Card } from "@/components/ui/card";
+import { Stat } from "@/components/ui/stat";
+import type { FlightRecord } from "@/lib/types";
+import { ReanalyzeButton } from "./ReanalyzeButton";
+import { SEVERITY_VARIANT } from "./severity";
 
-interface AnalysisTabProps {
-  record: FlightRecord;
-}
-
-const severityVariant: Record<FlightFlag["severity"], "success" | "warning" | "error" | "neutral"> = {
-  info: "neutral",
-  warning: "warning",
-  error: "error",
-};
-
-export function AnalysisTab({ record }: AnalysisTabProps) {
+export function AnalysisTab({ record }: { record: FlightRecord }) {
   const tq = useTranslations("history.analysisTab");
-  const reanalysis = useReanalysis(record);
+  const tSeverity = useTranslations("history.severity");
   const flags = record.flags ?? [];
   const health = record.health ?? {};
-
   const hasHealth = Object.values(health).some((v) => v !== undefined);
 
   return (
-    <div className="flex flex-col gap-3">
-      <Card title={tq("healthSummary")} padding={true}>
+    <div className="@container flex flex-col gap-3">
+      {record.recordingId && <ReanalyzeButton record={record} label={tq("runAgain")} />}
+      <Card title={tq("healthSummary")} className="h-auto">
         {hasHealth ? (
-          <div className="grid grid-cols-2 gap-3">
-            {health.avgSatellites !== undefined && (
-              <DataValue label={tq("avgSats")} value={health.avgSatellites} />
-            )}
-            {health.avgHdop !== undefined && (
-              <DataValue label={tq("avgHDOP")} value={health.avgHdop} />
-            )}
-            {health.maxVibrationRms !== undefined && (
-              <DataValue label={tq("maxVibRMS")} value={health.maxVibrationRms} unit="m/s²" />
-            )}
-            {health.batteryHealthPct !== undefined && (
-              <DataValue label={tq("batteryUsed")} value={health.batteryHealthPct} unit="%" />
-            )}
+          <div className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-4">
+            <Stat surface="inset" label={tq("avgSats")} value={health.avgSatellites} />
+            <Stat surface="inset" label={tq("avgHDOP")} value={health.avgHdop} />
+            <Stat surface="inset" label={tq("maxVibRMS")} value={health.maxVibrationRms} unit="m/s²" />
+            <Stat surface="inset" label={tq("batteryUsed")} value={health.batteryHealthPct} unit="%" />
           </div>
         ) : (
-          <p className="text-2xs text-text-tertiary">{tq("noHealthStatsYet")}</p>
+          <p className="text-xs text-text-tertiary">{tq("noHealthStatsYet")}</p>
         )}
       </Card>
 
-      <Card title={tq("flags")} padding={true}>
+      <Card title={tq("flags")} className="h-auto">
         {flags.length === 0 ? (
-          <p className="text-2xs text-text-tertiary">No anomaly flags. ✓</p>
+          <p className="text-xs text-text-tertiary">{tq("noFlags")}</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-border-default">
             {flags.map((f, i) => (
-              <li key={`${f.type}-${i}`} className="flex flex-col gap-1 border-l-2 border-border-default pl-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant={severityVariant[f.severity]} size="sm">
-                    {f.severity}
-                  </Badge>
-                  <span className="text-xs text-text-primary font-mono">{f.type}</span>
+              <li key={`${f.type}-${i}`} className="flex items-start gap-3 py-2 text-xs">
+                <Badge variant={SEVERITY_VARIANT[f.severity]} size="sm" className="shrink-0">
+                  {tSeverity(f.severity)}
+                </Badge>
+                <div className="min-w-0">
+                  <p className="text-text-primary">{f.message}</p>
+                  {f.suggestion && <p className="text-text-tertiary">{f.suggestion}</p>}
                 </div>
-                <p className="text-2xs text-text-secondary">{f.message}</p>
-                {f.suggestion && (
-                  <p className="text-2xs text-text-tertiary italic">{f.suggestion}</p>
-                )}
               </li>
             ))}
           </ul>
         )}
       </Card>
-
-      {record.recordingId && (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Play size={12} />}
-            onClick={reanalysis.run}
-            disabled={reanalysis.running || reanalysis.recordingMissing}
-          >
-            {reanalysis.running ? "Analyzing…" : "Re-run analysis"}
-          </Button>
-          {reanalysis.recordingMissing && (
-            <p className="text-2xs text-text-tertiary">
-              {tq("theTelemetryRecordingForThis")}
-            </p>
-          )}
-        </>
-      )}
     </div>
   );
 }

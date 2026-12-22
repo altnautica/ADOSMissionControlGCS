@@ -8,20 +8,21 @@
  */
 "use client";
 
-import { useEffect, useRef, useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Copy, Trash2, FileDown, Pencil, FolderInput, FolderX, Folder } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { usePlanLibraryStore } from "@/stores/plan-library-store";
 import { useMissionStore } from "@/stores/mission-store";
 import { planWireSettings } from "@/stores/mission-transfer";
 import { useSimulationStore } from "@/stores/simulation-store";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ContextMenu, ContextMenuDivider, ContextMenuItem } from "@/components/ui/context-menu";
 import { currentExportOptions } from "@/lib/mission-io";
 import { exportWaypointsFormat, exportQGCPlan } from "@/lib/mission-io-formats";
 import { capturePlanExtras, clearPlanWorkspace } from "@/lib/plan-workspace";
 import { missionWireWaypoints } from "@/lib/mission-upload";
+import { MenuNameField } from "./MenuNameField";
 
 interface PlanContextMenuProps {
   planId: string;
@@ -34,148 +35,37 @@ interface PlanContextMenuProps {
 
 export function PlanContextMenu({ planId, x, y, onClose, onPlanRenamed }: PlanContextMenuProps) {
   const t = useTranslations("library");
-  const ref = useRef<HTMLDivElement>(null);
-  const plans = usePlanLibraryStore((s) => s.plans);
-  const folders = usePlanLibraryStore((s) => s.folders);
-  const deletePlan = usePlanLibraryStore((s) => s.deletePlan);
-  const duplicatePlan = usePlanLibraryStore((s) => s.duplicatePlan);
-  const updatePlanName = usePlanLibraryStore((s) => s.updatePlanName);
-  const movePlan = usePlanLibraryStore((s) => s.movePlan);
-  const activePlanId = usePlanLibraryStore((s) => s.activePlanId);
-  const currentWaypoints = useMissionStore((s) => s.waypoints);
   const { toast } = useToast();
+  const plan = usePlanLibraryStore((s) => s.plans.find((p) => p.id === planId));
+  const folders = usePlanLibraryStore((s) => s.folders);
+  const isActivePlan = usePlanLibraryStore((s) => s.activePlanId === planId);
+  const { deletePlan, duplicatePlan, updatePlanName, movePlan } = usePlanLibraryStore.getState();
+  const [view, setView] = useState<"menu" | "rename" | "move" | "delete">("menu");
 
-  const [renaming, setRenaming] = useState(false);
-  const [renameValue, setRenameValue] = useState("");
-  const [moving, setMoving] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const renameRef = useRef<HTMLInputElement>(null);
+  if (!plan) return null;
 
-  const plan = plans.find((p) => p.id === planId);
-  const isActivePlan = planId === activePlanId;
-
-  useEffect(() => {
-    // While the delete confirmation is up, a click in it is not an outside
-    // click: the dialog owns dismissal until it answers.
-    if (confirmingDelete) return;
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    // Escape closes the menu (or cancels its rename) and nothing else: the
-    // capture-phase stop keeps the planner from also closing the plans sheet.
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-    document.addEventListener("mousedown", handler);
-    document.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      document.removeEventListener("mousedown", handler);
-      document.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [onClose, confirmingDelete]);
-
-  useEffect(() => {
-    if (renaming && renameRef.current) {
-      renameRef.current.focus();
-      renameRef.current.select();
-    }
-  }, [renaming]);
-
-  const handleDuplicate = useCallback(() => {
-    duplicatePlan(planId);
-    toast(t("planDuplicated"), "info");
+  /** Run an action, say what it did and close the menu. */
+  const finish = (action: () => void, message: string, status: "info" | "success" = "info") => {
+    action();
+    toast(message, status);
     onClose();
-  }, [duplicatePlan, planId, toast, onClose, t]);
-
-  const handleDelete = useCallback(() => {
-    deletePlan(planId);
-    if (isActivePlan) {
-      clearPlanWorkspace();
-      useSimulationStore.getState().reset();
-    }
-    toast(t("planDeleted"), "info");
-    onClose();
-  }, [deletePlan, planId, isActivePlan, toast, onClose, t]);
+  };
 
   // The active plan exports what the editor holds, any other plan its saved
   // copy; either way with its transit legs, which interchange files cannot
   // express any other way.
-  const getExportWaypoints = useCallback(() => {
-    if (isActivePlan) return missionWireWaypoints(currentWaypoints, planWireSettings(useMissionStore.getState()));
-    if (!plan) return [];
-    return missionWireWaypoints(plan.waypoints, {
-      transitAltM: plan.settings?.transitAltM ?? null,
-      homeGroundElevation: plan.settings?.plannedHome?.groundAmsl,
-    });
-  }, [isActivePlan, currentWaypoints, plan]);
+  const exportedWaypoints = () => {
+    const mission = useMissionStore.getState();
+    return isActivePlan
+      ? missionWireWaypoints(mission.waypoints, planWireSettings(mission))
+      : missionWireWaypoints(plan.waypoints, {
+          transitAltM: plan.settings?.transitAltM ?? null,
+          homeGroundElevation: plan.settings?.plannedHome?.groundAmsl,
+        });
+  };
+  const exportOptions = () => currentExportOptions(isActivePlan ? undefined : plan.settings ?? {});
 
-  const handleExportWaypoints = useCallback(() => {
-    if (!plan) return;
-    const waypoints = getExportWaypoints();
-    exportWaypointsFormat(waypoints, plan.name, currentExportOptions(isActivePlan ? undefined : plan.settings ?? {}));
-    toast(t("exportedWaypoints"), "success");
-    onClose();
-  }, [plan, isActivePlan, getExportWaypoints, toast, onClose, t]);
-
-  const handleExportPlan = useCallback(() => {
-    if (!plan) return;
-    // The active plan exports what the editor holds (route AND fence/rally),
-    // any other plan its saved copy, so a file never mixes the two.
-    const extras = isActivePlan
-      ? capturePlanExtras()
-      : { geofence: plan.geofence, rally: plan.rally };
-    const waypoints = getExportWaypoints();
-    exportQGCPlan(waypoints, plan.name, extras, currentExportOptions(isActivePlan ? undefined : plan.settings ?? {}));
-    toast(t("exportedPlan"), "success");
-    onClose();
-  }, [plan, isActivePlan, getExportWaypoints, toast, onClose, t]);
-
-  const handleMove = useCallback((folderId: string | null) => {
-    movePlan(planId, folderId);
-    toast(t("planMoved"), "info");
-    onClose();
-  }, [movePlan, planId, toast, onClose, t]);
-
-  const handleStartRename = useCallback(() => {
-    if (!plan) return;
-    setRenameValue(plan.name);
-    setRenaming(true);
-  }, [plan]);
-
-  const handleRenameConfirm = useCallback(() => {
-    if (renameValue.trim()) {
-      updatePlanName(planId, renameValue.trim());
-      // Sync planner state if renaming the active plan
-      if (isActivePlan && onPlanRenamed) {
-        onPlanRenamed(renameValue.trim());
-      }
-      toast(t("planRenamed"), "info");
-    }
-    setRenaming(false);
-    onClose();
-  }, [updatePlanName, planId, renameValue, isActivePlan, onPlanRenamed, toast, onClose, t]);
-
-  if (!plan) return null;
-
-  const items = [
-    { id: "rename", label: t("rename"), icon: <Pencil size={12} />, action: handleStartRename },
-    { id: "duplicate", label: t("duplicate"), icon: <Copy size={12} />, action: handleDuplicate },
-    ...(folders.length > 0
-      ? [{ id: "move", label: t("moveTo"), icon: <FolderInput size={12} />, action: () => setMoving(true) }]
-      : []),
-    { id: "div1", divider: true },
-    { id: "export-wp", label: t("exportWaypoints"), icon: <FileDown size={12} />, action: handleExportWaypoints },
-    { id: "export-plan", label: t("exportPlanFile"), icon: <FileDown size={12} />, action: handleExportPlan },
-    { id: "div2", divider: true },
-    { id: "delete", label: t("delete"), icon: <Trash2 size={12} />, action: () => setConfirmingDelete(true), danger: true },
-  ];
-
-  if (confirmingDelete) {
+  if (view === "delete") {
     return (
       <ConfirmDialog
         open
@@ -183,77 +73,93 @@ export function PlanContextMenu({ planId, x, y, onClose, onPlanRenamed }: PlanCo
         message={t("deleteConfirm")}
         confirmLabel={t("delete")}
         variant="danger"
-        onConfirm={handleDelete}
+        onConfirm={() =>
+          finish(() => {
+            deletePlan(planId);
+            if (!isActivePlan) return;
+            clearPlanWorkspace();
+            useSimulationStore.getState().reset();
+          }, t("planDeleted"))
+        }
         onCancel={onClose}
       />
     );
   }
 
   return (
-    <div
-      ref={ref}
-      className="fixed z-[2000] bg-bg-primary border border-border-default shadow-lg py-1 min-w-[160px]"
-      style={{ left: x, top: y }}
-    >
-      {renaming ? (
-        <div className="px-2 py-1">
-          <input
-            ref={renameRef}
-            value={renameValue}
-            onChange={(e) => setRenameValue(e.target.value)}
-            onKeyDown={(e) => {
-              // Escape is handled by the menu's capture-phase listener.
-              if (e.key === "Enter") handleRenameConfirm();
-            }}
-            onBlur={handleRenameConfirm}
-            placeholder={t("planName")}
-            className="w-full px-2 py-1 text-xs bg-bg-tertiary border border-border-default text-text-primary outline-none"
-          />
-        </div>
-      ) : moving ? (
+    <ContextMenu x={x} y={y} onClose={onClose} ariaLabel={plan.name}>
+      {view === "rename" && (
+        <MenuNameField
+          name={plan.name}
+          label={t("planName")}
+          onCancel={onClose}
+          onCommit={(name) =>
+            finish(() => {
+              updatePlanName(planId, name);
+              if (isActivePlan) onPlanRenamed?.(name);
+            }, t("planRenamed"))
+          }
+        />
+      )}
+      {view === "move" && (
         <>
-          <button
-            onClick={() => handleMove(null)}
+          <ContextMenuItem
+            icon={<FolderX size={14} />}
+            label={t("noFolder")}
             disabled={plan.folderId === null}
-            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left text-text-primary hover:bg-bg-tertiary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
-          >
-            <FolderX size={12} />
-            {t("noFolder")}
-          </button>
-          {folders.length > 0 && <div className="my-1 border-t border-border-default" />}
+            onSelect={() => finish(() => movePlan(planId, null), t("planMoved"))}
+          />
+          <ContextMenuDivider />
           {folders.map((folder) => (
-            <button
+            <ContextMenuItem
               key={folder.id}
-              onClick={() => handleMove(folder.id)}
+              icon={<Folder size={14} />}
+              label={folder.name}
               disabled={plan.folderId === folder.id}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left text-text-primary hover:bg-bg-tertiary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
-            >
-              <Folder size={12} />
-              <span className="truncate">{folder.name}</span>
-            </button>
+              onSelect={() => finish(() => movePlan(planId, folder.id), t("planMoved"))}
+            />
           ))}
         </>
-      ) : (
-        items.map((item) =>
-          item.divider ? (
-            <div key={item.id} className="my-1 border-t border-border-default" />
-          ) : (
-            <button
-              key={item.id}
-              onClick={item.action}
-              className={cn(
-                "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer",
-                item.danger
-                  ? "text-status-error hover:bg-status-error/10"
-                  : "text-text-primary hover:bg-bg-tertiary"
-              )}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          )
-        )
       )}
-    </div>
+      {view === "menu" && (
+        <>
+          <ContextMenuItem icon={<Pencil size={14} />} label={t("rename")} onSelect={() => setView("rename")} />
+          <ContextMenuItem
+            icon={<Copy size={14} />}
+            label={t("duplicate")}
+            onSelect={() => finish(() => duplicatePlan(planId), t("planDuplicated"))}
+          />
+          {folders.length > 0 && (
+            <ContextMenuItem icon={<FolderInput size={14} />} label={t("moveTo")} onSelect={() => setView("move")} />
+          )}
+          <ContextMenuDivider />
+          <ContextMenuItem
+            icon={<FileDown size={14} />}
+            label={t("exportWaypoints")}
+            onSelect={() =>
+              finish(
+                () => exportWaypointsFormat(exportedWaypoints(), plan.name, exportOptions()),
+                t("exportedWaypoints"),
+                "success",
+              )
+            }
+          />
+          <ContextMenuItem
+            icon={<FileDown size={14} />}
+            label={t("exportPlanFile")}
+            onSelect={() =>
+              finish(() => {
+                // Route and fence/rally come from the same place, so a file
+                // never mixes the editor's plan with the saved copy.
+                const extras = isActivePlan ? capturePlanExtras() : { geofence: plan.geofence, rally: plan.rally };
+                exportQGCPlan(exportedWaypoints(), plan.name, extras, exportOptions());
+              }, t("exportedPlan"), "success")
+            }
+          />
+          <ContextMenuDivider />
+          <ContextMenuItem danger icon={<Trash2 size={14} />} label={t("delete")} onSelect={() => setView("delete")} />
+        </>
+      )}
+    </ContextMenu>
   );
 }

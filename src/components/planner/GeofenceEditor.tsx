@@ -23,6 +23,7 @@ import { useMissionStore } from "@/stores/mission-store";
 import { useFenceUploadStatus } from "@/hooks/use-upload-status";
 import { Upload, Download, Pentagon, Circle, Trash2, ShieldPlus } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useDroneManager } from "@/stores/drone-manager";
 import { usePlannerStore } from "@/stores/planner-store";
 import { usePlanVehicleProfile } from "@/hooks/use-plan-profile";
 import { checkFenceUpload, currentFenceUploadPlan } from "@/lib/planner/fence-upload-guard";
@@ -85,6 +86,9 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
   const fenceStatus = useFenceUploadStatus();
   const polygonPoints = useGeofenceStore((s) => s.polygonPoints);
   const circleCenter = useGeofenceStore((s) => s.circleCenter);
+  const zoneCount = useGeofenceStore((s) => s.zones.length);
+  // Reading a fence back needs a selected flight controller that offers it.
+  const canDownload = useDroneManager((s) => !!s.getSelectedProtocol()?.downloadFenceMission);
 
   const typeOptions = useMemo<SegmentedOption<FenceType>[]>(() => [
     { value: "circle", label: t("circle"), icon: <Circle size={11} /> },
@@ -110,6 +114,13 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
     fenceType === "polygon" ? polygonPoints.length >= 3 : circleCenter !== null;
 
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+
+  const runDownload = async () => {
+    setConfirmReplace(false);
+    const result = await downloadFence();
+    toast(result.message, result.success ? "success" : "error");
+  };
 
   const handleAutoFence = () => {
     const boundary = resolveBoundaryPoints();
@@ -240,8 +251,10 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
             <button
               type="button"
               onClick={() => {
-                void downloadFence().then((r) => toast(r.message, r.success ? "success" : "error"));
+                if (polygonPoints.length > 0 || circleCenter !== null || zoneCount > 0) setConfirmReplace(true);
+                else void runDownload();
               }}
+              disabled={!canDownload}
               className={`${SECONDARY_BUTTON} flex-1`}
             >
               <Download size={12} />
@@ -271,6 +284,14 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
         </>
       )}
 
+      <ConfirmDialog
+        open={confirmReplace}
+        title={t("downloadTitle")}
+        message={t("replaceLocalConfirm")}
+        confirmLabel={t("download")}
+        onConfirm={() => void runDownload()}
+        onCancel={() => setConfirmReplace(false)}
+      />
       <ConfirmDialog
         open={confirmClear}
         title={t("clearFence")}

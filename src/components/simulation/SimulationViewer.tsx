@@ -188,10 +188,10 @@ export function SimulationViewer({ waypoints, defaultSpeed, defaultFrame }: Simu
       />
       <PatternBoundaryEntities viewer={viewer} />
 
-      <MissionWarningBanner waypoints={waypoints} />
       <MapControlsPanel hasIonToken={!!effectiveCesiumToken} />
       <SimulationHUD />
       <SimBottomDock
+        notice={<MissionWarningBanner waypoints={waypoints} />}
         bar={<PlaybackControls waypoints={waypoints} totalDuration={flightPlan.totalDuration} />}
         cluster={viewer ? <SimCameraCluster viewer={viewer} /> : undefined}
       />

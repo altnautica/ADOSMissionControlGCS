@@ -11,6 +11,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { HelpTip } from "@/components/ui/help-tip";
 import { PropertyRow } from "@/components/ui/property-row";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -74,13 +75,11 @@ export function DefaultsSection({
           placeholder={radiusAuto ? t("acceptRadiusAuto") : undefined}
           ariaLabel={t("acceptRadius")} onCommit={onRadiusChange} onClear={() => onRadiusChange(0)} />
       </PropertyRow>
-      <PropertyRow label={t("frame")}>
+      <PropertyRow label={t("frame")}
+        trailing={defaultFrame === "terrain" ? <HelpTip subject={t("frameTerrain")}>{t("terrainHint")}</HelpTip> : undefined}>
         <SegmentedControl value={defaultFrame} options={frameOptions} onChange={onFrameChange}
           size="sm" stretch ariaLabel={t("frame")} />
       </PropertyRow>
-      {defaultFrame === "terrain" && (
-        <p className="mt-1 text-2xs text-text-tertiary">{t("terrainHint")}</p>
-      )}
     </div>
   );
 }

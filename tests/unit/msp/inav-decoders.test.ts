@@ -6,21 +6,16 @@ import {
   decodeMspINavMisc2,
   decodeMspINavSafehome,
   decodeMspINavMisc,
-  decodeMspINavBatteryConfig,
   decodeMspINavRateProfile,
   decodeMspINavAirSpeed,
   decodeMspINavMixer,
-  decodeMspINavMcBraking,
   decodeMspINavGeozone,
   decodeMspINavGeozoneVertex,
   decodeMspINavAnalog,
   decodeMspINavTemperatures,
   decodeMspINavCalibrationData,
-  decodeMspINavEzTune,
   decodeMspINavLogicConditions,
   decodeMspINavProgrammingPid,
-  decodeMspINavOsdAlarms,
-  decodeMspINavOsdPreferences,
   decodeCommonSetting,
   decodeCommonSettingInfo,
   decodeCommonPgList,
@@ -285,15 +280,6 @@ describe('decodeMspINavAirSpeed', () => {
 
 // ── decodeMspINavMcBraking ────────────────────────────────────
 
-describe('decodeMspINavMcBraking', () => {
-  it('decodes multicopter braking config', () => {
-    const bytes: number[] = [...le16(150), ...le16(10), ...le16(50), ...le16(1000), 1, ...le16(100), ...le16(0)]
-    const result = decodeMspINavMcBraking(dv(bytes))
-    expect(result.speedThreshold).toBe(150)
-    expect(result.disengageSpeed).toBe(10)
-  })
-})
-
 // ── decodeCommonSetting ───────────────────────────────────────
 
 describe('decodeCommonSetting', () => {
@@ -417,14 +403,6 @@ describe('decodeMspINavMisc - short payload', () => {
   })
 })
 
-describe('decodeMspINavBatteryConfig - short payload', () => {
-  it('throws RangeError on empty payload (fixed-width struct)', () => {
-    expect(() =>
-      decodeMspINavBatteryConfig(new DataView(new Uint8Array(0).buffer))
-    ).toThrow(RangeError)
-  })
-})
-
 describe('decodeMspINavMixer - short payload', () => {
   it('throws RangeError on empty payload (fixed-width struct)', () => {
     expect(() =>
@@ -498,29 +476,3 @@ describe('decodeMspINavCalibrationData', () => {
   })
 })
 
-describe('decodeMspINavEzTune - short payload', () => {
-  it('throws RangeError on empty payload (fixed-width struct)', () => {
-    expect(() =>
-      decodeMspINavEzTune(new DataView(new Uint8Array(0).buffer))
-    ).toThrow(RangeError)
-  })
-})
-
-describe('decodeMspINavOsdAlarms - short payload', () => {
-  it('returns zero-filled defaults on empty payload', () => {
-    const result = decodeMspINavOsdAlarms(new DataView(new Uint8Array(0).buffer))
-    expect(result.rssi).toBe(0)
-    expect(result.flyMinutes).toBe(0)
-    expect(result.imuTempMin).toBe(0)
-    expect(result.adsbDistanceAlert).toBe(0)
-  })
-})
-
-describe('decodeMspINavOsdPreferences - short payload', () => {
-  it('returns zero-filled defaults on empty payload', () => {
-    const result = decodeMspINavOsdPreferences(new DataView(new Uint8Array(0).buffer))
-    expect(result.videoSystem).toBe(0)
-    expect(result.units).toBe(0)
-    expect(result.adsbWarningStyle).toBe(0)
-  })
-})

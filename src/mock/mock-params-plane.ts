@@ -6,9 +6,13 @@
  */
 
 import { mockParams, type MockParam } from "./mock-param";
-import { ARDUPILOT_COMMON_PARAMS } from "./mock-params-ardupilot";
+import { PLANE_SETUP } from "./mock-params-setup";
+import { PLANE_TUNING, QUADPLANE_TUNING } from "./mock-params-tuning";
+import { ARDUPILOT_COMMON_PARAMS, TRAFFIC_PARAMS } from "./mock-params-ardupilot";
 
 export const ARDUPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
+  ...PLANE_SETUP,
+  ...PLANE_TUNING,
   RLL_RATE_P: 0.08,
   RLL_RATE_I: 0.15,
   RLL_RATE_D: 0,
@@ -76,16 +80,7 @@ export const ARDUPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, .
   AIRSPEED_MAX: 30,
   AIRSPEED_CRUISE: 18,
 
-  ADSB_TYPE: 0,
-  ADSB_LIST_MAX: 25,
-  ADSB_LIST_RADIUS: 2000,
-  ADSB_ICAO_ID: 0,
-  ADSB_EMIT_TYPE: 14,
-
-  AVD_ENABLE: 0,
-  AVD_F_ACTION: 2,
-  AVD_F_DIST_XY: 300,
-  AVD_F_DIST_Z: 100,
+  ...TRAFFIC_PARAMS,
 
   FS_SHORT_ACTN: 0, // CIRCLE / no change
   FS_LONG_ACTN: 1, // ReturnToLaunch
@@ -100,6 +95,7 @@ export const ARDUPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, .
 
 /** Quadplane: a separate-lift VTOL. Its Q_* group exists only while Q_ENABLE is 1. */
 export const QUADPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPLANE_MOCK_PARAMS, ...mockParams({
+  ...QUADPLANE_TUNING,
   SERVO5_FUNCTION: 33, // Motor1
   SERVO6_FUNCTION: 34, // Motor2
   SERVO7_FUNCTION: 35, // Motor3

@@ -127,17 +127,16 @@ export function CorrelationPanel({ frames }: CorrelationPanelProps) {
   return (
     <Card title={tq("correlation")} padding={true}>
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <FieldPicker label="X" value={xField} options={availableFields} onChange={setXField} />
-          <span className="text-text-tertiary text-2xs">vs</span>
-          <FieldPicker label="Y" value={yField} options={availableFields} onChange={setYField} />
-          {xField && yField && xVals.length > 0 && (
-            <span className="text-2xs font-mono ml-2">
-              r = <span className={rColor}>{r.toFixed(4)}</span>
-              <span className="text-text-tertiary ml-1">(n={xVals.length})</span>
-            </span>
-          )}
+        <div className="grid grid-cols-2 gap-2">
+          <FieldPicker label={tq("xAxis")} value={xField} options={availableFields} onChange={setXField} />
+          <FieldPicker label={tq("yAxis")} value={yField} options={availableFields} onChange={setYField} />
         </div>
+        {xField && yField && xVals.length > 0 && (
+          <p className="font-mono text-xs text-text-primary tabular-nums">
+            r = <span className={rColor}>{r.toFixed(4)}</span>
+            <span className="ml-2 text-text-tertiary">n = {xVals.length}</span>
+          </p>
+        )}
         {xField && yField && xVals.length > 0 && (
           <ScatterPlot
             xVals={xVals}
@@ -147,7 +146,7 @@ export function CorrelationPanel({ frames }: CorrelationPanelProps) {
           />
         )}
         {xField && yField && xVals.length === 0 && (
-          <p className="text-2xs text-text-tertiary py-4 text-center">
+          <p className="text-xs text-text-tertiary py-4 text-center">
             {tq("noOverlappingSamplesTryFields")}
           </p>
         )}
@@ -169,26 +168,23 @@ function FieldPicker({
   options: PickerField[];
   onChange: (f: PickerField) => void;
 }) {
+  const tq = useTranslations("history.correlationPanel");
   return (
-    <div className="flex items-center gap-1">
-      <span className="text-2xs font-semibold text-text-secondary">{label}:</span>
-      <Select
-        className="min-w-[12rem]"
-        value={value ? `${value.channel}:${value.key}` : ""}
-        onChange={(v) => {
-          const [ch, k] = v.split(":");
-          const f = options.find((o) => o.channel === ch && o.key === k);
-          if (f) onChange(f);
-        }}
-        options={[
-          { value: "", label: "Select…" },
-          ...options.map((f) => ({
-            value: `${f.channel}:${f.key}`,
-            label: `${f.channelLabel} · ${f.label}`,
-          })),
-        ]}
-      />
-    </div>
+    <Select
+      label={label}
+      placeholder={tq("chooseField")}
+      value={value ? `${value.channel}:${value.key}` : ""}
+      onChange={(v) => {
+        const [ch, k] = v.split(":");
+        const f = options.find((o) => o.channel === ch && o.key === k);
+        if (f) onChange(f);
+      }}
+      options={options.map((f) => ({
+        value: `${f.channel}:${f.key}`,
+        label: `${f.channelLabel} · ${f.label}`,
+      }))}
+      searchable
+    />
   );
 }
 

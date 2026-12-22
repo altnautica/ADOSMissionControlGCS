@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { Crosshair } from "lucide-react";
 import { PropertySection } from "@/components/ui/property-section";
 import { PropertyRow } from "@/components/ui/property-row";
+import { HelpTip } from "@/components/ui/help-tip";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useMissionStore } from "@/stores/mission-store";
@@ -88,11 +89,10 @@ export function HomeLaunchSection() {
           </button>
         </div>
       )}
-      <PropertyRow label={t("transitAlt")}>
+      <PropertyRow label={t("transitAlt")} trailing={<HelpTip subject={t("transitAlt")}>{t("transitHint")}</HelpTip>}>
         <ScrubNumberField value={transitAltM} step={5} min={1} unit="m" placeholder={t("off")}
           ariaLabel={t("transitAlt")} onCommit={setTransitAlt} onClear={() => setTransitAlt(null)} />
       </PropertyRow>
-      <p className="mt-1 text-2xs text-text-tertiary">{t("transitHint")}</p>
       <div className="mt-3">
         <PlaceClassPicker value={placeClass} onChange={setPlaceClass} />
       </div>

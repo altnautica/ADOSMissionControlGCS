@@ -43,7 +43,7 @@ describe("OutlineWaypointRow altitude", () => {
   it("does not repeat a terrain-frame height as an AGL chip", () => {
     row({ id: "a", lat: 0, lon: 0, alt: 30, frame: "terrain", groundElevation: 100, command: "TAKEOFF" });
     expect(screen.queryByText(/AGL/)).toBeNull();
-    expect(screen.getByText("30m")).toBeInTheDocument();
+    expect(screen.getByText("30 m")).toBeInTheDocument();
     expect(screen.getByTitle("Takeoff")).toBeInTheDocument();
   });
 
@@ -55,7 +55,7 @@ describe("OutlineWaypointRow altitude", () => {
   it("shows no item altitude or clearance on an RTL row", () => {
     row({ id: "a", lat: 0, lon: 0, alt: 0, frame: "relative", groundElevation: 108, command: "RTL" });
     expect(screen.queryByText(/AGL/)).toBeNull();
-    expect(screen.queryByText("0m")).toBeNull();
+    expect(screen.queryByText("0 m")).toBeNull();
     expect(screen.getByTitle(messages.planner.outline.rtlAltitude)).toHaveTextContent("—");
   });
 });

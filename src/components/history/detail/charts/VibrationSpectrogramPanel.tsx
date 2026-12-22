@@ -16,6 +16,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
 import type { TelemetryFrame } from "@/lib/telemetry-recorder";
 
 // ── FFT (DFT, power-of-2 Cooley-Tukey) ──────────────────────
@@ -177,7 +178,11 @@ function renderHeatmap(
 // ── Component ────────────────────────────────────────────────
 
 type Axis = "X" | "Y" | "Z";
-const AXES: Axis[] = ["X", "Y", "Z"];
+const AXES: SegmentedOption<Axis>[] = [
+  { value: "X", label: "X" },
+  { value: "Y", label: "Y" },
+  { value: "Z", label: "Z" },
+];
 const AXIS_KEYS: Record<Axis, string> = { X: "vibrationX", Y: "vibrationY", Z: "vibrationZ" };
 
 interface VibrationSpectrogramPanelProps {
@@ -225,38 +230,20 @@ export function VibrationSpectrogramPanel({ frames }: VibrationSpectrogramPanelP
 
   if (samples.length < 32) {
     return (
-      <Card title={tq("vibrationLevelSpectrum")} padding={true}>
-        <p className="text-2xs text-text-tertiary">
-          Not enough vibration samples ({samples.length}). Need ≥32 for spectrogram.
-        </p>
-      </Card>
+      <Card
+        title={tq("vibrationLevelSpectrum")}
+        state="empty"
+        emptyText={tq("notEnough", { count: samples.length, needed: 32 })}
+      />
     );
   }
 
   return (
-    <Card title={tq("vibrationLevelSpectrum")} padding={true}>
-      <p className="text-2xs text-text-tertiary mb-2">
-        How the logged vibration level varied over time, not the accelerometer spectrum: prop and motor
-        frequencies are far above this {sampleRate} Hz level log.
-      </p>
-      <div className="flex items-center gap-2 mb-2">
-        {AXES.map((a) => (
-          <button
-            key={a}
-            onClick={() => setAxis(a)}
-            className={`text-2xs px-2 py-0.5 rounded ${
-              axis === a
-                ? "bg-accent-primary/20 text-accent-primary"
-                : "bg-bg-tertiary text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            {a}
-          </button>
-        ))}
-        <span className="text-2xs text-text-tertiary ml-2">
-          {sampleRate} Hz · {samples.length} samples
-        </span>
-      </div>
+    <Card
+      title={tq("vibrationLevelSpectrum")}
+      help={tq("help", { rate: sampleRate })}
+      trailing={<SegmentedControl size="sm" ariaLabel={tq("axis")} options={AXES} value={axis} onChange={setAxis} />}
+    >
       {stft && <SpectrogramCanvas stft={stft} />}
     </Card>
   );

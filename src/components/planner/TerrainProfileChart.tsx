@@ -26,11 +26,14 @@ import { MAP_COLORS } from "@/lib/map-constants";
 import { findCollisionSegments, DEFAULT_MIN_TERRAIN_CLEARANCE } from "@/lib/terrain/terrain-clearance";
 import { planHomeGroundElevation, waypointAbsoluteAltitude } from "@/lib/mission/altitude-frame";
 import { haversineDistance } from "@/lib/geo/distance";
+import { CHART_GRID, CHART_TICK, CHART_TOOLTIP_STYLE } from "@/lib/theme/chart-palette";
+import { useUnitFormat } from "@/hooks/use-unit-format";
+
+const AXIS_TICK = { fill: CHART_TICK, fontSize: 11 };
 
 /** Merged data point for the combined chart. All altitudes are MSL. */
 interface ChartDataPoint {
   distance: number;
-  distanceLabel: string;
   /** `null` inside a terrain gap: the ground there is unknown. */
   terrainElevation: number | null;
   flightAltitude: number;
@@ -38,13 +41,13 @@ interface ChartDataPoint {
   dangerTerrain: number | null;
 }
 
-
 interface TerrainProfileChartProps {
   waypoints: Waypoint[];
 }
 
 export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
   const t = useTranslations("terrain");
+  const fmt = useUnitFormat();
   const defaultFrame = usePlannerStore((s) => s.defaultFrame);
   const plannedHomeGround = useMissionStore((s) => s.plannedHome?.groundAmsl);
   // Ground sampled at every waypoint and at most 30 m apart along each leg;
@@ -137,15 +140,12 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
       }
       return msl[msl.length - 1];
     };
-    // With the unit, as the altitude chart labels it: a bare "1.0" after "988" reads as metres.
-    const label = (dist: number) => (dist >= 1000 ? `${(dist / 1000).toFixed(1)} km` : `${Math.round(dist)} m`);
 
     const known: ChartDataPoint[] = profilePoints.map((tp) => {
       const flightMsl = flightAt(tp.distance);
       const agl = flightMsl - tp.elevation;
       return {
         distance: Math.round(tp.distance),
-        distanceLabel: label(tp.distance),
         terrainElevation: Math.round(tp.elevation),
         flightAltitude: Math.round(flightMsl),
         agl: Math.round(agl),
@@ -160,7 +160,6 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
       const mid = (g.startDistance + g.endDistance) / 2;
       return {
         distance: Math.round(mid),
-        distanceLabel: label(mid),
         terrainElevation: null,
         flightAltitude: Math.round(flightAt(mid)),
         agl: null,
@@ -197,18 +196,19 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
   if (waypoints.length < 2) return null;
 
   return (
-    <div className="flex flex-col gap-1 px-3 py-2">
+    <div className="flex h-full flex-col gap-1">
       {/* Frame selector — defaults to the mission's altitude frame */}
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-1.5">
           <Mountain size={12} className="text-text-tertiary" />
-          <span className="text-2xs font-mono text-text-tertiary">
+          <span className="text-2xs text-text-tertiary">
             {frameLabel(displayFrame)}
           </span>
         </div>
         <button
+          type="button"
           onClick={cycleFrame}
-          className="flex items-center gap-1 text-2xs font-mono text-accent-primary hover:text-accent-primary/80 cursor-pointer"
+          className="flex items-center gap-1 rounded-sm text-2xs text-accent-primary hover:text-accent-primary/80 cursor-pointer focus-ring"
           title={t("cycleFrame")}
         >
           <RefreshCw size={10} />
@@ -228,7 +228,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
           renders no chart at all (fewer than two waypoints). */}
       {status === "unavailable" && (
         <div className="flex items-center justify-center h-[80px]">
-          <span className="text-2xs text-text-tertiary font-mono text-center px-2">
+          <span className="text-2xs text-text-tertiary text-center px-2">
             {t("unavailableOffline")}
           </span>
         </div>
@@ -238,7 +238,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
           path cannot be placed against the terrain, so no chart is drawn. */}
       {status === "ready" && homeUnknown && (
         <div className="flex items-center justify-center h-[80px]">
-          <span className="text-2xs text-status-warning font-mono text-center px-2">
+          <span className="text-2xs text-status-warning text-center px-2">
             {t("groundDatumUnknown")}
           </span>
         </div>
@@ -246,19 +246,19 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
 
       {/* Legend */}
       {status === "ready" && data.length > 0 && (
-        <div className="flex items-center gap-3 mb-0.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mb-0.5">
           <div className="flex items-center gap-1">
             <div className="w-3 h-1.5 rounded-sm" style={{ background: MAP_COLORS.terrainFill, opacity: 0.5 }} />
-            <span className="text-2xs font-mono text-text-tertiary">{t("terrain")}</span>
+            <span className="text-2xs text-text-tertiary">{t("terrain")}</span>
           </div>
           <div className="flex items-center gap-1">
             <div className="w-3 h-0.5 rounded-sm" style={{ background: MAP_COLORS.accentPrimary }} />
-            <span className="text-2xs font-mono text-text-tertiary">{t("flightPath")}</span>
+            <span className="text-2xs text-text-tertiary">{t("flightPath")}</span>
           </div>
           {collisionSegments.length > 0 && (
             <div className="flex items-center gap-1">
               <div className="w-3 h-1.5 rounded-sm bg-status-error/60" />
-              <span className="text-2xs font-mono text-status-error">
+              <span className="text-2xs text-status-error">
                 {t("terrainConflict", { count: collisionSegments.length })}
               </span>
             </div>
@@ -266,7 +266,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
           {gapCount > 0 && (
             <div className="flex items-center gap-1">
               <div className="w-3 h-1.5 rounded-sm border border-dashed border-status-warning" />
-              <span className="text-2xs font-mono text-status-warning">
+              <span className="text-2xs text-status-warning">
                 {t("gapsUnchecked", { count: gapCount })}
               </span>
             </div>
@@ -276,7 +276,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
 
       {/* Chart */}
       {status === "ready" && data.length > 0 && (
-        <div className="h-[100px]">
+        <div className="min-h-[100px] flex-1">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
               <defs>
@@ -290,42 +290,36 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
                 </linearGradient>
               </defs>
               <XAxis
-                dataKey="distanceLabel"
-                tick={{ fill: "var(--alt-text-tertiary)", fontSize: 9, fontFamily: "JetBrains Mono" }}
-                axisLine={{ stroke: "var(--alt-border-default)" }}
+                dataKey="distance"
+                type="number"
+                domain={[0, "dataMax"]}
+                tick={AXIS_TICK}
+                axisLine={{ stroke: CHART_GRID }}
                 tickLine={false}
                 interval="preserveStartEnd"
                 minTickGap={24}
+                tickFormatter={(v: number) => fmt.distance(v)}
               />
               <YAxis
-                tick={{ fill: "var(--alt-text-tertiary)", fontSize: 9, fontFamily: "JetBrains Mono" }}
+                tick={AXIS_TICK}
+                // The clearance is what matters, not the height of the site.
+                domain={["dataMin - 20", "dataMax + 20"]}
+                tickCount={4}
                 axisLine={false}
                 tickLine={false}
-                width={35}
-                unit="m"
+                width={64}
+                tickFormatter={(v: number) => fmt.altitude(v)}
               />
               <Tooltip
-                contentStyle={{
-                  background: "var(--alt-bg-secondary)",
-                  border: "1px solid var(--alt-border-default)",
-                  fontSize: "10px",
-                  fontFamily: "JetBrains Mono, monospace",
-                  color: "var(--alt-text-primary)",
-                }}
-                formatter={(value: number, name: string) => {
-                  const labels: Record<string, string> = {
-                    terrainElevation: "Ground",
-                    flightAltitude: "Flight",
-                    agl: "AGL",
-                  };
-                  return [`${value}m`, labels[name] || name];
-                }}
-                labelFormatter={(label) => `${label}m`}
+                contentStyle={CHART_TOOLTIP_STYLE}
+                formatter={(value: number) => fmt.altitude(value)}
+                labelFormatter={(distance: number) => fmt.distance(distance)}
               />
               {/* Terrain area (bottom layer) */}
               <Area
                 type="monotone"
                 dataKey="terrainElevation"
+                name={t("terrain")}
                 stroke={MAP_COLORS.terrainStroke}
                 strokeWidth={1}
                 fill="url(#terrainGrad)"
@@ -336,6 +330,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
               <Area
                 type="monotone"
                 dataKey="dangerTerrain"
+                tooltipType="none"
                 stroke={MAP_COLORS.fence}
                 strokeWidth={1.5}
                 fill={MAP_COLORS.fence}
@@ -348,6 +343,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
               <Area
                 type="monotone"
                 dataKey="flightAltitude"
+                name={t("flightPath")}
                 stroke={MAP_COLORS.accentPrimary}
                 strokeWidth={1.5}
                 fill="url(#flightGrad)"
@@ -364,7 +360,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
           href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-2xs text-text-tertiary hover:underline"
+          className="self-start text-2xs text-text-tertiary hover:underline focus-ring rounded-sm"
         >
           {t("dataAttribution")}
         </a>

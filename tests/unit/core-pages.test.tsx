@@ -1,8 +1,8 @@
 /**
- * Tests for the core Settings pages (Advanced) and the Cloudflare tunnel half
+ * Tests for the About this node page and the Cloudflare tunnel half
  * of the Remote access page.
  *
- * The Advanced page renders the board override read-only: it is file-sourced
+ * The page renders the board override read-only: it is file-sourced
  * (`/etc/ados/board_override`, injected onto GET only) and is not a writable
  * Pydantic config field, so the agent rejects a PUT to `agent.board_override`
  * with "Key not found". The page must therefore never present it as an
@@ -13,9 +13,9 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { renderSettingsPage } from "../helpers/settings-form";
 
-import { AdvancedPage } from "@/components/command/settings/CorePages";
+import { AboutSection } from "@/components/command/settings/AboutSection";
 import { RemoteAccessPage } from "@/components/command/settings/remote-access/RemoteAccessPage";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 
@@ -24,18 +24,12 @@ afterEach(() => {
   useAgentConnectionStore.setState(initialConnection, true);
 });
 
-describe("AdvancedPage board override", () => {
+describe("AboutSection board override", () => {
   it("renders the forced board slug read-only, not in an editable input", () => {
-    renderWithIntl(
-      <AdvancedPage
-        config={{
+    renderSettingsPage(<AboutSection hostKind="appliance" />, { config: {
           logging: { level: "info" },
           agent: { board_override: "rock-5c-lite" },
-        }}
-        readOnly={false}
-        setValue={vi.fn(async () => {})}
-      />,
-    );
+        }, setValue: vi.fn(async () => {}) });
 
     // The slug renders as a value the operator can read.
     expect(screen.getByText("rock-5c-lite")).toBeTruthy();
@@ -46,15 +40,15 @@ describe("AdvancedPage board override", () => {
   });
 
   it("shows auto-detect when no board override is set", () => {
-    renderWithIntl(
-      <AdvancedPage
-        config={{ logging: { level: "info" }, agent: { board_override: "" } }}
-        readOnly={false}
-        setValue={vi.fn(async () => {})}
-      />,
-    );
+    renderSettingsPage(<AboutSection hostKind="appliance" />, { config: { logging: { level: "info" }, agent: { board_override: "" } }, setValue: vi.fn(async () => {}) });
 
     expect(screen.getByText("Auto-detect")).toBeTruthy();
+  });
+
+  it("claims nothing before the config is read", () => {
+    renderSettingsPage(<AboutSection hostKind={null} />);
+    expect(screen.queryByText("Auto-detect")).toBeNull();
+    expect(screen.getAllByText("not reported").length).toBeGreaterThan(0);
   });
 });
 
@@ -62,14 +56,7 @@ function renderRemote(
   config: Record<string, unknown>,
   setValue: (key: string, value: string) => Promise<void> = async () => {},
 ) {
-  renderWithIntl(
-    <RemoteAccessPage
-      nodeDeviceId="node-1"
-      config={config}
-      readOnly={false}
-      setValue={setValue}
-    />,
-  );
+  renderSettingsPage(<RemoteAccessPage nodeDeviceId="node-1" />, { config, setValue });
 }
 
 describe("Remote access page, Cloudflare tunnel", () => {

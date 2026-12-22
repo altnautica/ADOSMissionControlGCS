@@ -1,6 +1,6 @@
 /**
  * Smoke tests for CanConfigPage. Verifies the page renders with and
- * without a selected drone, and that the vertical section tabs route
+ * without a selected drone, and that the section tabs route
  * between the three live sections.
  *
  * @license GPL-3.0-only
@@ -42,7 +42,7 @@ describe("CanConfigPage", () => {
 
   it("renders the page header and section tabs with no drone selected", () => {
     renderWithIntl(<CanConfigPage />);
-    expect(screen.getByText("CAN Configuration")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "DroneCAN" })).toBeDefined();
     expect(screen.getByText("Bus setup")).toBeDefined();
     expect(screen.getByText("Node browser")).toBeDefined();
     expect(screen.getByText("Bus monitor")).toBeDefined();
@@ -64,16 +64,19 @@ describe("CanConfigPage", () => {
 
   it("switches to the node browser tab on click", () => {
     renderWithIntl(<CanConfigPage />);
-    const tab = screen.getByRole("button", { name: /Node browser/i });
+    const tab = screen.getByRole("tab", { name: "Node browser" });
     fireEvent.click(tab);
     expect(screen.getByText("Detected DroneCAN nodes")).toBeDefined();
   });
 
   it("switches to the per-node params tab on click", () => {
     renderWithIntl(<CanConfigPage />);
-    const tab = screen.getByRole("button", { name: /Per-node params/i });
+    const tab = screen.getByRole("tab", { name: "Per-node params" });
     fireEvent.click(tab);
-    expect(screen.getAllByText("Per-node params").length).toBeGreaterThan(0);
+    // With no node picked it says so, and leads to where nodes are picked.
+    expect(screen.getByText("Pick a node to edit its parameters.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Node browser" }));
+    expect(screen.getByText("Detected DroneCAN nodes")).toBeDefined();
   });
 
   describe("DroneCAN session", () => {
@@ -91,7 +94,7 @@ describe("CanConfigPage", () => {
     }
 
     function fillInject() {
-      fireEvent.click(screen.getByRole("button", { name: /Test utilities/i }));
+      fireEvent.click(screen.getByRole("tab", { name: "Test utilities" }));
       fireEvent.change(screen.getByPlaceholderText("0x18000000"), { target: { value: "0x123" } });
       fireEvent.change(screen.getByPlaceholderText("0011223344556677"), { target: { value: "0011223344556677" } });
       return screen.getByRole("button", { name: "Send" }) as HTMLButtonElement;

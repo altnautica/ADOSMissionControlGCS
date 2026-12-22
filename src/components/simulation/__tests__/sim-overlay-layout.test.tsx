@@ -56,7 +56,7 @@ describe("Simulate Map controls", () => {
   it("start collapsed on a narrow window and open from the header", () => {
     stubViewport(1024);
     renderWithIntl(<MapControlsPanel hasIonToken={false} />);
-    const header = screen.getByRole("button", { name: /^map$/i });
+    const header = screen.getByRole("button", { name: "Map options" });
     expect(header).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Quality")).toBeNull();
     fireEvent.click(header);
@@ -67,6 +67,6 @@ describe("Simulate Map controls", () => {
   it("start open on a wide window", () => {
     stubViewport(1440);
     renderWithIntl(<MapControlsPanel hasIonToken={false} />);
-    expect(screen.getByRole("button", { name: /^map$/i })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Map options" })).toHaveAttribute("aria-expanded", "true");
   });
 });

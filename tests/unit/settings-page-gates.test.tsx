@@ -28,7 +28,7 @@ function ctxWith(overrides: Partial<SettingsPageContext>): SettingsPageContext {
     hostKind: "appliance",
     config: null,
     readOnly: false,
-    setValue: async () => {},
+    setValue: async () => true,
     demoMode: false,
     ...overrides,
   };

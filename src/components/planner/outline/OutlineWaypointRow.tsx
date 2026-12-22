@@ -12,19 +12,16 @@
 import { memo } from "react";
 import { useTranslations } from "next-intl";
 import { GripVertical, X, Zap } from "lucide-react";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { cn } from "@/lib/utils";
 import type { AltitudeFrame, Waypoint } from "@/lib/types/mission";
 import { waypointAltitudeAgl } from "@/lib/mission/altitude-frame";
 import { DEFAULT_MIN_TERRAIN_CLEARANCE } from "@/lib/terrain/terrain-clearance";
 import { isGroundContactCommand } from "@/lib/validation/autopilot-rules";
-import { INAV_ACTION_LABEL, NAV_COMMAND_OPTIONS } from "../waypoint-constants";
+import { INAV_ACTION_LABEL, NAV_COMMANDS } from "../waypoint-constants";
 
 /** Altitude datum chip: relative altitudes are above home, not above ground. */
 const FRAME_LABELS: Record<string, string> = { relative: "REL", absolute: "MSL" };
-
-const NAV_COMMAND_LABEL: Record<string, string> = Object.fromEntries(
-  NAV_COMMAND_OPTIONS.map((o) => [o.value, o.label]),
-);
 
 interface OutlineWaypointRowProps {
   waypoint: Waypoint;
@@ -54,9 +51,11 @@ export const OutlineWaypointRow = memo(function OutlineWaypointRow({
   onClick, onRemove, onDragStart, onDragOver, onDragEnd, onDrop, dragOver, registerRow, onContextMenu,
 }: OutlineWaypointRowProps) {
   const t = useTranslations("planner");
+  const fmt = useUnitFormat();
   const id = waypoint.id;
   const cmd = waypoint.command ?? "WAYPOINT";
-  const label = isInav ? (INAV_ACTION_LABEL[cmd] ?? cmd) : (NAV_COMMAND_LABEL[cmd] ?? cmd);
+  const known = NAV_COMMANDS.find((c) => c === cmd);
+  const label = isInav ? (INAV_ACTION_LABEL[cmd] ?? cmd) : known ? t(`navCommand.${known}`) : cmd;
   // Chip the waypoint's own altitude reference; imported waypoints carry one.
   const frame = waypoint.frame ?? defaultFrame;
   const frameLabel = frame === "terrain" ? t("inspector.defaults.frameTerrain") : (FRAME_LABELS[frame] ?? "REL");
@@ -114,7 +113,7 @@ export const OutlineWaypointRow = memo(function OutlineWaypointRow({
           </span>
         ) : (
           <>
-            <span className="shrink-0 font-mono text-2xs text-text-secondary">{waypoint.alt}m</span>
+            <span className="shrink-0 font-mono text-2xs text-text-secondary">{fmt.altitude(waypoint.alt)}</span>
             <span className="shrink-0 rounded bg-bg-tertiary px-1 text-2xs text-text-tertiary">{frameLabel}</span>
           </>
         )}

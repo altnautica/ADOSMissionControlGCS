@@ -7,19 +7,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSimulationStore } from "@/stores/simulation-store";
-import { Select } from "@/components/ui/select";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
 import { FloatingPanel } from "@/components/ui/floating-panel";
+import { Select } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useThrottledElapsed } from "@/hooks/use-throttled-elapsed";
 import { formatEta } from "@/lib/simulation-utils";
 import { PLAYBACK_SPEEDS } from "@/lib/sim-clock";
@@ -27,30 +22,32 @@ import type { Waypoint } from "@/lib/types";
 
 const SPEED_OPTIONS = PLAYBACK_SPEEDS.map((s) => ({
   value: String(s),
-  label: `${s}x`,
+  label: `${s}×`,
 }));
-
-const SECONDARY_BTN =
-  "p-1 text-text-secondary hover:text-text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default";
 
 function TransportButton({
   label,
+  icon,
   onClick,
   disabled,
-  className,
-  children,
+  primary = false,
 }: {
   label: string;
+  icon: ReactNode;
   onClick: () => void;
-  disabled?: boolean;
-  className: string;
-  children: ReactNode;
+  disabled: boolean;
+  primary?: boolean;
 }) {
   return (
     <Tooltip content={label} position="top">
-      <button onClick={onClick} disabled={disabled} aria-label={label} className={className}>
-        {children}
-      </button>
+      <Button
+        variant={primary ? "primary" : "ghost"}
+        size="icon"
+        icon={icon}
+        aria-label={label}
+        onClick={onClick}
+        disabled={disabled}
+      />
     </Tooltip>
   );
 }
@@ -62,7 +59,7 @@ interface PlaybackControlsProps {
 
 export function PlaybackControls({ waypoints, totalDuration }: PlaybackControlsProps) {
   const t = useTranslations("simulate");
-  const playbackState = useSimulationStore((s) => s.playbackState);
+  const playing = useSimulationStore((s) => s.playbackState === "playing");
   const playbackSpeed = useSimulationStore((s) => s.playbackSpeed);
   const elapsed = useThrottledElapsed();
   const play = useSimulationStore((s) => s.play);
@@ -74,87 +71,54 @@ export function PlaybackControls({ waypoints, totalDuration }: PlaybackControlsP
   const setSpeed = useSimulationStore((s) => s.setSpeed);
 
   const disabled = waypoints.length < 2;
+  const timeText = `${formatEta(elapsed)} / ${formatEta(totalDuration)}`;
 
   return (
     <FloatingPanel
       docked
       padded={false}
-      className="flex max-w-full min-w-0 flex-wrap items-center justify-center gap-2 px-4 py-2"
+      className="flex max-w-full min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 py-1.5"
     >
-      {/* Skip to start — seeks to the start, does not halt playback */}
-      <TransportButton
-        label={t("skipToStart")}
-        onClick={seekToStart}
-        disabled={disabled}
-        className={SECONDARY_BTN}
-      >
-        <SkipBack size={14} />
-      </TransportButton>
+      <div className="flex items-center gap-0.5">
+        {/* Seeks to the start without stopping playback. */}
+        <TransportButton label={t("skipToStart")} icon={<SkipBack size={14} />} onClick={seekToStart} disabled={disabled} />
+        <TransportButton label={t("stepBackLeft")} icon={<ChevronLeft size={14} />} onClick={stepBack} disabled={disabled} />
+        <TransportButton
+          primary
+          label={t("playPauseSpace")}
+          icon={playing ? <Pause size={16} /> : <Play size={16} />}
+          onClick={playing ? pause : play}
+          disabled={disabled}
+        />
+        <TransportButton label={t("stepForwardRight")} icon={<ChevronRight size={14} />} onClick={stepForward} disabled={disabled} />
+        <TransportButton label={t("skipToEndEnd")} icon={<SkipForward size={14} />} onClick={() => seek(totalDuration)} disabled={disabled} />
+      </div>
 
-      <TransportButton
-        label={t("stepBackLeft")}
-        onClick={stepBack}
-        disabled={disabled}
-        className={SECONDARY_BTN}
-      >
-        <ChevronLeft size={14} />
-      </TransportButton>
+      <span className="font-mono text-xs text-text-primary tabular-nums">{timeText}</span>
 
-      <TransportButton
-        label={t("playPauseSpace")}
-        onClick={playbackState === "playing" ? pause : play}
-        disabled={disabled}
-        className="p-1.5 rounded-full bg-accent-primary/20 text-accent-primary hover:bg-accent-primary/30 disabled:opacity-30 cursor-pointer disabled:cursor-default"
-      >
-        {playbackState === "playing" ? <Pause size={16} /> : <Play size={16} />}
-      </TransportButton>
-
-      <TransportButton
-        label={t("stepForwardRight")}
-        onClick={stepForward}
-        disabled={disabled}
-        className={SECONDARY_BTN}
-      >
-        <ChevronRight size={14} />
-      </TransportButton>
-
-      <TransportButton
-        label={t("skipToEndEnd")}
-        onClick={() => seek(totalDuration)}
-        disabled={disabled}
-        className={SECONDARY_BTN}
-      >
-        <SkipForward size={14} />
-      </TransportButton>
-
-      {/* Time display */}
-      <span className="text-2xs font-mono text-text-secondary w-20 text-center">
-        {formatEta(elapsed)} / {formatEta(totalDuration)}
-      </span>
-
-      {/* Scrubber */}
-      <Tooltip content={t("scrubber")} position="top">
-        <input
-          type="range"
+      <div className="w-44 min-w-16 shrink">
+        <Slider
+          label={t("scrubber")}
+          valueText={timeText}
+          value={elapsed}
           min={0}
           max={totalDuration || 1}
           step={Math.max(0.1, totalDuration / 1000)}
-          value={elapsed}
-          onChange={(e) => seek(Number(e.target.value))}
+          onChange={seek}
           disabled={disabled}
-          aria-label={t("scrubber")}
-          className="w-40 min-w-16 shrink h-1 accent-accent-primary cursor-pointer disabled:cursor-default disabled:opacity-30"
         />
-      </Tooltip>
+      </div>
 
-      {/* Speed selector */}
-      <Select
-        value={String(playbackSpeed)}
-        onChange={(v) => setSpeed(Number(v))}
-        disabled={disabled}
-        options={SPEED_OPTIONS}
-        className="text-2xs font-mono"
-      />
+      <div className="w-16 shrink-0">
+        <Select
+          ariaLabel={t("playbackSpeed")}
+          compact
+          value={String(playbackSpeed)}
+          onChange={(v) => setSpeed(Number(v))}
+          disabled={disabled}
+          options={SPEED_OPTIONS}
+        />
+      </div>
     </FloatingPanel>
   );
 }

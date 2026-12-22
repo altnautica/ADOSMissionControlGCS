@@ -39,7 +39,6 @@ export function usePlanner() {
     setSelectedWaypoint: state.setSelectedWaypoint,
     setShowClearConfirm: state.setShowClearConfirm,
     setShowPatternApplyConfirm: state.setShowPatternApplyConfirm,
-    setShowDownloadConfirm: state.setShowDownloadConfirm,
     toast: state.toast,
   });
 
@@ -54,7 +53,8 @@ export function usePlanner() {
     setMissionName: state.setMissionName,
     setSelectedDroneId: state.setSelectedDroneId,
     setSelectedWaypoint: state.setSelectedWaypoint,
-    setShowDownloadConfirm: state.setShowDownloadConfirm,
+    pendingReplace: state.pendingReplace,
+    setPendingReplace: state.setPendingReplace,
     downloadMission: state.downloadMission,
     toast: state.toast,
   });
@@ -90,7 +90,8 @@ export function usePlanner() {
     setShowClearConfirm: state.setShowClearConfirm,
     showPatternApplyConfirm: state.showPatternApplyConfirm,
     setShowPatternApplyConfirm: state.setShowPatternApplyConfirm,
-    showDownloadConfirm: state.showDownloadConfirm,
+    pendingReplace: state.pendingReplace,
+    setPendingReplace: state.setPendingReplace,
 
     // Library integration
     isDirty: state.isDirty,

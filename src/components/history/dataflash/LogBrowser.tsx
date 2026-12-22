@@ -9,21 +9,20 @@
  * via the history store. Every download reports its outcome, including a
  * log that holds no flight.
  *
- * Real hardware only. The "no mocks" rule means demo / mock protocols
- * surface a banner and refuse to download.
+ * Real hardware only: in demo mode it says so and offers no download.
  *
  * @license GPL-3.0-only
  */
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { X, RefreshCcw, Download, AlertTriangle } from "lucide-react";
+import { RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Meter } from "@/components/ui/meter";
+import { Modal } from "@/components/ui/modal";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
-import { isDemoMode } from "@/lib/utils";
+import { cn, formatErrorMessage, isDemoMode } from "@/lib/utils";
 import { detectFlightLogFormat, importFlightLog } from "@/lib/flight-log-import";
 import type { LogEntry } from "@/lib/protocol/types/mission";
 
@@ -58,12 +57,19 @@ function fmtTimestamp(secs: number): string {
   return new Date(secs * 1000).toLocaleString();
 }
 
+/** Mounts the dialog body only while open, so every opening starts fresh. */
 export function LogBrowser({ open, onClose }: LogBrowserProps) {
+  if (!open) return null;
+  return <LogBrowserDialog onClose={onClose} />;
+}
+
+function LogBrowserDialog({ onClose }: { onClose: () => void }) {
   const tq = useTranslations("history.logBrowser");
   const t = useTranslations("history");
   const selectedDrone = useDroneManager((s) => s.getSelectedDrone());
   const armState = useDroneStore((s) => s.armState);
   const isArmed = armState === "armed";
+  const demo = isDemoMode();
 
   const [logs, setLogs] = useState<LogEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -76,49 +82,43 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
   // Set by Cancel so the rejected download reads as a cancel, not a failure.
   const cancelRequestedRef = useRef(false);
 
-  const isMockOrDemo = isDemoMode() || !selectedDrone;
   // Betaflight and iNav keep blackbox logs in flash behind a different
   // protocol; their adapters do not offer an onboard log list.
   const canListLogs = selectedDrone?.protocol.getCapabilities().supportsLogDownload ?? false;
+  const blocked = demo
+    ? t("logBrowserMockNotice")
+    : !selectedDrone
+      ? t("logBrowserNoDrone")
+      : isArmed
+        ? t("logBrowserArmedRefuse")
+        : !canListLogs
+          ? tq("thisFlightControllerAposS")
+          : null;
+  const ready = blocked === null;
 
-  // Esc to close.
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [open, onClose]);
-
-  // Reset state when modal opens.
-  useEffect(() => {
-    if (open) {
-      setLogs(null);
-      setError(null);
-      setSelectedIds(new Set());
-      setProgress(null);
-      setSummary(null);
-      setCancelled(false);
-    }
-  }, [open]);
-
-  const handleRefresh = useCallback(async () => {
-    if (!selectedDrone || isDemoMode() || isArmed || !canListLogs) return;
+  const refresh = useCallback(async () => {
+    if (!selectedDrone || !ready) return;
     setLoading(true);
     setError(null);
     try {
-      const list = await selectedDrone.protocol.getLogList();
-      setLogs(list);
+      setLogs(await selectedDrone.protocol.getLogList());
     } catch (err) {
-      setError((err as Error).message);
+      setError(formatErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [selectedDrone, isArmed, canListLogs]);
+  }, [selectedDrone, ready]);
+
+  // The list is read once when the dialog opens on a controller that has one.
+  const requestedRef = useRef(false);
+  useEffect(() => {
+    if (requestedRef.current || !ready) return;
+    requestedRef.current = true;
+    void refresh();
+  }, [ready, refresh]);
 
   const handleDownload = useCallback(async () => {
-    if (!selectedDrone || selectedIds.size === 0 || isArmed) return;
+    if (!selectedDrone || selectedIds.size === 0 || !ready) return;
     setImporting(true);
     setError(null);
     setSummary(null);
@@ -135,12 +135,10 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
         const buffer = await selectedDrone.protocol.downloadLog(id, (received, total) => {
           setProgress({ logId: id, received, total: total > 0 ? total : expected });
         });
-        if (buffer.byteLength === 0) {
-          throw new Error(`Log ${id} downloaded with 0 bytes — flight controller may not have data for it.`);
-        }
+        if (buffer.byteLength === 0) throw new Error(tq("emptyLog", { id }));
         if (expected > 0 && buffer.byteLength < expected) {
           throw new Error(
-            `Log ${id} is incomplete: received ${fmtBytes(buffer.byteLength)} of ${fmtBytes(expected)}. Nothing was imported from it; download it again.`,
+            tq("incompleteLog", { id, received: fmtBytes(buffer.byteLength), expected: fmtBytes(expected) }),
           );
         }
         const ext = detectFlightLogFormat(buffer.subarray(0, 16), "") === "ulg" ? "ulg" : "bin";
@@ -157,202 +155,148 @@ export function LogBrowser({ open, onClose }: LogBrowserProps) {
       }
     } catch (err) {
       if (cancelRequestedRef.current) setCancelled(true);
-      else setError((err as Error).message);
+      else setError(formatErrorMessage(err));
     } finally {
       // Logs fully read before a cancel or failure stay reported.
       if (totals.logs > 0) setSummary(totals);
       setProgress(null);
       setImporting(false);
     }
-  }, [selectedDrone, selectedIds, logs, isArmed]);
+  }, [selectedDrone, selectedIds, logs, ready, tq]);
 
-  const handleCancel = useCallback(() => {
+  const cancelDownload = () => {
     cancelRequestedRef.current = true;
     selectedDrone?.protocol.cancelLogDownload();
-  }, [selectedDrone]);
-
-  const toggleSelect = (id: number) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   };
 
-  if (!open) return null;
+  const toggleSelect = (id: number) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/70 backdrop-blur-sm">
-      <div className="w-[640px] max-w-[95vw] max-h-[85vh] overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-2xl">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border-default sticky top-0 bg-bg-secondary z-10">
-          <h3 className="text-xs font-semibold text-text-primary">
-            {t("logBrowserTitle")}
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-text-tertiary hover:text-text-primary transition-colors p-1"
-            aria-label={tq("close")}
-          >
-            <X size={14} />
-          </button>
-        </div>
-
-        <div className="p-4 flex flex-col gap-3">
-          {isMockOrDemo && (
-            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-2xs text-text-secondary flex items-start gap-2">
-              <AlertTriangle size={12} className="text-status-warning mt-0.5 shrink-0" />
-              {isDemoMode() ? t("logBrowserMockNotice") : t("logBrowserNoDrone")}
-            </div>
-          )}
-
-          {selectedDrone && !isDemoMode() && isArmed && (
-            <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-2xs text-text-secondary flex items-start gap-2">
-              <AlertTriangle size={12} className="text-status-error mt-0.5 shrink-0" />
-              {t("logBrowserArmedRefuse")}
-            </div>
-          )}
-
-          {!isMockOrDemo && !canListLogs && (
-            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-2xs text-text-secondary flex items-start gap-2">
-              <AlertTriangle size={12} className="text-status-warning mt-0.5 shrink-0" />
-              {tq("thisFlightControllerAposS")}
-            </div>
-          )}
-
-          {!isMockOrDemo && canListLogs && !isArmed && (
-            <Card title={selectedDrone?.name ?? "Drone"} padding={true}>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-2xs text-text-secondary">
-                  {logs ? `${logs.length} logs on FC` : "No list loaded yet"}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<RefreshCcw size={12} />}
-                  onClick={handleRefresh}
-                  disabled={loading}
-                >
-                  {loading ? "…" : t("logBrowserRefresh")}
-                </Button>
-              </div>
-              {logs && logs.length === 0 && (
-                <p className="text-2xs text-text-tertiary">{t("logBrowserNoLogs")}</p>
-              )}
-              {logs && logs.length > 0 && (
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-border-default">
-                      <th className="px-2 py-1.5 w-[24px]" />
-                      <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">ID</th>
-                      <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{tq("time")}</th>
-                      <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{tq("size")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logs.map((log) => (
-                      <tr
-                        key={log.id}
-                        className="border-b border-border-default cursor-pointer hover:bg-bg-tertiary"
-                        onClick={() => toggleSelect(log.id)}
-                      >
-                        <td className="px-2 py-1.5">
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.has(log.id)}
-                            onChange={() => toggleSelect(log.id)}
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                        </td>
-                        <td className="px-2 py-1.5 font-mono text-text-primary">{log.id}</td>
-                        <td className="px-2 py-1.5 text-text-secondary">{fmtTimestamp(log.timeUtc)}</td>
-                        <td className="px-2 py-1.5 text-right font-mono text-text-primary">{fmtBytes(log.size)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </Card>
-          )}
-
-          {progress && (
-            <Card title={tq("download")} padding={true}>
-              <p className="text-2xs text-text-secondary mb-2">
-                {t("logBrowserDownloading", {
-                  received: fmtBytes(progress.received),
-                  total: fmtBytes(progress.total),
-                })}
-              </p>
-              <div className="w-full h-2 bg-bg-tertiary rounded overflow-hidden">
-                <div
-                  className="h-full bg-accent-primary transition-[width]"
-                  style={{
-                    width: `${progress.total > 0 ? Math.min(100, (progress.received / progress.total) * 100) : 0}%`,
-                  }}
-                />
-              </div>
-              <Button variant="ghost" size="sm" onClick={handleCancel} className="mt-2">
-                {t("logBrowserCancel")}
-              </Button>
-            </Card>
-          )}
-
-          {error && (
-            <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-2xs text-status-error">
-              {t("logBrowserParseError", { message: error })}
-            </div>
-          )}
-
-          {cancelled && (
-            <div className="rounded border border-border-default bg-bg-tertiary px-3 py-2 text-2xs text-text-secondary">
-              {tq("downloadCancelledNothingWasImported")}
-            </div>
-          )}
-
-          {summary && summary.flightsImported > 0 && (
-            <div className="rounded border border-status-success/40 bg-status-success/10 px-3 py-2 text-2xs text-text-secondary">
-              <Badge variant="success" size="sm">✓</Badge>{" "}
-              {t("logBrowserSuccess", {
-                flights: summary.flightsImported,
-                bytes: fmtBytes(summary.bytes),
-              })}
-              {summary.duplicates > 0 && (
-                <p className="mt-1 text-text-tertiary">{t("logBrowserDuplicates", { count: summary.duplicates })}</p>
-              )}
-              {summary.rcInMissing && (
-                <p className="mt-1 text-text-tertiary">{t("logBrowserRcInMissing")}</p>
-              )}
-            </div>
-          )}
-
-          {summary && summary.flightsImported === 0 && (
-            <div className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-2xs text-text-secondary">
-              {summary.duplicates > 0
-                ? t("logBrowserDuplicates", { count: summary.duplicates })
-                : t("logBrowserNoFlights", { bytes: fmtBytes(summary.bytes) })}
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={onClose}>
-              {t("clear")}
-            </Button>
+    <Modal
+      open
+      onClose={onClose}
+      title={t("logBrowserTitle")}
+      closeBlocked={importing}
+      footer={
+        <>
+          {ready && (
             <Button
-              variant="primary"
-              size="sm"
-              icon={<Download size={12} />}
-              disabled={
-                isMockOrDemo || isArmed || importing || selectedIds.size === 0
-              }
-              onClick={handleDownload}
+              variant="ghost"
+              className="mr-auto"
+              icon={<RefreshCcw size={14} />}
+              loading={loading}
+              disabled={importing}
+              onClick={() => void refresh()}
             >
-              {importing
-                ? "Importing…"
-                : `${t("logBrowserDownload")} (${selectedIds.size})`}
+              {t("logBrowserRefresh")}
             </Button>
-          </div>
-        </div>
+          )}
+          {importing ? (
+            <Button variant="secondary" onClick={cancelDownload}>{t("logBrowserCancel")}</Button>
+          ) : (
+            <Button variant="ghost" onClick={onClose}>{tq("close")}</Button>
+          )}
+          {ready && (
+            <Button loading={importing} disabled={selectedIds.size === 0} onClick={() => void handleDownload()}>
+              {tq("importCount", { count: selectedIds.size })}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto">
+        {blocked && <Notice tone={isArmed ? "error" : "warning"}>{blocked}</Notice>}
+
+        {ready && logs === null && loading && <p className="text-xs text-text-tertiary">{tq("reading")}</p>}
+        {ready && logs?.length === 0 && <p className="text-xs text-text-tertiary">{t("logBrowserNoLogs")}</p>}
+        {ready && logs && logs.length > 0 && (
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-border-default text-text-secondary">
+                <th scope="col" className="w-9 py-1.5" />
+                <th scope="col" className="py-1.5 pr-2 text-left font-medium">{tq("log")}</th>
+                <th scope="col" className="px-2 py-1.5 text-left font-medium">{tq("time")}</th>
+                <th scope="col" className="px-2 py-1.5 text-right font-medium">{tq("size")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log) => (
+                <tr
+                  key={log.id}
+                  className="cursor-pointer border-b border-border-default last:border-0 hover:bg-bg-hover"
+                  onClick={() => toggleSelect(log.id)}
+                >
+                  <td className="py-1.5 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label={tq("selectLog", { id: log.id })}
+                      checked={selectedIds.has(log.id)}
+                      onChange={() => toggleSelect(log.id)}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </td>
+                  <td className="py-1.5 pr-2 font-mono text-text-primary tabular-nums">{log.id}</td>
+                  <td className="px-2 py-1.5 text-text-secondary">{fmtTimestamp(log.timeUtc)}</td>
+                  <td className="px-2 py-1.5 text-right font-mono text-text-primary tabular-nums">{fmtBytes(log.size)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {progress && (
+          <Meter
+            badWhen="none"
+            value={progress.total > 0 ? (progress.received / progress.total) * 100 : null}
+            label={tq("log")}
+            detail={t("logBrowserDownloading", {
+              received: fmtBytes(progress.received),
+              total: fmtBytes(progress.total),
+            })}
+          />
+        )}
+
+        {error && <Notice tone="error">{t("logBrowserParseError", { message: error })}</Notice>}
+        {cancelled && <Notice>{tq("downloadCancelledNothingWasImported")}</Notice>}
+        {summary && <ImportSummary totals={summary} />}
       </div>
+    </Modal>
+  );
+}
+
+function ImportSummary({ totals }: { totals: ImportTotals }) {
+  const t = useTranslations("history");
+  const { flightsImported, duplicates, bytes, rcInMissing } = totals;
+  return (
+    <Notice tone={flightsImported > 0 ? "success" : "warning"}>
+      {flightsImported > 0
+        ? t("logBrowserSuccess", { flights: flightsImported, bytes: fmtBytes(bytes) })
+        : duplicates === 0 && t("logBrowserNoFlights", { bytes: fmtBytes(bytes) })}
+      {duplicates > 0 && <p>{t("logBrowserDuplicates", { count: duplicates })}</p>}
+      {flightsImported > 0 && rcInMissing && <p>{t("logBrowserRcInMissing")}</p>}
+    </Notice>
+  );
+}
+
+const NOTICE_TONE = {
+  neutral: "bg-bg-tertiary",
+  success: "bg-status-success/10",
+  warning: "bg-status-warning/10",
+  error: "bg-status-error/10",
+} as const;
+
+function Notice({ tone = "neutral", children }: { tone?: keyof typeof NOTICE_TONE; children: ReactNode }) {
+  return (
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={cn("rounded-md px-3 py-2 text-xs text-text-primary", NOTICE_TONE[tone])}
+    >
+      {children}
     </div>
   );
 }

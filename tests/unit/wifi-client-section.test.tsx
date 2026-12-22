@@ -110,7 +110,7 @@ describe("WifiClientSection with an agent attached", () => {
     renderWithIntl(<WifiClientSection nodeDeviceId="node-1" />);
 
     await waitFor(() => expect(screen.getByText("BenchNet")).toBeTruthy());
-    expect(screen.getByText("72%")).toBeTruthy();
+    expect(screen.getByText("%").parentElement?.textContent).toBe("72%");
     expect(screen.getByText("192.168.7.42")).toBeTruthy();
     expect(screen.getByText("Disconnect")).toBeTruthy();
   });

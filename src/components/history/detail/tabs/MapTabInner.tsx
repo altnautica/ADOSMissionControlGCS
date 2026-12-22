@@ -17,20 +17,19 @@ import "leaflet/dist/leaflet.css";
 import type { FlightRecord } from "@/lib/types";
 import { BasemapLayer } from "@/components/map/BasemapLayer";
 import { FitToBounds } from "@/components/map/FitToBounds";
+import { CHART_ERROR, CHART_SUCCESS, CHART_SURFACE, SERIES_COLORS } from "@/lib/theme/chart-palette";
 
-const TAKEOFF_ICON = L.divIcon({
-  className: "ados-history-marker",
-  html: `<div style="background:#22c55e;width:14px;height:14px;border-radius:50%;border:2px solid #000000;box-shadow:0 0 0 1px #22c55e"></div>`,
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
-});
+function endpointIcon(color: string): L.DivIcon {
+  return L.divIcon({
+    className: "",
+    html: `<div style="background:${color};width:14px;height:14px;border-radius:50%;border:2px solid ${CHART_SURFACE};box-shadow:0 0 0 1px ${color}"></div>`,
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
+  });
+}
 
-const LANDING_ICON = L.divIcon({
-  className: "ados-history-marker",
-  html: `<div style="background:#ef4444;width:14px;height:14px;border-radius:50%;border:2px solid #000000;box-shadow:0 0 0 1px #ef4444"></div>`,
-  iconSize: [14, 14],
-  iconAnchor: [7, 7],
-});
+const TAKEOFF_ICON = endpointIcon(CHART_SUCCESS);
+const LANDING_ICON = endpointIcon(CHART_ERROR);
 
 interface MapTabInnerProps {
   record: FlightRecord;
@@ -53,7 +52,7 @@ export default function MapTabInner({ record }: MapTabInnerProps) {
     : [record.takeoffLat ?? 0, record.takeoffLon ?? 0];
 
   return (
-    <div className="h-[320px] w-full overflow-hidden rounded border border-border-default">
+    <div className="h-full min-h-80 w-full overflow-hidden rounded-lg">
       <MapContainer
         center={initialCenter}
         zoom={15}
@@ -64,7 +63,7 @@ export default function MapTabInner({ record }: MapTabInnerProps) {
         {hasPath && (
           <Polyline
             positions={path as [number, number][]}
-            pathOptions={{ color: "#3a82ff", weight: 3, opacity: 0.9 }}
+            pathOptions={{ color: SERIES_COLORS[0], weight: 3, opacity: 0.9 }}
           />
         )}
         {record.takeoffLat !== undefined && record.takeoffLon !== undefined && (

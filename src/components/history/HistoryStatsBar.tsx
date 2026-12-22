@@ -1,53 +1,42 @@
 "use client";
 
 /**
- * Sticky aggregate stats bar above the History table.
- *
- * Recomputes from the currently filtered records on every render — cheap
- * for the typical few-thousand-record scale.
- *
+ * @module history/HistoryStatsBar
+ * @description Totals of the flights the list currently shows, beside the page
+ * title.
  * @license GPL-3.0-only
  */
 
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FlightRecord } from "@/lib/types";
-import { formatDecimal, formatKilometres } from "@/lib/i18n/format";
+import { formatDecimal } from "@/lib/i18n/format";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { computeAggregateKpis } from "@/app/flight-logs/reports/kpis";
 
-interface HistoryStatsBarProps {
-  records: FlightRecord[];
-}
-
-export function HistoryStatsBar({ records }: HistoryStatsBarProps) {
+export function HistoryStatsBar({ records }: { records: FlightRecord[] }) {
   const t = useTranslations("history");
   const locale = useLocale();
+  const fmt = useUnitFormat();
 
   // Same aggregates as Reports. Battery is the mean per flight: battery
   // percentages from different flights do not add up to anything.
   const kpis = useMemo(() => computeAggregateKpis(records), [records]);
+  const stats = [
+    [t("statsFlights"), kpis.totalFlights.toString()],
+    [t("statsHours"), formatDecimal(kpis.totalHours, 1, locale)],
+    [t("statsDistance"), fmt.distance(kpis.totalDistanceKm * 1000)],
+    [t("statsBatteryAvg"), kpis.avgBatteryUsed === null ? "—" : `${formatDecimal(kpis.avgBatteryUsed, 0, locale)}%`],
+  ];
 
   return (
-    <div
-      data-testid="history-stats-bar"
-      className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 border-b border-border-default bg-bg-secondary/40 shrink-0 text-2xs font-mono"
-    >
-      <Stat label={t("statsFlights")} value={kpis.totalFlights.toString()} />
-      <Stat label={t("statsHours")} value={formatDecimal(kpis.totalHours, 1, locale)} />
-      <Stat label={t("statsDistance")} value={formatKilometres(kpis.totalDistanceKm, 1, locale)} />
-      <Stat
-        label={t("statsBatteryAvg")}
-        value={kpis.avgBatteryUsed === null ? "—" : `${formatDecimal(kpis.avgBatteryUsed, 0, locale)}%`}
-      />
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline gap-1.5">
-      <span className="text-text-tertiary">{label}</span>
-      <span className="text-text-primary tabular-nums font-semibold">{value}</span>
-    </div>
+    <dl data-testid="history-stats-bar" className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-0.5 text-xs">
+      {stats.map(([label, value]) => (
+        <div key={label} className="flex items-baseline gap-1.5">
+          <dt className="text-text-tertiary">{label}</dt>
+          <dd className="font-mono font-medium text-text-primary tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

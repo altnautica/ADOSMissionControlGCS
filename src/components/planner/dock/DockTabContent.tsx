@@ -8,17 +8,26 @@
 "use client";
 
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Waypoint } from "@/lib/types";
 import type { DockTab } from "@/stores/planner-store";
 import { usePlannerStore } from "@/stores/planner-store";
-import { AltitudeProfile } from "@/components/planner/AltitudeProfile";
-import { TerrainProfileChart } from "@/components/planner/TerrainProfileChart";
 import { ValidationPanel } from "@/components/planner/ValidationPanel";
 import { EnergyCard } from "@/components/planner/EnergyCard";
 import { SunTimesCard } from "@/components/planner/SunTimesCard";
 import { WeatherCard } from "@/components/planner/WeatherCard";
 import { PreflightChecklist } from "@/components/planner/PreflightChecklist";
+
+// The chart library loads with the first chart tab opened, not with the planner.
+const AltitudeProfile = dynamic(
+  () => import("@/components/planner/AltitudeProfile").then((m) => m.AltitudeProfile),
+  { ssr: false },
+);
+const TerrainProfileChart = dynamic(
+  () => import("@/components/planner/TerrainProfileChart").then((m) => m.TerrainProfileChart),
+  { ssr: false },
+);
 
 interface DockTabContentProps {
   tab: DockTab;

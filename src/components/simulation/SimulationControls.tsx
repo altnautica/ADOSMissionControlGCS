@@ -1,9 +1,8 @@
 /**
  * @module SimulationControls
- * @description Camera mode buttons, quick actions, history, and keyboard
- * shortcuts reference for the simulation panel. A history row replays a past
- * run by loading its saved plan; unsaved work in the shared workspace is
- * offered a save or an explicit discard first.
+ * @description Past runs and the keyboard reference of the simulation panel.
+ * A history row replays a past run by loading its saved plan; unsaved work in
+ * the shared workspace is offered a save or an explicit discard first.
  * @license GPL-3.0-only
  */
 
@@ -11,16 +10,7 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  ChevronRight,
-  ChevronDown,
-  Clock,
-  Trash2,
-  Keyboard,
-  Pencil,
-  FileDown,
-  Play,
-} from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { SimHistoryEntry } from "@/lib/types";
 import { formatDuration } from "@/lib/utils";
 import { timeAgo } from "@/lib/plan-library";
@@ -29,42 +19,62 @@ import { useFlightPlanOptions } from "@/hooks/use-rtl-return-context";
 import { usePlanLibraryStore } from "@/stores/plan-library-store";
 import { usePlannerStore } from "@/stores/planner-store";
 import { applyPlanToWorkspace, saveActivePlanFromWorkspace, workspaceHasUnsavedChanges } from "@/lib/plan-workspace";
+import { useSimHistoryStore } from "@/stores/simulation-history-store";
 import { useSimulationStore } from "@/stores/simulation-store";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PropertySection } from "@/components/ui/property-section";
 import { useToast } from "@/components/ui/toast";
 import { UnsavedChangesDialog } from "@/components/library/UnsavedChangesDialog";
 
-interface ShortcutEntry {
-  key: string;
-  action: string;
+/** Every simulate shortcut, with its text under `simulate.shortcut.*`. */
+const SHORTCUTS = [
+  ["Space", "playPause"],
+  ["←", "stepBack"],
+  ["→", "stepForward"],
+  ["Home", "toStart"],
+  ["End", "toEnd"],
+  ["1–9", "seekTenths"],
+  ["[", "slower"],
+  ["]", "faster"],
+  ["R", "rewind"],
+  ["Esc", "stop"],
+  ["T", "topDown"],
+  ["F", "follow"],
+  ["O", "orbit"],
+  ["X", "free"],
+  ["L", "library"],
+] as const;
+
+export function SimulationControls() {
+  const t = useTranslations("simulate");
+  return (
+    <>
+      <RunHistory />
+      <PropertySection title={t("keyboardShortcuts")} collapsible defaultOpen={false}>
+        <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-xs">
+          {SHORTCUTS.map(([key, action]) => (
+            <div key={key} className="col-span-full grid grid-cols-subgrid items-center">
+              <dt>
+                <kbd className="inline-block min-w-7 rounded-sm bg-bg-tertiary px-1.5 py-0.5 text-center font-mono text-2xs text-text-secondary">
+                  {key}
+                </kbd>
+              </dt>
+              <dd className="text-text-secondary">{t(`shortcut.${action}`)}</dd>
+            </div>
+          ))}
+        </dl>
+      </PropertySection>
+    </>
+  );
 }
 
-interface SimulationControlsProps {
-  onEditInPlanner: () => void;
-  onExport: () => void;
-  exportDisabled: boolean;
-  historyEntries: SimHistoryEntry[];
-  historyExpanded: boolean;
-  onToggleHistory: () => void;
-  onClearHistory: () => void;
-  shortcutsExpanded: boolean;
-  onToggleShortcuts: () => void;
-  shortcuts: ShortcutEntry[];
-}
-
-export function SimulationControls({
-  onEditInPlanner,
-  onExport,
-  exportDisabled,
-  historyEntries,
-  historyExpanded,
-  onToggleHistory,
-  onClearHistory,
-  shortcutsExpanded,
-  onToggleShortcuts,
-  shortcuts,
-}: SimulationControlsProps) {
+function RunHistory() {
   const t = useTranslations("simulate");
   const { toast } = useToast();
+  const entries = useSimHistoryStore((s) => s.entries);
+  const clearHistory = useSimHistoryStore((s) => s.clearHistory);
+  const [confirmClear, setConfirmClear] = useState(false);
   // The viewer times playback with the same launch point and return altitude.
   const planOptions = useFlightPlanOptions();
 
@@ -137,110 +147,47 @@ export function SimulationControls({
 
   return (
     <>
-      {/* Quick Actions */}
-      <div className="px-3 py-2 border-b border-border-default">
-        <h3 className="text-2xs font-mono text-text-tertiary mb-2">
-          {t("quickActions")}
-        </h3>
-        <div className="flex gap-1.5">
-          <button
-            onClick={onEditInPlanner}
-            className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-2xs font-mono bg-bg-tertiary/50 text-text-secondary hover:text-text-primary border border-border-default transition-colors cursor-pointer"
-          >
-            <Pencil size={10} />
-            {t("editInPlanner")}
-          </button>
-          <button
-            onClick={onExport}
-            disabled={exportDisabled}
-            className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-2xs font-mono bg-bg-tertiary/50 text-text-secondary hover:text-text-primary border border-border-default transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <FileDown size={10} />
-            {t("export")}
-          </button>
-        </div>
-      </div>
-
-      {/* History (collapsible) */}
-      {historyEntries.length > 0 && (
-        <div className="border-b border-border-default">
-          <button
-            onClick={onToggleHistory}
-            className="w-full flex items-center gap-2 px-3 py-2 hover:bg-bg-tertiary transition-colors cursor-pointer"
-          >
-            {historyExpanded ? (
-              <ChevronDown size={10} className="text-text-tertiary" />
-            ) : (
-              <ChevronRight size={10} className="text-text-tertiary" />
-            )}
-            <h3 className="text-2xs font-mono text-text-tertiary">
-              {t("history", { count: historyEntries.length })}
-            </h3>
-          </button>
-
-          {historyExpanded && (
-            <div className="px-3 pb-2">
-              <div className="space-y-1">
-                {historyEntries.map((entry) => (
-                  <button
-                    key={entry.id}
-                    onClick={() => handleReplay(entry)}
-                    title={t("replayRun")}
-                    className="group w-full flex items-center gap-2 px-1.5 py-1 text-left hover:bg-bg-tertiary transition-colors cursor-pointer"
-                  >
-                    <Clock size={10} className="text-text-tertiary shrink-0 group-hover:hidden" />
-                    <Play size={10} className="text-accent-primary shrink-0 hidden group-hover:block" />
-                    <span className="text-2xs font-mono text-text-primary truncate flex-1">
-                      {entry.planName}
-                    </span>
-                    <span className="text-2xs font-mono text-text-tertiary">
-                      {entry.waypointCount} wp
-                    </span>
-                    <span className="text-2xs font-mono text-text-tertiary">
-                      {formatDuration(entry.duration)}
-                    </span>
-                    <span className="text-2xs font-mono text-text-tertiary">
-                      {timeAgo(entry.timestamp)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <button
-                onClick={onClearHistory}
-                className="flex items-center gap-1 mt-2 text-2xs text-text-tertiary hover:text-status-error transition-colors cursor-pointer"
-              >
-                <Trash2 size={10} />
-                {t("clearHistory")}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Keyboard Shortcuts (collapsible) */}
-      <div className="px-3 py-2">
-        <button
-          onClick={onToggleShortcuts}
-          className="w-full flex items-center gap-2 text-2xs font-mono text-text-tertiary hover:text-text-secondary cursor-pointer"
-        >
-          <Keyboard size={12} />
-          {t("keyboardShortcuts")}
-          {shortcutsExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-        </button>
-        {shortcutsExpanded && (
-          <div className="mt-2 space-y-1">
-            {shortcuts.map((s) => (
-              <div key={s.key} className="flex items-center gap-2">
-                <kbd className="inline-block min-w-[28px] text-center px-1.5 py-0.5 bg-bg-tertiary rounded text-2xs font-mono text-text-secondary">
-                  {s.key}
-                </kbd>
-                <span className="text-xs text-text-tertiary">{s.action}</span>
-              </div>
+      {entries.length > 0 && (
+        <PropertySection title={t("runHistory", { count: entries.length })} collapsible defaultOpen={false}>
+          <ul className="-mx-1.5 flex flex-col">
+            {entries.map((entry) => (
+              <li key={entry.id}>
+                <button
+                  type="button"
+                  onClick={() => handleReplay(entry)}
+                  title={t("replayRun")}
+                  className="flex h-7 w-full cursor-pointer items-center gap-3 rounded-md px-1.5 text-left text-xs transition-colors duration-press hover:bg-bg-hover focus-ring"
+                >
+                  <span className="min-w-0 flex-1 truncate text-text-primary">{entry.planName}</span>
+                  <span className="font-mono text-text-secondary tabular-nums">{formatDuration(entry.duration)}</span>
+                  <span className="w-8 text-right font-mono text-text-tertiary tabular-nums">{timeAgo(entry.timestamp)}</span>
+                </button>
+              </li>
             ))}
-          </div>
-        )}
-      </div>
-
+          </ul>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-1 -ml-1.5"
+            icon={<Trash2 size={12} />}
+            onClick={() => setConfirmClear(true)}
+          >
+            {t("clearHistory")}
+          </Button>
+        </PropertySection>
+      )}
+      <ConfirmDialog
+        open={confirmClear}
+        variant="danger"
+        title={t("clearHistory")}
+        message={t("clearHistoryConfirm", { count: entries.length })}
+        confirmLabel={t("clearHistory")}
+        onConfirm={() => {
+          clearHistory();
+          setConfirmClear(false);
+        }}
+        onCancel={() => setConfirmClear(false)}
+      />
       <UnsavedChangesDialog
         open={pendingReplay !== null}
         onSaveAndSwitch={() => replayPending(true)}

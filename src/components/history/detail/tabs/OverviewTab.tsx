@@ -1,159 +1,128 @@
 "use client";
 
 /**
- * Overview tab — Flight Info + Metrics + per-category cards. Pure composer:
- * pulls the flight record from the store and renders each card from the
- * overview/ folder when its data is present.
- *
+ * @module history/detail/tabs/OverviewTab
+ * @description The flight at a glance: headline numbers in one strip, then a
+ * card per kind of information, in as many columns as the panel has room for.
+ * A card is shown only when the flight recorded that information.
  * @license GPL-3.0-only
  */
 
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
-import { DataValue } from "@/components/ui/data-value";
+import { Stat, StatRow } from "@/components/ui/stat";
+import { useUnitFormat } from "@/hooks/use-unit-format";
+import { formatCoord, formatDecimal } from "@/lib/i18n/format";
 import { formatDate, formatDuration, formatTime } from "@/lib/utils";
-import { formatDecimal } from "@/lib/i18n/format";
-import { useBatteryRegistryStore } from "@/stores/battery-registry-store";
-import { useEquipmentRegistryStore } from "@/stores/equipment-registry-store";
 import type { FlightRecord } from "@/lib/types";
 
-import { Row, fmtCoord } from "./overview/shared";
-import { SummaryCard } from "./overview/SummaryCard";
-import { ConditionsCard } from "./overview/ConditionsCard";
-import { WindCard } from "./overview/WindCard";
-import { GeofenceCard } from "./overview/GeofenceCard";
 import { AdherenceCard } from "./overview/AdherenceCard";
+import { ConditionsCard } from "./overview/ConditionsCard";
+import { GeofenceCard } from "./overview/GeofenceCard";
 import { PhasesCard } from "./overview/PhasesCard";
 import { PreflightCard } from "./overview/PreflightCard";
+import { SummaryCard } from "./overview/SummaryCard";
+import { WindCard } from "./overview/WindCard";
 
-interface OverviewTabProps {
-  record: FlightRecord;
-}
-
-export function OverviewTab({ record }: OverviewTabProps) {
-  const tk = useTranslations("history.overviewTab");
-  const start = record.startTime ?? record.date;
-  const batteries = useBatteryRegistryStore((s) => s.packs);
-  const equipment = useEquipmentRegistryStore((s) => s.items);
-  const locale = useLocale();
+export function OverviewTab({ record }: { record: FlightRecord }) {
   return (
-    <div className="flex flex-col gap-3">
-      <Card title={tk("flightInfo")} padding={true}>
-        <div className="flex flex-col gap-2">
-          <Row label={tk("drone")} value={record.droneName} />
-          {record.customName && <Row label={tk("name")} value={record.customName} />}
-          <Row label={tk("date")} value={formatDate(start)} />
-          <Row label={tk("start")} value={formatTime(start)} />
-          {record.endTime !== start && <Row label={tk("end")} value={formatTime(record.endTime)} />}
-          {record.takeoffPlaceName && <Row label={tk("place")} value={record.takeoffPlaceName} />}
-          <Row label={tk("takeoff")} value={fmtCoord(record.takeoffLat, record.takeoffLon, locale)} mono />
-          <Row label={tk("landing")} value={fmtCoord(record.landingLat, record.landingLon, locale)} mono />
-          {record.landingPlaceName && (
-            <Row label={tk("landingPlace")} value={record.landingPlaceName} />
-          )}
-        </div>
-      </Card>
-
-      <Card title={tk("metrics")} padding={true}>
-        <div className="grid grid-cols-2 gap-3">
-          <DataValue label={tk("duration")} value={formatDuration(record.duration)} />
-          <DataValue label={tk("distance")} value={record.distance !== undefined ? formatDecimal(record.distance / 1000, 2, locale) : "—"} unit="km" />
-          <DataValue label={tk("maxAltitude")} value={record.maxAlt ?? "—"} unit="m" />
-          <DataValue label={tk("maxSpeed")} value={record.maxSpeed ?? "—"} unit="m/s" />
-          {record.avgSpeed !== undefined && (
-            <DataValue label={tk("avgSpeed")} value={record.avgSpeed} unit="m/s" />
-          )}
-          <DataValue label={tk("waypoints")} value={record.waypointCount} />
-          {record.batteryUsed !== undefined ? (
-            <DataValue label={tk("batteryUsed")} value={record.batteryUsed} unit="%" />
-          ) : (
-            <DataValue label={tk("batteryUsed")} value="—" />
-          )}
-          {record.batteryStartV !== undefined && (
-            <DataValue label={tk("battStart")} value={formatDecimal(record.batteryStartV, 2, locale)} unit="V" />
-          )}
-          {record.batteryEndV !== undefined && (
-            <DataValue label={tk("battEnd")} value={formatDecimal(record.batteryEndV, 2, locale)} unit="V" />
-          )}
-        </div>
-      </Card>
-
-      {/* AI summary + suggested tags */}
-      <SummaryCard record={record} />
-
-      {record.adherence && (
-        <Card title={tk("missionAdherence")} padding={true}>
-          <AdherenceCard
-            adherence={record.adherence}
-            missionName={record.missionName}
-          />
-        </Card>
-      )}
-
-      {record.geofenceBreaches && record.geofenceBreaches.length > 0 && (
-        <Card title={tk("geofence")} padding={true}>
-          <GeofenceCard breaches={record.geofenceBreaches} />
-        </Card>
-      )}
-
-      {record.phases && record.phases.length > 0 && (
-        <Card title={tk("phases")} padding={true}>
-          <PhasesCard phases={record.phases} />
-        </Card>
-      )}
-
-      {(record.sunMoon || record.weatherSnapshot || record.windEstimate) && (
-        <Card title={tk("conditions")} padding={true}>
-          <ConditionsCard sunMoon={record.sunMoon} weather={record.weatherSnapshot} />
-          {record.windEstimate && <WindCard wind={record.windEstimate} hasMetar={!!record.weatherSnapshot} />}
-        </Card>
-      )}
-
-      {record.preflight && (
-        <Card title={tk("preFlight")} padding={true}>
-          <PreflightCard preflight={record.preflight} />
-        </Card>
-      )}
-
-      {record.loadout && (
-        <Card title={tk("loadout")} padding={true}>
-          <div className="flex flex-col gap-2">
-            {(record.loadout.batteryIds ?? []).length > 0 && (
-              <Row
-                label={tk("batteries")}
-                value={(record.loadout.batteryIds ?? [])
-                  .map((id) => batteries[id]?.label ?? id)
-                  .join(", ")}
-              />
-            )}
-            {record.loadout.propSetId && (
-              <Row label={tk("propSet")} value={equipment[record.loadout.propSetId]?.label ?? record.loadout.propSetId} />
-            )}
-            {record.loadout.motorSetId && (
-              <Row label={tk("motorSet")} value={equipment[record.loadout.motorSetId]?.label ?? record.loadout.motorSetId} />
-            )}
-            {record.loadout.escSetId && (
-              <Row label={tk("escSet")} value={equipment[record.loadout.escSetId]?.label ?? record.loadout.escSetId} />
-            )}
-            {record.loadout.cameraId && (
-              <Row label={tk("camera")} value={equipment[record.loadout.cameraId]?.label ?? record.loadout.cameraId} />
-            )}
-            {record.loadout.gimbalId && (
-              <Row label={tk("gimbal")} value={equipment[record.loadout.gimbalId]?.label ?? record.loadout.gimbalId} />
-            )}
-            {record.loadout.payloadId && (
-              <Row label={tk("payload")} value={equipment[record.loadout.payloadId]?.label ?? record.loadout.payloadId} />
-            )}
-            {record.loadout.frameId && (
-              <Row label={tk("frame")} value={equipment[record.loadout.frameId]?.label ?? record.loadout.frameId} />
-            )}
-            {record.loadout.rcTxId && (
-              <Row label="RC TX" value={equipment[record.loadout.rcTxId]?.label ?? record.loadout.rcTxId} />
-            )}
-          </div>
-        </Card>
-      )}
-
+    <div className="@container flex flex-col gap-3">
+      <Metrics record={record} />
+      <div className="grid grid-cols-1 gap-3 @min-[720px]:grid-cols-2 @min-[1180px]:grid-cols-3">
+        <FlightInfo record={record} />
+        <SummaryCard record={record} />
+        <OptionalCards record={record} />
+      </div>
     </div>
   );
+}
+
+function Metrics({ record }: { record: FlightRecord }) {
+  const t = useTranslations("history.overviewTab");
+  const fmt = useUnitFormat();
+  return (
+    <div className="grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[780px]:grid-cols-6">
+      <Stat label={t("duration")} value={formatDuration(record.duration)} />
+      <MeasureStat label={t("distance")} parts={fmt.parts("distance", record.distance)} />
+      <MeasureStat label={t("maxAltitude")} parts={fmt.parts("altitude", record.maxAlt)} />
+      <MeasureStat label={t("maxSpeed")} parts={fmt.parts("speed", record.maxSpeed)} />
+      <MeasureStat label={t("avgSpeed")} parts={fmt.parts("speed", record.avgSpeed)} />
+      <Stat label={t("batteryUsed")} value={record.batteryUsed} unit="%" />
+    </div>
+  );
+}
+
+function MeasureStat({ label, parts }: { label: string; parts: { value?: string; unit?: string } }) {
+  return <Stat label={label} value={parts.value} unit={parts.unit} />;
+}
+
+function FlightInfo({ record }: { record: FlightRecord }) {
+  const t = useTranslations("history.overviewTab");
+  const locale = useLocale();
+  const start = record.startTime ?? record.date;
+  const coord = (lat?: number, lon?: number) =>
+    lat === undefined || lon === undefined ? undefined : formatCoord(lat, lon, 5, locale);
+  return (
+    <Card title={t("flightInfo")}>
+      <StatRow text label={t("drone")} value={record.droneName} />
+      {record.customName && <StatRow text label={t("name")} value={record.customName} />}
+      <StatRow label={t("date")} value={formatDate(start)} />
+      <StatRow
+        label={t("time")}
+        value={record.endTime !== start ? `${formatTime(start)} – ${formatTime(record.endTime)}` : formatTime(start)}
+      />
+      <StatRow label={t("takeoff")} value={coord(record.takeoffLat, record.takeoffLon)} hint={record.takeoffPlaceName} />
+      <StatRow label={t("landing")} value={coord(record.landingLat, record.landingLon)} hint={record.landingPlaceName} />
+      <StatRow label={t("waypoints")} value={record.waypointCount} />
+      {record.batteryStartV !== undefined && record.batteryEndV !== undefined && (
+        <StatRow
+          label={t("packVoltage")}
+          value={`${formatDecimal(record.batteryStartV, 2, locale)} → ${formatDecimal(record.batteryEndV, 2, locale)} V`}
+        />
+      )}
+    </Card>
+  );
+}
+
+function OptionalCards({ record }: { record: FlightRecord }) {
+  const t = useTranslations("history.overviewTab");
+  const cards: ReactNode[] = [];
+  if (record.adherence) {
+    cards.push(
+      <Card key="adherence" title={t("missionAdherence")}>
+        <AdherenceCard adherence={record.adherence} missionName={record.missionName} />
+      </Card>,
+    );
+  }
+  if (record.geofenceBreaches?.length) {
+    cards.push(
+      <Card key="geofence" title={t("geofence")}>
+        <GeofenceCard breaches={record.geofenceBreaches} />
+      </Card>,
+    );
+  }
+  if (record.phases?.length) {
+    cards.push(
+      <Card key="phases" title={t("phases")}>
+        <PhasesCard phases={record.phases} />
+      </Card>,
+    );
+  }
+  if (record.sunMoon || record.weatherSnapshot || record.windEstimate) {
+    cards.push(
+      <Card key="conditions" title={t("conditions")}>
+        <ConditionsCard sunMoon={record.sunMoon} weather={record.weatherSnapshot} />
+        {record.windEstimate && <WindCard wind={record.windEstimate} hasMetar={!!record.weatherSnapshot} />}
+      </Card>,
+    );
+  }
+  if (record.preflight) {
+    cards.push(
+      <Card key="preflight" title={t("preFlight")}>
+        <PreflightCard preflight={record.preflight} />
+      </Card>,
+    );
+  }
+  return cards;
 }

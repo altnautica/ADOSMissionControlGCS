@@ -7,14 +7,23 @@
  * @license GPL-3.0-only
  */
 
-import { useMemo, useState, useRef, useEffect } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Bell, AlertTriangle, XCircle, Info } from "lucide-react";
+import { Bell, AlertTriangle, XCircle, Info, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Popover } from "@/components/ui/popover";
 import { useOperatorProfileStore } from "@/stores/operator-profile-store";
 import { useAircraftRegistryStore } from "@/stores/aircraft-registry-store";
 import { useBatteryRegistryStore } from "@/stores/battery-registry-store";
 import { useEquipmentRegistryStore } from "@/stores/equipment-registry-store";
 import { runComplianceChecks, type ComplianceAlert } from "@/lib/compliance/monitor";
+import { cn } from "@/lib/utils";
+
+const SEVERITY: Record<ComplianceAlert["severity"], { icon: LucideIcon; className: string }> = {
+  error: { icon: XCircle, className: "text-status-error" },
+  warning: { icon: AlertTriangle, className: "text-status-warning" },
+  info: { icon: Info, className: "text-text-tertiary" },
+};
 
 export function ComplianceAlertBell() {
   const t = useTranslations("history");
@@ -23,98 +32,67 @@ export function ComplianceAlertBell() {
   const batteries = useBatteryRegistryStore((s) => s.packs);
   const equipment = useEquipmentRegistryStore((s) => s.items);
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLButtonElement>(null);
 
   const alerts = useMemo(
     () => runComplianceChecks(operator, aircraft, batteries, equipment),
     [operator, aircraft, batteries, equipment],
   );
-
-  const errorCount = alerts.filter((a) => a.severity === "error").length;
-  const warningCount = alerts.filter((a) => a.severity === "warning").length;
-  const total = alerts.length;
-
-  // Close on outside click
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
-
-  const bellColor =
-    errorCount > 0
-      ? "text-status-error"
-      : warningCount > 0
-        ? "text-status-warning"
-        : "text-text-tertiary";
+  const worst = alerts.some((a) => a.severity === "error")
+    ? "error"
+    : alerts.some((a) => a.severity === "warning")
+      ? "warning"
+      : "info";
+  const name = `${t("complianceAlerts")} (${alerts.length})`;
 
   return (
-    <div ref={ref} className="relative">
-      <button
+    <>
+      <Button
+        ref={anchorRef}
+        variant="ghost"
+        size="icon"
+        aria-label={name}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={name}
+        className="relative"
+        icon={<Bell size={14} />}
         onClick={() => setOpen((v) => !v)}
-        className={`relative p-1 rounded hover:bg-bg-tertiary transition-colors ${bellColor}`}
-        title={`${t("complianceAlerts")} (${total})`}
       >
-        <Bell size={14} />
-        {total > 0 && (
+        {alerts.length > 0 && (
           <span
-            className={`absolute -top-0.5 -right-0.5 text-2xs font-bold rounded-full w-3.5 h-3.5 flex items-center justify-center ${
-              errorCount > 0 ? "bg-status-error text-on-status" : "bg-status-warning text-on-status"
-            }`}
+            aria-hidden
+            className={cn(
+              "absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-2xs font-semibold",
+              worst === "error" && "bg-status-error text-on-status",
+              worst === "warning" && "bg-status-warning text-on-status",
+              worst === "info" && "bg-bg-tertiary text-text-secondary",
+            )}
           >
-            {total > 9 ? "9+" : total}
+            {alerts.length > 9 ? "9+" : alerts.length}
           </span>
         )}
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 w-72 max-h-80 overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-lg">
-          <div className="px-3 py-2 border-b border-border-default">
-            <span className="text-2xs font-semibold text-text-secondary">
-              {t("complianceAlerts")} ({total})
-            </span>
-          </div>
-          {alerts.length === 0 ? (
-            <div className="px-3 py-4 text-center text-2xs text-text-tertiary">
-              {t("complianceAllPassed")}
-            </div>
-          ) : (
-            <div className="flex flex-col">
-              {alerts.map((alert) => (
-                <AlertRow key={alert.id} alert={alert} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AlertRow({ alert }: { alert: ComplianceAlert }) {
-  const Icon =
-    alert.severity === "error"
-      ? XCircle
-      : alert.severity === "warning"
-        ? AlertTriangle
-        : Info;
-  const color =
-    alert.severity === "error"
-      ? "text-status-error"
-      : alert.severity === "warning"
-        ? "text-status-warning"
-        : "text-text-tertiary";
-
-  return (
-    <div className="flex items-start gap-2 px-3 py-2 border-b border-border-default last:border-0 hover:bg-bg-tertiary">
-      <Icon size={12} className={`${color} shrink-0 mt-0.5`} />
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="text-2xs font-semibold text-text-primary">{alert.title}</span>
-        <span className="text-2xs text-text-tertiary">{alert.message}</span>
-      </div>
-    </div>
+      </Button>
+      <Popover anchorRef={anchorRef} open={open} onOpenChange={setOpen} align="end" ariaLabel={name} className="w-80 p-1">
+        {alerts.length === 0 ? (
+          <p className="px-3 py-4 text-center text-xs text-text-tertiary">{t("complianceAllPassed")}</p>
+        ) : (
+          <ul className="flex flex-col">
+            {alerts.map((alert) => {
+              const { icon: Icon, className } = SEVERITY[alert.severity];
+              return (
+                <li key={alert.id} className="flex items-start gap-2 px-2 py-1.5 text-xs">
+                  <Icon size={14} aria-hidden className={cn("mt-0.5 shrink-0", className)} />
+                  <div className="min-w-0">
+                    <p className="font-medium text-text-primary">{alert.title}</p>
+                    <p className="text-text-tertiary">{alert.message}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Popover>
+    </>
   );
 }

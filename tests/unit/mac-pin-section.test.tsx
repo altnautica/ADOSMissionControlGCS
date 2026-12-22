@@ -9,7 +9,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { renderSettingsPage } from "../helpers/settings-form";
 
 import { MacPinSection } from "@/components/command/settings/MacPinSection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
@@ -35,18 +35,9 @@ function reportMacStability(macStability: MacStability) {
 
 function renderSection(config: Record<string, unknown> | null = null) {
   const setValue = vi.fn(async () => {});
-  renderWithIntl(
-    <MacPinSection
-      nodeDeviceId={NODE}
-      config={
-        config ?? {
+  renderSettingsPage(<MacPinSection nodeDeviceId={NODE} />, { config: config ?? {
           network: { mac_pin: { enabled: true, apply_live_allowed: false } },
-        }
-      }
-      readOnly={false}
-      setValue={setValue}
-    />,
-  );
+        }, setValue });
   return { setValue };
 }
 
@@ -115,7 +106,8 @@ describe("MacPinSection adapter list", () => {
     // Its current MAC renders since no pinned MAC exists.
     expect(screen.getByText("de:ad:be:ef:00:01")).toBeTruthy();
 
-    // A pinned MAC exists, so the DHCP-reservation hint shows.
+    // A pinned MAC exists, so the DHCP-reservation hint is offered.
+    fireEvent.click(screen.getByRole("button", { name: "About Tracked adapters" }));
     expect(screen.getByText(/DHCP reservation/)).toBeTruthy();
   });
 
@@ -133,17 +125,19 @@ describe("MacPinSection config switches", () => {
     const { setValue } = renderSection({
       network: { mac_pin: { enabled: true, apply_live_allowed: false } },
     });
-    fireEvent.click(screen.getByText("Automatic MAC pinning"));
+    fireEvent.click(screen.getByRole("switch", { name: "Automatic MAC pinning" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith("network.mac_pin.enabled", "false"),
     );
   });
 
-  it("writes the live re-tag opt-in through the shared config writer", async () => {
+  it("confirms the live re-tag opt-in, which can cut the operator's link", async () => {
     const { setValue } = renderSection({
       network: { mac_pin: { enabled: true, apply_live_allowed: false } },
     });
-    fireEvent.click(screen.getByText("Allow live re-tag"));
+    fireEvent.click(screen.getByRole("switch", { name: "Allow live re-tag" }));
+    expect(setValue).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Allow re-tag" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "network.mac_pin.apply_live_allowed",

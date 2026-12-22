@@ -16,7 +16,10 @@ import {
 import {
   Play, Pause, SkipBack, SkipForward, ChevronLeft, ChevronRight,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { CHART_ERROR, CHART_WARNING, SERIES_COLORS } from "@/lib/theme/chart-palette";
 import type { FlightEvent } from "@/lib/types";
 import { formatErrorMessage } from "@/lib/utils";
 
@@ -32,9 +35,9 @@ const SPEED_OPTIONS = [
 const STEP_MS = 5000; // 5 second step
 
 const eventColor: Record<FlightEvent["severity"], string> = {
-  info: "#3a82ff",
-  warning: "#f59e0b",
-  error: "#ef4444",
+  info: SERIES_COLORS[0],
+  warning: CHART_WARNING,
+  error: CHART_ERROR,
 };
 
 function formatTime(ms: number): string {
@@ -94,81 +97,65 @@ export function ReplayPlaybackBar({ events = [] }: ReplayPlaybackBarProps = {}) 
     [status.currentTimeMs, status.totalDurationMs, run],
   );
 
-  const handleScrub = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const pct = Number(e.target.value) / 1000;
-    run(() => seek(pct * status.totalDurationMs));
-  }, [status.totalDurationMs, run]);
-
   const handleSpeedChange = useCallback((value: string) => {
     setSpeed(Number(value) as PlaybackSpeed);
   }, []);
 
-  const progress = status.totalDurationMs > 0
-    ? (status.currentTimeMs / status.totalDurationMs) * 1000
-    : 0;
+  const timeText = `${formatTime(status.currentTimeMs)} / ${formatTime(status.totalDurationMs)}`;
 
   const isPlaying = status.state === "playing";
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2 bg-bg-primary/90 backdrop-blur-sm border-t border-border-default">
-      {/* Transport buttons */}
-      <div className="flex items-center gap-1">
-        <button onClick={handleSkipStart} className="p-1 text-text-secondary hover:text-text-primary cursor-pointer" title={tq("skipToStart")}>
-          <SkipBack size={14} />
-        </button>
-        <button onClick={handleStepBack} className="p-1 text-text-secondary hover:text-text-primary cursor-pointer" title={tq("stepBack5s")}>
-          <ChevronLeft size={14} />
-        </button>
-        <button
+    <div className="flex items-center gap-3 border-t border-border-default bg-bg-secondary px-3 py-1.5">
+      <div className="flex items-center gap-0.5">
+        <Button variant="ghost" size="icon" icon={<SkipBack size={14} />} onClick={handleSkipStart} aria-label={tq("skipToStart")} title={tq("skipToStart")} />
+        <Button variant="ghost" size="icon" icon={<ChevronLeft size={14} />} onClick={handleStepBack} aria-label={tq("stepBack5s")} title={tq("stepBack5s")} />
+        <Button
+          size="icon"
+          icon={isPlaying ? <Pause size={16} /> : <Play size={16} />}
           onClick={handlePlayPause}
-          className="p-1.5 text-accent-primary hover:text-accent-primary/80 cursor-pointer"
-          title={isPlaying ? "Pause" : "Play"}
-        >
-          {isPlaying ? <Pause size={18} /> : <Play size={18} />}
-        </button>
-        <button onClick={handleStepForward} className="p-1 text-text-secondary hover:text-text-primary cursor-pointer" title={tq("stepForward5s")}>
-          <ChevronRight size={14} />
-        </button>
-        <button onClick={handleSkipEnd} className="p-1 text-text-secondary hover:text-text-primary cursor-pointer" title={tq("skipToEnd")}>
-          <SkipForward size={14} />
-        </button>
+          aria-label={tq(isPlaying ? "pause" : "play")}
+          title={tq(isPlaying ? "pause" : "play")}
+        />
+        <Button variant="ghost" size="icon" icon={<ChevronRight size={14} />} onClick={handleStepForward} aria-label={tq("stepForward5s")} title={tq("stepForward5s")} />
+        <Button variant="ghost" size="icon" icon={<SkipForward size={14} />} onClick={handleSkipEnd} aria-label={tq("skipToEnd")} title={tq("skipToEnd")} />
       </div>
 
-      {/* Timeline scrubber */}
       <div className="flex-1 relative">
         {/* Event ticks (above the range track) */}
         {status.totalDurationMs > 0 && events.length > 0 && (
-          <div className="absolute -top-2 left-0 right-0 h-2 pointer-events-none">
+          <div className="absolute top-0 left-0 right-0 z-10 h-2 pointer-events-none">
             {events.map((e, i) => {
               const pct = (e.t / status.totalDurationMs) * 100;
               if (pct < 0 || pct > 100) return null;
+              const name = `${e.label} @ ${formatTime(e.t)}`;
               return (
                 <button
                   key={`${e.type}-${i}`}
                   type="button"
                   className="absolute top-0 w-[3px] h-2 -translate-x-1/2 cursor-pointer pointer-events-auto rounded-sm"
                   style={{ left: `${pct}%`, backgroundColor: eventColor[e.severity] }}
-                  title={`${e.label} @ ${formatTime(e.t)}`}
+                  aria-label={name}
+                  title={name}
                   onClick={() => run(() => seek(e.t))}
                 />
               );
             })}
           </div>
         )}
-        <input
-          type="range"
+        <Slider
+          label={tq("position")}
+          valueText={timeText}
+          value={status.currentTimeMs}
           min={0}
-          max={1000}
-          value={Math.round(progress)}
-          onChange={handleScrub}
-          className="w-full h-1.5 accent-accent-primary cursor-pointer"
+          max={Math.max(1, status.totalDurationMs)}
+          step={100}
+          onChange={(ms) => run(() => seek(ms))}
         />
       </div>
 
       {/* Time display */}
-      <span className="text-2xs font-mono text-text-secondary shrink-0 w-24 text-center">
-        {formatTime(status.currentTimeMs)} / {formatTime(status.totalDurationMs)}
-      </span>
+      <span className="shrink-0 text-xs font-mono text-text-secondary tabular-nums">{timeText}</span>
 
       {error && (
         <span role="alert" className="text-2xs text-status-error max-w-[16rem] truncate" title={error}>
@@ -178,6 +165,7 @@ export function ReplayPlaybackBar({ events = [] }: ReplayPlaybackBarProps = {}) 
 
       {/* Speed selector */}
       <Select
+        ariaLabel={tq("speed")}
         value={String(status.playbackSpeed)}
         onChange={handleSpeedChange}
         options={SPEED_OPTIONS}

@@ -17,7 +17,10 @@ import { DEFAULT_CENTER } from "@/lib/map-constants";
 import { BasemapLayer } from "@/components/map/BasemapLayer";
 import { Crosshair } from "lucide-react";
 import { MapFollower } from "@/components/map/MapFollower";
+import { SERIES_COLORS } from "@/lib/theme/chart-palette";
 import "leaflet/dist/leaflet.css";
+
+const TRACK_COLOR = SERIES_COLORS[0];
 
 // ── Drone Icon ───────────────────────────────────────────
 
@@ -27,7 +30,7 @@ function makeDroneIcon(heading: number): L.DivIcon {
     iconSize: [28, 28],
     iconAnchor: [14, 14],
     html: `<svg width="28" height="28" viewBox="0 0 28 28" style="transform:rotate(${heading}deg)">
-      <polygon points="14,4 22,24 14,19 6,24" fill="#3A82FF" fill-opacity="0.9" stroke="#3A82FF" stroke-width="1"/>
+      <polygon points="14,4 22,24 14,19 6,24" fill="${TRACK_COLOR}" fill-opacity="0.9" stroke="${TRACK_COLOR}" stroke-width="1"/>
     </svg>`,
   });
 }
@@ -37,8 +40,8 @@ const homeIcon = L.divIcon({
   iconSize: [16, 16],
   iconAnchor: [8, 8],
   html: `<svg width="16" height="16" viewBox="0 0 16 16">
-    <circle cx="8" cy="8" r="6" fill="none" stroke="#3A82FF" stroke-width="1.5" stroke-dasharray="3 2"/>
-    <circle cx="8" cy="8" r="2" fill="#3A82FF"/>
+    <circle cx="8" cy="8" r="6" fill="none" stroke="${TRACK_COLOR}" stroke-width="1.5" stroke-dasharray="3 2"/>
+    <circle cx="8" cy="8" r="2" fill="${TRACK_COLOR}"/>
   </svg>`,
 });
 
@@ -96,7 +99,7 @@ export function ReplayMap() {
         {trailPositions.length >= 2 && (
           <Polyline
             positions={trailPositions}
-            pathOptions={{ color: "#3A82FF", weight: 2.5, opacity: 0.8 }}
+            pathOptions={{ color: TRACK_COLOR, weight: 2.5, opacity: 0.8 }}
           />
         )}
 

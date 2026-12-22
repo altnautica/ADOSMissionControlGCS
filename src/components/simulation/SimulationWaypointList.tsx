@@ -1,145 +1,81 @@
 /**
  * @module SimulationWaypointList
- * @description Active waypoint card and waypoint progress list with ETAs.
- * Pure presentational; receives interpolated position state and seek callback
- * from the parent.
+ * @description Every waypoint with its altitude and the time left until it is
+ * reached; a press seeks playback to it. The waypoint being flown to is marked.
  * @license GPL-3.0-only
  */
 
 "use client";
 
 import { useTranslations } from "next-intl";
-import { MapPin } from "lucide-react";
+import { Check } from "lucide-react";
 import type { Waypoint } from "@/lib/types";
-import type { InterpolatedPosition } from "@/lib/simulation-utils";
 import { formatEta } from "@/lib/simulation-utils";
-import { formatAlt } from "@/lib/telemetry-utils";
+import { PropertySection } from "@/components/ui/property-section";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { cn } from "@/lib/utils";
 
 interface SimulationWaypointListProps {
   waypoints: Waypoint[];
-  pos: InterpolatedPosition;
+  /** Index of the waypoint playback has reached. */
+  currentIndex: number;
   elapsed: number;
   /** Seconds into the flight each waypoint is first reached; undefined when it is never flown to. */
   arrivalTimes: Array<number | undefined>;
-  playbackState: string;
   onSeekToWaypoint: (wpIndex: number) => void;
 }
 
 export function SimulationWaypointList({
   waypoints,
-  pos,
+  currentIndex,
   elapsed,
   arrivalTimes,
-  playbackState,
   onSeekToWaypoint,
 }: SimulationWaypointListProps) {
   const t = useTranslations("simulate");
-  const currentWp = waypoints.length >= 2 ? waypoints[pos.currentWaypointIndex] : null;
+  const fmt = useUnitFormat();
 
   return (
-    <>
-      {/* Active waypoint card */}
-      {currentWp && (
-        <div className="px-3 py-2 border-b border-border-default">
-          <h3 className="text-2xs font-mono text-text-tertiary mb-1.5">
-            {t("activeWaypoint")}
-          </h3>
-          <div className="bg-accent-primary/10 border border-accent-primary/30 rounded p-2">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <MapPin size={10} className="text-accent-primary" />
-              <span className="text-xs font-mono font-semibold text-text-primary">
-                WP {pos.currentWaypointIndex + 1} / {waypoints.length}
-              </span>
-              <span className="text-2xs font-mono text-accent-primary ml-auto">
-                {playbackState === "playing" ? t("active") : playbackState}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-1">
-              <div>
-                <span className="text-2xs text-text-tertiary">{t("alt")}</span>
-                <p className="text-2xs font-mono text-text-primary">{formatAlt(currentWp.alt)}</p>
-              </div>
-              <div>
-                <span className="text-2xs text-text-tertiary">{t("elapsed")}</span>
-                <p className="text-2xs font-mono text-text-primary">{formatEta(elapsed)}</p>
-              </div>
-              <div>
-                <span className="text-2xs text-text-tertiary">{t("speedLabel")}</span>
-                <p className="text-2xs font-mono text-text-primary">{pos.speed.toFixed(1)} m/s</p>
-              </div>
-              <div>
-                <span className="text-2xs text-text-tertiary">{t("headingLabel")}</span>
-                <p className="text-2xs font-mono text-text-primary">{Math.round(pos.heading)}&deg;</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Waypoint progress list with ETAs */}
-      <div className="px-3 py-2 border-b border-border-default">
-        <h3 className="text-2xs font-mono text-text-tertiary mb-2">
-          {t("waypointProgress")}
-        </h3>
-        <div className="space-y-1">
-          {waypoints.map((wp, i) => {
-            const isCurrent = i === pos.currentWaypointIndex;
-            const isCompleted = i < pos.currentWaypointIndex;
-            const isUpcoming = i > pos.currentWaypointIndex;
-
-            // Calculate ETA for upcoming waypoints
-            const arrival = arrivalTimes[i];
-            const eta = isUpcoming && arrival !== undefined ? Math.max(0, arrival - elapsed) : null;
-
-            return (
+    <PropertySection title={t("waypoints")}>
+      <ul className="-mx-1.5 flex flex-col">
+        {waypoints.map((wp, i) => {
+          const arrival = arrivalTimes[i];
+          const isCurrent = i === currentIndex;
+          const reached = i < currentIndex;
+          return (
+            <li key={wp.id}>
               <button
-                key={wp.id}
+                type="button"
+                aria-current={isCurrent ? "step" : undefined}
                 onClick={() => onSeekToWaypoint(i)}
                 className={cn(
-                  "w-full flex items-center gap-2 px-2 py-1.5 rounded text-left transition-colors cursor-pointer",
-                  isCurrent && "bg-accent-primary/10 border border-accent-primary/30",
-                  isCompleted && "opacity-50",
-                  isUpcoming && "hover:bg-bg-tertiary"
+                  "grid h-7 w-full cursor-pointer grid-cols-[5.5rem_1fr_auto_3.25rem] items-center gap-2 rounded-md px-1.5 text-left text-xs whitespace-nowrap transition-colors duration-press focus-ring",
+                  isCurrent ? "bg-accent-primary/10" : "hover:bg-bg-hover",
                 )}
               >
-                <MapPin
-                  size={12}
-                  className={cn(
-                    isCurrent
-                      ? "text-accent-primary"
-                      : isCompleted
-                        ? "text-status-success"
-                        : "text-text-tertiary"
+                <span className={reached ? "text-text-tertiary" : "text-text-primary"}>
+                  {t("waypointNumber", { n: i + 1 })}
+                </span>
+                <span className="font-mono text-text-secondary tabular-nums">{fmt.altitude(wp.alt)}</span>
+                <span className="font-mono text-2xs text-text-tertiary tabular-nums">
+                  {(wp.holdTime ?? 0) > 0 && t("holdSeconds", { seconds: wp.holdTime ?? 0 })}
+                </span>
+                <span className="flex justify-end font-mono text-text-secondary tabular-nums">
+                  {reached ? (
+                    <Check size={12} role="img" aria-label={t("reached")} className="text-status-success" />
+                  ) : isCurrent ? (
+                    <span className="font-sans text-accent-primary">{t("active")}</span>
+                  ) : arrival === undefined ? (
+                    "—"
+                  ) : (
+                    formatEta(Math.max(0, arrival - elapsed))
                   )}
-                />
-                <span className="text-xs font-mono text-text-primary flex-1">
-                  WP {i + 1}
                 </span>
-                <span className="text-2xs font-mono text-text-tertiary">
-                  {formatAlt(wp.alt)}
-                </span>
-                {eta !== null && (
-                  <span className="text-2xs font-mono text-text-tertiary">
-                    ETA {formatEta(eta)}
-                  </span>
-                )}
-                {isCompleted && (
-                  <span className="text-2xs font-mono text-status-success">&check;</span>
-                )}
-                {isCurrent && (
-                  <span className="text-2xs font-mono text-accent-primary">&bull;</span>
-                )}
-                {(wp.holdTime ?? 0) > 0 && (
-                  <span className="text-2xs font-mono text-status-warning px-1 py-0.5 bg-status-warning/10 rounded">
-                    {wp.holdTime}s
-                  </span>
-                )}
               </button>
-            );
-          })}
-        </div>
-      </div>
-    </>
+            </li>
+          );
+        })}
+      </ul>
+    </PropertySection>
   );
 }

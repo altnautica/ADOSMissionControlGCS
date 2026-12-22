@@ -4,10 +4,8 @@ import {
   encodeCommonSetting,
   encodeCommonSetSetting,
   encodeCommonSettingInfo,
-  encodeMspINavSetMisc,
   encodeMspINavSelectBatteryProfile,
   encodeMspINavSelectMixerProfile,
-  encodeMspINavSetBatteryConfig,
 } from '@/lib/protocol/msp/msp-encoders-inav'
 import type { INavWaypoint, INavSafehome } from '@/lib/protocol/types/inav'
 
@@ -127,37 +125,6 @@ describe('encodeCommonSettingInfo', () => {
 
 // ── encodeMspINavSetMisc ──────────────────────────────────────
 
-describe('encodeMspINavSetMisc', () => {
-  const misc = {
-    midrc: 1500, minthrottle: 1050, maxthrottle: 2000,
-    mincommand: 1000, failsafeThrottle: 1200,
-    gpsProvider: 2, gpsBaudrateIdx: 0, gpsUbxSbas: 0,
-    multiwiiCurrentOutput: 0, rssiChannel: 0, placeholder: 0,
-    magDeclination: 0, voltageScale: 100,
-    cellMin: 33, cellMax: 42, cellWarning: 37,
-  }
-
-  it('produces a 22-byte payload', () => {
-    expect(encodeMspINavSetMisc(misc).byteLength).toBe(22)
-  })
-
-  it('encodes midrc as U16LE at offset 0', () => {
-    expect(readU16LE(encodeMspINavSetMisc(misc), 0)).toBe(1500)
-  })
-
-  it('encodes maxthrottle as U16LE at offset 4', () => {
-    expect(readU16LE(encodeMspINavSetMisc(misc), 4)).toBe(2000)
-  })
-
-  it('encodes gpsProvider at offset 10', () => {
-    expect(readU8(encodeMspINavSetMisc(misc), 10)).toBe(2)
-  })
-
-  it('encodes voltageScale at offset 18', () => {
-    expect(readU8(encodeMspINavSetMisc(misc), 18)).toBe(100)
-  })
-})
-
 // ── profile select encoders ───────────────────────────────────
 
 describe('encodeMspINavSelectBatteryProfile', () => {
@@ -182,21 +149,3 @@ describe('encodeMspINavSelectMixerProfile', () => {
 
 // ── encodeMspINavSetBatteryConfig ─────────────────────────────
 
-describe('encodeMspINavSetBatteryConfig', () => {
-  it('writes the 29-byte frame the firmware requires, in its field order', () => {
-    const buf = encodeMspINavSetBatteryConfig({
-      voltageScale: 1100, voltageSource: 1, cells: 4, cellDetect: 430,
-      cellMin: 330, cellMax: 420, cellWarning: 350, currentOffset: 25, currentScale: 400,
-      capacityMah: 2200, capacityWarningMah: 440, capacityCriticalMah: 220, capacityUnit: 1,
-    })
-    // MSP2_INAV_SET_BATTERY_CONFIG is refused unless dataSize is exactly 29.
-    expect(buf.length).toBe(29)
-    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-    expect(readU16LE(buf, 0)).toBe(1100)
-    expect(readU8(buf, 2)).toBe(1)
-    expect(readU8(buf, 3)).toBe(4)
-    expect([4, 6, 8, 10, 12, 14].map((o) => readU16LE(buf, o))).toEqual([430, 330, 420, 350, 25, 400])
-    expect([16, 20, 24].map((o) => dv.getUint32(o, true))).toEqual([2200, 440, 220])
-    expect(readU8(buf, 28)).toBe(1)
-  })
-})

@@ -1,23 +1,23 @@
 "use client";
 
 /**
- * Export tab — download the flight as CSV / KML / KMZ / GPX / JSON.
+ * Export tab — download the flight's data in one of its formats, or a
+ * compliance logbook page for a regulator.
  *
- * CSV / KML / KMZ require a matched telemetry recording (existing infra).
- * GPX uses the FlightRecord's downsampled `path`.
- * JSON dumps the FlightRecord itself.
- * PDF placeholder defers to the compliance export wizard.
+ * CSV / KML / KMZ need the matched telemetry recording, GPX the flight's
+ * path; a format whose data is missing is shown disabled with the reason.
  *
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
-import { useState, useMemo } from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
-import { Download, FileText, Globe, FileCode, FileJson, FileType, AlertTriangle, Calendar } from "lucide-react";
+import { useToast } from "@/components/ui/toast";
 import {
   downloadTelemetryCSV,
   downloadTelemetryKML,
@@ -27,7 +27,8 @@ import { downloadGpx } from "@/lib/formats/gpx-exporter";
 import { exportFlightsAsIcs } from "@/lib/export/ics";
 import { exportFlights } from "@/lib/compliance/exporter";
 import { downloadBlob } from "@/lib/download";
-import { validateForJurisdiction, type ValidationIssue } from "@/lib/compliance/validator";
+import { formatErrorMessage } from "@/lib/utils";
+import { validateForJurisdiction } from "@/lib/compliance/validator";
 import { listJurisdictions, JURISDICTIONS, resolveJurisdiction, type JurisdictionCode } from "@/lib/compliance/jurisdictions";
 import { useOperatorProfileStore } from "@/stores/operator-profile-store";
 import { useAircraftRegistryStore } from "@/stores/aircraft-registry-store";
@@ -39,77 +40,56 @@ interface ExportTabProps {
   matchedRecording: TelemetryRecording | undefined;
 }
 
+const TELEMETRY_FORMATS = {
+  CSV: downloadTelemetryCSV,
+  KML: downloadTelemetryKML,
+  KMZ: downloadTelemetryKMZ,
+} as const;
+
+const JURISDICTION_OPTIONS = listJurisdictions().map((j) => ({ value: j.code, label: j.displayName }));
+
 function fileBaseFor(record: FlightRecord): string {
   return (record.customName || `${record.droneName}-${new Date(record.startTime ?? record.date).toISOString().slice(0, 10)}`)
     .replace(/[^a-z0-9-_]+/gi, "-")
     .toLowerCase();
 }
 
-export function ExportTab({ record, matchedRecording }: ExportTabProps) {
-  const tq = useTranslations("history.exportTab");
+/** One export running at a time; a failure is reported, not lost. */
+function useExportRunner() {
+  const t = useTranslations("history.exportTab");
+  const { toast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const operator = useOperatorProfileStore((s) => s.profile);
-  const aircraftIndex = useAircraftRegistryStore((s) => s.aircraft);
-  const aircraft = aircraftIndex[record.droneId];
-
-  // Jurisdiction picker state — defaults to the operator's saved default when
-  // it names a known regulator, otherwise the generic logbook.
-  const [jurisdiction, setJurisdiction] = useState<JurisdictionCode>(
-    () => resolveJurisdiction(operator.defaultJurisdiction, "GENERIC"),
-  );
-
-  const jurisdictionOptions = useMemo(
-    () =>
-      listJurisdictions().map((j) => ({
-        value: j.code,
-        label: j.displayName,
-      })),
-    [],
-  );
-
-  // Run the validator on every render — cheap and instantly responsive.
-  const issues: ValidationIssue[] = validateForJurisdiction(record, operator, aircraft, jurisdiction);
-  const errors = issues.filter((i) => i.severity === "error");
-  const warnings = issues.filter((i) => i.severity === "warning");
-
-  const runCompliance = async (fmt: "pdf" | "csv" | "json" | "xml") => {
-    const slot = `compliance-${fmt}`;
-    setBusy(slot);
+  const run = async (id: string, action: () => unknown) => {
+    setBusy(id);
     try {
-      const blob = await exportFlights({
-        records: [record],
-        jurisdiction,
-        format: fmt,
-        operator,
-        aircraftIndex,
-      });
-      downloadBlob(blob, `${fileBaseFor(record)}-${jurisdiction.toLowerCase()}.${fmt}`);
+      await action();
     } catch (err) {
-      console.error("[ExportTab] compliance export failed", err);
-      if (typeof window !== "undefined") window.alert(`Export failed: ${(err as Error).message}`);
+      toast(t("exportFailed", { error: formatErrorMessage(err) }), "error");
     } finally {
       setBusy(null);
     }
   };
+  return { busy, run };
+}
 
-  const supportsXml = JURISDICTIONS[jurisdiction].outputFormats.includes("xml");
+export function ExportTab(props: ExportTabProps) {
+  return (
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-3 @min-[760px]:grid-cols-2">
+        <DataExports {...props} />
+        <ComplianceExport record={props.record} />
+      </div>
+    </div>
+  );
+}
 
+function DataExports({ record, matchedRecording }: ExportTabProps) {
+  const t = useTranslations("history.exportTab");
+  const { busy, run } = useExportRunner();
   const fileBase = fileBaseFor(record);
+  const path = record.path ?? [];
 
-  const handleTelemetry = async (format: "csv" | "kml" | "kmz") => {
-    if (!matchedRecording) return;
-    setBusy(format);
-    try {
-      if (format === "csv") await downloadTelemetryCSV(matchedRecording);
-      else if (format === "kml") await downloadTelemetryKML(matchedRecording);
-      else await downloadTelemetryKMZ(matchedRecording);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleGpx = () => {
-    if (!record.path || record.path.length === 0) return;
+  const exportGpx = () =>
     downloadGpx(`${fileBase}.gpx`, {
       name: record.customName || `${record.droneName} flight`,
       description: [
@@ -119,185 +99,143 @@ export function ExportTab({ record, matchedRecording }: ExportTabProps) {
       ]
         .filter(Boolean)
         .join(" · "),
-      points: record.path.map(([lat, lon]) => ({ lat, lon })),
+      points: path.map(([lat, lon]) => ({ lat, lon })),
     });
-  };
 
-  const handleJson = () => {
-    const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
-    downloadBlob(blob, `${fileBase}.json`);
-  };
+  const rows = [
+    {
+      title: t("telemetry"),
+      detail: matchedRecording
+        ? t("recordingSize", { frames: matchedRecording.frameCount, channels: matchedRecording.channels.length })
+        : t("noTelemetryRecordingAttachedConnect"),
+      formats: Object.entries(TELEMETRY_FORMATS).map(([format, download]) => ({
+        format,
+        action: matchedRecording && (() => download(matchedRecording)),
+      })),
+    },
+    {
+      title: t("track"),
+      detail: path.length > 0 ? t("trackPoints", { count: path.length }) : t("noPathDataOnThis"),
+      formats: [{ format: "GPX", action: path.length > 0 ? exportGpx : undefined }],
+    },
+    {
+      title: t("record"),
+      detail: t("recordContents"),
+      formats: [
+        {
+          format: "JSON",
+          action: () =>
+            downloadBlob(new Blob([JSON.stringify(record, null, 2)], { type: "application/json" }), `${fileBase}.json`),
+        },
+        { format: "ICS", action: () => exportFlightsAsIcs([record], `${fileBase}.ics`) },
+      ],
+    },
+  ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <Card title={tq("telemetry")} padding={true}>
-        {matchedRecording ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-2xs text-text-secondary">
-              {matchedRecording.frameCount.toLocaleString()} frames · {matchedRecording.channels.length} channels
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<FileText size={12} />}
-                disabled={busy !== null}
-                onClick={() => handleTelemetry("csv")}
-              >
-                {busy === "csv" ? "…" : "CSV"}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<Globe size={12} />}
-                disabled={busy !== null}
-                onClick={() => handleTelemetry("kml")}
-              >
-                {busy === "kml" ? "…" : "KML"}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<Download size={12} />}
-                disabled={busy !== null}
-                onClick={() => handleTelemetry("kmz")}
-              >
-                {busy === "kmz" ? "…" : "KMZ"}
-              </Button>
+    <Card title={t("flightData")}>
+      <ul className="flex flex-col divide-y divide-border-default">
+        {rows.map((row) => (
+          <li key={row.title} className="flex items-center gap-3 py-2">
+            <div className="min-w-0 flex-1 text-xs">
+              <p className="text-text-primary">{row.title}</p>
+              <p className="text-text-tertiary">{row.detail}</p>
             </div>
-          </div>
-        ) : (
-          <p className="text-2xs text-text-tertiary">
-            {tq("noTelemetryRecordingAttachedConnect")}
-          </p>
-        )}
-      </Card>
-
-      <Card title={tq("track")} padding={true}>
-        {record.path && record.path.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-2xs text-text-secondary">
-              {record.path.length} track points
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<FileCode size={12} />}
-                onClick={handleGpx}
-              >
-                GPX
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <p className="text-2xs text-text-tertiary">{tq("noPathDataOnThis")}</p>
-        )}
-      </Card>
-
-      <Card title={tq("record")} padding={true}>
-        <div className="flex flex-col gap-2">
-          <p className="text-2xs text-text-secondary">
-            {tq("fullFlightRecordIncludingStatsPath")}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<FileJson size={12} />}
-              onClick={handleJson}
-            >
-              JSON
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Calendar size={12} />}
-              onClick={() => exportFlightsAsIcs([record], `${fileBase}.ics`)}
-            >
-              ICS
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      <Card title={tq("compliance")} padding={true}>
-        <div className="flex flex-col gap-2">
-          <Select
-            label={tq("jurisdiction")}
-            value={jurisdiction}
-            onChange={(v) => setJurisdiction(v as JurisdictionCode)}
-            options={jurisdictionOptions}
-            searchable
-          />
-          <div className="flex items-center gap-2">
-            <Badge variant={errors.length > 0 ? "error" : warnings.length > 0 ? "warning" : "success"} size="sm">
-              {errors.length > 0
-                ? tq("errorCount", { count: errors.length })
-                : warnings.length > 0
-                  ? tq("warningCount", { count: warnings.length })
-                  : tq("ready")}
-            </Badge>
-          </div>
-          {issues.length > 0 && (
-            <ul className="flex flex-col gap-1 max-h-32 overflow-y-auto border border-border-default rounded p-2">
-              {issues.map((issue) => (
-                <li key={issue.field} className="flex items-start gap-1.5 text-2xs">
-                  <AlertTriangle
-                    size={10}
-                    className={issue.severity === "error" ? "text-status-error mt-0.5" : "text-status-warning mt-0.5"}
-                  />
-                  <span className="text-text-secondary">{issue.message}</span>
-                </li>
+            <div className="flex shrink-0 gap-1.5">
+              {row.formats.map(({ format, action }) => (
+                <Button
+                  key={format}
+                  variant="secondary"
+                  size="sm"
+                  loading={busy === format}
+                  disabled={busy !== null || !action}
+                  onClick={() => action && void run(format, action)}
+                >
+                  {format}
+                </Button>
               ))}
-            </ul>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<FileType size={12} />}
-              disabled={busy !== null}
-              onClick={() => runCompliance("pdf")}
-            >
-              {busy === "compliance-pdf" ? tq("generating") : "PDF"}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<FileText size={12} />}
-              disabled={busy !== null}
-              onClick={() => runCompliance("csv")}
-            >
-              {busy === "compliance-csv" ? "…" : "CSV"}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<FileJson size={12} />}
-              disabled={busy !== null}
-              onClick={() => runCompliance("json")}
-            >
-              {busy === "compliance-json" ? "…" : "JSON"}
-            </Button>
-            {supportsXml && (
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<FileCode size={12} />}
-                disabled={busy !== null}
-                onClick={() => runCompliance("xml")}
-              >
-                {busy === "compliance-xml" ? "…" : "XML"}
-              </Button>
-            )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function ComplianceExport({ record }: { record: FlightRecord }) {
+  const t = useTranslations("history.exportTab");
+  const { busy, run } = useExportRunner();
+  const operator = useOperatorProfileStore((s) => s.profile);
+  const aircraftIndex = useAircraftRegistryStore((s) => s.aircraft);
+  // Defaults to the operator's saved regulator when it names a known one.
+  const [jurisdiction, setJurisdiction] = useState<JurisdictionCode>(
+    () => resolveJurisdiction(operator.defaultJurisdiction, "GENERIC"),
+  );
+
+  const issues = validateForJurisdiction(record, operator, aircraftIndex[record.droneId], jurisdiction);
+  const errors = issues.filter((i) => i.severity === "error").length;
+  const warnings = issues.filter((i) => i.severity === "warning").length;
+  const formats: ("pdf" | "csv" | "json" | "xml")[] = ["pdf", "csv", "json"];
+  if (JURISDICTIONS[jurisdiction].outputFormats.includes("xml")) formats.push("xml");
+
+  const exportAs = (format: (typeof formats)[number]) =>
+    run(format, async () => {
+      const blob = await exportFlights({ records: [record], jurisdiction, format, operator, aircraftIndex });
+      downloadBlob(blob, `${fileBaseFor(record)}-${jurisdiction.toLowerCase()}.${format}`);
+    });
+
+  return (
+    <Card
+      title={t("compliance")}
+      help={t("complianceHelp")}
+      trailing={
+        <Badge variant={errors > 0 ? "error" : warnings > 0 ? "warning" : "success"} size="sm">
+          {errors > 0
+            ? t("errorCount", { count: errors })
+            : warnings > 0
+              ? t("warningCount", { count: warnings })
+              : t("ready")}
+        </Badge>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-48 flex-1">
+            <Select
+              label={t("jurisdiction")}
+              value={jurisdiction}
+              onChange={(v) => setJurisdiction(resolveJurisdiction(v, jurisdiction))}
+              options={JURISDICTION_OPTIONS}
+              searchable
+            />
           </div>
-          <p className="text-2xs text-text-tertiary italic">
-            Errors are missing required fields per the regulator. Generate the PDF anyway to
-            inspect the layout, or fix them in Settings → Operator &amp; Aircraft.
-          </p>
+          {formats.map((format) => (
+            <Button
+              key={format}
+              variant={format === "pdf" ? "primary" : "secondary"}
+              loading={busy === format}
+              disabled={busy !== null}
+              onClick={() => void exportAs(format)}
+            >
+              {format.toUpperCase()}
+            </Button>
+          ))}
         </div>
-      </Card>
-    </div>
+        {issues.length > 0 && (
+          <ul className="flex flex-col gap-1 text-xs text-text-secondary">
+            {issues.map((issue) => (
+              <li key={issue.field} className="flex items-start gap-1.5">
+                <AlertTriangle
+                  size={12}
+                  aria-hidden
+                  className={issue.severity === "error" ? "mt-0.5 shrink-0 text-status-error" : "mt-0.5 shrink-0 text-status-warning"}
+                />
+                {issue.message}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
   );
 }

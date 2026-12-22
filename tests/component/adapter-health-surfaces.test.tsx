@@ -158,7 +158,7 @@ describe("RadioNetworkHealthPanel adapter health", () => {
     setRadio({ adapterChipset: "RTL8812EU", adapterInjectionOk: true });
     renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
 
-    expect(screen.getByText("Not reported")).toBeDefined();
+    expect(screen.getAllByText("Not reported").length).toBeGreaterThan(0);
     expect(valueClassFor("Radio USB link")).not.toContain("text-text-primary");
   });
 

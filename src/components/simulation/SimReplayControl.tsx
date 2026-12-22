@@ -2,9 +2,9 @@
  * @module SimReplayControl
  * @description Compact control for loading a recorded flight log (.bin / .log /
  * .tlog / .ulg) whose actual flown path is overlaid on the planned mission by
- * {@link ActualPathEntity}. Shows the loaded log name + point count, a Clear
- * button, and a calm empty / error hint. Delegates parsing to the sim-replay
- * store — nothing is drawn until a log with real GPS positions loads.
+ * {@link ActualPathEntity}. Shows the loaded log name + point count and a
+ * Clear button, or why a file could not be read. Delegates parsing to the
+ * sim-replay store — nothing is drawn until a log with real GPS positions loads.
  * @license GPL-3.0-only
  */
 
@@ -13,6 +13,8 @@
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { FileUp, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { HelpTip } from "@/components/ui/help-tip";
 import {
   useSimReplayStore,
   type SimReplayError,
@@ -59,46 +61,27 @@ export function SimReplayControl() {
   };
 
   return (
-    <div className="p-3 flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-text-secondary">{t("label")}</span>
-        {track && (
-          <button
-            type="button"
-            onClick={clear}
-            className="flex items-center gap-1 text-xs text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
-            title={t("clear")}
-          >
-            <X size={12} />
-            {t("clear")}
-          </button>
-        )}
+    <div className="flex flex-col gap-1 py-2 pr-2 pl-3">
+      <div className="flex items-center gap-1.5">
+        <span className="min-w-0 truncate text-xs text-text-primary">{t("label")}</span>
+        <HelpTip subject={t("label")}>{t("emptyHint")}</HelpTip>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="ml-auto"
+          icon={track ? <X size={14} /> : <FileUp size={14} />}
+          aria-label={track ? t("clear") : t("chooseFile")}
+          title={track ? t("clear") : t("chooseFile")}
+          onClick={track ? clear : () => inputRef.current?.click()}
+        />
       </div>
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".bin,.log,.tlog,.ulg"
-        onChange={handleFile}
-        className="hidden"
-      />
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className="flex items-center justify-center gap-2 w-full px-2 py-1.5 rounded border border-border-default bg-bg-tertiary text-xs text-text-secondary hover:text-text-primary hover:border-border-strong transition-colors cursor-pointer"
-      >
-        <FileUp size={13} />
-        {t("chooseFile")}
-      </button>
-
+      <input ref={inputRef} type="file" accept=".bin,.log,.tlog,.ulg" onChange={handleFile} className="hidden" />
       {track ? (
-        <p className="text-xs text-text-tertiary truncate" title={track.name}>
+        <p className="truncate text-2xs text-text-tertiary" title={track.name}>
           {t("loaded", { name: track.name, count: track.positions.length })}
         </p>
-      ) : error ? (
-        <p className="text-xs text-status-warning">{errorText(error, t)}</p>
       ) : (
-        <p className="text-xs text-text-tertiary">{t("emptyHint")}</p>
+        error && <p role="alert" className="text-2xs text-status-warning">{errorText(error, t)}</p>
       )}
     </div>
   );

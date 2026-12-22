@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HistoryTable, type SortKey, type SortDir } from "@/components/history/HistoryTable";
 import type { FlightRecord } from "@/lib/types";
@@ -97,6 +97,8 @@ export interface LogTableProps {
   trashMode: boolean;
   /** Clears the search and filters from the empty-list state. */
   onResetFilters: () => void;
+  /** Actions for the selected rows, shown over the pagination. */
+  bulkBar: ReactNode;
 }
 
 export function LogTable({
@@ -116,6 +118,7 @@ export function LogTable({
   onResizeEnd,
   trashMode,
   onResetFilters,
+  bulkBar,
 }: LogTableProps) {
   const t = useTranslations("history");
   return (
@@ -142,6 +145,7 @@ export function LogTable({
             compact={!!selectedRecord}
             trashMode={trashMode}
             onResetFilters={onResetFilters}
+            bulkBar={bulkBar}
           />
         </div>
       )}

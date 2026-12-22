@@ -148,8 +148,13 @@ export function PlannerBar({ p, hasDrone, showGeofence, showRally, shareIo, onOp
         : null;
 
   const overflowItems = [
+    // Save and Simulate have their own buttons where the bar has room.
     ...(narrow
-      ? [{ id: "save", label: t("bar.save"), icon: <Save size={12} />, disabled: !p.isDirty }, { id: "div-save", label: "", divider: true }]
+      ? [
+          { id: "save", label: t("bar.save"), icon: <Save size={12} />, disabled: !p.isDirty },
+          { id: "simulate", label: t("bar.simulate"), icon: <Play size={12} />, disabled: !hasWaypoints },
+          { id: "div-save", label: "", divider: true },
+        ]
       : []),
     // The plan is on the drone: the next step is flying it.
     ...(status === "on-aircraft" && targetDroneId
@@ -170,7 +175,6 @@ export function PlannerBar({ p, hasDrone, showGeofence, showRally, shareIo, onOp
     { id: "div2", label: "", divider: true },
     { id: "reverse", label: t("bar.reverse"), icon: <ArrowDownUp size={12} /> },
     { id: "transform", label: t("bar.transform"), icon: <Move size={12} /> },
-    { id: "simulate", label: t("bar.simulate"), icon: <Play size={12} />, disabled: !hasWaypoints },
     { id: "div3", label: "", divider: true },
     { id: "discard", label: t("bar.discard"), icon: <Trash2 size={12} />, danger: true },
   ];
@@ -271,9 +275,21 @@ export function PlannerBar({ p, hasDrone, showGeofence, showRally, shareIo, onOp
         </span>
       )}
       {!narrow && (
-        <Button variant="secondary" size="sm" icon={<Save size={14} />} disabled={!p.isDirty} onClick={p.handleSave}>
-          {t("bar.save")}
-        </Button>
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Play size={14} />}
+            disabled={!hasWaypoints}
+            title={hasWaypoints ? t("bar.simulate") : t("bar.simulateEmpty")}
+            onClick={() => router.push("/simulate")}
+          >
+            {t("bar.simulateShort")}
+          </Button>
+          <Button variant="secondary" size="sm" icon={<Save size={14} />} disabled={!p.isDirty} onClick={p.handleSave}>
+            {t("bar.save")}
+          </Button>
+        </>
       )}
       <Button
         variant="primary"

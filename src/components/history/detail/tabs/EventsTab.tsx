@@ -7,22 +7,11 @@
  */
 
 import { useTranslations } from "next-intl";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play } from "lucide-react";
-import type { FlightRecord, FlightEvent } from "@/lib/types";
-import { useReanalysis } from "./use-reanalysis";
-
-interface EventsTabProps {
-  record: FlightRecord;
-}
-
-const severityVariant: Record<FlightEvent["severity"], "success" | "warning" | "error" | "neutral"> = {
-  info: "neutral",
-  warning: "warning",
-  error: "error",
-};
+import { Card } from "@/components/ui/card";
+import type { FlightRecord } from "@/lib/types";
+import { ReanalyzeButton } from "./ReanalyzeButton";
+import { SEVERITY_VARIANT } from "./severity";
 
 function fmtOffset(ms: number): string {
   const totalSec = Math.floor(ms / 1000);
@@ -31,55 +20,31 @@ function fmtOffset(ms: number): string {
   return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 }
 
-export function EventsTab({ record }: EventsTabProps) {
+export function EventsTab({ record }: { record: FlightRecord }) {
   const tq = useTranslations("history.eventsTab");
-  const reanalysis = useReanalysis(record);
-  const events = record.events ?? [];
-
-  if (events.length === 0) {
-    return (
-      <Card title={tq("events")} padding={true}>
-        <p className="text-2xs text-text-tertiary mb-2">
-          {tq("noEventsForThisFlight")}
-        </p>
-        {record.recordingId && (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Play size={12} />}
-            onClick={reanalysis.run}
-            disabled={reanalysis.running || reanalysis.recordingMissing}
-          >
-            {reanalysis.running ? "Analyzing…" : "Run analysis"}
-          </Button>
-        )}
-        {reanalysis.recordingMissing && (
-          <p className="text-2xs text-text-tertiary mt-2">
-            {tq("theTelemetryRecordingForThis")}
-          </p>
-        )}
-      </Card>
-    );
-  }
+  const tSeverity = useTranslations("history.severity");
+  const events = [...(record.events ?? [])].sort((a, b) => a.t - b.t);
 
   return (
-    <Card title={tq("events")} padding={true}>
-      <ul className="flex flex-col divide-y divide-border-default">
-        {events
-          .slice()
-          .sort((a, b) => a.t - b.t)
-          .map((e, i) => (
+    <Card title={tq("events")} className="h-auto">
+      {events.length === 0 ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-xs text-text-tertiary">{tq("noEventsForThisFlight")}</p>
+          {record.recordingId && <ReanalyzeButton record={record} label={tq("run")} />}
+        </div>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border-default text-xs">
+          {events.map((e, i) => (
             <li key={`${e.type}-${i}`} className="flex items-center gap-3 py-1.5">
-              <span className="font-mono text-2xs text-text-tertiary tabular-nums w-12 shrink-0">
-                {fmtOffset(e.t)}
-              </span>
-              <Badge variant={severityVariant[e.severity]} size="sm">
-                {e.severity}
-              </Badge>
-              <span className="text-xs text-text-primary truncate">{e.label}</span>
+              <span className="w-12 shrink-0 font-mono text-text-tertiary tabular-nums">{fmtOffset(e.t)}</span>
+              <span className="min-w-0 flex-1 text-text-primary">{e.label}</span>
+              {e.severity !== "info" && (
+                <Badge variant={SEVERITY_VARIANT[e.severity]} size="sm">{tSeverity(e.severity)}</Badge>
+              )}
             </li>
           ))}
-      </ul>
+        </ul>
+      )}
     </Card>
   );
 }

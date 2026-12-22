@@ -69,4 +69,15 @@ describe("DiagnosticsSection", () => {
       expect(client.getTransportStats).toHaveBeenCalledWith(11);
     });
   });
+
+  it("shows no counters, and the reason, for a node that did not answer", async () => {
+    useDroneCanNodeStore.getState().upsertStatus(11, {
+      uptime_sec: 10, health: 0, mode: 0, vendor_specific_status_code: 0,
+    } as never);
+    const client = { getTransportStats: vi.fn(async () => { throw new Error("Request timed out"); }) };
+    renderWithIntl(<DiagnosticsSection client={client} />);
+    fireEvent.click(screen.getAllByLabelText("Toggle")[0]);
+    const row = (await screen.findByText("Request timed out")).closest("tr")!;
+    expect([...row.cells].slice(2, 4).map((cell) => cell.textContent)).toEqual(["—", "—"]);
+  });
 });

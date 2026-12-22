@@ -11,7 +11,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { editAndSave, renderSettingsPage } from "../helpers/settings-form";
 
 import {
   MavlinkRoutingSection,
@@ -73,17 +73,9 @@ function stubSigningClient(overrides?: {
   return { client };
 }
 
-function renderSection(profile: "drone" | "ground-station" = "drone") {
+function renderSection() {
   const setValue = vi.fn(async () => {});
-  renderWithIntl(
-    <MavlinkRoutingSection
-      nodeDeviceId="node-1"
-      profile={profile}
-      config={CONFIG}
-      readOnly={false}
-      setValue={setValue}
-    />,
-  );
+  renderSettingsPage(<MavlinkRoutingSection nodeDeviceId="node-1" />, { config: CONFIG, setValue });
   return { setValue };
 }
 
@@ -141,7 +133,7 @@ describe("MavlinkRoutingSection config surface", () => {
     const sysId = screen.getByLabelText("System ID") as HTMLInputElement;
     expect(sysId.value).toBe("1");
 
-    // Out of range: the Apply button stays disabled and nothing writes.
+    // Out of range: Save stays disabled and nothing writes.
     fireEvent.change(sysId, { target: { value: "300" } });
     await waitFor(() =>
       expect(
@@ -151,9 +143,7 @@ describe("MavlinkRoutingSection config surface", () => {
     expect(setValue).not.toHaveBeenCalled();
 
     // In range: the write goes through the shared config writer.
-    fireEvent.change(sysId, { target: { value: "42" } });
-    const applyButtons = screen.getAllByText("Apply");
-    fireEvent.click(applyButtons[0]);
+    editAndSave("System ID", "42");
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith("mavlink.system_id", "42"),
     );
@@ -165,7 +155,7 @@ describe("MavlinkRoutingSection config surface", () => {
 
     // Only the router identity fields write; the relay forwards every frame
     // and heartbeats on a fixed period.
-    expect(screen.getAllByText("Apply")).toHaveLength(2);
+    expect(screen.getAllByRole("textbox")).toHaveLength(2);
     expect(screen.queryByLabelText("Telemetry rate (Hz)")).toBeNull();
     expect(screen.queryByLabelText("Heartbeat interval (s)")).toBeNull();
   });
@@ -225,15 +215,5 @@ describe("MavlinkRoutingSection signing block", () => {
     await waitFor(() =>
       expect(screen.getByText("Could not read the signing state.")).toBeTruthy(),
     );
-  });
-
-  it("omits the signing and transport blocks on a non-drone profile", () => {
-    stubSigningClient();
-    renderSection("ground-station");
-    expect(screen.queryByText("Message signing")).toBeNull();
-    expect(screen.queryByText("Flight controller transport")).toBeNull();
-    // The endpoint + identity + rate surfaces still render.
-    expect(screen.getByText("Configured endpoints")).toBeTruthy();
-    expect(screen.getByText("Router identity")).toBeTruthy();
   });
 });

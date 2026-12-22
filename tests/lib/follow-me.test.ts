@@ -82,7 +82,7 @@ describe("follow-me session", () => {
     fcTelemetry("LOITER");
     // An already-running watch: the test drives the fix itself.
     useGcsLocationStore.setState({ permission: "granted", position: null, watchId: 1 });
-    expect(await startFollowMe(DRONE)).toEqual({ ok: true });
+    expect(await startFollowMe(DRONE, 40)).toEqual({ ok: true });
   });
 
   afterEach(() => {
@@ -106,9 +106,9 @@ describe("follow-me session", () => {
   });
 
   it("refuses a second start with its reason", async () => {
-    expect(await startFollowMe(DRONE)).toEqual({
+    expect(await startFollowMe(DRONE, 40)).toEqual({
       ok: false,
-      reason: "Follow my device is already running",
+      reason: "skills.followDevice.refused.running",
     });
   });
 
@@ -118,9 +118,9 @@ describe("follow-me session", () => {
       permission: "denied",
       requestPermission: async () => "denied",
     });
-    const result = await startFollowMe(DRONE);
+    const result = await startFollowMe(DRONE, 40);
     expect(result.ok).toBe(false);
-    expect(result.ok ? "" : result.reason).toMatch(/location permission/);
+    expect(result.ok ? "" : result.reason).toBe("skills.followDevice.refused.permission");
     expect(useFollowMeStore.getState().isActive).toBe(false);
   });
 
@@ -130,8 +130,32 @@ describe("follow-me session", () => {
     expect(guidedGoto).toHaveBeenCalledTimes(2);
     expect(guidedGoto.mock.calls[0][3]).toEqual({ changeMode: true });
     expect(guidedGoto.mock.calls[1][3]).toEqual({ changeMode: false });
-    // The altitude floor is the followed drone's own height, not a constant.
-    expect(guidedGoto.mock.calls[1][2]).toBe(40);
+  });
+
+  it("holds the confirmed height, whatever height the drone reports", async () => {
+    await tick("GUIDED");
+    fcTelemetry("GUIDED", 63);
+    gcsFix();
+    await vi.advanceTimersByTimeAsync(250);
+    expect(guidedGoto.mock.calls.map((c) => c[2])).toEqual([40, 40]);
+  });
+
+  it("sends one fix once: with no new fix nothing is repeated", async () => {
+    await tick("GUIDED");
+    for (let i = 0; i < 4; i++) {
+      fcTelemetry("GUIDED");
+      await vi.advanceTimersByTimeAsync(250);
+    }
+    expect(useFollowMeStore.getState().isActive).toBe(true);
+    expect(guidedGoto).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops at once when location access is taken away", async () => {
+    await tick("GUIDED");
+    useGcsLocationStore.setState({ permission: "denied" });
+    fcTelemetry("GUIDED");
+    await vi.advanceTimersByTimeAsync(250);
+    expect(useFollowMeStore.getState().isActive).toBe(false);
   });
 
   it("does not send a GCS fix taken before the session started", async () => {
@@ -253,8 +277,8 @@ describe("follow-me session", () => {
       return { states };
     });
     try {
-      const result = await startFollowMe(DRONE);
-      expect(result).toEqual({ ok: false, reason: "a motion skill is active on this drone; stop it first" });
+      const result = await startFollowMe(DRONE, 40);
+      expect(result).toEqual({ ok: false, reason: "skills.followDevice.refused.motionSkill" });
       expect(useFollowMeStore.getState().isActive).toBe(false);
     } finally {
       useSkillRegistry.getState().unregister(orbit.id);
@@ -262,7 +286,7 @@ describe("follow-me session", () => {
     }
   });
 
-  it("names the feature Follow my device when it stops itself", async () => {
+  it("says why it stopped itself", async () => {
     const notes: string[] = [];
     setSkillNotifier((msg) => notes.push(msg));
     try {
@@ -270,7 +294,7 @@ describe("follow-me session", () => {
       useNodeRegistryStore.getState().updateFcTelemetry(DRONE, { armState: "disarmed" });
       gcsFix();
       await vi.advanceTimersByTimeAsync(250);
-      expect(notes).toContain("Follow my device stopped: the drone disarmed");
+      expect(notes).toContain("skills.followDevice.stopped.disarmed");
     } finally {
       setSkillNotifier(() => {});
     }

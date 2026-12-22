@@ -14,7 +14,9 @@ import { parseKML } from "@/lib/formats/kml-parser";
 import { parseKMZ } from "@/lib/formats/kmz-handler";
 import { X, Eye, EyeOff, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FloatingPanel } from "@/components/ui/floating-panel";
+import { Slider } from "@/components/ui/slider";
 import { randomId } from "@/lib/utils";
 
 interface OverlayPanelProps {
@@ -31,15 +33,17 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
   const t = useTranslations("planner.overlays");
 
   const [parseError, setParseError] = useState<"noGeometry" | "parseFailed" | null>(null);
+  const [removing, setRemoving] = useState<KmlOverlay | null>(null);
 
   const handleFileSelect = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
+      const input = e.target;
+      const file = input.files?.[0];
       if (!file) return;
       setParseError(null);
 
       try {
-        const result = file.name.endsWith(".kmz")
+        const result = /\.kmz$/i.test(file.name)
           ? await parseKMZ(file)
           : parseKML(await file.text());
 
@@ -67,10 +71,10 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
       } catch (err) {
         console.error("Failed to parse KML/KMZ:", err);
         setParseError("parseFailed");
+      } finally {
+        // Cleared on every path so the same file can be chosen again.
+        input.value = "";
       }
-
-      // Reset input so the same file can be re-selected
-      if (fileInputRef.current) fileInputRef.current.value = "";
     },
     [addOverlay],
   );
@@ -78,16 +82,15 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
   return (
     <FloatingPanel layer="popover" padded={false} className="top-24 left-14 w-64 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border-default">
-        <span className="text-2xs font-body font-semibold text-text-primary">
-          {t("title")}
-        </span>
+      <div className="flex items-center justify-between py-1.5 pr-1.5 pl-3 border-b border-border-default">
+        <span className="text-xs font-medium text-text-primary">{t("title")}</span>
         <button
+          type="button"
           onClick={onClose}
-          className="text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+          className="flex size-7 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer focus-ring"
           aria-label={t("close")}
         >
-          <X size={12} />
+          <X size={14} aria-hidden />
         </button>
       </div>
 
@@ -106,7 +109,7 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
                 key={overlay.id}
                 overlay={overlay}
                 onToggle={() => toggleVisibility(overlay.id)}
-                onRemove={() => removeOverlay(overlay.id)}
+                onRemove={() => setRemoving(overlay)}
                 onOpacityChange={(v) => setOpacity(overlay.id, v)}
               />
             ))}
@@ -142,6 +145,18 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
       </div>
 
       <RasterImportControl />
+      <ConfirmDialog
+        open={removing !== null}
+        title={t("remove")}
+        message={t("removeConfirm", { name: removing?.name ?? "" })}
+        confirmLabel={t("remove")}
+        variant="danger"
+        onConfirm={() => {
+          if (removing) removeOverlay(removing.id);
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)}
+      />
     </FloatingPanel>
   );
 }
@@ -180,49 +195,48 @@ function OverlayItem({
         />
 
         {/* Name */}
-        <span className="text-2xs text-text-primary truncate flex-1">
+        <span className="min-w-0 flex-1 truncate text-xs text-text-primary" title={overlay.name}>
           {overlay.name}
         </span>
 
         {/* Toggle visibility */}
         <button
+          type="button"
           onClick={onToggle}
-          className="text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+          className="flex size-6 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer focus-ring"
           aria-label={overlay.visible ? t("hide") : t("show")}
         >
-          {overlay.visible ? <Eye size={12} /> : <EyeOff size={12} />}
+          {overlay.visible ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
         </button>
 
         {/* Remove */}
         <button
+          type="button"
           onClick={onRemove}
-          className="text-text-tertiary hover:text-status-error transition-colors cursor-pointer"
+          className="flex size-6 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-hover hover:text-status-error transition-colors cursor-pointer focus-ring"
           aria-label={t("remove")}
         >
-          <Trash2 size={12} />
+          <Trash2 size={14} aria-hidden />
         </button>
       </div>
 
       {/* Feature count + opacity slider */}
       <div className="flex items-center gap-2 mt-1">
-        <span className="text-2xs text-text-tertiary font-mono shrink-0">
+        <span className="text-2xs text-text-tertiary shrink-0">
           {t("features", { count: featureCount })}
         </span>
-        <input
-          type="range"
+        <Slider
           min={0}
           max={100}
           value={percent}
-          aria-label={t("opacity")}
-          onChange={(e) => setDraft(Number(e.target.value))}
+          label={t("opacity")}
+          valueText={`${percent}%`}
+          onChange={setDraft}
           onPointerUp={commit}
           onKeyUp={commit}
           onBlur={commit}
-          className="flex-1 h-1 accent-accent-primary"
         />
-        <span className="text-2xs text-text-tertiary font-mono w-8 text-right">
-          {percent}%
-        </span>
+        <span className="w-9 shrink-0 text-right text-2xs text-text-tertiary tabular-nums">{percent}%</span>
       </div>
     </div>
   );

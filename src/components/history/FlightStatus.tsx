@@ -19,7 +19,7 @@ import type { FlightRecord } from "@/lib/types";
 type FlightStatus = FlightRecord["status"];
 
 const STATUS_VARIANT: Record<FlightStatus, "success" | "warning" | "error" | "neutral"> = {
-  completed: "success",
+  completed: "neutral",
   aborted: "warning",
   emergency: "error",
   in_progress: "neutral",

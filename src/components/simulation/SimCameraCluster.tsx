@@ -9,15 +9,16 @@
 
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { CesiumWidget as CesiumViewer } from "@cesium/engine";
-import { Plus, Minus, Frame, HelpCircle, X, Lock, Unlock, LocateFixed } from "lucide-react";
+import { Plus, Minus, Frame, Lock, Unlock } from "lucide-react";
 import { useSimulationStore } from "@/stores/simulation-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { Tooltip } from "@/components/ui/tooltip";
 import { FloatingPanel } from "@/components/ui/floating-panel";
-import { MAP_OVERLAY_Z } from "@/lib/map-overlay-z";
+import { HelpTip } from "@/components/ui/help-tip";
+import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { CAMERA_MODES } from "./sim-camera-modes";
 
@@ -39,12 +40,14 @@ function IconButton({
   return (
     <Tooltip content={label} position="top">
       <button
+        type="button"
         onClick={onClick}
         aria-label={label}
+        aria-pressed={active}
         className={cn(
-          "w-7 h-7 flex items-center justify-center rounded-md transition-colors cursor-pointer",
+          "flex size-8 cursor-pointer items-center justify-center rounded-md transition-colors duration-press focus-ring",
           active
-            ? "bg-accent-primary text-bg-primary"
+            ? "bg-accent-primary text-accent-foreground"
             : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary",
         )}
       >
@@ -63,7 +66,6 @@ export function SimCameraCluster({ viewer }: SimCameraClusterProps) {
   const toggleFollowHeading = useSimulationStore((s) => s.toggleFollowHeading);
   const autoFollowOnPlay = useSettingsStore((s) => s.autoFollowOnPlay);
   const setAutoFollowOnPlay = useSettingsStore((s) => s.setAutoFollowOnPlay);
-  const [helpOpen, setHelpOpen] = useState(false);
 
   const zoomBy = (dir: 1 | -1) => {
     if (!viewer || viewer.isDestroyed()) return;
@@ -94,7 +96,7 @@ export function SimCameraCluster({ viewer }: SimCameraClusterProps) {
   ];
 
   return (
-    <FloatingPanel docked padded={false} className="flex flex-col gap-1 p-1.5">
+    <FloatingPanel docked padded={false} className="flex w-max flex-col gap-1 p-1.5">
       {/* Camera modes */}
       <div className="flex gap-1">
         {CAMERA_MODES.map((m) => {
@@ -112,9 +114,6 @@ export function SimCameraCluster({ viewer }: SimCameraClusterProps) {
         })}
       </div>
 
-      <div className="h-px bg-border-default" />
-
-      {/* Actions */}
       <div className="flex gap-1">
         <IconButton onClick={() => zoomBy(-1)} label={t("zoomOut")}>
           <Minus size={15} />
@@ -134,82 +133,26 @@ export function SimCameraCluster({ viewer }: SimCameraClusterProps) {
             {followHeadingLocked ? <Lock size={14} /> : <Unlock size={14} />}
           </IconButton>
         )}
-        <div className="relative">
-          <IconButton onClick={() => setHelpOpen((v) => !v)} active={helpOpen} label={t("navHelp")}>
-            <HelpCircle size={15} />
-          </IconButton>
-          {helpOpen && (
-            <div
-              className="absolute bottom-full right-0 mb-2 w-52 rounded-lg border border-border-default bg-bg-primary/95 backdrop-blur-md p-3 shadow-lg"
-              style={{ zIndex: MAP_OVERLAY_Z.popover }}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-2xs font-mono font-semibold text-text-primary">
-                  {t("navHelpTitle")}
-                </span>
-                <button
-                  onClick={() => setHelpOpen(false)}
-                  aria-label={t("navHelpTitle")}
-                  className="text-text-tertiary hover:text-text-primary cursor-pointer"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-              <div className="flex flex-col gap-1">
-                {legend.map(([gesture, action]) => (
-                  <div key={gesture} className="flex items-center justify-between gap-2">
-                    <kbd className="text-2xs font-mono px-1 py-0.5 bg-bg-tertiary border border-border-default text-text-secondary rounded shrink-0">
-                      {gesture}
-                    </kbd>
-                    <span className="text-2xs font-mono text-text-tertiary">{action}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="h-px bg-border-default my-2" />
-              <div className="flex flex-wrap gap-x-2 gap-y-1">
-                {CAMERA_MODES.map((m) => (
-                  <span key={m.id} className="text-2xs font-mono text-text-tertiary">
-                    <kbd className="px-1 py-0.5 bg-bg-tertiary border border-border-default rounded text-text-secondary">
-                      {m.key}
-                    </kbd>{" "}
-                    {t(m.labelKey)}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <span className="ml-auto flex size-8 items-center justify-center">
+          <HelpTip subject={t("navHelp")}>
+            <dl className="grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-1">
+              {legend.map(([gesture, action]) => (
+                <div key={gesture} className="col-span-full grid grid-cols-subgrid items-center">
+                  <dt className="text-text-primary">{gesture}</dt>
+                  <dd>{action}</dd>
+                </div>
+              ))}
+            </dl>
+          </HelpTip>
+        </span>
       </div>
 
-      <div className="h-px bg-border-default" />
-
-      {/* Auto-follow-on-play toggle — makes follow an armable user toggle. */}
-      <button
-        onClick={() => setAutoFollowOnPlay(!autoFollowOnPlay)}
-        aria-pressed={autoFollowOnPlay}
-        className={cn(
-          "flex items-center gap-1.5 px-1.5 py-1 rounded-md text-2xs font-mono transition-colors cursor-pointer",
-          autoFollowOnPlay
-            ? "bg-accent-primary/20 text-accent-primary"
-            : "text-text-tertiary hover:text-text-secondary hover:bg-bg-tertiary",
-        )}
-      >
-        <LocateFixed size={13} />
-        <span className="truncate">{t("autoFollowOnPlay")}</span>
-        <span
-          className={cn(
-            "ml-auto w-6 h-3 rounded-full relative transition-colors shrink-0",
-            autoFollowOnPlay ? "bg-accent-primary" : "bg-border-default",
-          )}
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 w-2 h-2 rounded-full bg-text-primary transition",
-              autoFollowOnPlay ? "left-3.5" : "left-0.5",
-            )}
-          />
-        </span>
-      </button>
+      <Toggle
+        className="px-1.5 py-1"
+        label={t("autoFollowOnPlay")}
+        checked={autoFollowOnPlay}
+        onChange={setAutoFollowOnPlay}
+      />
     </FloatingPanel>
   );
 }

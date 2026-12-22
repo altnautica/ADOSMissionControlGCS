@@ -16,22 +16,30 @@ import { altitudeRange, linearScale } from "@/lib/altitude-profile";
 import { useThrottledElapsed } from "@/hooks/use-throttled-elapsed";
 import { usePlannerStore } from "@/stores/planner-store";
 import { formatAltitudeWithDatum } from "@/lib/mission/altitude-frame";
+import { CHART_LABEL, SERIES_COLORS } from "@/lib/theme/chart-palette";
+import { formatAltitude, formatDistance } from "@/lib/units/format";
+import { useSettingsStore } from "@/stores/settings-store";
 
 interface AltitudeProfileProps {
   waypoints: Waypoint[];
   flightPlan: FlightPlan;
 }
 
-const CHART_HEIGHT = 80;
-const PAD_X = 28;
+/** Drawn at the panel's own width, so a label's size is its size on screen. */
+const CHART_WIDTH = 296;
+const CHART_HEIGHT = 96;
+const PAD_LEFT = 44;
+const PAD_RIGHT = 4;
 const PAD_TOP = 6;
-const PAD_BOTTOM = 14;
+const PAD_BOTTOM = 18;
+const LABEL_CLASS = "fill-text-tertiary font-mono text-2xs";
 
 export function AltitudeProfile({ waypoints, flightPlan }: AltitudeProfileProps) {
   const elapsed = useThrottledElapsed();
   // The frame the upload gives a frameless waypoint, so the tooltip names the
   // datum each altitude is measured from.
   const defaultFrame = usePlannerStore((s) => s.defaultFrame);
+  const units = useSettingsStore((s) => s.units);
 
   // Horizontal distance flown before each segment (one more entry than segments).
   const cumulativeDistances = useMemo(() => {
@@ -99,11 +107,10 @@ export function AltitudeProfile({ waypoints, flightPlan }: AltitudeProfileProps)
 
   if (waypoints.length < 2 || totalDist <= 0) return null;
 
-  // SVG inner area
-  const innerW = 264; // 320px panel - 2*PAD_X
+  const innerW = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
   const innerH = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
 
-  const toX = linearScale(0, totalDist, PAD_X, innerW);
+  const toX = linearScale(0, totalDist, PAD_LEFT, innerW);
   const toY = linearScale(minAlt, maxAlt, PAD_TOP, innerH, true);
 
   // Flight path polyline points
@@ -116,22 +123,13 @@ export function AltitudeProfile({ waypoints, flightPlan }: AltitudeProfileProps)
   // Current position along the X axis, from the along-track distance.
   const posX = toX(currentDist);
 
-  // Axis labels
-  const distLabel = totalDist >= 1000
-    ? `${(totalDist / 1000).toFixed(1)}km`
-    : `${Math.round(totalDist)}m`;
-
   return (
-    <svg
-      viewBox={`0 0 ${PAD_X + innerW + PAD_X} ${CHART_HEIGHT}`}
-      className="w-full"
-      style={{ height: CHART_HEIGHT }}
-    >
+    <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full">
       {/* Flight path line */}
       <polyline
         points={pathPoints}
         fill="none"
-        stroke="#3a82ff"
+        stroke={SERIES_COLORS[0]}
         strokeWidth={2}
         strokeLinejoin="round"
       />
@@ -145,9 +143,13 @@ export function AltitudeProfile({ waypoints, flightPlan }: AltitudeProfileProps)
             cx={toX(mark.dist)}
             cy={toY(mark.alt)}
             r={2.5}
-            fill="#3a82ff"
+            fill={SERIES_COLORS[0]}
           >
-            {wp && <title>WP {mark.index + 1}: {formatAltitudeWithDatum(wp.alt, wp.frame ?? defaultFrame)}</title>}
+            {wp && (
+              <title>
+                {`${mark.index + 1}: ${formatAltitudeWithDatum(wp.alt, wp.frame ?? defaultFrame, units)}`}
+              </title>
+            )}
           </circle>
         );
       })}
@@ -158,25 +160,20 @@ export function AltitudeProfile({ waypoints, flightPlan }: AltitudeProfileProps)
         y1={PAD_TOP}
         x2={posX}
         y2={PAD_TOP + innerH}
-        stroke="#5b9aff"
+        stroke={CHART_LABEL}
         strokeWidth={1}
         strokeDasharray="3 2"
       />
 
-      {/* Y axis labels */}
-      <text x={PAD_X - 3} y={PAD_TOP + 4} textAnchor="end" className="fill-text-tertiary" style={{ fontSize: 9, fontFamily: "monospace" }}>
-        {Math.round(maxAlt)}m
+      <text x={PAD_LEFT - 6} y={PAD_TOP + 6} textAnchor="end" className={LABEL_CLASS}>
+        {formatAltitude(maxAlt, units)}
       </text>
-      <text x={PAD_X - 3} y={PAD_TOP + innerH} textAnchor="end" className="fill-text-tertiary" style={{ fontSize: 9, fontFamily: "monospace" }}>
-        {Math.round(minAlt)}m
+      <text x={PAD_LEFT - 6} y={PAD_TOP + innerH} textAnchor="end" className={LABEL_CLASS}>
+        {formatAltitude(minAlt, units)}
       </text>
-
-      {/* X axis labels */}
-      <text x={PAD_X} y={CHART_HEIGHT - 2} textAnchor="start" className="fill-text-tertiary" style={{ fontSize: 9, fontFamily: "monospace" }}>
-        0
-      </text>
-      <text x={PAD_X + innerW} y={CHART_HEIGHT - 2} textAnchor="end" className="fill-text-tertiary" style={{ fontSize: 9, fontFamily: "monospace" }}>
-        {distLabel}
+      <text x={PAD_LEFT} y={CHART_HEIGHT - 4} textAnchor="start" className={LABEL_CLASS}>0</text>
+      <text x={PAD_LEFT + innerW} y={CHART_HEIGHT - 4} textAnchor="end" className={LABEL_CLASS}>
+        {formatDistance(totalDist, units)}
       </text>
     </svg>
   );

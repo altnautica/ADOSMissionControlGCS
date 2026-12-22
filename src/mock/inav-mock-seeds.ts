@@ -10,9 +10,17 @@
 
 import type { CommandResult, VehicleInfo, MspSerialPort, HsvColor, BfLedModeColor } from "@/lib/protocol/types";
 import type {
-  INavWaypoint, INavSafehome, INavGeozone, INavGeozoneVertex, INavBatteryConfig, INavMixer, INavServoConfig,
-  INavTimerOutputModeEntry, INavOutputMappingExt2Entry, INavTempSensorConfigEntry,
+  INavWaypoint,
+  INavSafehome,
+  INavGeozone,
+  INavGeozoneVertex,
+  INavMixer,
+  INavServoConfig,
+  INavTimerOutputModeEntry,
+  INavOutputMappingExt2Entry,
+  INavTempSensorConfigEntry,
 } from "@/lib/protocol/types/inav";
+import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import type { SettingValue } from "@/lib/protocol/msp/settings";
 import { SettingType } from "@/lib/protocol/msp/settings";
 
@@ -75,6 +83,20 @@ export interface INavMockConfig {
   geozoneVertices?: INavGeozoneVertex[];
 }
 
+/**
+ * What each battery profile holds, by setting name: the same 4S pack the
+ * telemetry tick drains, in three capacities.
+ */
+export const BATTERY_PROFILE_SEED: ReadonlyArray<Readonly<Record<string, number>>> = [2200, 1500, 3000].map((capacity) => ({
+  bat_cells: 4,
+  vbat_min_cell_voltage: 330,
+  vbat_max_cell_voltage: 420,
+  vbat_warning_cell_voltage: 350,
+  battery_capacity: capacity,
+  battery_capacity_warning: capacity / 5,
+  battery_capacity_critical: capacity / 10,
+}));
+
 // ── Seed settings per vehicle class ──────────────────────────
 
 export function seedSettings(vehicleClass: INavVehicleClass): Map<string, SettingEntry> {
@@ -86,26 +108,41 @@ export function seedSettings(vehicleClass: INavVehicleClass): Map<string, Settin
   set("nav_manual_speed",                     SettingType.UINT16, 800);
   set("nav_poshold_user_control_mode",        SettingType.UINT8,  0);
   set("nav_wp_max_distance_between_points",   SettingType.UINT32, 10000);
-  set("failsafe_procedure",                   SettingType.UINT8,  0);
-  set("failsafe_throttle",                    SettingType.UINT16, 1000);
-  set("failsafe_delay",                       SettingType.UINT8,  5);
   set("platform_type",                        SettingType.UINT8,  vehicleClass === "plane" ? 1 : 0);
   set("motor_count",                          SettingType.UINT8,  vehicleClass === "plane" ? 1 : 4);
   set("servo_count",                          SettingType.UINT8,  vehicleClass === "plane" ? 5 : 0);
   set("safehome_max_distance",                SettingType.UINT32, 20000);
-  set("battery_capacity",                     SettingType.UINT16, 2200);
-  set("bat_cells",                            SettingType.UINT8,  4);
-  set("vbat_min_cell_voltage",                SettingType.UINT16, 330);
-  set("vbat_max_cell_voltage",                SettingType.UINT16, 420);
-  set("vbat_warning_cell_voltage",            SettingType.UINT16, 350);
+  for (const [k, v] of Object.entries(BATTERY_PROFILE_SEED[0])) set(k, SettingType.UINT32, v);
 
   // Settings the iNav configuration panels read, with the defaults and ranges
   // of iNav's settings.yaml, so demo mode shows what a real FC reports.
   const ranged = (k: string, t: number, v: number, min: number, max: number) =>
     m.set(k, { type: t, value: v, min, max });
   ranged("failsafe_procedure",                  SettingType.UINT8,  0,   0, 3);
+  ranged("failsafe_delay",                      SettingType.UINT8,  5,   0, 200);
+  ranged("failsafe_recovery_delay",             SettingType.UINT8,  5,   0, 200);
+  ranged("failsafe_off_delay",                  SettingType.UINT8,  200, 0, 200);
+  ranged("failsafe_throttle",                   SettingType.UINT16, 1000, 1000, 2000);
+  ranged("failsafe_throttle_low_delay",         SettingType.UINT16, 0,   0, 300);
+  ranged("failsafe_stick_threshold",            SettingType.UINT16, 50,  0, 500);
+  ranged("failsafe_fw_roll_angle",              SettingType.INT16,  -200, -800, 800);
+  ranged("failsafe_fw_pitch_angle",             SettingType.INT16,  100, -800, 800);
+  ranged("failsafe_fw_yaw_rate",                SettingType.INT16,  -45, -1000, 1000);
+  ranged("failsafe_mission_delay",              SettingType.INT16,  0,   -1, 600);
+  ranged("failsafe_gps_fix_estimation_delay",   SettingType.INT16,  7,   -1, 600);
+  ranged("failsafe_lights",                     SettingType.UINT8,  1,   0, 1);
+  ranged("failsafe_lights_flash_period",        SettingType.UINT16, 1000, 40, 65535);
+  ranged("failsafe_lights_flash_on_time",       SettingType.UINT16, 100, 20, 65535);
   ranged("failsafe_min_distance",               SettingType.UINT16, 0,   0, 65000);
   ranged("failsafe_min_distance_procedure",     SettingType.UINT8,  1,   0, 3);
+  ranged("receiver_type",                       SettingType.UINT8,  1,   0, 3);
+  ranged("serialrx_provider",                   SettingType.UINT8,  6,   0, 14);
+  ranged("vbat_scale",                          SettingType.UINT16, 1100, 0, 65535);
+  ranged("current_meter_scale",                 SettingType.INT16,  250, -10000, 10000);
+  ranged("motor_pwm_protocol",                  SettingType.UINT8,  5,   0, 6);
+  ranged("blackbox_device",                     SettingType.UINT8,  1,   0, 3);
+  ranged("blackbox_rate_denom",                 SettingType.UINT16, 2,   1, 65535);
+  ranged("vtx_band",                            SettingType.UINT8,  5,   0, 5);
   ranged("nav_auto_speed",                      SettingType.UINT16, 500, 10, 2000);
   ranged("nav_manual_speed",                    SettingType.UINT16, 750, 10, 2000);
   ranged("nav_position_timeout",                SettingType.UINT8,  5,   0, 10);
@@ -133,6 +170,22 @@ export function seedSettings(vehicleClass: INavVehicleClass): Map<string, Settin
   return m;
 }
 
+/** Every other setting the firmware has, at its default, so the demo lists what a real FC does. */
+export function fillDefaultSettings(store: Map<string, SettingEntry>, known: ReadonlyMap<string, ParamMetadata>): void {
+  for (const [name, meta] of known) {
+    if (store.has(name) || name !== name.toLowerCase()) continue;
+    // A choice reports the span of its list, as the firmware does.
+    const range = meta.range ?? (meta.values && { min: 0, max: Math.max(...meta.values.keys()) });
+    const value = meta.defaultValue ?? Math.min(range?.max ?? 0, Math.max(range?.min ?? 0, 0));
+    const signed = (range?.min ?? 0) < 0 || value < 0;
+    store.set(name, {
+      type: !Number.isInteger(value) ? SettingType.FLOAT : signed ? SettingType.INT16 : meta.values ? SettingType.UINT8 : SettingType.UINT32,
+      value,
+      ...range,
+    });
+  }
+}
+
 // ── FC configuration seeds ───────────────────────────────────
 // The demo airframe is a 5-inch iNav quad (or the small plane variant) on an
 // F7 board: 8 outputs across 4 timers, a 4S 2200 mAh pack, a 4-LED strip, and
@@ -141,28 +194,6 @@ export function seedSettings(vehicleClass: INavVehicleClass): Map<string, Settin
 /** iNav legacy mixer preset ids for the two demo airframes. */
 const MIXER_PRESET_QUADX = 3;
 const MIXER_PRESET_AIRPLANE = 14;
-
-/**
- * Three battery profiles, all wired for the same 4S pack the telemetry tick
- * drains, differing only in capacity. Profile 0 matches `seedSettings`.
- */
-export const BATTERY_PROFILE_SEED: readonly INavBatteryConfig[] = [
-  {
-    capacityMah: 2200, capacityWarningMah: 440, capacityCriticalMah: 220,
-    capacityUnit: 0, voltageScale: 1100, voltageSource: 0, cells: 4, cellDetect: 425,
-    cellMin: 330, cellMax: 420, cellWarning: 350, currentScale: 400, currentOffset: 0,
-  },
-  {
-    capacityMah: 1500, capacityWarningMah: 300, capacityCriticalMah: 150,
-    capacityUnit: 0, voltageScale: 1100, voltageSource: 0, cells: 4, cellDetect: 425,
-    cellMin: 330, cellMax: 420, cellWarning: 350, currentScale: 400, currentOffset: 0,
-  },
-  {
-    capacityMah: 3000, capacityWarningMah: 600, capacityCriticalMah: 300,
-    capacityUnit: 0, voltageScale: 1100, voltageSource: 0, cells: 4, cellDetect: 425,
-    cellMin: 330, cellMax: 420, cellWarning: 350, currentScale: 400, currentOffset: 0,
-  },
-];
 
 /** Motor slots the FC reports as MAX_SUPPORTED_MOTORS. */
 const MOTOR_SLOT_COUNT = 12;

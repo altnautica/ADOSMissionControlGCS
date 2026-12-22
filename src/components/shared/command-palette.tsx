@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
 import { Search, LayoutDashboard, Route, History, Settings, Battery, Home, Plug, SlidersHorizontal, Play, Bot, Gauge } from "lucide-react";
 import { getFleetDrones, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
-import { selectDroneAsOperator, useDroneManager } from "@/stores/drone-manager";
+import { useDroneManager } from "@/stores/drone-manager";
+import { guardLeave } from "@/stores/dirty-panels-store";
+import { useConfigPageCommands } from "./use-config-page-commands";
 import { CONFIG_NAV_ITEMS } from "@/components/config/config-nav-items";
 import { NodeGlyph } from "@/components/command/nodes/node-glyph";
 import { agentEffProfile } from "@/lib/nodes/node-profile";
@@ -50,6 +52,14 @@ export function CommandPalette() {
   );
   const paramMeta = useParamMetadataMap();
   const tConfig = useTranslations("configNav");
+  const configPages = useConfigPageCommands(open && query !== "" && selectedIsDrone);
+
+  /** Leave for another place, once unsaved edits on this one are settled. */
+  const go = (path: string, before?: () => void) =>
+    guardLeave(() => {
+      before?.();
+      router.push(path);
+    });
   // Read when the palette renders; a telemetry frame does not re-render it.
   const fleetNodes = open ? getFleetDrones() : [];
 
@@ -58,22 +68,19 @@ export function CommandPalette() {
   // the app's primary command surface. Removed rather than stubbed: a route
   // that was never built is not a navigation target.
   const actions: CommandAction[] = [
-    { id: "nav-dashboard", label: t("goToDashboard"), category: t("navigation"), icon: <LayoutDashboard size={14} />, action: () => router.push("/") },
-    { id: "nav-plan", label: t("goToPlan"), category: t("navigation"), icon: <Route size={14} />, action: () => router.push("/plan") },
-    { id: "nav-simulate", label: t("goToSimulate"), category: t("navigation"), icon: <Play size={14} />, action: () => router.push("/simulate") },
-    { id: "nav-history", label: t("goToHistory"), category: t("navigation"), icon: <History size={14} />, action: () => router.push("/flight-logs") },
-    { id: "nav-mcp", label: t("goToMcp"), category: t("navigation"), icon: <Bot size={14} />, action: () => router.push("/mcp") },
-    { id: "nav-config", label: t("goToConfig"), category: t("navigation"), icon: <Settings size={14} />, action: () => router.push("/config") },
+    { id: "nav-dashboard", label: t("goToDashboard"), category: t("navigation"), icon: <LayoutDashboard size={14} />, action: () => go("/") },
+    { id: "nav-plan", label: t("goToPlan"), category: t("navigation"), icon: <Route size={14} />, action: () => go("/plan") },
+    { id: "nav-simulate", label: t("goToSimulate"), category: t("navigation"), icon: <Play size={14} />, action: () => go("/simulate") },
+    { id: "nav-history", label: t("goToHistory"), category: t("navigation"), icon: <History size={14} />, action: () => go("/flight-logs") },
+    { id: "nav-mcp", label: t("goToMcp"), category: t("navigation"), icon: <Bot size={14} />, action: () => go("/mcp") },
+    { id: "nav-config", label: t("goToConfig"), category: t("navigation"), icon: <Settings size={14} />, action: () => go("/config") },
     // The selected node's Flight tab, embedded in the node detail; the
     // operator takes it full screen from its own top bar. Only a drone has a
     // cockpit, as in the node header.
     ...(selectedIsDrone
       ? [{
           id: "nav-cockpit", label: t("openCockpit"), category: t("navigation"), icon: <Gauge size={14} />,
-          action: () => {
-            useUiStore.getState().setPendingDetailTab("cockpit");
-            router.push("/");
-          },
+          action: () => go("/", () => useUiStore.getState().setPendingDetailTab("cockpit")),
         }]
       : []),
     // Listed only for a search: a fleet and every settings page would bury the
@@ -85,17 +92,21 @@ export function CommandPalette() {
             label: node.name,
             category: t("nodes"),
             icon: <NodeGlyph profile={agentEffProfile(node.profile)} size={14} />,
-            action: () => {
-              selectDroneAsOperator(node.id);
-              router.push("/");
-            },
+            action: () => go("/", () => useDroneManager.getState().selectDrone(node.id)),
           })),
           ...CONFIG_NAV_ITEMS.map((page) => ({
             id: `settings-${page.href}`,
             label: tConfig(page.labelKey),
             category: t("settings"),
             icon: page.icon,
-            action: () => router.push(page.href),
+            action: () => go(page.href),
+          })),
+          ...configPages.map(({ id, label, icon: Icon, open: openPage }) => ({
+            id: `setup-${id}`,
+            label,
+            category: t("setup"),
+            icon: <Icon size={14} />,
+            action: () => go("/", openPage),
           })),
         ]
       : []),
@@ -179,13 +190,12 @@ export function CommandPalette() {
           detail: detail || undefined,
           category: t("parameters"),
           icon: <SlidersHorizontal size={14} />,
-          action: () => {
-            // Navigate to dashboard, switch to Parameters tab, pre-fill search filter
+          // The dashboard's Parameters tab, filtered to this one.
+          action: () => go("/", () => {
             const ui = useUiStore.getState();
             ui.setPendingParamSearch(p);
             ui.setPendingDetailTab("parameters");
-            router.push("/");
-          },
+          }),
         };
       });
   })();

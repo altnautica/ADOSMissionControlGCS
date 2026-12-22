@@ -277,7 +277,7 @@ describe("useNodeConfig honours the agent's persisted flag", () => {
     await waitFor(() => expect(result.current.config).not.toBeNull());
     await expect(
       result.current.setValue("logging.level", "debug"),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(true);
   });
 });
 
@@ -468,7 +468,7 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
       expect(readConfigPath(result.current.config, "owner.name")).toBe("a"),
     );
 
-    let write: Promise<void> = Promise.resolve();
+    let write: Promise<boolean> = Promise.resolve(false);
     act(() => {
       write = result.current.setValue("owner.name", "x");
     });
@@ -488,5 +488,32 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
     await waitFor(() =>
       expect(readConfigPath(result.current.config, "owner.name")).toBe("b"),
     );
+  });
+});
+
+describe("useNodeConfig read-back", () => {
+  it("resolves false when the value landed but could not be read back", async () => {
+    useAgentConnectionStore.setState({ client: null, nodeDeviceId: "dev-1" });
+    useLocalNodesStore.setState({ nodes: [node({ deviceId: "dev-1" })] });
+    let written = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        const { method } = JSON.parse((init?.body as string) ?? "{}") as { method: string };
+        if (method === "GET") {
+          return written
+            ? new Response("restarting", { status: 503 })
+            : new Response(JSON.stringify({ logging: { level: "info" } }), { status: 200 });
+        }
+        written = true;
+        return new Response(
+          JSON.stringify({ status: "ok", key: "logging.level", value: "debug", persisted: true }),
+          { status: 200 },
+        );
+      }),
+    );
+    const { result } = renderHook(() => useNodeConfig("dev-1"));
+    await waitFor(() => expect(result.current.config).not.toBeNull());
+    await expect(result.current.setValue("logging.level", "debug")).resolves.toBe(false);
   });
 });

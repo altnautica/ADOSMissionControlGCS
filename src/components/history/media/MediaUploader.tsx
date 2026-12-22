@@ -1,19 +1,25 @@
 "use client";
 
 /**
- * Media Uploader — drag-drop photos/videos, read EXIF, auto-link to flights.
+ * Media import — read each photo or video's capture time and position, link
+ * it to the flight that was in the air then, and let the operator pick the
+ * flight for a file no flight matches. A file of an unsupported type is
+ * listed, not dropped in silence.
  *
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { set as idbSet } from "idb-keyval";
-import { Upload, Check, AlertCircle, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Modal } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
 import { useHistoryStore } from "@/stores/history-store";
 import type { FlightMedia, FlightRecord } from "@/lib/types";
+import { formatDate, formatErrorMessage, formatTime } from "@/lib/utils";
+import { FileDropZone } from "../FileDropZone";
 
 const ACCEPTED_TYPES = new Set([
   "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif",
@@ -26,8 +32,8 @@ interface ParsedMedia {
   lat?: number;
   lon?: number;
   alt?: number;
-  matchedFlightId?: string;
-  matchedFlightName?: string;
+  /** The flight it goes to: matched by time, or picked. */
+  flightId?: string;
   /** Outcome of the last import attempt for this file. */
   result?: { ok: true } | { ok: false; error: string };
 }
@@ -43,228 +49,174 @@ export function MediaUploader({ open, onClose }: MediaUploaderProps) {
   return <MediaUploaderDialog onClose={onClose} />;
 }
 
+function flightLabel(r: FlightRecord): string {
+  const start = r.startTime ?? r.date;
+  return `${r.customName ?? r.droneName} · ${formatDate(start)} ${formatTime(start)}`;
+}
+
 function MediaUploaderDialog({ onClose }: { onClose: () => void }) {
   const tq = useTranslations("history.mediaUploader");
   const [parsed, setParsed] = useState<ParsedMedia[]>([]);
+  const [rejected, setRejected] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
-  const [done, setDone] = useState(false);
   const records = useHistoryStore((s) => s.records);
 
+  const flightOptions = useMemo(
+    () => records.filter((r) => !r.deleted).map((r) => ({ value: r.id, label: flightLabel(r) })),
+    [records],
+  );
+
   const handleFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const fileArr = Array.from(files).filter((f) => ACCEPTED_TYPES.has(f.type));
-      if (fileArr.length === 0) return;
+    async (picked: File[]) => {
+      setRejected(picked.filter((f) => !ACCEPTED_TYPES.has(f.type)).map((f) => f.name));
+      const accepted = picked.filter((f) => ACCEPTED_TYPES.has(f.type));
+      if (accepted.length === 0) return;
 
-      // Dynamic import exifr to avoid SSR issues
+      // Loaded on first use, and never on the server.
       const exifr = await import("exifr");
-
-      const results: ParsedMedia[] = [];
-      for (const file of fileArr) {
-        let capturedAt = file.lastModified;
-        let lat: number | undefined;
-        let lon: number | undefined;
-        let alt: number | undefined;
-
-        try {
-          const exif = await exifr.parse(file, {
-            pick: ["DateTimeOriginal", "CreateDate", "GPSLatitude", "GPSLongitude", "GPSAltitude"],
-          });
-          if (exif) {
-            if (exif.DateTimeOriginal instanceof Date) {
-              capturedAt = exif.DateTimeOriginal.getTime();
-            } else if (exif.CreateDate instanceof Date) {
-              capturedAt = exif.CreateDate.getTime();
-            }
-            if (typeof exif.latitude === "number") lat = exif.latitude;
-            if (typeof exif.longitude === "number") lon = exif.longitude;
-            if (typeof exif.GPSAltitude === "number") alt = exif.GPSAltitude;
+      const results = await Promise.all(
+        accepted.map(async (file): Promise<ParsedMedia> => {
+          const item: ParsedMedia = { file, capturedAt: file.lastModified };
+          try {
+            const exif = await exifr.parse(file, {
+              pick: ["DateTimeOriginal", "CreateDate", "GPSLatitude", "GPSLongitude", "GPSAltitude"],
+            });
+            const taken = [exif?.DateTimeOriginal, exif?.CreateDate].find((d) => d instanceof Date);
+            if (taken) item.capturedAt = taken.getTime();
+            if (typeof exif?.latitude === "number") item.lat = exif.latitude;
+            if (typeof exif?.longitude === "number") item.lon = exif.longitude;
+            if (typeof exif?.GPSAltitude === "number") item.alt = exif.GPSAltitude;
+          } catch {
+            // No EXIF: the file's own time stands.
           }
-        } catch {
-          // No EXIF — use file modification time
-        }
-
-        // Match to flight by timestamp window (within flight start/end ±60s)
-        const match = findMatchingFlight(records, capturedAt);
-
-        results.push({
-          file,
-          capturedAt,
-          lat,
-          lon,
-          alt,
-          matchedFlightId: match?.id,
-          matchedFlightName: match?.customName ?? match?.droneName,
-        });
-      }
-
+          item.flightId = findMatchingFlight(records, item.capturedAt)?.id;
+          return item;
+        }),
+      );
       setParsed((prev) => [...prev, ...results]);
     },
     [records],
   );
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      void handleFiles(e.dataTransfer.files);
-    },
-    [handleFiles],
-  );
+  const pending = parsed.filter((p) => p.flightId && !p.result?.ok);
+  const unmatched = parsed.filter((p) => !p.flightId).length;
+  const imported = parsed.filter((p) => p.result?.ok).length;
 
-  const handleImport = useCallback(async () => {
+  const handleImport = async () => {
     setImporting(true);
-    const outcome = new Map<ParsedMedia, ParsedMedia["result"]>();
+    const outcome = new Map<ParsedMedia, NonNullable<ParsedMedia["result"]>>();
     try {
-      // Group by matched flight
-      const byFlight = new Map<string, ParsedMedia[]>();
-      for (const p of parsed) {
-        if (!p.matchedFlightId || p.result?.ok) continue;
-        const arr = byFlight.get(p.matchedFlightId) ?? [];
-        arr.push(p);
-        byFlight.set(p.matchedFlightId, arr);
-      }
-
-      for (const [flightId, mediaItems] of byFlight) {
-        const newMedia: FlightMedia[] = [];
-        for (const item of mediaItems) {
-          const id = crypto.randomUUID();
-          const blobKey = `media:${flightId}:${id}`;
-          try {
-            // A File is a Blob: store it as is instead of reading a copy into memory.
-            await idbSet(blobKey, item.file);
-          } catch (err) {
-            outcome.set(item, { ok: false, error: (err as Error).message || "Could not store the file" });
-            continue;
-          }
-          outcome.set(item, { ok: true });
-          newMedia.push({
-            id,
-            name: item.file.name,
-            type: item.file.type,
-            size: item.file.size,
-            capturedAt: item.capturedAt,
-            lat: item.lat,
-            lon: item.lon,
-            alt: item.alt,
-            blobKey,
-          });
+      for (const item of pending) {
+        const flightId = item.flightId;
+        if (!flightId) continue;
+        const id = crypto.randomUUID();
+        const blobKey = `media:${flightId}:${id}`;
+        try {
+          // A File is a Blob: store it as is instead of reading a copy into memory.
+          await idbSet(blobKey, item.file);
+        } catch (err) {
+          outcome.set(item, { ok: false, error: formatErrorMessage(err) });
+          continue;
         }
-        if (newMedia.length === 0) continue;
+        outcome.set(item, { ok: true });
+        const media: FlightMedia = {
+          id,
+          name: item.file.name,
+          type: item.file.type,
+          size: item.file.size,
+          capturedAt: item.capturedAt,
+          lat: item.lat,
+          lon: item.lon,
+          alt: item.alt,
+          blobKey,
+        };
         const store = useHistoryStore.getState();
         const existing = store.records.find((r) => r.id === flightId)?.media ?? [];
-        store.updateRecord(flightId, { media: [...existing, ...newMedia] });
+        store.updateRecord(flightId, { media: [...existing, media] });
       }
       await useHistoryStore.getState().persistToIDB();
     } finally {
       setParsed((prev) => prev.map((p) => (outcome.has(p) ? { ...p, result: outcome.get(p) } : p)));
       setImporting(false);
-      setDone([...outcome.values()].every((r) => r?.ok));
     }
-  }, [parsed]);
+  };
 
-  const matchedCount = parsed.filter((p) => p.matchedFlightId).length;
-  const unmatchedCount = parsed.length - matchedCount;
-  const importedCount = parsed.filter((p) => p.result?.ok).length;
-  const pendingCount = parsed.filter((p) => p.matchedFlightId && !p.result?.ok).length;
+  const pickFlight = (item: ParsedMedia, flightId: string) =>
+    setParsed((prev) => prev.map((p) => (p === item ? { ...p, flightId } : p)));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/70 backdrop-blur-sm">
-      <div className="w-[600px] max-w-[95vw] max-h-[80vh] overflow-y-auto rounded-md border border-border-default bg-bg-secondary shadow-2xl">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border-default">
-          <h3 className="text-xs font-semibold text-text-primary">
-            {tq("importMedia")}
-          </h3>
-          <button onClick={onClose} className="text-text-tertiary hover:text-text-primary p-1">
-            <X size={14} />
-          </button>
-        </div>
-
-        <div className="p-4 flex flex-col gap-3">
-          {!done ? (
-            <>
-              {/* Drop zone */}
-              <div
-                onDrop={handleDrop}
-                onDragOver={(e) => e.preventDefault()}
-                className="border-2 border-dashed border-border-default rounded-md p-8 text-center hover:border-accent-primary transition-colors cursor-pointer"
-                onClick={() => {
-                  const input = document.createElement("input");
-                  input.type = "file";
-                  input.multiple = true;
-                  input.accept = "image/*,video/*";
-                  input.onchange = () => {
-                    if (input.files) void handleFiles(input.files);
-                  };
-                  input.click();
-                }}
-              >
-                <Upload size={24} className="mx-auto text-text-tertiary mb-2" />
-                <p className="text-xs text-text-secondary">
-                  {tq("dropPhotosOrVideosHere")}
-                </p>
-                <p className="text-2xs text-text-tertiary mt-1">
-                  {tq("jpegPNGWebPHEICMP4")}
-                </p>
-              </div>
-
-              {/* Parsed files summary */}
-              {parsed.length > 0 && (
-                <Card title={`${parsed.length} files`} padding={true}>
-                  <div className="flex flex-col gap-1 max-h-[200px] overflow-y-auto">
-                    {parsed.map((p, i) => (
-                      <div key={i} className="flex items-center gap-2 text-2xs">
-                        {p.matchedFlightId ? (
-                          <Check size={10} className="text-status-success shrink-0" />
-                        ) : (
-                          <AlertCircle size={10} className="text-status-warning shrink-0" />
-                        )}
-                        <span className="text-text-primary truncate flex-1">{p.file.name}</span>
-                        <span className="text-text-tertiary shrink-0">
-                          {new Date(p.capturedAt).toLocaleString()}
-                        </span>
-                        {p.result && !p.result.ok ? (
-                          <span className="text-status-error shrink-0" title={p.result.error}>
-                            Failed: {p.result.error}
-                          </span>
-                        ) : p.result?.ok ? (
-                          <span className="text-status-success shrink-0">Imported → {p.matchedFlightName}</span>
-                        ) : p.matchedFlightId ? (
-                          <span className="text-status-success shrink-0">→ {p.matchedFlightName}</span>
-                        ) : (
-                          <span className="text-status-warning shrink-0">{tq("noMatch")}</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-border-default">
-                    <span className="text-2xs text-text-tertiary">
-                      {matchedCount} matched · {unmatchedCount} unmatched
-                    </span>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => void handleImport()}
-                      disabled={pendingCount === 0 || importing}
-                    >
-                      {importing ? "Importing…" : `Import ${pendingCount} files`}
-                    </Button>
-                  </div>
-                </Card>
-              )}
-            </>
-          ) : (
-            <div className="text-center py-8">
-              <Check size={24} className="mx-auto text-status-success mb-2" />
-              <p className="text-xs text-text-primary">
-                {importedCount} files imported successfully.
-              </p>
-              <Button variant="secondary" size="sm" onClick={onClose} className="mt-3">
-                {tq("close")}
-              </Button>
-            </div>
+    <Modal
+      open
+      onClose={onClose}
+      title={tq("importMedia")}
+      closeBlocked={importing}
+      footer={
+        <>
+          {parsed.length > 0 && (
+            <span role="status" className="mr-auto text-xs text-text-secondary">
+              {[
+                imported > 0 && tq("imported", { count: imported }),
+                unmatched > 0 && tq("unmatched", { count: unmatched }),
+              ].filter(Boolean).join(" · ")}
+            </span>
           )}
-        </div>
+          <Button variant="ghost" onClick={onClose} disabled={importing}>{tq("close")}</Button>
+          {(pending.length > 0 || importing) && (
+            <Button loading={importing} onClick={() => void handleImport()}>
+              {tq("importFiles", { count: pending.length })}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto">
+        <FileDropZone
+          label={tq("dropPhotosOrVideosHere")}
+          hint={tq("jpegPNGWebPHEICMP4")}
+          accept="image/*,video/*"
+          onFiles={(picked) => void handleFiles(picked)}
+        />
+
+        {rejected.length > 0 && (
+          <p role="alert" className="text-xs break-words text-status-warning">
+            {tq("unsupported", { count: rejected.length })} {rejected.join(", ")}
+          </p>
+        )}
+
+        {parsed.length > 0 && (
+          <ul className="flex flex-col divide-y divide-border-default text-xs">
+            {parsed.map((p, i) => (
+              <li key={i} className="flex items-center gap-3 py-1.5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-text-primary" title={p.file.name}>{p.file.name}</p>
+                  <p className={p.result && !p.result.ok ? "text-2xs text-status-error" : "text-2xs text-text-tertiary"}>
+                    {p.result && !p.result.ok ? p.result.error : new Date(p.capturedAt).toLocaleString()}
+                  </p>
+                </div>
+                {p.result?.ok ? (
+                  <span className="flex shrink-0 items-center gap-1 text-status-success">
+                    <Check size={14} aria-hidden />
+                    {tq("done")}
+                  </span>
+                ) : (
+                  <div className="w-64 shrink-0">
+                    <Select
+                      ariaLabel={tq("flightFor", { name: p.file.name })}
+                      placeholder={tq("chooseFlight")}
+                      options={flightOptions}
+                      value={p.flightId ?? ""}
+                      onChange={(id) => pickFlight(p, id)}
+                      searchable
+                      disabled={importing}
+                    />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -275,6 +227,7 @@ function findMatchingFlight(
 ): FlightRecord | undefined {
   const BUFFER_MS = 60_000;
   return records.find((r) => {
+    if (r.deleted) return false;
     const start = (r.startTime ?? r.date) - BUFFER_MS;
     const end = (r.endTime ?? r.startTime ?? r.date) + BUFFER_MS;
     return timestampMs >= start && timestampMs <= end;

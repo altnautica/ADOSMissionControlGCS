@@ -5,9 +5,11 @@
  */
 
 import { mockParams, type MockParam } from "./mock-param";
+import { ROVER_TUNING } from "./mock-params-tuning";
 import { ARDUPILOT_COMMON_PARAMS } from "./mock-params-ardupilot";
 
 export const ROVER_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
+  ...ROVER_TUNING,
   FRAME_CLASS: 1, // 1 = Rover
   FRAME_TYPE: 0,
 
@@ -57,7 +59,6 @@ export const ROVER_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mo
   BATT_CAPACITY: 10000,
   BATT_CRT_VOLT: 10,
 
-  COMPASS_ENABLE: 1,
 
   AHRS_ORIENTATION: 0,
 

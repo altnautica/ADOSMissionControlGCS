@@ -5,8 +5,8 @@
  * @license GPL-3.0-only
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (k: string) => k,
@@ -31,8 +31,13 @@ vi.mock('@/stores/mission-store', () => ({
   useMissionStore: { getState: () => ({ waypoints: missionWaypoints }) },
 }));
 
+let protocol: { downloadFenceMission?: () => void } | null = null;
 vi.mock('@/stores/drone-manager', () => ({
-  useDroneManager: { getState: () => ({ getSelectedProtocol: () => null }) },
+  useDroneManager: Object.assign(
+    (select: (s: { getSelectedProtocol: () => typeof protocol }) => unknown) =>
+      select({ getSelectedProtocol: () => protocol }),
+    { getState: () => ({ getSelectedProtocol: () => protocol }) },
+  ),
 }));
 vi.mock('@/hooks/use-upload-status', () => ({
   useFenceUploadStatus: () => 'unknown',
@@ -109,5 +114,30 @@ describe('GeofenceEditor breach action', () => {
     profile = { autopilot: 'ardupilot', vehicleClass: 'plane' };
     render(<GeofenceEditor />);
     expect(screen.queryByText('breachLandShort')).toBeNull();
+  });
+});
+
+describe('GeofenceEditor download', () => {
+  afterEach(cleanup);
+  beforeEach(() => {
+    useGeofenceStore.getState().clearFence();
+    useGeofenceStore.getState().setEnabled(true);
+  });
+
+  it('is unavailable without an aircraft that offers its fence', () => {
+    protocol = null;
+    render(<GeofenceEditor />);
+    expect(screen.getByRole('button', { name: 'download' })).toBeDisabled();
+  });
+
+  it('asks before it replaces a drawn fence', () => {
+    protocol = { downloadFenceMission: () => {} };
+    const downloadFence = vi.fn(async () => ({ success: true, message: 'ok' }));
+    useGeofenceStore.setState({ downloadFence, circleCenter: [12.97, 77.59] });
+    render(<GeofenceEditor />);
+    fireEvent.click(screen.getByRole('button', { name: 'download' }));
+    expect(downloadFence).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'download' }));
+    expect(downloadFence).toHaveBeenCalledTimes(1);
   });
 });

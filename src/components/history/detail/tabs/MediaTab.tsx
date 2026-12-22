@@ -9,143 +9,127 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { get as idbGet } from "idb-keyval";
-import { Card } from "@/components/ui/card";
+import { ChevronLeft, ChevronRight, Download, MapPin, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Download, X, Image, MapPin } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Modal } from "@/components/ui/modal";
 import type { FlightRecord, FlightMedia } from "@/lib/types";
 import { formatCoord } from "@/lib/i18n/format";
 import { downloadBlob } from "@/lib/download";
+import { MediaUploader } from "../../media/MediaUploader";
 
-interface MediaTabProps {
-  record: FlightRecord;
+export function MediaTab({ record }: { record: FlightRecord }) {
+  const t = useTranslations("history.mediaTab");
+  const [importOpen, setImportOpen] = useState(false);
+  const media = useMemo(
+    () => [...(record.media ?? [])].sort((a, b) => a.capturedAt - b.capturedAt),
+    [record.media],
+  );
+
+  return (
+    <Card
+      title={media.length > 0 ? t("mediaCount", { count: media.length }) : t("media")}
+      className="h-auto"
+      trailing={
+        <>
+          {media.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Download size={14} />}
+              onClick={() => void exportAll(media, record.id)}
+            >
+              {t("exportAll")}
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" icon={<Upload size={14} />} onClick={() => setImportOpen(true)}>
+            {t("import")}
+          </Button>
+        </>
+      }
+    >
+      {media.length === 0 ? (
+        <p className="py-6 text-center text-xs text-text-tertiary">{t("none")}</p>
+      ) : (
+        <MediaGrid media={media} />
+      )}
+      <MediaUploader open={importOpen} onClose={() => setImportOpen(false)} />
+    </Card>
+  );
 }
 
-export function MediaTab({ record }: MediaTabProps) {
-  const tq = useTranslations("history.mediaTab");
-  const media = record.media ?? [];
-
-  if (media.length === 0) {
-    return (
-      <Card title={tq("media")} padding={true}>
-        <div className="flex flex-col items-center gap-2 py-8">
-          <Image size={24} className="text-text-tertiary" />
-          <p className="text-2xs text-text-tertiary">
-            {tq("noMediaLinkedToThis")}
-          </p>
-        </div>
-      </Card>
-    );
+/** Download each file on its own, spaced so the browser keeps every one. */
+async function exportAll(media: FlightMedia[], flightId: string): Promise<void> {
+  for (const m of media) {
+    const blob = await idbGet<Blob>(m.blobKey).catch(() => undefined);
+    if (!blob) continue;
+    downloadBlob(blob, `${flightId}-${new Date(m.capturedAt).toISOString().replace(/[:.]/g, "-")}-${m.name}`);
+    await new Promise((resolve) => setTimeout(resolve, 150));
   }
-
-  return <MediaGrid media={media} flightId={record.id} />;
 }
 
-function MediaGrid({ media, flightId }: { media: FlightMedia[]; flightId: string }) {
-  const [thumbUrls, setThumbUrls] = useState<Map<string, string>>(new Map());
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+function MediaGrid({ media }: { media: FlightMedia[] }) {
+  const t = useTranslations("history.mediaTab");
+  const [urls, setUrls] = useState<ReadonlyMap<string, string>>(new Map());
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  // Load blob URLs for thumbnails
   useEffect(() => {
     let cancelled = false;
-    const urls = new Map<string, string>();
-
+    const created = new Map<string, string>();
     void Promise.all(
       media.map(async (m) => {
-        try {
-          const blob = await idbGet(m.blobKey) as Blob | undefined;
-          if (blob && !cancelled) {
-            urls.set(m.id, URL.createObjectURL(blob));
-          }
-        } catch {
-          // Skip missing blobs
-        }
+        const blob = await idbGet<Blob>(m.blobKey).catch(() => undefined);
+        if (blob && !cancelled) created.set(m.id, URL.createObjectURL(blob));
       }),
     ).then(() => {
-      if (!cancelled) setThumbUrls(new Map(urls));
+      if (!cancelled) setUrls(new Map(created));
     });
-
     return () => {
       cancelled = true;
-      for (const url of urls.values()) URL.revokeObjectURL(url);
+      for (const url of created.values()) URL.revokeObjectURL(url);
     };
   }, [media]);
 
-  const sorted = useMemo(
-    () => [...media].sort((a, b) => a.capturedAt - b.capturedAt),
-    [media],
-  );
-
-  const handleExportZip = useCallback(async () => {
-    // Simple ZIP-less bundle: download each file individually
-    for (const m of sorted) {
-      try {
-        const blob = await idbGet(m.blobKey) as Blob | undefined;
-        if (!blob) continue;
-        downloadBlob(
-          blob,
-          `${flightId}-${new Date(m.capturedAt).toISOString().replace(/[:.]/g, "-")}-${m.name}`,
-        );
-        // Sequence the downloads so firing N synthetic clicks in a tight loop
-        // does not race the browser's download manager.
-        await new Promise((resolve) => setTimeout(resolve, 150));
-      } catch {
-        // Skip
-      }
-    }
-  }, [sorted, flightId]);
+  const close = useCallback(() => setOpenIndex(null), []);
 
   return (
     <>
-      <Card title={`Media (${sorted.length})`} padding={true}>
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-2">
-          {sorted.map((m, idx) => {
-            const url = thumbUrls.get(m.id);
-            const isImage = m.type.startsWith("image/");
-            return (
-              <button
-                key={m.id}
-                onClick={() => setLightboxIdx(idx)}
-                className="relative aspect-square rounded border border-border-default overflow-hidden bg-bg-tertiary hover:border-accent-primary transition-colors group"
-              >
-                {url && isImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={url} alt={m.name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="flex items-center justify-center h-full text-2xs text-text-tertiary">
-                    {isImage ? "Loading…" : "Video"}
-                  </div>
-                )}
-                {m.lat !== undefined && (
-                  <MapPin size={10} className="absolute top-1 right-1 text-accent-primary" />
-                )}
-                <div className="absolute bottom-0 left-0 right-0 bg-scrim/60 px-1 py-0.5 text-2xs text-text-tertiary truncate opacity-0 group-hover:opacity-100 transition-opacity">
-                  {m.name}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex justify-end">
-          <Button variant="ghost" size="sm" icon={<Download size={12} />} onClick={() => void handleExportZip()}>
-            Export all
-          </Button>
-        </div>
-      </Card>
-
-      {lightboxIdx !== null && (
-        <Lightbox
-          media={sorted}
-          urls={thumbUrls}
-          index={lightboxIdx}
-          onClose={() => setLightboxIdx(null)}
-          onNavigate={setLightboxIdx}
-        />
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
+        {media.map((m, i) => {
+          const url = urls.get(m.id);
+          const isImage = m.type.startsWith("image/");
+          return (
+            <button
+              key={m.id}
+              type="button"
+              aria-label={t("open", { name: m.name })}
+              onClick={() => setOpenIndex(i)}
+              className="relative aspect-square cursor-pointer overflow-hidden rounded-md bg-bg-tertiary focus-ring"
+            >
+              {url && isImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={url} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <span className="flex h-full items-center justify-center text-2xs text-text-tertiary">
+                  {isImage ? t("loading") : t("video")}
+                </span>
+              )}
+              {m.lat !== undefined && (
+                <MapPin size={12} aria-hidden className="absolute top-1.5 right-1.5 text-accent-primary" />
+              )}
+              <span className="absolute inset-x-0 bottom-0 truncate bg-bg-primary/80 px-1.5 py-0.5 text-left text-2xs text-text-secondary">
+                {m.name}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {openIndex !== null && media[openIndex] && (
+        <Lightbox media={media} urls={urls} index={openIndex} onClose={close} onNavigate={setOpenIndex} />
       )}
     </>
   );
 }
-
-// ── Lightbox ─────────────────────────────────────────────────
 
 function Lightbox({
   media,
@@ -155,76 +139,57 @@ function Lightbox({
   onNavigate,
 }: {
   media: FlightMedia[];
-  urls: Map<string, string>;
+  urls: ReadonlyMap<string, string>;
   index: number;
   onClose: () => void;
   onNavigate: (idx: number) => void;
 }) {
+  const t = useTranslations("history.mediaTab");
+  const locale = useLocale();
   const item = media[index];
   const url = urls.get(item.id);
-  const locale = useLocale();
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      // A focused video steps through its own timeline.
+      if (e.target instanceof HTMLVideoElement) return;
       if (e.key === "ArrowLeft" && index > 0) onNavigate(index - 1);
       if (e.key === "ArrowRight" && index < media.length - 1) onNavigate(index + 1);
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [index, media.length, onClose, onNavigate]);
+  }, [index, media.length, onNavigate]);
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-scrim/90"
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      title={item.name}
+      size="xl"
+      footer={
+        <>
+          <span className="mr-auto text-xs text-text-secondary">
+            {[
+              new Date(item.capturedAt).toLocaleString(),
+              item.lat !== undefined && item.lon !== undefined && formatCoord(item.lat, item.lon, 5, locale),
+              `${index + 1} / ${media.length}`,
+            ].filter(Boolean).join(" · ")}
+          </span>
+          <Button variant="secondary" size="icon" icon={<ChevronLeft size={16} />} aria-label={t("previous")} disabled={index === 0} onClick={() => onNavigate(index - 1)} />
+          <Button variant="secondary" size="icon" icon={<ChevronRight size={16} />} aria-label={t("next")} disabled={index === media.length - 1} onClick={() => onNavigate(index + 1)} />
+        </>
+      }
     >
-      <div
-        className="relative max-w-[90vw] max-h-[90vh] flex flex-col items-center"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex h-full items-center justify-center">
         {url && item.type.startsWith("image/") ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={item.name} className="max-w-full max-h-[80vh] object-contain rounded" />
-        ) : url && item.type.startsWith("video/") ? (
-          <video src={url} controls className="max-w-full max-h-[80vh] rounded" />
+          <img src={url} alt={item.name} className="max-h-full max-w-full object-contain" />
+        ) : url ? (
+          <video src={url} controls className="max-h-full max-w-full" />
         ) : (
-          <div className="text-text-tertiary text-xs">Loading…</div>
-        )}
-
-        <div className="mt-2 flex items-center gap-3 text-2xs text-text-tertiary font-mono">
-          <span>{item.name}</span>
-          <span>{new Date(item.capturedAt).toLocaleString()}</span>
-          {item.lat !== undefined && item.lon !== undefined && (
-            <span>{formatCoord(item.lat, item.lon, 5, locale)}</span>
-          )}
-          <span>{index + 1} / {media.length}</span>
-        </div>
-
-        <button
-          onClick={onClose}
-          className="absolute top-2 right-2 text-text-tertiary hover:text-text-primary p-1"
-        >
-          <X size={16} />
-        </button>
-
-        {index > 0 && (
-          <button
-            onClick={() => onNavigate(index - 1)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary text-2xl px-2"
-          >
-            ‹
-          </button>
-        )}
-        {index < media.length - 1 && (
-          <button
-            onClick={() => onNavigate(index + 1)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary text-2xl px-2"
-          >
-            ›
-          </button>
+          <p className="text-xs text-text-tertiary">{t("loading")}</p>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

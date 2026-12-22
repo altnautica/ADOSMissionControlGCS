@@ -1,118 +1,102 @@
 "use client";
 
 /**
- * Custom Chart Builder — pick any channel + field from a recorded flight,
- * render via uPlot for 1M+ point capability with zoom/pan. The
- * channel + field registry, the data extractor, the trace picker,
- * and the uPlot wrapper live under `./custom-chart/`.
+ * Custom Chart Builder — plot any recorded channel's fields together, through
+ * uPlot so long flights stay fast to zoom and pan. The channel registry, the
+ * data extractor and the uPlot wrapper live under `./custom-chart/`.
  *
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
-import { Card } from "@/components/ui/card";
+import { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Plus, RotateCcw, X } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import type { TelemetryFrame } from "@/lib/telemetry-recorder";
+import { SERIES_COLORS } from "@/lib/theme/chart-palette";
 import { CHANNEL_REGISTRY } from "./custom-chart/channel-registry";
-import { TracePicker } from "./custom-chart/TracePicker";
 import { UPlotChart } from "./custom-chart/UPlotChart";
 import type { TraceConfig } from "./custom-chart/types";
-import { SERIES_COLORS } from "@/lib/theme/chart-palette";
 
-export interface CustomChartBuilderProps {
-  frames: TelemetryFrame[];
-}
+/** Every field a recording can hold, keyed the way the picker names it. */
+const FIELDS = new Map(
+  CHANNEL_REGISTRY.flatMap((c) =>
+    c.fields.map((f) => [
+      `${c.channel}.${f.key}`,
+      { channel: c.channel, field: f.key, name: `${c.label} · ${f.label}${f.unit ? ` (${f.unit})` : ""}` },
+    ]),
+  ),
+);
 
-export function CustomChartBuilder({ frames }: CustomChartBuilderProps) {
-  const tq = useTranslations("history.customChartBuilder");
+export function CustomChartBuilder({ frames }: { frames: TelemetryFrame[] }) {
+  const t = useTranslations("history.customChartBuilder");
   const [traces, setTraces] = useState<TraceConfig[]>([]);
-  const [adding, setAdding] = useState(false);
 
-  // Available channels — only channels present in the actual frames.
-  const availableChannels = useMemo(() => {
-    const channelsInFrames = new Set(frames.map((f) => f.channel));
-    return CHANNEL_REGISTRY.filter((c) => channelsInFrames.has(c.channel));
-  }, [frames]);
+  // Only channels the recording holds, and only fields not plotted yet.
+  const options = useMemo(() => {
+    const recorded = new Set(frames.map((f) => f.channel));
+    const plotted = new Set(traces.map((tr) => tr.id));
+    return CHANNEL_REGISTRY.filter((c) => recorded.has(c.channel)).map((c) => ({
+      label: c.label,
+      options: c.fields
+        .map((f) => ({ value: `${c.channel}.${f.key}`, label: f.unit ? `${f.label} (${f.unit})` : f.label }))
+        .filter((o) => !plotted.has(o.value)),
+    }));
+  }, [frames, traces]);
 
-  const addTrace = useCallback(
-    (channel: string, field: string) => {
-      const color = SERIES_COLORS[traces.length % SERIES_COLORS.length];
-      setTraces((prev) => [
-        ...prev,
-        { id: `${channel}.${field}.${Date.now()}`, channel, field, color },
-      ]);
-      setAdding(false);
-    },
-    [traces.length],
-  );
-
-  const removeTrace = useCallback((id: string) => {
-    setTraces((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const clearAll = useCallback(() => {
-    setTraces([]);
-  }, []);
-
-  if (traces.length === 0 && !adding) {
-    return (
-      <Card title={tq("customChart")} padding={true}>
-        <div className="flex flex-col items-center gap-2 py-4">
-          <p className="text-2xs text-text-tertiary">
-            {tq("buildACustomChartFrom")}
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => setAdding(true)} icon={<Plus size={12} />}>
-            {tq("addTrace")}
-          </Button>
-        </div>
-      </Card>
-    );
-  }
+  const addTrace = (id: string) => {
+    const field = FIELDS.get(id);
+    if (!field) return;
+    // The first colour no trace has, so removing one never repeats a colour.
+    const color = SERIES_COLORS.find((c) => !traces.some((tr) => tr.color === c)) ?? SERIES_COLORS[0];
+    setTraces([...traces, { id, channel: field.channel, field: field.field, color }]);
+  };
 
   return (
-    <Card title={tq("customChart")} padding={true}>
-      {/* Trace legend + controls */}
-      <div className="flex flex-wrap items-center gap-2 mb-2">
+    <Card
+      title={t("customChart")}
+      trailing={
+        traces.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={() => setTraces([])}>{t("clear")}</Button>
+        )
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2 pb-2">
+        <div className="w-52">
+          <Select
+            ariaLabel={t("addTrace")}
+            placeholder={t("addTrace")}
+            value=""
+            options={options}
+            onChange={addTrace}
+            searchable
+          />
+        </div>
         {traces.map((tr) => {
-          const chanDef = CHANNEL_REGISTRY.find((c) => c.channel === tr.channel);
-          const fieldDef = chanDef?.fields.find((f) => f.key === tr.field);
+          const name = FIELDS.get(tr.id)?.name ?? tr.id;
           return (
-            <span
-              key={tr.id}
-              className="inline-flex items-center gap-1 text-2xs font-mono bg-bg-tertiary rounded px-1.5 py-0.5"
-            >
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tr.color }} />
-              {chanDef?.label ?? tr.channel} · {fieldDef?.label ?? tr.field}
-              {fieldDef?.unit && <span className="text-text-tertiary">({fieldDef.unit})</span>}
-              <button onClick={() => removeTrace(tr.id)} className="ml-0.5 text-text-tertiary hover:text-text-primary">
-                <X size={10} />
+            <span key={tr.id} className="inline-flex items-center gap-1.5 rounded-sm bg-bg-tertiary px-1.5 py-0.5 text-2xs">
+              <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: tr.color }} />
+              {name}
+              <button
+                type="button"
+                aria-label={t("removeTrace", { name })}
+                onClick={() => setTraces(traces.filter((other) => other.id !== tr.id))}
+                className="cursor-pointer text-text-tertiary hover:text-text-primary focus-ring"
+              >
+                <X size={12} aria-hidden />
               </button>
             </span>
           );
         })}
-        <Button variant="ghost" size="sm" onClick={() => setAdding(true)} icon={<Plus size={12} />}>
-          {tq("add")}
-        </Button>
-        {traces.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={clearAll} icon={<RotateCcw size={12} />}>
-            {tq("clear")}
-          </Button>
-        )}
       </div>
-
-      {/* Add trace picker */}
-      {adding && (
-        <TracePicker
-          channels={availableChannels}
-          onPick={addTrace}
-          onCancel={() => setAdding(false)}
-        />
+      {traces.length > 0 ? (
+        <UPlotChart frames={frames} traces={traces} />
+      ) : (
+        <p className="m-auto py-6 text-center text-xs text-text-tertiary">{t("buildACustomChartFrom")}</p>
       )}
-
-      {/* uPlot chart */}
-      {traces.length > 0 && <UPlotChart frames={frames} traces={traces} />}
     </Card>
   );
 }

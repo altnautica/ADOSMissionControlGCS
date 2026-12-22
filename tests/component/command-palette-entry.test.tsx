@@ -40,6 +40,8 @@ beforeEach(() => {
     isConnected: true,
     getFirmwareHandler: () => null,
     getCapabilities: () => ({}),
+    getVehicleInfo: () => null,
+    facets: {},
     getCachedParameterNames: () => ["RTL_ALT", "RTL_SPEED"],
   } as unknown as DroneProtocol;
   useDroneManager.setState({

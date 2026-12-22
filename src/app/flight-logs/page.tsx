@@ -10,6 +10,7 @@ import { LogDetail, LogReplayView, useReplay } from "@/components/flight-logs/Lo
 import { useHistoryStore } from "@/stores/history-store";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useTranslations } from "next-intl";
+import { shortcutBlocked } from "@/lib/keyboard-scope";
 import type { FlightRecord } from "@/lib/types";
 
 /** The flight a link asked to open (`/flight-logs?flight=<id>`), if any. */
@@ -63,37 +64,29 @@ export default function FlightHistoryPage() {
   // keyboard shortcuts for the history page
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      // The confirm dialog owns the keyboard while it is open.
-      if (trashConfirmOpen) return;
-      // Don't capture when typing in an input/textarea
-      const tag = (e.target as HTMLElement).tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      // A dialog, a text field or a browser chord owns the key.
+      if (shortcutBlocked(e)) return;
 
-      if (e.key === "/" && !e.metaKey && !e.ctrlKey) {
+      if (e.key === "/") {
         e.preventDefault();
-        const searchInput = document.querySelector<HTMLInputElement>('[data-history-search]');
-        searchInput?.focus();
+        document.querySelector<HTMLInputElement>("[data-history-search]")?.focus();
       }
       if (e.key === "Escape") {
         if (selectedRecord) setSelectedId(null);
         else if (selectedIds.size > 0) setSelectedIds(new Set());
       }
-      if (e.key === "t" && !e.metaKey && !e.ctrlKey) {
-        handleShowTrashChange((v) => !v);
-      }
+      if (e.key === "t") handleShowTrashChange((v) => !v);
       // Trash view: Restore / Delete permanently live in the bulk bar, behind
       // a confirmation. The key only moves live flights to the trash, behind
       // the same confirmation the bulk bar's Delete uses.
-      if ((e.key === "Delete" || e.key === "Backspace") && !filter.showTrash) {
-        if (visibleSelectedIds.length > 0 && !e.metaKey) {
-          e.preventDefault();
-          setTrashConfirmOpen(true);
-        }
+      if ((e.key === "Delete" || e.key === "Backspace") && !filter.showTrash && visibleSelectedIds.length > 0) {
+        e.preventDefault();
+        setTrashConfirmOpen(true);
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [selectedRecord, selectedIds, visibleSelectedIds, filter, handleShowTrashChange, trashConfirmOpen]);
+  }, [selectedRecord, selectedIds, visibleSelectedIds, filter.showTrash, handleShowTrashChange]);
 
   const confirmMoveToTrash = useCallback(() => {
     const store = useHistoryStore.getState();
@@ -159,20 +152,15 @@ export default function FlightHistoryPage() {
 
   return (
     <div className="relative flex-1 flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="px-4 py-3 border-b border-border-default shrink-0">
-        <h1 className="text-sm font-display font-semibold text-text-primary">{t("title")}</h1>
+      <div className="flex h-11 shrink-0 items-center gap-6 border-b border-border-default px-4">
+        <h1 className="shrink-0 text-sm font-display font-semibold text-text-primary">{t("title")}</h1>
+        {allRecords.length > 0 && <HistoryStatsBar records={filter.filteredRecords} />}
       </div>
 
-      {/* Toolbar */}
       <LogFilter
         filter={{ ...filter, handleReset: handleResetAll, setShowTrash: handleShowTrashChange }}
         allRecords={allRecords}
-        filteredRecords={filter.filteredRecords}
       />
-
-      {/* Stats bar */}
-      {allRecords.length > 0 && <HistoryStatsBar records={filter.filteredRecords} />}
 
       {/* Table + Detail */}
       <div className="flex flex-1 overflow-hidden">
@@ -197,6 +185,15 @@ export default function FlightHistoryPage() {
               onResizeEnd={layout.handleResizeEnd}
               trashMode={filter.showTrash}
               onResetFilters={handleResetAll}
+              bulkBar={
+                <HistoryBulkActions
+                  records={filter.filteredRecords}
+                  selectedIds={selectedIds}
+                  onClearSelection={() => setSelectedIds(new Set())}
+                  onSelect={setSelectedIds}
+                  trashMode={filter.showTrash}
+                />
+              }
             />
 
             {selectedRecord && (
@@ -212,13 +209,6 @@ export default function FlightHistoryPage() {
         )}
       </div>
 
-      <HistoryBulkActions
-        records={filter.filteredRecords}
-        selectedIds={selectedIds}
-        onClearSelection={() => setSelectedIds(new Set())}
-        onSelect={setSelectedIds}
-        trashMode={filter.showTrash}
-      />
       <ConfirmDialog
         open={trashConfirmOpen}
         variant="danger"

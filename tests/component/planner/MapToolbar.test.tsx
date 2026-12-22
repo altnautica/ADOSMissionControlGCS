@@ -25,6 +25,7 @@ function renderRail(activeTool: PlannerTool = "select") {
   const onToolChange = vi.fn();
   const utils = render(
     <MapToolbar
+      bottomInset={40}
       activeTool={activeTool}
       onToolChange={onToolChange}
       canUndo
@@ -83,7 +84,7 @@ describe("MapToolbar rail", () => {
 
     // Switching to another group keeps "land" as the last-used face.
     rerender(
-      <MapToolbar activeTool="polygon" onToolChange={onToolChange} canUndo={false} canRedo={false} onUndo={vi.fn()} onRedo={vi.fn()} />,
+      <MapToolbar bottomInset={40} activeTool="polygon" onToolChange={onToolChange} canUndo={false} canRedo={false} onUndo={vi.fn()} onRedo={vi.fn()} />,
     );
     const kept = screen.getByRole("toolbar").querySelector<HTMLButtonElement>('button[data-tool="land"]');
     expect(kept!.className).toContain("text-text-secondary");
@@ -130,6 +131,7 @@ describe("MapToolbar rail", () => {
     const onToggleDownload = vi.fn();
     render(
       <MapToolbar
+        bottomInset={40}
         activeTool="select"
         onToolChange={vi.fn()}
         canUndo

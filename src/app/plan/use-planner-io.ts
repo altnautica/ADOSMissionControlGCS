@@ -15,7 +15,7 @@ import { useRallyStore } from "@/stores/rally-store";
 import { usePlanPoiStore } from "@/stores/plan-poi-store";
 import { useMissionStore } from "@/stores/mission-store";
 import { planWireSettings } from "@/stores/mission-transfer";
-import { capturePlanExtras, clearPlanWorkspace, planPlaceClass } from "@/lib/plan-workspace";
+import { capturePlanExtras, clearPlanWorkspace, planPlaceClass, workspaceHasUnsavedChanges } from "@/lib/plan-workspace";
 import { missionWireWaypoints } from "@/lib/mission-upload";
 import { planSnapshotString } from "@/lib/plan-snapshot";
 import { usePlanIdentitySeed } from "./use-plan-identity-seed";
@@ -31,6 +31,7 @@ import {
 } from "@/lib/mission-io";
 import { exportWaypointsFormat, exportQGCPlan } from "@/lib/mission-io-formats";
 import type { Waypoint } from "@/lib/types";
+import type { PendingReplace } from "./use-planner-state";
 
 interface IODeps {
   waypoints: Waypoint[];
@@ -43,7 +44,8 @@ interface IODeps {
   setMissionName: Dispatch<SetStateAction<string>>;
   setSelectedDroneId: Dispatch<SetStateAction<string>>;
   setSelectedWaypoint: (id: string | null) => void;
-  setShowDownloadConfirm: (show: boolean) => void;
+  pendingReplace: PendingReplace | null;
+  setPendingReplace: (pending: PendingReplace | null) => void;
   downloadMission: () => Promise<Waypoint[]>;
   toast: (message: string, status?: "success" | "warning" | "error" | "info") => void;
 }
@@ -61,7 +63,7 @@ export function usePlannerIO(deps: IODeps) {
   const {
     waypoints, missionName, selectedDroneId, activePlanId, isDirty,
     libAutoSaveTimer, setWaypoints, setMissionName, setSelectedDroneId,
-    setSelectedWaypoint, setShowDownloadConfirm,
+    setSelectedWaypoint, pendingReplace, setPendingReplace,
     downloadMission, toast,
   } = deps;
   const t = useTranslations("plannerIo");
@@ -113,20 +115,22 @@ export function usePlannerIO(deps: IODeps) {
         // it now would silently discard the operator's current plan.
         return;
       }
+      // A mission is not just its path: the fence, rally points, POIs and
+      // settings the autosave carried come back with it. A domain that already
+      // holds something keeps it.
+      const current = capturePlanExtras();
       toast(t("restoringAutosave"), "info");
       setWaypoints(saved.waypoints);
       if (saved.metadata.name) setMissionName(saved.metadata.name);
       if (saved.metadata.droneId) setSelectedDroneId(saved.metadata.droneId);
-      // A mission is not just its path: restore the fence, rally and POIs the
-      // autosave carried, otherwise recovery silently drops them.
-      if (saved.geofence) useGeofenceStore.getState().restore(saved.geofence);
-      if (saved.rally && saved.rally.length > 0) {
+      if (saved.geofence && !current.geofence) useGeofenceStore.getState().restore(saved.geofence);
+      if (saved.rally?.length && !current.rally) {
         useRallyStore.getState().restore({ points: saved.rally });
       }
-      if (saved.pois && saved.pois.length > 0) {
+      if (saved.pois?.length && !current.pois) {
         usePlanPoiStore.getState().restore({ points: saved.pois, selectedId: null });
       }
-      if (saved.settings) {
+      if (saved.settings && !current.settings) {
         useMissionStore.setState({
           plannedHome: saved.settings.plannedHome ?? null,
           vehicleProfile: saved.settings.vehicle ?? null,
@@ -139,18 +143,26 @@ export function usePlannerIO(deps: IODeps) {
 
   usePlanIdentitySeed(activePlanId, setMissionName, setSelectedDroneId);
 
+  // Anything the operator made is worth keeping: a fence-only or rally-only
+  // plan as much as a path. An emptied workspace is not written, so a cleared
+  // plan never overwrites the stored copy on its own.
+  const hasContent =
+    waypoints.length > 0 ||
+    extras.geofence !== undefined || extras.rally !== undefined || extras.pois !== undefined ||
+    extras.settings !== undefined;
+
   // Auto-save to IndexedDB on any planner change, path or geometry. Flushed on
   // unmount rather than cancelled — cancelling discarded up to the last two
   // seconds of edits every time the operator navigated away.
   useEffect(() => {
-    if (waypoints.length > 0) {
+    if (hasContent) {
       autoSave(waypoints, {
         name: missionName,
         droneId: selectedDroneId || undefined,
       }, extras);
     }
     return () => { void flushAutoSave(); };
-  }, [waypoints, missionName, selectedDroneId, extras]);
+  }, [waypoints, missionName, selectedDroneId, extras, hasContent]);
 
   // Warn before the tab closes with unsaved work, and flush the pending
   // autosave so a confirmed close still leaves a recoverable mission.
@@ -169,7 +181,7 @@ export function usePlannerIO(deps: IODeps) {
   // Auto-save to library plan (debounced 3s)
   useEffect(() => {
     const libStore = usePlanLibraryStore.getState();
-    if (!libStore.activePlanId || waypoints.length === 0) return;
+    if (!libStore.activePlanId || !hasContent) return;
     clearTimeout(libAutoSaveTimer.current ?? undefined);
     libAutoSaveTimer.current = setTimeout(() => {
       const current = usePlanLibraryStore.getState();
@@ -179,7 +191,7 @@ export function usePlannerIO(deps: IODeps) {
       }, capturePlanExtras());
     }, 3000);
     return () => { clearTimeout(libAutoSaveTimer.current ?? undefined); };
-  }, [waypoints, selectedDroneId, libAutoSaveTimer, extras]);
+  }, [waypoints, selectedDroneId, libAutoSaveTimer, extras, hasContent]);
 
   // Auto-sync plan name to library
   useEffect(() => {
@@ -273,7 +285,7 @@ export function usePlannerIO(deps: IODeps) {
 
   const handlePlanRenamed = useCallback((name: string) => { setMissionName(name); }, [setMissionName]);
 
-  const handleNewPlan = useCallback(() => {
+  const startNewPlan = useCallback(() => {
     const libStore = usePlanLibraryStore.getState();
     libStore.createPlan(t("untitledPlan"));
     clearPlanWorkspace();
@@ -322,28 +334,28 @@ export function usePlannerIO(deps: IODeps) {
     const droneManager = useDroneManager.getState();
     const hasDrone = droneManager.selectedDroneId !== null || droneManager.drones.size > 0;
     if (!hasDrone) { toast(t("connectDroneFirst"), "info"); return; }
-    if (isDirty && activePlanId) { setShowDownloadConfirm(true); return; }
-    executeDownloadFromDrone();
-  }, [isDirty, activePlanId, executeDownloadFromDrone, toast, t, setShowDownloadConfirm]);
+    if (workspaceHasUnsavedChanges()) { setPendingReplace("download"); return; }
+    void executeDownloadFromDrone();
+  }, [executeDownloadFromDrone, toast, t, setPendingReplace]);
 
-  const handleSaveAndDownload = useCallback(() => {
-    handleSave();
-    setShowDownloadConfirm(false);
-    executeDownloadFromDrone();
-  }, [handleSave, executeDownloadFromDrone, setShowDownloadConfirm]);
+  const handleNewPlan = useCallback(() => {
+    if (workspaceHasUnsavedChanges()) setPendingReplace("new");
+    else startNewPlan();
+  }, [startNewPlan, setPendingReplace]);
 
-  const handleDiscardAndDownload = useCallback(() => {
-    setShowDownloadConfirm(false);
-    executeDownloadFromDrone();
-  }, [executeDownloadFromDrone, setShowDownloadConfirm]);
-
-  const handleCancelDownload = useCallback(() => { setShowDownloadConfirm(false); }, [setShowDownloadConfirm]);
+  /** Go ahead with the held action, after saving the open work or without it. */
+  const resolveReplace = useCallback((save: boolean) => {
+    if (save) handleSave();
+    setPendingReplace(null);
+    if (pendingReplace === "new") startNewPlan();
+    else if (pendingReplace === "download") void executeDownloadFromDrone();
+  }, [handleSave, pendingReplace, setPendingReplace, startNewPlan, executeDownloadFromDrone]);
 
   return {
     handleSave, handleSaveAs,
     handleExportWaypoints, handleExportPlan, handleExportKML, handleExportCSV,
     handleExportKMZ, handleExportNative,
     handlePlanLoaded, handlePlanRenamed, handleNewPlan,
-    handleDownloadFromDrone, handleSaveAndDownload, handleDiscardAndDownload, handleCancelDownload,
+    handleDownloadFromDrone, resolveReplace,
   };
 }

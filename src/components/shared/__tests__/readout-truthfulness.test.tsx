@@ -41,9 +41,9 @@ describe("flightModeChoices", () => {
 
 describe("formatAltitudeWithDatum", () => {
   it("labels AGL only for terrain-frame altitudes", () => {
-    expect(formatAltitudeWithDatum(50, "terrain")).toBe("50m AGL");
-    expect(formatAltitudeWithDatum(50, "relative")).toBe("50m above home");
-    expect(formatAltitudeWithDatum(500, "absolute")).toBe("500m MSL");
+    expect(formatAltitudeWithDatum(50, "terrain")).toBe("50 m AGL");
+    expect(formatAltitudeWithDatum(50, "relative")).toBe("50 m above home");
+    expect(formatAltitudeWithDatum(500, "absolute", "imperial")).toBe("1640 ft MSL");
   });
 });
 

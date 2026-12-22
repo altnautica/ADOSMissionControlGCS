@@ -18,7 +18,7 @@ vi.mock("@/lib/planner/fence-upload-guard", () => ({
   checkFenceUpload: () => ({ missionErrorCount: 0, crossesFence: h.crossesFence, rallyOutsideFence: false }),
 }));
 
-import { GeofencePanel } from "@/components/fc/safety/GeofencePanel";
+import { FenceTools } from "@/components/fc/safety/FenceTools";
 import { MockProtocol } from "@/mock/mock-protocol";
 import { useGeofenceStore } from "@/stores/geofence-store";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 async function upload() {
-  renderWithIntl(<GeofencePanel />);
+  renderWithIntl(<FenceTools values={{ get: () => undefined, has: () => false }} dirty={new Set()} set={() => {}} />);
   const button = await screen.findByRole("button", { name: messages.geofence.panel.uploadPoints });
   await act(async () => { fireEvent.click(button); });
 }

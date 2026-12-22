@@ -30,6 +30,7 @@ import { ARDUPLANE_MOCK_PARAMS, QUADPLANE_MOCK_PARAMS, TAILSITTER_MOCK_PARAMS, T
 import { BOAT_MOCK_PARAMS, ROVER_MOCK_PARAMS } from "./mock-params-rover";
 import { PX4_MOCK_PARAMS, PX4_VTOL_MOCK_PARAMS } from "./mock-params-px4";
 import { BETAFLIGHT_MOCK_PARAMS } from "./mock-params-betaflight";
+import { MockBfCli } from "./mock-bf-cli";
 import { createMockBfRx } from "./mock-bf-rx";
 import { createCallbackStore, bindCallbackMethods } from "@/lib/protocol/mavlink-adapter/callbacks";
 import type { AttitudeCallback, PositionCallback, BatteryCallback, GpsCallback, VfrCallback, RcCallback } from "@/lib/protocol/types";
@@ -48,7 +49,7 @@ import { px4MissionRejection } from "./mock-px4-mission-rules";
 import { encodePackedParams } from "./mock-param-pack";
 import { MockFcFiles } from "./mock-protocol-files";
 import { createMockFrameFeed } from "./mock-mavlink-frames";
-import type { LinkInfo } from "@/lib/protocol/types";
+import type { CliSettingsCapability, LinkInfo } from "@/lib/protocol/types";
 
 export { MOCK_FENCE_POLYGON } from "./mock-protocol-data";
 
@@ -61,6 +62,8 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   readonly protocolName = "mock-mavlink";
   /** As the real adapters: an MSP firmware carries the MSP facet, a MAVLink one FTP and the camera. */
   readonly facets: ProtocolFacets;
+  /** Betaflight's command line; no other demo vehicle has one. */
+  readonly cliSettings?: CliSettingsCapability;
   private _connected = true;
   private handler: FirmwareHandler;
   private _vehicleInfo: VehicleInfo;
@@ -114,6 +117,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
     }
     this.params = new Map();
     for (const p of this.defaults) this.params.set(p.name, { ...p });
+    if (this._vehicleInfo.firmwareType === "betaflight") this.cliSettings = new MockBfCli();
     const msp = this._vehicleInfo.firmwareType === "betaflight" || this._vehicleInfo.firmwareType === "inav";
     this.facets = msp ? { msp: this } : { ftp: this, camera: this };
   }

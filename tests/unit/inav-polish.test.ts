@@ -12,88 +12,13 @@
 
 import { describe, it, expect } from "vitest";
 import {
-  encodeMspINavSetEzTune,
   encodeMspINavSetFwApproach,
-  encodeMspINavSetOsdAlarms,
-  encodeMspINavSetOsdPreferences,
   encodeMspINavSetCustomOsdElement,
 } from "@/lib/protocol/msp/msp-encoders-inav";
-import type { INavFwApproach, INavOsdAlarms, INavOsdPreferences, INavCustomOsdElement, INavCustomOsdField, INavCustomOsdElementsInfo } from "@/lib/protocol/types/inav";
-import type { INavEzTune } from "@/lib/protocol/types/inav";
+import type { INavFwApproach, INavCustomOsdElement, INavCustomOsdField, INavCustomOsdElementsInfo } from "@/lib/protocol/types/inav";
 import { decodeMspINavCustomOsdElement } from "@/lib/protocol/msp/msp-decoders-inav";
 
 // ── EzTune encoder ────────────────────────────────────────────
-
-describe("encodeMspINavSetEzTune", () => {
-  it("produces an 11-byte buffer", () => {
-    const cfg: INavEzTune = {
-      enabled: true,
-      filterHz: 120,
-      axisRatio: 110,
-      response: 80,
-      damping: 90,
-      stability: 70,
-      aggressiveness: 60,
-      rate: 50,
-      expo: 40,
-      snappiness: 30,
-    };
-    const buf = encodeMspINavSetEzTune(cfg);
-    expect(buf.byteLength).toBe(11);
-  });
-
-  it("encodes enabled flag as 1 in byte 0", () => {
-    const cfg: INavEzTune = {
-      enabled: true,
-      filterHz: 100,
-      axisRatio: 100,
-      response: 100,
-      damping: 100,
-      stability: 100,
-      aggressiveness: 100,
-      rate: 100,
-      expo: 100,
-      snappiness: 100,
-    };
-    const buf = encodeMspINavSetEzTune(cfg);
-    expect(buf[0]).toBe(1);
-  });
-
-  it("encodes disabled flag as 0 in byte 0", () => {
-    const cfg: INavEzTune = {
-      enabled: false,
-      filterHz: 100,
-      axisRatio: 100,
-      response: 50,
-      damping: 50,
-      stability: 50,
-      aggressiveness: 50,
-      rate: 50,
-      expo: 50,
-      snappiness: 50,
-    };
-    const buf = encodeMspINavSetEzTune(cfg);
-    expect(buf[0]).toBe(0);
-  });
-
-  it("encodes filterHz as little-endian U16 in bytes 1-2", () => {
-    const cfg: INavEzTune = {
-      enabled: false,
-      filterHz: 256,
-      axisRatio: 0,
-      response: 0,
-      damping: 0,
-      stability: 0,
-      aggressiveness: 0,
-      rate: 0,
-      expo: 0,
-      snappiness: 0,
-    };
-    const buf = encodeMspINavSetEzTune(cfg);
-    const dv = new DataView(buf.buffer);
-    expect(dv.getUint16(1, true)).toBe(256);
-  });
-});
 
 // ── FwApproach encoder ────────────────────────────────────────
 
@@ -143,69 +68,7 @@ describe("encodeMspINavSetFwApproach", () => {
 
 // ── OSD alarms encoder ────────────────────────────────────────
 
-describe("encodeMspINavSetOsdAlarms", () => {
-  const zeroAlarms: INavOsdAlarms = {
-    rssi: 0, flyMinutes: 0, maxAltitude: 0, distance: 0,
-    maxNegAltitude: 0, gforce: 0, gforceAxisMin: 0, gforceAxisMax: 0,
-    current: 0, imuTempMin: 0, imuTempMax: 0,
-    baroTempMin: 0, baroTempMax: 0, adsbDistanceWarning: 0, adsbDistanceAlert: 0,
-  };
-
-  it("produces the 24-byte frame the firmware accepts, without the ADS-B read-only tail", () => {
-    const buf = encodeMspINavSetOsdAlarms({ ...zeroAlarms, adsbDistanceWarning: 20000, adsbDistanceAlert: 3000 });
-    expect(buf.byteLength).toBe(24);
-  });
-
-  it("encodes g-force as g x1000 and signed axis limits, and baro temps at the tail", () => {
-    const buf = encodeMspINavSetOsdAlarms({
-      ...zeroAlarms, gforce: 5000, gforceAxisMin: -5000, gforceAxisMax: 5000, baroTempMax: -100,
-    });
-    const dv = new DataView(buf.buffer);
-    expect(dv.getUint16(9, true)).toBe(5000);
-    expect(dv.getInt16(11, true)).toBe(-5000);
-    expect(dv.getInt16(13, true)).toBe(5000);
-    expect(dv.getInt16(22, true)).toBe(-100);
-  });
-
-  it("encodes rssi as U8 in byte 0", () => {
-    const a: INavOsdAlarms = { ...zeroAlarms, rssi: 42 };
-    const buf = encodeMspINavSetOsdAlarms(a);
-    expect(new Uint8Array(buf)[0]).toBe(42);
-  });
-
-  it("encodes flyMinutes as U8 in byte 1", () => {
-    const a: INavOsdAlarms = { ...zeroAlarms, flyMinutes: 30 };
-    const buf = encodeMspINavSetOsdAlarms(a);
-    expect(new Uint8Array(buf)[1]).toBe(30);
-  });
-});
-
 // ── OSD preferences encoder ───────────────────────────────────
-
-describe("encodeMspINavSetOsdPreferences", () => {
-  const zeroPrefs: INavOsdPreferences = {
-    videoSystem: 0, mainVoltageDecimals: 0, ahiReverseRoll: 0,
-    crosshairsStyle: 0, leftSidebarScroll: 0, rightSidebarScroll: 0,
-    sidebarScrollArrows: 0, units: 0, statsEnergyUnit: 0, adsbWarningStyle: 0,
-  };
-
-  it("produces a 10-byte buffer", () => {
-    const buf = encodeMspINavSetOsdPreferences(zeroPrefs);
-    expect(buf.byteLength).toBe(10);
-  });
-
-  it("encodes videoSystem in byte 0", () => {
-    const p: INavOsdPreferences = { ...zeroPrefs, videoSystem: 2 };
-    const buf = encodeMspINavSetOsdPreferences(p);
-    expect(buf[0]).toBe(2);
-  });
-
-  it("encodes units in byte 7", () => {
-    const p: INavOsdPreferences = { ...zeroPrefs, units: 1 };
-    const buf = encodeMspINavSetOsdPreferences(p);
-    expect(buf[7]).toBe(1);
-  });
-});
 
 // ── Custom OSD element encoder ────────────────────────────────
 

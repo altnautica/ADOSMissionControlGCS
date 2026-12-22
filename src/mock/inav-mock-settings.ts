@@ -1,8 +1,8 @@
 /**
- * The demo iNav FC's configuration surface: the name-indexed settings, EZ
- * Tune, motor and servo mixers, battery and mixer profiles, outputs, servos,
- * temperature sensors, calibration data, MC braking, serial ports, DShot, the
- * LED strip and global variables. Every reader answers from instance state and
+ * The demo iNav FC's configuration surface: the name-indexed settings, motor
+ * and servo mixers, battery, control and mixer profiles, outputs, servos,
+ * temperature sensors, calibration data, serial ports, DShot, the LED strip
+ * and global variables. Every reader answers from instance state and
  * every writer mutates it, so a panel's save-then-reload round trip behaves
  * the same in demo mode as on hardware.
  *
@@ -11,42 +11,72 @@
 
 import type { CommandResult, SettingsCapability, MspSerialPort, HsvColor, BfLedModeColor } from "@/lib/protocol/types";
 import type {
-  MotorMixerRule, INavServoMixerRule, INavEzTune, INavActiveProfiles, INavBatteryConfig, INavMixer,
-  INavServoConfig, INavMcBraking, INavGvarStatus, INavTimerOutputModeEntry, INavOutputMappingExt2Entry,
-  INavTempSensorConfigEntry, INavCalibrationData,
+  MotorMixerRule,
+  INavServoMixerRule,
+  INavActiveProfiles,
+  INavMixer,
+  INavServoConfig,
+  INavGvarStatus,
+  INavTimerOutputModeEntry,
+  INavOutputMappingExt2Entry,
+  INavTempSensorConfigEntry,
+  INavCalibrationData,
 } from "@/lib/protocol/types/inav";
 import { SettingsError, SettingType, type SettingInfo } from "@/lib/protocol/msp/settings";
+import { loadBundled } from "@/lib/protocol/param-metadata/bundled";
 import { INavMockExtras } from "./inav-mock-extras";
 import {
-  ok, settingEntryToValue, seedSettings, seedMixerProfiles, seedLedStrip, seedLedModeColors,
-  BATTERY_PROFILE_SEED, OUTPUT_MAPPING_SEED, TIMER_OUTPUT_MODE_SEED, SERVO_SLOT_COUNT, SERVO_CONFIG_DEFAULT,
-  TEMP_SENSOR_SLOT_COUNT, TEMP_SENSOR_SEED, TEMP_SENSOR_EMPTY, SERIAL_PORT_SEED, LED_COLOR_SEED, GVAR_SEED,
-  type SettingEntry, type INavMockDshotCommand, type INavVehicleClass,
+  ok,
+  settingEntryToValue,
+  seedSettings,
+  seedMixerProfiles,
+  seedLedStrip,
+  seedLedModeColors,
+  fillDefaultSettings,
+  BATTERY_PROFILE_SEED,
+  OUTPUT_MAPPING_SEED,
+  TIMER_OUTPUT_MODE_SEED,
+  SERVO_SLOT_COUNT,
+  SERVO_CONFIG_DEFAULT,
+  TEMP_SENSOR_SLOT_COUNT,
+  TEMP_SENSOR_SEED,
+  TEMP_SENSOR_EMPTY,
+  SERIAL_PORT_SEED,
+  LED_COLOR_SEED,
+  GVAR_SEED,
+  type SettingEntry,
+  type INavMockDshotCommand,
+  type INavVehicleClass,
 } from "./inav-mock-seeds";
+
+const QUAD_MOTOR_MIXER: readonly MotorMixerRule[] = [
+  { throttle: 1, roll: -1, pitch: 1, yaw: -1 },
+  { throttle: 1, roll: -1, pitch: -1, yaw: 1 },
+  { throttle: 1, roll: 1, pitch: 1, yaw: 1 },
+  { throttle: 1, roll: 1, pitch: -1, yaw: -1 },
+];
+const PLANE_MOTOR_MIXER: readonly MotorMixerRule[] = [{ throttle: 1, roll: 0, pitch: 0, yaw: 0 }];
+/** Servo 1 and 2 ailerons, 3 elevator, 4 rudder; inputs 0 to 2 are the stabilized axes. */
+const PLANE_SERVO_MIXER: readonly INavServoMixerRule[] = [
+  { targetChannel: 1, inputSource: 0, rate: 100, speed: 0, conditionId: -1 },
+  { targetChannel: 2, inputSource: 0, rate: 100, speed: 0, conditionId: -1 },
+  { targetChannel: 3, inputSource: 1, rate: 100, speed: 0, conditionId: -1 },
+  { targetChannel: 4, inputSource: 2, rate: 100, speed: 0, conditionId: -1 },
+];
+
+/** Settings every battery profile has its own copy of. */
+const BATTERY_SETTING = /^(bat_cells$|battery_capacity|vbat_(cell_detect|max|min|warning)_)/;
+/** Settings every control profile has its own copy of. */
+const CONTROL_SETTING = /^((mc|fw)_[pidf]+_|mc_cd_|(manual_)?(rc_(yaw_)?expo|(roll|pitch|yaw)_rate)|thr_|tpa_|rate_dynamics_|dterm_|ez_)/;
 
 export abstract class INavMockSettings extends INavMockExtras {
   protected settingStore: Map<string, SettingEntry>;
-  private ezTune: INavEzTune = {
-    enabled: false, filterHz: 110, axisRatio: 100, response: 50, damping: 50,
-    stability: 50, aggressiveness: 50, rate: 50, expo: 50, snappiness: 50,
-  };
-  private motorMixerRules: MotorMixerRule[] = [
-    { throttle: 1, roll: -1, pitch:  1, yaw: -1 },
-    { throttle: 1, roll: -1, pitch: -1, yaw:  1 },
-    { throttle: 1, roll:  1, pitch:  1, yaw:  1 },
-    { throttle: 1, roll:  1, pitch: -1, yaw: -1 },
-  ];
-  private servoMixerRules: INavServoMixerRule[] = [];
-  protected batteryProfiles: INavBatteryConfig[] = BATTERY_PROFILE_SEED.map((p) => ({ ...p }));
-  protected activeBatteryProfile = 0;
+  private motorMixerRules: MotorMixerRule[];
+  private servoMixerRules: INavServoMixerRule[];
+  private activeBatteryProfile = 0;
   private activeControlProfile = 0;
   private mixerProfiles: INavMixer[];
   private activeMixerProfile = 0;
-  /** iNav nav_mc_braking_* defaults. */
-  private mcBraking: INavMcBraking = {
-    speedThreshold: 100, disengageSpeed: 75, timeout: 2000, boostFactor: 100,
-    boostTimeout: 750, boostSpeedThreshold: 150, boostDisengage: 100, bankAngle: 40,
-  };
   private outputMapping: INavOutputMappingExt2Entry[] = OUTPUT_MAPPING_SEED.map((e) => ({ ...e }));
   private timerOutputModes: INavTimerOutputModeEntry[] = TIMER_OUTPUT_MODE_SEED.map((e) => ({ ...e }));
   private servoConfigs: INavServoConfig[] =
@@ -72,6 +102,14 @@ export abstract class INavMockSettings extends INavMockExtras {
     super();
     this.settingStore = seedSettings(vehicleClass);
     this.mixerProfiles = seedMixerProfiles(vehicleClass);
+    const plane = vehicleClass === "plane";
+    this.motorMixerRules = (plane ? PLANE_MOTOR_MIXER : QUAD_MOTOR_MIXER).map((r) => ({ ...r }));
+    this.servoMixerRules = plane ? PLANE_SERVO_MIXER.map((r) => ({ ...r })) : [];
+  }
+
+  /** The rest of the firmware's settings, from its bundled metadata. */
+  protected async loadDefaultSettings(): Promise<void> {
+    fillDefaultSettings(this.settingStore, await loadBundled("inav"));
   }
 
   // ── Settings (iNav name-based system) ──────────────────────
@@ -114,15 +152,16 @@ export abstract class INavMockSettings extends INavMockExtras {
       this.settingStore.set(name, { ...existing, type, value: coerced });
       return ok(`${name} set`);
     },
-    getSettingInfo: async (name) => this.synthSettingInfo(name),
+    getSettingInfo: async (name) => {
+      if (!this.settingStore.has(name)) throw new SettingsError(`Failed to get info for setting "${name}"`, name);
+      return this.synthSettingInfo(name);
+    },
     enumerate: async () => {
       let i = 0;
       return [...this.settingStore.keys()].map((name) => this.synthSettingInfo(name, i++));
     },
   };
 
-  async getEzTune(): Promise<INavEzTune> { return { ...this.ezTune }; }
-  async setEzTune(cfg: INavEzTune): Promise<CommandResult> { this.ezTune = { ...cfg }; return ok("EZ Tune saved"); }
 
   // ── Motor and servo mixer CRUD ──────────────────────────────
 
@@ -146,28 +185,28 @@ export abstract class INavMockSettings extends INavMockExtras {
     this.servoMixerRules = rules.slice(0, 32).map((r) => ({ ...r }));
   }
 
-  // ── Battery profiles ────────────────────────────────────────
-
-  async getBatteryConfig(): Promise<INavBatteryConfig> {
-    return { ...this.batteryProfiles[this.activeBatteryProfile] };
-  }
-
-  async setBatteryConfig(cfg: INavBatteryConfig): Promise<CommandResult> {
-    this.batteryProfiles[this.activeBatteryProfile] = { ...cfg };
-    this._syncBatterySettings();
-    return ok("Battery config saved");
-  }
+  // ── Battery and control profiles ────────────────────────────────────────
 
   async selectBatteryProfile(idx: number): Promise<CommandResult> {
-    if (!Number.isInteger(idx) || idx < 0 || idx >= this.batteryProfiles.length) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= BATTERY_PROFILE_SEED.length) {
       return {
         success: false, resultCode: 1,
-        message: `Battery profile out of range (0-${this.batteryProfiles.length - 1})`,
+        message: `Battery profile out of range (0-${BATTERY_PROFILE_SEED.length - 1})`,
       };
     }
+    this.swapProfile("battery", BATTERY_SETTING, this.activeBatteryProfile, idx);
     this.activeBatteryProfile = idx;
-    this._syncBatterySettings();
     return ok(`Battery profile ${idx} selected`);
+  }
+
+  /** The store holds the active profile's settings; the others wait here. */
+  private shelved = new Map<string, Map<string, SettingEntry>>(
+    BATTERY_PROFILE_SEED.map((seed, i) => [`battery${i}`, new Map(Object.entries(seed).map(([name, value]) => [name, { type: SettingType.UINT32, value }]))]),
+  );
+
+  private swapProfile(kind: string, belongs: RegExp, from: number, to: number): void {
+    this.shelved.set(`${kind}${from}`, new Map([...this.settingStore].filter(([name]) => belongs.test(name))));
+    for (const [name, entry] of this.shelved.get(`${kind}${to}`) ?? []) this.settingStore.set(name, entry);
   }
 
   async getActiveProfiles(): Promise<INavActiveProfiles> {
@@ -182,22 +221,9 @@ export abstract class INavMockSettings extends INavMockExtras {
     if (!Number.isInteger(idx) || idx < 0 || idx > 2) {
       return { success: false, resultCode: 1, message: "Control profile out of range (0-2)" };
     }
+    this.swapProfile("control", CONTROL_SETTING, this.activeControlProfile, idx);
     this.activeControlProfile = idx;
     return ok(`Control profile ${idx + 1} selected`);
-  }
-
-  /**
-   * The named settings and the battery parameter group are one store on a real
-   * FC, so a profile write or switch has to move both. Cell voltages are in
-   * 0.01 V in both.
-   */
-  private _syncBatterySettings(): void {
-    const cfg = this.batteryProfiles[this.activeBatteryProfile];
-    this.settingStore.set("battery_capacity", { type: SettingType.UINT16, value: cfg.capacityMah });
-    this.settingStore.set("bat_cells", { type: SettingType.UINT8, value: cfg.cells });
-    this.settingStore.set("vbat_min_cell_voltage", { type: SettingType.UINT16, value: cfg.cellMin });
-    this.settingStore.set("vbat_max_cell_voltage", { type: SettingType.UINT16, value: cfg.cellMax });
-    this.settingStore.set("vbat_warning_cell_voltage", { type: SettingType.UINT16, value: cfg.cellWarning });
   }
 
   // ── Mixer profiles ──────────────────────────────────────────
@@ -267,13 +293,6 @@ export abstract class INavMockSettings extends INavMockExtras {
   }
 
   // ── MC braking ──────────────────────────────────────────────
-
-  async getMcBraking(): Promise<INavMcBraking> { return { ...this.mcBraking }; }
-
-  async setMcBraking(braking: INavMcBraking): Promise<CommandResult> {
-    this.mcBraking = { ...braking };
-    return ok("MC braking saved");
-  }
 
   // ── Serial ports ────────────────────────────────────────────
 

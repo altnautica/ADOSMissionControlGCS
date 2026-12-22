@@ -487,11 +487,11 @@ export function PlannerMap({
       {hasActivePlan && banner && (
         <div className="absolute top-14 left-1/2 -translate-x-1/2 z-[1000] pointer-events-none">
           <div className={banner.tone === "subdued"
-            ? "bg-bg-secondary/90 border border-border-default px-3 py-1.5"
-            : "bg-bg-secondary/90 border border-accent-primary/30 px-3 py-1.5"}>
+            ? "rounded-md bg-bg-secondary/90 border border-border-default px-3 py-1.5"
+            : "rounded-md bg-bg-secondary/90 border border-accent-primary/30 px-3 py-1.5"}>
             <span className={banner.tone === "subdued"
-              ? "text-xs text-text-secondary font-mono"
-              : "text-xs text-accent-primary font-mono"}>{banner.message}</span>
+              ? "text-xs text-text-secondary"
+              : "text-xs text-accent-primary"}>{banner.message}</span>
           </div>
         </div>
       )}

@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 
 vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
@@ -20,6 +20,7 @@ import type { SimHistoryEntry, Waypoint } from "@/lib/types";
 import { useGeofenceStore } from "@/stores/geofence-store";
 import { useMissionStore } from "@/stores/mission-store";
 import { usePlanLibraryStore } from "@/stores/plan-library-store";
+import { useSimHistoryStore } from "@/stores/simulation-history-store";
 
 const wp = (id: string, lat: number): Waypoint => ({ id, lat, lon: 77.6, alt: 30 });
 
@@ -27,21 +28,11 @@ const SAVED = [wp("s1", 12.90), wp("s2", 12.91)];
 const EDITED = [wp("e1", 13.00), wp("e2", 13.01), wp("e3", 13.02)];
 
 function renderControls(entry: SimHistoryEntry) {
-  return renderWithIntl(
-    <SimulationControls
-      onEditInPlanner={() => undefined}
-      onExport={() => undefined}
-      exportDisabled={false}
-      historyEntries={[entry]}
-      historyExpanded
-      onToggleHistory={() => undefined}
-      onClearHistory={() => undefined}
-      shortcutsExpanded={false}
-      onToggleShortcuts={() => undefined}
-      shortcuts={[]}
-    />,
-  );
+  useSimHistoryStore.setState({ entries: [entry] });
+  return renderWithIntl(<SimulationControls />);
 }
+
+const openHistory = () => fireEvent.click(screen.getByRole("button", { name: "Past runs (1)" }));
 
 describe("Simulate history replay", () => {
   let entry: SimHistoryEntry;
@@ -66,10 +57,12 @@ describe("Simulate history replay", () => {
     cleanup();
     useGeofenceStore.getState().clearFence();
     usePlanLibraryStore.getState().setActivePlan(null);
+    useSimHistoryStore.setState({ entries: [] });
   });
 
   it("asks before replacing unsaved work, and cancel keeps it", () => {
     renderControls(entry);
+    openHistory();
     fireEvent.click(screen.getByText("Saved run"));
 
     expect(screen.getByText("Discard & Switch")).toBeTruthy();
@@ -83,6 +76,7 @@ describe("Simulate history replay", () => {
 
   it("loads the run's plan only after an explicit discard", () => {
     renderControls(entry);
+    openHistory();
     fireEvent.click(screen.getByText("Saved run"));
     fireEvent.click(screen.getByText("Discard & Switch"));
 
@@ -98,9 +92,20 @@ describe("Simulate history replay", () => {
     useMissionStore.getState().setWaypoints(plan?.waypoints ?? []);
 
     renderControls(entry);
+    openHistory();
     fireEvent.click(screen.getByText("Saved run"));
 
     expect(screen.queryByText("Discard & Switch")).toBeNull();
     expect(usePlanLibraryStore.getState().activePlanId).toBe(entry.planId);
+  });
+
+  it("clears the history only after a confirmation", () => {
+    renderControls(entry);
+    openHistory();
+    fireEvent.click(screen.getByRole("button", { name: "Clear history" }));
+    expect(useSimHistoryStore.getState().entries).toHaveLength(1);
+    const dialog = within(screen.getByRole("alertdialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Clear history" }));
+    expect(useSimHistoryStore.getState().entries).toHaveLength(0);
   });
 });

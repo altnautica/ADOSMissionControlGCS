@@ -364,7 +364,7 @@ export function DirectMavlinkPanel({ onClose }: { onClose: () => void }) {
             {t("recentConnections")}
           </h3>
         </div>
-        <RecentConnections />
+        <RecentConnections onConnected={onClose} />
       </div>
     </div>
   );

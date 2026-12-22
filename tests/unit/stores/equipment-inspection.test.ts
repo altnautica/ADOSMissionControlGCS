@@ -15,15 +15,16 @@ describe("equipment inspection interval", () => {
 
   it("clears the due state when marked inspected and re-arms after another interval", () => {
     const store = () => useEquipmentRegistryStore.getState();
-    store().recordFlight("props", 25 * 3600);
+    const flown = (hours: number) => store().update("props", { totalFlightHours: hours });
+    flown(25);
     expect(store().isInspectionDue("props")).toBe(true);
 
     store().markInspected("props", "2026-01-01");
     expect(store().isInspectionDue("props")).toBe(false);
 
-    store().recordFlight("props", 24 * 3600);
+    flown(49);
     expect(store().isInspectionDue("props")).toBe(false);
-    store().recordFlight("props", 1 * 3600);
+    flown(50);
     expect(store().isInspectionDue("props")).toBe(true);
   });
 });

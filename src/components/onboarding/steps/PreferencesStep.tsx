@@ -104,7 +104,7 @@ export function PreferencesStep({
               <span className="text-sm text-text-primary">{t("preferences.demoMode")}</span>
               <p className="text-2xs text-text-tertiary mt-0.5">{t("preferences.demoModeDescription")}</p>
             </div>
-            <Toggle checked={demoMode} onChange={() => setDemoMode(!demoMode)} />
+            <Toggle label={t("preferences.demoMode")} checked={demoMode} onChange={() => setDemoMode(!demoMode)} />
           </div>
 
           {/* Audio */}
@@ -113,7 +113,7 @@ export function PreferencesStep({
               <span className="text-sm text-text-primary">{t("preferences.audioAlerts")}</span>
               <p className="text-2xs text-text-tertiary mt-0.5">{t("preferences.audioAlertsDescription")}</p>
             </div>
-            <Toggle checked={audioEnabled} onChange={() => setAudioEnabled(!audioEnabled)} />
+            <Toggle label={t("preferences.audioAlerts")} checked={audioEnabled} onChange={() => setAudioEnabled(!audioEnabled)} />
           </div>
 
           {/* Location */}
@@ -129,6 +129,7 @@ export function PreferencesStep({
               )}
             </div>
             <Toggle
+              label={t("preferences.yourPosition")}
               checked={locationEnabled}
               onChange={onLocationToggle}
               disabled={locationChecking || !isLocationSupported}

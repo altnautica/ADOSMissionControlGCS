@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Waypoints } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useMissionStore } from "@/stores/mission-store";
 import { usePlannerStore } from "@/stores/planner-store";
 import { useSimulationStore } from "@/stores/simulation-store";
@@ -62,7 +63,6 @@ export default function SimulatePage() {
 
       {hasMission ? (
         <>
-          {/* 3D Viewer (the mission-warning banner mounts inside it, top-center) */}
           <SimulationViewer waypoints={waypoints} defaultSpeed={defaultSpeed} defaultFrame={defaultFrame} />
 
           {/* Right panel */}
@@ -102,22 +102,13 @@ function SimulateEmptyState({ onPlan }: { onPlan: () => void }) {
   const tSim = useTranslations("simulate");
   return (
     <div className="flex-1 flex items-center justify-center h-full bg-bg-primary">
-      <div className="flex flex-col items-center text-center max-w-sm px-6">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border-default bg-bg-secondary">
-          <Waypoints size={26} className="text-text-tertiary" />
+      <div className="flex max-w-sm flex-col items-center gap-3 px-6 text-center">
+        <Waypoints size={24} className="text-text-tertiary" aria-hidden />
+        <div>
+          <p className="text-sm font-semibold text-text-primary">{tSim("emptyTitle")}</p>
+          <p className="mt-1 text-xs text-text-tertiary">{tSim("emptyBody")}</p>
         </div>
-        <p className="text-base font-semibold text-text-primary mb-1.5">
-          {tSim("emptyTitle")}
-        </p>
-        <p className="text-sm text-text-tertiary mb-5 leading-relaxed">
-          {tSim("emptyBody")}
-        </p>
-        <button
-          onClick={onPlan}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border-default bg-bg-secondary px-4 py-2 text-sm font-medium text-accent-primary hover:bg-bg-tertiary transition-colors cursor-pointer"
-        >
-          {tSim("emptyAction")}
-        </button>
+        <Button onClick={onPlan}>{tSim("emptyAction")}</Button>
       </div>
     </div>
   );

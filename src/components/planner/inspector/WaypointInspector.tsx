@@ -24,7 +24,7 @@ import { px4AcceptedActions } from "@/lib/protocol/firmware/px4";
 import { setClipboard } from "@/lib/waypoint-clipboard";
 import type { ActionCommand, NavCommand, Waypoint } from "@/lib/types";
 import {
-  NAV_COMMAND_OPTIONS, INAV_ACTION_OPTIONS, INAV_ACTION_LABEL, INAV_ACTION_COMMANDS, commandChangeUpdate,
+  NAV_COMMANDS, INAV_ACTION_OPTIONS, INAV_ACTION_LABEL, INAV_ACTION_COMMANDS, commandChangeUpdate,
 } from "../waypoint-constants";
 import { CommandSpecificEditors, INavCommandEditors } from "../WaypointCommandEditors";
 import { WaypointActionTimeline } from "../WaypointActionTimeline";
@@ -40,6 +40,7 @@ const PX4_ACTIONS: readonly ActionCommand[] = [...px4AcceptedActions];
 
 export function WaypointInspector({ p, waypoint }: WaypointInspectorProps) {
   const t = useTranslations("planner.inspector.waypoint");
+  const tCommand = useTranslations("planner.navCommand");
   const wpId = waypoint.id;
   const { updateWaypoint } = p;
   const onUpdate = useCallback(
@@ -54,9 +55,11 @@ export function WaypointInspector({ p, waypoint }: WaypointInspectorProps) {
   // always stays so an already-set waypoint still displays it.
   const supportedCmds = useSupportedMissionCommands();
   const navOptions = useMemo(() => {
-    if (!supportedCmds) return NAV_COMMAND_OPTIONS;
-    return NAV_COMMAND_OPTIONS.filter((o) => o.value === cmd || supportedCmds.has(cmdMap[o.value]));
-  }, [supportedCmds, cmd]);
+    const offered = supportedCmds
+      ? NAV_COMMANDS.filter((c) => c === cmd || supportedCmds.has(cmdMap[c]))
+      : NAV_COMMANDS;
+    return offered.map((c) => ({ value: c, label: tCommand(c) }));
+  }, [supportedCmds, cmd, tCommand]);
 
   const protocol = useDroneManager(selectSelectedProtocol);
   const isInav = protocol?.getVehicleInfo()?.firmwareType === "inav";

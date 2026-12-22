@@ -11,6 +11,7 @@
 import { useState, useCallback, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Move, RotateCw, Maximize2, FlipHorizontal, FlipHorizontal2, FlipVertical2, Crosshair } from "lucide-react";
+import { HelpTip } from "@/components/ui/help-tip";
 import { PropertyRow } from "@/components/ui/property-row";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -193,7 +194,7 @@ export function TransformPanel() {
       {/* Custom pivot for rotate + scale */}
       <div className="flex flex-col">
         <GroupHeading icon={<Crosshair size={12} />}>{t("pivot")}</GroupHeading>
-        <PropertyRow label={t("customPivot")} hint={t("pivotHint")}>
+        <PropertyRow label={t("customPivot")} trailing={<HelpTip subject={t("customPivot")}>{t("pivotHint")}</HelpTip>}>
           <Toggle
             label={t("customPivot")}
             checked={useCustomCenter}
@@ -211,7 +212,6 @@ export function TransformPanel() {
               <ScrubNumberField value={centerLon} onCommit={setCenterLon} min={-180} max={180}
                 step={0.0001} precision={6} ariaLabel={t("pivotLon")} />
             </PropertyRow>
-            <p className="pt-1 text-2xs text-text-tertiary">{t("pivotHint")}</p>
           </>
         )}
       </div>

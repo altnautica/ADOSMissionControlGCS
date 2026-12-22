@@ -11,15 +11,15 @@ import { formatWind } from "@/components/history/detail/tabs/overview/Conditions
 
 describe("METAR wind on the conditions card", () => {
   it("shows a variable wind as VRB, not 0°", () => {
-    expect(formatWind(parseAwcMetar({ icaoId: "VOBL", wdir: "VRB", wspd: 5 }))).toBe("VRB @ 5 kt");
+    expect(formatWind(parseAwcMetar({ icaoId: "VOBL", wdir: "VRB", wspd: 5 }), "Calm")).toBe("VRB @ 5 kt");
   });
 
   it("shows a report without a wind group as unknown, not calm", () => {
-    expect(formatWind(parseAwcMetar({ icaoId: "VOBL" }))).toBe("—");
+    expect(formatWind(parseAwcMetar({ icaoId: "VOBL" }), "Calm")).toBe("—");
   });
 
   it("shows 0 kt as calm and a steady wind with its gust", () => {
-    expect(formatWind(parseAwcMetar({ icaoId: "VOBL", wdir: 0, wspd: 0 }))).toBe("Calm");
-    expect(formatWind(parseAwcMetar({ icaoId: "VOBL", wdir: 270, wspd: 12, wgst: 20 }))).toBe("270° @ 12 kt G20");
+    expect(formatWind(parseAwcMetar({ icaoId: "VOBL", wdir: 0, wspd: 0 }), "Calm")).toBe("Calm");
+    expect(formatWind(parseAwcMetar({ icaoId: "VOBL", wdir: 270, wspd: 12, wgst: 20 }), "Calm")).toBe("270° @ 12 kt G20");
   });
 });

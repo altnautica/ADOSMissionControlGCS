@@ -37,6 +37,7 @@ import type { PlannerTool } from "@/lib/types";
 import { isTypingTarget, isElectron } from "@/lib/utils";
 import { getActiveDrawApi } from "@/lib/drawing/active-draw-api";
 import { TOOL_SHORTCUT_MAP, isDrawingTool } from "@/lib/planner-shortcuts";
+import { modalShown } from "@/lib/keyboard-scope";
 
 interface UseKeyboardShortcutsParams {
   activeTool: PlannerTool;
@@ -104,19 +105,6 @@ const NUDGE_STEP_COARSE = 1e-4;
  * panel/overlay letters (T / G / I / L) below use a disjoint set.
  */
 const TOOL_MAP: Readonly<Record<string, PlannerTool>> = TOOL_SHORTCUT_MAP;
-
-/**
- * True while a modal dialog is shown. A hidden one does not count: the 3D
- * view's map widget keeps its closed attribution dialog in the DOM.
- */
-function modalShown(): boolean {
-  return Array.from(document.querySelectorAll('[aria-modal="true"]')).some((el) => {
-    for (let n: Element | null = el; n; n = n.parentElement) {
-      if (getComputedStyle(n).display === "none") return false;
-    }
-    return true;
-  });
-}
 
 /** Register the single global keyboard dispatcher for the mission planner. */
 export function useKeyboardShortcuts({

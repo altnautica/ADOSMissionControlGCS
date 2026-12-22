@@ -143,8 +143,8 @@ function buildConfig(profile: NodeProfile): ConfigObject {
     },
     api: {
       mission_control_url: "https://command.altnautica.com",
-      rest: { host: "0.0.0.0", port: 8080 },
     },
+    ground_station: { kiosk: { enabled: true, resolution: "auto", target_url: "" } },
   };
 }
 
@@ -152,13 +152,15 @@ function buildConfig(profile: NodeProfile): ConfigObject {
  * on a settings page reads back (the surface confirms the round-trip). */
 let mockConfig: ConfigObject = buildConfig("drone");
 
-/** Point the demo config at the focused node's profile so the identity page
- * reads the right profile. Only `agent.profile` changes; the operator's edits
- * to every other block survive a node switch. */
-export function setMockConfigProfile(profile: NodeProfile): void {
-  const agent = mockConfig.agent as ConfigObject | undefined;
-  const stored = agentProfileValue(profile);
-  if (agent && agent.profile !== stored) agent.profile = stored;
+/** Point the demo config at the focused node, so its About page names that
+ * node. Only the identity changes; the operator's edits to every other block
+ * survive a node switch. */
+export function setMockConfigNode(node: { name: string; deviceId: string; profile: NodeProfile }): void {
+  Object.assign(mockConfig.agent as ConfigObject, {
+    name: node.name,
+    device_id: node.deviceId,
+    profile: agentProfileValue(node.profile),
+  });
 }
 
 /** A deep clone of the current demo config. A fresh reference each call so the

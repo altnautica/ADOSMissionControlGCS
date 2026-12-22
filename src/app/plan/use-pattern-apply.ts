@@ -7,6 +7,7 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { usePatternStore } from "@/stores/pattern-store";
 import { patternToMission } from "@/lib/patterns/pattern-to-mission";
 import type { Waypoint } from "@/lib/types";
@@ -24,6 +25,7 @@ export function usePatternApply({
   activePlanId, waypointCount, setWaypoints, setShowPatternApplyConfirm, toast,
 }: PatternApplyDeps) {
   const t = useTranslations("planner.toast");
+  const fmt = useUnitFormat();
 
   // The actual replace-every-waypoint apply. Kept separate from the gate so it
   // can be invoked directly (empty mission) or after the destructive-apply
@@ -43,14 +45,12 @@ export function usePatternApply({
     setWaypoints(newWaypoints);
     patternStore.clear();
     const { totalDistance, estimatedTime } = result.stats;
-    const distance = totalDistance >= 1000
-      ? t("distanceKm", { value: (totalDistance / 1000).toFixed(1) })
-      : t("distanceM", { value: Math.round(totalDistance) });
+    const distance = fmt.distance(totalDistance);
     const time = estimatedTime >= 60
       ? t("timeMin", { value: Math.round(estimatedTime / 60) })
       : t("timeSec", { value: Math.round(estimatedTime) });
     toast(t("patternApplied", { count: newWaypoints.length, distance, time }), "success");
-  }, [activePlanId, setWaypoints, toast, t]);
+  }, [activePlanId, setWaypoints, toast, t, fmt]);
 
   const handlePatternApply = useCallback(() => {
     // Applying a pattern REPLACES every waypoint. If the mission already has

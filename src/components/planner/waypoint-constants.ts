@@ -10,22 +10,23 @@ import type { VehicleClass } from "@/lib/protocol/types";
 /**
  * The commands a navigation waypoint's own command Select offers. Only navigation
  * commands appear here — action commands (DO_/CONDITION_) attach to a waypoint via
- * the action timeline, never as the waypoint's own command.
+ * the action timeline, never as the waypoint's own command. Names are the
+ * `planner.navCommand.*` strings.
  */
-export const NAV_COMMAND_OPTIONS: { value: NavCommand; label: string }[] = [
-  { value: "WAYPOINT", label: "Waypoint" },
-  { value: "SPLINE_WAYPOINT", label: "Spline waypoint" },
-  { value: "TAKEOFF", label: "Takeoff" },
-  { value: "LAND", label: "Land" },
-  { value: "LOITER", label: "Loiter (unlimited)" },
-  { value: "LOITER_TIME", label: "Loiter (time)" },
-  { value: "LOITER_TURNS", label: "Loiter (turns)" },
-  { value: "RTL", label: "Return to launch" },
-  { value: "VTOL_TAKEOFF", label: "VTOL takeoff" },
-  { value: "VTOL_LAND", label: "VTOL land" },
-  { value: "NAV_PAYLOAD_PLACE", label: "Payload place" },
-  { value: "DO_LAND_START", label: "Land start" },
-];
+export const NAV_COMMANDS = [
+  "WAYPOINT",
+  "SPLINE_WAYPOINT",
+  "TAKEOFF",
+  "LAND",
+  "LOITER",
+  "LOITER_TIME",
+  "LOITER_TURNS",
+  "RTL",
+  "VTOL_TAKEOFF",
+  "VTOL_LAND",
+  "NAV_PAYLOAD_PLACE",
+  "DO_LAND_START",
+] as const satisfies readonly NavCommand[];
 
 /**
  * Action commands grouped for the "Add action" picker. Labels are resolved via

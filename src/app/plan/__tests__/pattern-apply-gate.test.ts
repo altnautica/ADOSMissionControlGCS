@@ -64,7 +64,6 @@ function makeDeps(over: Partial<Deps> = {}): Deps {
     setSelectedWaypoint: vi.fn(),
     setShowClearConfirm: vi.fn(),
     setShowPatternApplyConfirm: vi.fn(),
-    setShowDownloadConfirm: vi.fn(),
     toast: vi.fn(),
     ...over,
   };

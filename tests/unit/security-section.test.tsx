@@ -9,8 +9,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { renderWithIntl } from "../helpers/intl-wrapper";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { editAndSave, renderSettingsPage } from "../helpers/settings-form";
 
 // happy-dom's localStorage.setItem is not a function in this config, so the
 // persist middleware in local-nodes-store (whose storage is captured at import)
@@ -67,16 +67,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderSection(config: Record<string, unknown> | null) {
+function renderSection(
+  config: Record<string, unknown> | null,
+  hostKind: "appliance" | "personal" | null = "appliance",
+) {
   const setValue = vi.fn(async () => {});
-  renderWithIntl(
-    <SecuritySection
-      nodeDeviceId="dev-1"
-      config={config}
-      readOnly={false}
-      setValue={setValue}
-    />,
-  );
+  renderSettingsPage(<SecuritySection nodeDeviceId="dev-1" hostKind={hostKind} />, { config, setValue });
   return { setValue };
 }
 
@@ -109,8 +105,9 @@ describe("SecuritySection key state", () => {
     expect(screen.getByText("Set")).toBeTruthy();
     // The redaction sentinel itself never renders.
     expect(screen.queryByText("***")).toBeNull();
-    // No rotate control is fabricated; the hint names the honest path.
+    // No rotate control is fabricated; the help names the honest path.
     expect(screen.queryByText(/rotate/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "About Pairing API key" }));
     expect(screen.getByText(/unpair the node and pair it again/)).toBeTruthy();
   });
 
@@ -123,7 +120,7 @@ describe("SecuritySection key state", () => {
 describe("SecuritySection auth switches", () => {
   it("writes the WS enforcement flag through the shared config writer", async () => {
     const { setValue } = renderSection(CONFIG);
-    fireEvent.click(screen.getByText("Enforce raw MAVLink WebSocket auth"));
+    fireEvent.click(screen.getByRole("switch", { name: "Enforce raw MAVLink WebSocket auth" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "mavlink.ws_proxy_enforce_auth",
@@ -134,7 +131,7 @@ describe("SecuritySection auth switches", () => {
 
   it("writes the setup-token requirement through the shared config writer", async () => {
     const { setValue } = renderSection(CONFIG);
-    fireEvent.click(screen.getByText("Require setup token"));
+    fireEvent.click(screen.getByRole("switch", { name: "Require setup token" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "security.setup_token_required",
@@ -146,7 +143,7 @@ describe("SecuritySection auth switches", () => {
   // Turning either flag ON is a safe upgrade and must not nag.
   it("turns enforcement ON with no confirmation prompt", async () => {
     const { setValue } = renderSection(CONFIG);
-    fireEvent.click(screen.getByText("Enforce raw MAVLink WebSocket auth"));
+    fireEvent.click(screen.getByRole("switch", { name: "Enforce raw MAVLink WebSocket auth" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "mavlink.ws_proxy_enforce_auth",
@@ -170,7 +167,7 @@ const ENFORCED_CONFIG = {
 describe("SecuritySection downgrade guard", () => {
   it("holds a WS-enforcement OFF write behind a danger confirm", async () => {
     const { setValue } = renderSection(ENFORCED_CONFIG);
-    fireEvent.click(screen.getByText("Enforce raw MAVLink WebSocket auth"));
+    fireEvent.click(screen.getByRole("switch", { name: "Enforce raw MAVLink WebSocket auth" }));
     // The dialog appears and the write is NOT applied yet.
     await waitFor(() =>
       expect(
@@ -190,7 +187,7 @@ describe("SecuritySection downgrade guard", () => {
 
   it("cancelling the confirm leaves the flag unchanged", async () => {
     const { setValue } = renderSection(ENFORCED_CONFIG);
-    fireEvent.click(screen.getByText("Enforce raw MAVLink WebSocket auth"));
+    fireEvent.click(screen.getByRole("switch", { name: "Enforce raw MAVLink WebSocket auth" }));
     await waitFor(() =>
       expect(
         screen.getByText("Turn off MAVLink WebSocket auth?"),
@@ -207,7 +204,7 @@ describe("SecuritySection downgrade guard", () => {
 
   it("holds a setup-token OFF write behind a danger confirm", async () => {
     const { setValue } = renderSection(ENFORCED_CONFIG);
-    fireEvent.click(screen.getByText("Require setup token"));
+    fireEvent.click(screen.getByRole("switch", { name: "Require setup token" }));
     await waitFor(() =>
       expect(screen.getByText("Stop requiring the setup token?")).toBeTruthy(),
     );
@@ -222,42 +219,50 @@ describe("SecuritySection downgrade guard", () => {
   });
 });
 
-describe("SecuritySection API surface", () => {
-  const API_CONFIG = {
-    ...CONFIG,
-    api: {
-      rest: { host: "0.0.0.0", port: 8080, enabled: true },
-      mission_control_url: "https://mc.example",
-    },
-  };
+describe("SecuritySection Mission Control address", () => {
+  const API_CONFIG = { ...CONFIG, api: { mission_control_url: "https://mc.example" } };
 
-  it("binds the Mission Control URL to the real key and writes it on Apply", async () => {
+  it("writes the address to the real key on Save", async () => {
     const { setValue } = renderSection(API_CONFIG);
-    const urlInput = screen.getByDisplayValue("https://mc.example");
-    fireEvent.change(urlInput, { target: { value: "https://mc.local" } });
-    const applyBtn = within(
-      urlInput.parentElement as HTMLElement,
-    ).getByRole("button");
-    fireEvent.click(applyBtn);
+    editAndSave("Mission Control URL", "https://mc.local");
     await waitFor(() =>
-      expect(setValue).toHaveBeenCalledWith(
-        "api.mission_control_url",
-        "https://mc.local",
-      ),
+      expect(setValue).toHaveBeenCalledWith("api.mission_control_url", "https://mc.local"),
     );
   });
 
-  it("shows the REST bind read-only, never in an editable input", () => {
-    renderSection(API_CONFIG);
-    expect(screen.getByText("0.0.0.0:8080")).toBeTruthy();
-    // The bind is reference-only — changing it needs a reinstall.
-    expect(screen.queryByDisplayValue("0.0.0.0:8080")).toBeNull();
+  it("refuses an address that is not a web address", () => {
+    const { setValue } = renderSection(API_CONFIG);
+    editAndSave("Mission Control URL", "mc.local:4000");
+    expect(screen.getByRole("alert").textContent).toContain("http://");
+    expect(setValue).not.toHaveBeenCalled();
+  });
+});
+
+describe("SecuritySection reach", () => {
+  it("reports a dedicated box as reachable on its network, with nothing to switch", () => {
+    renderSection(CONFIG, "appliance");
+    expect(screen.getByText("Its network")).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: "Share on the local network" })).toBeNull();
+  });
+
+  it("claims no reach before the node has said what it runs on", () => {
+    renderSection(CONFIG, null);
+    expect(screen.queryByText("Its network")).toBeNull();
+  });
+
+  it("confirms before a personal computer stops being shared", async () => {
+    const { setValue } = renderSection({ ...CONFIG, host: { share_on_lan: true } }, "personal");
+    fireEvent.click(screen.getByRole("switch", { name: "Share on the local network" }));
+    expect(setValue).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Stop sharing" }));
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("host.share_on_lan", "false"));
   });
 });
 
 describe("SecuritySection dashboard PIN posture", () => {
   it("states the honest absence when no pairing record names the node", () => {
     renderSection(CONFIG);
+    fireEvent.click(screen.getByRole("button", { name: "About Dashboard PIN" }));
     expect(
       screen.getByText(/can only be read through a stored pairing record/),
     ).toBeTruthy();
@@ -288,6 +293,7 @@ describe("SecuritySection dashboard PIN posture", () => {
 
     await waitFor(() => expect(screen.getByText("PIN set")).toBeTruthy());
     // Set / reset stays on the Health tab card; this page only points there.
+    fireEvent.click(screen.getByRole("button", { name: "About Dashboard PIN" }));
     expect(screen.getByText(/Health tab/)).toBeTruthy();
   });
 

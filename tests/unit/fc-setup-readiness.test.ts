@@ -1,0 +1,63 @@
+/**
+ * The setup overview calls a part ready only on what the vehicle reported:
+ * silence is "unknown", and a pre-arm failure it has since cleared is not held
+ * against it.
+ *
+ * @license GPL-3.0-only
+ */
+
+import { describe, expect, it } from "vitest";
+import { flaggedPages, setupReadiness, type ReadinessInput } from "@/components/fc/workbench/readiness";
+import { decodeSensorHealth } from "@/lib/sensor-health";
+import type { VehicleInfo } from "@/lib/protocol/types";
+
+const COPTER = {
+  firmwareType: "ardupilot-copter", vehicleClass: "copter", firmwareVersionString: "", systemId: 1, componentId: 1, autopilotType: 3, vehicleType: 2,
+} as VehicleInfo;
+
+const SILENT: ReadinessInput = {
+  info: COPTER, params: null, sensors: null, rc: undefined, battery: undefined, liveOutputs: null, flightMode: null, arming: null, prearm: [],
+};
+
+const GYRO = 1 << 0;
+const RECEIVER = 1 << 16;
+const PREARM = 1 << 28;
+const sensors = (present: number, healthy: number) =>
+  decodeSensorHealth({ sensorsPresent: present, sensorsEnabled: present, sensorsHealthy: healthy });
+
+const states = (input: Partial<ReadinessInput>) =>
+  Object.fromEntries(setupReadiness({ ...SILENT, ...input }).map((c) => [c.id, c.state]));
+const card = (id: string, input: Partial<ReadinessInput>) =>
+  setupReadiness({ ...SILENT, ...input }).find((c) => c.id === id)!;
+
+describe("setupReadiness", () => {
+  it("claims nothing for a vehicle that has said nothing", () => {
+    expect(new Set(Object.values(states({})))).toEqual(new Set(["unknown"]));
+  });
+
+  it("flags what the parameters say is not set up", () => {
+    const params = new Map([["FRAME_CLASS", 0], ["FLTMODE_CH", 0], ["BATT_MONITOR", 0], ["FS_THR_ENABLE", 0], ["SERVO1_FUNCTION", 0]]);
+    expect(states({ params })).toMatchObject({
+      airframe: "attention", modes: "attention", power: "attention", safety: "attention", outputs: "attention",
+    });
+  });
+
+  it("believes the current pre-arm verdict over failures named earlier", () => {
+    const prearm = ["PreArm: Compass not calibrated"];
+    expect(card("safety", { prearm })).toMatchObject({ state: "attention", detail: "Compass not calibrated", issue: "notReadyToArm" });
+    expect(card("safety", { prearm, sensors: sensors(PREARM, PREARM) }).state).toBe("ready");
+    expect(card("safety", { sensors: sensors(PREARM, 0) }).state).toBe("attention");
+  });
+
+  it("names the faulty sensor, and does not count the pre-arm or receiver bits as sensors", () => {
+    expect(card("sensors", { sensors: sensors(GYRO | RECEIVER, GYRO) }).state).toBe("ready");
+    expect(card("sensors", { sensors: sensors(GYRO, 0) })).toMatchObject({ state: "attention", detail: "3D Gyro" });
+    expect(card("radio", { sensors: sensors(GYRO | RECEIVER, GYRO) }).state).toBe("attention");
+    expect(card("sensors", { sensors: sensors(PREARM, PREARM) }).state).toBe("unknown");
+  });
+
+  it("marks the page that deals with each problem, among those the vehicle has", () => {
+    const cards = setupReadiness({ ...SILENT, params: new Map([["BATT_MONITOR", 0]]), sensors: sensors(GYRO, 0) });
+    expect(flaggedPages(cards, [{ id: "power" }, { id: "calibrate" }])).toEqual(new Set(["power", "calibrate"]));
+  });
+});

@@ -12,7 +12,7 @@ import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import type { AgentStatus, ServiceInfo, SystemResources, LogEntry } from "@/lib/agent/types";
 import { setMockAgentOverride } from "@/mock/agent/client";
-import { setMockConfigProfile } from "@/mock/agent/config";
+import { setMockConfigNode } from "@/mock/agent/config";
 
 /** A small +/- wobble so seeded metrics read as live rather than pinned. */
 function demoJitter(base: number, amp: number): number {
@@ -209,10 +209,9 @@ export function seedFocusedAgentSystem(now: number): void {
   const selId = useDroneManager.getState().selectedDroneId;
   const devId = selId ? (deviceIdFromNodeId(selId) ?? selId) : null;
   const agent = DEMO_AGENTS.find((a) => a.deviceId === devId) ?? DEMO_AGENTS[0];
-  // Point the mock node-config surface at the focused node's profile so the
-  // Settings tab's identity page reads the right profile (drone / ground-station
-  // / workstation).
-  setMockConfigProfile(agent.profile ?? "drone");
+  // Point the mock node-config surface at the focused node, so its About page
+  // names that node and its profile.
+  setMockConfigNode({ name: agent.name, deviceId: agent.deviceId, profile: agent.profile ?? "drone" });
   const status = demoAgentStatus(agent, now);
   const resources = demoResources();
   const services = demoServices(agent);
