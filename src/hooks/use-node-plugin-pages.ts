@@ -2,8 +2,9 @@
 
 /**
  * @module use-node-plugin-pages
- * @description The plugin-contributed Agent-sidebar pages (`node.agent.page`)
- * and top-level node surfaces (`node.surface`) for one node, projected from
+ * @description The plugin-contributed Agent-sidebar pages (`node.agent.page`),
+ * top-level node surfaces (`node.surface`) and home page tabs (`node.home`)
+ * for one node, projected from
  * the same live install rows the node-detail tab headers read
  * (`useLiveInstallRows`) and narrowed to the node's profile. Each entry's
  * `render` mounts the loaded contribution through `PluginPageMount`.
@@ -28,6 +29,7 @@ import { useDemoModule } from "@/lib/demo/load";
 import { pluginPageId } from "@/lib/plugins/contributions/node-pages";
 import type {
   AgentNavContribution,
+  HomeTabContribution,
   ProfileSurfaceContribution,
 } from "@/components/dashboard/node-detail/surface-types";
 import {
@@ -55,9 +57,11 @@ const GROUP_KEY: Record<NodeSurfaceGroup, string> = {
 export interface NodePluginPages {
   agentPages: ReadonlyArray<AgentNavContribution>;
   surfaces: ReadonlyArray<ProfileSurfaceContribution>;
+  /** Tabs of the node's home page, in order. */
+  homeTabs: ReadonlyArray<HomeTabContribution>;
 }
 
-const EMPTY: NodePluginPages = Object.freeze({ agentPages: [], surfaces: [] });
+const EMPTY: NodePluginPages = Object.freeze({ agentPages: [], surfaces: [], homeTabs: [] });
 
 /**
  * Project live install rows into the pages and surfaces a node of
@@ -70,6 +74,7 @@ export function projectNodePluginPages(
 ): NodePluginPages {
   const agentPages: AgentNavContribution[] = [];
   const surfaces: ProfileSurfaceContribution[] = [];
+  const homeTabs: HomeTabContribution[] = [];
   for (const row of rows) {
     for (const entry of row.gcsContributes) {
       if (!slotOffersOnProfile(entry.slot, entry.profile, nodeProfile)) continue;
@@ -112,10 +117,24 @@ export function projectNodePluginPages(
           ...(entry.group ? { group: GROUP_KEY[entry.group] } : {}),
           order,
         });
+      } else if (entry.slot === "node.home") {
+        homeTabs.push({
+          id,
+          label,
+          icon: resolveNamedIcon(entry.icon),
+          order,
+          render: () =>
+            createElement(PluginPageMount, {
+              slot: "node.home",
+              installId: row.installId,
+              panelId: entry.panelId,
+            }),
+        });
       }
     }
   }
-  return { agentPages, surfaces };
+  homeTabs.sort((a, b) => a.order - b.order);
+  return { agentPages, surfaces, homeTabs };
 }
 
 /**

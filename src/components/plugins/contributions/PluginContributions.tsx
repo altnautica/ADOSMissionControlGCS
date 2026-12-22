@@ -33,6 +33,7 @@ const TAB_SLOTS: ReadonlySet<string> = new Set([
   "settings.section",
   "node.agent.page",
   "node.surface",
+  "node.home",
 ]);
 const OVERLAY_SLOTS: ReadonlySet<string> = new Set([
   "video.overlay",

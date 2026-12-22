@@ -77,6 +77,7 @@ function ctx(over: Partial<SurfaceContext> = {}, profile = "drone"): SurfaceCont
     role: "drone",
     capabilitiesKnown: true,
     showLockedTabs: false,
+    pluginHomeTabs: [],
     ...over,
   } as unknown as SurfaceContext;
 }
@@ -205,6 +206,14 @@ describe("node home", () => {
     cleanup();
     show(ctx({ isConnected: true }, "unknown"));
     expect(tabs()).toContain(m.modules.actions);
+  });
+
+  it("shows an extension's tab under its own title, after the built-in ones", () => {
+    attach("n-1");
+    show(ctx({ pluginHomeTabs: [{ id: "x:com.example.spray/tank", label: "Spray tank", icon: () => null, order: 10, render: () => <p>12 L left</p> }] as never }));
+    expect(tabs().at(-1)).toBe("Spray tank");
+    fireEvent.click(screen.getByRole("tab", { name: "Spray tank" }));
+    expect(screen.getByText("12 L left")).toBeTruthy();
   });
 
   it("swaps the panes and keeps them swapped for the next node of the profile", () => {

@@ -21,7 +21,7 @@ import {
   connectPilotStream,
   handlePilotServerFrame,
   pilotLeaveWarning,
-  sendPilotAction,
+  requestPilotAction,
   sendPilotInput,
   sendPilotRelease,
   setPilotSender,
@@ -102,7 +102,7 @@ describe("the tab's sid", () => {
     sendPilotInput([0, 0.5, 0, 0], 0);
     sendPilotRelease();
     takePilotSession();
-    sendPilotAction("pause");
+    void requestPilotAction("pause");
     await vi.advanceTimersByTimeAsync(1000);
     expect(first.sent.map((f) => f.op)).toEqual(["input", "release", "session.take", "action", "hb"]);
 
@@ -111,7 +111,7 @@ describe("the tab's sid", () => {
     const second = FakeSocket.all.at(-1)!;
     expect(second).not.toBe(first);
     second.accept();
-    sendPilotAction("land");
+    void requestPilotAction("land");
     await vi.advanceTimersByTimeAsync(1000);
     expect(second.sent.map((f) => f.op)).toEqual(["action", "hb"]);
 

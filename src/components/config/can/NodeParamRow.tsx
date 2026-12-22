@@ -11,6 +11,7 @@
  */
 
 import { useMemo } from "react";
+import { ParamNumberInput } from "@/components/fc/shared/ParamNumberInput";
 import {
   ValueTag,
   type Value as ParamValueRaw,
@@ -55,41 +56,17 @@ export function NodeParamRow({ entry, disabled, onChange }: NodeParamRowProps) {
 
   let input: React.ReactNode;
   switch (v.tag) {
-    case ValueTag.Integer: {
+    case ValueTag.Integer:
+    case ValueTag.Real: {
+      const integer = v.tag === ValueTag.Integer;
       input = (
-        <input
-          type="number"
-          step={1}
+        <ParamNumberInput
+          step={integer ? 1 : "any"}
           min={minNum}
           max={maxNum}
           value={Number(v.value)}
-          onChange={(e) => {
-            const n = Math.trunc(Number(e.target.value));
-            if (Number.isFinite(n)) {
-              onChange({ tag: ValueTag.Integer, value: BigInt(n) });
-            }
-          }}
-          className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
-          disabled={disabled}
-          aria-label={`${entry.name} value`}
-        />
-      );
-      break;
-    }
-    case ValueTag.Real: {
-      input = (
-        <input
-          type="number"
-          step="any"
-          min={minNum}
-          max={maxNum}
-          value={v.value}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            if (Number.isFinite(n)) {
-              onChange({ tag: ValueTag.Real, value: n });
-            }
-          }}
+          integer={integer}
+          onStage={(n) => onChange(integer ? { tag: ValueTag.Integer, value: BigInt(n) } : { tag: ValueTag.Real, value: n })}
           className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
           disabled={disabled}
           aria-label={`${entry.name} value`}

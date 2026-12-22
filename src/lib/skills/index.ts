@@ -148,8 +148,13 @@ function blindThroughUnknown(skill: Skill, ctx: SkillContext): boolean {
  */
 const PREEMPTS_FOLLOW_ME: Record<string, true> = {
   rth: true, land: true, kill: true, "set-mode": true, pause: true,
-  "fly-here": true, "take-control": true,
+  "fly-here": true, take_control: true,
 };
+
+/** Tell the operator a command never got through, with the lane's own words. */
+function notifyFailure(ctx: SkillContext, err: unknown): void {
+  ctx.notify(err instanceof Error && err.message ? err.message : "refusal.command_rejected", "error");
+}
 
 /**
  * The single gating pipeline used by keyboard, gamepad, the Skill Bar, and the
@@ -354,9 +359,9 @@ export async function activate(
       spendCharge(ctx.droneId, skill);
       startCooldown(ctx.droneId, skill);
     }
-  } catch {
-    // A failed protocol call must not wedge the dispatcher; the next press is
-    // allowed once the debounce elapses.
+  } catch (err) {
+    // The next press is allowed once the debounce elapses.
+    notifyFailure(ctx, err);
   } finally {
     busy.delete(key);
     useSkillRegistry.getState().recomputeSelected();
@@ -421,8 +426,9 @@ export async function deactivate(
   busy.add(key);
   try {
     await skill.deactivate(ctx);
-  } catch {
-    // Teardown is best-effort; the behavior's own store reconciles the truth.
+  } catch (err) {
+    // The skill may still be running: silence would read as stopped.
+    notifyFailure(ctx, err);
   } finally {
     busy.delete(key);
     useSkillRegistry.getState().recomputeSelected();

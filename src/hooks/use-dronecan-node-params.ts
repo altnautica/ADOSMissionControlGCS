@@ -57,6 +57,14 @@ export const PARAM_OPCODE_ERASE = OPCODE_ERASE;
  * `true` when the param-getset response carries no `Empty`-tagged value (the
  * DroneCAN convention for "no parameter at this index").
  */
+/** Whether the node's answer is the value that was sent; reals travel as 32-bit floats. */
+export function holdsValue(held: ParamValue, sent: ParamValue): boolean {
+  if (held.tag !== sent.tag) return false;
+  if (held.tag === ValueTag.Empty || sent.tag === ValueTag.Empty) return false;
+  if (held.tag === ValueTag.Real && sent.tag === ValueTag.Real) return Math.fround(held.value) === Math.fround(sent.value);
+  return held.value === sent.value;
+}
+
 function isNonEmptyValue(v: ParamValue): boolean {
   return v.tag !== ValueTag.Empty;
 }
@@ -165,10 +173,9 @@ export function useDroneCanNodeParams(
       if (!entry) continue;
       try {
         const res = await client.paramSet(nodeId, name, entry.value);
-        // The DroneCAN convention: a successful paramSet echoes the new
-        // value back. A node that rejects the write echoes the prior value
-        // or an Empty-tagged value. Treat name-match + non-empty as success.
-        if (res.name === name && isNonEmptyValue(res.value)) {
+        // A node answers a set with the value it holds now: the new one when
+        // it took the write, the prior or a limited one when it did not.
+        if (res.name === name && holdsValue(res.value, entry.value)) {
           cleared.push(name);
           saved++;
         } else {

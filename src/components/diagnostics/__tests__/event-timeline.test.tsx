@@ -20,7 +20,7 @@ describe("EventTimeline", () => {
 
   it("shows an event logged after it mounted", async () => {
     render(<EventTimeline />);
-    expect(screen.getByText("No events recorded")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
 
     await act(async () => {
       useDiagnosticsStore.getState().logEvent("arm", "Vehicle armed");

@@ -63,6 +63,17 @@ function quickPanel(home: HomeContext, defaults: readonly string[]): HomePanel {
   };
 }
 
+/** Tabs installed extensions add, after the built-in ones. */
+function extensionPanels(home: HomeContext): HomePanel[] {
+  return home.ctx.pluginHomeTabs.map((tab) => ({
+    id: tab.id,
+    label: tab.label,
+    icon: tab.icon,
+    when: () => true,
+    render: () => <div className="flex h-full min-h-60 flex-col">{tab.render()}</div>,
+  }));
+}
+
 export function NodeHome({ ctx }: { ctx: SurfaceContext }) {
   const t = useTranslations("nodeHome");
   const home = useHomeContext(ctx);
@@ -74,13 +85,13 @@ export function NodeHome({ ctx }: { ctx: SurfaceContext }) {
   const layout = homeLayout(home.profile);
   const views = HOME_VIEWS.filter((v) => v.when(home));
   const panels = inPreferredOrder(
-    [quickPanel(home, layout.quick), ...HOME_PANELS].filter((p) => p.when(home)),
+    [quickPanel(home, layout.quick), ...HOME_PANELS].filter((p) => p.when(home)).concat(extensionPanels(home)),
     layout.panels,
   );
   const { small, large } = placeViews(views, layout, prefs);
   const panel = panels.find((p) => p.id === prefs.panel) ?? panels[0];
   const tabs = useMemo(
-    () => panels.map((p) => ({ id: tabId(p.id), label: t(`modules.${p.id}`), panelId: "node-home-tabpanel" })),
+    () => panels.map((p) => ({ id: tabId(p.id), label: p.label ?? t(`modules.${p.id}`), panelId: "node-home-tabpanel" })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the ids decide the tabs
     [panels.map((p) => p.id).join(), t],
   );

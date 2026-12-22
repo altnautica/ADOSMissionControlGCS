@@ -33,8 +33,10 @@ export interface HomeContext {
 }
 
 interface HomeModule {
-  /** Also the key of its label, `nodeHome.modules.<id>`. */
+  /** Also the key of its label, `nodeHome.modules.<id>`, unless it brings one. */
   id: string;
+  /** An extension's own title, shown as written. */
+  label?: string;
   icon: LucideIcon;
   when: (c: HomeContext) => boolean;
   render: (c: HomeContext) => ReactNode;

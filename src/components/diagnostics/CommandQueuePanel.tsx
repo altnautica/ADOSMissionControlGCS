@@ -1,12 +1,18 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { useDiagnosticsStore } from "@/stores/diagnostics-store";
-import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { ListOrdered } from "lucide-react";
+/**
+ * @module diagnostics/CommandQueuePanel
+ * @description Commands sent to the vehicle that it has not answered yet.
+ * @license GPL-3.0-only
+ */
 
-// Known MAV_CMD names for display
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { EmptyNote, LIST_BOX, LIST_TABLE } from "@/components/fc/workbench/full-page";
+import { useDiagnosticsStore } from "@/stores/diagnostics-store";
+import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+
+/** MAV_CMD names worth reading as words; the rest show their number. */
 const CMD_NAMES: Record<number, string> = {
   176: "DO_SET_MODE",
   400: "COMPONENT_ARM_DISARM",
@@ -35,7 +41,7 @@ function getCommandName(cmd: number): string {
 }
 
 export function CommandQueuePanel() {
-  const tq = useTranslations("diagnostics.commandQueuePanel");
+  const t = useTranslations("fcLive");
   const snapshot = useDiagnosticsStore((s) => s.commandQueueSnapshot);
   const updateSnapshot = useDiagnosticsStore((s) => s.updateCommandQueueSnapshot);
   const protocol = useDroneManager(selectSelectedProtocol);
@@ -71,39 +77,22 @@ export function CommandQueuePanel() {
     return () => clearInterval(interval);
   }, [protocol, updateSnapshot]);
 
+  if (snapshot.entries.length === 0) return <EmptyNote>{t("noPending")}</EmptyNote>;
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-4 py-2 border-b border-border-default bg-bg-secondary">
-        <ListOrdered size={14} className="text-accent-primary" />
-        <span className="text-xs font-semibold text-text-primary">{tq("commandQueue")}</span>
-        <span className="text-2xs text-text-tertiary font-mono">
-          {snapshot.pendingCount} pending
-        </span>
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-4">
-        {/* Pending queue entries */}
-        {snapshot.entries.length === 0 ? (
-          <div className="text-center py-6">
-            <span className="text-2xs text-text-tertiary">{tq("noPendingCommands")}</span>
-          </div>
-        ) : (
-          <div className="space-y-1">
-            {snapshot.entries.map((entry) => (
-              <div
-                key={entry.ticket}
-                className="flex items-center gap-2 px-2 py-1 bg-bg-tertiary/30 rounded text-2xs font-mono"
-              >
-                <span className="text-accent-primary">{entry.commandName}</span>
-                <span className="text-text-tertiary">({entry.command})</span>
-                <span className="ml-auto text-text-tertiary">
-                  {(Math.max(0, now - entry.sentAt) / 1000).toFixed(1)}s
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+    <div className={LIST_BOX}>
+      <table className={LIST_TABLE}>
+        <thead><tr><th className="w-full">{t("command")}</th><th className="text-right!">{t("id")}</th><th className="text-right!">{t("retries")}</th><th className="text-right!">{t("waited")}</th></tr></thead>
+        <tbody>
+          {snapshot.entries.map(({ ticket, commandName, command, retryCount, sentAt }) => (
+            <tr key={ticket}>
+              <td className="text-text-primary">{commandName}</td>
+              <td className="text-right font-mono tabular-nums text-text-tertiary">{command}</td>
+              <td className="text-right font-mono tabular-nums text-text-secondary">{retryCount}</td>
+              <td className="text-right font-mono tabular-nums text-text-primary">{(Math.max(0, now - sentAt) / 1000).toFixed(1)}s</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

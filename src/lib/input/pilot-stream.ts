@@ -301,13 +301,6 @@ function actionFrame(name: PilotActionName, id: string, args?: Record<string, un
   return args ? { ...frame, args } : frame;
 }
 
-/** Send a flight action without waiting for its result. Returns false when no
- * stream is open. */
-export function sendPilotAction(name: PilotActionName, args?: Record<string, unknown>): boolean {
-  actionSeq += 1;
-  return send(actionFrame(name, `mc-${actionSeq}`, args));
-}
-
 /**
  * Send a flight action and wait for the pilot's `action_result` carrying the
  * same id. A refusal, a closed stream or no answer within

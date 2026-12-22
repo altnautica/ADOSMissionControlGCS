@@ -64,7 +64,13 @@ interface PluginParametersPanelProps {
 /** Ungrouped parameters collect under this sentinel group (no header). */
 const DEFAULT_GROUP = "";
 
-export function PluginParametersPanel({
+/** Keyed by drone and plugin: one drone's values are never shown, or compared
+ * against an edit, as another's. */
+export function PluginParametersPanel(props: PluginParametersPanelProps) {
+  return <DroneParametersPanel key={`${props.droneId}:${props.pluginId}`} {...props} />;
+}
+
+function DroneParametersPanel({
   droneId,
   pluginId,
   parameters,

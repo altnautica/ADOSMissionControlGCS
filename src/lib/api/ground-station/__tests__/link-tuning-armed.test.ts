@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setVideoConfig } from "@/lib/agent/agent-client/extras";
-import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
+import { AgentArmedRefusal, AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { linkTuningBody, setMcs } from "../wfb";
 
 const CTX = { baseUrl: "http://agent.test", apiKey: null };
@@ -42,9 +42,9 @@ describe("armed refusal", () => {
     await expect(setVideoConfig(CTX, { auto: true })).rejects.toBeInstanceOf(AgentArmedRefusal);
   });
 
-  it("still reads any other failure as null, and sends force on the confirmed retry", async () => {
+  it("throws any other failure too, and sends force on the confirmed retry", async () => {
     stubFetch(500, "{}");
-    await expect(setVideoConfig(CTX, { tier_idx: 1 })).resolves.toBeNull();
+    await expect(setVideoConfig(CTX, { tier_idx: 1 })).rejects.toBeInstanceOf(AgentHttpError);
     const fetch = stubFetch(200, "{}");
     await setVideoConfig(CTX, { tier_idx: 1 }, { force: true });
     const init = (fetch.mock.calls[0] as unknown[])[1] as RequestInit;

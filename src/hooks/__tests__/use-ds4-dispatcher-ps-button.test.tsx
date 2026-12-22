@@ -19,10 +19,7 @@ vi.mock("@/lib/skills", async (importOriginal) => ({
   activate: (id: string, ctx: unknown, opts?: unknown) => spies.activate(id, ctx, opts),
   buildSkillContext: () => ({}),
 }));
-vi.mock("@/lib/input/pilot-stream", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  sendPilotAction: vi.fn(),
-}));
+vi.mock("@/lib/cockpit/pilot-command", () => ({ commandPilot: vi.fn() }));
 vi.mock("@/lib/input/ds4-feedback", () => ({
   rumble: vi.fn(),
   rumbleHoldTick: vi.fn(),

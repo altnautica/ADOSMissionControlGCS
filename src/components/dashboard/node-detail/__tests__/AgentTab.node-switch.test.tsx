@@ -131,6 +131,7 @@ function ctxFor(droneId: string): SurfaceContext {
     capabilitiesKnown: true,
     showLockedTabs: false,
     pluginAgentPages: [],
+    pluginHomeTabs: [],
     liveMapFresh: false,
   };
 }

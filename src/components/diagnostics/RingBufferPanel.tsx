@@ -1,11 +1,17 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+/**
+ * @module diagnostics/RingBufferPanel
+ * @description How much history each telemetry channel is holding.
+ * @license GPL-3.0-only
+ */
+
 import { useEffect } from "react";
-import { useDiagnosticsStore } from "@/stores/diagnostics-store";
+import { useTranslations } from "next-intl";
+import { LIST_BOX, LIST_TABLE } from "@/components/fc/workbench/full-page";
+import { Meter } from "@/components/ui/meter";
+import { useDiagnosticsStore, type RingBufferInfo } from "@/stores/diagnostics-store";
 import { useTelemetryStore } from "@/stores/telemetry-store";
-import type { RingBufferInfo } from "@/stores/diagnostics-store";
-import { Database } from "lucide-react";
 
 /** Collect ring buffer utilization from the telemetry store + diagnostics store */
 function collectRingBufferInfo(): RingBufferInfo[] {
@@ -52,7 +58,7 @@ function collectRingBufferInfo(): RingBufferInfo[] {
 }
 
 export function RingBufferPanel() {
-  const tq = useTranslations("diagnostics.ringBufferPanel");
+  const t = useTranslations("fcLive");
   const ringBufferInfo = useDiagnosticsStore((s) => s.ringBufferInfo);
   const updateRingBufferInfo = useDiagnosticsStore((s) => s.updateRingBufferInfo);
 
@@ -64,65 +70,24 @@ export function RingBufferPanel() {
     return () => clearInterval(interval);
   }, [updateRingBufferInfo]);
 
-  // Sort by fill percentage descending
+  // Fullest first. A full buffer is normal: it holds the newest samples and
+  // drops the oldest, so none of these is coloured as a fault.
   const sorted = [...ringBufferInfo].sort((a, b) => b.fillPct - a.fillPct);
-
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-4 py-2 border-b border-border-default bg-bg-secondary">
-        <Database size={14} className="text-accent-primary" />
-        <span className="text-xs font-semibold text-text-primary">{tq("ringBuffers")}</span>
-        <span className="text-2xs text-text-tertiary font-mono">
-          {ringBufferInfo.length} buffer{ringBufferInfo.length !== 1 ? "s" : ""}
-        </span>
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        {sorted.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full gap-2 text-center p-6">
-            <Database size={24} className="text-text-tertiary" />
-            <span className="text-xs text-text-tertiary">{tq("noRingBuffersTracked")}</span>
-          </div>
-        ) : (
-          <div className="font-mono text-2xs">
-            {/* Table header */}
-            <div className="flex items-center px-4 py-1 border-b border-border-default bg-bg-tertiary text-text-tertiary sticky top-0 z-10">
-              <span className="w-[160px] shrink-0">{tq("buffer")}</span>
-              <span className="w-[60px] shrink-0 text-right">{tq("count")}</span>
-              <span className="w-[60px] shrink-0 text-right">{tq("cap")}</span>
-              <span className="w-[50px] shrink-0 text-right">{tq("fill")}</span>
-              <span className="flex-1 pl-3">{tq("bar")}</span>
-            </div>
-
-            {sorted.map((buf) => {
-              const barColor = buf.fillPct >= 90
-                ? "bg-status-error/70"
-                : buf.fillPct >= 70
-                  ? "bg-status-warning/70"
-                  : "bg-accent-primary/60";
-              return (
-                <div
-                  key={buf.name}
-                  className="flex items-center px-4 py-0.5 hover:bg-bg-tertiary/50"
-                >
-                  <span className="w-[160px] shrink-0 text-text-primary truncate">{buf.name}</span>
-                  <span className="w-[60px] shrink-0 text-right text-text-secondary tabular-nums">{buf.length}</span>
-                  <span className="w-[60px] shrink-0 text-right text-text-tertiary tabular-nums">{buf.capacity}</span>
-                  <span className="w-[50px] shrink-0 text-right text-text-primary tabular-nums">{buf.fillPct}%</span>
-                  <div className="flex-1 pl-3">
-                    <div className="h-2 bg-bg-tertiary rounded overflow-hidden">
-                      <div
-                        className={`h-full ${barColor} rounded transition-[width] duration-300`}
-                        style={{ width: `${buf.fillPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+    <div className={LIST_BOX}>
+      <table className={LIST_TABLE}>
+        <thead><tr><th>{t("buffer")}</th><th className="text-right!">{t("held")}</th><th className="text-right!">{t("room")}</th><th className="w-1/2">{t("fill")}</th></tr></thead>
+        <tbody>
+          {sorted.map(({ name, length, capacity, fillPct }) => (
+            <tr key={name}>
+              <td className="text-text-primary">{name}</td>
+              <td className="text-right font-mono tabular-nums text-text-primary">{length}</td>
+              <td className="text-right font-mono tabular-nums text-text-tertiary">{capacity}</td>
+              <td><Meter bare label={name} badWhen="none" value={fillPct} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

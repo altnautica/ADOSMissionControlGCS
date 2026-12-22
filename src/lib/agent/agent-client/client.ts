@@ -303,7 +303,7 @@ export class AgentClient {
     return extras.getVideoConfig(this.ctx);
   }
 
-  setVideoConfig(body: VideoConfigBody, opts?: ArmedOverrideOptions): Promise<VideoConfig | null> {
+  setVideoConfig(body: VideoConfigBody, opts?: ArmedOverrideOptions): Promise<VideoConfig> {
     return extras.setVideoConfig(this.ctx, body, opts);
   }
 

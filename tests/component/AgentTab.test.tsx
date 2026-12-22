@@ -116,6 +116,7 @@ function ctxFor(
     capabilitiesKnown: true,
     showLockedTabs: false,
     pluginAgentPages: [],
+    pluginHomeTabs: [],
     liveMapFresh: false,
     ...over,
   };

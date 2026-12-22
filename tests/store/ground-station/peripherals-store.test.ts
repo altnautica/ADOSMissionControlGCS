@@ -29,6 +29,7 @@ describe("ground-station peripherals slice", () => {
       error: null,
     });
     expect(s.gamepads).toEqual({
+      loadedFrom: null,
       devices: [],
       primary_id: null,
       loading: false,
@@ -42,6 +43,7 @@ describe("ground-station peripherals slice", () => {
       error: null,
     });
     expect(s.peripherals).toEqual({
+      loadedFrom: null,
       list: [],
       detail: {},
       loading: false,

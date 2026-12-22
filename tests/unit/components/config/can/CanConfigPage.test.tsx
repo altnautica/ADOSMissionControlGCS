@@ -55,13 +55,6 @@ describe("CanConfigPage", () => {
     ).toBeDefined();
   });
 
-  it("renders the bus-setup section by default", () => {
-    renderWithIntl(<CanConfigPage />);
-    // Section card title comes from canConfig.busSetup.can1Title.
-    expect(screen.getByText("CAN1")).toBeDefined();
-    expect(screen.getByText("CAN2")).toBeDefined();
-  });
-
   it("switches to the node browser tab on click", () => {
     renderWithIntl(<CanConfigPage />);
     const tab = screen.getByRole("tab", { name: "Node browser" });
@@ -82,7 +75,7 @@ describe("CanConfigPage", () => {
   describe("DroneCAN session", () => {
     function withDrone() {
       const enableCanForward = vi.fn(async () => ({ success: true, resultCode: 0, message: "OK" }));
-      const protocol = { enableCanForward, onCanFrame: () => () => {} };
+      const protocol = { enableCanForward, onCanFrame: () => () => {}, getFirmwareHandler: () => null };
       const drone = { id: "d1", protocol };
       useDroneManager.setState({
         drones: new Map([["d1", drone]]),

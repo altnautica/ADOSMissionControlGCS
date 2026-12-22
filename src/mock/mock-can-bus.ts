@@ -425,7 +425,7 @@ function boolV(v: boolean): ParamValueRaw {
 
 function defaultParamsApPeriph(): MockNodeParam[] {
   return [
-    { name: "UAVCAN_NODE_ID", value: intV(11), min: intV(1), max: intV(125), default: intV(11) },
+    { name: "CAN_NODE", value: intV(11), min: intV(1), max: intV(125), default: intV(11) },
     { name: "GPS_TYPE", value: intV(9), min: intV(0), max: intV(28), default: intV(0) },
     { name: "GPS_DELAY_MS", value: intV(200), min: intV(0), max: intV(1000), default: intV(0) },
     { name: "FLASH_BOOTLOADER", value: intV(0), min: intV(0), max: intV(1), default: intV(0) },
@@ -438,14 +438,14 @@ function defaultParamsApPeriph(): MockNodeParam[] {
 
 function defaultParamsBootloader(): MockNodeParam[] {
   return [
-    { name: "UAVCAN_NODE_ID", value: intV(14), min: intV(1), max: intV(125), default: intV(14) },
+    { name: "CAN_NODE", value: intV(14), min: intV(1), max: intV(125), default: intV(14) },
     { name: "FLASH_BOOTLOADER", value: intV(1), min: intV(0), max: intV(1), default: intV(0) },
   ];
 }
 
 function defaultParamsMatekPeriph(): MockNodeParam[] {
   return [
-    { name: "UAVCAN_NODE_ID", value: intV(22), min: intV(1), max: intV(125), default: intV(22) },
+    { name: "CAN_NODE", value: intV(22), min: intV(1), max: intV(125), default: intV(22) },
     { name: "AIRSPEED_TYPE", value: intV(8), min: intV(0), max: intV(20), default: intV(0) },
     { name: "AIRSPEED_OFFSET", value: realV(0.0), min: realV(-5), max: realV(5), default: realV(0) },
     { name: "POWER_VOLT_DIVIDER", value: realV(10.1), min: realV(1), max: realV(100), default: realV(10.0) },

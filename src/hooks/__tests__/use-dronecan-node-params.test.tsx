@@ -48,3 +48,19 @@ describe("useDroneCanNodeParams across a node switch", () => {
     expect(result.current.dirty.size).toBe(0);
   });
 });
+
+describe("useDroneCanNodeParams saving", () => {
+  it("keeps an edit the node answered with another value, and reports it as failed", async () => {
+    const client = clientWith(["ESC_INDEX", "ESC_RATE"]);
+    vi.mocked(client.paramSet).mockImplementation(async (_node, name) => ({
+      name, value: { tag: ValueTag.Integer, value: 2n }, default_value: EMPTY, min_value: EMPTY, max_value: EMPTY,
+    }));
+    const { result } = renderHook(() => useDroneCanNodeParams(client, 10));
+    await act(async () => { await result.current.refresh(); });
+    act(() => result.current.setLocal("ESC_RATE", { tag: ValueTag.Integer, value: 400n }));
+    let outcome = { saved: -1, failed: -1 };
+    await act(async () => { outcome = await result.current.saveAllDirty(); });
+    expect(outcome).toEqual({ saved: 0, failed: 1 });
+    expect(result.current.dirty.has("ESC_RATE")).toBe(true);
+  });
+});

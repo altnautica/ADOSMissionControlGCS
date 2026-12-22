@@ -26,7 +26,7 @@ vi.mock("@/lib/cockpit/picker-commands", async (importOriginal) => ({
   ...(await importOriginal<typeof PickerCommands>()),
   sendPickerCommand: (cmd: string) => spies.picker(cmd),
 }));
-vi.mock("@/lib/input/pilot-stream", () => ({ sendPilotAction: vi.fn() }));
+vi.mock("@/lib/cockpit/pilot-command", () => ({ commandPilot: vi.fn() }));
 vi.mock("@/lib/video/webrtc-client", () => ({
   captureScreenshot: vi.fn(async () => new Blob(["png"])),
   startRecording: vi.fn(),

@@ -165,6 +165,10 @@ function StationRcCard() {
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
+    // Another station's settings must never be edited, or saved, as this one's.
+    setRcState(null);
+    setArmBlock(null);
+    setStatus(null);
     const api = groundStationApiFromAgent(agentUrl, apiKey);
     if (!api) return;
     let cancelled = false;

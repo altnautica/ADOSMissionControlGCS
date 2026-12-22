@@ -32,6 +32,7 @@ function ctx(over: Partial<SurfaceContext>): SurfaceContext {
     capabilitiesKnown: true,
     showLockedTabs: false,
     pluginAgentPages: [],
+    pluginHomeTabs: [],
     liveMapFresh: false,
     ...over,
   };

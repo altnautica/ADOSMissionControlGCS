@@ -1,123 +1,70 @@
 /**
- * Smoke tests for BusSetupSection. Verifies the three card sections
- * render, the SLCAN confirm dialog gate fires, and the save / flash
- * buttons reflect the dirty state of the underlying param panel.
+ * Starting the USB bridge drops the MAVLink link, so it asks first, is off
+ * while the vehicle may be armed, and sends nothing when the vehicle armed (or
+ * its arm state became unknown) while the question was open.
  *
  * @license GPL-3.0-only
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "../../../../helpers/intl-wrapper";
-import { useDroneManager } from "@/stores/drone-manager";
+import { selectTestProtocol } from "../../../../helpers/selected-drone";
+import messages from "../../../../../locales/en.json";
+import type { PageModel } from "@/components/fc/workbench/page-model";
+import type { PageField } from "@/components/fc/workbench/use-page-fields";
+import { useDroneStore } from "@/stores/drone-store";
 
-const { armLock } = vi.hoisted(() => ({
-  armLock: { isArmed: false, isHardBlocked: false, lockMessage: "", hardBlockMessage: "" },
-}));
-vi.mock("@/hooks/use-armed-lock", () => ({
-  useArmedLock: () => armLock,
-}));
-
-vi.mock("@/hooks/use-unsaved-guard", () => ({
-  useUnsavedGuard: () => undefined,
-}));
-
-vi.mock("@/components/ui/toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-  ToastProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
-vi.mock("@/hooks/use-flash-commit-toast", () => ({
-  useFlashCommitToast: () => vi.fn(),
-}));
+const enterSlcanMode = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/fc/slcan-flash-arbiter", () => ({ enterSlcanMode, SLCAN_TIMEOUT_MAX_S: 127 }));
 
 import { BusSetupSection } from "@/components/config/can/BusSetupSection";
 
-describe("BusSetupSection", () => {
-  beforeEach(() => {
-    Object.assign(armLock, { isArmed: false, isHardBlocked: false, lockMessage: "", hardBlockMessage: "" });
-    useDroneManager.setState({
-      drones: new Map(),
-      selectedDroneId: null,
-      getSelectedProtocol: () => null,
-      getSelectedDrone: () => null,
-    } as never);
-  });
+const text = messages.canConfig.busSetup;
+const field = { param: "CAN_SLCAN_CPORT", label: "CAN port", kind: "number", scale: 1, format: String } as Partial<PageField> as PageField;
+const model = { values: new Map([["CAN_SLCAN_CPORT", 0]]), metadata: new Map(), dirty: new Set<string>(), isInteger: () => true, hasLoaded: true } as Partial<PageModel> as PageModel;
 
-  it("renders the three card sections", () => {
-    renderWithIntl(<BusSetupSection />);
-    expect(screen.getByText("CAN1")).toBeDefined();
-    expect(screen.getByText("CAN2")).toBeDefined();
-    expect(screen.getByText("SLCAN passthrough")).toBeDefined();
-  });
+const show = (transport: string) => {
+  selectTestProtocol({ isConnected: true }, { transport: { type: transport } }, "d1");
+  renderWithIntl(<BusSetupSection setup={{ model, fields: { can1: [], can2: [], bridge: [field] } }} />);
+};
+/** The card's button; the dialog's confirm carries the same words after it. */
+const startButtons = () => screen.getAllByRole<HTMLButtonElement>("button", { name: text.start });
 
-  it("surfaces a not-connected hint when no protocol is bound", () => {
-    renderWithIntl(<BusSetupSection />);
-    expect(
-      screen.getByText(/Connect a drone to read or write CAN parameters/i),
-    ).toBeDefined();
-  });
+beforeEach(() => {
+  enterSlcanMode.mockClear();
+  useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
+});
+afterEach(() => {
+  selectTestProtocol(null);
+  useDroneStore.setState({ armState: "unknown", connectionState: "disconnected" });
+});
 
-  it("renders the save and reload buttons", () => {
-    renderWithIntl(<BusSetupSection />);
-    expect(screen.getByRole("button", { name: /Save to FC/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /Reload from FC/i })).toBeDefined();
-  });
-
-  function bindUsbDrone() {
-    const mockAdapter = {
-      isConnected: true,
-      getParameter: vi.fn().mockResolvedValue({ value: 0, type: 9, index: 0, count: 0 }),
-      setParameter: vi.fn().mockResolvedValue(undefined),
-    };
-    const mockDrone = { id: "test", name: "Test", protocol: mockAdapter, transport: { type: "webserial" } };
-    useDroneManager.setState({
-      drones: new Map([["test", mockDrone]]),
-      selectedDroneId: "test",
-      getSelectedProtocol: () => mockAdapter,
-      getSelectedDrone: () => mockDrone,
-    } as never);
-  }
-
-  it("blocks SLCAN entry while the vehicle is armed", () => {
-    bindUsbDrone();
-    Object.assign(armLock, {
-      isArmed: true,
-      isHardBlocked: true,
-      hardBlockMessage: "Disarm to use.",
+describe("starting the CAN bridge", () => {
+  it("asks first, then starts", async () => {
+    show("webserial");
+    fireEvent.click(startButtons()[0]);
+    expect(screen.getByText(text.startBody)).toBeInTheDocument();
+    expect(enterSlcanMode).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(startButtons().at(-1)!);
     });
-    renderWithIntl(<BusSetupSection />);
-    const enterBtn = screen.getByRole("button", { name: /Enter SLCAN mode/i }) as HTMLButtonElement;
-    expect(enterBtn.disabled).toBe(true);
-    expect(screen.getByText("Disarm to use.")).toBeDefined();
+    expect(enterSlcanMode).toHaveBeenCalledWith(expect.objectContaining({ droneId: "d1", bus: 1 }));
   });
 
-  it("opens the SLCAN confirm dialog when the entry button is clicked", async () => {
-    const mockAdapter = {
-      isConnected: true,
-      getParameter: vi.fn().mockResolvedValue({ value: 0, type: 9, index: 0, count: 0 }),
-      setParameter: vi.fn().mockResolvedValue(undefined),
-    };
-    const mockDrone = {
-      id: "test",
-      name: "Test",
-      protocol: mockAdapter,
-      transport: { type: "webserial" },
-    };
-    const dronesMap = new Map([["test", mockDrone]]);
-    useDroneManager.setState({
-      drones: dronesMap,
-      selectedDroneId: "test",
-      getSelectedProtocol: () => mockAdapter,
-      getSelectedDrone: () => mockDrone,
-    } as never);
+  it.each(["armed", "unknown"] as const)("cannot be confirmed once the vehicle is %s", async (armState) => {
+    show("webserial");
+    fireEvent.click(startButtons()[0]);
+    act(() => useDroneStore.setState({ armState }));
+    await act(async () => {
+      fireEvent.click(startButtons().at(-1)!);
+    });
+    expect(enterSlcanMode).not.toHaveBeenCalled();
+  });
 
-    renderWithIntl(<BusSetupSection />);
-    const enterBtn = screen.getByRole("button", { name: /Enter SLCAN mode/i });
-    fireEvent.click(enterBtn);
-    // ConfirmDialog renders its message verbatim into the document.
-    expect(
-      screen.getByText(/Entering SLCAN mode will pause MAVLink/i),
-    ).toBeDefined();
+  it("is off without a USB link, and says so", () => {
+    show("websocket");
+    expect(startButtons()[0].disabled).toBe(true);
+    expect(screen.getByText(text.needsUsb)).toBeInTheDocument();
   });
 });

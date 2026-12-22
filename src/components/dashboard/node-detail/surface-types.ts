@@ -8,6 +8,7 @@
  * @license GPL-3.0-only
  */
 
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { NodeRow } from "@/stores/node-registry/use-fleet-drones";
 import type {
@@ -77,6 +78,8 @@ export interface SurfaceContext {
   /** Agent-sidebar pages installed plugins contribute to THIS node, already
    * narrowed to its profile. The Agent page places them into its sections. */
   pluginAgentPages: ReadonlyArray<AgentNavContribution>;
+  /** Tabs installed plugins add to THIS node's home page. */
+  pluginHomeTabs: ReadonlyArray<HomeTabContribution>;
   /** Whether this node's Navigation publishes a fresh live map status; the
    * Map tab shows only while it does. */
   liveMapFresh: boolean;
@@ -147,6 +150,17 @@ export interface AgentNavContribution {
   /** Another page of the same plugin this page is the Setup segment of. */
   setupFor?: string;
   render: (ctx: SurfaceContext) => ReactNode;
+}
+
+/** One tab a plugin adds to the panel of the node's home page. */
+export interface HomeTabContribution {
+  /** Tab id, unique across plugins (see `pluginPageId`). */
+  id: string;
+  /** The manifest title, rendered verbatim. */
+  label: string;
+  icon: LucideIcon;
+  order: number;
+  render: () => ReactNode;
 }
 
 /** One top-level node-detail surface a plugin contributes. */

@@ -11,7 +11,7 @@ import { act, cleanup, render } from "@testing-library/react";
 
 const spies = vi.hoisted(() => ({ rumble: vi.fn((_pattern: string) => {}) }));
 
-vi.mock("@/lib/input/pilot-stream", () => ({ sendPilotAction: vi.fn() }));
+vi.mock("@/lib/cockpit/pilot-command", () => ({ commandPilot: vi.fn() }));
 vi.mock("@/lib/video/webrtc-client", () => ({
   captureScreenshot: vi.fn(async () => new Blob(["png"])),
   startRecording: vi.fn(),

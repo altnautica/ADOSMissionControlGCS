@@ -24,7 +24,7 @@ vi.mock("@/lib/param-cache-idb", () => ({
   getCachedPanelFromIDB: () => Promise.resolve(null),
 }));
 
-import { ParamFieldRow } from "@/components/fc/shared/ParamFieldRow";
+import { ParamNumberInput } from "@/components/fc/shared/ParamNumberInput";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useDroneStore } from "@/stores/drone-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -44,10 +44,11 @@ const getParameter = vi.fn(async (name: string, _opts?: { fresh?: boolean }) => 
 
 function Page() {
   const panel = usePanelParams({ paramNames: NAMES, panelId: "power" });
-  const page = { ...panel, metadata };
   return (
     <>
-      {NAMES.map((name) => <ParamFieldRow key={name} param={name} label={name} page={page} />)}
+      {NAMES.filter((name) => panel.params.has(name)).map((name) => (
+        <ParamNumberInput key={name} aria-label={name} value={panel.params.get(name)} onStage={(v) => panel.setLocalValue(name, v)} />
+      ))}
       <output data-testid="dirty">{[...panel.dirtyParams].join()}</output>
       <output data-testid="refused">{panel.lastSaveError()}</output>
       <button onClick={() => void panel.saveAllToRam()}>Save</button>

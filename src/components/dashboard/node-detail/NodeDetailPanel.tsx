@@ -210,13 +210,14 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
             capabilitiesKnown,
             showLockedTabs: !showAgentTabs,
             pluginAgentPages: pluginPages.agentPages,
+            pluginHomeTabs: pluginPages.homeTabs,
             liveMapFresh,
           }
         : null,
     [
       droneId, drone, displayName, isConnected, firmwareType, agentDeviceId, relayReach, fcLinking,
       radioPresent, visionPresent, crsfPresent, gnssPresent, loraPresent, role, capabilitiesKnown,
-      showAgentTabs, pluginPages.agentPages, liveMapFresh,
+      showAgentTabs, pluginPages.agentPages, pluginPages.homeTabs, liveMapFresh,
     ],
   );
   const surfaces = useMemo(

@@ -1,12 +1,12 @@
 /**
- * Betaflight LED mode-colour codec tests (MSP_LED_STRIP_MODECOLOR 127 / 221).
+ * LED strip codecs of both MSP firmwares: placement and mode colours.
  *
  * @license GPL-3.0-only
  */
 
 import { describe, it, expect } from "vitest";
-import { decodeMspLedStripModeColors } from "@/lib/protocol/msp/decoders/config/led";
-import { encodeMspSetLedStripModeColor } from "@/lib/protocol/msp/encoders/osd-led";
+import { decodeInavLedStrip, decodeMspLedStripConfig, decodeMspLedStripModeColors } from "@/lib/protocol/msp/decoders/config/led";
+import { encodeInavSetLed, encodeMspSetLedStripConfigEntry, encodeMspSetLedStripModeColor } from "@/lib/protocol/msp/encoders/osd-led";
 
 function dv(bytes: number[]): DataView {
   return new DataView(new Uint8Array(bytes).buffer);
@@ -39,5 +39,23 @@ describe("Betaflight LED mode colours", () => {
   it("encodes MSP_SET_LED_STRIP_MODECOLOR as 3 bytes [mode, fun, color]", () => {
     const buf = encodeMspSetLedStripModeColor(3, 4, 9);
     expect(Array.from(buf)).toEqual([3, 4, 9]);
+  });
+});
+
+describe("LED placement", () => {
+  const led = { x: 13, y: 7, fn: 5, overlays: 0x55, color: 9, directions: 0b101010, params: 0 };
+
+  it("writes and reads Betaflight's packed word, without the profile bytes at the end", () => {
+    const entry = encodeMspSetLedStripConfigEntry(3, led);
+    // y 0-3, x 4-7, function 8-11, overlay 12-21, colour 22-25, direction 26-31.
+    expect([...entry]).toEqual([3, 0xd7, 0x55, 0x45, 0xaa]);
+    expect(decodeMspLedStripConfig(dv([...entry.slice(1), 1, 0]))).toEqual([led]);
+  });
+
+  it("writes and reads iNav's five-byte record and keeps its spare bits", () => {
+    const inav = { ...led, params: 0x2d };
+    const entry = encodeInavSetLed(127, inav);
+    expect([...entry]).toEqual([127, 0xd7, 5, 0x55, 0xa9, 0xb6]);
+    expect(decodeInavLedStrip(dv([...entry.slice(1), 0, 0, 0, 0, 0]))).toEqual([inav, { x: 0, y: 0, fn: 0, overlays: 0, color: 0, directions: 0, params: 0 }]);
   });
 });

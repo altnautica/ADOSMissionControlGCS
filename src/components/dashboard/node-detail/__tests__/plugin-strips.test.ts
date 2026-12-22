@@ -41,6 +41,7 @@ function ctxFor(profile: NodeProfile, over: Partial<SurfaceContext> = {}): Surfa
     capabilitiesKnown: true,
     showLockedTabs: false,
     pluginAgentPages: [],
+    pluginHomeTabs: [],
     liveMapFresh: true,
     ...over,
   };

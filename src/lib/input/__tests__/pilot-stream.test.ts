@@ -5,7 +5,6 @@ import {
   handlePilotServerFrame,
   pilotStreamOpen,
   requestPilotAction,
-  sendPilotAction,
   sendPilotInput,
   sendPilotRelease,
   setPilotSender,
@@ -63,7 +62,7 @@ describe("pilot stream frames (pilot.v1)", () => {
 
   it("actions are sent with args", () => {
     const frames = capture();
-    sendPilotAction("hand_to_fc", { mode: "loiter" });
+    void requestPilotAction("hand_to_fc", { mode: "loiter" });
     expect(frames[0]).toMatchObject({ op: "action", name: "hand_to_fc", src: "mc", args: { mode: "loiter" } });
     expect(typeof (frames[0] as { id: unknown }).id).toBe("string");
   });
@@ -111,7 +110,7 @@ describe("pilot.v1 wire shape", () => {
     sendPilotInput([1, -1, 0.5, 0], 0b1010);
     sendPilotRelease();
     takePilotSession();
-    sendPilotAction("launch", { after: "hold", alt_m: 3 });
+    void requestPilotAction("launch", { after: "hold", alt_m: 3 });
     const [input, release, take, action] = frames.map((f) => JSON.parse(JSON.stringify(f)));
 
     expect(keys(input)).toEqual(["axes", "buttons", "op", "seq", "session", "sid", "src", "t_ms"]);

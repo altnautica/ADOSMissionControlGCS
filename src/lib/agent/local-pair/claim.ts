@@ -22,11 +22,12 @@ import { pairFailureFromResponse } from "./failure-copy";
 
 /** POST ``/api/pairing/claim`` with the browser-local UUID as ``user_id``.
  * The browser UUID acts as the pair owner id — the agent treats it
- * as the credential for unpair on subsequent requests.
+ * as the credential for unpair on subsequent requests. Takes no abort signal:
+ * the node may accept the claim before an abort lands, and its answer is the
+ * only copy of the key.
  */
 export async function pairLocally(
   rawHost: string,
-  signal?: AbortSignal,
 ): Promise<ClaimResult> {
   const host = normaliseHost(rawHost);
   const userId = getBrowserId();
@@ -40,7 +41,7 @@ export async function pairLocally(
             Accept: "application/json",
           },
           body: JSON.stringify({ host, userId }),
-          signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
+          signal: withTimeoutSignal(FETCH_TIMEOUT_MS, null),
         })
       : await fetch(
           `${host}/api/pairing/claim`,
@@ -51,13 +52,11 @@ export async function pairLocally(
               Accept: "application/json",
             },
             body: JSON.stringify({ user_id: userId }),
-            signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
+            signal: withTimeoutSignal(FETCH_TIMEOUT_MS, null),
           }),
         );
-  } catch (e) {
+  } catch {
     // Nothing answered (DNS failure, refused connection, the 8 s timeout).
-    // An operator-triggered abort is not a failure and is re-thrown untouched.
-    if (signal?.aborted) throw e;
     throw pairFailureFromResponse("claim", host, { status: 0 }, null);
   }
   if (resp.status === 409) {

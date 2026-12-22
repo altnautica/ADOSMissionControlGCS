@@ -220,24 +220,17 @@ describe("dshot command", () => {
 // ── LED strip ────────────────────────────────────────────────
 
 describe("led strip config", () => {
-  it("reports a full strip with four configured arm LEDs", async () => {
-    const leds = await makeCopter().getLedStripConfig();
-    expect(leds.length).toBe(32);
-    expect(leds.slice(0, 4).every((v) => v !== 0)).toBe(true);
-    expect(leds.slice(4).every((v) => v === 0)).toBe(true);
-    // Packed configs must stay unsigned; a signed value breaks the strip panel.
-    expect(leds.every((v) => v >= 0 && v <= 0xffffffff)).toBe(true);
-  });
+  const led = { x: 3, y: 4, fn: 1, overlays: 2, color: 5, directions: 9, params: 0 };
 
   it("a write is visible to the next read and leaves untouched slots alone", async () => {
     const proto = makeCopter();
     const before = await proto.getLedStripConfig();
-    expect((await proto.setLedStripConfig([0x1234, 0x5678])).success).toBe(true);
+    expect(before).toHaveLength(128);
+    expect((await proto.setLedStripConfig([{ index: 1, led }])).success).toBe(true);
 
     const after = await proto.getLedStripConfig();
-    expect(after[0]).toBe(0x1234);
-    expect(after[1]).toBe(0x5678);
-    expect(after.slice(2)).toEqual(before.slice(2));
+    expect(after[1]).toEqual(led);
+    expect(after.toSpliced(1, 1)).toEqual(before.toSpliced(1, 1));
   });
 
   it("the 16-colour palette round-trips", async () => {
@@ -253,11 +246,11 @@ describe("led strip config", () => {
   it("mode colours update in place by (mode, function)", async () => {
     const proto = makeCopter();
     const before = await proto.getLedStripModeColors();
-    expect(before.length).toBe(48);
+    expect(before.length).toBe(51);
 
     expect((await proto.setLedStripModeColors([{ mode: 2, fun: 3, color: 9 }])).success).toBe(true);
     const after = await proto.getLedStripModeColors();
-    expect(after.length).toBe(48);
+    expect(after.length).toBe(51);
     expect(after.find((m) => m.mode === 2 && m.fun === 3)?.color).toBe(9);
     expect(after.find((m) => m.mode === 2 && m.fun === 4)?.color)
       .toBe(before.find((m) => m.mode === 2 && m.fun === 4)?.color);
@@ -349,12 +342,12 @@ describe("instance isolation", () => {
     const edited = makeCopter();
     const untouched = makeCopter();
 
-    await edited.setLedStripConfig([0xdeadbeef]);
+    await edited.setLedStripConfig([{ index: 0, led: { x: 9, y: 9, fn: 0, overlays: 0, color: 7, directions: 0, params: 0 } }]);
     await edited.setTimerOutputMode([{ timerId: 0, mode: 3 }]);
     await edited.setServoConfigs([{ ...(await edited.getServoConfigs())[0], min: 1200 }]);
     await edited.setLedStripModeColors([{ mode: 0, fun: 0, color: 12 }]);
 
-    expect((await untouched.getLedStripConfig())[0]).not.toBe(0xdeadbeef);
+    expect((await untouched.getLedStripConfig())[0].x).not.toBe(9);
     expect((await untouched.getTimerOutputModes()).find((m) => m.timerId === 0)?.mode).toBe(1);
     expect((await untouched.getServoConfigs())[0].min).toBe(1000);
     expect((await untouched.getLedStripModeColors())[0].color).not.toBe(12);

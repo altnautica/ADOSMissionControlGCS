@@ -15,16 +15,15 @@
  * @license GPL-3.0-only
  */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, tabButtonId } from "@/components/ui/tabs";
 import { FcPage } from "@/components/fc/workbench/FcPage";
-import { useDroneManager } from "@/stores/drone-manager";
-import { usePanelParams } from "@/hooks/use-panel-params";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
+import { useDroneManager } from "@/stores/drone-manager";
 import { CanStatusBanner } from "./CanStatusBanner";
 import { BusSetupSection } from "./BusSetupSection";
 import { NodeBrowserSection } from "./NodeBrowserSection";
@@ -34,20 +33,10 @@ import { NodeParamEditor } from "./NodeParamEditor";
 import { TestUtilitiesSection } from "./TestUtilitiesSection";
 import { DebugDrawer } from "./debug/DebugDrawer";
 import { CanSessionCard } from "./CanSessionCard";
+import { useBusSetup } from "./use-bus-setup";
 import { useDroneCanSession } from "./use-dronecan-session";
 
 type SectionId = "busSetup" | "nodeBrowser" | "perNodeParams" | "busMonitor" | "diagnostics" | "testUtilities";
-
-// Shadow read of the CAN parameters so the status banner can render
-// bitrates without forcing every section to mount up-front. The
-// component does not render values; it simply ensures the param map
-// is warm.
-const STATUS_BANNER_PARAMS = [
-  "CAN_P1_BITRATE",
-  "CAN_P2_BITRATE",
-  "CAN_SLCAN_CPORT",
-] as const;
-const STATUS_BANNER_PARAMS_OPTIONAL = [...STATUS_BANNER_PARAMS] as string[];
 
 export function CanConfigPage() {
   const t = useTranslations("canConfig");
@@ -69,17 +58,8 @@ export function CanConfigPage() {
   const activeSection: SectionId = isPx4 && selectedSection === "busSetup" ? "nodeBrowser" : selectedSection;
   const [selectedNodeIdForParams, setSelectedNodeIdForParams] = useState<number | null>(null);
 
-  // Warm the param cache for the banner. This subscribes us to the
-  // params map without rendering a panel UI, so banner readouts come
-  // up immediately when the user lands on the page.
-  const paramNames = useMemo(() => [...STATUS_BANNER_PARAMS], []);
-  const optionalParams = useMemo(() => STATUS_BANNER_PARAMS_OPTIONAL, []);
-  const { params } = usePanelParams({
-    paramNames,
-    optionalParams,
-    panelId: "can-banner",
-    autoLoad: hasDrone && !isPx4,
-  });
+  const setsUpBus = hasDrone && !isPx4;
+  const setup = useBusSetup(setsUpBus);
 
   const sections: { id: SectionId; label: string }[] = [
     ...(isPx4 ? [] : [{ id: "busSetup" as const, label: tSection("busSetup") }]),
@@ -90,10 +70,23 @@ export function CanConfigPage() {
     { id: "testUtilities", label: tSection("testUtilities") },
   ];
 
+  const { model } = setup;
+  const items = Object.values(setup.fields).flat().filter((f) => model.dirty.has(f.param)).map((f) => {
+    const before = model.previous(f.param);
+    return { id: f.param, label: f.label, before: before === undefined ? "—" : f.format(before), after: f.format(model.values.get(f.param)!) };
+  });
   return (
-    <FcPage id="can" title={t("title")} help={t("subtitle")}>
+    <FcPage
+      id="can"
+      title={t("title")}
+      help={t("subtitle")}
+      loading={model.loading}
+      error={model.error}
+      onRefresh={setsUpBus ? model.refresh : undefined}
+      changes={{ count: model.dirty.size, items, save: model.save, discard: model.discard, saving: model.saving }}
+    >
       <div className="flex flex-col gap-3">
-        <CanStatusBanner params={params} />
+        <CanStatusBanner values={model.values} />
         {isPx4 && (
           <p className="flex items-center gap-2 rounded-md bg-bg-tertiary/50 px-3 py-2 text-xs text-text-secondary">
             <Info size={14} className="shrink-0 text-text-tertiary" aria-hidden />
@@ -119,7 +112,7 @@ export function CanConfigPage() {
           onChange={(id) => setActiveSection(id as SectionId)}
         />
         <div role="tabpanel" aria-labelledby={tabButtonId(activeSection)}>
-          {activeSection === "busSetup" && <BusSetupSection />}
+          {activeSection === "busSetup" && hasDrone && <BusSetupSection setup={setup} />}
           {activeSection === "nodeBrowser" && (
             <NodeBrowserSection onSelectNode={(id) => {
               setSelectedNodeIdForParams(id);

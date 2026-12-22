@@ -36,6 +36,7 @@ import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { useDroneCanNodeStore } from "@/stores/dronecan/node-store";
 import {
+  holdsValue,
   useDroneCanNodeParams,
   type DroneCanClient as DroneCanClientSubset,
 } from "@/hooks/use-dronecan-node-params";
@@ -69,6 +70,8 @@ const ACTION_LABEL_KEY: Record<NodeAction, string> = {
 
 /** Highest node ID handed to a node: 126 and 127 stay free for tools, 127 is this GCS. */
 const MAX_ASSIGNABLE_NODE_ID = 125;
+/** A node's own ID: AP_Periph's name for it, then PX4 cannode's. */
+const NODE_ID_PARAMS = ["CAN_NODE", "CANNODE_NODE_ID"] as const;
 
 export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProps) {
   const t = useTranslations("canConfig.nodeParamEditor");
@@ -109,6 +112,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
   }, [client, nodeId]);
 
   const rows = useMemo(() => Array.from(params.values()), [params]);
+  const nodeIdParam = NODE_ID_PARAMS.find((name) => params.has(name));
   const dirtyCount = dirty.size;
 
   useUnsavedGuard({
@@ -180,12 +184,10 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
           return;
         }
         case "changeId": {
-          if (newId === undefined) return;
-          const res = await client.paramSet(nodeId, "UAVCAN_NODE_ID", {
-            tag: ValueTag.Integer,
-            value: BigInt(newId),
-          });
-          setStatusMsg(res.name === "UAVCAN_NODE_ID" ? tStatus("nodeIdSet", { newId }) : tStatus("changeFailed"));
+          if (newId === undefined || !nodeIdParam) return;
+          const wanted = { tag: ValueTag.Integer, value: BigInt(newId) } as const;
+          const res = await client.paramSet(nodeId, nodeIdParam, wanted);
+          setStatusMsg(res.name === nodeIdParam && holdsValue(res.value, wanted) ? tStatus("nodeIdSet", { newId }) : tStatus("changeFailed"));
           setShowChangeId(false);
           return;
         }
@@ -291,7 +293,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
           <Button variant="ghost" size="sm" icon={<Upload size={12} />} onClick={onUpdateFirmware} disabled={!client}>
             {tQuick("updateFirmware")}
           </Button>
-          <Button variant="ghost" size="sm" icon={<Hash size={12} />} onClick={() => setShowChangeId((v) => !v)} disabled={!client || busy || isHardBlocked} title={blockedTitle}>
+          <Button variant="ghost" size="sm" icon={<Hash size={12} />} onClick={() => setShowChangeId((v) => !v)} disabled={!client || busy || isHardBlocked || !nodeIdParam} title={blockedTitle}>
             {tQuick("changeNodeId")}
           </Button>
           <Button variant="ghost" size="sm" icon={<Trash2 size={12} />} onClick={() => setPending({ action: "erase" })} disabled={!client || busy || isHardBlocked} title={blockedTitle}>
@@ -357,7 +359,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
         open={pending !== null}
         variant="danger"
         title={pending ? t(`confirm.${pending.action}Title`, { nodeId, newId: pending.newId ?? 0 }) : ""}
-        message={pending ? t(`confirm.${pending.action}Message`, { nodeId, name: nodeName, newId: pending.newId ?? 0 }) : ""}
+        message={pending ? t(`confirm.${pending.action}Message`, { nodeId, name: nodeName, newId: pending.newId ?? 0, param: nodeIdParam ?? "" }) : ""}
         confirmLabel={pending ? tQuick(ACTION_LABEL_KEY[pending.action]) : undefined}
         typedPhrase={pending && pending.action !== "restart" ? `node ${nodeId}` : undefined}
         confirmDisabled={isHardBlocked}

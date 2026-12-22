@@ -32,7 +32,8 @@ import {
 } from "@/lib/input/ds4-bindings";
 import { lightbarColour, lightbarState, rumble, rumbleHoldTick, setLightbar } from "@/lib/input/ds4-feedback";
 import { PilotFeedback } from "@/lib/input/pilot-feedback";
-import { sendPilotAction } from "@/lib/input/pilot-stream";
+import { commandPilot } from "@/lib/cockpit/pilot-command";
+import { specString } from "@/lib/cockpit/spec-strings";
 import { pilotFresh } from "@/lib/hud/pilot-fresh";
 import { GimbalRateDriver } from "@/lib/cockpit/gimbal-rate";
 import { reticleControl, toggleReticle } from "@/lib/cockpit/designate-reticle";
@@ -107,7 +108,7 @@ function runAction(droneId: string, b: Ds4Binding): void {
   const layers = useCockpitLayersStore.getState();
   switch (b.action) {
     case "rth_cancel":
-      sendPilotAction("rth_cancel");
+      commandPilot("rth_cancel", specString("flow.low_battery.cancel"));
       break;
     case "picker_focus_prev":
       picker("focus_prev");
@@ -148,11 +149,13 @@ function runAction(droneId: string, b: Ds4Binding): void {
     case "profile_next": {
       const at = PROFILES.indexOf(pilot?.profile ?? "normal");
       const step = b.action === "profile_next" ? 1 : -1;
-      sendPilotAction(`profile:${PROFILES[(at + step + PROFILES.length) % PROFILES.length]}`);
+      const next = PROFILES[(at + step + PROFILES.length) % PROFILES.length];
+      commandPilot(`profile:${next}`, `${specString("flow.mode.section.profile")} ${next}`);
       break;
     }
     case "vtol_transition":
-      sendPilotAction(pilot?.vehicleClass === "vtol" && /^Q/i.test(pilot.fcModeName ?? "") ? "vtol:fw" : "vtol:mc");
+      if (pilot?.vehicleClass === "vtol" && /^Q/i.test(pilot.fcModeName ?? "")) commandPilot("vtol:fw", specString("flow.mode.vtol.to_fw"));
+      else commandPilot("vtol:mc", specString("flow.mode.vtol.to_mc"));
       break;
     case "photo":
       void cockpitPhoto(droneId).then(announcePhoto);

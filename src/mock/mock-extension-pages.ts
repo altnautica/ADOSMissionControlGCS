@@ -28,8 +28,8 @@ import {
 } from "./extension-manifests";
 import { DEMO_NAVIGATION_MODULE } from "./mock-navigation";
 
-/** The two node page slots the manifests' `agent_pages` / `node_surfaces` map to. */
-type NodePageSlot = "node.agent.page" | "node.surface";
+/** The node page slots the manifests' page blocks map to. */
+type NodePageSlot = "node.agent.page" | "node.surface" | "node.home";
 
 /** A card that names the page it stands in for. */
 const STAND_IN_MODULE: InlinePluginModule = {
@@ -72,7 +72,7 @@ function demoPages(source: DemoExtensionManifest, module: InlinePluginModule): D
   const raw = YAML.parse(source.manifestYaml) as { gcs?: { contributes?: unknown } };
   const pages = parseNodePageContributions(raw.gcs?.contributes).map((row) => ({
     ...row,
-    // The parser emits only these two slots for this block.
+    // The parser emits only these slots for this block.
     slot: row.slot as NodePageSlot,
     title: row.title ?? row.panelId,
   }));

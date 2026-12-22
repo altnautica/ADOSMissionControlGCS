@@ -9,6 +9,7 @@
  */
 
 import type { CommandResult, VehicleInfo, MspSerialPort, HsvColor, BfLedModeColor } from "@/lib/protocol/types";
+import type { StripLed } from "@/lib/protocol/types/betaflight";
 import type {
   INavWaypoint,
   INavSafehome,

@@ -57,3 +57,6 @@ next-env.d.ts
 
 # Local review screenshots
 .review/
+
+# string groups (split from locales/ by scripts/split-locales.mjs)
+/src/generated/

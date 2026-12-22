@@ -85,4 +85,61 @@ describe("ground-station store node switch", () => {
     expect(s.uplinkFor).toBe("http://192.168.1.51:8080");
     expect(s.modem).toBeNull();
   });
+
+  it("shows nothing of node A's network under node B, before or after B answers", async () => {
+    const network = (ssid: string) => ({
+      ap: { ssid, passphrase: "", channel: 6, enabled: true },
+      priority: [ssid],
+      active_uplink: "ethernet",
+    });
+    const late = Promise.withResolvers<ReturnType<typeof network>>();
+    let reads = 0;
+    const a = {
+      baseUrl: "http://192.168.1.50:8080",
+      getNetwork: () => (reads++ === 0 ? Promise.resolve(network("node-a")) : late.promise),
+    } as unknown as GroundStationApi;
+    const b = {
+      baseUrl: "http://192.168.1.51:8080",
+      getNetwork: () => Promise.reject(new Error("no answer")),
+    } as unknown as GroundStationApi;
+    const store = useGroundStationStore.getState();
+
+    await store.loadNetwork(a);
+    expect(useGroundStationStore.getState().ap?.ssid).toBe("node-a");
+    const lateA = store.loadNetwork(a);
+    await store.loadNetwork(b);
+    late.resolve(network("node-a"));
+    await lateA;
+
+    const s = useGroundStationStore.getState();
+    expect(s.ap).toBeNull();
+    expect(s.network).toBeNull();
+    expect(s.uplink.active).toBeNull();
+    expect(s.uplink.priority).toEqual([]);
+    expect(s.lastError).toBe("no answer");
+  });
+
+  it("never lists node A's gamepads or peripherals under node B", async () => {
+    const a = {
+      baseUrl: "http://192.168.1.50:8080",
+      listGamepads: async () => ({ devices: [{ device_id: "pad-a" }], primary_id: "pad-a" }),
+      listPeripherals: async () => ({ peripherals: [{ id: "cam-a" }], count: 1 }),
+    } as unknown as GroundStationApi;
+    const b = {
+      baseUrl: "http://192.168.1.51:8080",
+      listGamepads: () => Promise.reject(new Error("no answer")),
+      listPeripherals: () => Promise.reject(new Error("no answer")),
+    } as unknown as GroundStationApi;
+    const store = useGroundStationStore.getState();
+    await store.loadGamepads(a);
+    await store.loadPeripherals(a);
+    await store.loadGamepads(b);
+    await store.loadPeripherals(b);
+
+    const s = useGroundStationStore.getState();
+    expect(s.gamepads.devices).toEqual([]);
+    expect(s.gamepads.primary_id).toBeNull();
+    expect(s.peripherals.list).toEqual([]);
+    expect(s.peripherals.error).toBe("no answer");
+  });
 });

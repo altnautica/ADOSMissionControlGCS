@@ -17,14 +17,14 @@ describe("CanStatusBanner", () => {
   });
 
   it("reports SLCAN inactive when only the route parameter is set", () => {
-    renderWithIntl(<CanStatusBanner params={new Map([["CAN_SLCAN_CPORT", 1]])} />);
+    renderWithIntl(<CanStatusBanner values={new Map([["CAN_SLCAN_CPORT", 1]])} />);
     expect(screen.getByText("Inactive")).toBeDefined();
     expect(screen.getByText("route: CAN1")).toBeDefined();
   });
 
   it("reports SLCAN active while a session is open", () => {
     useSlcanModeStore.setState({ state: "SLCAN_ACTIVE" });
-    renderWithIntl(<CanStatusBanner params={new Map()} />);
+    renderWithIntl(<CanStatusBanner values={new Map()} />);
     expect(screen.getByText("Active")).toBeDefined();
   });
 });

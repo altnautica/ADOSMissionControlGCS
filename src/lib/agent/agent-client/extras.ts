@@ -30,7 +30,6 @@ import {
 import type { NetworkPeer, PeripheralInfo } from "../types";
 import { NetworkPeerListSchema, PeripheralListSchema } from "../schemas";
 import {
-  AgentArmedRefusal,
   AgentHttpError,
   agentRequest,
   type ArmedOverrideOptions,
@@ -107,28 +106,22 @@ export async function getVideoConfig(
   }
 }
 
-/** Apply zero or more video / radio tuning knobs. A radio knob is refused
- * while the vehicle is armed: that refusal is rethrown as `AgentArmedRefusal`
- * so the caller can ask the operator and resend with `force`; any other
- * failure reads as null. */
+/** Apply zero or more video / radio tuning knobs. Every failure throws; a
+ * radio knob refused while the vehicle is armed throws `AgentArmedRefusal`, so
+ * the caller can ask the operator and resend with `force`. */
 export async function setVideoConfig(
   ctx: RequestContext,
   body: VideoConfigBody,
   opts?: ArmedOverrideOptions,
-): Promise<VideoConfig | null> {
+): Promise<VideoConfig> {
   const route = AGENT_ROUTES.postVideoConfig;
-  try {
-    const view = await agentRequest(ctx, route.path, {
-      method: "POST",
-      body: JSON.stringify(opts?.force ? { ...body, force: true } : body),
-      schema: route.response,
-      allowSchemaFallback: true,
-    });
-    return view as unknown as VideoConfig;
-  } catch (err) {
-    if (err instanceof AgentArmedRefusal) throw err;
-    return null;
-  }
+  const view = await agentRequest(ctx, route.path, {
+    method: "POST",
+    body: JSON.stringify(opts?.force ? { ...body, force: true } : body),
+    schema: route.response,
+    allowSchemaFallback: true,
+  });
+  return view as unknown as VideoConfig;
 }
 
 /** Publish-side video latency reading sourced from the SEI probe on the

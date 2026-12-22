@@ -65,6 +65,9 @@ export function useVisionEngineStatus(conn?: VisionEngineConnection | null): Eng
 
   const canRead = !!client?.getEngineStatus;
 
+  // One node's engine state never shows under the next one's name.
+  useEffect(() => setStatus(UNKNOWN_ENGINE_STATUS), [client]);
+
   useEffect(() => {
     if (!client?.getEngineStatus) return;
     // `cancelled` guards a stale async result landing after the client changed:

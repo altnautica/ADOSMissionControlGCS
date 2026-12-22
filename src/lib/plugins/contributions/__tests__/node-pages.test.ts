@@ -69,4 +69,19 @@ describe("parseNodePageContributions", () => {
       { slot: "node.surface", panelId: "odd-group", title: "Odd", profile: ["workstation"] },
     ]);
   });
+
+  it("reads home page tabs, offered everywhere unless they name profiles", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const rows = parseNodePageContributions({
+      node_home_tabs: [
+        { id: "spray", title: "Spray tank", icon: "droplet", order: 20, profile: ["drone"] },
+        { id: "health", title: "Health" },
+        { id: "untitled" },
+      ],
+    });
+    expect(rows).toEqual([
+      { slot: "node.home", panelId: "spray", title: "Spray tank", icon: "droplet", order: 20, profile: ["drone"] },
+      { slot: "node.home", panelId: "health", title: "Health" },
+    ]);
+  });
 });

@@ -21,7 +21,7 @@ vi.mock("@/lib/skills", async (importOriginal) => ({
   activate: (id: string, ctx: unknown, opts?: unknown) => spies.activate(id, ctx, opts),
   buildSkillContext: () => ({}),
 }));
-vi.mock("@/lib/input/pilot-stream", () => ({ sendPilotAction: vi.fn() }));
+vi.mock("@/lib/cockpit/pilot-command", () => ({ commandPilot: vi.fn() }));
 vi.mock("@/lib/video/webrtc-client", () => ({
   captureScreenshot: vi.fn(async () => new Blob(["png"])),
   startRecording: vi.fn(),

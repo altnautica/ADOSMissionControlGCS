@@ -171,14 +171,6 @@
     "flashWritten": "Written to flash — persists after reboot",
     "flashUnacknowledged": "Flash commit sent — vehicle did not acknowledge it",
     "flashFailed": "Failed to write to flash",
-    "bar": {
-      "saveToFc": "Save to Flight Controller",
-      "saveToRam": "Save to RAM",
-      "writeToFlash": "Write to Flash",
-      "revert": "Revert",
-      "connectToSave": "Connect a drone to save parameters",
-      "unsavedChanges": "Unsaved changes"
-    },
     "shortcuts": {
       "noUnsaved": "No unsaved parameter changes",
       "savedToRam": "{count, plural, one {# parameter} other {# parameters}} saved to RAM",
@@ -5697,35 +5689,14 @@
     "sortDescending": "Descending"
   },
   "fcShared": {
-    "readFromFc": "Read from FC",
-    "reading": "Reading...",
-    "readProgress": "Reading... {percent}%",
-    "readError": "Failed to read parameters",
-    "retry": "Retry",
-    "saveToRam": "Write to FC (RAM)",
-    "saving": "Saving...",
-    "writeToFlash": "Write to Flash",
-    "writingFlash": "Writing...",
-    "flashSuccess": "Parameters saved to flash",
-    "unsavedChanges": "You have unsaved changes",
-    "armedLockTitle": "Vehicle is Armed",
-    "armedLockMessage": "Configuration changes are disabled while the vehicle is armed. Disarm to make changes.",
-    "disconnectedTitle": "Flight Controller Disconnected",
-    "disconnectedMessage": "Connect a flight controller to access configuration panels.",
     "rebootRequired": "Reboot required for changes to take effect",
     "rebootNow": "Reboot flight controller",
-    "missingParams": "Some optional parameters are not available on this firmware",
-    "refresh": "Refresh",
     "pendingFlashCount": "{count, plural, one {1 param} other {{count} params}} modified in RAM, not written to flash",
     "includesCritical": "(includes safety-critical params)",
     "commitAll": "Commit All",
-    "connectTo": "Connect to {name} to configure",
-    "connect": "Connect",
     "writeToFcCount": "Write {n} to flight controller",
     "writingProgress": "Writing {current}/{total}…",
-    "writeToFcHint": "Send changed parameters to the flight controller",
-    "notPresent": "not present on this board",
-    "notRead": "not read"
+    "writeToFcHint": "Send changed parameters to the flight controller"
   },
   "calibration": {
     "title": "Calibration",
@@ -5797,6 +5768,9 @@
   },
   "parameters": {
     "title": "Parameters",
+    "help": "Every parameter the vehicle has, searched and edited by name. The Setup pages show the common ones with their meaning.",
+    "downloading": "Reading parameters: {done} of {total}",
+    "resetAllHint": "Set every parameter back to the firmware's factory value",
     "search": "Search parameters...",
     "name": "Parameter",
     "value": "Value",
@@ -7790,7 +7764,8 @@
           "missionTemplate": "Mission template",
           "skill": "Skill",
           "agentPage": "Agent page",
-          "nodeSurface": "Node tab"
+          "nodeSurface": "Node tab",
+          "nodeHome": "Home page tab"
         }
       },
       "permissionsAnchor": "{count} permissions",
@@ -8445,93 +8420,16 @@
       "slcanRoute": "route: CAN{port}"
     },
     "busSetup": {
-      "title": "Bus setup",
-      "can1Title": "CAN1",
-      "can2Title": "CAN2",
-      "slcanTitle": "SLCAN passthrough",
-      "enterSlcan": "Enter SLCAN mode",
-      "enterSlcanConfirm": "Entering SLCAN mode will pause MAVLink on the selected serial port and forward raw CAN traffic instead. Reboot the FC after save to apply.",
-      "saveToRam": "Save to FC",
-      "commitToFlash": "Write to flash",
-      "reloadFromFc": "Reload from FC",
-      "dirty": "Unsaved changes",
-      "rebootRequired": "Reboot required",
-      "rebootFc": "Reboot flight controller",
-      "rebootFailed": "FC did not accept the reboot",
-      "notConnected": "Connect a drone to read or write CAN parameters.",
-      "loading": "Loading parameters from the flight controller...",
-      "param": {
-        "CAN_P1_DRIVER": {
-          "label": "Driver index",
-          "description": "Logical CAN driver this port binds to. 0 disables the port. Reboot required."
-        },
-        "CAN_P1_BITRATE": {
-          "label": "Bitrate",
-          "description": "Classic CAN bitrate in bit/s. Typical DroneCAN networks run at 1 Mbit/s."
-        },
-        "CAN_P1_FDBITRATE": {
-          "label": "CAN-FD bitrate",
-          "description": "Fast-data-phase bitrate when CAN-FD is used. Ignored on CAN 2.0."
-        },
-        "CAN_P1_OPTIONS": {
-          "label": "Bus options",
-          "description": "Bitmask for advanced CAN driver options. 0 = default."
-        },
-        "CAN_D1_PROTOCOL": {
-          "label": "Protocol",
-          "description": "Driver-side protocol bound to CAN1. Select DroneCAN for UAVCAN nodes."
-        },
-        "CAN_D1_UC_NODE": {
-          "label": "DroneCAN node ID",
-          "description": "Local node ID used by the flight controller on this bus. Range 1 to 125."
-        },
-        "CAN_D1_UC_OPTION": {
-          "label": "DroneCAN options",
-          "description": "Bitmask of DroneCAN driver options (e.g. enable internal filter)."
-        },
-        "CAN_P2_DRIVER": {
-          "label": "Driver index",
-          "description": "Logical CAN driver this port binds to. 0 disables the port. Reboot required."
-        },
-        "CAN_P2_BITRATE": {
-          "label": "Bitrate",
-          "description": "Classic CAN bitrate in bit/s."
-        },
-        "CAN_P2_FDBITRATE": {
-          "label": "CAN-FD bitrate",
-          "description": "Fast-data-phase bitrate when CAN-FD is used."
-        },
-        "CAN_D2_PROTOCOL": {
-          "label": "Protocol",
-          "description": "Driver-side protocol bound to CAN2."
-        },
-        "CAN_D2_UC_NODE": {
-          "label": "DroneCAN node ID",
-          "description": "Local node ID used by the flight controller on this bus. Range 1 to 125."
-        },
-        "CAN_D2_UC_OPTION": {
-          "label": "DroneCAN options",
-          "description": "Bitmask of DroneCAN driver options."
-        },
-        "CAN_SLCAN_CPORT": {
-          "label": "SLCAN CAN port",
-          "description": "Which CAN bus is forwarded over SLCAN. 0 = disabled. Reboot required."
-        },
-        "CAN_SLCAN_SERNUM": {
-          "label": "SLCAN serial port",
-          "description": "Which serial port carries the SLCAN stream. Serial0 = USB is the typical choice."
-        },
-        "CAN_SLCAN_TIMOUT": {
-          "label": "SLCAN timeout",
-          "description": "Seconds of SLCAN inactivity before the FC reverts the port to MAVLink (0 to 127). 0 = never."
-        },
-        "CAN_SLCAN_SDELAY": {
-          "label": "SLCAN start delay",
-          "description": "Seconds to wait after boot before SLCAN starts on the selected serial port."
-        }
-      },
-      "rebootAccepted": "FC accepted the reboot, reconnecting",
-      "slcanNeedsUsb": "SLCAN needs a direct USB (WebSerial) connection to the FC."
+      "can1": "CAN1",
+      "can2": "CAN2",
+      "bridge": "CAN over USB",
+      "bridgeHelp": "Hands the USB port to a CAN tool on this computer (SLCAN). MAVLink pauses until the bridge ends.",
+      "start": "Start the bridge",
+      "startTitle": "Start the CAN bridge?",
+      "startBody": "MAVLink stops on the USB port while it carries CAN traffic, so this window loses the vehicle until the bridge ends. The flight controller may reboot first.",
+      "needsUsb": "Needs the flight controller on this computer's USB port.",
+      "loading": "Reading the bus settings",
+      "noCan": "This vehicle has no CAN port settings."
     },
     "nodeBrowser": {
       "title": "Detected DroneCAN nodes",
@@ -8578,7 +8476,7 @@
         "eraseTitle": "Erase node {nodeId} parameters?",
         "eraseMessage": "Reset every parameter on CAN node {nodeId} ({name}) to its default value.",
         "changeIdTitle": "Change node {nodeId} to ID {newId}?",
-        "changeIdMessage": "Set UAVCAN_NODE_ID={newId} on CAN node {nodeId} ({name}). Anything configured for ID {nodeId} stops reaching it."
+        "changeIdMessage": "Set {param}={newId} on CAN node {nodeId} ({name}). Anything configured for ID {nodeId} stops reaching it."
       },
       "quickActions": {
         "restart": "Restart node",
@@ -10834,10 +10732,11 @@
       "compare": "Compare",
       "discardAllUnsavedChangesDoes": "Discard all unsaved changes (does not affect FC)",
       "modified": "Modified",
-      "nonDefault": "Non-Default",
+      "nonDefault": "Non-default",
       "viewDiff": "View diff",
       "favorites": "Favorites",
-      "resetToDefault": "Reset to Default"
+      "resetToDefault": "Reset to default",
+      "revert": "Discard edits"
     },
     "exportKeyModal": {
       "close": "Close",
@@ -14465,6 +14364,14 @@
     "passFrom": "From",
     "passTo": "To",
     "passTimeout": "Ends when quiet for",
+    "canDriver": "Driver",
+    "canSpeed": "Speed",
+    "canFdSpeed": "Fast data speed",
+    "canOwnNode": "Own node ID",
+    "canPortOptions": "Port options",
+    "canBridged": "CAN port",
+    "canBridgePort": "Serial port",
+    "startDelay": "Start delay",
     "mavlink1": "MAVLink 1",
     "mavlink2": "MAVLink 2",
     "mavlink3": "MAVLink 3",

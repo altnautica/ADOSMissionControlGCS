@@ -61,7 +61,7 @@ describe("MockDroneCanBus", () => {
       seen.push(r.name);
     }
     expect(seen.length).toBeGreaterThanOrEqual(5);
-    expect(seen[0]).toBe("UAVCAN_NODE_ID");
+    expect(seen[0]).toBe("CAN_NODE");
   });
 
   it("echoes paramSet for an existing param and rejects unknown ones", async () => {

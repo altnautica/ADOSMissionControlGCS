@@ -29,7 +29,7 @@ vi.mock("@/lib/cockpit/picker-commands", async (importOriginal) => ({
   ...(await importOriginal<typeof PickerCommands>()),
   sendPickerCommand: (cmd: string) => spies.picker(cmd),
 }));
-vi.mock("@/lib/input/pilot-stream", () => ({ sendPilotAction: (a: string) => spies.pilotAction(a) }));
+vi.mock("@/lib/cockpit/pilot-command", () => ({ commandPilot: (a: string) => spies.pilotAction(a) }));
 vi.mock("@/lib/video/webrtc-client", () => ({
   captureScreenshot: () => spies.screenshot(),
   startRecording: vi.fn(),

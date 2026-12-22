@@ -125,6 +125,26 @@ describe("ProbeResultCard", () => {
     expect(getByText("Raspberry Pi 4B")).toBeTruthy();
   });
 
+  it("stores the key when the card closes while the claim is in flight", async () => {
+    const claim = Promise.withResolvers<unknown>();
+    pairLocallyMock.mockReturnValueOnce(claim.promise);
+    const { getByText, unmount } = renderWithIntl(
+      <ProbeResultCard probe={probe()} onPaired={vi.fn()} onCancel={vi.fn()} />,
+    );
+    fireEvent.click(getByText(/Pair locally/));
+    unmount();
+    claim.resolve({
+      apiKey: "ados_k",
+      deviceId: "abc123",
+      name: "testnode",
+      mdnsHost: "ados-abc123.local",
+      hostname: "http://testnode.local:8080",
+    });
+    await waitFor(() => expect(addNodeMock).toHaveBeenCalledTimes(1));
+    expect(addNodeMock.mock.calls[0][0].apiKey).toBe("ados_k");
+    expect(connectLocalNodeMock).not.toHaveBeenCalled();
+  });
+
   it("happy path: pairs locally, persists the node, then calls onPaired", async () => {
     pairLocallyMock.mockResolvedValueOnce({
       apiKey: "ados_k",

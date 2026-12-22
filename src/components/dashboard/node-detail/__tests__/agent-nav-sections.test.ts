@@ -50,6 +50,7 @@ function ctxFor(
     capabilitiesKnown: true,
     showLockedTabs: false,
     pluginAgentPages: [],
+    pluginHomeTabs: [],
     liveMapFresh: false,
     ...over,
   };
@@ -238,6 +239,7 @@ describe("resolveAgentNav", () => {
       showLockedTabs: true,
       radioPresent: "absent",
       pluginAgentPages: [],
+      pluginHomeTabs: [],
     }).entries.map((e) => e.id);
     // Nothing at all: Logs is a top-level surface now, not a sub-page, so the
     // Agent sidebar for a companion-less node is genuinely empty.

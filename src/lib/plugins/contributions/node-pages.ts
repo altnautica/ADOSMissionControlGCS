@@ -1,9 +1,10 @@
 /**
  * @module plugins/contributions/node-pages
- * @description Parse a manifest's `gcs.contributes.agent_pages[]` and
- * `gcs.contributes.node_surfaces[]` into normalized `gcsContributes` rows: a
- * page in a node's Agent sidebar (`node.agent.page`) and a top-level
- * node-detail surface (`node.surface`).
+ * @description Parse a manifest's `gcs.contributes.agent_pages[]`,
+ * `node_surfaces[]` and `node_home_tabs[]` into normalized `gcsContributes`
+ * rows: a page in a node's Agent sidebar (`node.agent.page`), a top-level
+ * node-detail surface (`node.surface`) and a tab in the panel of the node's
+ * home page (`node.home`).
  *
  * Validation is structural only. An entry with a bad id or no title is dropped
  * with a warning and never throws. A `section` is kept verbatim: an unknown
@@ -111,12 +112,39 @@ export function parseNodeSurfaceContributions(
   return out;
 }
 
-/** Both node page arrays of one `gcs.contributes` block, as normalized rows. */
+/**
+ * Parse `node_home_tabs[]`: `{id, title, icon?, order?, profile?[]}`. Without a
+ * `profile` the tab is offered on every node the plugin is installed on.
+ */
+export function parseNodeHomeTabContributions(v: unknown): GcsContributeRow[] {
+  if (!Array.isArray(v)) return [];
+  const out: GcsContributeRow[] = [];
+  for (const entry of v) {
+    if (!isObject(entry)) continue;
+    const panelId = pageId(entry.id);
+    const title = text(entry.title);
+    if (!panelId || !title) {
+      console.warn("Plugin home tab dropped: needs an `id` matching [a-z0-9-]{1,48} and a `title`");
+      continue;
+    }
+    const row: GcsContributeRow = { slot: "node.home", panelId, title };
+    const icon = text(entry.icon);
+    const profile = readProfileList(entry.profile);
+    if (icon !== undefined) row.icon = icon;
+    if (typeof entry.order === "number" && Number.isFinite(entry.order)) row.order = entry.order;
+    if (profile) row.profile = profile;
+    out.push(row);
+  }
+  return out;
+}
+
+/** The node page arrays of one `gcs.contributes` block, as normalized rows. */
 export function parseNodePageContributions(contributes: unknown): GcsContributeRow[] {
   if (!isObject(contributes)) return [];
   return [
     ...parseAgentPageContributions(contributes.agent_pages),
     ...parseNodeSurfaceContributions(contributes.node_surfaces),
+    ...parseNodeHomeTabContributions(contributes.node_home_tabs),
   ];
 }
 

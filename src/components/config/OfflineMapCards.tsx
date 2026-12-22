@@ -30,6 +30,9 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return promise;
 }
 
+/** Past this share of the browser's quota the next recording may not fit. */
+const STORAGE_WARN_FRACTION = 0.8;
+
 const EMPTY_STATS: TileStorageStats = { runtimeTiles: 0, pinnedTiles: 0, usageBytes: null, quotaBytes: null };
 
 type CacheKind = "runtime" | "pinned";
@@ -128,10 +131,13 @@ export function MapCacheCard() {
       {/* Tiles share this origin's storage with plans and logs. */}
       <Meter
         label={t("storageLabel")}
-        warn={80}
+        warn={STORAGE_WARN_FRACTION * 100}
         value={hasUsage ? (usageBytes / quotaBytes) * 100 : null}
         detail={hasUsage ? t("storageUsage", { used: formatBytes(usageBytes), quota: formatBytes(quotaBytes) }) : undefined}
       />
+      {hasUsage && usageBytes / quotaBytes >= STORAGE_WARN_FRACTION && (
+        <p role="alert" className="text-xs text-status-warning">{t("storageNearlyFull")}</p>
+      )}
       {cacheError && <p role="alert" className="text-xs text-status-error">{t("unavailable", { error: cacheError })}</p>}
       {row("runtime", stats.runtimeTiles)}
       {row("pinned", stats.pinnedTiles)}

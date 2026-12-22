@@ -41,7 +41,8 @@ export type PluginSource =
  * `cockpit.widget` is an iframe hosted in one of the cockpit's widget zones;
  * `flight.skill` is the cockpit Skill Bar contribution; `node.agent.page` is
  * a page in a node's Agent sidebar and `node.surface` a top-level node-detail
- * surface for the profiles it declares. The first set is fleet-scoped; the
+ * surface for the profiles it declares; `node.home` is a tab in the panel of
+ * the node's home page. The first set is fleet-scoped; the
  * `node.*`, `cockpit.*` and `flight.skill` slots are per-drone scoped.
  *
  * Each slot id maps 1-to-1 to a `ui.slot.<kebab-id>` capability string
@@ -69,12 +70,14 @@ export const PER_DRONE_SLOTS: ReadonlyArray<PluginSlotName> = [
   "flight.skill",
   "node.agent.page",
   "node.surface",
+  "node.home",
 ] as const;
 
 const PROFILE_NARROWED_SLOTS: Partial<Record<string, true>> = {
   "node.detail.tab": true,
   "node.agent.page": true,
   "node.surface": true,
+  "node.home": true,
 };
 
 /**

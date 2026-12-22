@@ -17,6 +17,7 @@
  */
 
 import { useTranslations } from "next-intl";
+import { useShallow } from "zustand/react/shallow";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Lock } from "lucide-react";
 
@@ -296,7 +297,9 @@ export function ControlsSettings() {
   const saved = useControlsStore((s) => s.bindings);
   const setBindings = useControlsStore((s) => s.setBindings);
   const resetBindings = useControlsStore((s) => s.reset);
-  const pad = usePadStatusStore();
+  const pad = usePadStatusStore(
+    useShallow((s) => ({ name: s.name, connected: s.connected, needsCalibration: s.needsCalibration, rc: s.rc })),
+  );
   const gamepadId = useInputStore((s) => s.gamepadId);
   // Unsaved edits; until the first edit the draft is the stored table, so a
   // store that hydrates after the first render still shows the saved bindings.

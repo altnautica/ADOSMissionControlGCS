@@ -1,82 +1,46 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+/**
+ * @module diagnostics/FrameInspector
+ * @description The newest raw frames in both directions, byte for byte.
+ * @license GPL-3.0-only
+ */
+
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { EmptyNote, LIST_BOX, LIST_TABLE } from "@/components/fc/workbench/full-page";
 import { RAW_HEX_RETAIN, useDiagnosticsStore } from "@/stores/diagnostics-store";
-import { Binary } from "lucide-react";
 
-/** Show last 50 raw MAVLink frames as hex dump with timestamp + msg ID + name */
+const SHOWN = 50;
+
 export function FrameInspector() {
-  const tq = useTranslations("diagnostics.frameInspector");
-  // Subscribe to the version counter: the RingBuffer is mutated in place, so
-  // subscribing to `messageLog` (a stable reference) would never re-render on
-  // new frames, and keying the memo on it never recomputes. Memoize the
-  // toArray() allocation on `_version` per the RingBuffer gotcha.
+  const t = useTranslations("fcLive");
+  // The log ring is mutated in place; the version is what changes.
   const version = useDiagnosticsStore((s) => s._version);
-
   const frames = useMemo(() => {
-    // Only the newest `RAW_HEX_RETAIN` entries can carry `rawHex` at all
-    // (the store strips it from older rows), so reading them is the whole
-    // reachable set. `toArray()` allocated all 2000 entries on every
-    // version bump — i.e. on every MAVLink frame, at link rate — to keep
-    // at most 50.
-    return useDiagnosticsStore
-      .getState()
-      .messageLog.last(RAW_HEX_RETAIN)
-      .filter((m) => m.rawHex)
-      .slice(-50)
-      .reverse();
+    void version;
+    // Only the newest `RAW_HEX_RETAIN` entries can carry bytes at all.
+    return useDiagnosticsStore.getState().messageLog.last(RAW_HEX_RETAIN).filter((m) => m.rawHex).slice(-SHOWN).reverse();
   }, [version]);
 
+  if (frames.length === 0) return <EmptyNote>{t("noFrames")}</EmptyNote>;
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-4 py-2 border-b border-border-default bg-bg-secondary">
-        <Binary size={14} className="text-accent-primary" />
-        <span className="text-xs font-semibold text-text-primary">{tq("frameInspector")}</span>
-        <span className="text-2xs text-text-tertiary font-mono">
-          {frames.length} frame{frames.length !== 1 ? "s" : ""}
-        </span>
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        {frames.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full gap-2 text-center p-6">
-            <Binary size={24} className="text-text-tertiary" />
-            <span className="text-xs text-text-tertiary">{tq("noFramesCaptured")}</span>
-            <span className="text-2xs text-text-tertiary">
-              {tq("rawMAVLinkFrameHexDump")}
-            </span>
-          </div>
-        ) : (
-          <div className="divide-y divide-border-default">
-            {frames.map((frame, idx) => {
-              const time = new Date(frame.timestamp);
-              const timeStr = time.toLocaleTimeString("en-US", { hour12: false }) +
-                "." + String(time.getMilliseconds()).padStart(3, "0");
-              return (
-                <div key={`${frame.timestamp}-${idx}`} className="px-4 py-1.5 hover:bg-bg-tertiary/30">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-2xs text-text-tertiary font-mono tabular-nums">{timeStr}</span>
-                    <span className={`text-2xs font-mono px-1 py-0.5 rounded ${
-                      frame.direction === "in"
-                        ? "bg-status-success/15 text-status-success"
-                        : "bg-accent-primary/15 text-accent-primary"
-                    }`}>
-                      {frame.direction === "in" ? "RX" : "TX"}
-                    </span>
-                    <span className="text-2xs text-accent-primary font-mono">{frame.msgName}</span>
-                    <span className="text-2xs text-text-tertiary font-mono">ID {frame.msgId}</span>
-                    <span className="text-2xs text-text-tertiary font-mono">{frame.size}B</span>
-                  </div>
-                  <div className="font-mono text-2xs text-text-secondary break-all leading-relaxed">
-                    {frame.rawHex}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+    <div className={LIST_BOX}>
+      <table className={LIST_TABLE}>
+        <thead><tr><th>{t("time")}</th><th>{t("direction")}</th><th>{t("message")}</th><th className="text-right!">{t("id")}</th><th className="text-right!">{t("length")}</th><th className="w-full">{t("bytes")}</th></tr></thead>
+        <tbody>
+          {frames.map((frame, i) => (
+            <tr key={`${frame.timestamp}-${i}`} className="align-baseline">
+              <td className="font-mono tabular-nums text-text-tertiary">{new Date(frame.timestamp).toLocaleTimeString("en-GB")}</td>
+              <td className="text-text-secondary">{frame.direction === "in" ? t("received") : t("sent")}</td>
+              <td className="text-text-primary">{frame.msgName}</td>
+              <td className="text-right font-mono tabular-nums text-text-secondary">{frame.msgId}</td>
+              <td className="text-right font-mono tabular-nums text-text-secondary">{frame.size}</td>
+              <td className="break-all font-mono text-2xs text-text-tertiary">{frame.rawHex}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

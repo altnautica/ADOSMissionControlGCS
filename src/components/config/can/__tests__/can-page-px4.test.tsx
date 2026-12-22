@@ -12,12 +12,12 @@ import { render, screen } from "@testing-library/react";
 import messages from "../../../../../locales/en.json";
 
 const state = { firmwareType: "px4" };
-const panelParams = vi.fn((opts: { autoLoad: boolean }) => ({ params: new Map<string, number>(), opts }));
+const busSetup = vi.hoisted(() => vi.fn((_enabled: boolean) => ({ model: { values: new Map(), dirty: new Set() }, fields: { can1: [], can2: [], bridge: [] } })));
 
 vi.mock("@/hooks/use-firmware-capabilities", () => ({
   useFirmwareCapabilities: () => ({ firmwareType: state.firmwareType }),
 }));
-vi.mock("@/hooks/use-panel-params", () => ({ usePanelParams: (o: { autoLoad: boolean }) => panelParams(o) }));
+vi.mock("../use-bus-setup", () => ({ useBusSetup: busSetup }));
 vi.mock("@/stores/drone-manager", () => {
   const drone = { name: "Charlie-03", protocol: {} };
   return { useDroneManager: (sel: (x: unknown) => unknown) => sel({ getSelectedDrone: () => drone }) };
@@ -48,13 +48,13 @@ function renderPage() {
 describe("CanConfigPage · firmware routing", () => {
   it("PX4 hides Bus setup, opens the node browser and reads no CAN_P* params", () => {
     state.firmwareType = "px4";
-    panelParams.mockClear();
+    busSetup.mockClear();
     renderPage();
     expect(screen.queryByRole("tab", { name: messages.canConfig.sections.busSetup })).toBeNull();
     expect(screen.queryByText("bus-setup-body")).toBeNull();
     expect(screen.getByText("node-browser-body")).toBeInTheDocument();
     expect(screen.getByText(messages.canConfig.px4BusSetup)).toBeInTheDocument();
-    expect(panelParams.mock.calls.every(([o]) => o.autoLoad === false)).toBe(true);
+    expect(busSetup.mock.calls.every(([enabled]) => enabled === false)).toBe(true);
   });
 
   it("ArduPilot keeps Bus setup as the first section", () => {

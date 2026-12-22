@@ -2,7 +2,7 @@
 
 /**
  * @module node-detail/PluginPageMount
- * @description The body of a plugin Agent page or node surface. Looks up the
+ * @description The body of a plugin Agent page, node surface or home page tab. Looks up the
  * loaded contribution for (install, panel) in the surrounding
  * `PluginHostProvider` and mounts it through `PluginContributionMount`, which
  * owns the capability gate and the iframe / inline branch. Until the bundle is
@@ -20,7 +20,7 @@ export function PluginPageMount({
   installId,
   panelId,
 }: {
-  slot: Extract<PluginSlotName, "node.agent.page" | "node.surface">;
+  slot: Extract<PluginSlotName, "node.agent.page" | "node.surface" | "node.home">;
   installId: string;
   panelId: string;
 }) {

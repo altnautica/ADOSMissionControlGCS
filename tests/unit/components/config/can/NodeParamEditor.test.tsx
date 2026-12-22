@@ -102,6 +102,14 @@ describe("NodeParamEditor", () => {
     });
   });
 
+  it("stages nothing when a number is cleared", async () => {
+    const { client } = buildClient();
+    renderWithIntl(<NodeParamEditor nodeId={11} client={client} onClose={() => undefined} />);
+    const input = await screen.findByLabelText("GPS_TYPE value");
+    fireEvent.change(input, { target: { value: "" } });
+    expect(screen.getByTestId("node-param-editor-dirty-count").textContent).toContain("0");
+  });
+
   it("invokes saveAllDirty when Send all dirty is clicked", async () => {
     const { client } = buildClient();
     renderWithIntl(<NodeParamEditor nodeId={11} client={client} onClose={() => undefined} />);

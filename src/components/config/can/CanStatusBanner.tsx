@@ -22,6 +22,7 @@ import { useDroneCanNodeStore } from "@/stores/dronecan/node-store";
 import { useDroneCanBusStore } from "@/stores/dronecan/bus-store";
 import { useSlcanModeStore } from "@/stores/slcan-mode-store";
 import { useClockTick } from "@/lib/agent/freshness";
+import type { FcValues } from "@/components/fc/workbench/page-spec";
 
 function formatBitrate(value: number | undefined): string {
   if (!value || value <= 0) return "—";
@@ -30,12 +31,7 @@ function formatBitrate(value: number | undefined): string {
   return String(value);
 }
 
-export interface CanStatusBannerProps {
-  /** Live param map keyed by ArduPilot parameter name (from usePanelParams). */
-  params: Map<string, number>;
-}
-
-export function CanStatusBanner({ params }: CanStatusBannerProps) {
+export function CanStatusBanner({ values }: { values: FcValues }) {
   const t = useTranslations("canConfig.banner");
 
   const selectedDrone = useDroneManager((s) => s.getSelectedDrone());
@@ -50,9 +46,9 @@ export function CanStatusBanner({ params }: CanStatusBannerProps) {
   const fps = useDroneCanBusStore((s) => s.counters.fps);
   const slcanState = useSlcanModeStore((s) => s.state);
 
-  const can1Bitrate = params.get("CAN_P1_BITRATE");
-  const can2Bitrate = params.get("CAN_P2_BITRATE");
-  const slcanCport = params.get("CAN_SLCAN_CPORT") ?? 0;
+  const can1Bitrate = values.get("CAN_P1_BITRATE");
+  const can2Bitrate = values.get("CAN_P2_BITRATE");
+  const slcanCport = values.get("CAN_SLCAN_CPORT") ?? 0;
   const slcanActive = slcanState === "SLCAN_ACTIVE";
 
   return (

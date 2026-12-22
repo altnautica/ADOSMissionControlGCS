@@ -22,6 +22,7 @@ import { clashedUnboundSkills } from "@/stores/settings/keybindings-slice";
 import { useSkillRegistry } from "@/lib/skills";
 import { skillDisplayLabel } from "@/lib/skills/skill-label";
 import { useTranslations } from "next-intl";
+import { useShallow } from "zustand/react/shallow";
 import { Button } from "@/components/ui/button";
 import { SettingRow, SettingSwitch } from "@/components/ui/setting-row";
 import { useToast } from "@/components/ui/toast";
@@ -86,7 +87,14 @@ export function TestRow() {
 
 /** On-screen sticks (Controls) and voice prompts (Sound). */
 export function PrefsRow() {
-  const prefs = useCockpitPrefsStore();
+  const prefs = useCockpitPrefsStore(
+    useShallow((s) => ({
+      onScreenSticks: s.onScreenSticks,
+      setOnScreenSticks: s.setOnScreenSticks,
+      voicePrompts: s.voicePrompts,
+      setVoicePrompts: s.setVoicePrompts,
+    })),
+  );
   return (
     <div data-testid="cockpit-prefs">
       <SettingSwitch label={specString("flow.on_screen_sticks")} checked={prefs.onScreenSticks} onChange={prefs.setOnScreenSticks} />

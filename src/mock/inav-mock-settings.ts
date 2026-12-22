@@ -10,6 +10,7 @@
  */
 
 import type { CommandResult, SettingsCapability, MspSerialPort, HsvColor, BfLedModeColor } from "@/lib/protocol/types";
+import type { StripLed } from "@/lib/protocol/types/betaflight";
 import type {
   MotorMixerRule,
   INavServoMixerRule,
