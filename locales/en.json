@@ -12650,5 +12650,207 @@
       "linkChannel": "Channel",
       "linkLost": "Lost packets"
     }
+  },
+  "fcVisuals": {
+    "noLive": "No live data",
+    "battery": {
+      "label": "Battery, low at {low}, critical at {critical}",
+      "voltage": "Voltage",
+      "current": "Current",
+      "used": "Used of {capacity}",
+      "critical": "critical",
+      "low": "low",
+      "full": "full"
+    },
+    "airframe": {
+      "label": "{shape} from above, {count, plural, =0 {motors not reported} one {# motor} other {# motors}}",
+      "yawServo": "Yaw servo {n}",
+      "shape": {
+        "multirotor": "Multirotor",
+        "plane": "Plane",
+        "vtol": "VTOL",
+        "tailsitter": "Tailsitter",
+        "heli": "Helicopter",
+        "rover": "Rover",
+        "boat": "Boat",
+        "sub": "Submarine"
+      },
+      "part": {
+        "aileron": "Aileron",
+        "elevator": "Elevator",
+        "elevon": "Elevon",
+        "steering": "Steering",
+        "drive": "Drive",
+        "rudder": "Rudder",
+        "tailRotor": "Tail rotor"
+      }
+    },
+    "outputs": {
+      "label": "{count, plural, one {# output} other {# outputs}}",
+      "none": "No outputs are assigned.",
+      "legend": "µs, lines mark the limits"
+    },
+    "failsafe": {
+      "label": "What the vehicle does when something fails",
+      "none": "The vehicle reports no failsafe settings.",
+      "off": "Not protected",
+      "trigger": {
+        "radio": "Radio lost",
+        "groundStation": "Ground link lost",
+        "batteryLow": "Battery low",
+        "batteryCritical": "Battery critical",
+        "position": "Position lost",
+        "fence": "Fence crossed"
+      }
+    },
+    "sticks": {
+      "label": "Sticks and radio channels",
+      "axes": "{across} {a} · {up} {b}",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "throttle": "Throttle",
+      "yaw": "Yaw"
+    },
+    "modes": {
+      "label": "Flight mode switch on channel {channel}",
+      "notReported": "Not reported"
+    },
+    "fence": {
+      "label": "Fence: ceiling {ceiling}, floor {floor}, radius {radius}",
+      "ceiling": "Ceiling {m}",
+      "floor": "Floor {m}",
+      "radius": "Radius {m}",
+      "noRadius": "No radius limit",
+      "height": "Height",
+      "fromHome": "From home",
+      "off": "The fence is off",
+      "polygon": "Plan polygons also apply"
+    },
+    "return": {
+      "label": "Return at {height}, touches down at {speed}",
+      "home": "Home",
+      "start": "Now",
+      "cruise": "back to home",
+      "slowBelow": "slow below {m}",
+      "flare": "flare at {m}"
+    },
+    "attitude": {
+      "label": "Attitude and board mounting",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "heading": "Heading",
+      "mounting": "Board mounting"
+    },
+    "thrust": {
+      "label": "Thrust curve, expo {expo}",
+      "throttle": "Throttle %",
+      "thrust": "Thrust %",
+      "arm": "armed idle",
+      "min": "minimum",
+      "hover": "hover",
+      "max": "maximum"
+    },
+    "speed": {
+      "label": "Airspeed range {min} to {max}, cruise {cruise}",
+      "airspeed": "Airspeed now",
+      "stall": "stall",
+      "min": "minimum",
+      "cruise": "cruise",
+      "max": "maximum"
+    },
+    "filter": {
+      "label": "Gyro filters: low pass {lowPass} Hz, {count, plural, one {# notch} other {# notches}}",
+      "passed": "Passed, dB",
+      "frequency": "Hz",
+      "vibration": "Vibration"
+    },
+    "response": {
+      "label": "Measured response on each axis",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw",
+      "window": "last 10 s"
+    },
+    "gps": {
+      "label": "Satellite fix and antenna position",
+      "satellites": "Satellites",
+      "antenna": "Antenna from centre",
+      "offset": "{x} cm ahead, {y} cm right",
+      "fix": {
+        "none": "No fix",
+        "2d": "2D fix",
+        "3d": "3D fix",
+        "dgps": "DGPS",
+        "rtkFloat": "RTK float",
+        "rtkFixed": "RTK fixed"
+      }
+    },
+    "ekf": {
+      "set": "Set {n}",
+      "health": "Estimator health",
+      "axis": {
+        "POSXY": "Position",
+        "VELXY": "Speed",
+        "POSZ": "Height",
+        "VELZ": "Climb",
+        "YAW": "Heading"
+      },
+      "check": {
+        "velocityVariance": "Speed",
+        "posHorizVariance": "Position",
+        "posVertVariance": "Height",
+        "compassVariance": "Compass"
+      }
+    },
+    "range": {
+      "label": "Distance sensor, {min} to {max}",
+      "from": "from {m}",
+      "to": "to {m}",
+      "now": "Measured now",
+      "notDown": "Not facing down"
+    },
+    "radar": {
+      "traffic": "Nearby air traffic",
+      "obstacles": "Obstacles around the vehicle",
+      "sailing": "Wind and the angle the boat cannot sail",
+      "contacts": "{count, plural, =0 {No traffic in range} one {# aircraft} other {# aircraft}}",
+      "nearest": "Nearest {m} m",
+      "clear": "Nothing in range",
+      "wind": "Wind {speed} m/s"
+    },
+    "transition": {
+      "label": "Transition completes at {done} in {time}",
+      "lift": "Lift motors",
+      "wing": "Wing",
+      "airspeed": "Airspeed, m/s",
+      "time": "Time limit {s}",
+      "caption": "Share of lift against airspeed"
+    },
+    "gimbal": {
+      "label": "Gimbal angles and limits",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw",
+      "noLimits": "limits not reported"
+    },
+    "link": {
+      "label": "Telemetry radio signal and noise",
+      "rssi": "Signal",
+      "remrssi": "Far signal",
+      "noise": "Noise",
+      "remnoise": "Far noise",
+      "window": "last minute"
+    },
+    "ports": {
+      "label": "{used} of {count} ports in use",
+      "unused": "Unused"
+    },
+    "rates": {
+      "label": "Turn rate against stick, up to {max} degrees a second",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw",
+      "stick": "Stick"
+    }
   }
 }

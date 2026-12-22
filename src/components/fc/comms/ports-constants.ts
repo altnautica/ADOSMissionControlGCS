@@ -33,7 +33,8 @@ export const PX4_PORT_SERVICES = [
 
 /** Values of every *_CONFIG port selector. A board has only some of them. */
 export const PX4_SERIAL_PORTS: ReadonlyMap<number, string> = new Map([
-  [0, "Disabled"], [6, "UART 6"],
+  [0, "Disabled"],
+  ...Array.from({ length: 9 }, (_, i): [number, string] => [i + 1, `UART ${i + 1}`]),
   [101, "TELEM1"], [102, "TELEM2"], [103, "TELEM3"], [104, "TELEM4"],
   [201, "GPS1"], [202, "GPS2"], [203, "GPS3"],
   [300, "Radio controller"], [301, "Wi-Fi port"], [401, "EXT2"], [1000, "Ethernet"],

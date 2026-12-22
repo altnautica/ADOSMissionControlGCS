@@ -33,6 +33,7 @@ export const OUTPUT_BANKS: readonly OutputBank[] = [
 
 /** PWM_*_TIMn: the protocol of every output on one timer. */
 export const TIMER_PROTOCOLS: ReadonlyMap<number, string> = new Map([
+  [-8, "BDShot150"], [-7, "BDShot300"], [-6, "BDShot600"],
   [-5, "DShot150"], [-4, "DShot300"], [-3, "DShot600"], [-1, "OneShot"],
   [50, "PWM 50 Hz"], [100, "PWM 100 Hz"], [200, "PWM 200 Hz"], [400, "PWM 400 Hz"],
 ]);

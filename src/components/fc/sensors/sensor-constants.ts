@@ -26,6 +26,7 @@ export const PX4_RANGEFINDER_DRIVERS: readonly { param: string; label: string; v
     label: "LightWare",
     values: new Map([
       [0, "Disabled"], [1, "SF10/a"], [2, "SF10/b"], [3, "SF10/c"], [4, "SF11/c"], [5, "SF/LW20/b"], [6, "SF/LW20/c"], [7, "SF/LW30/d"],
+      [8, "GRF250"], [9, "GRF500"],
     ]),
   },
 ];

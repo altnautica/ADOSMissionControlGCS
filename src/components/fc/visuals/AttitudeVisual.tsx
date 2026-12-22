@@ -1,0 +1,83 @@
+"use client";
+
+/**
+ * @module fc/visuals/AttitudeVisual
+ * @description How the vehicle sits now: a horizon that tilts with it, its
+ * heading, and which way the flight controller is mounted in the frame.
+ * @license GPL-3.0-only
+ */
+
+import { useRef } from "react";
+import { useTranslations } from "next-intl";
+import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { live, show, useLive, write } from "./live";
+import type { FcVisualProps } from "./types";
+import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
+
+const R = 92;
+const PX_PER_DEG = 2;
+
+export function AttitudeVisual({ values }: FcVisualProps) {
+  const t = useTranslations("fcVisuals.attitude");
+  const metadata = useParamMetadataMap();
+  const world = useRef<SVGGElement>(null);
+  const roll = useRef<SVGTextElement>(null);
+  const pitch = useRef<SVGTextElement>(null);
+  const heading = useRef<SVGTextElement>(null);
+  const note = useRef<HTMLSpanElement>(null);
+
+  useLive(() => {
+    const a = live("attitude");
+    if (note.current) note.current.hidden = a !== null;
+    show(world.current, a !== null);
+    if (a) world.current?.setAttribute("transform", `rotate(${-a.roll}) translate(0 ${a.pitch * PX_PER_DEG})`);
+    write(roll.current, shown(a?.roll, "°", 1));
+    write(pitch.current, shown(a?.pitch, "°", 1));
+    write(heading.current, shown(a ? (a.yaw + 360) % 360 : null, "°"));
+  });
+
+  const mount = firstOf(values, "AHRS_ORIENTATION", "SENS_BOARD_ROT", "align_board_yaw");
+  const mounted = mount && (metadata.get(mount.name)?.values?.get(mount.value) ?? shown(mount.value, "°"));
+  // The named rotations that are only a turn about the vertical can be drawn.
+  const turn = mounted ? /^yaw\s*(\d+)$/i.exec(mounted.trim())?.[1] : undefined;
+  const yaw = mount?.value === 0 ? 0 : turn ? Number(turn) : null;
+
+  return (
+    <VisualFrame label={t("label")} note={note}>
+      <defs>
+        <clipPath id="fc-attitude"><circle r={R} /></clipPath>
+      </defs>
+      <g transform="translate(130 130)">
+        <circle r={R} className="fill-bg-tertiary" />
+        <g clipPath="url(#fc-attitude)">
+          <g ref={world} style={{ display: "none" }}>
+            <rect x={-300} y={-600} width={600} height={600} style={{ fill: "var(--horizon-sky-low)" }} />
+            <rect x={-300} y={0} width={600} height={600} style={{ fill: "var(--horizon-ground-high)" }} />
+            <path d="M-300 0H300" className="stroke-white" strokeWidth={1.5} />
+            {[-30, -20, -10, 10, 20, 30].map((d) => (
+              <path key={d} d={`M${d % 20 === 0 ? -22 : -12} ${-d * PX_PER_DEG}h${d % 20 === 0 ? 44 : 24}`} className="stroke-white/80" strokeWidth={1.2} />
+            ))}
+          </g>
+        </g>
+        <circle r={R} className="fill-none stroke-border-strong" strokeWidth={2} />
+        <path d="M-46 0h30M16 0h30M-9 6l9 -6l9 6" className="fill-none stroke-accent-primary" strokeWidth={3.5} strokeLinecap="round" />
+      </g>
+      {([["roll", roll], ["pitch", pitch], ["heading", heading]] as const).map(([key, ref], i) => (
+        <g key={key} transform={`translate(${50 + i * 80} 252)`}>
+          <Label x={0} y={0} tone="ink" size={15} bold textRef={ref} />
+          <Label x={0} y={18}>{t(key)}</Label>
+        </g>
+      ))}
+      <g transform="translate(318 126)">
+        <path d="M0 -84q14 10 14 30v88q0 12 -14 12t-14 -12v-88q0 -20 14 -30z" className="fill-bg-tertiary stroke-border-strong" />
+        <path d="M-52 -8h104" className="stroke-border-strong" strokeWidth={8} strokeLinecap="round" />
+        <g transform={`rotate(${yaw ?? 0})`} className={yaw === null ? "opacity-50" : undefined}>
+          <rect x={-20} y={-20} width={40} height={40} rx={5} className="fill-accent-primary/25 stroke-accent-primary" strokeWidth={1.5} />
+          {yaw !== null && <path d="M0 12V-10M-6 -4l6 -8l6 8" className="fill-none stroke-accent-primary" strokeWidth={2.5} strokeLinecap="round" />}
+        </g>
+      </g>
+      <Label x={318} y={252} tone="ink" size={13} bold>{mounted ?? "—"}</Label>
+      <Label x={318} y={270}>{t("mounting")}</Label>
+    </VisualFrame>
+  );
+}

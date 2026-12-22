@@ -1,0 +1,140 @@
+"use client";
+
+/**
+ * @module fc/visuals/FailsafeVisual
+ * @description What the vehicle does when something fails, one path per
+ * trigger: the event, when it counts as failed, and the action it ends in. A
+ * trigger that is switched off reads as unprotected, not as absent.
+ * @license GPL-3.0-only
+ */
+
+import { useTranslations } from "next-intl";
+import { ArrowRight, BatteryLow, Compass, Hexagon, Home, OctagonX, Pause, PlaneLanding, Radio, RadioTower, TriangleAlert, type LucideIcon } from "lucide-react";
+import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { cn } from "@/lib/utils";
+import type { FcValues, FcVisualProps } from "./types";
+import { firstOf, shown } from "./VisualFrame";
+
+interface TriggerSpec {
+  id: "radio" | "groundStation" | "batteryLow" | "batteryCritical" | "position" | "fence";
+  icon: LucideIcon;
+  /** Parameter names that hold the action, by firmware; the first present wins. */
+  action: readonly string[];
+  /** On or off lives elsewhere: the trigger is off while this one is 0. */
+  enable?: readonly string[];
+  /** When it counts as failed, with the unit it is stored in. */
+  after?: readonly (readonly [name: string, unit: string, digits?: number])[];
+  /** Action values that switch the trigger off. Default: 0. */
+  off?: Readonly<Record<string, readonly number[]>>;
+}
+
+export const FAILSAFE_TRIGGERS: readonly TriggerSpec[] = [
+  {
+    id: "radio",
+    icon: Radio,
+    action: ["FS_THR_ENABLE", "NAV_RCL_ACT", "FS_SHORT_ACTN", "failsafe_procedure", "BF_FAILSAFE_PROCEDURE"],
+    enable: ["THR_FAILSAFE"],
+    after: [["COM_RC_LOSS_T", "s", 1], ["RC_FS_TIMEOUT", "s", 1], ["FS_THR_VALUE", "µs"], ["THR_FS_VALUE", "µs"]],
+    // 3 disables Plane's short action and is "none" on iNav; Betaflight has no off.
+    off: { FS_SHORT_ACTN: [3], failsafe_procedure: [3], BF_FAILSAFE_PROCEDURE: [], NAV_RCL_ACT: [] },
+  },
+  {
+    id: "groundStation",
+    icon: RadioTower,
+    action: ["NAV_DLL_ACT", "FS_LONG_ACTN", "FS_GCS_ENABLE"],
+    enable: ["FS_GCS_ENABL"],
+    after: [["COM_DL_LOSS_T", "s"], ["FS_LONG_TIMEOUT", "s"], ["FS_GCS_TIMEOUT", "s"]],
+  },
+  { id: "batteryLow", icon: BatteryLow, action: ["BATT_FS_LOW_ACT", "COM_LOW_BAT_ACT"], after: [["BATT_LOW_VOLT", "V", 1], ["BAT_LOW_THR", "", 2]] },
+  { id: "batteryCritical", icon: BatteryLow, action: ["BATT_FS_CRT_ACT"], after: [["BATT_CRT_VOLT", "V", 1]] },
+  { id: "position", icon: Compass, action: ["FS_EKF_ACTION"], after: [["FS_EKF_THRESH", "", 1]] },
+  { id: "fence", icon: Hexagon, action: ["FENCE_ACTION", "GF_ACTION"], enable: ["FENCE_ENABLE"] },
+];
+
+export type FailsafeOutcome = "return" | "land" | "stop" | "hold" | "warn";
+
+const OUTCOME_ICON: Record<FailsafeOutcome, LucideIcon> = {
+  return: Home,
+  land: PlaneLanding,
+  stop: OctagonX,
+  hold: Pause,
+  warn: TriangleAlert,
+};
+
+/** Reads the outcome from the firmware's own words for the option. */
+export function outcomeOf(label: string): FailsafeOutcome {
+  if (/rtl|rth|return|autoland/i.test(label)) return "return";
+  if (/terminate|disarm|drop|parachute/i.test(label)) return "stop";
+  if (/land/i.test(label)) return "land";
+  if (/hold|brake|loiter|circle|glide|fbw/i.test(label)) return "hold";
+  return "warn";
+}
+
+export interface FailsafeRow {
+  id: TriggerSpec["id"];
+  icon: LucideIcon;
+  /** The parameter that decides the action. */
+  param: string;
+  value: number;
+  off: boolean;
+  after: string | null;
+}
+
+export function failsafeRows(values: FcValues): FailsafeRow[] {
+  return FAILSAFE_TRIGGERS.flatMap((trigger) => {
+    const action = firstOf(values, ...trigger.action);
+    if (!action) return [];
+    const enable = trigger.enable ? firstOf(values, ...trigger.enable) : null;
+    const offValues = trigger.off?.[action.name] ?? [0];
+    const after = trigger.after?.find(([name]) => (values.get(name) ?? 0) > 0);
+    return [{
+      id: trigger.id,
+      icon: trigger.icon,
+      param: action.name,
+      value: action.value,
+      off: enable?.value === 0 || offValues.includes(action.value),
+      after: after ? shown(values.get(after[0]), after[1], after[2] ?? 0) : null,
+    }];
+  });
+}
+
+export function FailsafeVisual({ values, dirty }: FcVisualProps) {
+  const t = useTranslations("fcVisuals.failsafe");
+  const metadata = useParamMetadataMap();
+  const rows = failsafeRows(values);
+  if (rows.length === 0) return <p className="m-auto text-xs text-text-tertiary">{t("none")}</p>;
+  return (
+    <ul aria-label={t("label")} className="flex h-full min-h-[220px] flex-col justify-center gap-1.5">
+      {rows.map((row) => {
+        const label = metadata.get(row.param)?.values?.get(row.value) ?? String(row.value);
+        const outcome = outcomeOf(label);
+        const Outcome = row.off ? TriangleAlert : OUTCOME_ICON[outcome];
+        const Trigger = row.icon;
+        return (
+          <li
+            key={row.id}
+            data-trigger={row.id}
+            data-off={row.off || undefined}
+            className={cn(
+              "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)] items-center gap-2 rounded-lg border px-3 py-1.5",
+              dirty.has(row.param) ? "border-accent-primary" : "border-border-default",
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <Trigger size={16} className="shrink-0 text-text-tertiary" aria-hidden />
+              <span className="min-w-0">
+                <span className="block truncate text-xs text-text-primary">{t(`trigger.${row.id}`)}</span>
+                {row.after && <span className="block font-mono text-2xs text-text-tertiary">{row.after}</span>}
+              </span>
+            </span>
+            <ArrowRight size={14} className={cn("shrink-0", row.off ? "text-text-tertiary/40" : "text-text-tertiary")} aria-hidden />
+            <span className={cn("flex min-w-0 items-center gap-2 text-xs", row.off ? "text-status-warning" : outcome === "stop" ? "text-status-error" : "text-text-primary")}>
+              <Outcome size={16} className="shrink-0" aria-hidden />
+              <span className="line-clamp-2" title={label}>{row.off ? t("off") : label}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

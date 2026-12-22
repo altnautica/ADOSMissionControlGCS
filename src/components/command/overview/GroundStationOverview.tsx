@@ -35,7 +35,6 @@ export function GroundStationOverview({ name, nodeDeviceId }: GroundStationOverv
       fetchLogs();
     }
   }, [connected, fetchServices, fetchResources, fetchLogs]);
-
   if (!direct) {
     return (
       <div className="p-4 space-y-4">
@@ -55,8 +54,6 @@ export function GroundStationOverview({ name, nodeDeviceId }: GroundStationOverv
           </div>
           <AgentDisconnectedPage />
         </>
-      );
-    }
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3">
         <div className="w-5 h-5 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />

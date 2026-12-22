@@ -26,11 +26,8 @@ import { StaleOverlay } from "@/components/shared/link-up/StaleOverlay";
 import { StaleBanner } from "../shared/StaleBanner";
 import { VideoRestartBanner } from "../shared/VideoRestartBanner";
 import { VideoFeedCard } from "../shared/VideoFeedCard";
-import { ComputeMetricsCard } from "../shared/ComputeMetricsCard";
 import { StatTile } from "../shared/StatTile";
-import { NodeReachBlock } from "../shared/NodeReachBlock";
 import { useNodeDirectAgent } from "../settings/use-node-direct-agent";
-import { NodeNotAttachedNotice } from "./NodeNotAttachedNotice";
 import { OverviewTile, OverviewSection, OverviewGrid } from "./OverviewGrid";
 import { effectiveNodeProfile, useFcHeartbeatFresh } from "@/components/dashboard/node-detail/node-brand";
 import { useReachedViaName } from "@/lib/nodes/reach-provenance";
@@ -68,7 +65,6 @@ import { StatusTextCard } from "@/components/command/shared/StatusTextCard";
           add-a-computer CTA below. */}
       {bandReachable && (
         <CompanionBand droneId={ctx.droneId} />
-
       {/* A companion this node HAS but the GCS cannot reach. Rendering
           nothing here lost half the surface with no explanation, and the
           add-a-computer CTA was suppressed because the companion IS known. */}
@@ -90,10 +86,8 @@ import { StatusTextCard } from "@/components/command/shared/StatusTextCard";
           </OverviewTile>
         </OverviewGrid>
       )}
-
       {/* The flight-controller console — always present. */}
       <FcBand ctx={ctx} />
-
       {!companionKnown && (
         <OverviewGrid>
           <OverviewTile span="half">
@@ -110,7 +104,6 @@ import { StatusTextCard } from "@/components/command/shared/StatusTextCard";
  * is on the Flight tab.
  */
 function FcBand({ ctx }: { ctx: SurfaceContext }) {
-  return (
     <OverviewSection>
       <OverviewTile span="half">
         <ParamsSnapshotTile isConnected={ctx.isConnected} />
@@ -129,11 +122,7 @@ function FcBand({ ctx }: { ctx: SurfaceContext }) {
         <OverviewTile span="half">
           <RcInputCard />
         </OverviewTile>
-      )}
     </OverviewSection>
-  );
-}
-
  * A companion the node HAS but this browser cannot reach right now. Names it,
  * says so, and offers the two things that recover it.
 function CompanionOfflineNotice({
@@ -188,7 +177,6 @@ function CompanionBand({ droneId }: { droneId: string }) {
       fetchLogs();
     }
   }, [connected, fetchServices, fetchResources, fetchLogs]);
-
     <div className="relative space-y-4">
       <StaleBanner />
       <VideoRestartBanner />
@@ -230,9 +218,7 @@ function CompanionBand({ droneId }: { droneId: string }) {
       </OverviewSection>
 /** Inline recognition affordance shown on an FC-only node — the FC console is
  * complete without a companion, this just explains the upgrade path. */
-function AddCompanionCta() {
   const t = useTranslations("nodeConsole");
-  const openDialog = usePairDialogStore((s) => s.openDialog);
     <div className="flex h-full flex-col justify-between rounded-lg border border-dashed border-border-default bg-bg-secondary p-4">
       <div>
         <h3 className="text-sm font-semibold text-text-primary">
@@ -241,11 +227,9 @@ function AddCompanionCta() {
         <p className="mt-1 text-xs text-text-secondary">
           {t("companionCta.body")}
         </p>
-      </div>
         onClick={() => openDialog()}
         className="mt-3 self-start rounded-md border border-border-default bg-bg-tertiary px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-accent-primary hover:text-accent-primary"
         {t("companionCta.action")}
-    </div>
 /** Params snapshot — cached-param count, opening the Parameters tab. */
 function ParamsSnapshotTile({ isConnected }: { isConnected: boolean }) {
   const t = useTranslations("nodeConsole");
@@ -273,8 +257,6 @@ function ParamsSnapshotTile({ isConnected }: { isConnected: boolean }) {
 
   const value =
     !fcLive || count === null ? "—" : count === 0 ? "0" : String(count);
-
-  return (
     <button
       type="button"
       onClick={() => setPendingDetailTab("parameters")}
@@ -288,5 +270,3 @@ function ParamsSnapshotTile({ isConnected }: { isConnected: boolean }) {
         hint={t("params.openHint")}
       />
     </button>
-  );
-}

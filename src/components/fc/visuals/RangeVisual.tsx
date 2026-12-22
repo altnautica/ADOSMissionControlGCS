@@ -1,0 +1,60 @@
+"use client";
+
+/**
+ * @module fc/visuals/RangeVisual
+ * @description The distance sensor's beam: the span it can measure, the dead
+ * zone in front of it, and what it reads now.
+ * @license GPL-3.0-only
+ */
+
+import { useRef } from "react";
+import { useTranslations } from "next-intl";
+import { clamp01, live, show, useLive, write } from "./live";
+import type { FcVisualProps } from "./types";
+import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
+
+const TOP = 54;
+const TALL = 200;
+/** MAV_SENSOR_ROTATION_PITCH_270: pointing at the ground. */
+const DOWN = 25;
+
+export function RangeVisual({ values }: FcVisualProps) {
+  const t = useTranslations("fcVisuals.range");
+  const min = firstOf(values, "RNGFND1_MIN", "EKF2_MIN_RNG")?.value ?? null;
+  const max = firstOf(values, "RNGFND1_MAX", "EKF2_RNG_A_HMAX")?.value ?? null;
+  const span = Math.max(max ?? 0, 1);
+  const beam = useRef<SVGGElement>(null);
+  const reading = useRef<SVGTextElement>(null);
+  const note = useRef<HTMLSpanElement>(null);
+
+  useLive(() => {
+    const d = live("distanceSensor");
+    if (note.current) note.current.hidden = d !== null;
+    // DISTANCE_SENSOR is in centimetres.
+    const m = d ? d.currentDistance / 100 : null;
+    show(beam.current, m !== null);
+    if (m !== null) beam.current?.setAttribute("transform", `translate(0 ${TOP + clamp01(m / span) * TALL})`);
+    write(reading.current, shown(m, "m", 2));
+  });
+
+  const yMin = TOP + clamp01((min ?? 0) / span) * TALL;
+  const wide = (y: number) => ((y - TOP) / TALL) * 70 + 6;
+  const forward = firstOf(values, "RNGFND1_ORIENT")?.value;
+  return (
+    <VisualFrame label={t("label", { min: shown(min, "m", 2), max: shown(max, "m", 1) })} note={note}>
+      <path d={`M150 ${TOP}L${150 - wide(TOP + TALL)} ${TOP + TALL}H${150 + wide(TOP + TALL)}z`} className="fill-accent-primary/15" />
+      <path d={`M150 ${TOP}L${150 - wide(yMin)} ${yMin}H${150 + wide(yMin)}z`} className="fill-status-warning/50" />
+      <path d="M118 40h64q8 0 8 8t-8 8h-64q-8 0 -8 -8t8 -8z" className="fill-bg-tertiary stroke-border-strong" />
+      <path d="M96 32h28M176 32h28M110 32v10M190 32v10" className="stroke-border-strong" strokeWidth={3} strokeLinecap="round" />
+      <line x1={60} x2={240} y1={TOP + TALL} y2={TOP + TALL} className="stroke-border-strong" strokeWidth={2} />
+      <Label x={250} y={yMin} anchor="start" tone="warn" size={12}>{t("from", { m: shown(min, "m", 2) })}</Label>
+      <Label x={250} y={TOP + TALL} anchor="start" tone="ink" size={12}>{t("to", { m: shown(max, "m", 1) })}</Label>
+      <g ref={beam} style={{ display: "none" }}>
+        <path d="M90 0h120" className="stroke-text-primary" strokeWidth={3} strokeLinecap="round" />
+      </g>
+      <Label x={330} y={118} tone="ink" size={24} bold textRef={reading} />
+      <Label x={330} y={142}>{t("now")}</Label>
+      {forward !== undefined && forward !== DOWN && <Label x={330} y={40} tone="muted">{t("notDown")}</Label>}
+    </VisualFrame>
+  );
+}

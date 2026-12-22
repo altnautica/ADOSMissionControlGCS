@@ -13,11 +13,9 @@ import { NodeReachBlock } from "../shared/NodeReachBlock";
 import { AgentDisconnectedPage } from "../AgentDisconnectedPage";
 import { NodeNotAttachedNotice } from "./NodeNotAttachedNotice";
 import { OverviewGrid, OverviewTile } from "./OverviewGrid";
-import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 export interface VisorOverviewProps {
   name?: string;
   nodeDeviceId: string | null;
-}
 export function VisorOverview({ name, nodeDeviceId }: VisorOverviewProps) {
   const t = useTranslations("visor.overview");
   const attachedConnected = useAgentConnectionStore((s) => s.connected);
@@ -65,7 +63,6 @@ export function VisorOverview({ name, nodeDeviceId }: VisorOverviewProps) {
       </div>
     );
   }
-
   const title = name || status.board?.name || status.board?.model || t("fallbackTitle");
     <div className="space-y-4 p-4">
       {/* Cloud-only reach: the sensor routes are LAN-only, so say so instead
