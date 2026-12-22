@@ -193,12 +193,15 @@ function Screen({ screen, onScreen, copied, onCopy }: {
       error={model.error}
       onRefresh={model.refresh}
       actions={
-        <SegmentedControl
-          ariaLabel={t("osdScreen")}
-          value={String(screen)}
-          options={OSD_SCREENS.map((n) => ({ value: String(n), label: t("osdScreenN", { n }) }))}
-          onChange={(n) => onScreen(Number(n))}
-        />
+        <>
+          <span className="text-xs text-text-tertiary">{t("osdScreen")}</span>
+          <SegmentedControl
+            ariaLabel={t("osdScreen")}
+            value={String(screen)}
+            options={OSD_SCREENS.map((n) => ({ value: String(n), label: String(n), title: t("osdScreenN", { n }) }))}
+            onChange={(n) => onScreen(Number(n))}
+          />
+        </>
       }
       visual={<ScreenPicture elements={onScreenNow} cols={cols} rows={rows} selected={selected} onSelect={setSelected} onMove={(id, x, y) => place(id, { x, y })} />}
       changes={{

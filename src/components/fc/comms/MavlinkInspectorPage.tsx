@@ -13,7 +13,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Download, Pause, Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FcPage } from "@/components/fc/workbench/FcPage";
-import { EmptyNote, LIST_BOX, LIST_TABLE } from "@/components/fc/workbench/full-page";
+import { EmptyNote, FillPage, LIST_BOX, LIST_TABLE } from "@/components/fc/workbench/full-page";
 import { downloadBlob } from "@/lib/download";
 import { MSG_NAMES } from "@/lib/protocol/messages/msg-names";
 import { RingBuffer } from "@/lib/ring-buffer";
@@ -135,7 +135,7 @@ export function MavlinkInspectorPage() {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder={t("filterExample")}
-            className="h-8 w-52 rounded-md border border-border-default bg-bg-tertiary px-2 text-xs text-text-primary focus-ring placeholder:text-text-tertiary"
+            className="h-8 w-32 rounded-md border border-border-default bg-bg-tertiary px-2 text-xs text-text-primary focus-ring placeholder:text-text-tertiary @min-[700px]:w-52"
           />
           <Button variant="ghost" size="sm" aria-pressed={paused} icon={paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />} onClick={() => setPaused(!paused)}>
             {paused ? t("resume") : t("pause")}
@@ -158,8 +158,8 @@ export function MavlinkInspectorPage() {
         </>
       }
     >
-      <div className="flex flex-1 flex-col gap-3 @min-[900px]:flex-row">
-        <div className={cn(LIST_BOX, "min-h-40! @min-[900px]:max-w-64")}>
+      <FillPage className="@min-[900px]:flex-row">
+        <div className={cn(LIST_BOX, "@min-[900px]:max-w-64")}>
           <table className={LIST_TABLE}>
             <thead><tr><th>{t("message")}</th><th className="text-right!">Hz</th></tr></thead>
             <tbody>
@@ -233,7 +233,7 @@ export function MavlinkInspectorPage() {
             </div>
           </div>
         </div>
-      </div>
+      </FillPage>
     </FcPage>
   );
 }

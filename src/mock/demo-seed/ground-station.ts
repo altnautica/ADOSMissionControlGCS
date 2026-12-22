@@ -259,6 +259,7 @@ export function seedGroundStationStore(): void {
     display: { resolution: "480x320", kiosk_enabled: false },
     // Attached peripherals for the Peripherals tab.
     peripherals: {
+      loadedFrom: null,
       list: [
         {
           id: "oled-0",

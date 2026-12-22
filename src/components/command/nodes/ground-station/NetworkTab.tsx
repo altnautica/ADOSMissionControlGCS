@@ -24,6 +24,7 @@ import { useGroundStationPoll } from "./use-gs-poll";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useDemoMode } from "@/hooks/use-demo-mode";
 import { useGroundStationStore } from "@/stores/ground-station-store";
+import { INITIAL_UPLINK } from "@/stores/ground-station/initial-state";
 import { WifiSection } from "@/components/hardware/network/WifiSection";
 import { EthernetSection } from "@/components/hardware/network/EthernetSection";
 import { CellularSection } from "@/components/hardware/network/CellularSection";
@@ -45,17 +46,20 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
   const direct = useNodeDirectAgent(nodeDeviceId);
   const agentUrl = direct?.agentUrl ?? null;
   const apiKey = direct?.apiKey ?? null;
-  // The load-once slices are shown only when they were read from this node. The
+  // The network slices are shown only when they were read from this node. The
   // demo's are seeded for the node on screen and name no address.
   const demo = useDemoMode();
   const target = groundStationApiFromAgent(agentUrl, apiKey)?.baseUrl ?? null;
   const uplinkOwned = useGroundStationStore((s) => demo || (target !== null && s.uplinkFor === target));
 
-  const ap = useGroundStationStore((s) => s.ap);
-  const network = useGroundStationStore((s) => s.network);
+  const storeAp = useGroundStationStore((s) => s.ap);
+  const ap = uplinkOwned ? storeAp : null;
+  const storeNetwork = useGroundStationStore((s) => s.network);
+  const network = uplinkOwned ? storeNetwork : null;
   const storeModem = useGroundStationStore((s) => s.modem);
   const modem = uplinkOwned ? storeModem : null;
-  const uplink = useGroundStationStore((s) => s.uplink);
+  const storeUplink = useGroundStationStore((s) => s.uplink);
+  const uplink = uplinkOwned ? storeUplink : INITIAL_UPLINK;
   const storeEthernetConfig = useGroundStationStore((s) => s.ethernetConfig);
   const ethernetConfig = uplinkOwned ? storeEthernetConfig : null;
   const loadEthernetConfig = useGroundStationStore((s) => s.loadEthernetConfig);

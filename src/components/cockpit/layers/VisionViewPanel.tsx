@@ -76,7 +76,7 @@ export function VisionViewPanel({ droneId }: { droneId: string }) {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
-        <VisionEngineCard droneId={droneId} vision={vision} />
+        <VisionEngineCard key={droneId} droneId={droneId} vision={vision} />
 
         <section>
           <h3 className={SECTION_TITLE}>{t("layersTitle")}</h3>

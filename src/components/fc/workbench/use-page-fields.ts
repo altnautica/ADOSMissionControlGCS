@@ -9,7 +9,7 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { useParamEnums } from "../shared/ParamEnumSelect";
+import { useParamEnums } from "../shared/use-param-enums";
 import { formatParamDisplayValue, formatParamNumber } from "@/lib/protocol/param-display";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import type { FcFieldKind, FcFieldSpec } from "./page-spec";

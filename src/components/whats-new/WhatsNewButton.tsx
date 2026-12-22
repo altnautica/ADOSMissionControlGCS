@@ -8,13 +8,17 @@
  * @license GPL-3.0-only
  */
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Newspaper } from "lucide-react";
 import { Popover } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import { fetchWhatsNew, readLastSeen, writeLastSeen } from "@/lib/whats-new";
-import { WhatsNewPanel, type WhatsNewFeed } from "./WhatsNewPanel";
+import type { WhatsNewFeed } from "./WhatsNewPanel";
+
+// The panel brings an HTML sanitizer with it, so it loads when it is opened.
+const WhatsNewPanel = dynamic(() => import("./WhatsNewPanel").then((m) => m.WhatsNewPanel), { ssr: false });
 
 export function WhatsNewButton() {
   const t = useTranslations("whatsNew");

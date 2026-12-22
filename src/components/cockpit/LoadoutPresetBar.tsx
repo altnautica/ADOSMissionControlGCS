@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Plus, Pencil, Trash2, Check, X } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useSettingsStore } from "@/stores/settings-store";
 import { DEFAULT_LOADOUT_ID } from "@/stores/settings/keybindings-slice";
 
@@ -48,6 +49,7 @@ export function LoadoutPresetBar() {
     [loadouts, t],
   );
 
+  const [deleting, setDeleting] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
 
@@ -133,13 +135,25 @@ export function LoadoutPresetBar() {
                 variant="ghost"
                 size="sm"
                 icon={<Trash2 size={12} />}
-                onClick={() => deleteLoadout(activeLoadoutId)}
+                onClick={() => setDeleting(true)}
                 aria-label={t("deletePreset")}
               />
             </>
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={deleting}
+        variant="danger"
+        title={t("deletePreset")}
+        message={t("deletePresetConfirm", { name: active?.name ?? "" })}
+        confirmLabel={t("deletePreset")}
+        onCancel={() => setDeleting(false)}
+        onConfirm={() => {
+          setDeleting(false);
+          deleteLoadout(activeLoadoutId);
+        }}
+      />
     </div>
   );
 }

@@ -49,6 +49,8 @@ export interface PicSlice {
 }
 
 export interface GamepadsSlice {
+  /** Agent origin the list was read from; null for the demo seed. */
+  loadedFrom: string | null;
   devices: Gamepad[];
   primary_id: string | null;
   loading: boolean;
@@ -107,6 +109,8 @@ export interface UplinkSlice {
 }
 
 export interface PeripheralsSlice {
+  /** Agent origin the list was read from; null for the demo seed. */
+  loadedFrom: string | null;
   list: PeripheralSummary[];
   detail: Record<string, PeripheralDetail>;
   loading: boolean;

@@ -179,7 +179,7 @@ export const FC_PAGES: readonly FcPageEntry[] = [
   { id: "inav-custom-osd", section: "display", labelKey: "inavCustomOsd", icon: Monitor, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/CustomOsdPage").then((m) => m.CustomOsdPage)) },
   { id: "displayport-osd", section: "display", labelKey: "displayportOsd", icon: Monitor, when: { capability: "supportsDisplayPort" }, component: page(() => import("@/components/fc/osd/DisplayPortPage").then((m) => m.DisplayPortPage)) },
   { id: "led", section: "display", labelKey: "lights", icon: Lightbulb, when: { capability: "supportsLed", firmware: MAVLINK }, ...specPage(() => import("./led").then((m) => m.lightsPage)) },
-  { id: "led", section: "display", labelKey: "ledStrip", icon: Lightbulb, when: { capability: "supportsLed", firmware: ["betaflight"] }, component: page(() => import("@/components/fc/betaflight/LedStripPage").then((m) => m.LedStripPage)) },
+  { id: "led", section: "display", labelKey: "ledStrip", icon: Lightbulb, when: { capability: "supportsLed", firmware: ["betaflight", "inav"] }, component: page(() => import("@/components/fc/msp/LedStripPage").then((m) => m.LedStripPage)) },
   { id: "vtx", section: "display", labelKey: "vtx", icon: Radio, when: { capability: "supportsVtx", firmware: NOT_INAV }, ...specPage(() => import("./bf-vtx").then((m) => m.bfVtxPage)) },
   { id: "vtx", section: "display", labelKey: "vtx", icon: Radio, when: { capability: "supportsVtx", firmware: ["inav"] }, ...specPage(() => import("./inav-vtx").then((m) => m.inavVtxPage)) },
 

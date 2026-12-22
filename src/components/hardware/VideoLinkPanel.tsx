@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
+import { useToast } from "@/components/ui/toast";
 import { Toggle } from "@/components/ui/toggle";
 import { reading } from "@/lib/reading";
 import { cn, isDemoMode } from "@/lib/utils";
@@ -81,11 +82,12 @@ export function VideoLinkPanel() {
         setConfig(cfg);
         setLastUpdatedAt(Date.now());
       }
-      if (lat) setLatency(lat);
+      setLatency(lat);
       setError(null);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(msg);
+      throw err;
     }
   }, [client]);
 
@@ -127,40 +129,32 @@ export function VideoLinkPanel() {
   const telemetryStale =
     lastUpdatedAt != null && now - lastUpdatedAt > TELEMETRY_STALE_MS;
 
+  const { toast } = useToast();
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
 
-  const onSetAuto = useCallback(
-    async (next: boolean) => {
+  const applyConfig = useCallback(
+    async (update: Parameters<AgentClient["setVideoConfig"]>[0]) => {
       if (!client) return;
       setBusy(true);
       try {
-        await withArmedOverride((force) => client.setVideoConfig({ auto: next }, { force }));
-        await refresh();
+        await withArmedOverride((force) => client.setVideoConfig(update, { force }));
       } catch (err) {
-        // A declined armed prompt leaves the link as it was.
-        if (!(err instanceof AgentArmedRefusal)) throw err;
+        // A declined armed prompt leaves the link as it was. Any other refusal
+        // is a toast: the next poll clears the inline read error.
+        if (!(err instanceof AgentArmedRefusal)) {
+          toast(err instanceof Error ? err.message : String(err), "error");
+        }
+        return;
       } finally {
         setBusy(false);
       }
+      // A failed read-back shows as the panel's own read error.
+      await refresh().catch(() => undefined);
     },
-    [client, refresh, withArmedOverride],
+    [client, refresh, toast, withArmedOverride],
   );
-
-  const onPinTier = useCallback(
-    async (idx: number) => {
-      if (!client) return;
-      setBusy(true);
-      try {
-        await withArmedOverride((force) => client.setVideoConfig({ tier_idx: idx }, { force }));
-        await refresh();
-      } catch (err) {
-        if (!(err instanceof AgentArmedRefusal)) throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [client, refresh, withArmedOverride],
-  );
+  const onSetAuto = (next: boolean) => void applyConfig({ auto: next });
+  const onPinTier = (idx: number) => void applyConfig({ tier_idx: idx });
 
   if (!client || !config) {
     return null;

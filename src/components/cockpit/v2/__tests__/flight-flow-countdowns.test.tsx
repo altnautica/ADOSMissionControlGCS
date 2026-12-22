@@ -6,8 +6,8 @@
  * warning inline (not only in a tooltip); both use the critical colour.
  */
 
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
 
 import { FlightFlowOverlays, countdownColor } from "../FlightFlowOverlays";
@@ -15,6 +15,7 @@ import { parsePilotState } from "@/lib/hud/cockpit-frames";
 import { demoPilotWire } from "@/mock/mock-pilot";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
+import { setSkillNotifier } from "@/lib/skills/registry";
 
 function mount(over: Record<string, unknown>) {
   const pilot = parsePilotState(demoPilotWire(over));
@@ -39,6 +40,14 @@ describe("flight-flow countdowns", () => {
     expect(banner.textContent).toContain(words);
     expect(banner.textContent).toContain("5");
     expect(banner.textContent).not.toContain("failsafe");
+  });
+
+  it("says so when the cancel of a low-battery return does not reach the pilot", async () => {
+    const notify = vi.fn();
+    setSkillNotifier(notify);
+    mount({ rth_countdown_s: 9 });
+    fireEvent.click(screen.getByText(specString("flow.low_battery.cancel")));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringContaining(specString("flow.low_battery.cancel")), "error"));
   });
 
   it("low-battery return shows its cancel warning inline, in the critical colour", () => {

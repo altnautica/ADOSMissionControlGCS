@@ -116,7 +116,8 @@ export function PeripheralsTab({ nodeDeviceId }: PeripheralsTabProps) {
 
   const noDirect = direct === null;
   // Without this node's own connection the store's list may be another node's.
-  const rows = useMemo(() => (noDirect ? [] : peripherals.list), [noDirect, peripherals.list]);
+  const owned = !noDirect && peripherals.loadedFrom === (groundStationApiFromAgent(agentUrl, apiKey)?.baseUrl ?? null);
+  const rows = useMemo(() => (owned ? peripherals.list : []), [owned, peripherals.list]);
 
   return (
     <Page

@@ -10,11 +10,24 @@
 
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { useFcNavStore } from "./nav-store";
 
-/** Takes the rest of the page's height and scrolls inside it. */
-export const LIST_BOX = "min-h-80 flex-1 basis-0 overflow-auto rounded-lg border border-border-default bg-bg-secondary";
+/**
+ * The rest of the page, for lists that scroll on their own. Taken out of the
+ * flow, so however long a list gets it never makes the page longer.
+ */
+export function FillPage({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className="relative min-h-96 flex-1">
+      <div className={cn("absolute inset-0 flex flex-col gap-3", className)}>{children}</div>
+    </div>
+  );
+}
+
+/** A list inside `FillPage`. */
+export const LIST_BOX = "min-h-0 flex-1 basis-0 overflow-auto rounded-lg border border-border-default bg-bg-secondary";
 
 /** A list table with a head that stays; right-aligned numbers opt in per cell. */
 export const LIST_TABLE =

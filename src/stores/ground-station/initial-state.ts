@@ -52,6 +52,7 @@ export const INITIAL_PIC: PicSlice = {
 };
 
 export const INITIAL_GAMEPADS: GamepadsSlice = {
+  loadedFrom: null,
   devices: [],
   primary_id: null,
   loading: false,
@@ -88,6 +89,7 @@ export const INITIAL_UPLINK: UplinkSlice = {
 };
 
 export const INITIAL_PERIPHERALS: PeripheralsSlice = {
+  loadedFrom: null,
   list: [],
   detail: {},
   loading: false,

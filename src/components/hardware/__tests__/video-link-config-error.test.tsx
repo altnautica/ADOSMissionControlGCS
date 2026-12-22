@@ -7,9 +7,10 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../locales/en.json";
+import { ToastProvider } from "@/components/ui/toast";
 import { VideoLinkPanel } from "../VideoLinkPanel";
 
 const config = vi.hoisted(() => ({ value: null as unknown }));
@@ -17,7 +18,9 @@ const config = vi.hoisted(() => ({ value: null as unknown }));
 const client = {
   getVideoConfig: async () => config.value,
   getVideoLatency: async () => null,
-  setVideoConfig: async () => null,
+  setVideoConfig: async () => {
+    throw new Error("agent refused the change");
+  },
 };
 
 vi.mock("@/lib/utils", async (orig) => ({
@@ -53,5 +56,23 @@ describe("VideoLinkPanel config error", () => {
     ).toBeTruthy();
     expect(screen.queryByText("Radio FEC")).toBeNull();
     expect(screen.queryByText("Encoder")).toBeNull();
+  });
+});
+
+describe("VideoLinkPanel refused change", () => {
+  it("tells the operator the agent refused it", async () => {
+    config.value = {
+      adaptive: { available: true, auto: true, tier_idx: 0, tiers: [{ name: "low" }] },
+      hopping: null,
+    };
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ToastProvider>
+          <VideoLinkPanel />
+        </ToastProvider>
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("switch"));
+    await screen.findByText("agent refused the change");
   });
 });

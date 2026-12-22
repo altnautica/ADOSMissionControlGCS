@@ -114,15 +114,17 @@ export const createMeshSlice: GroundStationSliceCreator<MeshSlice> = (
     set({ role: { ...get().role, switching: true, error: null } });
     try {
       const info = await api.setRole(role, opts);
+      if (get().meshFor !== api.baseUrl) return info;
       set({
         role: { info, loading: false, switching: false, error: null, fetchedAt: Date.now() },
       });
       return info;
     } catch (err) {
       if (err instanceof AgentArmedRefusal) {
-        set({ role: { ...get().role, switching: false } });
+        if (get().meshFor === api.baseUrl) set({ role: { ...get().role, switching: false } });
         throw err;
       }
+      if (get().meshFor !== api.baseUrl) return null;
       const friendly = roleSwitchErrorMessage(err, role);
       set({ role: { ...get().role, switching: false, error: friendly } });
       return null;

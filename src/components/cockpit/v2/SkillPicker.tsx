@@ -226,7 +226,7 @@ export function SkillPicker({ droneId, pilot, notify }: SkillPickerProps) {
           const cur = values?.[param.key];
           const base = typeof cur === "number" ? cur : Number(param.schema.default ?? param.schema.minimum ?? 0);
           const value = stepValue(param, base, cmd === "param_up" ? 1 : -1);
-          void writePluginConfigValue({ droneId: deviceId, pluginId, key: param.key, value }).then((ok) => {
+          void writePluginConfigValue({ droneId: deviceId, pluginId, key: param.key, value }).catch(() => false).then((ok) => {
             if (ok) usePluginConfigCache.getState().record(deviceId, pluginId, param.key, value);
             else L.notify?.(t("plugins.parameters.agentUnreachable"));
           });

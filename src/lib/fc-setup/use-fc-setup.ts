@@ -68,7 +68,10 @@ const FRAME_REREAD_MS = 2000;
 
 /** The setup transport for a drone, or null when it has no reachable agent. */
 export function useDroneSetupTransport(droneId: string | null | undefined): SetupTransport | null {
-  const nodes = useLocalNodesStore((s) => s.nodes);
+  // The resolvers read this store; subscribing re-resolves the address. Its
+  // array is replaced on every presence stamp, so the transport keys on the
+  // resolved strings: keying on the array reopened the stream each time.
+  useLocalNodesStore((s) => s.nodes);
   const deviceId = droneId ? deviceIdFromNodeId(droneId) ?? droneId : null;
   const agentUrl = deviceId ? resolveLanAgentUrl(deviceId) : null;
   const apiKey = deviceId ? resolvePairedApiKey(deviceId) : null;
@@ -76,9 +79,7 @@ export function useDroneSetupTransport(droneId: string | null | undefined): Setu
     if (!deviceId) return null;
     if (isDemoMode()) return demoSetupTransport(deviceId);
     return agentUrl ? agentSetupTransport({ baseUrl: agentUrl, apiKey }) : null;
-    // `nodes` is the reactive trigger for the resolvers, which read the store.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deviceId, agentUrl, apiKey, nodes]);
+  }, [deviceId, agentUrl, apiKey]);
 }
 
 export function useFcSetup(transport: SetupTransport | null): FcSetupController {
@@ -87,7 +88,9 @@ export function useFcSetup(transport: SetupTransport | null): FcSetupController 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const live = useRef(true);
+  /** The transport on screen, null once unmounted. An answer from any other
+   * belongs to a drone no longer shown and is dropped. */
+  const current = useRef<SetupTransport | null>(null);
   const statusRef = useRef<SetupStatus | null>(null);
   /** A read is in flight; the last read failed; when the last read started. */
   const reading = useRef(false);
@@ -101,23 +104,31 @@ export function useFcSetup(transport: SetupTransport | null): FcSetupController 
     if (!transport) return;
     reading.current = true;
     lastRead.current = Date.now();
+    let next: SetupStatus | null = null;
+    let failure: unknown = null;
     try {
-      const next = await fetchSetupStatus(transport);
-      failed.current = false;
-      if (!live.current) return;
-      setStatus(next);
-      setLoadError(null);
+      next = await fetchSetupStatus(transport);
     } catch (err) {
-      failed.current = true;
-      if (live.current) setLoadError(setupFailureText(err));
-    } finally {
-      reading.current = false;
-      if (live.current) setLoading(false);
+      failure = err;
     }
+    if (current.current !== transport) return;
+    reading.current = false;
+    failed.current = next === null;
+    if (next) setStatus(next);
+    setLoadError(next ? null : setupFailureText(failure));
+    setLoading(false);
   }, [transport]);
 
   useEffect(() => {
-    live.current = true;
+    current.current = transport;
+    reading.current = false;
+    failed.current = false;
+    lastRead.current = 0;
+    setStatus(null);
+    setLoading(true);
+    setLoadError(null);
+    setRequestError(null);
+    setBusy(null);
     if (!transport) return;
     void refresh();
     // Each (re)connect re-reads the whole status. A frame re-reads it while
@@ -133,7 +144,7 @@ export function useFcSetup(transport: SetupTransport | null): FcSetupController 
       () => void refresh(),
     );
     return () => {
-      live.current = false;
+      current.current = null;
       stop();
     };
   }, [transport, refresh]);
@@ -143,12 +154,13 @@ export function useFcSetup(transport: SetupTransport | null): FcSetupController 
     setBusy(key);
     setRequestError(null);
     try {
-      return await run(transport);
+      const answer = await run(transport);
+      return current.current === transport ? answer : null;
     } catch (err) {
-      if (live.current) setRequestError(setupFailureText(err));
+      if (current.current === transport) setRequestError(setupFailureText(err));
       return null;
     } finally {
-      if (live.current) setBusy(null);
+      if (current.current === transport) setBusy(null);
     }
   }, [transport]);
 

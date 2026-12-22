@@ -82,6 +82,14 @@ export function HoldButton({
 
   useEffect(() => stop, [stop]);
 
+  // A control that goes unavailable under the finger never fires, and what
+  // fires is the action as it stands when the hold completes.
+  const fire = useRef(onFire);
+  useEffect(() => {
+    fire.current = onFire;
+    if (disabled && started.current !== null) stop();
+  }, [onFire, disabled, stop]);
+
   /** Let go: a hold still running ended early, so say to keep holding. */
   const release = useCallback(() => {
     if (started.current !== null) {
@@ -102,13 +110,13 @@ export function HoldButton({
       setProgress(p);
       if (p >= 1) {
         stop();
-        onFire();
+        fire.current();
         return;
       }
       raf.current = requestAnimationFrame(step);
     };
     raf.current = requestAnimationFrame(step);
-  }, [disabled, holdMs, onFire, stop]);
+  }, [disabled, holdMs, stop]);
 
   return (
     <>
@@ -123,6 +131,8 @@ export function HoldButton({
         onPointerUp={release}
         onPointerLeave={release}
         onPointerCancel={release}
+        // Focus lost with a key down: its release never arrives here.
+        onBlur={stop}
         onClick={() => {
           if (holdMs <= 0) onFire();
         }}

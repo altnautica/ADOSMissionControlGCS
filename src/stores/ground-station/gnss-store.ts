@@ -32,6 +32,10 @@ export interface GnssStoreState {
   clear: () => void;
 }
 
+/** How long a fix stays on screen once the station stops answering. Older than
+ * this it is dropped, so a dead station never shows a live-looking fix. */
+export const GNSS_READING_TTL_MS = 8_000;
+
 const INITIAL = {
   gnss: null,
   gnssFor: null,
@@ -51,8 +55,10 @@ export const useGnssStore = create<GnssStoreState>((set, get) => ({
       if (get().gnssFor !== target) return;
       set({ gnss, error: null, fetchedAt: Date.now() });
     } catch (err) {
-      if (get().gnssFor !== target) return;
-      set({ error: errorMessage(err).message });
+      const { gnssFor, gnss, fetchedAt } = get();
+      if (gnssFor !== target) return;
+      const expired = fetchedAt !== null && Date.now() - fetchedAt > GNSS_READING_TTL_MS;
+      set({ error: errorMessage(err).message, gnss: expired ? null : gnss });
     }
   },
 
@@ -61,14 +67,15 @@ export const useGnssStore = create<GnssStoreState>((set, get) => ({
     set({ applying: true, error: null });
     try {
       const base = await api.setGnssBase(body);
-      if (get().gnssFor !== target) return null;
+      if (get().gnssFor !== target) return base;
       const gnss = get().gnss;
       set({ applying: false, gnss: gnss ? { ...gnss, base } : gnss });
       return base;
     } catch (err) {
-      set({ applying: false });
+      const owned = get().gnssFor === target;
+      if (owned) set({ applying: false });
       if (err instanceof AgentArmedRefusal) throw err;
-      set({ error: errorMessage(err).message });
+      if (owned) set({ error: errorMessage(err).message });
       return null;
     }
   },

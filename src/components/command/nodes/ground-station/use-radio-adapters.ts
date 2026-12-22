@@ -5,7 +5,8 @@
  * @description Polls `GET /api/v1/radio/adapters` for one node (every agent
  * serves it, answering `present: false` when it has no per-adapter view). Each
  * answer is tagged with the origin it came from, so a late answer for another
- * node is never returned.
+ * node is never returned, and a failed read drops the last one: old signal
+ * levels must not pass for live ones.
  * @license GPL-3.0-only
  */
 
@@ -25,8 +26,13 @@ export function useRadioAdapters(
   const [read, setRead] = useState<{ from: string; data: RadioAdaptersResponse } | null>(null);
 
   useGroundStationPoll(agentUrl, apiKey, ADAPTERS_POLL_MS, async (api) => {
-    const data = await api.getRadioAdapters();
-    setRead({ from: api.baseUrl, data });
+    try {
+      const data = await api.getRadioAdapters();
+      setRead({ from: api.baseUrl, data });
+    } catch (err) {
+      setRead(null);
+      throw err;
+    }
   });
 
   return read !== null && agentUrl !== null && read.from === originOf(agentUrl) ? read.data : null;

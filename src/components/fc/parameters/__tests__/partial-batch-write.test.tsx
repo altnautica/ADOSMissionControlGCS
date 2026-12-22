@@ -168,15 +168,12 @@ vi.mock("@/stores/drone-manager", () => ({
   ),
 }));
 
-const settingsState = { paramColumns: {}, favoriteParams: [] as string[] };
+const settingsState = { paramColumns: {}, favoriteParams: [] as string[], panelScrollPositions: {} };
 vi.mock("@/stores/settings-store", () => ({
-  useSettingsStore: (selector: (s: unknown) => unknown) =>
-    selector(settingsState),
-}));
-
-const uiState = { pendingParamSearch: null, setPendingParamSearch: () => {} };
-vi.mock("@/stores/ui-store", () => ({
-  useUiStore: (selector: (s: unknown) => unknown) => selector(uiState),
+  useSettingsStore: Object.assign(
+    (selector: (s: unknown) => unknown) => selector(settingsState),
+    { getState: () => settingsState, subscribe: () => () => {} },
+  ),
 }));
 
 import { ParametersPanel } from "../ParametersPanel";
@@ -237,11 +234,10 @@ describe("ParametersPanel batch write outcome", () => {
       ["ATC_RAT_PIT_P", 11],
       ["ATC_RAT_RLL_P", 12],
     ]);
-    // The failure is reported by the shared PanelHeader, the same surface every
-    // FC panel reports its errors on.
-    expect(
-      screen.getByTitle("Failed to write 1 of 3 param(s): WPNAV_SPEED: timeout"),
-    ).toBeTruthy();
+    // The failure names the parameter and why.
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Failed to write 1 of 3 param(s): WPNAV_SPEED: timeout",
+    );
     expect(toast).toHaveBeenCalledWith(
       "Wrote 2/3 parameter(s) to FC; flash commit sent (unacknowledged)",
       "info",

@@ -37,6 +37,12 @@ export async function handleOrbitConfirmed({
     report("This firmware does not support orbit", "error");
     return;
   }
+  // The orbit is flown at the vehicle's own height. Guessing one would send it
+  // climbing or descending to a height nobody chose.
+  if (relativeAlt === undefined) {
+    report("Orbit failed: the vehicle's height is unknown", "error");
+    return;
+  }
   const signedRadius = clockwise ? radius : -radius;
   // Ack-tracked COMMAND_INT: the handler used to discard the result, so an
   // orbit the vehicle refused reported nothing at all.
@@ -46,7 +52,7 @@ export async function handleOrbitConfirmed({
     ORBIT_YAW_FRONT_TO_CENTER,
     menuPos.lat,
     menuPos.lon,
-    relativeAlt ?? 20,
+    relativeAlt,
   );
   report(
     result.success

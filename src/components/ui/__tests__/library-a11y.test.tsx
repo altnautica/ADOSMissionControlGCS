@@ -24,7 +24,6 @@ import { Input } from "../input";
 import { Table } from "../table";
 import { Tabs } from "../tabs";
 import { Toggle } from "../toggle";
-import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
 
 describe("Button", () => {
   it("defaults to type=button so it cannot submit a surrounding form", () => {
@@ -33,10 +32,10 @@ describe("Button", () => {
     const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
     renderWithIntl(
       <form onSubmit={onSubmit}>
-        <Button><SaveBarLabel k="saveToRam" /></Button>
+        <Button>Save</Button>
       </form>,
     );
-    const button = screen.getByRole("button", { name: "Save to RAM" });
+    const button = screen.getByRole("button", { name: "Save" });
     expect(button.getAttribute("type")).toBe("button");
     fireEvent.click(button);
     expect(onSubmit).not.toHaveBeenCalled();

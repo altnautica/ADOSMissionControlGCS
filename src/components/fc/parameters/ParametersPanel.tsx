@@ -3,11 +3,10 @@
 /**
  * The raw parameter grid: every parameter on the vehicle, uncurated.
  *
- * It writes through the same contract as the curated FC panels — the armed
- * confirmation, the unsaved-change guard, the pending-write/reboot records, and
- * the shared panel header — rather than its own weaker one. It keeps its own
- * loader because it downloads the whole parameter set in one streamed pass,
- * which is a different job from `usePanelParams`' fixed named list.
+ * It writes through the same contract as the configuration pages: the armed
+ * confirmation, the unsaved-change guard and the pending-write and reboot
+ * records. It keeps its own loader because it downloads the whole parameter
+ * set in one streamed pass instead of a fixed list of names.
  *
  * @module fc/parameters/ParametersPanel
  * @license GPL-3.0-only
@@ -16,7 +15,6 @@
 import { useTranslations } from "next-intl";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { ParameterGrid } from "./ParameterGrid";
@@ -33,10 +31,10 @@ import { resolveParamDocContext, type ParamDocContext } from "@/lib/protocol/par
 import { differsFromDefault } from "@/lib/protocol/param-defaults";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { PanelHeader } from "../shared/PanelHeader";
-import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
+import { FcPage } from "../workbench/FcPage";
+import { EmptyNote, FillPage } from "../workbench/full-page";
 import { cn } from "@/lib/utils";
-import { ListTree, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useParameterEdits } from "./use-parameter-edits";
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -95,11 +93,8 @@ export function ParametersPanel() {
     return s.drones.get(id)?.protocol ?? null;
   });
 
-  // The four FC panel conventions. `useArmedLock` gates the one control here
-  // that is genuinely unsafe in flight (a full factory reset of every
-  // parameter); individual writes stay allowed behind the armed confirmation,
-  // exactly as in every other panel. `PanelHeader` and the shared write path
-  // are used below.
+  // Gates the one control here that is unsafe in flight, a factory reset of
+  // every parameter; single writes stay allowed behind the armed confirmation.
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
   useUnsavedGuard({
     panelId: "parameters",
@@ -175,85 +170,71 @@ export function ParametersPanel() {
   }, [downloadParams, setShowRebootPrompt]);
 
   return (
-    <ArmedWarningBanner className="h-full overflow-hidden">
-      <div className="flex-shrink-0 border-b border-border-default bg-bg-secondary px-4 py-3">
-        <PanelHeader
-          title={t("title")}
-          icon={<SlidersHorizontal size={16} />}
-          loading={loading}
-          loadProgress={
-            progress.current > 0
-              ? { loaded: progress.current, total: progress.total }
-              : null
-          }
-          hasLoaded={parameters.length > 0}
-          onRead={downloadParams}
-          connected={selectedProtocol !== null}
-          error={error}
-        >
-          {parameters.length > 0 && (
-            <Badge variant="info" size="sm">{t("totalParams", { count: parameters.length })}</Badge>
-          )}
-          {modified.size > 0 && (
-            <Badge variant="warning" size="sm">{t("modifiedCount", { count: modified.size })}</Badge>
-          )}
-        </PanelHeader>
-      </div>
-
-      <ParameterSearchFilter filter={filter} onFilterChange={changeFilter}
-        showModifiedOnly={showModifiedOnly} onToggleModified={() => setShowModifiedOnly(!showModifiedOnly)}
-        showNonDefault={showNonDefault && defaults !== null} onToggleNonDefault={() => setShowNonDefault(!showNonDefault)} defaultsKnown={defaults !== null}
-        showFavorites={showFavorites} onToggleFavorites={() => setShowFavorites(!showFavorites)}
-        paramCount={parameters.length} modifiedCount={modified.size}
-        loading={loading} saving={saving} progress={progress} writeProgress={writeProgress}
-        onExport={handleExport} onExportQgc={handleExportQgc} onCompare={() => setShowCompare(true)}
-        onDefaultsDiff={() => setShowDefaultsDiff(true)}
-        onRevert={handleRevert} onResetDefaults={() => setShowResetConfirm(true)}
-        resetBlocked={isHardBlocked} resetBlockedReason={hardBlockMessage}
-        onSave={handleSave} />
-
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {!loading && parameters.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center gap-3 text-text-tertiary">
-            <ListTree size={32} strokeWidth={1.5} />
-            <p className="text-sm">{t("noParamsLoaded")}</p>
-            <Button variant="secondary" size="sm" icon={<RefreshCw size={12} />} onClick={downloadParams}>{t("downloadFromFc")}</Button>
-          </div>
-        ) : (
-          <>
-            {parameters.length > 0 && (
-              <nav className="w-[180px] flex-shrink-0 border-r border-border-default bg-bg-secondary overflow-y-auto">
-                <div className="px-3 py-2 border-b border-border-default">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">{t("categories")}</span>
-                </div>
-                <div className="flex flex-col py-1">
-                  <button onClick={() => setCategory(null)}
-                    className={cn("flex items-center justify-between px-3 py-1.5 text-xs text-left transition-colors cursor-pointer",
-                      category === null ? "text-accent-primary bg-accent-primary/10 border-l-2 border-l-accent-primary" : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border-l-2 border-l-transparent")}>
-                    <span>{t("all")}</span><span className="text-[10px] text-text-tertiary font-mono">{parameters.length}</span>
-                  </button>
-                  {categories.map(([cat, count]) => (
-                    <button key={cat} onClick={() => setCategory(cat)}
-                      className={cn("flex items-center justify-between px-3 py-1.5 text-xs text-left transition-colors cursor-pointer",
-                        category === cat ? "text-accent-primary bg-accent-primary/10 border-l-2 border-l-accent-primary" : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border-l-2 border-l-transparent")}>
-                      <span className="font-mono truncate">{cat}</span><span className="text-[10px] text-text-tertiary font-mono ml-1">{count}</span>
+    <div className="flex h-full min-h-0 flex-1 flex-col">
+      <FcPage
+        id="parameters"
+        title={t("title")}
+        help={t("help")}
+        loading={loading}
+        error={error}
+        onRefresh={selectedProtocol ? downloadParams : undefined}
+        actions={
+          <span className="flex gap-3 text-xs tabular-nums text-text-tertiary">
+            {parameters.length > 0 && <span>{t("totalParams", { count: parameters.length })}</span>}
+            {modified.size > 0 && <span className="text-status-warning">{t("modifiedCount", { count: modified.size })}</span>}
+          </span>
+        }
+      >
+        <FillPage>
+          <ParameterSearchFilter filter={filter} onFilterChange={changeFilter}
+            showModifiedOnly={showModifiedOnly} onToggleModified={() => setShowModifiedOnly(!showModifiedOnly)}
+            showNonDefault={showNonDefault && defaults !== null} onToggleNonDefault={() => setShowNonDefault(!showNonDefault)} defaultsKnown={defaults !== null}
+            showFavorites={showFavorites} onToggleFavorites={() => setShowFavorites(!showFavorites)}
+            paramCount={parameters.length} modifiedCount={modified.size}
+            loading={loading} saving={saving} progress={progress} writeProgress={writeProgress}
+            onExport={handleExport} onExportQgc={handleExportQgc} onCompare={() => setShowCompare(true)}
+            onDefaultsDiff={() => setShowDefaultsDiff(true)}
+            onRevert={handleRevert} onResetDefaults={() => setShowResetConfirm(true)}
+            resetBlocked={isHardBlocked} resetBlockedReason={hardBlockMessage}
+            onSave={handleSave} />
+          {!loading && parameters.length === 0 ? (
+            <EmptyNote action={<Button variant="secondary" icon={<RefreshCw size={14} aria-hidden />} onClick={downloadParams}>{t("downloadFromFc")}</Button>}>
+              {t("noParamsLoaded")}
+            </EmptyNote>
+          ) : (
+            <div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border-default bg-bg-secondary">
+              {parameters.length > 0 && (
+                <nav aria-label={t("categories")} className="flex w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border-default p-1.5">
+                  {[[null, parameters.length] as const, ...categories].map(([name, count]) => (
+                    <button
+                      key={name ?? ""}
+                      type="button"
+                      aria-current={category === name || undefined}
+                      onClick={() => setCategory(name)}
+                      className={cn(
+                        "flex min-h-7 cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-left text-xs transition-colors duration-press focus-ring",
+                        category === name ? "bg-bg-tertiary text-text-primary" : "text-text-secondary hover:bg-bg-hover hover:text-text-primary",
+                      )}
+                    >
+                      <span className="truncate">{name ?? t("all")}</span>
+                      <span className="tabular-nums text-text-tertiary">{count}</span>
                     </button>
                   ))}
-                </div>
-              </nav>
-            )}
-            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              {favoriteParams.length > 0 && !showFavorites && (
-                <FavoritesQuickAccess parameters={parameters} favoriteParams={favoriteParams}
-                  modified={modified} onModify={handleModify} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility} />
+                </nav>
               )}
-              <ParameterGrid parameters={filteredParams} modified={modified} onModify={handleModify}
-                filter={debouncedFilter} showModifiedOnly={showModifiedOnly} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility}
-                docContext={docContext} docsLinkLabel={t("docsLink")} focusParam={focusParam} focusRequest={focusRequest} />
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                {favoriteParams.length > 0 && !showFavorites && (
+                  <FavoritesQuickAccess parameters={parameters} favoriteParams={favoriteParams}
+                    modified={modified} onModify={handleModify} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility} />
+                )}
+                <ParameterGrid parameters={filteredParams} modified={modified} onModify={handleModify}
+                  filter={debouncedFilter} showModifiedOnly={showModifiedOnly} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility}
+                  docContext={docContext} docsLinkLabel={t("docsLink")} focusParam={focusParam} focusRequest={focusRequest} />
+              </div>
             </div>
-          </>
-        )}
-      </div>
+          )}
+        </FillPage>
+      </FcPage>
 
       <WriteConfirmDialog open={showWriteConfirm} onCancel={() => setShowWriteConfirm(false)} onConfirm={doWrite} changes={writeChanges} metadata={metadata} />
       <ConfirmDialog open={showResetConfirm} onCancel={() => setShowResetConfirm(false)} onConfirm={handleResetConfirm}
@@ -269,6 +250,6 @@ export function ParametersPanel() {
         onReboot={handleReboot}
         title={t("rebootTitle")} message={t("rebootMessage")}
         confirmLabel={t("rebootConfirmLabel")} variant="primary" />
-    </ArmedWarningBanner>
+    </div>
   );
 }

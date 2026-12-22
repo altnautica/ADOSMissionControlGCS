@@ -94,9 +94,6 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
 
   const [brightness, setBrightness] = useState<number>(128);
 
-  const clientRef = useRef(client);
-  clientRef.current = client;
-
   const brightnessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load this node's UI config and seed the OLED controls from THIS load's
@@ -125,7 +122,7 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
       toast(t("demoReadOnly"), "info");
       return null;
     }
-    return clientRef.current;
+    return client;
   };
 
   const handleForgetBt = async (mac: string, name: string) => {
@@ -133,12 +130,6 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
     if (!current) return;
     const ok = await forgetBluetooth(current, mac);
     toast(tForget(ok ? "forgotDevice" : "forgetFailed", { name }), ok ? "info" : "error");
-  };
-
-  const sendOled = async (update: { brightness?: number }) => {
-    const current = writeClient();
-    if (!current) return;
-    await applyOled(current, update);
   };
 
   const saveButtons = async (overrides: Record<string, string>) => {
@@ -151,8 +142,12 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
   const handleBrightness = (v: number) => {
     setBrightness(v);
     if (brightnessTimerRef.current) clearTimeout(brightnessTimerRef.current);
+    // The node is fixed when the slider moves: the page may show another one
+    // by the time the write goes out.
+    const moved = client;
     brightnessTimerRef.current = setTimeout(() => {
-      sendOled({ brightness: v });
+      if (demo) toast(t("demoReadOnly"), "info");
+      else if (moved) void applyOled(moved, { brightness: v });
     }, SLIDER_DEBOUNCE_MS);
   };
 

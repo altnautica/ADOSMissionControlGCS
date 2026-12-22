@@ -64,11 +64,12 @@ export function SlideToConfirm({
     setFraction(Math.max(0, Math.min(1, (e.clientX - d.startX) / d.travel)));
   };
 
-  const finish = () => {
+  /** The drag ended; one the browser took away never confirms. */
+  const finish = (released: boolean) => {
     if (!drag.current) return;
     drag.current = null;
     setDragging(false);
-    if (fraction >= COMPLETE_AT) {
+    if (released && !disabled && fraction >= COMPLETE_AT) {
       setFraction(1);
       onComplete();
     } else {
@@ -109,8 +110,8 @@ export function SlideToConfirm({
         <div
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={finish}
-          onPointerCancel={finish}
+          onPointerUp={() => finish(true)}
+          onPointerCancel={() => finish(false)}
           className={cn(
             "absolute inset-y-0 left-0 flex touch-none items-center justify-center rounded-md bg-status-error text-on-media",
             disabled ? "cursor-not-allowed" : "cursor-grab active:cursor-grabbing",

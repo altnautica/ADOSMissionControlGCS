@@ -15,6 +15,7 @@ import { getFreshness, useClockTick } from "@/lib/agent/freshness";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { meshApiFromAgent } from "@/lib/api/ground-station/mesh-source";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { WfbReceiverRelay } from "@/lib/api/ground-station-api";
 
@@ -28,14 +29,18 @@ export function RelayCard({ relay }: RelayCardProps) {
   const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
   const apiKey = useAgentConnectionStore((s) => s.apiKey);
   const revokeRelay = useGroundStationStore((s) => s.revokeRelay);
+  const { toast } = useToast();
   useClockTick();
   const [confirming, setConfirming] = useState(false);
 
   const onConfirm = async () => {
     const api = meshApiFromAgent(agentUrl, apiKey);
     if (!api) return;
-    await revokeRelay(api, relay.mac);
+    const revoked = await revokeRelay(api, relay.mac);
     setConfirming(false);
+    // The next relay poll clears the store's error, so the refusal is a toast.
+    const message = useGroundStationStore.getState().distributedRx.error;
+    if (!revoked && message) toast(message, "error");
   };
 
   return (

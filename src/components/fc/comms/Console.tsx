@@ -14,6 +14,7 @@ import { Copy, Download, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { FcPage } from "@/components/fc/workbench/FcPage";
+import { FillPage } from "@/components/fc/workbench/full-page";
 import { downloadBlob } from "@/lib/download";
 import { cn } from "@/lib/utils";
 
@@ -64,8 +65,7 @@ export function ConsolePage({ title, help, live, status, fileName, text, empty, 
         </>
       }
     >
-      {/* The page scrolls, so the output takes a set share of the window. */}
-      <div className="flex min-h-80 flex-1 basis-0 flex-col gap-2">{children}</div>
+      <FillPage className="gap-2!">{children}</FillPage>
     </FcPage>
   );
 }

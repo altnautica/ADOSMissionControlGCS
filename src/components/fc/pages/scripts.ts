@@ -7,7 +7,6 @@
 
 import dynamic from "next/dynamic";
 import type { FcPageSpec, FcValues } from "@/components/fc/workbench/page-spec";
-import { fields } from "./fields";
 
 const ScriptTools = dynamic(() => import("@/components/fc/scripts/ScriptTools").then((m) => m.ScriptTools), { ssr: false });
 
@@ -29,7 +28,10 @@ export const scriptsPage: FcPageSpec = {
         { param: "SCR_DEBUG_OPTS", label: "scriptReports", showWhen: running },
       ],
     },
-    { id: "user", title: "scriptValues", help: "scriptValuesHelp", showWhen: running, fields: fields("SCR_USER1", "SCR_USER2", "SCR_USER3", "SCR_USER4", "SCR_USER5", "SCR_USER6") },
+    {
+      id: "user", title: "scriptValues", help: "scriptValuesHelp", showWhen: running,
+      fields: [1, 2, 3, 4, 5, 6].map((n) => ({ param: `SCR_USER${n}`, label: `scriptValue${n}` })),
+    },
     { id: "more", title: "scriptMore", showWhen: running, match: /^SCR_/ },
   ],
 };

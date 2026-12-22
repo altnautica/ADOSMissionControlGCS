@@ -103,14 +103,12 @@ export function ProbeResultCard({
   const [showWipe, setShowWipe] = useState(false);
   const [wiping, setWiping] = useState(false);
   const addNode = useLocalNodesStore((s) => s.addNode);
-  const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      abortRef.current?.abort();
     };
   }, []);
 
@@ -142,12 +140,11 @@ export function ProbeResultCard({
     setPairing(true);
     setError(null);
     setShowWipe(false);
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
     try {
-      const claim = await pairLocally(probe.hostname, ctrl.signal);
-      if (!mountedRef.current) return;
+      // Never aborted: the node may already have accepted the claim, and its
+      // answer holds the only copy of the key. It is stored even when the
+      // operator has closed this card meanwhile.
+      const claim = await pairLocally(probe.hostname);
       // Any other card reachable at this node's addresses is no longer there:
       // either this box re-identified (a re-flash mints a new device id) or
       // DHCP handed its old address on. That card keeps its key (the only
@@ -184,6 +181,7 @@ export function ProbeResultCard({
       // cannot reach a LAN-only node and says so (`blocked`). connect() reports
       // failure through the store rather than by throwing, so the outcome is
       // what says whether the node is live.
+      if (!mountedRef.current) return;
       const outcome = await connectLocalNode(claim.deviceId, { onFocusAgent: () => {} });
       if (!mountedRef.current) return;
       if (outcome === "failed" || outcome === "blocked") {
@@ -198,9 +196,6 @@ export function ProbeResultCard({
       if (e instanceof AgentAlreadyPairedError) {
         setError(t("alreadyPairedToOtherBrowser"));
         setShowWipe(true);
-      } else if (e instanceof DOMException && e.name === "AbortError") {
-        // Component unmounted or user navigated away. No-op.
-        return;
       } else if (e instanceof PairClientError) {
         try {
           setError(t(e.code, e.details));

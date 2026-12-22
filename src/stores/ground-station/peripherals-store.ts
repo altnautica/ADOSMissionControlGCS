@@ -95,17 +95,28 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
   subscribePicWs: (api) => subscribePicWs(api, set, get),
 
   loadGamepads: async (api) => {
-    set({ gamepads: { ...get().gamepads, loading: true } });
+    const target = api.baseUrl;
+    const held = get().gamepads;
+    set({
+      gamepads: {
+        ...(held.loadedFrom === target ? held : INITIAL_GAMEPADS),
+        loadedFrom: target,
+        loading: true,
+      },
+    });
     try {
       const list = await api.listGamepads();
+      if (get().gamepads.loadedFrom !== target) return;
       set({
         gamepads: {
+          loadedFrom: target,
           devices: list.devices,
           primary_id: list.primary_id,
           loading: false,
         },
       });
     } catch (err) {
+      if (get().gamepads.loadedFrom !== target) return;
       const { message } = errorMessage(err);
       set({
         gamepads: { ...get().gamepads, loading: false },
@@ -155,9 +166,19 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
   },
 
   loadPeripherals: async (api) => {
-    set({ peripherals: { ...get().peripherals, loading: true, error: null } });
+    const target = api.baseUrl;
+    const held = get().peripherals;
+    set({
+      peripherals: {
+        ...(held.loadedFrom === target ? held : INITIAL_PERIPHERALS),
+        loadedFrom: target,
+        loading: true,
+        error: null,
+      },
+    });
     try {
       const res = await api.listPeripherals();
+      if (get().peripherals.loadedFrom !== target) return;
       set({
         peripherals: {
           ...get().peripherals,
@@ -167,6 +188,7 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
         },
       });
     } catch (err) {
+      if (get().peripherals.loadedFrom !== target) return;
       const { message } = errorMessage(err);
       set({
         peripherals: { ...get().peripherals, loading: false, error: message },
@@ -178,6 +200,7 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
     try {
       const detail = await api.getPeripheral(id);
       const current = get().peripherals;
+      if (current.loadedFrom !== api.baseUrl) return detail;
       set({
         peripherals: {
           ...current,
@@ -187,6 +210,7 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
       });
       return detail;
     } catch (err) {
+      if (get().peripherals.loadedFrom !== api.baseUrl) return null;
       const { message } = errorMessage(err);
       set({
         peripherals: { ...get().peripherals, error: message },
@@ -195,4 +219,3 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
     }
   },
 });
-

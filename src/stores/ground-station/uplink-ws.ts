@@ -17,6 +17,7 @@
 
 import { FAILOVER_LOG_CAP } from "./initial-state";
 import type { GroundStationState } from "./state";
+import { claimUplink, ownsUplink } from "./uplink-origin";
 import type { UplinkDataCap, UplinkSlice } from "./types";
 import type {
   DataCapState,
@@ -113,7 +114,9 @@ export function subscribeUplinkWs(
   ) => void,
   get: () => GroundStationState,
 ): () => void {
+  claimUplink(api, set, get);
   return api.subscribeUplinkEvents((event: UplinkEvent) => {
+    if (!ownsUplink(api, get)) return;
     const next = applyUplinkEvent(get().uplink, event, Date.now());
     if (next) set({ uplink: next });
   });

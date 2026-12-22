@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { HelpTip } from "@/components/ui/help-tip";
 import { Select } from "@/components/ui/select";
 import type { DroneCanSessionState } from "./use-dronecan-session";
 
@@ -34,7 +35,10 @@ export function CanSessionCard({ state, canForward, onOpen, onClose }: CanSessio
   return (
     <Card className="h-auto">
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-ui font-medium text-text-primary">{t("title")}</span>
+        <span className="flex items-center gap-1.5 text-ui font-medium text-text-primary">
+          {t("title")}
+          <HelpTip subject={t("title")}>{t("help")}</HelpTip>
+        </span>
         {state.status === "open" ? (
           <>
             <span className="text-xs text-status-success flex-1">{t("active", { bus: state.bus })}</span>
@@ -53,9 +57,7 @@ export function CanSessionCard({ state, canForward, onOpen, onClose }: CanSessio
             >
               {state.status === "opening" ? t("opening") : t("open")}
             </Button>
-            <span className="text-xs text-text-tertiary flex-1">
-              {canForward ? t("none") : t("unsupported")}
-            </span>
+            {!canForward && <span className="text-xs text-text-tertiary">{t("unsupported")}</span>}
           </>
         )}
       </div>

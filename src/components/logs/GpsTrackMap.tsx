@@ -11,10 +11,11 @@
 import { useTranslations } from "next-intl";
 import { useMemo, useEffect, useRef } from "react";
 import { useTrailStore } from "@/stores/trail-store";
-import { MapPin } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { MapContainer, Polyline, CircleMarker, useMap } from "react-leaflet";
 import dynamic from "next/dynamic";
 import L from "leaflet";
+import { CHART_ERROR, CHART_SUCCESS, SERIES_COLORS } from "@/lib/theme/chart-palette";
 
 const TileLayerSwitcher = dynamic(
   () =>
@@ -56,7 +57,7 @@ function FitBounds({ positions }: { positions: [number, number][] }) {
 }
 
 export function GpsTrackMap() {
-  const tk = useTranslations("logs.gpsTrackMap");
+  const t = useTranslations("fcLive");
   const ring = useTrailStore((s) => s._ring);
   const trailVersion = useTrailStore((s) => s._version);
 
@@ -88,37 +89,22 @@ export function GpsTrackMap() {
   const center = startPos ?? FALLBACK_CENTER;
 
   return (
-    <div className="border border-border-default bg-bg-secondary p-3">
-      <div className="flex items-center gap-2 mb-2">
-        <MapPin size={12} className="text-accent-primary" />
-        <span className="text-xs font-semibold text-text-primary">
-          {tk("gpsTrack")}
+    <Card
+      title={t("track")}
+      state={positions.length < 2 ? "empty" : "ready"}
+      emptyText={t("noTrack")}
+      trailing={positions.length > 1 && (
+        <span className="text-2xs tabular-nums text-text-tertiary">
+          {t("trackSize", { distance: totalDist >= 1000 ? `${(totalDist / 1000).toFixed(2)} km` : `${totalDist.toFixed(0)} m`, height: maxAlt.toFixed(0) })}
         </span>
-        <span className="text-2xs font-mono text-text-tertiary ml-auto">
-          {positions.length} pts
-          {totalDist > 0 &&
-            ` / ${totalDist > 1000 ? (totalDist / 1000).toFixed(2) + "km" : totalDist.toFixed(0) + "m"}`}
-          {maxAlt > 0 && ` / max ${maxAlt.toFixed(0)}m`}
-        </span>
-      </div>
-
-      {positions.length < 2 ? (
-        <div
-          className="flex items-center justify-center bg-bg-tertiary/30 rounded"
-          style={{ height: 200 }}
-        >
-          <span className="text-2xs text-text-tertiary">
-            {tk("waitingForGPSData")}
-          </span>
-        </div>
-      ) : (
-        <div className="rounded overflow-hidden" style={{ height: 200 }}>
+      )}
+    >
+      <div className="min-h-0 flex-1 overflow-hidden rounded-md">
           <MapContainer
             center={center}
             zoom={15}
-            className="w-full h-full"
+            className="w-full h-full bg-bg-tertiary"
             zoomControl={false}
-            style={{ background: "#0a0a0a" }}
           >
             <TileLayerSwitcher />
             <FitBounds positions={positions} />
@@ -126,7 +112,7 @@ export function GpsTrackMap() {
             <Polyline
               positions={positions}
               pathOptions={{
-                color: "#3A82FF",
+                color: SERIES_COLORS[0],
                 weight: 2,
                 opacity: 0.8,
               }}
@@ -138,8 +124,8 @@ export function GpsTrackMap() {
                 center={startPos}
                 radius={4}
                 pathOptions={{
-                  color: "#22c55e",
-                  fillColor: "#22c55e",
+                  color: CHART_SUCCESS,
+                  fillColor: CHART_SUCCESS,
                   fillOpacity: 1,
                   weight: 1,
                 }}
@@ -152,16 +138,15 @@ export function GpsTrackMap() {
                 center={endPos}
                 radius={4}
                 pathOptions={{
-                  color: "#ef4444",
-                  fillColor: "#ef4444",
+                  color: CHART_ERROR,
+                  fillColor: CHART_ERROR,
                   fillOpacity: 1,
                   weight: 1,
                 }}
               />
             )}
           </MapContainer>
-        </div>
-      )}
-    </div>
+      </div>
+    </Card>
   );
 }

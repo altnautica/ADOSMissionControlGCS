@@ -14,7 +14,7 @@ import { LiveChart } from "@/components/shared/LiveChart";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { FcPage } from "@/components/fc/workbench/FcPage";
-import { EmptyNote, LIST_BOX, LIST_TABLE, OpenPage } from "@/components/fc/workbench/full-page";
+import { EmptyNote, FillPage, LIST_BOX, LIST_TABLE, OpenPage } from "@/components/fc/workbench/full-page";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { useTelemetryVersion } from "@/hooks/use-telemetry-latest";
 import { useClockTick } from "@/lib/agent/freshness";
@@ -28,6 +28,12 @@ import { DebugChannels, saveDebugCsv } from "./debug-channels";
 const MAX_CHARTS = 4;
 
 const shown = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(4));
+
+/** Seconds since a value arrived, and whether it is still current. */
+function ageOf(at: number): { age: number; fresh: boolean } {
+  const now = Date.now();
+  return { age: (now - at) / 1000, fresh: isFresh(at, now) };
+}
 
 export function DebugPage() {
   const t = useTranslations("fcLive");
@@ -71,7 +77,6 @@ export function DebugPage() {
     return picked.map((key, i) => [{ label: key, color: SERIES_COLORS[i], data: channels.historyOf(key) }]);
   }, [channels, revision, picked]);
 
-  const now = Date.now();
   const empty = values.length === 0;
   const toggle = (key: string) =>
     setPicked((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key].slice(0, MAX_CHARTS)));
@@ -105,28 +110,30 @@ export function DebugPage() {
       {empty ? (
         <EmptyNote action={supports("supportsMavlinkInspector") && <OpenPage id="mavlink">{t("openInspector")}</OpenPage>}>{t("noDebug")}</EmptyNote>
       ) : view === "table" ? (
-        <div className={LIST_BOX}>
-          <table className={LIST_TABLE}>
-            <thead>
-              <tr><th>{t("name")}</th><th className="text-right!">{t("value")}</th><th>{t("type")}</th><th className="text-right!">{t("lastUpdate")}</th></tr>
-            </thead>
-            <tbody>
-              {values.map(({ name, value, type, lastUpdate }) => {
-                const age = (now - lastUpdate) / 1000;
-                return (
-                  <tr key={name}>
-                    <td className="text-text-primary">{name}</td>
-                    <td className="text-right font-mono tabular-nums text-text-primary">{shown(value)}</td>
-                    <td className="text-text-tertiary">{type}</td>
-                    <td className={cn("text-right font-mono tabular-nums", isFresh(lastUpdate, now) ? "text-text-tertiary" : "text-status-warning")}>
-                      {age < 0.1 ? t("now") : `${age.toFixed(1)}s`}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <FillPage>
+          <div className={LIST_BOX}>
+            <table className={LIST_TABLE}>
+              <thead>
+                <tr><th>{t("name")}</th><th className="text-right!">{t("value")}</th><th>{t("type")}</th><th className="text-right!">{t("lastUpdate")}</th></tr>
+              </thead>
+              <tbody>
+                {values.map(({ name, value, type, lastUpdate }) => {
+                  const { age, fresh } = ageOf(lastUpdate);
+                  return (
+                    <tr key={name}>
+                      <td className="text-text-primary">{name}</td>
+                      <td className="text-right font-mono tabular-nums text-text-primary">{shown(value)}</td>
+                      <td className="text-text-tertiary">{type}</td>
+                      <td className={cn("text-right font-mono tabular-nums", fresh ? "text-text-tertiary" : "text-status-warning")}>
+                        {age < 0.1 ? t("now") : `${age.toFixed(1)}s`}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </FillPage>
       ) : (
         <div className="flex flex-1 flex-col gap-3">
           <div role="group" aria-label={t("pickValues", { count: MAX_CHARTS })} className="flex flex-wrap gap-1.5">

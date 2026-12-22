@@ -59,6 +59,12 @@ export function useDroneVision(droneId: string): DroneVision {
   // Until when the poll runs at the watch interval, and a bump to re-read now.
   const fastUntil = useRef(0);
   const [kick, setKick] = useState(0);
+  // One drone's engine state never shows under the next one's name.
+  useEffect(() => {
+    fastUntil.current = 0;
+    setStatus(UNKNOWN_ENGINE_STATUS);
+    setRead(false);
+  }, [client]);
   useEffect(() => {
     if (!client?.getEngineStatus) return;
     let live = true;

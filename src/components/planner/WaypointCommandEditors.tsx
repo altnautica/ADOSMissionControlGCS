@@ -38,6 +38,8 @@ interface CmdEditorProps {
   onHoldTime?: (value: number | undefined) => void;
 }
 
+/** `placeholder` states what an empty field uploads, which is 0 for every slot
+ * the flight controller does not default itself. */
 interface NumberRowProps {
   label: string;
   value: number | undefined;
@@ -103,7 +105,7 @@ export function CommandSpecificEditors({ cmd, params, onUpdate, onHoldTime }: Cm
           shift puts holdTime in param1 and model param2 in param3. */}
       {onHoldTime && cmd === "LOITER_TURNS" && (
         <>
-          <ParamNumberRow label={t("turns")} placeholder="1" min={0} value={params.holdTime} onChange={onHoldTime} />
+          <ParamNumberRow label={t("turns")} placeholder="0" min={0} value={params.holdTime} onChange={onHoldTime} />
           <ParamNumberRow label={t("radius")} unit="m" placeholder="0" value={params.param2} onChange={slot("param2")} />
         </>
       )}
@@ -128,8 +130,8 @@ export function CommandSpecificEditors({ cmd, params, onUpdate, onHoldTime }: Cm
       )}
       {cmd === "DO_SET_SERVO" && (
         <>
-          <ParamNumberRow label={t("servo")} placeholder="5" min={0} value={params.param1} onChange={slot("param1")} />
-          <ParamNumberRow label={t("pwm")} unit="µs" step={10} placeholder="1500" value={params.param2} onChange={slot("param2")} />
+          <ParamNumberRow label={t("servo")} placeholder="0" min={0} value={params.param1} onChange={slot("param1")} />
+          <ParamNumberRow label={t("pwm")} unit="µs" step={10} placeholder="0" value={params.param2} onChange={slot("param2")} />
         </>
       )}
       {cmd === "DO_MOUNT_CONTROL" && (
@@ -141,7 +143,7 @@ export function CommandSpecificEditors({ cmd, params, onUpdate, onHoldTime }: Cm
       )}
       {cmd === "DO_GRIPPER" && (
         <>
-          <ParamNumberRow label={t("gripper")} placeholder="1" min={0} value={params.param1} onChange={slot("param1")} />
+          <ParamNumberRow label={t("gripper")} placeholder="0" min={0} value={params.param1} onChange={slot("param1")} />
           <ParamChoiceRow label={t("gripperAction")} value={pick("param2", 0)} onChange={pickNumber("param2")}
             options={[{ value: "0", label: t("release") }, { value: "1", label: t("grab") }]} />
         </>
@@ -149,7 +151,7 @@ export function CommandSpecificEditors({ cmd, params, onUpdate, onHoldTime }: Cm
       {/* MAVLink DO_WINCH: param1 instance, param2 action, param3 length, param4 rate. */}
       {cmd === "DO_WINCH" && (
         <>
-          <ParamNumberRow label={t("winch")} placeholder="1" min={0} value={params.param1} onChange={slot("param1")} />
+          <ParamNumberRow label={t("winch")} placeholder="0" min={0} value={params.param1} onChange={slot("param1")} />
           <ParamChoiceRow label={t("winchAction")} value={pick("param2", 0)} onChange={pickNumber("param2")}
             options={[
               { value: "0", label: t("winchRelax") },
@@ -166,7 +168,7 @@ export function CommandSpecificEditors({ cmd, params, onUpdate, onHoldTime }: Cm
       )}
       {/* MAVLink PAYLOAD_PLACE param1 (max descent) is the nav holdTime slot. */}
       {onHoldTime && cmd === "NAV_PAYLOAD_PLACE" && (
-        <ParamNumberRow label={t("maxDescent")} unit="m" placeholder="10" min={0} value={params.holdTime} onChange={onHoldTime} />
+        <ParamNumberRow label={t("maxDescent")} unit="m" placeholder="0" min={0} value={params.holdTime} onChange={onHoldTime} />
       )}
       {cmd === "CONDITION_DISTANCE" && (
         <ParamNumberRow label={t("distance")} unit="m" placeholder="0" min={0} value={params.param1} onChange={slot("param1")} />
@@ -188,7 +190,7 @@ export function CommandSpecificEditors({ cmd, params, onUpdate, onHoldTime }: Cm
               { value: String(SPEED_TYPE_AIRSPEED), label: t("airspeed") },
               { value: String(SPEED_TYPE_GROUND), label: t("groundSpeed") },
             ]} />
-          <ParamNumberRow label={t("speed")} unit="m/s" step={0.5} placeholder="5" min={0} value={params.param2} onChange={slot("param2")} />
+          <ParamNumberRow label={t("speed")} unit="m/s" step={0.5} placeholder="0" min={0} value={params.param2} onChange={slot("param2")} />
         </>
       )}
       {cmd === "DO_LAND_START" && <Hint>{t("landStartHint")}</Hint>}

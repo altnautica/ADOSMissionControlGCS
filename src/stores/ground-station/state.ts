@@ -79,7 +79,7 @@ export interface GroundStationState {
   modem: ModemView | null;
   uplink: UplinkSlice;
   ethernetConfig: EthernetConfig | null;
-  /** Agent origin the load-once uplink slices belong to (see uplink-store). */
+  /** Agent origin the network slices belong to (see `uplink-origin`). */
   uplinkFor: string | null;
 
   // mesh slice (role, distributed rx, batman-adv mesh, gateways)

@@ -8604,7 +8604,7 @@
     },
     "session": {
       "title": "DroneCAN session",
-      "none": "No DroneCAN session. Open one to talk to the nodes on a bus: node parameters, diagnostics and test utilities need it.",
+      "help": "A session talks to the nodes on one bus. Node parameters, diagnostics and the test utilities need one.",
       "bus": "Bus",
       "open": "Open session",
       "opening": "Opening…",
@@ -9011,6 +9011,7 @@
     "renameCancel": "Cancel rename",
     "renamePreset": "Rename preset",
     "deletePreset": "Delete preset",
+    "deletePresetConfirm": "\"{name}\" and its key and button bindings are deleted from this browser.",
     "colSkill": "Skill",
     "colKey": "Key",
     "colButton": "Button",

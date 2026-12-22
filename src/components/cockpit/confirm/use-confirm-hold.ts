@@ -86,10 +86,18 @@ export function useConfirmHold({
       if (e.key === "Enter") setKeyDown(false);
     };
     window.addEventListener("keydown", down);
+    // A key released in another window is never reported here.
+    const blur = () => {
+      setKeyDown(false);
+      setPointerDown(false);
+    };
     window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+      setKeyDown(false);
     };
   }, [enabled]);
 

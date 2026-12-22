@@ -52,6 +52,22 @@ describe("HoldButton keep-holding hint", () => {
   });
 });
 
+describe("HoldButton that must not fire", () => {
+  it.each([
+    ["it goes unavailable", (el: HTMLElement, rerender: (disabled: boolean) => void) => { fireEvent.pointerDown(el); return () => rerender(true); }],
+    ["focus leaves with the key still down", (el: HTMLElement) => { fireEvent.keyDown(el, { key: "Enter" }); return () => fireEvent.blur(el); }],
+  ])("stays silent when %s mid-hold", (_name, press) => {
+    const onFire = vi.fn();
+    const button = (disabled: boolean) => <HoldButton holdMs={1500} onFire={onFire} disabled={disabled} data-testid="hold">Launch</HoldButton>;
+    const { rerender } = render(button(false));
+    const interrupt = press(screen.getByTestId("hold"), (d) => rerender(button(d)));
+    act(() => vi.advanceTimersByTime(700));
+    act(() => { interrupt(); });
+    act(() => vi.advanceTimersByTime(3000));
+    expect(onFire).not.toHaveBeenCalled();
+  });
+});
+
 describe("HoldControl keep-holding hint", () => {
   function hold(): ConfirmHold {
     return {

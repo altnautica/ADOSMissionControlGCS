@@ -11,6 +11,7 @@
 import type { GroundStationSliceCreator } from "./state";
 import { errorCode, errorMessage } from "./error-handler";
 import { INITIAL_PAIR } from "./initial-state";
+import { claimUplink, ownsUplink } from "./uplink-origin";
 import { dataCapFromModem } from "./uplink-ws";
 import type { PairSlice as PairSliceShape } from "./types";
 import type {
@@ -78,8 +79,10 @@ export const createPairSlice: GroundStationSliceCreator<PairSlice> = (
   uiFor: null,
 
   loadNetwork: async (api) => {
+    claimUplink(api, set, get);
     try {
       const net = await api.getNetwork();
+      if (!ownsUplink(api, get)) return;
       const modemFromNet = net.modem_4g ?? null;
       const currentUplink = get().uplink;
       set({
@@ -101,13 +104,14 @@ export const createPairSlice: GroundStationSliceCreator<PairSlice> = (
       });
     } catch (err) {
       const { message } = errorMessage(err);
-      set({ lastError: message });
+      if (ownsUplink(api, get)) set({ lastError: message });
     }
   },
 
   applyAp: async (api, update) => {
     try {
       const ap = await api.setAp(update);
+      if (!ownsUplink(api, get)) return ap;
       const prev = get().network;
       set({
         ap,

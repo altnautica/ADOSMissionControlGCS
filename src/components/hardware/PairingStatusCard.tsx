@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/components/ui/toast";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { meshApiFromAgent } from "@/lib/api/ground-station/mesh-source";
@@ -28,6 +29,14 @@ export function PairingStatusCard() {
   const loadPairingPending = useGroundStationStore((s) => s.loadPairingPending);
   const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
   const apiKey = useAgentConnectionStore((s) => s.apiKey);
+
+  const { toast } = useToast();
+  // The next pending-list poll clears the store's error within a second, so a
+  // refused write is also a toast.
+  const reportRefusal = (ok: boolean) => {
+    const message = useGroundStationStore.getState().distributedRx.error;
+    if (!ok && message) toast(message, "error");
+  };
 
   // Defensive: pairing controls only make sense on a receiver. If this
   // card gets reused outside the receiver branch of DistributedRxPanel,
@@ -84,7 +93,7 @@ export function PairingStatusCard() {
     if (!api) return;
     setOpenPending(true);
     try {
-      await openPairingWindow(api, 60);
+      reportRefusal(await openPairingWindow(api, 60));
     } finally {
       setOpenPending(false);
     }
@@ -96,7 +105,7 @@ export function PairingStatusCard() {
     if (!api) return;
     setClosePending(true);
     try {
-      await closePairingWindow(api);
+      reportRefusal(await closePairingWindow(api));
     } finally {
       setClosePending(false);
     }
@@ -108,7 +117,7 @@ export function PairingStatusCard() {
     if (!api) return;
     setApprovePending((prev) => ({ ...prev, [deviceId]: true }));
     try {
-      await approvePairing(api, deviceId);
+      reportRefusal(await approvePairing(api, deviceId));
     } finally {
       setApprovePending((prev) => {
         const next = { ...prev };

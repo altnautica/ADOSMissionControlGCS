@@ -127,4 +127,35 @@ describe("ConfirmSheet", () => {
     render(<ConfirmSheet policy={policy({ gamepadButton: 3 })} droneId="d1" onResolve={vi.fn()} />);
     expect(screen.getByTestId("confirm-input-hint").textContent).toBe(specString("confirm.input_hint"));
   });
+
+  it("does not confirm when the window loses focus with the key down", () => {
+    const onResolve = vi.fn();
+    render(<ConfirmSheet policy={policy()} droneId="d1" onResolve={onResolve} />);
+    act(() => {
+      fireEvent.keyDown(window, { key: "Enter" });
+      vi.advanceTimersByTime(200);
+    });
+    act(() => {
+      fireEvent.blur(window);
+    });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(onResolve).not.toHaveBeenCalledWith(true, undefined);
+  });
+
+  it("a slide the browser takes away at the end of the track does not confirm; a release does", () => {
+    const onResolve = vi.fn();
+    render(<ConfirmSheet policy={policy({ gesture: "slide" })} droneId="d1" onResolve={onResolve} />);
+    const drag = (end: "pointerCancel" | "pointerUp") => {
+      const handle = screen.getByTestId("slide-handle");
+      fireEvent.pointerDown(handle, { pointerId: 1, clientX: 0 });
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: 500 });
+      fireEvent[end](handle, { pointerId: 1 });
+    };
+    drag("pointerCancel");
+    expect(onResolve).not.toHaveBeenCalled();
+    drag("pointerUp");
+    expect(onResolve).toHaveBeenCalledWith(true, undefined);
+  });
 });

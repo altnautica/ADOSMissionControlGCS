@@ -12,8 +12,7 @@ import { NumberCell, SelectCell } from "@/components/fc/workbench/controls";
 import { inavOf } from "@/components/fc/workbench/use-draft-page";
 import { useLiveRead } from "@/components/fc/workbench/use-live-read";
 import { cn } from "@/lib/utils";
-import { LOGIC_OPERAND_TYPE_OPTIONS } from "./programming-constants";
-
+import { LOGIC_OPERAND_TYPE_OPTIONS, OPERAND_VALUE_OPTIONS } from "./programming-constants";
 
 /** `logicOperandType_e` codes with a live value to show. */
 export const OPERAND = { VALUE: 0, RC: 1, LOGIC: 4, GVAR: 5, PID: 6 } as const;
@@ -28,10 +27,18 @@ export function OperandCell({ name, type, value, disabled, onChange }: {
   onChange: (type: number, value: number) => void;
 }) {
   const t = useTranslations("fcTables");
+  const list = OPERAND_VALUE_OPTIONS[type];
+  // A number that means nothing to the new source starts at that source's first entry.
+  const changeType = (next: number) => {
+    const names = OPERAND_VALUE_OPTIONS[next];
+    onChange(next, !names || names.some((o) => o.value === String(value)) ? value : Number(names[0].value));
+  };
   return (
-    <div className="flex min-w-44 gap-1">
-      <SelectCell label={t("sourceOf", { name })} value={type} options={LOGIC_OPERAND_TYPE_OPTIONS} disabled={disabled} onChange={(v) => onChange(v, value)} />
-      <NumberCell className="w-16!" label={t("valueOf", { name })} value={value} disabled={disabled} onChange={(v) => onChange(type, v)} />
+    <div className={cn("flex gap-1", list ? "min-w-76" : "min-w-60")}>
+      <SelectCell label={t("sourceOf", { name })} value={type} options={LOGIC_OPERAND_TYPE_OPTIONS} disabled={disabled} onChange={changeType} />
+      {list
+        ? <SelectCell className="flex-[1.6]!" label={t("valueOf", { name })} value={value} options={[...list]} disabled={disabled} onChange={(v) => onChange(type, v)} />
+        : <NumberCell className="w-16!" label={t("valueOf", { name })} value={value} disabled={disabled} onChange={(v) => onChange(type, v)} />}
     </div>
   );
 }

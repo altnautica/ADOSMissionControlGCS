@@ -117,7 +117,7 @@ export function SkillTweakPanel({
       notify?.(t("invalidValue"));
       return;
     }
-    const ok = await writePluginConfigValue({ droneId: deviceId, pluginId, key, value });
+    const ok = await writePluginConfigValue({ droneId: deviceId, pluginId, key, value }).catch(() => false);
     if (ok) usePluginConfigCache.getState().record(deviceId, pluginId, key, value);
     else notify?.(t("agentUnreachable"));
   };
@@ -187,7 +187,9 @@ export function SkillTweakPanel({
                 aria-label={label}
                 className="min-h-12 w-28 rounded-[var(--fs-radius-sm)] border bg-transparent px-2 py-1"
                 defaultValue={shown === undefined ? "" : String(shown)}
-                onBlur={(e) => void write(param, key, e.target.value)}
+                onBlur={(e) => {
+                  if (e.target.value !== (shown === undefined ? "" : String(shown))) void write(param, key, e.target.value);
+                }}
               />
             )}
           </div>

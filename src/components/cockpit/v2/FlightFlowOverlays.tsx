@@ -48,7 +48,8 @@ import { pilotFresh } from "@/lib/hud/pilot-fresh";
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import { hasSpecString, specString } from "@/lib/cockpit/spec-strings";
 import { usePilotState } from "@/lib/cockpit/use-pilot-state";
-import { PILOT_SRC, sendPilotAction, takePilotSession, usePilotLinkStore } from "@/lib/input/pilot-stream";
+import { commandPilot, takeSticks } from "@/lib/cockpit/pilot-command";
+import { PILOT_SRC, usePilotLinkStore } from "@/lib/input/pilot-stream";
 import { usePadStatusStore } from "@/lib/input/pad-status";
 import { useMissionStatus } from "@/lib/mission/use-mission-status";
 import { cn } from "@/lib/utils";
@@ -244,7 +245,7 @@ function SticksWith({ pilot }: { pilot: PilotState | null }) {
       <span>{specString("flow.sticks_with", { label: session.label })}</span>
       <HoldButton
         holdMs={TAKE_CONTROL_HOLD_MS}
-        onFire={() => void takePilotSession()}
+        onFire={takeSticks}
         className="min-h-12 rounded bg-accent-primary/25 px-3 font-semibold text-accent-primary"
       >
         {specString("flow.sticks_take_over")}
@@ -275,7 +276,7 @@ function MissionStallBanner({ pilot }: { pilot: PilotState | null }) {
             key={b.action}
             type="button"
             data-testid={`mission-stall-${b.action}`}
-            onClick={() => void sendPilotAction(b.action)}
+            onClick={() => commandPilot(b.action, b.label)}
             className="min-h-12 rounded bg-black/80 px-4 text-white"
           >
             {b.label}
@@ -315,7 +316,7 @@ function Countdowns({ pilot }: { pilot: PilotState | null }) {
           </span>
           <button
             type="button"
-            onClick={() => void sendPilotAction("rth_cancel")}
+            onClick={() => commandPilot("rth_cancel", specString("flow.low_battery.cancel"))}
             className="min-h-12 rounded bg-black/80 px-4 text-white"
           >
             {specString("flow.low_battery.cancel")}

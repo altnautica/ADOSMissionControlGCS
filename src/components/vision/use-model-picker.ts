@@ -59,6 +59,13 @@ export function useModelPicker(
     [agentUrl, apiKey],
   );
 
+  // A list read from the previous agent must not land on this one.
+  const clientRef = useRef(client);
+  useEffect(() => {
+    clientRef.current = client;
+    setData(null);
+  }, [client]);
+
   const refresh = useCallback(async () => {
     if (!client) {
       setError(t("noAgent"));
@@ -68,16 +75,16 @@ export function useModelPicker(
     setError(null);
     try {
       const res = await client.listModels();
-      setData(res);
+      if (clientRef.current === client) setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("listFailed"));
+      if (clientRef.current === client) setError(err instanceof Error ? err.message : t("listFailed"));
     } finally {
-      setLoading(false);
+      if (clientRef.current === client) setLoading(false);
     }
   }, [client, t]);
 
   useEffect(() => {
-    refresh();
+    void refresh();
   }, [refresh]);
 
   // Tear down in-flight pollers on unmount.

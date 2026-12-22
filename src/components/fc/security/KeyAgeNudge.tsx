@@ -30,7 +30,7 @@ export function KeyAgeNudge({ droneId, enrolledAt, onRotate, busy }: {
   const [snoozed, setSnoozed] = useState<string | null>(null);
 
   const days = enrolledAt === null ? null : daysSince(enrolledAt);
-  if (days === null || days < KEY_AGE_NUDGE_DAYS || snoozed === droneId || readSnoozeUntil(droneId) > Date.now()) return null;
+  if (days === null || days < KEY_AGE_NUDGE_DAYS || snoozed === droneId || isPutOff(droneId)) return null;
   return (
     <div role="note" className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
       <Clock size={14} className="shrink-0" aria-hidden />
@@ -56,11 +56,11 @@ export function daysSince(iso: string): number | null {
   return Number.isNaN(at) ? null : Math.floor((Date.now() - at) / DAY_MS);
 }
 
-function readSnoozeUntil(droneId: string): number {
+function isPutOff(droneId: string): boolean {
   try {
-    return Number(localStorage.getItem(STORAGE_KEY_PREFIX + droneId)) || 0;
+    return Number(localStorage.getItem(STORAGE_KEY_PREFIX + droneId)) > Date.now();
   } catch {
-    return 0;
+    return false;
   }
 }
 

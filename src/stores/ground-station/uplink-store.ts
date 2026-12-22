@@ -10,6 +10,7 @@
 import type { GroundStationSliceCreator } from "./state";
 import { errorMessage } from "./error-handler";
 import { INITIAL_UPLINK, INITIAL_WIFI_SCAN } from "./initial-state";
+import { claimUplink, ownsUplink } from "./uplink-origin";
 import { dataCapFromModem, subscribeUplinkWs } from "./uplink-ws";
 import type { UplinkSlice as UplinkSliceShape, WifiScanCache } from "./types";
 import type {
@@ -27,9 +28,7 @@ export interface UplinkSlice {
   modem: ModemView | null;
   uplink: UplinkSliceShape;
   ethernetConfig: EthernetConfig | null;
-  /** Agent origin that `modem`, `uplink.priority` and `ethernetConfig` belong
-   * to. A read for any other origin is dropped, so a late response from the
-   * previously shown node never lands on the current one. */
+  /** Agent origin the network slices belong to (see `uplink-origin`). */
   uplinkFor: string | null;
 
   scanWifiNetworks: (
@@ -74,18 +73,8 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
   set,
   get,
 ) => {
-  /** Point the load-once uplink slices at `target`; switching node drops the
-   * previous node's modem, priority and ethernet values immediately. */
-  const claimTarget = (target: string) => {
-    if (get().uplinkFor === target) return;
-    set({
-      uplinkFor: target,
-      modem: null,
-      ethernetConfig: null,
-      uplink: { ...get().uplink, priority: INITIAL_UPLINK.priority },
-    });
-  };
-  const owns = (api: GroundStationApi) => get().uplinkFor === api.baseUrl;
+  const claim = (api: GroundStationApi) => claimUplink(api, set, get);
+  const owns = (api: GroundStationApi) => ownsUplink(api, get);
 
   return {
     wifiScan: INITIAL_WIFI_SCAN,
@@ -95,12 +84,14 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
     uplinkFor: null,
 
     scanWifiNetworks: async (api, timeoutS) => {
+      claim(api);
       set({
         wifiScan: { ...get().wifiScan, scanning: true, error: null },
       });
       try {
         const res = await api.scanWifiClient(timeoutS ?? 10);
         const results = [...res.networks].sort((a, b) => b.signal - a.signal);
+        if (!owns(api)) return results;
         set({
           wifiScan: {
             results,
@@ -112,6 +103,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
         return results;
       } catch (err) {
         const { message } = errorMessage(err);
+        if (!owns(api)) return [];
         set({
           wifiScan: { ...get().wifiScan, scanning: false, error: message },
         });
@@ -125,6 +117,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
         if (res.joined) {
           try {
             const net = await api.getNetwork();
+            if (!owns(api)) return { joined: true, needsForce: false, error: null };
             const modemFromNet = net.modem_4g ?? null;
             set({
               network: net,
@@ -159,7 +152,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
         await api.leaveWifiClient();
         try {
           const net = await api.getNetwork();
-          set({ network: net, ap: net.ap });
+          if (owns(api)) set({ network: net, ap: net.ap });
         } catch {
           // non-fatal
         }
@@ -172,7 +165,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
     },
 
     loadModem: async (api) => {
-      claimTarget(api.baseUrl);
+      claim(api);
       try {
         const m = await api.getModem();
         if (!owns(api)) return;
@@ -211,7 +204,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
     },
 
     loadPriority: async (api) => {
-      claimTarget(api.baseUrl);
+      claim(api);
       try {
         const res = await api.getPriority();
         if (!owns(api)) return;
@@ -226,26 +219,30 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
     },
 
     applyPriority: async (api, priority) => {
+      claim(api);
       const prevUplink = get().uplink;
       set({ uplink: { ...prevUplink, priority } });
       try {
         const res = await api.setPriority(priority);
+        if (!owns(api)) return res.priority;
         set({
           uplink: { ...get().uplink, priority: res.priority },
         });
         return res.priority;
       } catch (err) {
         const { message } = errorMessage(err);
-        set({
-          uplink: { ...prevUplink, error: message },
-        });
+        if (owns(api)) {
+          set({ uplink: { ...get().uplink, priority: prevUplink.priority, error: message } });
+        }
         return null;
       }
     },
 
     toggleShareUplink: async (api, enabled) => {
+      claim(api);
       try {
         const res = await api.setShareUplink(enabled);
+        if (!owns(api)) return res.enabled;
         const prev = get().network;
         if (prev) {
           set({ network: { ...prev, share_uplink: res.enabled } });
@@ -271,7 +268,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
     subscribeUplinkWs: (api) => subscribeUplinkWs(api, set, get),
 
     loadEthernetConfig: async (api) => {
-      claimTarget(api.baseUrl);
+      claim(api);
       try {
         const cfg = await api.getEthernetConfig();
         if (!owns(api)) return null;

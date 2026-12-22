@@ -98,23 +98,33 @@ export function useMenuActions({
           return false;
         }
         case "loiter-here": {
+          // The vehicle repositions at its own height; a guess would move it.
+          if (relativeAlt === undefined) {
+            report("Loiter here failed: the vehicle's height is unknown", "error");
+            return true;
+          }
           void loiterAtPoint({
             protocol,
             droneId: selectedDroneId,
             lat: menuPos.lat,
             lon: menuPos.lon,
-            alt: relativeAlt ?? 10,
+            alt: relativeAlt,
             report,
           });
           return true;
         }
         case "land-here": {
+          // The vehicle repositions at its own height; a guess would move it.
+          if (relativeAlt === undefined) {
+            report("Land here failed: the vehicle's height is unknown", "error");
+            return true;
+          }
           void landAtPoint({
             protocol,
             droneId: selectedDroneId,
             lat: menuPos.lat,
             lon: menuPos.lon,
-            alt: relativeAlt ?? 10,
+            alt: relativeAlt,
             report,
           });
           return true;
