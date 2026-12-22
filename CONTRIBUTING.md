@@ -100,7 +100,7 @@ Open [http://localhost:4000](http://localhost:4000) in Chrome.
 
 ### FC configuration pages
 - A page is an `FcPageSpec`: groups of parameters and a drawing beside them. The workbench reads, checks ranges, saves, and asks before unsaved edits are left.
-- Name parameters by their current name; renames per firmware go in `src/lib/fc/param-renames.ts`. `tests/unit/fc-page-params.test.ts` fails on a name the bundled metadata does not have.
+- Name parameters by their current name; renames per firmware go in `src/lib/fc/param-renames.ts`. `tests/unit/fc-page-params.test.tsx` fails on a name the bundled metadata does not have.
 - A value the vehicle has not reported shows as a dash, never 0.
 - A tool that does not fit a specification is a component in the page list; it uses `FcPage` and saves through `useParamPanelActions`.
 - Wrap write operations in `DisconnectGuard` (prevents writes when connection is lost) and `useArmedLock` (prevents writes when vehicle is armed) where appropriate.
@@ -115,7 +115,7 @@ Open [http://localhost:4000](http://localhost:4000) in Chrome.
 `match` pattern. List it in `pages/index.ts` with its section, icon, `fcNav.*`
 label and a `when` gate (firmware, capability, vehicle class). Add the strings to
 `locales/en.json`, add mock values for new parameters in
-`src/mock/mock-params.ts`, run `tests/unit/fc-page-params.test.ts`, and open the
+`src/mock/mock-params.ts`, run `tests/unit/fc-page-params.test.tsx`, and open the
 page in `npm run demo`.
 
 **New node home tab or view.** Register it in
