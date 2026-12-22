@@ -129,6 +129,43 @@ jobs:
           # next build typechecks the app, which needs more than Node's default heap.
           NODE_OPTIONS: --max-old-space-size=6144
 
+  # The production server sends a stricter content security policy than the
+  # development one, and jsdom enforces none, so a page that only the
+  # production policy breaks is visible only in a real browser on a real build.
+  demo-smoke:
+    name: Demo Smoke (production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build in demo mode
+        run: npm run build
+        env:
+          NEXT_PUBLIC_DEMO_MODE: 'true'
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Open every main surface
+        run: |
+          npm start > server.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:4000/ > /dev/null; do sleep 1; done'
+          npx playwright test demo-smoke
+      - name: Upload traces and server log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-smoke
+          path: |
+            test-results/
+            server.log
+
   security:
     name: Dependency Audit
     runs-on: ubuntu-latest

@@ -10,57 +10,13 @@
  *
  * @license GPL-3.0-only
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { seedSettings } from "./seed-settings";
 
 function env(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set; run this spec through the agent end-to-end harness`);
   return value;
-}
-
-/** The persisted settings store's key and version, read from its source so the seed never drifts. */
-function settingsStore(): { key: string; version: number } {
-  const src = readFileSync(join(__dirname, "../../src/stores/settings-store.ts"), "utf8");
-  const m = src.match(/name:\s*"(altcmd:settings)",[\s\S]{0,200}?version:\s*(\d+)/);
-  if (!m) throw new Error("settings store key/version not found in settings-store.ts");
-  return { key: m[1], version: Number(m[2]) };
-}
-
-/** Past the first-run wizard and the disclaimer, demo mode off: onboarding is not under test. */
-async function seedSettings(page: Page): Promise<void> {
-  await page.evaluate(async ({ key, version }) => {
-    const opened = Promise.withResolvers<IDBDatabase>();
-    const open = indexedDB.open("keyval-store");
-    open.onupgradeneeded = () => open.result.createObjectStore("keyval");
-    open.onsuccess = () => opened.resolve(open.result);
-    open.onerror = () => opened.reject(open.error);
-    const db = await opened.promise;
-
-    const read = Promise.withResolvers<unknown>();
-    const get = db.transaction("keyval", "readonly").objectStore("keyval").get(key);
-    get.onsuccess = () => read.resolve(get.result);
-    get.onerror = () => read.reject(get.error);
-    const raw = await read.promise;
-
-    const doc = typeof raw === "string" ? JSON.parse(raw) : { state: {} };
-    Object.assign(doc.state, {
-      onboarded: true,
-      disclaimerAccepted: true,
-      disclaimerAcceptedAt: Date.now(),
-      disclaimerVersion: 1,
-      locale: "en",
-      demoMode: false,
-    });
-    doc.version = version;
-    const written = Promise.withResolvers<void>();
-    const tx = db.transaction("keyval", "readwrite");
-    tx.objectStore("keyval").put(JSON.stringify(doc), key);
-    tx.oncomplete = () => written.resolve();
-    tx.onerror = () => written.reject(tx.error);
-    await written.promise;
-  }, settingsStore());
 }
 
 test("add the agent by IP, then read its live vehicle state", async ({ page }) => {
@@ -72,7 +28,7 @@ test("add the agent by IP, then read its live vehicle state", async ({ page }) =
   // The first-run wizard renders only after the settings store hydrated, so a
   // seed written now is not overwritten by the store's own first write.
   await page.getByText("Before You Fly").waitFor({ state: "attached", timeout: 120_000 });
-  await seedSettings(page);
+  await seedSettings(page, { demoMode: false });
   await page.reload({ waitUntil: "domcontentloaded" });
 
   // Add a node by IP. Served from this computer, the form first probes the

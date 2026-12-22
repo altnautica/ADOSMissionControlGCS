@@ -60,6 +60,13 @@ const MOCK_IMPORT_PATTERN = {
     "Load demo code through loadDemo or useDemoModule (src/lib/demo/load.ts); a static @/mock import puts the mock tree in production chunks.",
 };
 const DEMO_TREE = ["src/mock/**", "src/lib/demo/**", "src/**/__tests__/**"];
+
+// `cesium` and `@cesium/widgets` bundle Knockout, which evaluates strings as
+// code; the production page policy blocks that and the 3D views crash.
+const CESIUM_IMPORT_PATHS = ["cesium", "@cesium/widgets"].map((name) => ({
+  name,
+  message: "Import from @cesium/engine; the widgets bundle needs 'unsafe-eval', which the page policy forbids.",
+}));
 const CONCURRENT_IMPORT_PATH = {
   name: "react",
   importNames: ["useDeferredValue", "startTransition"],
@@ -108,24 +115,30 @@ const eslintConfig = [
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: CESIUM_IMPORT_PATHS }],
+    },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     ignores: DEMO_TREE,
     rules: {
-      "no-restricted-imports": ["error", { patterns: [MOCK_IMPORT_PATTERN] }],
+      "no-restricted-imports": ["error", { paths: CESIUM_IMPORT_PATHS, patterns: [MOCK_IMPORT_PATTERN] }],
     },
   },
   {
     files: LOWER_LAYERS,
     ignores: DEMO_TREE,
     rules: {
-      "no-restricted-imports": ["error", { patterns: [MOCK_IMPORT_PATTERN, COMPONENTS_IMPORT_PATTERN] }],
+      "no-restricted-imports": ["error", { paths: CESIUM_IMPORT_PATHS, patterns: [MOCK_IMPORT_PATTERN, COMPONENTS_IMPORT_PATTERN] }],
     },
   },
   {
     files: ["src/lib/demo/**/*.{ts,tsx}"],
     ignores: ["src/**/__tests__/**"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [COMPONENTS_IMPORT_PATTERN] }],
+      "no-restricted-imports": ["error", { paths: CESIUM_IMPORT_PATHS, patterns: [COMPONENTS_IMPORT_PATTERN] }],
     },
   },
   {
@@ -144,6 +157,7 @@ const eslintConfig = [
       "no-restricted-imports": [
         "error",
         {
+          paths: CESIUM_IMPORT_PATHS,
           patterns: [
             { group: ["@/stores/*", "@/stores"], message: "lib/protocol may not import stores; take it through ProtocolEnv." },
             MOCK_IMPORT_PATTERN,
@@ -177,7 +191,7 @@ const eslintConfig = [
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [CONCURRENT_IMPORT_PATH], patterns: [MOCK_IMPORT_PATTERN] },
+        { paths: [CONCURRENT_IMPORT_PATH, ...CESIUM_IMPORT_PATHS], patterns: [MOCK_IMPORT_PATTERN] },
       ],
       "no-restricted-syntax": ["error", ...CONCURRENT_SYNTAX, ...TELEMETRY_VERSION_SYNTAX],
     },
@@ -189,7 +203,7 @@ const eslintConfig = [
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [CONCURRENT_IMPORT_PATH], patterns: [MOCK_IMPORT_PATTERN, COMPONENTS_IMPORT_PATTERN] },
+        { paths: [CONCURRENT_IMPORT_PATH, ...CESIUM_IMPORT_PATHS], patterns: [MOCK_IMPORT_PATTERN, COMPONENTS_IMPORT_PATTERN] },
       ],
     },
   },
@@ -216,7 +230,7 @@ const eslintConfig = [
       "src/components/{cockpit,hud,flight,indicators,vision}/**/__tests__/**/*.{ts,tsx}",
     ],
     rules: {
-      "no-restricted-imports": ["error", { paths: [CONCURRENT_IMPORT_PATH] }],
+      "no-restricted-imports": ["error", { paths: [CONCURRENT_IMPORT_PATH, ...CESIUM_IMPORT_PATHS] }],
     },
   },
   {
