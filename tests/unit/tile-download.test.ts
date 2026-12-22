@@ -78,7 +78,7 @@ describe("tile download", () => {
     await useTileDownloadStore.getState().startDownload(world, 1, 12, PROVIDER);
     const s = useTileDownloadStore.getState();
     expect(s.isDownloading).toBe(false);
-    expect(s.error).toMatch(/Too many tiles/);
+    expect(s.error).toEqual({ kind: "tooMany", count: totalTileCount(world, 1, 12) });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -146,7 +146,7 @@ describe("tile download", () => {
   it("reports unavailable storage instead of fetching when Cache Storage is missing", async () => {
     vi.stubGlobal("caches", undefined);
     const result = await downloadTiles(["https://example.com/1/0/0.png"], 1, () => {});
-    expect(result.storageError).toMatch(/could not be saved/);
+    expect(result.storageError).toMatchObject({ kind: "notSaved" });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -184,9 +184,23 @@ describe("tile download", () => {
 
     const s = useTileDownloadStore.getState();
     expect(s.result?.failed).toBeGreaterThanOrEqual(1);
-    expect(s.result?.storageError).toMatch(/Storage is full/);
-    expect(s.error).toMatch(/Storage is full/);
+    expect(s.result?.storageError).toEqual({ kind: "storageFull" });
+    expect(s.error).toEqual({ kind: "storageFull" });
     // Workers stop at the refusal: the tiles after it are never fetched.
     expect(s.result!.completed + s.result!.failed + s.result!.skipped).toBeLessThan(total);
+  });
+
+  it("reports a cancelled download as cancelled, not as finished", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        useTileDownloadStore.getState().cancelDownload();
+        return pngResponse();
+      }),
+    );
+    await useTileDownloadStore.getState().startDownload({ north: 0.01, south: 0, east: 0.01, west: 0 }, 1, 14, PROVIDER);
+    const s = useTileDownloadStore.getState();
+    expect(s.isDownloading).toBe(false);
+    expect(s.error).toEqual({ kind: "cancelled" });
   });
 });

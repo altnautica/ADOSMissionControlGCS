@@ -117,7 +117,7 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
     return (
       <button
         onClick={() => setOpen(true)}
-        className="w-full flex items-center gap-2 px-4 py-2.5 bg-bg-secondary border border-border-default text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+        className="rounded-md w-full flex items-center gap-2 px-4 py-2.5 bg-bg-secondary border border-border-default text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
         data-testid="flash-debug-toggle"
       >
         <ChevronRight size={14} />
@@ -172,7 +172,7 @@ export function FirmwareDebugPanel({ isFlashing, defaultOpen }: FirmwareDebugPan
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search")}
-          className="ml-1 flex-1 min-w-[80px] bg-bg-tertiary border border-border-default px-2 py-0.5 text-2xs text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary"
+          className="rounded-md ml-1 flex-1 min-w-[80px] bg-bg-tertiary border border-border-default px-2 py-0.5 text-2xs text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary"
         />
         <button
           onClick={() => setShowHex((v) => !v)}

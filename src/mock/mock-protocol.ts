@@ -60,6 +60,7 @@ function ok(message = "OK"): CommandResult { return { success: true, resultCode:
 /** The demo FC; its peripherals and stored plans live in MockProtocolPeripherals. */
 export class MockProtocol extends MockProtocolPeripherals implements DroneProtocol, MspFacet, FtpFacet, CameraFacet {
   readonly protocolName = "mock-mavlink";
+  get storesParamsOnWrite(): boolean { return this._vehicleInfo.firmwareType !== "betaflight"; }
   /** As the real adapters: an MSP firmware carries the MSP facet, a MAVLink one FTP and the camera. */
   readonly facets: ProtocolFacets;
   /** Betaflight's command line; no other demo vehicle has one. */

@@ -87,7 +87,7 @@ export function FirmwareFlashProgress({
           {isFlashing && !isDone && !isError && (
             <button
               onClick={onAbort}
-              className="flex items-center gap-1 px-2 py-0.5 text-2xs border border-status-error/50 text-status-error hover:bg-status-error/10 cursor-pointer"
+              className="rounded-md flex items-center gap-1 px-2 py-0.5 text-2xs border border-status-error/50 text-status-error hover:bg-status-error/10 cursor-pointer"
             >
               <X size={10} />
               {t("cancel")}
@@ -132,7 +132,7 @@ export function FirmwareFlashProgress({
 
       {/* Waiting-for-device sub-state (not an error) */}
       {waiting && (
-        <div className="flex items-start gap-2 border border-accent-primary/30 bg-accent-primary/5 p-2.5">
+        <div className="rounded-md flex items-start gap-2 border border-accent-primary/30 bg-accent-primary/5 p-2.5">
           <Loader2 size={14} className="text-accent-primary animate-spin shrink-0 mt-0.5" />
           <p className="text-2xs text-text-secondary">{t("waitingHint")}</p>
         </div>
@@ -141,7 +141,7 @@ export function FirmwareFlashProgress({
       {/* Select-device action sub-state (needs a user gesture) */}
       {needsSelect && (
         <div
-          className="border border-status-warning/40 bg-status-warning/5 p-2.5 space-y-2"
+          className="rounded-md border border-status-warning/40 bg-status-warning/5 p-2.5 space-y-2"
           aria-live="assertive"
         >
           <div className="flex items-start gap-2">
@@ -151,7 +151,7 @@ export function FirmwareFlashProgress({
           {onSelectBootloader && (
             <button
               onClick={onSelectBootloader}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold bg-accent-primary text-accent-foreground hover:bg-accent-primary/80 cursor-pointer transition-colors"
+              className="rounded-md flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold bg-accent-primary text-accent-foreground hover:bg-accent-primary/80 cursor-pointer transition-colors"
             >
               <Usb size={12} />
               {t("selectDevice")}

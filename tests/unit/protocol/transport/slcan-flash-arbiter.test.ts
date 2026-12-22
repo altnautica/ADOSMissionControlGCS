@@ -183,6 +183,30 @@ describe("enterSlcanMode", () => {
     expect(setParam).toHaveBeenCalledWith("CAN_SLCAN_CPORT", 0);
   });
 
+  it("brings MAVLink back before clearing CPORT when the handshake fails", async () => {
+    const { protocol, calls } = makeFakeProtocol({ currentCport: 1 });
+    openShouldThrow = new Error("BEL");
+    const rejection = expect(
+      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 5 }),
+    ).rejects.toThrow(/SLCAN handshake failed/);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await rejection;
+    expect(calls.lastIndexOf("connect")).toBeGreaterThan(-1);
+    expect(calls.lastIndexOf("connect")).toBeLessThan(calls.lastIndexOf("set CAN_SLCAN_CPORT=0"));
+  });
+
+  it("says CPORT is still set when the rollback write fails", async () => {
+    const { protocol, setParam } = makeFakeProtocol();
+    setParam.mockImplementation(async (name: string, value?: number) =>
+      name === "CAN_SLCAN_TIMOUT" || value === 0
+        ? { success: false, resultCode: 1, message: "refused" }
+        : { success: true, resultCode: 0, message: "ok" },
+    );
+    await expect(
+      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120 }),
+    ).rejects.toThrow(/CAN_SLCAN_CPORT was not cleared/);
+  });
+
   it("throws when transport is not WebSerial-compatible", async () => {
     const { protocol } = makeFakeProtocol();
     (protocol as unknown as { transport: { type: string } }).transport = { type: "websocket" };

@@ -20,7 +20,7 @@ describe("compliance expiry alerts", () => {
     vi.setSystemTime(new Date(2026, 8, 23, 23, 30));
     const [alert] = licenceAlerts("2026-09-23");
     expect(alert).toMatchObject({ id: "pilot-license-expiring", severity: "error" });
-    expect(alert.message).toContain("expires today");
+    expect(alert.message).toMatchObject({ key: "licenseExpiresIn", values: { days: 0 } });
   });
 
   it("reads it as expired from the next day", () => {
@@ -28,12 +28,12 @@ describe("compliance expiry alerts", () => {
     vi.setSystemTime(new Date(2026, 8, 24, 0, 30));
     const [alert] = licenceAlerts("2026-09-23");
     expect(alert).toMatchObject({ id: "pilot-license-expired" });
-    expect(alert.message).toContain("expired 1 day ago");
+    expect(alert.message).toMatchObject({ key: "licenseExpiredAgo", values: { days: 1 } });
   });
 
   it("counts whole days left early on a day", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 8, 13, 0, 5));
-    expect(licenceAlerts("2026-09-23")[0].message).toContain("expires in 10 days");
+    expect(licenceAlerts("2026-09-23")[0].message).toMatchObject({ key: "licenseExpiresIn", values: { days: 10 } });
   });
 });

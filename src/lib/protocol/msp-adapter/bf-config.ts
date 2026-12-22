@@ -9,7 +9,8 @@
  */
 
 import type { CommandResult } from '../types'
-import type { MspSerialQueue } from '../msp/msp-serial-queue'
+import { MspErrorReply, type MspSerialQueue } from '../msp/msp-serial-queue'
+import { assignableFunctions, readPortOwners, withPortOwners, writePortOwners } from './bf-port-owners'
 import { MSP, MSP2 } from '../msp/msp-constants'
 import { INAV_MSP } from '../msp/decoders/inav/constants'
 import { decodeINavSerialConfig, decodeMspSerialConfig, decodeMspSerialConfig2, type MspSerialPort } from '../msp/decoders/config/serial'
@@ -38,22 +39,34 @@ async function read(queue: MspSerialQueue | null, cmd: number): Promise<DataView
 
 // ── Serial ports (MSP2_COMMON_SERIAL_CONFIG, legacy MSP_CF_SERIAL_CONFIG) ──
 
-/**
- * Read the per-UART serial-port configuration. Prefers the 32-bit MSP2 config
- * and falls back to the legacy U16 one; `extended` says which answered.
- */
-export async function bfGetSerialConfig(queue: MspSerialQueue | null): Promise<{ ports: MspSerialPort[]; extended: boolean }> {
+/** How this firmware takes its ports: a table of U32 masks, one of U16 masks, or one setting per feature. */
+export type BfSerialModel = 'mask32' | 'mask16' | 'owners'
+
+/** Read the per-UART serial-port configuration and the function bits a port can take. */
+export async function bfGetSerialConfig(queue: MspSerialQueue | null): Promise<{ ports: MspSerialPort[]; model: BfSerialModel; functions: number }> {
+  let ports: MspSerialPort[]
   try {
-    return { ports: decodeMspSerialConfig2(await read(queue, MSP2.MSP2_COMMON_SERIAL_CONFIG)).ports, extended: true }
-  } catch {
-    return { ports: decodeMspSerialConfig(await read(queue, MSP.MSP_CF_SERIAL_CONFIG)).ports, extended: false }
+    ports = decodeMspSerialConfig2(await read(queue, MSP2.MSP2_COMMON_SERIAL_CONFIG)).ports
+  } catch (err) {
+    if (!(err instanceof MspErrorReply)) throw err
+    return { ports: decodeMspSerialConfig(await read(queue, MSP.MSP_CF_SERIAL_CONFIG)).ports, model: 'mask16', functions: 0xffff }
   }
+  // At least the port this link runs on has a function, unless the masks are not in use.
+  if (ports.some((p) => p.functions !== 0)) return { ports, model: 'mask32', functions: 0xffffffff }
+  const owners = await readPortOwners(requireQueue(queue))
+  if (!owners) return { ports, model: 'mask32', functions: 0xffffffff }
+  return { ports: withPortOwners(ports, owners), model: 'owners', functions: assignableFunctions(owners) }
 }
 
-/** Write the serial-port configuration with the same transport the read used. */
-export async function bfSetSerialConfig(queue: MspSerialQueue | null, ports: MspSerialPort[], extended: boolean): Promise<CommandResult> {
+/** Write the serial-port configuration the way the read found it. */
+export async function bfSetSerialConfig(queue: MspSerialQueue | null, ports: MspSerialPort[], model: BfSerialModel): Promise<CommandResult> {
   const q = requireQueue(queue)
-  if (extended) await q.send(MSP2.MSP2_COMMON_SET_SERIAL_CONFIG, encodeMspSetSerialConfig2(ports))
+  if (model === 'owners') {
+    const owners = await readPortOwners(q)
+    if (!owners) throw new Error('The flight controller no longer lists its port settings')
+    return writePortOwners(q, ports, owners)
+  }
+  if (model === 'mask32') await q.send(MSP2.MSP2_COMMON_SET_SERIAL_CONFIG, encodeMspSetSerialConfig2(ports))
   else await q.send(MSP.MSP_SET_CF_SERIAL_CONFIG, encodeMspSetSerialConfig(ports))
   return OK
 }

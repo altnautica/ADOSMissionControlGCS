@@ -105,8 +105,8 @@ export interface PreflightInputs {
   controller: { connected: boolean; name: string | null };
   /** The cockpit's on-screen sticks are shown: they stand in for a controller. */
   onScreenSticks: boolean;
-  /** On-board storage use (percent), or null when not reported. */
-  storagePct: number | null;
+  /** On-board storage use (percent), null when not reported; undefined on an aircraft without a companion computer. */
+  storagePct: number | null | undefined;
 }
 
 /** The source word of a nav source kind, for the degraded text. */
@@ -159,7 +159,7 @@ export function preflightItems(i: PreflightInputs): PreflightItem[] {
       state: ok ? "pass" : "warn",
     });
   }
-  items.push(storageItem(i.storagePct));
+  if (i.storagePct !== undefined) items.push(storageItem(i.storagePct));
   return items;
 }
 

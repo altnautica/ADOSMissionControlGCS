@@ -16,6 +16,7 @@ import { fcSetupUrls, SetupRequestError, type SetupTransport } from "@/lib/fc-se
 import { parseFrame } from "@/lib/fc-setup/parse";
 import type { SetupFrame, StepState, Wizard } from "@/lib/fc-setup/types";
 import { resolveNodeId, useNodeRegistryStore } from "@/stores/node-registry";
+import { detected } from "./mock-fc-detected";
 import { demoFcProfile } from "./mock-pilot-wire";
 
 type Json = Record<string, unknown>;
@@ -25,10 +26,8 @@ const MOTORS = 4;
 /** The demo FC has an RC receiver bound (the intro's `rc_present`). */
 const DEMO_RC_PRESENT = true;
 /** The ArduCopter profile rows the `ados_profile` step will write
- *  (`args.params`), the obstacle backstop at the default 1.5 m pilot margin:
- *  the FC's proximity stop at its 1 m minimum, inside that margin. `have` is
- *  the demo FC's current value (null: not read), so the review shows what
- *  changes and what is already set. */
+ *  (`args.params`), the obstacle backstop at the default 1.5 m pilot margin.
+ *  `have` is the demo FC's current value (null: not read). */
 const DEMO_PROFILE_PARAMS: Json[] = [
   { name: "MAV_GCS_SYSID", value: 1, have: 255 },
   { name: "FS_GCS_ENABLE", value: 4, have: 0 },
@@ -87,6 +86,7 @@ function baseStep(wizard: string, step: string, state: StepState = "pending"): J
 }
 
 function create(deviceId: string): DemoState {
+  const fc = detected(deviceId);
   const ground = ["detect", "frame", "accel", "level", "compass", "outputs", "battery", "initial_params", "ados_profile", "ados_intro"];
   const air = ["first_hover", "autotune", "verify"];
   const steps: Record<string, Json> = {};
@@ -94,7 +94,7 @@ function create(deviceId: string): DemoState {
   for (const s of air) steps[`air/${s}`] = baseStep("air", s);
   Object.assign(steps["ground/detect"], {
     state: "done",
-    result: { firmware: "ArduCopter 4.5.7", vehicle_class: "multirotor" },
+    result: { firmware: `${fc.firmware} ${fc.version}`, vehicle_class: fc.vehicleClass },
   });
   // The run was interrupted on the frame step: it keeps its operator state.
   enterFrame(steps["ground/frame"]);
@@ -139,6 +139,7 @@ function wizardOf(e: DemoState, id: "ground" | "air"): Json {
 }
 
 function statusOf(e: DemoState): Json {
+  const fc = detected(e.deviceId);
   const running = (["ground", "air"] as const).find((w) => e.wizards[w].state === "running");
   const current = running ? e.order[running].find((s) => e.steps[`${running}/${s}`].state !== "done" && e.steps[`${running}/${s}`].state !== "skipped") : null;
   const results: Record<string, Json> = {};
@@ -146,12 +147,12 @@ function statusOf(e: DemoState): Json {
   return {
     v: 1,
     uid: "demo-0042",
-    firmware: "ArduCopter",
-    firmware_version: "4.5.7",
-    vehicle_class: "multirotor",
+    firmware: fc.firmware,
+    firmware_version: fc.version,
+    vehicle_class: fc.vehicleClass,
     running: running && current ? { wizard: running, step: current } : e.single,
     wizards: [wizardOf(e, "ground"), wizardOf(e, "air")],
-    report: { date: e.wizards.ground.completed_at, firmware: "ArduCopter", firmware_version: "4.5.7", vehicle_class: "multirotor", steps: results, snapshots: e.snapshots },
+    report: { date: e.wizards.ground.completed_at, firmware: fc.firmware, firmware_version: fc.version, vehicle_class: fc.vehicleClass, steps: results, snapshots: e.snapshots },
   };
 }
 

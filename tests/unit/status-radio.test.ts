@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { pickRadioFromStatus } from "@/components/hardware/radio/status-radio";
+import { pickRadioFromStatus, pickReceiverFromStatus } from "@/components/hardware/radio/status-radio";
 import type { RadioState } from "@/lib/api/ground-station/types";
 
 /** Minimal RadioState carrying only the fields this test asserts on; the
@@ -93,5 +93,27 @@ describe("pickRadioFromStatus", () => {
       },
     ];
     expect(pickRadioFromStatus(unstamped, "node-a").updatedAt).toBeNull();
+  });
+});
+
+describe("pickReceiverFromStatus", () => {
+  const NOW = 1_000_000;
+  const row = (deviceId: string, over: Record<string, unknown> = {}, age = 1000) => ({
+    status: { updatedAt: NOW - age, radio: { validRxPacketsPerS: 300, pairedWithDeviceId: null, ...over } as never },
+    drone: { deviceId },
+  });
+
+  it("takes the receiver paired with this transmitter, not a fresher one of another pair", () => {
+    const rows = [row("gs-a", { pairedWithDeviceId: "air-a" }, 5000), row("gs-b", { pairedWithDeviceId: "air-b" }, 100)];
+    expect(pickReceiverFromStatus(rows, "air-a", NOW).hostname).toBe("gs-a");
+  });
+
+  it("has no receiver when only another pair's receiver or an old row reports", () => {
+    expect(pickReceiverFromStatus([row("gs-b", { pairedWithDeviceId: "air-b" })], "air-a", NOW).radio).toBeNull();
+    expect(pickReceiverFromStatus([row("gs-a", { pairedWithDeviceId: "air-a" }, 60_000)], "air-a", NOW).radio).toBeNull();
+  });
+
+  it("takes a receiver that names no peer", () => {
+    expect(pickReceiverFromStatus([row("gs-a")], "air-a", NOW).hostname).toBe("gs-a");
   });
 });

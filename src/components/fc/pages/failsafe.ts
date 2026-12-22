@@ -81,7 +81,10 @@ export const failsafePage: FcPageSpec = {
     },
     {
       id: "px4-position", title: "positionLoss", firmware: ["px4"],
-      fields: fields("COM_POS_LOW_ACT", "COM_POS_LOW_EPH", "COM_POS_FS_EPH", "COM_VEL_FS_EVH"),
+      fields: [
+        ...fields("COM_POS_LOW_ACT", "COM_POS_LOW_EPH", "COM_POS_FS_EPH", "COM_VEL_FS_EVH"),
+        { param: "COM_GNSSLOSS_ACT", label: "gnssLoss" }, { param: "SYS_HAS_NUM_GNSS", label: "gnssRequired" },
+      ],
     },
     {
       id: "px4-reaction", title: "failsafeReaction", help: "failsafeReactionHelp", firmware: ["px4"],

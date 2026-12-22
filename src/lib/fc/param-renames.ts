@@ -47,6 +47,9 @@ const POSITION_CONTROLLER: readonly Stem[] = [
   ["JERK_D", "JERK_Z"],
 ];
 
+/** The 4.7 releases spelled the jerk limits a third way. */
+const POSITION_JERK_4_7: readonly Stem[] = [["JERK_NE", "NE_JERK"], ["JERK_D", "D_JERK"]];
+
 const LOITER: readonly Stem[] = [
   ["SPEED_MS", "SPEED", CENTI],
   ["ACC_MAX_M", "ACC_MAX", CENTI],
@@ -127,7 +130,10 @@ function renames(stems: readonly Stem[], until: string, current = "", previous =
   }));
 }
 
+/** Newest previous name first where a parameter was renamed more than once. */
 export const PARAM_RENAMES: readonly ParamRename[] = [
+  ...renames(POSITION_JERK_4_7, "ArduPilot 4.7", "PSC_"),
+  ...renames(POSITION_JERK_4_7, "ArduPilot 4.7", "Q_P_"),
   ...renames(POSITION_CONTROLLER, "ArduPilot 4.6", "PSC_"),
   ...renames(POSITION_CONTROLLER, "ArduPilot 4.6", "Q_P_"),
   ...renames(LOITER, "ArduPilot 4.6", "LOIT_"),
@@ -148,6 +154,9 @@ export const PARAM_RENAMES: readonly ParamRename[] = [
   ...RANGEFINDERS.flatMap((n) => ["MIN", "MAX"].map((end): ParamRename => ({
     current: `RNGFND${n}_${end}`, previous: `RNGFND${n}_${end}_CM`, until: "ArduPilot 4.6", previousPerCurrent: 100,
   }))),
+  ...["X", "Y", "Z"].map((axis): ParamRename => ({
+    current: `SENS_GPS0_OFF${axis}`, previous: `EKF2_GPS_POS_${axis}`, until: "PX4 1.17",
+  })),
   { current: "BARO1_GND_PRESS", previous: "GND_ABS_PRESS", until: "ArduPilot 4.0" },
   { current: "BARO_GND_TEMP", previous: "GND_TEMP", until: "ArduPilot 4.0" },
   { current: "GPS1_TYPE", previous: "GPS_TYPE", until: "ArduPilot 4.5" },
@@ -166,7 +175,7 @@ export const PARAM_RENAMES: readonly ParamRename[] = [
   { current: "GPS2_POS_Z", previous: "GPS_POS2_Z", until: "ArduPilot 4.5" },
 ];
 
-const BY_CURRENT = new Map(PARAM_RENAMES.map((rename) => [rename.current, rename]));
+const BY_CURRENT = Map.groupBy(PARAM_RENAMES, (rename) => rename.current);
 const BY_PREVIOUS = new Map(PARAM_RENAMES.map((rename) => [rename.previous, rename.current]));
 
 export interface ResolvedParam {
@@ -181,11 +190,9 @@ export interface ResolvedParam {
  * when it has neither, so an absent parameter is shown under its current name.
  */
 export function resolveParamName(name: string, presentNames: { has(name: string): boolean }): ResolvedParam {
-  const rename = BY_CURRENT.get(name);
-  if (rename && !presentNames.has(name) && presentNames.has(rename.previous)) {
-    return { name: rename.previous, perCurrent: rename.previousPerCurrent ?? 1 };
-  }
-  return { name, perCurrent: 1 };
+  if (presentNames.has(name)) return { name, perCurrent: 1 };
+  const rename = BY_CURRENT.get(name)?.find((r) => presentNames.has(r.previous));
+  return rename ? { name: rename.previous, perCurrent: rename.previousPerCurrent ?? 1 } : { name, perCurrent: 1 };
 }
 
 /** Today's name for a parameter an older release reports under its previous one. */
@@ -195,8 +202,5 @@ export function currentParamName(name: string): string {
 
 /** The names to read so that either spelling is found. */
 export function withPreviousNames(names: readonly string[]): string[] {
-  return names.flatMap((name) => {
-    const rename = BY_CURRENT.get(name);
-    return rename ? [name, rename.previous] : [name];
-  });
+  return names.flatMap((name) => [name, ...(BY_CURRENT.get(name)?.map((r) => r.previous) ?? [])]);
 }

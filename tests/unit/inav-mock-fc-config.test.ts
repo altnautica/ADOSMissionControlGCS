@@ -185,13 +185,6 @@ describe("serial config", () => {
     expect(ports.map((p) => p.identifier)).toEqual([20, 0, 1, 2, 3, 5]);
   });
 
-  it("the 32-bit function mask reads live only after a read has happened", async () => {
-    const proto = makeCopter();
-    expect(proto.serialConfigExtended()).toBe(false);
-    await proto.getSerialConfig();
-    expect(proto.serialConfigExtended()).toBe(true);
-  });
-
   it("a write is visible to the next read", async () => {
     const proto = makeCopter();
     const ports = await proto.getSerialConfig();

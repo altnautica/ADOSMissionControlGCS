@@ -98,6 +98,23 @@ export function LedStripPage() {
     );
   };
   const auxChannel = auxMode === undefined ? undefined : modeColor(auxMode, 0);
+  const modeColors = modes.length > 0 && (
+    <Card title={t("modeColors")} help={t("modeColorsHelp")} className="h-auto">
+      <div className="overflow-x-auto">
+        <table className={TABLE}>
+          <thead><tr><th />{LED_DIRECTIONS.map((d) => <th key={d}>{d}</th>)}</tr></thead>
+          <tbody>
+            {modeNames.map((name, mode) => (
+              <tr key={name}>
+                <td className="whitespace-nowrap text-text-secondary">{name}</td>
+                {LED_DIRECTIONS.map((d, fun) => <td key={d}>{colorCell(`${name} ${d}`, mode, fun)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
   return (
     <FcPage
       id="led"
@@ -107,6 +124,7 @@ export function LedStripPage() {
         <LedVisual leds={leds.slice(0, length).map((l) => ({ x: l.x, y: l.y, color: css(l.color) }))} selected={selected} onSelect={setPicked}
           onMove={locked ? undefined : (index, x, y) => change(index, { x, y })} />
       }
+      below={modeColors || undefined}
       {...page}
     >
       <div className="flex flex-col gap-3">
@@ -145,7 +163,7 @@ export function LedStripPage() {
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-x-6">
               {palette.map((color, i) => (
                 <div key={i} className="flex min-h-9 items-center gap-1.5">
-                  <span className="w-5 text-right font-mono text-2xs text-text-tertiary">{i}</span>
+                  <span className="w-5 shrink-0 text-right font-mono text-2xs text-text-tertiary">{i}</span>
                   <span className="size-6 shrink-0 rounded-md border border-border-strong" style={{ backgroundColor: hsvToHex(color) }} />
                   {([["h", "hueOf", 359], ["s", "saturationOf", 255], ["v", "brightnessOf", 255]] as const).map(([key, label, max]) => (
                     <NumberCell key={key} label={t(label, { n: i })} value={color[key]} min={0} max={max} disabled={locked}
@@ -153,23 +171,6 @@ export function LedStripPage() {
                   ))}
                 </div>
               ))}
-            </div>
-          </Card>
-        )}
-        {modes.length > 0 && (
-          <Card title={t("modeColors")} help={t("modeColorsHelp")} className="h-auto">
-            <div className="overflow-x-auto">
-              <table className={TABLE}>
-                <thead><tr><th />{LED_DIRECTIONS.map((d) => <th key={d}>{d}</th>)}</tr></thead>
-                <tbody>
-                  {modeNames.map((name, mode) => (
-                    <tr key={name}>
-                      <td className="whitespace-nowrap text-text-secondary">{name}</td>
-                      {LED_DIRECTIONS.map((d, fun) => <td key={d}>{colorCell(`${name} ${d}`, mode, fun)}</td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           </Card>
         )}

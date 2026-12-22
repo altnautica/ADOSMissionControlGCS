@@ -20,9 +20,6 @@ export const INAV_SERIAL_FUNCTIONS: ReadonlyArray<{ bit: number; label: string }
   { bit: 12, label: "VTX (Tramp)" },
   { bit: 14, label: "Optical flow" },
   { bit: 15, label: "Debug log" },
-].sort((a, b) => a.bit - b.bit);
-
-export const INAV_SERIAL_FUNCTIONS_EXTENDED: ReadonlyArray<{ bit: number; label: string }> = [
   { bit: 16, label: "Rangefinder" },
   { bit: 17, label: "VTX (FFPV)" },
   { bit: 18, label: "ESC serial" },
@@ -34,7 +31,7 @@ export const INAV_SERIAL_FUNCTIONS_EXTENDED: ReadonlyArray<{ bit: number; label:
   { bit: 25, label: "MSP DisplayPort" },
   { bit: 26, label: "Gimbal" },
   { bit: 27, label: "Gimbal head tracker" },
-];
+].sort((a, b) => a.bit - b.bit);
 
 export const INAV_BAUD_RATES: readonly string[] = [
   "Auto", "1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200", "230400",

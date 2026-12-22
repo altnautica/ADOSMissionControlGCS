@@ -96,7 +96,7 @@ export function FirmwareBackupRestore({
         onClick={onFlash}
         disabled={!allChecked || isFlashing || blockedReason !== null || (!serialSupported && !usbSupported)}
         title={blockedReason ?? undefined}
-        className="flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-accent-primary text-accent-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer hover:bg-accent-primary/80 transition-colors"
+        className="rounded-md flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-accent-primary text-accent-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer hover:bg-accent-primary/80 transition-colors"
       >
         <Zap size={14} />
         {isFlashing ? tk("flashing") : tk("flashFirmware")}
@@ -105,7 +105,7 @@ export function FirmwareBackupRestore({
       <button
         onClick={handleBackupParams}
         disabled={!selectedDroneId || isFlashing}
-        className="flex items-center gap-2 px-4 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+        className="rounded-md flex items-center gap-2 px-4 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
       >
         <Download size={14} />
         {tk("backupParameters")}
@@ -115,7 +115,7 @@ export function FirmwareBackupRestore({
         onClick={handleRestoreParams}
         disabled={!selectedDroneId || isFlashing || isHardBlocked}
         title={isHardBlocked ? hardBlockMessage : undefined}
-        className="flex items-center gap-2 px-4 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+        className="rounded-md flex items-center gap-2 px-4 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
       >
         <Upload size={14} />
         {tk("restoreParameters")}

@@ -44,9 +44,12 @@ const GOTO_ARRIVAL_RADIUS_M = 5;
  */
 const MODE_ENTRY_GRACE_MS = 3_000;
 
+/** Reports by message key (`flightMap.menu.report.*`), so the surface that shows
+ * it says it in the operator's language. */
 export type GuidedReport = (
-  message: string,
+  key: string,
   status: "success" | "warning" | "error" | "info",
+  values?: Record<string, string | number>,
 ) => void;
 
 interface Session {
@@ -75,13 +78,9 @@ export function cancelGuidedTarget(): void {
 }
 
 /** End the target on a condition the operator did not ask for, and say why. */
-function abandon(s: Session, reason: string): void {
+function abandon(s: Session, why: "Selection" | "Mode" | "Timeout", values?: { mode: string }): void {
   cancelGuidedTarget();
-  if (s.target.purpose === "land") {
-    s.report(`Land here cancelled: ${reason}`, "warning");
-  } else if (s.target.purpose === "loiter") {
-    s.report(`Loiter here cancelled: ${reason}`, "warning");
-  }
+  if (s.target.purpose !== "goto") s.report(`${s.target.purpose}Canceled${why}`, "warning", values);
 }
 
 async function descend(s: Session): Promise<void> {
@@ -103,10 +102,8 @@ async function descend(s: Session): Promise<void> {
   // Cancelled or replaced while the land was in flight.
   if (session !== s) return;
   cancelGuidedTarget();
-  s.report(
-    success ? "Landing at the selected point" : `Land failed: ${message}`,
-    success ? "success" : "error",
-  );
+  if (success) s.report("landing", "success");
+  else s.report("landFailed", "error", { reason: message });
 }
 
 async function engageLoiter(s: Session): Promise<void> {
@@ -122,10 +119,8 @@ async function engageLoiter(s: Session): Promise<void> {
   }
   if (session !== s) return;
   cancelGuidedTarget();
-  s.report(
-    success ? "Loitering at the selected point" : `Loiter failed: ${message}`,
-    success ? "success" : "error",
-  );
+  if (success) s.report("loitering", "success");
+  else s.report("loiterFailed", "error", { reason: message });
 }
 
 function tick(): void {
@@ -137,7 +132,7 @@ function tick(): void {
   // Telemetry and mode below are the selected drone's; once the operator
   // selects another one this target can no longer be watched.
   if (useDroneManager.getState().selectedDroneId !== target.droneId) {
-    abandon(s, "a different drone was selected");
+    abandon(s, "Selection");
     return;
   }
 
@@ -145,12 +140,12 @@ function tick(): void {
   if (mode === s.repositionMode) {
     s.seenRepositionMode = true;
   } else if (s.seenRepositionMode || now - target.timestamp > MODE_ENTRY_GRACE_MS) {
-    abandon(s, `flight mode changed to ${mode}`);
+    abandon(s, "Mode", { mode });
     return;
   }
 
   if (target.purpose === "land" && now - target.timestamp >= LAND_REPOSITION_TIMEOUT_MS) {
-    abandon(s, "the vehicle did not settle over the point in time");
+    abandon(s, "Timeout");
     return;
   }
 
@@ -220,12 +215,12 @@ export async function landAtPoint({
   report,
 }: PointSequenceArgs): Promise<void> {
   if (!protocol || !droneId) {
-    report("No drone connected", "error");
+    report("noDrone", "error");
     return;
   }
   const goto = await protocol.guidedGoto(lat, lon, alt);
   if (!goto.success) {
-    report(`Land here failed — reposition rejected: ${goto.message}`, "error");
+    report("landRejected", "error", { reason: goto.message });
     return;
   }
   superviseGuidedTarget(
@@ -233,7 +228,7 @@ export async function landAtPoint({
     protocol,
     report,
   );
-  report("Repositioning to land point", "info");
+  report("landMoving", "info");
 }
 
 /**
@@ -250,12 +245,12 @@ export async function loiterAtPoint({
   report,
 }: PointSequenceArgs): Promise<void> {
   if (!protocol || !droneId) {
-    report("No drone connected", "error");
+    report("noDrone", "error");
     return;
   }
   const goto = await protocol.guidedGoto(lat, lon, alt);
   if (!goto.success) {
-    report(`Loiter here failed — reposition rejected: ${goto.message}`, "error");
+    report("loiterRejected", "error", { reason: goto.message });
     return;
   }
   superviseGuidedTarget(
@@ -263,5 +258,5 @@ export async function loiterAtPoint({
     protocol,
     report,
   );
-  report("Repositioning to loiter point", "info");
+  report("loiterMoving", "info");
 }

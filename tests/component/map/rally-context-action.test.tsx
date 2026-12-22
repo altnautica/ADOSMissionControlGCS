@@ -8,7 +8,8 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { cleanup, fireEvent, renderHook, screen } from "@testing-library/react";
+import { renderWithIntl as render } from "../../helpers/intl-wrapper";
 
 vi.hoisted(() => {
   const mem = new Map<string, string>();
@@ -85,7 +86,7 @@ describe("rally add and upload", () => {
       report,
     });
     expect(addRally).toHaveBeenCalledWith(expect.objectContaining({ lat: 12.97, lon: 77.59, alt: 40 }));
-    expect(report).toHaveBeenCalledWith("Rally upload failed: Not supported", "error");
+    expect(report).toHaveBeenCalledWith("rallyFailed", "error", { reason: "Not supported" });
   });
 
   it("reports a successful upload", async () => {
@@ -97,7 +98,7 @@ describe("rally add and upload", () => {
       uploadRally: async () => ({ success: true, message: "ok" }),
       report,
     });
-    expect(report).toHaveBeenCalledWith(expect.stringContaining("uploaded"), "success");
+    expect(report).toHaveBeenCalledWith("rallyAdded", "success", expect.anything());
   });
 });
 

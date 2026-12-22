@@ -92,7 +92,6 @@ export abstract class INavMockSettings extends INavMockExtras {
   protected accPositionFlags = 0x3f;
   protected magZero: [number, number, number] = [-42, 118, -63];
   /** Null until the first read, then true: iNav 7 answers the 32-bit MSP2 config. */
-  private serialUsesV2: boolean | null = null;
   private ledStrip: StripLed[] = seedLedStrip();
   private ledColors: HsvColor[] = LED_COLOR_SEED.map((c) => ({ ...c }));
   private ledModeColors: BfLedModeColor[] = seedLedModeColors();
@@ -298,13 +297,10 @@ export abstract class INavMockSettings extends INavMockExtras {
   // ── Serial ports ────────────────────────────────────────────
 
   async getSerialConfig(): Promise<MspSerialPort[]> {
-    // iNav 7 answers MSP2_COMMON_SERIAL_CONFIG, so the 32-bit function mask
-    // (bits above 15) is live once a read has happened.
-    this.serialUsesV2 = true;
     return this.serialPorts.map((p) => ({ ...p }));
   }
 
-  serialConfigExtended(): boolean { return this.serialUsesV2 === true; }
+  serialFunctionBits(): number { return 0xffffffff; }
 
   async setSerialConfig(ports: MspSerialPort[]): Promise<CommandResult> {
     this.serialPorts = ports.map((p) => ({ ...p }));

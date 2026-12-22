@@ -233,7 +233,7 @@ export function FirmwareApPeriphSection({
                 ? t("connection.transport.slcan")
                 : t("connection.transport.slcanRequiresUsb")
             }
-            className={`flex-1 px-3 py-2 text-xs font-semibold border cursor-pointer transition-colors ${
+            className={`rounded-md flex-1 px-3 py-2 text-xs font-semibold border cursor-pointer transition-colors ${
               !slcanCapable
                 ? "border-border-default text-text-tertiary opacity-40 cursor-not-allowed"
                 : effectiveTransport === "slcan"
@@ -255,7 +255,7 @@ export function FirmwareApPeriphSection({
                 ? t("connection.transport.canForwardReady")
                 : t("connection.transport.canForwardWaiting")
             }
-            className={`flex-1 px-3 py-2 text-xs font-semibold border cursor-pointer transition-colors ${
+            className={`rounded-md flex-1 px-3 py-2 text-xs font-semibold border cursor-pointer transition-colors ${
               !canForwardEnabled
                 ? "border-border-default text-text-tertiary opacity-40 cursor-not-allowed"
                 : effectiveTransport === "can-forward"
@@ -307,7 +307,7 @@ export function FirmwareApPeriphSection({
       <button
         onClick={handleFlashClick}
         disabled={!flashEnabled}
-        className={`w-full px-4 py-2.5 text-sm font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 ${
+        className={`rounded-md w-full px-4 py-2.5 text-sm font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 ${
           flashEnabled
             ? "border-accent-primary text-accent-primary bg-accent-primary/10 hover:bg-accent-primary/20"
             : "border-border-default text-text-tertiary"
@@ -321,7 +321,7 @@ export function FirmwareApPeriphSection({
       {flashState === "DONE" && selectedNodeId != null && (
         <div
           data-testid="ap-periph-post-flash"
-          className="bg-bg-secondary border border-status-success/40 p-4 space-y-1"
+          className="rounded-md bg-bg-secondary border border-status-success/40 p-4 space-y-1"
         >
           <h2 className="text-xs font-semibold text-status-success">
             {t("postFlash.doneTitle")}

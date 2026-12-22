@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../helpers/intl-wrapper";
 
 vi.mock("idb-keyval", () => {
@@ -50,18 +50,15 @@ import { useSettingsStore } from "@/stores/settings-store";
 const initialCaps = useAgentCapabilitiesStore.getState();
 const initialSettings = useSettingsStore.getState();
 
+function setCaps(caps: Record<string, unknown>) {
+  const slice = { loaded: true, display: { type: "spi-lcd", hasTouch: true }, ...caps };
+  useAgentCapabilitiesStore.setState({ ...initialCaps, byDevice: { "node-1": slice as never } }, true);
+}
+
 beforeEach(() => {
   toastFn.mockClear();
   mockClient.applySetup.mockClear();
-  useAgentCapabilitiesStore.setState(
-    {
-      ...initialCaps,
-      loaded: true,
-      uiTheme: "dark",
-      display: { type: "spi-lcd", hasTouch: true },
-    },
-    true,
-  );
+  setCaps({ uiTheme: "dark" });
   useSettingsStore.setState({ ...initialSettings, themeMode: "dark" });
 });
 
@@ -101,6 +98,26 @@ describe("LcdThemeToggle", () => {
     const btn = screen.getByText("Sync from my GCS").closest("button");
     expect(btn).not.toBeNull();
     expect(btn!.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("marks no theme active while the node has not reported one", () => {
+    setCaps({});
+    const { container } = renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
+    expect(container.querySelectorAll('[data-active="true"]')).toHaveLength(0);
+  });
+
+  it("goes back to the reported theme when the node never takes the new one", async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
+      fireEvent.click(screen.getByText("Light"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(container.querySelector('[data-mode="light"]')?.getAttribute("data-active")).toBe("true");
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(container.querySelector('[data-mode="dark"]')?.getAttribute("data-active")).toBe("true");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rolls back the optimistic theme when applySetup rejects", async () => {

@@ -49,6 +49,11 @@ import type { ParameterReadOptions } from '../types/protocol'
 
 export class MAVLinkAdapter implements DroneProtocol, FtpFacet, CameraFacet {
   readonly protocolName = 'mavlink'
+  /** ArduPilot and PX4 store every PARAM_SET; an unknown autopilot may not. */
+  get storesParamsOnWrite(): boolean {
+    const firmware = this.st.vehicleInfo?.firmwareType
+    return firmware === 'px4' || firmware?.startsWith('ardupilot') === true
+  }
   /** MAVLink carries the vehicle's file system and its camera; both are this adapter. */
   readonly facets: ProtocolFacets = { ftp: this, camera: this }
 

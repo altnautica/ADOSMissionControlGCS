@@ -76,7 +76,7 @@ export function LogicConditionsPage() {
                       <td className="font-mono text-text-tertiary">{slot}</td>
                       <td><ToggleCell label={t("enableCondition", { n: slot })} checked={c.enabled} disabled={locked} onChange={(enabled) => change(slot, { enabled })} /></td>
                       {/* A condition gated on itself never runs. */}
-                      <td><SelectCell className="min-w-28" label={t("activatorOf", { n: slot })} value={c.activatorId} options={activators.filter((o) => o.value !== String(slot))} disabled={locked} onChange={(activatorId) => change(slot, { activatorId })} /></td>
+                      <td><SelectCell className="min-w-24" label={t("activatorOf", { n: slot })} value={c.activatorId} options={activators.filter((o) => o.value !== String(slot))} disabled={locked} onChange={(activatorId) => change(slot, { activatorId })} /></td>
                       <td><SelectCell className="min-w-36" label={t("operationOf", { n: slot })} value={c.operation} options={LOGIC_OPERATION_OPTIONS} disabled={locked} onChange={(operation) => change(slot, { operation })} /></td>
                       <td><OperandCell name={`A ${slot}`} type={c.operandAType} value={c.operandAValue} disabled={locked} onChange={(operandAType, operandAValue) => change(slot, { operandAType, operandAValue })} /></td>
                       <td><OperandCell name={`B ${slot}`} type={c.operandBType} value={c.operandBValue} disabled={locked} onChange={(operandBType, operandBValue) => change(slot, { operandBType, operandBValue })} /></td>

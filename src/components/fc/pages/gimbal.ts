@@ -75,7 +75,7 @@ export const gimbalPage: FcPageSpec = {
     {
       id: "px4-range", title: "gimbalRange", help: "gimbalRangeHelp", firmware: ["px4"], showWhen: drivesServos,
       fields: labelled({
-        MNT_RANGE_ROLL: "roll", MNT_RANGE_PITCH: "pitch", MNT_RANGE_YAW: "yaw",
+        MNT_RANGE_ROLL: "roll", MNT_RANGE_PITCH: "pitch", MNT_MIN_PITCH: "pitchLowest", MNT_MAX_PITCH: "pitchHighest", MNT_RANGE_YAW: "yaw",
         MNT_OFF_ROLL: "rollOffset", MNT_OFF_PITCH: "pitchOffset", MNT_OFF_YAW: "yawOffset",
       }),
     },

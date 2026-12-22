@@ -67,8 +67,8 @@ export interface MspFacet {
   getSerialConfig(): Promise<MspSerialPort[]>;
   /** Write the per-UART serial-port configuration. */
   setSerialConfig(ports: MspSerialPort[]): Promise<CommandResult>;
-  /** Whether the last serial read carried the 32-bit MSP2 function mask (bits > 15). */
-  serialConfigExtended(): boolean;
+  /** The function bits a port can take on this flight controller, from the last serial read; 0 before one. */
+  serialFunctionBits(): number;
   /** Send a DShot special command to an ESC (beacon / spin direction / 3D / save). Disarmed-only. */
   sendDshotCommand(commandType: number, motorIndex: number, commands: number[]): Promise<CommandResult>;
   /** Read the OSD config: video system, alarms, per-element positions. */

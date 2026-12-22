@@ -68,9 +68,9 @@
   },
   "px4": {
     "values": {
-      "COM_LOW_BAT_ACT": [[0, "Warning"], [2, "Land mode"], [3, "Return at critical level, land at emergency level"]],
+      "COM_LOW_BAT_ACT": [[0, "Warning"], [2, "Land mode"], [3, "Distance-aware return, Critical level return, Emergency level land"], [5, "Critical level return, Emergency level land"]],
       "GF_ACTION": [[0, "None"], [1, "Warning"], [2, "Hold mode"], [3, "Return mode"], [4, "Terminate"], [5, "Land mode"]],
-      "BAT1_SOURCE": [[-1, "Disabled"], [0, "Power Module"], [1, "External"], [2, "ESCs"]],
+      "BAT1_SOURCE": [[-1, "Disabled"], [0, "Power Module / Analog"], [1, "External"], [2, "ESCs"]],
       "BAT1_N_CELLS": [[0, "Unknown"], [1, "1S Battery"], [2, "2S Battery"], [3, "3S Battery"], [4, "4S Battery"], [5, "5S Battery"], [6, "6S Battery"], [7, "7S Battery"], [8, "8S Battery"], [9, "9S Battery"], [10, "10S Battery"], [11, "11S Battery"], [12, "12S Battery"], [13, "13S Battery"], [14, "14S Battery"], [15, "15S Battery"], [16, "16S Battery"]]
     }
   }

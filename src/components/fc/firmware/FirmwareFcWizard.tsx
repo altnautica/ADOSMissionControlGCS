@@ -185,7 +185,7 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
           <div className="flex items-center justify-between gap-3">
             <button
               onClick={() => setStep("select")}
-              className="flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+              className="rounded-md flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
             >
               <ChevronLeft size={14} /> {t("back")}
             </button>
@@ -242,13 +242,13 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => setRestoreOpen(true)}
-                  className="px-3 py-2 text-xs border border-accent-primary/50 text-accent-primary hover:bg-accent-primary/10 cursor-pointer transition-colors"
+                  className="rounded-md px-3 py-2 text-xs border border-accent-primary/50 text-accent-primary hover:bg-accent-primary/10 cursor-pointer transition-colors"
                 >
                   {tk("postFlashRestore", { count: fw.paramBackup.params.length })}
                 </button>
                 <button
                   onClick={fw.dismissParamBackup}
-                  className="px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+                  className="rounded-md px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
                 >
                   {tk("dismiss")}
                 </button>
@@ -268,7 +268,7 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
           {!fw.isFlashing && (
             <button
               onClick={() => setStep("connect")}
-              className="flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+              className="rounded-md flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
             >
               <RotateCcw size={14} /> {t("startOver")}
             </button>
@@ -293,7 +293,7 @@ function NavRow({
       {onBack ? (
         <button
           onClick={onBack}
-          className="flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+          className="rounded-md flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
         >
           <ChevronLeft size={14} /> {backLabel}
         </button>
@@ -303,7 +303,7 @@ function NavRow({
       <button
         onClick={onNext}
         disabled={nextDisabled}
-        className="flex items-center gap-1 px-4 py-2 text-xs font-semibold bg-accent-primary text-accent-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:bg-accent-primary/80 cursor-pointer transition-colors"
+        className="rounded-md flex items-center gap-1 px-4 py-2 text-xs font-semibold bg-accent-primary text-accent-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:bg-accent-primary/80 cursor-pointer transition-colors"
       >
         {nextLabel} <ChevronRight size={14} />
       </button>

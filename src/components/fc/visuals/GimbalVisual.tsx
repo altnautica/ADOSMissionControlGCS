@@ -16,7 +16,7 @@ import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
 const R = 48;
 const AXES = [
   { key: "roll", min: ["MNT1_ROLL_MIN"], max: ["MNT1_ROLL_MAX"], full: ["MNT_RANGE_ROLL"], zero: -90 },
-  { key: "pitch", min: ["MNT1_PITCH_MIN"], max: ["MNT1_PITCH_MAX"], full: ["MNT_RANGE_PITCH"], zero: 0 },
+  { key: "pitch", min: ["MNT1_PITCH_MIN", "MNT_MIN_PITCH"], max: ["MNT1_PITCH_MAX", "MNT_MAX_PITCH"], full: ["MNT_RANGE_PITCH"], zero: 0 },
   { key: "yaw", min: ["MNT1_YAW_MIN"], max: ["MNT1_YAW_MAX"], full: ["MNT_RANGE_YAW"], zero: -90 },
 ] as const;
 

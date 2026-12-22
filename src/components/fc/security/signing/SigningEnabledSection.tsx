@@ -56,7 +56,7 @@ export function SigningEnabledSection({
   const settling = state.enrollmentState === "unconfirmed" || state.enrollmentState === "disable_unconfirmed";
   return (
     <Card title={tr("signingEnabled")} icon={Lock} help={tr("withAKeyInIts")} className="h-auto">
-      <KeyAgeNudge droneId={droneId} enrolledAt={state.enrolledAt} onRotate={onRotate} busy={busy} />
+      <KeyAgeNudge droneId={droneId} enrolledAt={state.enrolledAt} onRotate={onRotate} busy={busy || settling} />
       <StatRow label={tr("keyFingerprint")} value={state.keyId} />
       <StatRow text label={tr("enrolled")} value={state.enrolledAt && new Date(state.enrolledAt).toLocaleString()} />
       {nodeHoldsKey !== null && <StatRow text label={t("nodeSigns")} value={nodeHoldsKey ? t("yes") : t("no")} />}

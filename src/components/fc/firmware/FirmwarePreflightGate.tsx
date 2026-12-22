@@ -34,7 +34,7 @@ export function FirmwarePreflightGate({ serialSupported, usbSupported, usbRequir
 
   if (apiOk && secure && !usbRequired) {
     return (
-      <div className="flex items-center gap-2 text-2xs text-status-success border border-status-success/30 bg-status-success/5 px-3 py-2">
+      <div className="rounded-md flex items-center gap-2 text-2xs text-status-success border border-status-success/30 bg-status-success/5 px-3 py-2">
         <Check size={12} />
         {t("ready")}
       </div>
@@ -42,7 +42,7 @@ export function FirmwarePreflightGate({ serialSupported, usbSupported, usbRequir
   }
 
   return (
-    <div className="border border-status-error/40 bg-status-error/5 p-4 space-y-2">
+    <div className="rounded-md border border-status-error/40 bg-status-error/5 p-4 space-y-2">
       <p className="text-xs font-semibold text-status-error flex items-center gap-2">
         <ShieldAlert size={14} />
         {t("title")}

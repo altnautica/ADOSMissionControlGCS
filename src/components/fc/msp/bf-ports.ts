@@ -1,13 +1,11 @@
 /**
  * Betaflight serial-port constants: the serial function bits, the baud-rate
- * index table, and a port-identifier label. Functions 0-15 fit the legacy
- * MSP_CF_SERIAL_CONFIG U16 mask; functions 16-19 (FrSky OSD, VTX MSP, gimbal,
- * custom OSD text) need the 32-bit MSP2_COMMON_SERIAL_CONFIG mask.
+ * index table, and a port-identifier label.
  *
  * @module fc/msp/bf-ports
  */
 
-/** Serial function bits 0-15 (representable in the legacy U16 mask). */
+/** Serial function bits; the flight controller says which of them it can take. */
 export const BF_SERIAL_FUNCTIONS: ReadonlyArray<{ bit: number; label: string }> = [
   { bit: 0, label: "MSP" },
   { bit: 1, label: "GPS" },
@@ -24,18 +22,20 @@ export const BF_SERIAL_FUNCTIONS: ReadonlyArray<{ bit: number; label: string }> 
   { bit: 13, label: "VTX (Tramp)" },
   { bit: 14, label: "RCDevice" },
   { bit: 15, label: "LIDAR" },
-];
-
-/**
- * Serial function bits 16-19 — reachable only via the 32-bit MSP2 serial
- * config. Shown only when the FC speaks MSP2_COMMON_SERIAL_CONFIG.
- */
-export const BF_SERIAL_FUNCTIONS_EXTENDED: ReadonlyArray<{ bit: number; label: string }> = [
   { bit: 16, label: "FrSky OSD" },
   { bit: 17, label: "VTX (MSP)" },
   { bit: 18, label: "Gimbal" },
-  { bit: 19, label: "Custom OSD text" },
+  { bit: 19, label: "LIDAR (Nooploop)" },
+  { bit: 20, label: "Custom OSD text" },
 ];
+
+/** The functions that run at each of a port's speeds; without one the speed has no effect. */
+export const BF_SPEED_USERS = {
+  mspBaudRate: 1 << 0,
+  gpsBaudRate: 1 << 1,
+  telemetryBaudRate: (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5) | (1 << 9) | (1 << 12) | (1 << 20),
+  blackboxBaudRate: 1 << 7,
+} as const;
 
 /** Baud-rate index → label; the MSP serial-config baud field is an index into this table. */
 export const BF_BAUD_RATES: readonly string[] = [

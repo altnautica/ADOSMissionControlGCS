@@ -1,7 +1,8 @@
 /**
  * Pause (brake) skill. On the ADOS pilot it brakes to a hold (and pauses an
  * FC mission). Without the pilot, an active mission is paused with
- * DO_PAUSE_CONTINUE, otherwise the vehicle holds in LOITER. One-shot,
+ * DO_PAUSE_CONTINUE, otherwise the vehicle holds in BRAKE where it has that
+ * mode, else LOITER. One-shot,
  * armed-only, no confirm, and sent blind over a stale link (shared spec).
  *
  * @module skills/builtins/pause
@@ -52,8 +53,10 @@ export const pauseSkill: Skill = {
   },
 };
 
-/** The flight-controller brake: pause an active mission, else LOITER.
- *  Refused while the FC flies a failsafe: LOITER would cancel it. */
+/** The flight-controller brake: pause an active mission, else hold. LOITER obeys
+ *  the transmitter, and after a take-off from here its throttle stick is still
+ *  at the bottom, which descends; BRAKE holds whatever the sticks say.
+ *  Refused while the FC flies a failsafe: a mode change would cancel it. */
 function fcPause(ctx: SkillContext): Promise<CommandResult> | undefined {
   const now = ctx.refresh?.() ?? ctx;
   if (inFailsafe(now)) {
@@ -67,5 +70,7 @@ function fcPause(ctx: SkillContext): Promise<CommandResult> | undefined {
       return r;
     });
   }
-  return path.setFlightMode("LOITER");
+  if (!now.availableModes.includes("BRAKE")) return path.setFlightMode("LOITER");
+  // A refused BRAKE is reported, never replaced by a mode that can descend.
+  return path.setFlightMode("BRAKE").then((r) => (r.success ? r : { ...r, message: "skills.pause.brakeRefused" }));
 }

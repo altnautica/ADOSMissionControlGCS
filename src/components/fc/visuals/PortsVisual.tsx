@@ -32,21 +32,21 @@ export function PortsDiagram({ ports, label }: { ports: readonly PortUse[]; labe
   const step = Math.min(50, 260 / Math.max(half, 1));
   return (
     <VisualFrame label={label ?? t("label", { used: ports.filter((p) => p.use !== null).length, count: ports.length })} height={310}>
-      <rect x={150} y={20} width={100} height={270} rx={12} className="fill-bg-tertiary stroke-border-strong" strokeWidth={1.5} />
+      <rect x={135} y={20} width={130} height={270} rx={12} className="fill-bg-tertiary stroke-border-strong" strokeWidth={1.5} />
       <path d="M200 34l8 13h-16z" className="fill-text-tertiary" />
       {ports.map((p, i) => {
         const left = i < half;
         const row = left ? i : i - half;
         const y = 155 + (row - (half - 1) / 2) * step;
-        const x = left ? 150 : 250;
+        const x = left ? 135 : 265;
         const out = left ? -1 : 1;
         return (
           <g key={p.id} className={p.use === null ? "opacity-50" : undefined}>
             <path d={`M${x} ${y}h${out * 26}`} className={p.use === null ? "stroke-border-strong" : p.changed ? "stroke-status-warning" : "stroke-accent-primary"} strokeWidth={3} strokeLinecap="round" />
-            <rect x={left ? 142 : 242} y={y - 8} width={16} height={16} rx={3} className={p.use === null ? "fill-border-strong" : "fill-accent-primary"} />
-            <Label x={left ? 164 : 236} y={y} anchor={left ? "start" : "end"} size={10} tone="ink">{p.id}</Label>
+            <rect x={left ? 127 : 257} y={y - 8} width={16} height={16} rx={3} className={p.use === null ? "fill-border-strong" : "fill-accent-primary"} />
+            <Label x={left ? 149 : 251} y={y} anchor={left ? "start" : "end"} size={10} tone="ink">{p.id}</Label>
             <Label x={x + out * 34} y={p.detail ? y - 7 : y} anchor={left ? "end" : "start"} size={12} tone={p.use === null ? "muted" : "ink"}>
-              {p.use === null ? t("unused") : p.use.length > 17 ? `${p.use.slice(0, 16)}…` : p.use}
+              {p.use === null ? t("unused") : p.use.length > 16 ? `${p.use.slice(0, 15)}…` : p.use}
             </Label>
             {p.detail && <Label x={x + out * 34} y={y + 8} anchor={left ? "end" : "start"} size={10}>{p.detail}</Label>}
           </g>

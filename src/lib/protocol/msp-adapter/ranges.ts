@@ -14,6 +14,7 @@ import type { CommandResult } from '../types'
 import type { MspSerialQueue } from '../msp/msp-serial-queue'
 import { MSP } from '../msp/msp-constants'
 import {
+  adjustmentSlotBytes,
   decodeMspAdjustmentRanges,
   decodeMspBoxIds,
   decodeMspBoxNames,
@@ -122,8 +123,10 @@ export async function mspSetAdjustmentRanges(
   ranges: readonly MspAdjustmentRange[],
 ): Promise<CommandResult> {
   const q = requireQueue(queue)
-  const slotCount = Math.floor((await q.send(MSP.MSP_ADJUSTMENT_RANGES)).payload.length / 6)
+  const { length } = (await q.send(MSP.MSP_ADJUSTMENT_RANGES)).payload
+  const size = adjustmentSlotBytes(length)
+  const slotCount = Math.floor(length / size)
   return writeSlots(slotCount, ranges, EMPTY_ADJUSTMENT_RANGE, 'adjustment range', (index, r) =>
-    q.send(MSP.MSP_SET_ADJUSTMENT_RANGE, encodeMspSetAdjustmentRange(index, r)),
+    q.send(MSP.MSP_SET_ADJUSTMENT_RANGE, encodeMspSetAdjustmentRange(index, r, size > 6)),
   )
 }

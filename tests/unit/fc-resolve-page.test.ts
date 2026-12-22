@@ -73,7 +73,7 @@ describe("settings search", () => {
   it("finds a field by name, description or page word, best label first", async () => {
     const entry = { id: "speeds", section: "navigation", labelKey: "speeds", icon: Gauge, component: () => null, spec: async () => SPEC } as const;
     const items = await buildSearchIndex([entry], vehicle(["RTL_ALT_M", "WP_SPD", "WP_RADIUS_M"]), {
-      page: () => "Speeds", group: (k) => k, field: (k) => k,
+      page: () => "Speeds", group: (k) => k, field: (k) => k, param: () => undefined,
     });
     const found = (query: string) => searchItems(items, query).map((i) => i.param ?? i.page);
     expect(found("wp_spd")).toEqual(["WP_SPD"]);

@@ -55,6 +55,15 @@ const mission: Waypoint[] = [
 const estimate = (pack: BatteryProfile, env = {}) =>
   estimatePlanEnergy(computeFlightPlan(mission, 10, planOptions), mission, pack, env)!;
 
+const windySite = (at: { lat: number; lon: number }, when = Date.now()) => ({
+  ...at,
+  at: when,
+  report: {
+    observedAt: null, windSpeedMps: 8, windGustMps: null, windDirectionDeg: null, temperatureC: null,
+    levels: [], forecastPeakGustMps: null, forecastWindowHours: null,
+  },
+});
+
 beforeEach(() => {
   cleanup();
   useSettingsStore.setState({
@@ -63,7 +72,7 @@ beforeEach(() => {
   });
   useMissionStore.setState({ waypoints: mission });
   usePlannerStore.setState({ defaultSpeed: 10, sendDialog: null });
-  useSiteWeatherStore.setState({ report: null });
+  useSiteWeatherStore.setState({ weather: null });
 });
 
 /** Open the Battery select and pick a pack by name. */
@@ -97,16 +106,20 @@ describe("EnergyCard estimate", () => {
   });
 
   it("derates for the site forecast's wind", () => {
-    useSiteWeatherStore.setState({
-      report: {
-        observedAt: null, windSpeedMps: 8, windGustMps: null, windDirectionDeg: null, temperatureC: null,
-        levels: [], forecastPeakGustMps: null, forecastWindowHours: null,
-      },
-    });
+    useSiteWeatherStore.setState({ weather: windySite(HOME) });
     renderWithIntl(<EnergyCard />);
     const windy = estimate(BIG, { windMps: 8 });
     expect(windy.totalWh).toBeGreaterThan(estimate(BIG).totalWh);
     expect(screen.getByText(`${Math.round(windy.totalWh)} Wh`)).toBeDefined();
+  });
+
+  it.each([
+    ["another site", windySite({ lat: 47, lon: 8 })],
+    ["two hours ago", windySite(HOME, Date.now() - 2 * 3_600_000)],
+  ])("ignores a forecast for %s", (_name, weather) => {
+    useSiteWeatherStore.setState({ weather });
+    renderWithIntl(<EnergyCard />);
+    expect(screen.getByText(`${Math.round(estimate(BIG).totalWh)} Wh`)).toBeDefined();
   });
 
   it("the reserve field edits the selected pack", () => {

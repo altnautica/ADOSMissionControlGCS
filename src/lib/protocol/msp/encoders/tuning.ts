@@ -11,6 +11,7 @@ import { makeBuffer, push8, push16 } from "./helpers";
  * MSP_SET_ADJUSTMENT_RANGE (53)
  * 7 bytes: U8 index, U8 slotIndex, U8 auxChannelIndex, U8 startStep, U8 endStep,
  *          U8 adjustmentFunction, U8 auxSwitchChannelIndex
+ * With `extended`, U16 center and U16 scale follow.
  * Steps are PWM-to-step: step = (PWM - 900) / 25
  */
 export function encodeMspSetAdjustmentRange(
@@ -22,9 +23,12 @@ export function encodeMspSetAdjustmentRange(
     rangeEnd: number;
     adjustmentFunction: number;
     auxSwitchChannelIndex: number;
+    center?: number;
+    scale?: number;
   },
+  extended: boolean,
 ): Uint8Array {
-  const { buf, dv } = makeBuffer(7);
+  const { buf, dv } = makeBuffer(extended ? 11 : 7);
   push8(dv, 0, index);
   push8(dv, 1, range.slotIndex);
   push8(dv, 2, range.auxChannelIndex);
@@ -32,6 +36,10 @@ export function encodeMspSetAdjustmentRange(
   push8(dv, 4, Math.round((range.rangeEnd - 900) / 25));
   push8(dv, 5, range.adjustmentFunction);
   push8(dv, 6, range.auxSwitchChannelIndex);
+  if (extended) {
+    push16(dv, 7, range.center ?? 0);
+    push16(dv, 9, range.scale ?? 0);
+  }
   return buf;
 }
 

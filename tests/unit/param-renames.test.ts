@@ -24,8 +24,13 @@ describe("resolveParamName", () => {
     expect(withPreviousNames([current])).toEqual([current, previous]);
   });
 
-  it("gives every name one meaning", () => {
-    expect(new Set(PARAM_RENAMES.map((r) => r.current)).size).toBe(PARAM_RENAMES.length);
+  it("binds to the newest spelling the vehicle has when a name changed twice", () => {
+    expect(resolveParamName("PSC_JERK_NE", new Set(["PSC_NE_JERK"])).name).toBe("PSC_NE_JERK");
+    expect(resolveParamName("PSC_JERK_NE", new Set(["PSC_JERK_XY"])).name).toBe("PSC_JERK_XY");
+    expect(withPreviousNames(["PSC_JERK_NE"])).toEqual(["PSC_JERK_NE", "PSC_NE_JERK", "PSC_JERK_XY"]);
+  });
+
+  it("gives every previous name one meaning", () => {
     expect(new Set(PARAM_RENAMES.map((r) => r.previous)).size).toBe(PARAM_RENAMES.length);
   });
 });

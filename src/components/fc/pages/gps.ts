@@ -53,7 +53,7 @@ export const px4GpsPage: FcPageSpec = {
     {
       id: "antenna", title: "antennaPositions", help: "antennaPositionsHelp",
       fields: [
-        { param: "EKF2_GPS_POS_X", label: "forward" }, { param: "EKF2_GPS_POS_Y", label: "right" }, { param: "EKF2_GPS_POS_Z", label: "down" },
+        { param: "SENS_GPS0_OFFX", label: "forward" }, { param: "SENS_GPS0_OFFY", label: "right" }, { param: "SENS_GPS0_OFFZ", label: "down" },
       ],
     },
     {

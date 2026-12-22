@@ -52,7 +52,7 @@ const BETAFLIGHT_CAPABILITIES: ProtocolCapabilities = {
   supportsRangefinder: false,
   supportsOpticalFlow: false,
   supportsObstacleAvoidance: false,
-  supportsDebugValues: true,
+  supportsDebugValues: false,
   supportsCanFrame: false,
   supportsAuxModes: true,
   supportsVtx: true,

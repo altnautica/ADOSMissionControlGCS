@@ -87,7 +87,8 @@ export class PX4SerialFlasher implements FirmwareFlasher {
     onLog?: FlashLogCallback,
     options?: FlashRunOptions,
   ): Promise<void> {
-    this.aborted = false;
+    this.aborted = signal?.aborted ?? false;
+    this.checkAbort();
     if (onLog) this.onLog = onLog;
     if (signal) signal.addEventListener("abort", () => this.abort(), { once: true });
 

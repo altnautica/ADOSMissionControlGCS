@@ -7,7 +7,8 @@
  * @license GPL-3.0-only
  */
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { renderWithIntl as render } from "../../helpers/intl-wrapper";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/skills", async () => {
@@ -99,7 +100,7 @@ describe("Land Here", () => {
     await startLandHere();
     expect(guidedGoto).toHaveBeenCalledWith(TARGET.lat, TARGET.lon, 10);
     expect(land).not.toHaveBeenCalled();
-    expect(report).toHaveBeenCalledWith("Repositioning to land point", "info");
+    expect(report).toHaveBeenCalledWith("landMoving", "info");
     expect(useGuidedStore.getState().target?.purpose).toBe("land");
 
     at(60, 5);
@@ -114,7 +115,7 @@ describe("Land Here", () => {
     await tick();
     expect(land).toHaveBeenCalledTimes(1);
     expect(land).toHaveBeenCalledWith(TARGET);
-    expect(report).toHaveBeenLastCalledWith("Landing at the selected point", "success");
+    expect(report).toHaveBeenLastCalledWith("landing", "success");
     expect(useGuidedStore.getState().target).toBeNull();
   });
 
@@ -154,7 +155,7 @@ describe("Land Here", () => {
     await tick();
     expect(land).not.toHaveBeenCalled();
     expect(useGuidedStore.getState().target).toBeNull();
-    expect(report).toHaveBeenLastCalledWith(expect.stringContaining("cancelled"), "warning");
+    expect(report).toHaveBeenLastCalledWith("landCanceledMode", "warning", { mode: "RTL" });
   });
 
   it("gives up without landing after 180 s", async () => {
@@ -167,7 +168,7 @@ describe("Land Here", () => {
     await tick();
     expect(land).not.toHaveBeenCalled();
     expect(useGuidedStore.getState().target).toBeNull();
-    expect(report).toHaveBeenLastCalledWith(expect.stringContaining("cancelled"), "warning");
+    expect(report).toHaveBeenLastCalledWith("landCanceledTimeout", "warning", undefined);
   });
 
   it("never lands after the operator cancels", async () => {
@@ -198,7 +199,7 @@ describe("guided target overlay", () => {
     await startLandHere();
     at(50, 5);
     render(<GuidedTargetOverlay />);
-    expect(screen.getByText("Repositioning to land point")).toBeTruthy();
+    expect(screen.getByText("Moving to the landing point")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /hold position/ }));
     expect(activate).toHaveBeenCalledTimes(1);
@@ -241,7 +242,7 @@ describe("Loiter Here", () => {
     await tick();
     expect(setFlightMode).toHaveBeenCalledTimes(1);
     expect(setFlightMode).toHaveBeenCalledWith("LOITER");
-    expect(report).toHaveBeenLastCalledWith("Loitering at the selected point", "success");
+    expect(report).toHaveBeenLastCalledWith("loitering", "success");
     expect(useGuidedStore.getState().target).toBeNull();
   });
 
@@ -250,7 +251,7 @@ describe("Loiter Here", () => {
     await startLoiterHere();
     at(1, 0.1);
     await tick();
-    expect(report).toHaveBeenLastCalledWith("Loiter failed: denied", "error");
+    expect(report).toHaveBeenLastCalledWith("loiterFailed", "error", { reason: "denied" });
   });
 
   it("never switches mode when the reposition is rejected", async () => {
@@ -259,7 +260,7 @@ describe("Loiter Here", () => {
     at(0, 0);
     await tick();
     expect(setFlightMode).not.toHaveBeenCalled();
-    expect(report).toHaveBeenCalledWith("Loiter here failed — reposition rejected: denied", "error");
+    expect(report).toHaveBeenCalledWith("loiterRejected", "error", { reason: "denied" });
   });
 
   it("is cancelled with a report when the mode leaves GUIDED before arrival", async () => {
@@ -269,6 +270,6 @@ describe("Loiter Here", () => {
     useDroneStore.setState({ flightMode: "RTL" });
     await tick();
     expect(setFlightMode).not.toHaveBeenCalled();
-    expect(report).toHaveBeenLastCalledWith("Loiter here cancelled: flight mode changed to RTL", "warning");
+    expect(report).toHaveBeenLastCalledWith("loiterCanceledMode", "warning", { mode: "RTL" });
   });
 });

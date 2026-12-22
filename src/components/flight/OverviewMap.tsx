@@ -7,7 +7,7 @@ import { useTelemetryLatest } from "@/hooks/use-telemetry-latest";
 import { useDroneManager } from "@/stores/drone-manager";
 import { Pause, Play, Ruler } from "lucide-react";
 import { useDefaultCenter } from "@/hooks/use-default-center";
-import { DEFAULT_ZOOM_UNLOCATED } from "@/lib/map-constants";
+import { DEFAULT_ZOOM_UNLOCATED, VEHICLE_ZOOM } from "@/lib/map-constants";
 import {
   MapContainer,
   Marker,
@@ -155,7 +155,7 @@ export function OverviewMap({
     <div className="relative w-full h-full border border-border-default overflow-hidden bg-bg-secondary isolate">
       <MapContainer
         center={openedAt ?? defaultCenter.center}
-        zoom={openedAt ? 17 : defaultCenter.located ? 15 : DEFAULT_ZOOM_UNLOCATED}
+        zoom={openedAt ? VEHICLE_ZOOM : defaultCenter.located ? 15 : DEFAULT_ZOOM_UNLOCATED}
         className="w-full h-full"
         zoomControl={false}
         dragging={!compact}

@@ -111,6 +111,8 @@ export function ChecklistAutoRunner(): null {
   const padName = usePadStatusStore((s) => s.name);
   const sticksShown = useOnScreenSticksShown((s) => s.shown);
   const diskPercent = useAgentSystemStore((s) => s.resources?.disk_percent ?? null);
+  // A node id is its agent device; a flight controller connected directly has none.
+  const hasCompanion = droneId?.startsWith("node:") === true;
   const prearmLines = usePrearmBufferStore((s) => (droneId ? s.buffers[droneId] : undefined));
   const nav = useNavSource(droneId).result;
 
@@ -185,12 +187,12 @@ export function ChecklistAutoRunner(): null {
         controlMode: live?.controlMode ?? null,
         controller: { connected: padUsable, name: shortPadName(padName) },
         onScreenSticks: sticksShown,
-        storagePct: diskPercent,
+        storagePct: hasCompanion ? diskPercent : undefined,
       }),
     );
   }, [
     droneId, sessionDroneId, sessionId, setPreflightItems, version, tick, battery, sysStatusBuf, gpsBuf, ekfBuf,
-    pilot, receivedAt, prearmLines, lastHeartbeat, nav, padUsable, padName, sticksShown, diskPercent,
+    pilot, receivedAt, prearmLines, lastHeartbeat, nav, padUsable, padName, sticksShown, diskPercent, hasCompanion,
   ]);
 
   return null;

@@ -45,7 +45,7 @@ function BuildOptionGroup({ label, options, selected, onToggle }: {
           <button
             key={opt}
             onClick={() => onToggle(opt)}
-            className={`px-2 py-0.5 text-2xs border cursor-pointer ${
+            className={`rounded-md px-2 py-0.5 text-2xs border cursor-pointer ${
               selected.includes(opt)
                 ? "border-accent-primary text-accent-primary bg-accent-primary/10"
                 : "border-border-default text-text-tertiary"
@@ -147,14 +147,14 @@ export function FirmwareBetaflightSection({
             <button
               onClick={onCloudBuild}
               disabled={bfBuildPolling || !selectedBfTarget || !selectedBfRelease}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-accent-primary text-accent-primary hover:bg-accent-primary/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="rounded-md flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-accent-primary text-accent-primary hover:bg-accent-primary/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {bfBuildPolling ? <Loader2 size={12} className="animate-spin" /> : <Wrench size={12} />}
               {bfBuildPolling ? "Building..." : "Build Firmware"}
             </button>
 
             {bfBuildStatus && (
-              <div className={`text-2xs p-2 border ${
+              <div className={`rounded-md text-2xs p-2 border ${
                 bfBuildStatus.status === "success" ? "border-status-success/40 text-status-success"
                 : bfBuildStatus.status === "error" ? "border-status-error/40 text-status-error"
                 : "border-border-default text-text-tertiary"
@@ -169,7 +169,7 @@ export function FirmwareBetaflightSection({
                   <button
                     onClick={onCloudBuild}
                     disabled={bfBuildPolling}
-                    className="mt-1.5 flex items-center gap-1 px-2 py-0.5 text-2xs font-semibold border border-status-error/40 text-status-error hover:bg-status-error/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="rounded-md mt-1.5 flex items-center gap-1 px-2 py-0.5 text-2xs font-semibold border border-status-error/40 text-status-error hover:bg-status-error/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   >
                     <RefreshCw size={10} />
                     {tm("retryBuild")}
@@ -181,7 +181,7 @@ export function FirmwareBetaflightSection({
                     <button
                       onClick={onCheckBuildAgain}
                       disabled={bfBuildPolling}
-                      className="mt-1 flex items-center gap-1 px-2 py-0.5 text-2xs font-semibold border border-border-default text-text-secondary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      className="rounded-md mt-1 flex items-center gap-1 px-2 py-0.5 text-2xs font-semibold border border-border-default text-text-secondary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                     >
                       <RefreshCw size={10} />
                       {tm("checkAgain")}

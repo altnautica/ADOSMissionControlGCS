@@ -38,6 +38,11 @@ export interface CommandQueueSnapshot {
 /** Core members of {@link DroneProtocol}. */
 export interface DroneProtocolBase {
   readonly protocolName: string;
+  /**
+   * The vehicle keeps a written parameter through a power cycle by itself.
+   * When false a write lives in memory until `commitParamsToFlash`.
+   */
+  readonly storesParamsOnWrite: boolean;
 
   // ── Connection ──────────────────────────────────────────
   connect(transport: Transport): Promise<VehicleInfo>;

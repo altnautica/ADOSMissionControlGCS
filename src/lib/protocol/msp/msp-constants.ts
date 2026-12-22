@@ -207,6 +207,8 @@ export const MSP2 = {
   MSP2_SENSOR_CONFIG_ACTIVE: 0x300a,
   MSP2_MCU_INFO: 0x300c,
   MSP2_GYRO_SENSOR: 0x300d,
+  /** Read or write one named setting: `name` or `name = value`. */
+  MSP2_CLI_SETTING: 0x3010,
 } as const;
 
 // ── MSP2 Text Variable Types ───────────────────────────────

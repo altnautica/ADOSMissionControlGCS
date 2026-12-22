@@ -66,7 +66,7 @@ describe("AirframePicker", () => {
     fireEvent.click(confirm());
     expect(staged.mock.calls).toEqual([["SYS_AUTOSTART", 4014], ["SYS_AUTOCONFIG", 1]]);
     expect(onVehicle()).toContain("Generic Quadrotor X (4001)");
-    expect(screen.getByRole("status").textContent).toMatch(/restart/);
+    expect(screen.getByRole("status").textContent).toMatch(/reboot/);
   });
 
   it("asks about a typed number only once it is complete", () => {

@@ -418,3 +418,26 @@ function reassemblePayload(frames: CanFrame[]): Uint8Array {
   }
   return merged.subarray(2);
 }
+
+describe("DroneCanClient ESC release", () => {
+  it("sends a zero command on stop after a motor command, and refuses to drive it again", async () => {
+    const transport = new MockTransport();
+    const client = new DroneCanClient(transport);
+    await client.start();
+    await client.sendEscRawCommand([0, 4000]);
+    const driven = transport.outbound.length;
+    const stopped = client.stop();
+    await expect(client.sendEscRawCommand([0, 4000])).rejects.toThrow(/stopped/);
+    await stopped;
+    expect(transport.outbound.length).toBeGreaterThan(driven);
+    expect(client["escCommanded"]).toBe(0);
+  });
+
+  it("sends nothing on stop when no motor was commanded", async () => {
+    const transport = new MockTransport();
+    const client = new DroneCanClient(transport);
+    await client.start();
+    await client.stop();
+    expect(transport.outbound).toHaveLength(0);
+  });
+});

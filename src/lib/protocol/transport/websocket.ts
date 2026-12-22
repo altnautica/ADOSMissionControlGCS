@@ -34,6 +34,8 @@ export class WebSocketTransport implements Transport {
   private ws: WebSocket | null = null;
   private _connected = false;
   private _disconnecting = false;
+  /** Rejects the dial in flight, so a disconnect never leaves connect() pending. */
+  private failDial: ((err: Error) => void) | null = null;
   private backlog: Uint8Array[] = [];
   private drainTimer: ReturnType<typeof setTimeout> | null = null;
   private listeners: Map<
@@ -70,8 +72,13 @@ export class WebSocketTransport implements Transport {
         return;
       }
       const ws = this.ws;
+      this.failDial = (err) => {
+        clearTimeout(timeout);
+        reject(err);
+      };
       const timeout = setTimeout(() => {
         if (this._connected || this.ws !== ws) return;
+        this.failDial = null;
         ws.onopen = null; ws.onerror = null; ws.onclose = null; ws.onmessage = null;
         ws.close();
         this.ws = null;
@@ -81,6 +88,7 @@ export class WebSocketTransport implements Transport {
       this.ws.onopen = () => {
         clearTimeout(timeout);
         this._connected = true;
+        this.failDial = null;
         resolve();
       };
 
@@ -90,8 +98,8 @@ export class WebSocketTransport implements Transport {
         );
         if (!this._connected) {
           // Connection failed
-          clearTimeout(timeout);
-          reject(error);
+          this.failDial?.(error);
+          this.failDial = null;
         } else {
           this.emit("error", error);
         }
@@ -104,8 +112,9 @@ export class WebSocketTransport implements Transport {
       };
 
       this.ws.onclose = () => {
-        clearTimeout(timeout);
         const wasConnected = this._connected;
+        this.failDial?.(new Error("WebSocket closed before it opened"));
+        this.failDial = null;
         this._connected = false;
         this.ws = null;
         this.dropBacklog();
@@ -172,6 +181,8 @@ export class WebSocketTransport implements Transport {
     }
     this.ws = null;
     this.dropBacklog();
+    this.failDial?.(new Error("Disconnected before the WebSocket opened"));
+    this.failDial = null;
     this._disconnecting = false;
     this.emit("close", undefined as never);
   }

@@ -36,8 +36,8 @@ export function GpsVisual({ values }: FcVisualProps) {
   });
 
   const antennas = [1, 2].flatMap((n) => {
-    const forward = firstOf(values, `GPS${n}_POS_X`, ...(n === 1 ? ["EKF2_GPS_POS_X"] : []));
-    const right = firstOf(values, `GPS${n}_POS_Y`, ...(n === 1 ? ["EKF2_GPS_POS_Y"] : []));
+    const forward = firstOf(values, `GPS${n}_POS_X`, ...(n === 1 ? ["SENS_GPS0_OFFX"] : []));
+    const right = firstOf(values, `GPS${n}_POS_Y`, ...(n === 1 ? ["SENS_GPS0_OFFY"] : []));
     return forward && right ? [{ n, x: right.value, y: forward.value }] : [];
   });
   return (

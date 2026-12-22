@@ -56,6 +56,8 @@ export interface VirtualParamDef {
   readEnd: number;
   /** The firmware reports this value but does not accept writes to it. */
   readOnly?: boolean;
+  /** The value is the state of an attached device, which follows a write only after the device answers. */
+  deviceState?: boolean;
   /** Extract this param's value from the read response payload */
   decode: (payload: Uint8Array) => number;
   /**

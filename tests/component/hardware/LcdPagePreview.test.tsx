@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, act } from "@testing-library/react";
+import { screen, act, fireEvent } from "@testing-library/react";
 import { renderWithIntl } from "../../helpers/intl-wrapper";
 
 vi.mock("lucide-react", () => {
@@ -95,7 +95,7 @@ describe("LcdPagePreview", () => {
     );
   });
 
-  it("updates the src on each poll tick", async () => {
+  it("asks for the next snapshot only after the last one arrived", async () => {
     useAgentCapabilitiesStore.setState({
       ...initial,
       loaded: true,
@@ -107,12 +107,16 @@ describe("LcdPagePreview", () => {
     });
     const { container } = renderWithIntl(<LcdPagePreview />);
     const firstSrc = container.querySelector("img")!.getAttribute("src");
-    // Advance one full poll interval; the cache-bust query string changes.
+    // A slow snapshot is left to finish: replacing it would never show one.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3100);
+    });
+    expect(container.querySelector("img")!.getAttribute("src")).toBe(firstSrc);
+    fireEvent.load(container.querySelector("img")!);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1100);
     });
-    const secondSrc = container.querySelector("img")!.getAttribute("src");
-    expect(secondSrc).not.toBe(firstSrc);
+    expect(container.querySelector("img")!.getAttribute("src")).not.toBe(firstSrc);
   });
 
   it("renders the device caption with hostname and active page", () => {

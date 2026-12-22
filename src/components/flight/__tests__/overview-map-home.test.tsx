@@ -32,10 +32,10 @@ vi.hoisted(() => {
 // Lazy map overlays are out of scope; the markers are what is asserted.
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("react-leaflet", () => {
-  // Every map method chains back to the map; a pixel distance is a number.
+  // Every map method chains back to the map; a pixel distance and the zoom are numbers.
   const map: object = new Proxy(
     {},
-    { get: (_t, key) => (key === "distanceTo" ? () => 100 : () => map) },
+    { get: (_t, key) => (key === "distanceTo" || key === "getZoom" ? () => 100 : () => map) },
   );
   return {
     MapContainer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,

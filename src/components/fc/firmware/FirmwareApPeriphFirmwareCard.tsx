@@ -120,7 +120,7 @@ export function FirmwareApPeriphFirmwareCard({
       </div>
 
       {manifest && (
-        <div className="bg-bg-tertiary border border-border-default p-3 space-y-1 text-2xs text-text-secondary font-mono">
+        <div className="rounded-md bg-bg-tertiary border border-border-default p-3 space-y-1 text-2xs text-text-secondary font-mono">
           {manifest.version && (
             <p>
               <span className="text-text-tertiary">{t("firmware.version")}:</span> {manifest.version}

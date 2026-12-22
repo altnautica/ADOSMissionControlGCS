@@ -93,6 +93,9 @@ export interface MspAdjustmentRange {
   rangeEnd: number;
   adjustmentFunction: number;
   auxSwitchChannelIndex: number;
+  /** Value at mid-stick and its scale; only firmware with ten-byte slots has them. */
+  center?: number;
+  scale?: number;
 }
 
 export interface MspFeatureConfig {
@@ -308,16 +311,27 @@ export function decodeMspModeRanges(dv: DataView): MspModeRange[] {
 }
 
 /**
+ * Bytes per slot in an MSP_ADJUSTMENT_RANGES reply. The reply carries no count,
+ * but a Betaflight table has 15 or 30 slots and an iNav one 20, so 150 and 300
+ * bytes are ten-byte slots and every other length is six-byte ones.
+ */
+export function adjustmentSlotBytes(replyLength: number): 6 | 10 {
+  return replyLength === 150 || replyLength === 300 ? 10 : 6;
+}
+
+/**
  * MSP_ADJUSTMENT_RANGES (52)
  * 6 bytes per range: U8 slotIndex, U8 auxChannelIndex, U8 startStep, U8 endStep,
  *                    U8 adjustmentFunction, U8 auxSwitchChannelIndex
+ * Newer Betaflight adds U16 center and U16 scale.
  * PWM = step * 25 + 900
  */
 export function decodeMspAdjustmentRanges(dv: DataView): MspAdjustmentRange[] {
-  const count = dv.byteLength / 6;
+  const size = adjustmentSlotBytes(dv.byteLength);
+  const count = Math.floor(dv.byteLength / size);
   const ranges: MspAdjustmentRange[] = [];
   for (let i = 0; i < count; i++) {
-    const off = i * 6;
+    const off = i * size;
     ranges.push({
       slotIndex: readU8(dv, off),
       auxChannelIndex: readU8(dv, off + 1),
@@ -325,6 +339,7 @@ export function decodeMspAdjustmentRanges(dv: DataView): MspAdjustmentRange[] {
       rangeEnd: 900 + readU8(dv, off + 3) * 25,
       adjustmentFunction: readU8(dv, off + 4),
       auxSwitchChannelIndex: readU8(dv, off + 5),
+      ...(size > 6 && { center: readU16(dv, off + 6), scale: readU16(dv, off + 8) }),
     });
   }
   return ranges;

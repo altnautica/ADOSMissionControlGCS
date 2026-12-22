@@ -30,7 +30,7 @@ export function FirmwareErrorRemedy({
   const showRetry = remedy.primaryAction === "retry" || remedy.primaryAction === "retry-lower-baud";
 
   return (
-    <div className="border border-status-error/40 bg-status-error/5 p-4 space-y-3" aria-live="assertive">
+    <div className="rounded-md border border-status-error/40 bg-status-error/5 p-4 space-y-3" aria-live="assertive">
       <div className="flex items-start gap-2">
         <AlertOctagon size={16} className="text-status-error shrink-0 mt-0.5" />
         <div className="min-w-0">
@@ -53,7 +53,7 @@ export function FirmwareErrorRemedy({
         {remedy.primaryAction === "select-bootloader" && onSelectBootloader && (
           <button
             onClick={onSelectBootloader}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold bg-accent-primary text-accent-foreground hover:bg-accent-primary/80 cursor-pointer transition-colors"
+            className="rounded-md flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold bg-accent-primary text-accent-foreground hover:bg-accent-primary/80 cursor-pointer transition-colors"
           >
             <Usb size={12} />
             {t("selectDevice")}
@@ -62,7 +62,7 @@ export function FirmwareErrorRemedy({
         {showRetry && onRetry && (
           <button
             onClick={onRetry}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-accent-primary/50 text-accent-primary hover:bg-accent-primary/10 cursor-pointer transition-colors"
+            className="rounded-md flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-accent-primary/50 text-accent-primary hover:bg-accent-primary/10 cursor-pointer transition-colors"
           >
             <RefreshCw size={12} />
             {t("retry")}

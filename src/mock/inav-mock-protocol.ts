@@ -50,6 +50,7 @@ const CRUISE_RC = IDLE_RC.with(3, 1600).with(4, 1800);
  */
 export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspFacet, InavFacet {
   readonly protocolName = "msp";
+  readonly storesParamsOnWrite = false;
   readonly facets: ProtocolFacets = { msp: this, inav: this };
 
   private _connected = false;

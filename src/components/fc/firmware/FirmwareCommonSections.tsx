@@ -36,7 +36,7 @@ export function DfuStatusBanner({
         </p>
         {usbSupported && (
           <button onClick={onDetectDfu} disabled={isFlashing}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
+            className="rounded-md flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
             <Usb size={12} /> {tm("scanForDFU")}
           </button>
         )}
@@ -51,7 +51,7 @@ export function DfuStatusBanner({
       </p>
       {usbSupported && (
         <button onClick={onDetectDfu} disabled={isFlashing}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
+          className="rounded-md flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
           <Usb size={12} /> {tm("scanForDFU")}
         </button>
       )}
@@ -79,7 +79,7 @@ export function FirmwareStackSelector({
       <div
         role="radiogroup"
         aria-label={t("a11y.stackGroupLabel")}
-        className="flex flex-wrap gap-2"
+        className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2"
       >
         {ol(FIRMWARE_STACKS).map(({ id, label, labelKey }) => {
           const isActive = firmwareStack === id;
@@ -97,7 +97,7 @@ export function FirmwareStackSelector({
           );
         })}
       </div>
-      {droneType && <p className="text-2xs text-text-tertiary">Auto-detected from connected drone: {droneType}</p>}
+      {droneType && <p className="text-2xs text-text-tertiary">{tm("detected", { vehicle: droneType })}</p>}
     </div>
   );
 }

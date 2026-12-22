@@ -11,7 +11,7 @@
  *
  * What a write owes the operator, and what this enforces:
  *   - an armed vehicle gets an explicit confirmation naming the parameters
- *   - a successful write is recorded as pending until a flash commit lands
+ *   - a write the vehicle does not store itself is pending until a flash commit
  *   - a reboot-required parameter is recorded so the banner can say so
  *   - the vehicle's own answer is returned, never swallowed
  *
@@ -29,8 +29,9 @@ import { useDiagnosticsStore } from "@/stores/diagnostics-store";
 import type { CommandResult } from "@/lib/protocol/types";
 import { isParamValueRefused } from "@/lib/protocol/param-fixed-limits";
 
-/** The single protocol method a parameter write needs. */
+/** The part of a protocol a parameter write needs. */
 export interface ParamWriter {
+  readonly storesParamsOnWrite: boolean;
   setParameter(name: string, value: number): Promise<CommandResult>;
 }
 
@@ -94,7 +95,7 @@ export async function writeParamToFc(
   const safety = useParamSafetyStore.getState();
   // Pending until a flash commit: the value is in RAM on the vehicle and a
   // power cycle loses it, which is exactly what the grid's highlight means.
-  safety.trackWrite(name, oldValue, value, panelId);
+  if (!writer.storesParamsOnWrite) safety.trackWrite(name, oldValue, value, panelId);
   if (rebootRequired) safety.trackRebootParam(name);
   // Every cached copy of this parameter now holds the old value.
   usePanelCacheStore.getState().invalidateParam(name);
@@ -136,7 +137,7 @@ export interface ParamBatchOutcome {
 
 /**
  * Write a batch through {@link writeParamToFc}, then commit what landed to
- * flash. The caller runs {@link confirmArmedParamWrite} first. Pending-write
+ * flash where the vehicle does not store writes itself. The caller runs {@link confirmArmedParamWrite} first. Pending-write
  * records clear only when the flash commit actually went out; a failed commit
  * leaves the values RAM-only on the vehicle, which is what "pending" means.
  */
@@ -166,10 +167,9 @@ export async function writeParamBatch(
   }
 
   let flash: BatchFlashState = "skipped";
-  if (written.size > 0) {
-    // ArduPilot writes PARAM_SET straight to EEPROM and PREFLIGHT_STORAGE is
-    // sent without waiting for an ack, so awaiting it only reads what the send
-    // reported. MSP firmwares persist nothing without this commit.
+  if (written.size > 0 && writer.storesParamsOnWrite) {
+    flash = "acknowledged";
+  } else if (written.size > 0) {
     let commit: CommandResult | null = null;
     try { commit = await writer.commitParamsToFlash(); } catch { commit = null; }
     if (!commit || !commit.success) flash = "failed";

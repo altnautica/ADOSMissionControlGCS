@@ -11,9 +11,11 @@
 import { join } from "node:path";
 import { PUBLIC_DIR, httpsGetJson, trimDescription, compact, writeSnapshot } from "./_shared.mjs";
 
-// Pinned to a stable PX4 release that publishes the board-agnostic definitions.
-const TAG = "v1.16.2";
-const URL = `https://px4-travis.s3.amazonaws.com/Firmware/${TAG}/_general/parameters.json`;
+// Pinned to stable PX4 releases that publish the board-agnostic definitions.
+// The newest one describes a parameter; the older ones add what it dropped, so
+// aircraft still on them keep their ranges and names.
+const TAGS = ["v1.18.0", "v1.16.2"];
+const urlOf = (tag) => `https://px4-travis.s3.amazonaws.com/Firmware/${tag}/_general/parameters.json`;
 
 const TYPE_MAP = {
   int8: "int8", uint8: "uint8", int16: "int16", uint16: "uint16",
@@ -47,15 +49,16 @@ function toMeta(p) {
   });
 }
 
-const j = await httpsGetJson(URL);
-const params = (j.parameters ?? [])
-  .filter((p) => p && p.name)
-  .map(toMeta)
-  .sort((a, b) => a.name.localeCompare(b.name));
+const byName = new Map();
+for (const tag of TAGS) {
+  const { parameters = [] } = await httpsGetJson(urlOf(tag));
+  for (const p of parameters) if (p?.name && !byName.has(p.name)) byName.set(p.name, toMeta(p));
+}
+const params = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 
 const count = await writeSnapshot(
   join(PUBLIC_DIR, "px4.json.gz"),
-  { firmware: "px4", version: TAG.replace(/^v/, ""), sourceUrl: URL, generatedAt: new Date().toISOString() },
+  { firmware: "px4", version: TAGS.map((tag) => tag.replace(/^v/, "")).join(" + "), sourceUrl: urlOf(TAGS[0]), generatedAt: new Date().toISOString() },
   params,
   1000,
 );

@@ -61,6 +61,10 @@ describe("pre-flight storage item", () => {
   it("warns when the node does not report it", () => {
     expect(storageItem(null)).toEqual({ id: "storage", label: "On-board storage (not reported)", state: "warn" });
   });
+
+  it("is left out on an aircraft without a companion computer", () => {
+    expect(state(preflightItems(inputs({ storagePct: undefined })), "storage")).toBeUndefined();
+  });
 });
 
 describe("pre-flight FC pre-arm item", () => {

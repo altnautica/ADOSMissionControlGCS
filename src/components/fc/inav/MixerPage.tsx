@@ -134,15 +134,15 @@ export function MixerPage() {
           {servos.length > 0 && (
             <div className="overflow-x-auto">
               <table className={TABLE}>
-                <thead><tr><th className="w-20 min-w-20">{t("servo")}</th><th>{t("input")}</th><th className="w-20 min-w-20">{t("weight")}</th><th className="w-20 min-w-20">{t("speed")}</th><th>{t("condition")}</th><th className="w-8" /></tr></thead>
+                <thead><tr><th className="w-16 min-w-16">{t("servo")}</th><th>{t("input")}</th><th className="w-16 min-w-16">{t("weight")}</th><th className="w-16 min-w-16">{t("speed")}</th><th>{t("condition")}</th><th className="w-8" /></tr></thead>
                 <tbody>
                   {servos.map((rule, i) => (
                     <tr key={i}>
                       <td><NumberCell label={`${t("servo")} ${i + 1}`} value={rule.targetChannel} min={0} max={SERVO_CHANNELS - 1} disabled={locked} onChange={(v) => setServos(replaceAt(servos, i, { targetChannel: v }))} /></td>
-                      <td><SelectCell className="min-w-36" label={`${t("input")} ${i + 1}`} value={rule.inputSource} options={INPUT_OPTIONS} disabled={locked} onChange={(v) => setServos(replaceAt(servos, i, { inputSource: v }))} /></td>
+                      <td><SelectCell className="min-w-28" label={`${t("input")} ${i + 1}`} value={rule.inputSource} options={INPUT_OPTIONS} disabled={locked} onChange={(v) => setServos(replaceAt(servos, i, { inputSource: v }))} /></td>
                       <td><NumberCell label={`${t("weight")} ${i + 1}`} value={rule.rate} min={-1000} max={1000} disabled={locked} onChange={(v) => setServos(replaceAt(servos, i, { rate: v }))} /></td>
                       <td><NumberCell label={`${t("speed")} ${i + 1}`} value={rule.speed} min={0} max={255} disabled={locked} onChange={(v) => setServos(replaceAt(servos, i, { speed: v }))} /></td>
-                      <td><SelectCell className="min-w-32" label={`${t("condition")} ${i + 1}`} value={rule.conditionId} options={conditions} disabled={locked} onChange={(v) => setServos(replaceAt(servos, i, { conditionId: v }))} /></td>
+                      <td><SelectCell className="min-w-24" label={`${t("condition")} ${i + 1}`} value={rule.conditionId} options={conditions} disabled={locked} onChange={(v) => setServos(replaceAt(servos, i, { conditionId: v }))} /></td>
                       <td><RemoveButton label={t("removeRule", { n: i + 1 })} disabled={locked} onClick={() => setServos(removeAt(servos, i))} /></td>
                     </tr>
                   ))}

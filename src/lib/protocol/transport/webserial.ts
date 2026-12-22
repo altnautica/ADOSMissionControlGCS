@@ -5,6 +5,7 @@
 
 /// <reference path="../web-serial.d.ts" />
 import type { Transport } from "../types";
+import { enqueueFrame } from "./send-backlog";
 
 type TransportEventMap = {
   data: Uint8Array;
@@ -17,6 +18,12 @@ type TransportEventMap = {
  * MAVLink stream overruns whenever the page stalls for a few milliseconds.
  */
 const SERIAL_RX_BUFFER_BYTES = 1 << 16;
+/**
+ * Bytes handed to the port and not yet taken by it before frames wait in the
+ * bounded backlog, where stick frames coalesce. Small, so a slow or stalled
+ * port delays pilot input by a few frames, not seconds.
+ */
+const IN_FLIGHT_HIGH_WATER = 512;
 
 export class WebSerialTransport implements Transport {
   readonly type = "webserial" as const;
@@ -31,6 +38,9 @@ export class WebSerialTransport implements Transport {
   /** Settles once the read loop has released its reader lock. */
   private readLoopDone: Promise<void> | null = null;
   private writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
+  /** Bytes written to the port whose write has not settled. */
+  private inFlight = 0;
+  private backlog: Uint8Array[] = [];
   private _connected = false;
   private _disconnecting = false;
   private listeners: Map<
@@ -97,6 +107,8 @@ export class WebSerialTransport implements Transport {
     this._connected = true;
     if (this.port.writable) {
       this.writer = this.port.writable.getWriter();
+      this.inFlight = 0;
+      this.backlog = [];
     }
     this.readLoopDone = this.readLoop(this.port);
   }
@@ -187,15 +199,37 @@ export class WebSerialTransport implements Transport {
     }
   }
 
-  /** Send raw bytes over serial. Fire-and-forget. */
+  /**
+   * Send raw bytes over serial. While the port still holds earlier bytes,
+   * frames wait in a bounded backlog where stick frames coalesce; a full
+   * backlog refuses the send.
+   */
   send(data: Uint8Array): void {
     if (!this._connected || !this.writer) {
       throw new Error("Not connected");
     }
-    // Fire and forget — don't await
-    this.writer.write(data).catch((err) => {
-      this.emit("error", err instanceof Error ? err : new Error(String(err)));
-    });
+    if (this.backlog.length === 0 && this.inFlight <= IN_FLIGHT_HIGH_WATER) {
+      this.write(this.writer, data);
+      return;
+    }
+    enqueueFrame(this.backlog, data, "Serial");
+  }
+
+  private write(writer: WritableStreamDefaultWriter<Uint8Array>, data: Uint8Array): void {
+    this.inFlight += data.byteLength;
+    void writer
+      .write(data)
+      .catch((err) => {
+        this.emit("error", err instanceof Error ? err : new Error(String(err)));
+      })
+      .then(() => {
+        // A write of an earlier connection says nothing about this one.
+        if (this.writer !== writer) return;
+        this.inFlight -= data.byteLength;
+        while (this.backlog.length > 0 && this.inFlight <= IN_FLIGHT_HIGH_WATER) {
+          this.write(writer, this.backlog.shift()!);
+        }
+      });
   }
 
   /** Disconnect and release the serial port. Idempotent — safe to call multiple times. */
@@ -205,6 +239,7 @@ export class WebSerialTransport implements Transport {
 
     this._disconnecting = true;
     this._connected = false;
+    this.backlog = [];
 
     try {
       if (this.reader) {

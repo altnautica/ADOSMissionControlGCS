@@ -18,10 +18,11 @@ const OK = { success: true, resultCode: 0, message: "" };
 
 function ctx() {
   const arm = vi.fn(async () => OK);
-  const takeoff = vi.fn(async () => OK);
+  const takeoff = vi.fn(async (_altitude: number) => OK);
+  const disarm = vi.fn(async () => OK);
   const c = {
     droneId: "d1",
-    protocol: { arm, takeoff } as never,
+    protocol: { arm, takeoff, disarm } as never,
     armState: "disarmed",
     flightMode: "LOITER",
     availableModes: [],
@@ -32,7 +33,7 @@ function ctx() {
     confirm: async () => ({ approved: true }) as never,
     notify: () => undefined,
   } as unknown as SkillContext;
-  return { c, arm, takeoff };
+  return { c, arm, takeoff, disarm };
 }
 
 let sent: Array<{ name: string; id: string; args?: Record<string, unknown> }> = [];
@@ -73,6 +74,29 @@ describe("take-off route", () => {
     expect(arm).toHaveBeenCalledOnce();
     expect(takeoff).toHaveBeenCalledWith(7);
     expect(sent).toEqual([]);
+  });
+
+  it("puts ArduCopter in GUIDED before arming, and does not arm when that is refused", async () => {
+    const { c, arm, takeoff } = ctx();
+    const setFlightMode = vi.fn(async () => OK);
+    Object.assign(c.protocol!, { setFlightMode });
+    Object.assign(c, { availableModes: ["RTL", "GUIDED", "BRAKE"], flightMode: "RTL" });
+    await takeoffSkill.activate(c, { altitudeM: 7 });
+    expect(setFlightMode).toHaveBeenCalledWith("GUIDED");
+    expect(setFlightMode.mock.invocationCallOrder[0]).toBeLessThan(arm.mock.invocationCallOrder[0]);
+    expect(takeoff).toHaveBeenCalledWith(7);
+
+    arm.mockClear();
+    setFlightMode.mockResolvedValueOnce({ success: false, resultCode: 4, message: "Failed" });
+    expect(await takeoffSkill.activate(c, { altitudeM: 7 })).toMatchObject({ success: false });
+    expect(arm).not.toHaveBeenCalled();
+  });
+
+  it("disarms a vehicle that armed but refused to climb", async () => {
+    const { c, takeoff, disarm } = ctx();
+    takeoff.mockResolvedValueOnce({ success: false, resultCode: 4, message: "Failed" });
+    expect(await takeoffSkill.activate(c, { altitudeM: 7 })).toMatchObject({ success: false, message: "Failed" });
+    expect(disarm).toHaveBeenCalledOnce();
   });
 
   it("falls back to the flight controller when the pilot stopped answering", async () => {

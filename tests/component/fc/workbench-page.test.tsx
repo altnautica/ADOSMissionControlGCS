@@ -15,6 +15,7 @@ import { selectTestProtocol } from "../../helpers/selected-drone";
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
 
+import { bfFailsafePage } from "@/components/fc/pages/bf-failsafe";
 import { inavFailsafePage } from "@/components/fc/pages/inav-failsafe";
 import { outputsPage } from "@/components/fc/pages/outputs";
 import { powerPage } from "@/components/fc/pages/power";
@@ -83,8 +84,17 @@ describe("a spec page over parameters", () => {
 
     await press("Save");
     expect(write.mock.calls).toEqual([["BATT_LOW_VOLT", 13.2]]);
+    // ArduPilot stored the value itself, so nothing is left to do.
+    await waitFor(() => expect(row("BATT_LOW_VOLT")).not.toHaveTextContent("was"));
+    expect(screen.queryByRole("button", { name: "Write to flash" })).toBeNull();
+  });
+
+  it("asks for a flash write where a saved value only reached memory", async () => {
+    connect("betaflight");
+    renderWithIntl(<FcWorkbenchPage spec={plain(bfFailsafePage)} />);
+    fireEvent.change(await input("BF_FS_THROTTLE"), { target: { value: "1111" } });
+    await press("Save");
     await waitFor(() => expect(screen.getByRole("button", { name: "Write to flash" })).toBeInTheDocument());
-    expect(row("BATT_LOW_VOLT")).not.toHaveTextContent("was");
   });
 
   it("discards every edit at once", async () => {

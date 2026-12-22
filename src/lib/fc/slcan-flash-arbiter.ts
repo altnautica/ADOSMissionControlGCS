@@ -181,17 +181,46 @@ async function reconnectMavlink(
   throw new Error(`MAVLink did not come back within ${Math.round(budgetMs / 1000)} s: ${errorText(lastError)}`);
 }
 
-/** Best-effort rollback: revert the param flip and re-mark store as error. */
-async function rollback(protocol: DroneProtocol, reason: string): Promise<never> {
+/** The CPORT write that keeps the next boot out of SLCAN, or why it failed. */
+async function clearRouting(protocol: DroneProtocol): Promise<string | null> {
+  const failure = await writeParam(protocol, "CAN_SLCAN_CPORT", 0);
+  if (failure !== null) return failure;
   try {
-    if (protocol.isConnected) {
-      await protocol.setParameter("CAN_SLCAN_CPORT", 0).catch(() => {});
-    }
+    await protocol.commitParamsToFlash();
   } catch {
-    // Swallow — rollback is best-effort.
+    // ArduPilot writes PARAM_SET straight to storage.
   }
-  useSlcanModeStore.getState().markError(reason);
-  throw new Error(reason);
+  return null;
+}
+
+/**
+ * Undo a failed entry: bring MAVLink back when the entry had already handed the
+ * port over (`handedOver`; the FC returns it after CAN_SLCAN_TIMOUT), clear the
+ * routing, and fail with `reason` plus whatever could not be undone.
+ */
+async function rollback(
+  protocol: DroneProtocol,
+  reason: string,
+  handedOver?: { port: SerialPort; droneId: string; timeoutSec: number },
+): Promise<never> {
+  const store = useSlcanModeStore.getState();
+  let left: string | null = null;
+  if (handedOver) {
+    store.markReconnecting();
+    try {
+      await reconnectMavlink(
+        protocol, handedOver.port, handedOver.droneId, handedOver.timeoutSec * 1000 + EXIT_REVERT_MARGIN_MS,
+      );
+    } catch (err) {
+      left = errorText(err);
+    }
+  }
+  if (left === null) left = await clearRouting(protocol);
+  const text = left === null
+    ? reason
+    : `${reason}. CAN_SLCAN_CPORT was not cleared (${left}): set it to 0, or the next boot routes CAN to SLCAN again.`;
+  store.markError(text);
+  throw new Error(text);
 }
 
 /** Write one param; a refused or failed write yields its reason, success yields null. */
@@ -313,7 +342,7 @@ export async function enterSlcanMode(
   try {
     await byteTransport.connectToPort(port, 115200);
   } catch (err) {
-    return rollback(protocol, `Failed to reopen port for SLCAN: ${errorText(err)}`);
+    return rollback(protocol, `Failed to reopen port for SLCAN: ${errorText(err)}`, { port, droneId, timeoutSec });
   }
 
   const slcanTransport = new SlcanTransport(byteTransport, true);
@@ -321,7 +350,7 @@ export async function enterSlcanMode(
     await slcanTransport.open({ bitrate });
   } catch (err) {
     await byteTransport.disconnect().catch(() => {});
-    return rollback(protocol, `SLCAN handshake failed: ${errorText(err)}`);
+    return rollback(protocol, `SLCAN handshake failed: ${errorText(err)}`, { port, droneId, timeoutSec });
   }
 
   useSlcanModeStore.getState().markActive();
@@ -375,13 +404,12 @@ async function exitSlcanMode(opts: ExitOpts): Promise<void> {
   }
 
   // 3. Clear the routing so the next boot does not re-enter SLCAN.
-  const failure = await writeParam(protocol, "CAN_SLCAN_CPORT", 0);
-  if (failure === null) {
-    try {
-      await protocol.commitParamsToFlash();
-    } catch {
-      // ArduPilot writes PARAM_SET straight to storage.
-    }
+  const failure = await clearRouting(protocol);
+  if (failure !== null) {
+    // MAVLink works again, so the caller's own result stands; the banner says
+    // what is left to do.
+    store.markError(`MAVLink is back, but CAN_SLCAN_CPORT was not cleared (${failure}): set it to 0, or the next boot routes CAN to SLCAN again.`);
+    return;
   }
 
   store.reset();

@@ -155,7 +155,7 @@ const INAV_CAPABILITIES: ProtocolCapabilities = {
   supportsRangefinder: true,
   supportsOpticalFlow: false,
   supportsObstacleAvoidance: false,
-  supportsDebugValues: true,
+  supportsDebugValues: false,
   supportsCanFrame: false,
   supportsAuxModes: true,
   supportsVtx: true,

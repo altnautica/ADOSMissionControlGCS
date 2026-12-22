@@ -12,6 +12,8 @@ const MotorBench = dynamic(() => import("@/components/fc/motors/MotorBench").the
 
 /** `motor_pwm_protocol` 0 to 4 are analog pulses, which have an update rate. */
 const analog = (v: FcValues) => (v.get("BF_MOTOR_PWM_PROTOCOL") ?? 0) <= 4;
+/** Firmware that starts motors from the idle throttle alone reports the minimum as 0 and ignores a write. */
+const minThrottle = (v: FcValues) => analog(v) && v.get("BF_MOTOR_MIN_THROTTLE") !== 0;
 
 export const bfMotorsPage: FcPageSpec = {
   id: "bf-motors",
@@ -37,7 +39,7 @@ export const bfMotorsPage: FcPageSpec = {
       fields: [
         { param: "BF_MOTOR_IDLE_PCT", label: "idleThrottle", scale: 0.01, step: 0.1, unit: "%" },
         { param: "BF_MOTOR_MIN_COMMAND", label: "disarmedPulse", unit: "µs", step: 10, showWhen: analog },
-        { param: "BF_MOTOR_MIN_THROTTLE", label: "minThrottle", unit: "µs", step: 10, showWhen: analog },
+        { param: "BF_MOTOR_MIN_THROTTLE", label: "minThrottle", unit: "µs", step: 10, showWhen: minThrottle },
         { param: "BF_MOTOR_MAX_THROTTLE", label: "maxThrottle", unit: "µs", step: 10, showWhen: analog },
       ],
     },

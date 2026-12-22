@@ -193,24 +193,23 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
   }
 
   // ── Betaflight binary config (serial, OSD, LED strip, receiver) ──
-  /** Which serial transport answered the last read: MSP2 32-bit mask or the legacy U16 one. */
-  private _serialUsesV2: boolean | null = null
+  /** How the last serial read was answered; writes go back the same way. */
+  private _serial: { model: bf.BfSerialModel; functions: number } = { model: 'mask32', functions: 0 }
 
   async getSerialConfig(): Promise<MspSerialPort[]> {
     if (this.isINav) {
       const ports = await bf.inavGetSerialConfig(this.queue)
-      this._serialUsesV2 = true
+      this._serial = { model: 'mask32', functions: 0xffffffff }
       return ports
     }
-    const { ports, extended } = await bf.bfGetSerialConfig(this.queue)
-    this._serialUsesV2 = extended
+    const { ports, model, functions } = await bf.bfGetSerialConfig(this.queue)
+    this._serial = { model, functions }
     return ports
   }
-  /** Whether the current serial config carries the 32-bit (MSP2) function mask. */
-  serialConfigExtended(): boolean { return this._serialUsesV2 === true }
+  serialFunctionBits(): number { return this._serial.functions }
   async setSerialConfig(ports: MspSerialPort[]): Promise<CommandResult> { return this.persist(() => (this.isINav
     ? bf.inavSetSerialConfig(this.queue, ports)
-    : bf.bfSetSerialConfig(this.queue, ports, this._serialUsesV2 !== false))) }
+    : bf.bfSetSerialConfig(this.queue, ports, this._serial.model))) }
   async sendDshotCommand(commandType: number, motorIndex: number, commands: number[]): Promise<CommandResult> { return bf.bfSendDshotCommand(this.queue, commandType, motorIndex, commands) }
   async getOsdConfig(): Promise<MspOsdConfig> { return bf.bfGetOsdConfig(this.queue) }
   async writeOsdLayout(items: Array<{ index: number; position: number }>, general?: MspOsdGeneralConfig): Promise<CommandResult> { return this.persist(() => bf.bfWriteOsdLayout(this.queue, items, general)) }

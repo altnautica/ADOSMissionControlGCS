@@ -109,7 +109,7 @@ describe('MSP Encoders', () => {
         slotIndex: 1, auxChannelIndex: 2,
         rangeStart: 1000, rangeEnd: 1600,
         adjustmentFunction: 3, auxSwitchChannelIndex: 4,
-      });
+      }, false);
       expect(encoded.length).toBe(7);
       expect(encoded[0]).toBe(0); // index
       expect(encoded[1]).toBe(1); // slotIndex

@@ -128,6 +128,18 @@ describe("a stop or brake confirmed across an arm-state change", () => {
       expect(setFlightMode).toHaveBeenCalledWith("LOITER");
     });
 
+    it("brakes in BRAKE where the vehicle has it, whatever its throttle stick says", async () => {
+      const setMode = vi.fn(async () => ({ success: true, resultCode: 0, message: "" }));
+      const ctx = { ...buildSkillContext("d1"), refresh: undefined, armState: "armed", missionState: "none", availableModes: ["LOITER", "BRAKE"], protocol: { setFlightMode: setMode } };
+      await pauseSkill.activate(ctx as never);
+      expect(setMode).toHaveBeenCalledWith("BRAKE");
+
+      setMode.mockClear();
+      setMode.mockResolvedValueOnce({ success: false, resultCode: 4, message: "Failed" });
+      expect(await pauseSkill.activate(ctx as never)).toMatchObject({ success: false, message: "skills.pause.brakeRefused" });
+      expect(setMode.mock.calls).toEqual([["BRAKE"]]);
+    });
+
     it("still cancels the brake once the vehicle reads disarmed", async () => {
       const notify = vi.fn();
       await confirmAcross("pause", "armed", "disarmed", notify);

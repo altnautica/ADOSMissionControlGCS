@@ -7,7 +7,8 @@
 
 import { describe, it, expect, afterEach } from "vitest";
 import { useEffect } from "react";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent } from "@testing-library/react";
+import { renderWithIntl as render } from "../../helpers/intl-wrapper";
 import { MapContainer, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 

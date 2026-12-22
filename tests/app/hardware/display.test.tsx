@@ -99,6 +99,7 @@ beforeEach(() => {
   useAgentCapabilitiesStore.setState(
     {
       ...initialCaps,
+      byDevice: { "gs-1": { loaded: true, displayType: "hdmi" } as never },
       loaded: true,
       uiTheme: "dark",
       display: {

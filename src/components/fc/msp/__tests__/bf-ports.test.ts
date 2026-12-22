@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { bfPortLabel, BF_SERIAL_FUNCTIONS, BF_SERIAL_FUNCTIONS_EXTENDED, BF_BAUD_RATES } from "../bf-ports";
+import { bfPortLabel, BF_SERIAL_FUNCTIONS, BF_BAUD_RATES } from "../bf-ports";
 
 describe("bfPortLabel", () => {
   it("labels the legacy identifiers (firmware up to 4.5: USART1 = 0)", () => {
@@ -33,18 +33,15 @@ describe("BF serial function bits (io/serial.h serialPortFunction_e)", () => {
     0: "MSP", 1: "GPS", 2: "FrSky Hub telemetry", 3: "HoTT telemetry", 4: "LTM telemetry",
     5: "SmartPort telemetry", 6: "Serial RX", 7: "Blackbox", 9: "MAVLink telemetry",
     10: "ESC sensor", 11: "VTX (SmartAudio)", 12: "IBUS telemetry", 13: "VTX (Tramp)",
-    14: "RCDevice", 15: "LIDAR", 16: "FrSky OSD", 17: "VTX (MSP)", 18: "Gimbal", 19: "Custom OSD text",
+    14: "RCDevice", 15: "LIDAR", 16: "FrSky OSD", 17: "VTX (MSP)", 18: "Gimbal", 19: "LIDAR (Nooploop)",
+    20: "Custom OSD text",
   };
 
   it("maps every bit to its firmware function", () => {
     const table = Object.fromEntries(
-      [...BF_SERIAL_FUNCTIONS, ...BF_SERIAL_FUNCTIONS_EXTENDED].map((f) => [f.bit, f.label]),
+      BF_SERIAL_FUNCTIONS.map((f) => [f.bit, f.label]),
     );
     expect(table).toEqual(FIRMWARE_BITS);
-  });
-
-  it("keeps the legacy table inside the U16 mask", () => {
-    for (const fn of BF_SERIAL_FUNCTIONS) expect(fn.bit).toBeLessThanOrEqual(15);
   });
 });
 

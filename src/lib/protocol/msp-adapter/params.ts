@@ -228,7 +228,21 @@ export async function mspSetParameter(ctx: MspParamContext, name: string, value:
     // The block changed (or may have); the next read fetches it again.
     ctx.paramCache.delete(def.readCmd)
   }
-  return { success: true, resultCode: 0, message: 'OK' }
+
+  if (def.deviceState) return { success: true, resultCode: 0, message: 'OK' }
+  // The FC acknowledges a block whatever it does with each field: it clamps
+  // some and ignores others it no longer uses. Only a read shows what it kept.
+  let kept: number
+  try {
+    const after = (await ctx.queue.send(def.readCmd)).payload
+    ctx.paramCache.set(def.readCmd, after)
+    kept = def.decode(after)
+  } catch (err) {
+    return { success: false, resultCode: -1, message: `${name} was sent but could not be read back: ${formatErrorMessage(err)}` }
+  }
+  return kept === Math.round(value)
+    ? { success: true, resultCode: 0, message: 'OK' }
+    : { success: false, resultCode: -1, message: `The flight controller kept ${name} at ${kept}` }
 }
 
 function buildVirtualParams(paramCache: Map<number, Uint8Array>): ParameterValue[] {

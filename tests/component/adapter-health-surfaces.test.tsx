@@ -36,7 +36,7 @@ vi.mock("@/stores/radio-network-health-store", () => ({
       wifiReassocRecent: false,
       available: true,
       loading: false,
-      deviceId: null,
+      deviceId: "gs-1",
       loadEvents: vi.fn(async () => {}),
       clear: vi.fn(),
     }),
@@ -140,6 +140,12 @@ describe("GroundStationLinkCard adapter health", () => {
 });
 
 describe("RadioNetworkHealthPanel adapter health", () => {
+  it("shows nothing for a node that never reported a radio, whichever node is attached", () => {
+    setRadio({ adapterChipset: "RTL8812EU" });
+    const { container } = renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId="gs-2" />);
+    expect(container.textContent).toBe("");
+  });
+
   it("names a degraded USB link on a ground-station receive adapter", () => {
     setRadio({
       adapterChipset: "RTL8812EU",
@@ -147,7 +153,7 @@ describe("RadioNetworkHealthPanel adapter health", () => {
       adapterUsbDegraded: true,
       adapterUsbSpeedMbps: 12,
     });
-    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
+    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={NODE} />);
 
     expect(screen.getByText("Radio USB link")).toBeDefined();
     expect(screen.getByText("Degraded (12 Mbps)")).toBeDefined();
@@ -156,7 +162,7 @@ describe("RadioNetworkHealthPanel adapter health", () => {
 
   it("renders an unreported USB link as unreported", () => {
     setRadio({ adapterChipset: "RTL8812EU", adapterInjectionOk: true });
-    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
+    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={NODE} />);
 
     expect(screen.getAllByText("Not reported").length).toBeGreaterThan(0);
     expect(valueClassFor("Radio USB link")).not.toContain("text-text-primary");
@@ -165,7 +171,7 @@ describe("RadioNetworkHealthPanel adapter health", () => {
   it("does not read the adapter as working off an unreported injection verdict", () => {
     // A chipset name says which adapter it is, not that it can inject.
     setRadio({ adapterChipset: "RTL8812EU" });
-    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
+    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={NODE} />);
 
     expect(valueClassFor("Radio adapter")).not.toContain("text-text-primary");
     expect(
@@ -175,7 +181,7 @@ describe("RadioNetworkHealthPanel adapter health", () => {
 
   it("reads the adapter as working only on a reported injection verdict", () => {
     setRadio({ adapterChipset: "RTL8812EU", adapterInjectionOk: true });
-    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
+    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={NODE} />);
 
     expect(screen.getByText("RTL8812EU — injection OK")).toBeDefined();
     expect(valueClassFor("Radio adapter")).toContain("text-text-primary");
@@ -183,7 +189,7 @@ describe("RadioNetworkHealthPanel adapter health", () => {
 
   it("names an adapter that cannot inject", () => {
     setRadio({ adapterChipset: "RTL8812EU", adapterInjectionOk: false });
-    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
+    renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={NODE} />);
 
     expect(screen.getByText("RTL8812EU — cannot inject")).toBeDefined();
     expect(valueClassFor("Radio adapter")).toContain("text-status-error");

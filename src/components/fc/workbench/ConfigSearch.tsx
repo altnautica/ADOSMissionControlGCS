@@ -113,6 +113,7 @@ function useSearchIndex(entries: readonly FcPageEntry[], vehicle: GateVehicle, w
   const tNav = useTranslations("fcNav");
   const tGroup = useTranslations("fcGroups");
   const tField = useTranslations("fcFields");
+  const tParam = useTranslations("fcParams");
   const metadata = useParamMetadataMap();
   const { values: names } = useVehicleParams();
   const [items, setItems] = useState<SearchItem[] | null>(null);
@@ -123,9 +124,9 @@ function useSearchIndex(entries: readonly FcPageEntry[], vehicle: GateVehicle, w
     void buildSearchIndex(
       entries,
       { family: firmwareFamily(firmwareType), vehicleClass: vehicleClass ?? null, names, metadata },
-      { page: (entry) => tNav(entry.labelKey), group: tGroup, field: tField },
+      { page: (entry) => tNav(entry.labelKey), group: tGroup, field: tField, param: (p) => (tParam.has(p) ? tParam(p) : undefined) },
     ).then((built) => { if (current) setItems(built); });
     return () => { current = false; };
-  }, [wanted, entries, firmwareType, vehicleClass, names, metadata, tNav, tGroup, tField]);
+  }, [wanted, entries, firmwareType, vehicleClass, names, metadata, tNav, tGroup, tField, tParam]);
   return items;
 }

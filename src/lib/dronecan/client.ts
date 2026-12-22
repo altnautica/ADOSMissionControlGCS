@@ -24,7 +24,6 @@ import {
 } from "./transfer-coder";
 import { TransferIdAllocator, type TransferKind } from "./transfer-id";
 import { DATA_TYPE_IDS, DSDL_SIGNATURES } from "./signatures";
-import { DEFAULT_PRIORITY } from "./frame-codec";
 import type { NodeStatus } from "./dsdl/node-status";
 import {
   encodeGetNodeInfoRequest,
@@ -63,12 +62,12 @@ import {
 import type { GnssFix2 } from "./dsdl/gnss-fix2";
 import type { MagneticFieldStrength2 } from "./dsdl/magnetic-field-strength-2";
 import { buildEscRawCommandBroadcast } from "./client-broadcasts";
-import { PendingRegistry, type PendingKey } from "./client-pending";
+import { PendingRegistry } from "./client-pending";
+import { callService, type RequestLink } from "./client-requests";
 import { NodeListenerRegistry } from "./client-subscriptions";
 import { TimeoutError } from "./client-errors";
 import {
   resolveSignature,
-  typeNameFor,
   type AnyTransferEvent,
   type DroneCanClientOptions,
   type FileReadServerHandle,
@@ -92,8 +91,6 @@ export type {
 export type { GnssFix2 } from "./dsdl/gnss-fix2";
 export type { MagneticFieldStrength2 } from "./dsdl/magnetic-field-strength-2";
 
-const DEFAULT_TIMEOUT_MS = 2000;
-const DEFAULT_RETRIES = 2;
 const DEFAULT_SELF_NODE_ID = 127;
 
 /**
@@ -117,6 +114,16 @@ export class DroneCanClient {
   private unsubFrame: (() => void) | null = null;
   private fileServer: FileReadServerState | null = null;
   private started = false;
+  /** Channel count of the last ESC command while it was not all zero, else 0. */
+  private escCommanded = 0;
+  private stopping = false;
+  private readonly requestLink: RequestLink = {
+    selfNodeId: () => this.selfNodeId,
+    transferIds: this.transferIds,
+    pending: this.pending,
+    sendTransfer: (descriptor, payload) => this.sendTransfer(descriptor, payload),
+    emitAnyTransfer: (evt) => this.emitAnyTransfer(evt),
+  };
 
   constructor(transport: CanTransport, opts: DroneCanClientOptions = {}) {
     this.transport = transport;
@@ -150,12 +157,18 @@ export class DroneCanClient {
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;
+    this.stopping = false;
     this.unsubFrame = this.transport.onFrame((frame) => this.onFrame(frame));
   }
 
   /** Stop decoding, reject pending requests, and detach. Idempotent. */
   async stop(): Promise<void> {
     if (!this.started) return;
+    this.stopping = true;
+    // The last ESC command drove a motor: release it while frames still leave.
+    if (this.escCommanded > 0) {
+      await this.sendEscRawCommand(new Array(this.escCommanded).fill(0)).catch(() => {});
+    }
     this.started = false;
     this.unsubFrame?.();
     this.unsubFrame = null;
@@ -210,6 +223,8 @@ export class DroneCanClient {
    * unused channels with `0` to land their command at the right index.
    */
   async sendEscRawCommand(cmd: number[]): Promise<void> {
+    const drives = cmd.some((v) => v !== 0);
+    if (drives && this.stopping) throw new Error("DroneCanClient stopped");
     const transferId = this.transferIds.next({
       kind: "msg",
       targetNodeId: 0,
@@ -220,6 +235,8 @@ export class DroneCanClient {
       selfNodeId: this.selfNodeId,
       transferId,
     });
+    // Set before the send: a frame that may have left counts as sent.
+    this.escCommanded = drives ? cmd.length : 0;
     await this.sendTransfer(descriptor, payload);
     this.emitAnyTransfer(event);
   }
@@ -358,89 +375,14 @@ export class DroneCanClient {
     ).then((buf) => decodeParamGetSetResponse(buf));
   }
 
-  private async callService(
+  private callService(
     targetNodeId: number,
     dataTypeId: number,
     signature: bigint,
     payload: Uint8Array,
     opts: ServiceCallOptions,
   ): Promise<Uint8Array> {
-    const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    const retries = opts.retries ?? DEFAULT_RETRIES;
-    const attempts = retries + 1;
-    let lastErr: unknown;
-    for (let attempt = 0; attempt < attempts; attempt++) {
-      try {
-        return await this.sendRequestOnce(
-          targetNodeId,
-          dataTypeId,
-          signature,
-          payload,
-          timeoutMs,
-        );
-      } catch (err) {
-        lastErr = err;
-        if (!(err instanceof TimeoutError)) {
-          throw err;
-        }
-      }
-    }
-    throw lastErr instanceof Error
-      ? lastErr
-      : new TimeoutError(`service ${dataTypeId} timed out`);
-  }
-
-  private async sendRequestOnce(
-    targetNodeId: number,
-    dataTypeId: number,
-    signature: bigint,
-    payload: Uint8Array,
-    timeoutMs: number,
-  ): Promise<Uint8Array> {
-    const transferId = this.transferIds.next({
-      kind: "req",
-      targetNodeId,
-      dataTypeId,
-    });
-    const key: PendingKey = {
-      srcNodeId: targetNodeId,
-      dstNodeId: this.selfNodeId,
-      dataTypeId,
-      transferId,
-    };
-    const responsePromise = this.pending.register(key, timeoutMs);
-    const startedAt = Date.now();
-    const typeName = typeNameFor(dataTypeId, "service");
-    try {
-      await this.sendTransfer(
-        {
-          priority: DEFAULT_PRIORITY,
-          dataTypeId,
-          srcNodeId: this.selfNodeId,
-          dstNodeId: targetNodeId,
-          isRequest: true,
-          transferId,
-          signature,
-          isService: true,
-        },
-        payload,
-      );
-      this.emitAnyTransfer({
-        ts: startedAt,
-        kind: "request",
-        srcNodeId: this.selfNodeId,
-        dstNodeId: targetNodeId,
-        dataTypeId,
-        typeName,
-        transferId,
-        priority: DEFAULT_PRIORITY,
-        payload: new Uint8Array(payload),
-      });
-      return await responsePromise;
-    } catch (err) {
-      this.pending.discard(key);
-      throw err;
-    }
+    return callService(this.requestLink, { targetNodeId, dataTypeId, signature, payload }, opts);
   }
 
   private async sendTransfer(

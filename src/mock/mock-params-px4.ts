@@ -398,6 +398,7 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
 /** A standard VTOL with a pusher: the transition group and the fixed-wing controllers. */
 export const PX4_VTOL_MOCK_PARAMS: MockParam[] = [...PX4_MOCK_PARAMS, ...mockParams({
   ...PX4_WING_TUNING,
+  SYS_AUTOSTART: 13000, // Generic Standard VTOL
   VT_TYPE: 2, // standard VTOL
   CA_AIRFRAME: 2, // standard VTOL
   VT_FWD_THRUST_EN: 0,

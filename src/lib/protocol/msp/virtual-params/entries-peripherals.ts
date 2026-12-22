@@ -179,6 +179,7 @@ entries.push([
 entries.push([
   'BF_VTX_PIT_MODE',
   {
+    deviceState: true,
     readCmd: MSP_VTX_CONFIG,
     writeCmd: MSP_SET_VTX_CONFIG,
     readEnd: 5,

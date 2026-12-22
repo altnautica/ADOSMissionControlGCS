@@ -9,6 +9,7 @@
  */
 
 import { launchLimits } from "@/lib/cockpit/launch-spec";
+import { noteModeOnSuccess } from "../flight-facts";
 import type { Skill, SkillActivateArgs } from "../types";
 import {
   pilotActionResult,
@@ -74,11 +75,22 @@ export const takeoffSkill: Skill = {
       return pilotActionResult("launch", { after: "hold", alt_m: altitudeM });
     }
     if (!ctx.protocol) return;
+    // ArduCopter, the one firmware with a BRAKE mode, climbs only in a mode
+    // that holds a position, and cannot arm at all in the RTL or LAND the last
+    // flight ended in. PX4 changes mode by itself.
+    if (ctx.availableModes.includes("BRAKE") && ctx.flightMode !== "GUIDED") {
+      const guided = await noteModeOnSuccess(ctx.droneId, "GUIDED", ctx.protocol.setFlightMode("GUIDED"));
+      if (guided.success === false) return guided;
+    }
     // A refused arm ends the take-off: commanding a climb after the vehicle
     // declined to arm would dispatch blind, so the refusal is what goes back
     // to the dispatcher (which surfaces it and spends nothing).
     const armed = await ctx.protocol.arm();
     if (armed.success === false) return armed;
-    return ctx.protocol.takeoff(altitudeM);
+    const climbing = await ctx.protocol.takeoff(altitudeM);
+    // A vehicle that will not climb is not left armed on the ground. Without
+    // force the autopilot refuses this in the air, so it cannot stop a flight.
+    if (climbing.success === false) await ctx.protocol.disarm();
+    return climbing;
   },
 };

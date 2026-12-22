@@ -25,6 +25,8 @@ export interface SearchLabels {
   page: (entry: FcPageEntry) => string;
   group: (key: string) => string;
   field: (key: string) => string;
+  /** The short name of a parameter whose documented one is long. */
+  param: (param: string) => string | undefined;
 }
 
 export async function buildSearchIndex(
@@ -46,7 +48,7 @@ export async function buildSearchIndex(
           key: `${entry.id}/${f.param}`,
           page: entry.id,
           param: f.param,
-          label: f.label ? labels.field(f.label) : human || readableName(f.short ?? f.param),
+          label: f.label ? labels.field(f.label) : labels.param(f.param) || human || readableName(f.short ?? f.param),
           path: `${page} › ${title}`,
           words: `${f.param} ${human ?? ""} ${title}`.toLowerCase(),
         };

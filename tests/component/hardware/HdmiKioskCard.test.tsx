@@ -45,7 +45,10 @@ beforeEach(() => {
   toastFn.mockClear();
   mockClient.startTouchCalibration.mockReset().mockResolvedValue({ requested: true, target_count: 9 });
   mockClient.getTouchCalibrationStatus.mockReset();
-  useAgentCapabilitiesStore.setState({ ...initial, loaded: true, displayType: "hdmi" }, true);
+  useAgentCapabilitiesStore.setState(
+    { ...initial, byDevice: { "gs-1": { loaded: true, displayType: "hdmi" } as never } },
+    true,
+  );
 });
 
 afterEach(() => {
@@ -112,5 +115,23 @@ describe("HdmiKioskCard touch calibration", () => {
       "warning",
     );
     expect(screen.queryByText(/Wizard requested/)).toBeNull();
+  });
+});
+
+describe("HdmiKioskCard kiosk page", () => {
+  it("says the page could not be read and keeps the field locked until a retry reads it", async () => {
+    mockClient.getTouchCalibrationStatus.mockResolvedValue({ calibrated: false, requested: false });
+    mockClient.getConfig
+      .mockRejectedValueOnce(new Error("timed out"))
+      .mockResolvedValueOnce({ ground_station: { kiosk: { target_url: "http://localhost:9000/" } } });
+    renderWithIntl(<HdmiKioskCard nodeDeviceId="gs-1" relayReach={null} />);
+    await tick(0);
+    expect(screen.getByRole("alert").textContent).toContain("timed out");
+    expect((screen.getByLabelText("Kiosk page") as HTMLInputElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await tick(0);
+    expect((screen.getByLabelText("Kiosk page") as HTMLInputElement).value).toBe("http://localhost:9000/");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

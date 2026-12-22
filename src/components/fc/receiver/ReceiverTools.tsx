@@ -73,8 +73,8 @@ export function ReceiverTools({ values, reload }: FcVisualProps & FcActionsProps
 
   return (
     <div className="@container mb-3">
-      <div className="grid items-start gap-3 @min-[760px]:grid-cols-2">
-        <Card title={tr("sticksNow")} help={tr("sticksNowHelp")} className="h-auto">
+      <div className="grid gap-3 @min-[760px]:grid-cols-2">
+        <Card title={tr("sticksNow")} help={tr("sticksNowHelp")}>
           <StatRow
             label={tr("signal")}
             value={strength === null ? null : Math.round(strength)}

@@ -11,14 +11,14 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
 
 const poll = vi.hoisted(() => ({
-  run: null as null | ((api: unknown) => Promise<void>),
+  run: null as null | ((api: unknown, live: () => boolean) => Promise<void>),
 }));
 vi.mock("@/components/command/nodes/ground-station/use-gs-poll", () => ({
   useGroundStationPoll: (
     _url: unknown,
     _key: unknown,
     _ms: unknown,
-    run: (api: unknown) => Promise<void>,
+    run: (api: unknown, live: () => boolean) => Promise<void>,
   ) => {
     poll.run = run;
   },
@@ -121,7 +121,7 @@ describe("ground-station overview poll", () => {
       getMeshGateways: async () => ({ gateways: [], selected: null }),
       getNetwork: async () => ({ active_uplink: "eth0", priority: ["eth0"], ap: null }),
     };
-    await poll.run!(api);
+    await poll.run!(api, () => true);
     const s = useGroundStationStore.getState();
     expect(s.status.paired_drone).toBe("drone-7");
     expect(s.statusFetchedAt).not.toBeNull();
@@ -129,5 +129,11 @@ describe("ground-station overview poll", () => {
     expect(s.mesh.fetchedAt).not.toBeNull();
     expect(s.mesh.health?.peer_count).toBe(2);
     expect(s.uplink.fetchedAt).not.toBeNull();
+  });
+
+  it("drops a status that lands after another node's page opened", async () => {
+    renderWithIntl(<GroundStationReads nodeDeviceId="gs-1" />);
+    await poll.run!({ getStatus: async () => ({ paired_drone: "drone-7" }) }, () => false);
+    expect(useGroundStationStore.getState().status.paired_drone).toBeNull();
   });
 });

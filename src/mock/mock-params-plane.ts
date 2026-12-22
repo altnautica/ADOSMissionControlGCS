@@ -11,6 +11,7 @@ import { PLANE_TUNING, QUADPLANE_TUNING } from "./mock-params-tuning-plane";
 import { ARDUPILOT_COMMON_PARAMS, TRAFFIC_PARAMS } from "./mock-params-ardupilot";
 
 export const ARDUPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
+  RC6_OPTION: 0,
   ...PLANE_SETUP,
   ...PLANE_TUNING,
   RLL_RATE_P: 0.08,

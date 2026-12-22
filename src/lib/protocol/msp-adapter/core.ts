@@ -32,6 +32,7 @@ import { makeSettingsCapability } from './settings-capability'
  */
 export class MspAdapterCore {
   readonly protocolName = 'msp'
+  readonly storesParamsOnWrite = false
 
   private parser: MspParser = new MspParser()
   protected queue: MspSerialQueue | null = null

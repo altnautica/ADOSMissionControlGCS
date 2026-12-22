@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { MapFollower } from "@/components/map/MapFollower";
 import { useFreshTelemetry, useTelemetryLatest } from "@/hooks/use-telemetry-latest";
 import { knownRemainingPct } from "@/lib/battery";
+import { VEHICLE_ZOOM } from "@/lib/map-constants";
 import { GPS_FIX_LABELS, projectByBearing } from "@/lib/drawing/geo-utils";
 import { isFresh } from "@/lib/telemetry/freshness";
 import type { DroneStatus, PositionData } from "@/lib/types";
@@ -118,7 +119,7 @@ export function VehicleLayer({ follow }: { follow: boolean }) {
   const nav = useFreshTelemetry("navController");
   return (
     <>
-      <MapFollower position={position} follow={follow} />
+      <MapFollower position={position} follow={follow} openZoom={VEHICLE_ZOOM} />
       {position && (
         <>
           <GuidanceVector kind="hdg" from={position} bearing={heading} />

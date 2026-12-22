@@ -113,7 +113,7 @@ export abstract class MockProtocolPeripherals {
     ];
   }
   async setSerialConfig(): Promise<CommandResult> { return ok("Serial config written"); }
-  serialConfigExtended(): boolean { return true; }
+  serialFunctionBits(): number { return 0xffffffff; }
   async sendDshotCommand(): Promise<CommandResult> { return ok("DShot command sent"); }
   async uploadOsdFont(glyphs: Uint8Array[], onProgress?: (done: number, total: number) => void): Promise<CommandResult> { onProgress?.(glyphs.length, glyphs.length); return ok(`Uploaded ${glyphs.length} font glyphs`); }
   private bfStorage = new MockBfStorage();

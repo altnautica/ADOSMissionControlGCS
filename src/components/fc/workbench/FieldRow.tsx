@@ -57,10 +57,10 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
         </span>
         <HelpTip subject={label}><FieldInfo name={param} metadata={model.metadata} /></HelpTip>
       </div>
-      <div className={cn("flex shrink-0 items-center gap-2", numeric ? "w-[42%] min-w-32" : "w-[46%] max-w-52 min-w-32", field.kind === "number" && "max-w-44", field.kind === "slider" && "max-w-64")}>
+      <div className={cn("flex shrink-0 items-center gap-2", numeric ? "w-[42%] min-w-32" : "w-[46%] max-w-52 min-w-32", field.kind === "number" && "max-w-46", field.kind === "slider" && "max-w-64")}>
         <FieldControl field={field} model={model} locked={locked} />
         {/* Kept without a unit too, so the numbers of a card line up. */}
-        {numeric && <span className="w-10 shrink-0 truncate text-2xs text-text-tertiary" title={unit}>{unit}</span>}
+        {numeric && <span className="w-12 shrink-0 truncate text-2xs text-text-tertiary" title={unit}>{unit}</span>}
       </div>
     </div>
   );

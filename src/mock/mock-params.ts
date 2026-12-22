@@ -124,7 +124,7 @@ export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockPara
   WINCH_RATE_UP: 1,
   WINCH_RATE_DN: 2,
   WINCH_OPTIONS: 7,
-  WINCH_RC_FUNC: 0,
+  WINCH_RC_FUNC: 300,
 
   AVOID_ENABLE: 7,
   AVOID_MARGIN: 2,
@@ -185,6 +185,7 @@ export const HELI_MOCK_PARAMS: MockParam[] = [...MOCK_PARAMS.filter((p) => !p.na
 export const ARDUSUB_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
   ...SUB_SETUP,
   ...SUB_TUNING,
+  BATT_FS_CRT_ACT: 3, // Surface
   ATC_RAT_RLL_P: 0.135,
   ATC_RAT_RLL_I: 0.135,
   ATC_RAT_RLL_D: 0.0036,

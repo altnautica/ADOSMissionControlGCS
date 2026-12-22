@@ -12,8 +12,8 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import messages from "../../locales/en.json";
 import { optionLabelKey, useOptionLabels } from "@/lib/i18n/option-labels";
-import { BF_SERIAL_FUNCTIONS, BF_SERIAL_FUNCTIONS_EXTENDED } from "@/components/fc/msp/bf-ports";
-import { INAV_SERIAL_FUNCTIONS, INAV_SERIAL_FUNCTIONS_EXTENDED } from "@/components/fc/msp/inav-ports";
+import { BF_SERIAL_FUNCTIONS } from "@/components/fc/msp/bf-ports";
+import { INAV_SERIAL_FUNCTIONS } from "@/components/fc/msp/inav-ports";
 import { ACCEL_STEPS, AIRSPEED_STEPS, BARO_STEPS, COMPASSMOT_STEPS, COMPASS_STEPS, ESC_CAL_STEPS, GYRO_STEPS, LEVEL_STEPS } from "@/components/fc/calibration/calibration-types";
 import { FIRMWARE_STACKS, VEHICLE_TYPES } from "@/components/fc/firmware/firmware-constants";
 import { TIMER_OUTPUT_MODE_OPTIONS } from "@/components/fc/inav/inav-output-mapping";
@@ -23,14 +23,12 @@ const LISTS: Record<string, readonly { label?: string; description?: string }[]>
   AIRSPEED_STEPS,
   BARO_STEPS,
   BF_SERIAL_FUNCTIONS,
-  BF_SERIAL_FUNCTIONS_EXTENDED,
   COMPASSMOT_STEPS,
   COMPASS_STEPS,
   ESC_CAL_STEPS,
   FIRMWARE_STACKS,
   GYRO_STEPS,
   INAV_SERIAL_FUNCTIONS,
-  INAV_SERIAL_FUNCTIONS_EXTENDED,
   LEVEL_STEPS,
   TIMER_OUTPUT_MODE_OPTIONS,
   VEHICLE_TYPES,

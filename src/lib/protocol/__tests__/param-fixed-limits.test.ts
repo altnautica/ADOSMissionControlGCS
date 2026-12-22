@@ -33,7 +33,7 @@ describe("FLOW_ORIENT_YAW fixed limits", () => {
 
   it("the shared write call never sends a refused value", async () => {
     const setParameter = vi.fn(async () => ({ success: true, resultCode: 0, message: "" }));
-    const result = await writeParamToFc({ writer: { setParameter }, name: "FLOW_ORIENT_YAW", value: 4, oldValue: 0, panelId: "parameters" });
+    const result = await writeParamToFc({ writer: { setParameter, storesParamsOnWrite: true }, name: "FLOW_ORIENT_YAW", value: 4, oldValue: 0, panelId: "parameters" });
     expect(result.success).toBe(false);
     expect(setParameter).not.toHaveBeenCalled();
   });

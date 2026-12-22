@@ -19,26 +19,26 @@ import { useVehicle } from "@/components/fc/visuals/use-vehicle";
 import { useOptionLabels } from "@/lib/i18n/option-labels";
 import type { DroneProtocol, MspSerialPort } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
-import { BF_BAUD_RATES, BF_SERIAL_FUNCTIONS, BF_SERIAL_FUNCTIONS_EXTENDED, bfPortLabel } from "./bf-ports";
-import { INAV_BAUD_RATES, INAV_SERIAL_FUNCTIONS, INAV_SERIAL_FUNCTIONS_EXTENDED } from "./inav-ports";
+import { BF_BAUD_RATES, BF_SERIAL_FUNCTIONS, BF_SPEED_USERS, bfPortLabel } from "./bf-ports";
+import { INAV_BAUD_RATES, INAV_SERIAL_FUNCTIONS } from "./inav-ports";
 
 
 interface Ports {
   list: MspSerialPort[];
-  /** The link carries the 32-bit function mask, so functions above bit 15 can be set. */
-  extended: boolean;
+  /** The function bits a port can take. */
+  assignable: number;
 }
 
-const EMPTY: Ports = { list: [], extended: false };
+const EMPTY: Ports = { list: [], assignable: 0 };
 const TABLES = {
-  betaflight: { functions: BF_SERIAL_FUNCTIONS, more: BF_SERIAL_FUNCTIONS_EXTENDED, bauds: BF_BAUD_RATES },
-  inav: { functions: INAV_SERIAL_FUNCTIONS, more: INAV_SERIAL_FUNCTIONS_EXTENDED, bauds: INAV_BAUD_RATES },
+  betaflight: { functions: BF_SERIAL_FUNCTIONS, bauds: BF_BAUD_RATES, speedUsers: BF_SPEED_USERS },
+  inav: { functions: INAV_SERIAL_FUNCTIONS, bauds: INAV_BAUD_RATES, speedUsers: null },
 };
 
 const read = async (protocol: DroneProtocol): Promise<Ports> => {
   const msp = mspOf(protocol);
   const list = await msp.getSerialConfig();
-  return { list, extended: msp.serialConfigExtended() };
+  return { list, assignable: msp.serialFunctionBits() };
 };
 const count = (draft: Ports, saved: Ports) => countRows(draft.list, saved.list);
 
@@ -54,7 +54,7 @@ export function SerialPortsPage() {
     setWaiting(true);
   });
   const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<Ports>({ id: "ports", initial: EMPTY, read, write, count });
-  const functions = optionLabels(draft.extended ? [...table.functions, ...table.more] : table.functions);
+  const functions = optionLabels(table.functions.filter((f) => (draft.assignable & (1 << f.bit)) !== 0));
   const bauds = optionsFrom(table.bauds);
   const speeds = [["mspBaudRate", "MSP"], ["gpsBaudRate", "GPS"], ["telemetryBaudRate", t("telemetry")], ["blackboxBaudRate", t("blackbox")]] as const;
   const locked = page.loading;
@@ -93,7 +93,7 @@ export function SerialPortsPage() {
                 </div>
                 {speeds.map(([key, name]) => (
                   <Row key={key} label={t("speedOf", { name })} changed={port[key] !== saved.list[i]?.[key]}>
-                    <SelectCell label={`${t("speedOf", { name })} ${bfPortLabel(port.identifier)}`} value={port[key]} options={bauds} disabled={locked} onChange={(v) => change(i, { [key]: v })} />
+                    <SelectCell label={`${t("speedOf", { name })} ${bfPortLabel(port.identifier)}`} value={port[key]} options={bauds} disabled={locked || (table.speedUsers !== null && (port.functions & table.speedUsers[key]) === 0)} onChange={(v) => change(i, { [key]: v })} />
                   </Row>
                 ))}
               </Card>

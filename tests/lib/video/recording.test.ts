@@ -23,7 +23,7 @@ import {
   stopRecording,
 } from "@/lib/video/webrtc/recording";
 import {
-  getRecordedChunks,
+  getTake,
   resetSessionStateForTest,
   setVideoElementRef,
 } from "@/lib/video/webrtc/session-state";
@@ -164,11 +164,11 @@ describe("stopping a take", () => {
     stubVideoElement();
     startRecording();
     FakeRecorder.instances[0].emit("first");
-    await stopRecording();
-    expect(getRecordedChunks()).toEqual([]);
-
+    // REC pressed again before the first take has finished.
+    const first = stopRecording();
     startRecording();
     FakeRecorder.instances[1].emit("second");
+    expect(await (await first)!.text()).toBe("firsttail");
     const blob = await stopRecording();
     expect(await blob!.text()).toBe("secondtail");
   });
@@ -181,7 +181,7 @@ describe("stopping a take", () => {
     // ever download; carrying them into the next file is the same
     // cross-take contamination in a second costume.
     FakeRecorder.instances[0].selfStop();
-    expect(getRecordedChunks().length).toBeGreaterThan(0);
+    expect(getTake()!.chunks.length).toBeGreaterThan(0);
 
     startRecording();
     FakeRecorder.instances[1].emit("clean");

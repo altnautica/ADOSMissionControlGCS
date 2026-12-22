@@ -34,7 +34,8 @@ export interface PageField {
 
 /** Units as an operator reads them; `norm` and `fraction` say nothing. */
 const UNITS: Record<string, string | undefined> = {
-  norm: undefined, fraction: undefined, PWM: "µs", us: "µs", Ohm: "Ω", deg: "°", degC: "°C", celcius: "°C", "deg/s": "°/s", gauss: "Gauss",
+  mGauss: "mG", Gauss: "G", gauss: "G", "gauss/s": "G/s", gravities: "g",
+  norm: undefined, fraction: undefined, PWM: "µs", us: "µs", Ohm: "Ω", deg: "°", degC: "°C", celcius: "°C", "deg/s": "°/s",
 };
 const unitText = (unit: string | undefined) =>
   unit && unit in UNITS ? UNITS[unit] : unit?.replace("/s/s/s", "/s³").replace("/s/s", "/s²").replaceAll("^2", "²").replaceAll("^3", "³");
@@ -56,6 +57,7 @@ export function readableName(param: string): string {
 
 export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (spec: FcFieldSpec, value: number | undefined) => PageField {
   const t = useTranslations("fcFields");
+  const tParam = useTranslations("fcParams");
   const { enumValues, bitmaskBits } = useParamEnums(metadata);
   return useCallback((spec, value) => {
     const { param, scale = 1, step } = spec;
@@ -71,7 +73,7 @@ export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (sp
     const kind = fieldKind(spec, meta, { values, bitmask }, value);
     return {
       param,
-      label: spec.label ? t(spec.label) : documentedName(meta) || readableName(spec.short ?? param),
+      label: spec.label ? t(spec.label) : (tParam.has(param) ? tParam(param) : documentedName(meta)) || readableName(spec.short ?? param),
       kind,
       unit: kind === "number" || kind === "slider" ? unit : undefined,
       scale,
@@ -86,7 +88,7 @@ export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (sp
         return [formatParamNumber(shown(v)), unit].filter(Boolean).join(" ");
       },
     };
-  }, [t, metadata, enumValues, bitmaskBits]);
+  }, [t, tParam, metadata, enumValues, bitmaskBits]);
 }
 
 /** The part of each name that tells it from the others: "1" and "2" of RC1_OPTION and RC2_OPTION. */
