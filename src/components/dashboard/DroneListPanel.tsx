@@ -140,15 +140,17 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
               e.stopPropagation();
               openDialog();
             }}
-            className="w-full aspect-square flex items-center justify-center bg-accent-primary/10 hover:bg-accent-primary transition-colors cursor-pointer group"
+            className="group flex aspect-square w-full cursor-pointer items-center justify-center rounded-md bg-accent-primary/10 transition-colors duration-press hover:bg-accent-primary focus-ring"
             title={t("addDrone")}
+            aria-label={t("addDrone")}
           >
             <Plus size={12} className="text-accent-primary group-hover:text-bg-primary transition-colors" />
           </button>
           <button
             onClick={onToggleCollapse}
-            className="w-full aspect-square flex items-center justify-center hover:bg-bg-tertiary transition-colors cursor-pointer group"
+            className="group flex aspect-square w-full cursor-pointer items-center justify-center rounded-md transition-colors duration-press hover:bg-bg-tertiary focus-ring"
             title={t("expandPanel")}
+            aria-label={t("expandPanel")}
           >
             <ChevronRight size={12} className="text-text-tertiary group-hover:text-text-secondary transition-colors" />
           </button>
@@ -191,7 +193,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
         <div className="flex items-center gap-1">
           <button
             onClick={openDialog}
-            className="flex h-9 w-9 items-center justify-center rounded-[4px] text-text-tertiary hover:text-text-primary transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-text-tertiary hover:text-text-primary transition-colors"
             title={t("addDrone")}
             aria-label={t("addDrone")}
           >
@@ -199,7 +201,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
           </button>
           <button
             onClick={onToggleCollapse}
-            className="flex h-9 w-9 items-center justify-center rounded-[4px] text-text-tertiary hover:text-text-primary transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-text-tertiary hover:text-text-primary transition-colors"
             title={t("collapsePanel")}
             aria-label={t("collapsePanel")}
           >
@@ -213,7 +215,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
         <button
           onClick={() => pick(null)}
           className={cn(
-            "flex w-full items-center gap-2 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors",
+            "flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors duration-press",
             selectedDroneId === null
               ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
               : "border-border-default text-text-secondary hover:bg-bg-tertiary hover:text-text-primary",
@@ -229,7 +231,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
 
       {/* Search */}
       <div className="px-3 py-2 border-b border-border-default">
-        <div className="flex h-8 items-center gap-2 rounded-[4px] border border-border-default bg-bg-primary px-2.5 focus-within:border-accent-primary">
+        <div className="flex h-8 items-center gap-2 rounded-md border border-border-default bg-bg-primary px-2.5 focus-within:border-accent-primary">
           <Search size={12} className="text-text-tertiary shrink-0" />
           <input
             value={search}

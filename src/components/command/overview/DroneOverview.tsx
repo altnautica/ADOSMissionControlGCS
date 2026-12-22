@@ -1,7 +1,3 @@
-"use client";
-
-/**
- * @module DroneOverview
  * @description The unified per-node Overview for the `drone` profile.
  *
  * For a smart drone (an ADOS agent paired to a flight controller) the
@@ -16,17 +12,11 @@
  *
  * Rendered directly by the drone `overview` surface, which passes the surface
  * `ctx`.
- * @license GPL-3.0-only
- */
-
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
 import { Sliders } from "lucide-react";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { useUiStore } from "@/stores/ui-store";
-import { usePairDialogStore } from "@/stores/pair-dialog-store";
 import { AgentStatusCard } from "../shared/AgentStatusCard";
 import { ServiceTable } from "../shared/ServiceTable";
 import { SystemResourceGauges } from "../shared/SystemResourceGauges";
@@ -38,24 +28,16 @@ import { VideoRestartBanner } from "../shared/VideoRestartBanner";
 import { VideoFeedCard } from "../shared/VideoFeedCard";
 import { ComputeMetricsCard } from "../shared/ComputeMetricsCard";
 import { StatTile } from "../shared/StatTile";
-import { Button } from "@/components/ui/button";
-import { openPairNode } from "@/components/shared/link-up/link-up-actions";
 import { NodeReachBlock } from "../shared/NodeReachBlock";
 import { useNodeDirectAgent } from "../settings/use-node-direct-agent";
-import { NodeBrandHeader } from "./NodeBrandHeader";
 import { NodeNotAttachedNotice } from "./NodeNotAttachedNotice";
-import { useNodeLastSeen } from "@/hooks/use-node-last-seen";
-import { livenessFromTimestamp } from "@/lib/nodes/presence";
 import { OverviewTile, OverviewSection, OverviewGrid } from "./OverviewGrid";
-import type { SurfaceContext } from "@/components/dashboard/node-detail/surface-types";
-import { surfaceNodeDeviceId } from "@/components/dashboard/node-detail/surface-types";
 import { effectiveNodeProfile, useFcHeartbeatFresh } from "@/components/dashboard/node-detail/node-brand";
 import { useReachedViaName } from "@/lib/nodes/reach-provenance";
 import { DroneLinksPanel } from "@/components/dashboard/drone-detail/DroneLinksPanel";
 import { CompactInfoCards } from "@/components/flight/CompactInfoCards";
 import { RcInputCard } from "@/components/command/shared/RcInputCard";
 import { StatusTextCard } from "@/components/command/shared/StatusTextCard";
-
 /**
  * The drone Status surface — the node HOME.
  *
@@ -63,9 +45,6 @@ import { StatusTextCard } from "@/components/command/shared/StatusTextCard";
  * FC band, which carries the vehicle readouts, the FC status messages and the
  * RC channel card. Live piloting (video, HUD, skills) is on the Flight tab.
  */
-export function DroneOverview({ ctx }: { ctx: SurfaceContext }) {
-  const agentReachable = ctx.agentDeviceId !== null || ctx.relayReach !== null;
-  const companionKnown = agentReachable || ctx.drone.agentIdentityKnown === true;
   // The band reads the attached agent connection. It renders only when that
   // connection is this node's; on another node's page (relayed, another LAN
   // node) it would show the attached agent's status and restart it.
@@ -78,29 +57,17 @@ export function DroneOverview({ ctx }: { ctx: SurfaceContext }) {
   const profile = effectiveNodeProfile(ctx);
   // A WFB-linked drone reached only through a ground node names its reach hop
   // on the hero. Undefined for a directly-reached drone (no sub-badge).
-  const reachedViaName = useReachedViaName(ctx.drone.reachedVia);
-
   return (
     <div className="space-y-4 p-4">
-      <NodeBrandHeader
-        profile={profile}
-        title={ctx.displayName}
-        reachedViaName={reachedViaName}
-        fcConnected={ctx.isConnected}
-        nodeDeviceId={surfaceNodeDeviceId(ctx)}
-      />
-
       {/* How this browser last reached the node, and the address it used.
           Renders nothing until a reach has actually been recorded. */}
       <NodeReachBlock deviceId={surfaceNodeDeviceId(ctx) ?? ""} />
-
       {/* The ADOS agent (companion) band leads for a smart drone — the agent is
           the product, and its live video is the prime tile. A bare FC (no
           companion) skips this and shows only the FC console band + the
           add-a-computer CTA below. */}
       {bandReachable && (
         <CompanionBand droneId={ctx.droneId} />
-      )}
 
       {/* A companion this node HAS but the GCS cannot reach. Rendering
           nothing here lost half the surface with no explanation, and the
@@ -111,7 +78,6 @@ export function DroneOverview({ ctx }: { ctx: SurfaceContext }) {
             <NodeNotAttachedNotice />
           </OverviewTile>
         </OverviewGrid>
-      )}
       {!bandReachable && companionKnown && !nodeLive && (
         <OverviewGrid>
           <OverviewTile span="half">
@@ -136,9 +102,6 @@ export function DroneOverview({ ctx }: { ctx: SurfaceContext }) {
         </OverviewGrid>
       )}
     </div>
-  );
-}
-
 /**
  * The flight-controller band on the node home: the cached-parameter snapshot,
  * the FC session's links, then the vehicle readouts (info cards), the FC
@@ -171,10 +134,8 @@ function FcBand({ ctx }: { ctx: SurfaceContext }) {
   );
 }
 
-/**
  * A companion the node HAS but this browser cannot reach right now. Names it,
  * says so, and offers the two things that recover it.
- */
 function CompanionOfflineNotice({
   droneId,
   reachedViaName,
@@ -182,9 +143,6 @@ function CompanionOfflineNotice({
   droneId: string;
   reachedViaName?: string;
 }) {
-  const t = useTranslations("dronePanel.companionOffline");
-  const setPendingDetailTab = useUiStore((s) => s.setPendingDetailTab);
-  return (
     <div className="rounded-lg border border-status-warning/40 bg-status-warning/5 p-3 space-y-2">
       <h3 className="text-xs font-semibold text-status-warning">
         {t("title")}
@@ -203,12 +161,7 @@ function CompanionOfflineNotice({
         >
           {t("openAgent")}
         </button>
-      </div>
       <span className="sr-only">{droneId}</span>
-    </div>
-  );
-}
-
 /** The agent-dashboard cards, shown only when a companion computer is paired.
  * The live video is the prime tile (top-left, half × 2 rows).
  *
@@ -236,7 +189,6 @@ function CompanionBand({ droneId }: { droneId: string }) {
     }
   }, [connected, fetchServices, fetchResources, fetchLogs]);
 
-  return (
     <div className="relative space-y-4">
       <StaleBanner />
       <VideoRestartBanner />
@@ -276,16 +228,11 @@ function CompanionBand({ droneId }: { droneId: string }) {
           <LogViewer logs={logs} onRefresh={fetchLogs} />
         </OverviewTile>
       </OverviewSection>
-    </div>
-  );
-}
-
 /** Inline recognition affordance shown on an FC-only node — the FC console is
  * complete without a companion, this just explains the upgrade path. */
 function AddCompanionCta() {
   const t = useTranslations("nodeConsole");
   const openDialog = usePairDialogStore((s) => s.openDialog);
-  return (
     <div className="flex h-full flex-col justify-between rounded-lg border border-dashed border-border-default bg-bg-secondary p-4">
       <div>
         <h3 className="text-sm font-semibold text-text-primary">
@@ -295,17 +242,10 @@ function AddCompanionCta() {
           {t("companionCta.body")}
         </p>
       </div>
-      <button
-        type="button"
         onClick={() => openDialog()}
         className="mt-3 self-start rounded-md border border-border-default bg-bg-tertiary px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-accent-primary hover:text-accent-primary"
-      >
         {t("companionCta.action")}
-      </button>
     </div>
-  );
-}
-
 /** Params snapshot — cached-param count, opening the Parameters tab. */
 function ParamsSnapshotTile({ isConnected }: { isConnected: boolean }) {
   const t = useTranslations("nodeConsole");

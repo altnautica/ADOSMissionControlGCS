@@ -27,6 +27,14 @@
   --chart-series-9: #14b8a6;
   --chart-series-10: #f97316;
 
+  /* Artificial horizon: the sky-blue and earth-brown every pilot reads without
+     thinking. Night vision restates them below so neither lights the cabin. */
+  --horizon-sky-top: #14406e;
+  --horizon-sky-low: #4d94cf;
+  --horizon-ground-high: #7a5a30;
+  --horizon-ground-low: #33240f;
+  --horizon-box: rgba(0, 0, 0, 0.42);
+
   /* Personalization swatches (user-chosen tile identity). These tint the tile
      wash + accent rule only; the semantic status dots/badges keep their own
      tokens so an error still reads red on any tile colour. */
@@ -40,6 +48,13 @@
   --node-swatch-red: #ef4444;
   --node-swatch-pink: #ec4899;
   --node-swatch-purple: #a855f7;
+}
+
+html[data-theme="nvg"] {
+  --horizon-sky-top: #001a00;
+  --horizon-sky-low: #003300;
+  --horizon-ground-high: #001100;
+  --horizon-ground-low: #000000;
 }
 
 html[data-theme="solarized-dark"] {

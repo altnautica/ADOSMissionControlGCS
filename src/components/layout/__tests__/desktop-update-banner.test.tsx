@@ -145,7 +145,7 @@ describe("DesktopUpdateBanner", () => {
   it("hides the banner once dismissed", async () => {
     mountWith({ state: "check-failed", message: "offline" });
     await renderBanner();
-    fireEvent.click(screen.getByText("dismiss"));
+    fireEvent.click(screen.getByRole("button", { name: "dismiss" }));
     expect(screen.queryByRole("status")).toBeNull();
   });
 });

@@ -22,7 +22,9 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, Loader2, RotateCw, X } from "lucide-react";
+import { AlertTriangle, Download, Info, Loader2, RotateCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ShellBanner } from "./ShellBanner";
 import type { ElectronUpdateStatus } from "@/types/electron";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 
@@ -70,25 +72,13 @@ export function DesktopUpdateBanner(): React.ReactElement | null {
     });
   };
 
-  const dismiss = (
-    <button
-      onClick={() => setDismissed(status)}
-      className="px-2 py-0.5 text-2xs border border-border-default hover:bg-bg-tertiary cursor-pointer flex items-center gap-1"
-    >
-      <X size={10} />
-      {t("dismiss")}
-    </button>
-  );
+  const dismissal = { onDismiss: () => setDismissed(status), dismissLabel: t("dismiss") };
 
   if (status.state === "check-failed") {
     return (
-      <div
-        role="status"
-        className="flex items-center justify-between gap-3 px-4 py-2 bg-bg-secondary border-b border-border-default text-text-tertiary text-2xs"
-      >
-        <span>{t("checkFailed", { message: status.message })}</span>
-        {dismiss}
-      </div>
+      <ShellBanner tone="neutral" icon={<Info size={14} />} {...dismissal}>
+        {t("checkFailed", { message: status.message })}
+      </ShellBanner>
     );
   }
 
@@ -96,83 +86,78 @@ export function DesktopUpdateBanner(): React.ReactElement | null {
   if (failed) {
     const retryable = status.state === "error" && status.phase === "download";
     return (
-      <div
-        role="alert"
-        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-error/10 border-b border-status-error/40 text-status-error text-2xs"
-      >
-        <span>{t("failed", { message: failed })}</span>
-        <div className="flex items-center gap-2">
-          {retryable && (
-            <button
-              onClick={() => run(updates.download)}
-              className="px-2 py-0.5 text-2xs border border-status-error/40 hover:bg-status-error/20 cursor-pointer flex items-center gap-1"
-            >
-              <RotateCw size={10} />
+      <ShellBanner
+        tone="error"
+        icon={<AlertTriangle size={14} />}
+        actions={
+          retryable && (
+            <Button size="sm" variant="secondary" icon={<RotateCw size={12} />} onClick={() => run(updates.download)}>
               {t("retry")}
-            </button>
-          )}
-          {dismiss}
-        </div>
-      </div>
+            </Button>
+          )
+        }
+        {...dismissal}
+      >
+        {t("failed", { message: failed })}
+      </ShellBanner>
     );
   }
 
-  const shell =
-    "flex items-center justify-between gap-3 px-4 py-2 bg-accent-primary/10 border-b border-accent-primary/40 text-text-primary text-2xs";
-  const button =
-    "px-2 py-0.5 text-2xs border border-accent-primary/40 hover:bg-accent-primary/20 cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed";
-
   if (status.state === "available") {
     return (
-      <div role="status" className={shell}>
-        <span>
-          {t("available", { version: status.version })}
-          {!status.installable && <> {t("manualOnly")}</>}
-        </span>
-        <div className="flex items-center gap-2">
-          {status.installable ? (
-            <button onClick={() => run(updates.download)} className={button}>
-              <Download size={10} />
+      <ShellBanner
+        tone="info"
+        icon={<Download size={14} />}
+        actions={
+          status.installable ? (
+            <Button size="sm" onClick={() => run(updates.download)}>
               {t("download")}
-            </button>
+            </Button>
           ) : (
-            <a href={status.releasesUrl} target="_blank" rel="noopener noreferrer" className={button}>
+            <a
+              href={status.releasesUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent-primary hover:underline focus-ring"
+            >
               {t("openReleases")}
             </a>
-          )}
-          {dismiss}
-        </div>
-      </div>
+          )
+        }
+        {...dismissal}
+      >
+        {t("available", { version: status.version })}
+        {!status.installable && <> {t("manualOnly")}</>}
+      </ShellBanner>
     );
   }
 
   if (status.state === "downloading") {
     return (
-      <div role="status" className={shell}>
-        <span className="flex items-center gap-2">
-          <Loader2 size={12} className="animate-spin" />
-          {t("downloading", { version: status.version })}
-        </span>
-      </div>
+      <ShellBanner tone="info" icon={<Loader2 size={14} className="animate-spin" />}>
+        {t("downloading", { version: status.version })}
+      </ShellBanner>
     );
   }
 
   if (status.state !== "downloaded") return null;
   return (
-    <div role="status" className={shell}>
-      <span>{t("ready", { version: status.version })}</span>
-      <div className="flex items-center gap-2">
-        <button
+    <ShellBanner
+      tone="info"
+      icon={<RotateCw size={14} />}
+      actions={
+        <Button
+          size="sm"
           onClick={() => run(updates.install)}
           disabled={installBlocked}
           title={installBlocked ? t("installBlockedArmed") : undefined}
-          className={button}
         >
-          <RotateCw size={10} />
           {t("install")}
-        </button>
-        {dismiss}
-      </div>
-    </div>
+        </Button>
+      }
+      {...dismissal}
+    >
+      {t("ready", { version: status.version })}
+    </ShellBanner>
   );
 }

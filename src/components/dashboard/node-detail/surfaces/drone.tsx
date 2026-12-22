@@ -24,8 +24,8 @@ import { AGENT_SURFACE } from "../agent/agent-surface";
 
 // Every tab body loads on first open: the panel renders one at a time, and the
 // cockpit, parameter table and configure pages are each heavy.
-const DroneOverview = dynamic(() =>
-  import("@/components/command/overview/DroneOverview").then((m) => m.DroneOverview),
+const NodeHome = dynamic(() =>
+  import("@/components/command/home/NodeHome").then((m) => m.NodeHome),
 );
 const CockpitView = dynamic(() =>
   import("@/components/cockpit/CockpitView").then((m) => m.CockpitView),
@@ -54,7 +54,7 @@ export const DRONE_SURFACES: SurfaceSpec[] = [
     id: "overview",
     labelKey: "dronePanel.overview",
     group: STATUS_GROUP,
-    render: (ctx) => <DroneOverview ctx={ctx} />,
+    render: (ctx) => <NodeHome ctx={ctx} />,
   },
   {
     // Flight: the piloting cockpit (video + HUD + skill bar), embedded in the

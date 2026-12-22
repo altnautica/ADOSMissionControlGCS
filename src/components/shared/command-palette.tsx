@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
 import { Search, LayoutDashboard, Route, History, Settings, Battery, Home, Plug, SlidersHorizontal, Play, Bot, Gauge } from "lucide-react";
 import { getFleetDrones, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
-import { useDroneManager } from "@/stores/drone-manager";
+import { selectDroneAsOperator, useDroneManager } from "@/stores/drone-manager";
+import { CONFIG_NAV_ITEMS } from "@/components/config/config-nav-items";
+import { NodeGlyph } from "@/components/command/nodes/node-glyph";
+import { agentEffProfile } from "@/lib/nodes/node-profile";
 import { useConnectDialogStore } from "@/stores/connect-dialog-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useToast } from "@/components/ui/toast";
@@ -46,6 +49,9 @@ export function CommandPalette() {
     (drones) => drones.find((d) => d.id === selectedDroneId)?.profile === "drone",
   );
   const paramMeta = useParamMetadataMap();
+  const tConfig = useTranslations("configNav");
+  // Read when the palette renders; a telemetry frame does not re-render it.
+  const fleetNodes = open ? getFleetDrones() : [];
 
   // `/analytics` and `/wizard` had entries here and neither route exists under
   // `src/app`, so two localised palette items navigated straight to a 404 from
@@ -69,6 +75,29 @@ export function CommandPalette() {
             router.push("/");
           },
         }]
+      : []),
+    // Listed only for a search: a fleet and every settings page would bury the
+    // commands above them.
+    ...(query
+      ? [
+          ...fleetNodes.map((node) => ({
+            id: `node-${node.id}`,
+            label: node.name,
+            category: t("nodes"),
+            icon: <NodeGlyph profile={agentEffProfile(node.profile)} size={14} />,
+            action: () => {
+              selectDroneAsOperator(node.id);
+              router.push("/");
+            },
+          })),
+          ...CONFIG_NAV_ITEMS.map((page) => ({
+            id: `settings-${page.href}`,
+            label: tConfig(page.labelKey),
+            category: t("settings"),
+            icon: page.icon,
+            action: () => router.push(page.href),
+          })),
+        ]
       : []),
     {
       id: "cmd-connect", label: t("connectDrone"), category: t("commands"), icon: <Plug size={14} />,
@@ -248,7 +277,7 @@ export function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label={t("title")}
-        className="w-full max-w-md bg-bg-secondary border border-border-default"
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-border-default bg-bg-secondary shadow-popover"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-3 py-2 border-b border-border-default">
@@ -267,7 +296,7 @@ export function CommandPalette() {
           />
           <kbd className="text-2xs text-text-tertiary border border-border-default px-1 py-0.5 font-mono">ESC</kbd>
         </div>
-        <div id="command-palette-results" role="listbox" aria-label={t("title")} className="max-h-64 overflow-auto py-1">
+        <div id="command-palette-results" role="listbox" aria-label={t("title")} className="max-h-80 overflow-auto p-1">
           {categories.map((cat) => (
             <div key={cat} role="group" aria-label={cat}>
               <div className="px-3 py-1 text-2xs text-text-tertiary" aria-hidden="true">
@@ -284,8 +313,8 @@ export function CommandPalette() {
                       role="option"
                       aria-selected={idx === selectedIndex}
                       className={cn(
-                        "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer",
-                        idx === selectedIndex ? "bg-accent-primary/10 text-accent-primary" : "text-text-primary hover:bg-bg-tertiary"
+                        "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-ui",
+                        idx === selectedIndex ? "bg-bg-tertiary text-text-primary" : "text-text-secondary"
                       )}
                       onClick={() => {
                         action.action();

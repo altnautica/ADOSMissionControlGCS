@@ -19,8 +19,8 @@ import { AGENT_SURFACE } from "../agent/agent-surface";
 import { deviceSurfaces } from "./device";
 import { DashboardPinUnlockCard } from "@/components/command/nodes/ground-station/DashboardPinUnlockCard";
 
-const VisorOverview = dynamic(() =>
-  import("@/components/command/overview/VisorOverview").then((m) => m.VisorOverview),
+const NodeHome = dynamic(() =>
+  import("@/components/command/home/NodeHome").then((m) => m.NodeHome),
 );
 const SensorsTab = dynamic(() =>
   import("@/components/command/nodes/visor/SensorsTab").then((m) => m.SensorsTab),

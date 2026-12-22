@@ -3,24 +3,20 @@
 /**
  * @module nodes/NodeMetaLine
  * @description The sidebar row's second line, on one line and never wrapping:
- * a quiet text summary (stale/offline first, then the operator badge, the
- * firmware / role / type and the tier) followed by a fixed cluster of small
- * icons for the node's hardware and reach, and a drone's
- * battery when it is live. Every icon carries the same label the old badges
- * printed, as its accessible name and tooltip.
+ * a quiet text summary (stale or offline first, then the operator badge, the
+ * firmware / role / type and the tier), the operator's own signal dots, a mark
+ * for a node reached over a ground station's radio, and a drone's battery when
+ * it is live. The node's hardware is in the hover card.
  * @license GPL-3.0-only
  */
 
-import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   BatteryMedium,
-  CircuitBoard,
-  Cpu,
   RadioTower,
-  Wifi,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useBatteryBand } from "@/lib/battery-bands";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import type { EffProfile } from "@/lib/nodes/node-profile";
 import { StatusDot } from "@/components/ui/status-dot";
@@ -30,38 +26,10 @@ import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useClockTick } from "@/lib/agent/freshness";
 import { livenessFromTimestamp } from "@/lib/nodes/presence";
 import { droneLiveness } from "../fleet/types";
-import { nodeBadgeLabels, nodeBadgesWithProvenance, type NodeBadge } from "./NodeBadgeSet";
-
-/** Icon tone per badge variant: colour only where it asks for attention. */
-const ICON_TONE: Record<NodeBadge["variant"], string> = {
-  success: "text-status-success",
-  warning: "text-status-warning",
-  serious: "text-status-serious",
-  error: "text-status-error",
-  info: "text-text-tertiary",
-  neutral: "text-text-tertiary",
-};
+import { nodeBadgeLabels, nodeBadgesWithProvenance } from "./NodeBadgeSet";
 
 /** Badge keys that read as text on the line, in this order. */
 const TEXT_KEYS = ["flavor", "role", "type", "tier"] as const;
-
-function MetaIcon({
-  label,
-  title,
-  className,
-  children,
-}: {
-  label: string;
-  title: string;
-  className: string;
-  children: ReactNode;
-}) {
-  return (
-    <span role="img" aria-label={label} title={title} className={cn("flex shrink-0", className)}>
-      {children}
-    </span>
-  );
-}
 
 export function NodeMetaLine({
   node,
@@ -86,6 +54,8 @@ export function NodeMetaLine({
       ? status.telemetry?.battery?.remaining
       : undefined;
 
+  const band = useBatteryBand(typeof battery === "number" ? battery : null);
+
   const badges = nodeBadgesWithProvenance(node, effProfile, nodeBadgeLabels(t));
   const byKey = (key: string) => badges.find((b) => b.key === key);
   const leading = byKey("stale") ?? byKey("offline");
@@ -93,8 +63,6 @@ export function NodeMetaLine({
     personalization?.badge,
     ...TEXT_KEYS.map((k) => byKey(k)?.label),
   ].filter((s): s is string => Boolean(s));
-  const companion = byKey("companion");
-  const fc = byKey("fc");
   const relayed = byKey("relayed");
   const featureDots = (personalization?.dots ?? []).slice(0, 4);
 
@@ -131,34 +99,19 @@ export function NodeMetaLine({
             })}
           </span>
         )}
-        {companion && (
-          <MetaIcon label={companion.label} title={companion.label} className={ICON_TONE[companion.variant]}>
-            <Cpu size={12} aria-hidden />
-          </MetaIcon>
-        )}
-        {fc && (
-          <MetaIcon label={fc.label} title={fc.label} className={ICON_TONE[fc.variant]}>
-            <CircuitBoard size={12} aria-hidden />
-          </MetaIcon>
-        )}
         {relayed && (
-          <MetaIcon label={relayed.label} title={relayed.label} className="text-accent-primary">
+          <span role="img" aria-label={relayed.label} title={relayed.label} className="flex shrink-0 text-text-tertiary">
             <RadioTower size={12} aria-hidden />
-          </MetaIcon>
-        )}
-        {node.isLocal && liveness !== "offline" && (
-          <MetaIcon label={t("badge.lan")} title={t("badge.lan")} className="text-text-tertiary">
-            <Wifi size={12} aria-hidden />
-          </MetaIcon>
+          </span>
         )}
         {typeof battery === "number" && (
           <span
             data-testid="node-meta-battery"
             className={cn(
               "flex items-center gap-0.5 tabular-nums text-2xs",
-              battery < 15
+              band === "critical"
                 ? "text-status-error"
-                : battery < 30
+                : band === "warning"
                   ? "text-status-warning"
                   : "text-text-tertiary",
             )}

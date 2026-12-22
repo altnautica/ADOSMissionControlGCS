@@ -705,7 +705,8 @@
     "star": "Star",
     "docs": "Docs",
     "flashTool": "Flash Tool",
-    "settings": "Settings"
+    "settings": "Settings",
+    "noAlerts": "No alerts waiting"
   },
   "configNav": {
     "title": "Settings",
@@ -5818,7 +5819,9 @@
     "noDronesInFleet": "No drones in fleet",
     "noBatteryData": "No battery data available",
     "fleetAvgBattery": "Fleet average battery: {avg}% ({count, plural, one {# drone} other {# drones}})",
-    "selectVehicleForParams": "Select a vehicle to search its parameters"
+    "selectVehicleForParams": "Select a vehicle to search its parameters",
+    "nodes": "Nodes",
+    "settings": "Settings"
   },
   "disconnectedPage": {
     "pairANode": "Add a node",
@@ -12031,7 +12034,14 @@
     },
     "slcanModeBanner": {
       "dismiss": "Dismiss",
-      "resumeMAVLinkWhenTheFlash": "Resume MAVLink when the flash completes."
+      "resumeMAVLinkWhenTheFlash": "Resume MAVLink when the flash completes.",
+      "error": "SLCAN error",
+      "resume": "Resume MAVLink",
+      "active": "SLCAN active on CAN{bus}",
+      "activeWithTimeout": "SLCAN active on CAN{bus}. The flight controller reverts to MAVLink after {seconds} s idle",
+      "entering": "Entering SLCAN mode",
+      "exiting": "Leaving SLCAN mode",
+      "reconnecting": "Reconnecting MAVLink"
     },
     "timeSeriesChart": {
       "waitingForData": "Waiting for data..."
@@ -12451,5 +12461,144 @@
     "error": "Can't load updates right now",
     "empty": "No updates yet",
     "openChangelog": "Open the full changelog"
+  },
+  "nodeHeader": {
+    "fcSilent": "Flight controller silent",
+    "armed": "Armed",
+    "disarmed": "Disarmed",
+    "armUnknown": "Arm state unknown",
+    "battery": "Battery {percent}%",
+    "copyId": "Copy node ID",
+    "idCopied": "Node ID copied",
+    "idCopyFailed": "Could not copy. The node ID is {id}",
+    "removeNode": "Remove node",
+    "moreActions": "More actions",
+    "commandPath": {
+      "title": "Command path",
+      "fcSystemId": "FC system ID",
+      "fcDevice": "FC device",
+      "proxy": "MAVLink proxy",
+      "arbitration": "Injector arbitration",
+      "signing": "Agent signing",
+      "precedence": "Control precedence",
+      "precedenceOperator": "Operator (a person holds pilot in command)",
+      "auxDrops": "Aux uplink drops",
+      "drops": "{full} queue full · {partial} partial",
+      "services": "Agent services",
+      "softwareEncode": "The hardware encoder failed; video is encoded on the CPU",
+      "notReported": "Not reported",
+      "slotWants": "(slot wants {id})",
+      "edgeUnknown": "not reported",
+      "edgeListening": "listening",
+      "edgeClosed": "not listening",
+      "edgeNone": "none",
+      "edgeSome": "{up}/{total} listening",
+      "edgeNotConfigured": "not configured",
+      "runtime": {
+        "native": "Native",
+        "hybrid": "Native with fallback",
+        "packaged": "Packaged"
+      }
+    }
+  },
+  "failsafeBanner": {
+    "dismiss": "Dismiss failsafe alerts",
+    "batteryCritical": "Battery critical: {percent}%",
+    "batteryLow": "Battery low: {percent}%",
+    "gps": "GPS unhealthy",
+    "rc": "RC signal lost",
+    "ekf": "Attitude estimate failed",
+    "motors": "Motor output failed",
+    "prearm": "Pre-arm check failed",
+    "critical": "Critical state",
+    "emergency": "Emergency",
+    "termination": "Flight termination"
+  },
+  "nodeHome": {
+    "panels": "Node details",
+    "pickView": "View",
+    "swap": "Swap views",
+    "expand": "Expand",
+    "restore": "Restore",
+    "quickEdit": "Edit",
+    "quickDone": "Done",
+    "quickReset": "Reset",
+    "quickAdd": "Add value",
+    "quickRemove": "Remove {name}",
+    "quickSlot": "Value {n}",
+    "modules": {
+      "flight": "Flight display",
+      "map": "Map",
+      "downlink": "Received video",
+      "fleetMap": "Fleet map",
+      "rig": "Sensor rig",
+      "load": "System load",
+      "host": "Computer",
+      "quick": "Values",
+      "actions": "Actions",
+      "messages": "Messages",
+      "preflight": "Preflight",
+      "outputs": "Outputs",
+      "links": "Links",
+      "vehicle": "Vehicle",
+      "drones": "Drone",
+      "groundLink": "Radio",
+      "uplink": "Uplink",
+      "mesh": "Mesh",
+      "agent": "Agent",
+      "companion": "Agent",
+      "logs": "Logs"
+    },
+    "flight": {
+      "label": "Flight display",
+      "armed": "ARMED",
+      "disarmed": "DISARMED",
+      "noAttitude": "NO ATTITUDE",
+      "noFix": "NO FIX",
+      "sats": " sat",
+      "background": "Behind the instruments",
+      "video": "Live video",
+      "horizon": "Horizon",
+      "noVideo": "No video"
+    },
+    "actions": {
+      "mode": "Flight mode",
+      "modeUnknown": "No mode reported",
+      "setMode": "Set mode"
+    },
+    "outputs": {
+      "title": "Output signals",
+      "empty": "No output signals received."
+    },
+    "metrics": {
+      "altitude": "Altitude",
+      "altitudeMsl": "Altitude (sea level)",
+      "groundSpeed": "Ground speed",
+      "airspeed": "Airspeed",
+      "climb": "Vertical speed",
+      "heading": "Heading",
+      "waypointDistance": "To waypoint",
+      "homeDistance": "To home",
+      "throttle": "Throttle",
+      "battery": "Battery",
+      "voltage": "Voltage",
+      "current": "Current",
+      "consumed": "Used capacity",
+      "satellites": "Satellites",
+      "hdop": "HDOP",
+      "windSpeed": "Wind speed",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "mode": "Mode",
+      "fcLoad": "Controller load",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "disk": "Disk",
+      "temperature": "Temperature",
+      "linkRssi": "Signal",
+      "linkRate": "Bitrate",
+      "linkChannel": "Channel",
+      "linkLost": "Lost packets"
+    }
   }
 }

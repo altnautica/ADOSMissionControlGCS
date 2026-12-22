@@ -22,7 +22,7 @@ import { loadSnoozed, pruneSnoozed, saveSnoozed, withSnoozed } from "@/lib/hud/a
 import type { PillAlert } from "@/lib/hud/status-pill";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useUiStore } from "@/stores/ui-store";
-import { AIRCRAFT_SETUP_HREF } from "@/components/shared/AircraftSetupBanner";
+import { AIRCRAFT_SETUP_HREF } from "@/lib/fc-setup/aircraft-setup-href";
 import type { AlertActions } from "./AlertCentre";
 
 /** The Agent tab page for a cockpit settings section id; a section with no

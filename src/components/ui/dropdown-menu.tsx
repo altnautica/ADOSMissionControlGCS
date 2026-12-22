@@ -194,7 +194,7 @@ export function DropdownMenu({ trigger, items, onSelect, align = "left" }: Dropd
             role="menu"
             style={style}
             onKeyDown={onMenuKeyDown}
-            className="min-w-[160px] overflow-y-auto border border-border-default bg-bg-secondary py-1 shadow-lg"
+            className="min-w-[180px] overflow-y-auto rounded-md border border-border-default bg-bg-secondary p-1 shadow-popover"
           >
             {items.map((item, index) => {
               if (item.divider) {
@@ -219,7 +219,7 @@ export function DropdownMenu({ trigger, items, onSelect, align = "left" }: Dropd
                   aria-disabled={item.disabled || undefined}
                   aria-describedby={reasonId}
                   className={cn(
-                    "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors focus:outline-none focus-ring-inset",
+                    "w-full flex items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-left transition-colors duration-press focus:outline-none focus-ring-inset",
                     item.disabled
                       ? "text-text-tertiary opacity-50 cursor-not-allowed focus:bg-bg-tertiary"
                       : item.danger

@@ -3,12 +3,9 @@
 /**
  * Top-of-shell banner that reflects the SLCAN session state machine.
  *
- * Renders nothing in IDLE. The mounted variants are:
- *   - ENTERING_SLCAN  -> blue, "Entering SLCAN..." + spinner
- *   - SLCAN_ACTIVE    -> amber, the FC's idle-revert watchdog + Resume button
- *   - EXITING_SLCAN   -> blue, "Exiting SLCAN..." + spinner
- *   - RECONNECTING_MAVLINK -> blue, "Reconnecting MAVLink..." + spinner
- *   - ERROR           -> red, error text + Dismiss
+ * Renders nothing in IDLE; otherwise a spinner while entering, leaving or
+ * reconnecting, the FC's idle-revert window with a Resume button while SLCAN
+ * is active, and the error with a dismiss button.
  *
  * The FC's CAN_SLCAN_TIMOUT reverts the port only after that many seconds
  * with no SLCAN traffic, so the banner states the idle window rather than
@@ -20,11 +17,19 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Loader2, ShieldAlert, X } from "lucide-react";
+import { Cable, Loader2, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ShellBanner } from "@/components/layout/ShellBanner";
 import {
   useSlcanModeStore,
   type SlcanModeSnapshot,
 } from "@/stores/slcan-mode-store";
+
+const TRANSITION_KEYS = {
+  ENTERING_SLCAN: "entering",
+  EXITING_SLCAN: "exiting",
+  RECONNECTING_MAVLINK: "reconnecting",
+} as const;
 
 function selectSnapshot(s: SlcanModeSnapshot): SlcanModeSnapshot {
   return s;
@@ -40,29 +45,20 @@ export function SlcanModeBanner(): React.ReactElement | null {
 
   if (snapshot.state === "ERROR") {
     return (
-      <div
-        role="alert"
-        data-testid="slcan-banner-error"
-        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-error/10 border-b border-status-error/40 text-status-error text-2xs"
+      <ShellBanner
+        tone="error"
+        icon={<ShieldAlert size={14} />}
+        testId="slcan-banner-error"
+        onDismiss={reset}
+        dismissLabel={tk("dismiss")}
       >
-        <div className="flex items-center gap-2">
-          <ShieldAlert size={12} />
-          <span>{snapshot.errorMessage ?? "SLCAN error"}</span>
-        </div>
-        <button
-          onClick={reset}
-          className="px-2 py-0.5 text-2xs border border-status-error/40 hover:bg-status-error/20 cursor-pointer flex items-center gap-1"
-        >
-          <X size={10} />
-          {tk("dismiss")}
-        </button>
-      </div>
+        {snapshot.errorMessage ?? tk("error")}
+      </ShellBanner>
     );
   }
 
   if (snapshot.state === "SLCAN_ACTIVE") {
-    const timeoutSec = snapshot.timeoutSec;
-    const exitFn = snapshot.exitFn;
+    const { timeoutSec, exitFn, bus } = snapshot;
     const handleResume = async () => {
       if (!exitFn || resuming) return;
       setResuming(true);
@@ -76,54 +72,41 @@ export function SlcanModeBanner(): React.ReactElement | null {
       }
     };
     return (
-      <div
-        role="status"
-        data-testid="slcan-banner-active"
-        className="flex items-center justify-between gap-3 px-4 py-2 bg-status-warning/10 border-b border-status-warning/40 text-status-warning text-2xs"
+      <ShellBanner
+        tone="warning"
+        icon={<Cable size={14} />}
+        testId="slcan-banner-active"
+        actions={
+          exitFn ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="slcan-banner-resume"
+              onClick={() => void handleResume()}
+              loading={resuming}
+            >
+              {tk("resume")}
+            </Button>
+          ) : (
+            <span className="text-2xs text-text-tertiary">{tk("resumeMAVLinkWhenTheFlash")}</span>
+          )
+        }
       >
-        <span>
-          SLCAN active on CAN{snapshot.bus}
-          {timeoutSec != null && timeoutSec > 0
-            ? ` — FC reverts to MAVLink after ${timeoutSec} s idle`
-            : ""}
-        </span>
-        {exitFn ? (
-          <button
-            type="button"
-            data-testid="slcan-banner-resume"
-            onClick={handleResume}
-            disabled={resuming}
-            className="px-2 py-0.5 text-2xs border border-status-warning/40 hover:bg-status-warning/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1"
-          >
-            {resuming && <Loader2 size={10} className="animate-spin" />}
-            Resume MAVLink
-          </button>
-        ) : (
-          <span className="text-2xs text-text-tertiary">
-            {tk("resumeMAVLinkWhenTheFlash")}
-          </span>
-        )}
-      </div>
+        {timeoutSec != null && timeoutSec > 0
+          ? tk("activeWithTimeout", { bus: String(bus), seconds: timeoutSec })
+          : tk("active", { bus: String(bus) })}
+      </ShellBanner>
     );
   }
 
-  // ENTERING / EXITING / RECONNECTING all share the blue spinner variant.
-  const transitionLabels: Record<
-    "ENTERING_SLCAN" | "EXITING_SLCAN" | "RECONNECTING_MAVLINK",
-    string
-  > = {
-    ENTERING_SLCAN: "Entering SLCAN mode...",
-    EXITING_SLCAN: "Exiting SLCAN mode...",
-    RECONNECTING_MAVLINK: "Reconnecting MAVLink...",
-  };
+  // ENTERING / EXITING / RECONNECTING share the spinner variant.
   return (
-    <div
-      role="status"
-      data-testid="slcan-banner-transition"
-      className="flex items-center gap-2 px-4 py-2 bg-accent-primary/10 border-b border-accent-primary/40 text-accent-primary text-2xs"
+    <ShellBanner
+      tone="info"
+      icon={<Loader2 size={14} className="animate-spin" />}
+      testId="slcan-banner-transition"
     >
-      <Loader2 size={12} className="animate-spin" />
-      <span>{transitionLabels[snapshot.state]}</span>
-    </div>
+      {tk(TRANSITION_KEYS[snapshot.state])}
+    </ShellBanner>
   );
 }

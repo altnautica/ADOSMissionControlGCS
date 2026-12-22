@@ -23,16 +23,13 @@ vi.mock("@/components/command/nodes/ground-station/use-gs-poll", () => ({
     poll.run = run;
   },
 }));
-vi.mock("@/components/command/AgentDisconnectedPage", () => ({
-  AgentDisconnectedPage: () => null,
-}));
 
 import { renderWithIntl } from "../../helpers/intl-wrapper";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { PairedDroneCard } from "@/components/command/shared/PairedDroneCard";
 import { GroundStationMeshCard } from "@/components/command/shared/GroundStationMeshCard";
 import { GroundStationUplinkCard } from "@/components/command/shared/GroundStationUplinkCard";
-import { GroundStationOverview } from "@/components/command/overview/GroundStationOverview";
+import { GroundStationReads } from "@/components/command/home/GroundStationReads";
 
 const initial = useGroundStationStore.getState();
 
@@ -108,7 +105,7 @@ describe("ground-station overview cards", () => {
 
 describe("ground-station overview poll", () => {
   it("refreshes the status, role, mesh and uplink slices the cards read", async () => {
-    renderWithIntl(<GroundStationOverview nodeDeviceId="gs-1" />);
+    renderWithIntl(<GroundStationReads nodeDeviceId="gs-1" />);
     expect(poll.run).not.toBeNull();
     // Response bodies as the agent's ground-station routes return them.
     const api = {

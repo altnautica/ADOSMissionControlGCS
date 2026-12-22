@@ -113,15 +113,20 @@ function setNodeArm(armState: "armed" | "disarmed"): void {
   });
 }
 
-const rebootButton = () => screen.getByRole("button", { name: "rebootFc" });
+/** The menu's Reboot entry, opening the menu first. */
+function rebootItem(): HTMLElement {
+  fireEvent.click(screen.getByRole("button", { name: "moreActions" }));
+  return screen.getByRole("menuitem", { name: "rebootFc" });
+}
 
 describe("header Reboot FC", () => {
   it("is disabled while the vehicle is armed", () => {
     useDroneStore.setState({ armState: "armed", connectionState: "connected" });
     setNodeArm("armed");
     render(<NodeDetailPanel droneId={DRONE} onClose={() => {}} />);
-    expect((rebootButton() as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(rebootButton());
+    const item = rebootItem();
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(item);
     expect(screen.queryByText("rebootConfirm")).toBeNull();
     expect(reboot).not.toHaveBeenCalled();
   });
@@ -130,7 +135,7 @@ describe("header Reboot FC", () => {
     useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
     setNodeArm("disarmed");
     render(<NodeDetailPanel droneId={DRONE} onClose={() => {}} />);
-    fireEvent.click(rebootButton());
+    fireEvent.click(rebootItem());
     expect(reboot).not.toHaveBeenCalled();
     expect(screen.getByText("rebootConfirm")).toBeTruthy();
 
@@ -146,6 +151,6 @@ describe("header Reboot FC", () => {
     useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
     setNodeArm("armed");
     render(<NodeDetailPanel droneId={DRONE} onClose={() => {}} />);
-    expect((rebootButton() as HTMLButtonElement).disabled).toBe(true);
+    expect(rebootItem().getAttribute("aria-disabled")).toBe("true");
   });
 });

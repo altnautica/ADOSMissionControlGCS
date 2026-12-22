@@ -73,8 +73,8 @@ vi.mock("next/dynamic", async () =>
   (await import("../../../../../tests/helpers/app-dynamic")).appDynamicModule(),
 );
 // The panel opens on Overview; a light body keeps the subject on Flight.
-vi.mock("@/components/command/overview/DroneOverview", () => ({
-  DroneOverview: () => <div>overview-body</div>,
+vi.mock("@/components/command/home/NodeHome", () => ({
+  NodeHome: () => <div>overview-body</div>,
 }));
 // The cockpit module itself is held, as a slow chunk download is. The real
 // cockpit pulls in video, map and HUD stacks; a light body stands in for it.

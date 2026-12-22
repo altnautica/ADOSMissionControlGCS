@@ -1,27 +1,27 @@
 /**
  * The node's command-path rows and banners: FC system id with the reconciler
  * outcome, the proxy edges, injector arbitration, agent signing, the
- * unsigned-traffic banner and the software-encode badge.
+ * unsigned-traffic warning and the software-encode notice.
  * @license GPL-3.0-only
  */
 
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl as render } from "../../../../../tests/helpers/intl-wrapper";
-import { AgentDiagnosticsView } from "../AgentDiagnosticsStrip";
+import { CommandPathView } from "../CommandPathChip";
 import { parseAgentDiagnostics, type DiagnosticsSource } from "@/lib/agent/agent-diagnostics";
 import { DEMO_STATUS_EXTRAS } from "@/mock/agent/status-extras";
 import { UNSIGNED_RISK_COPY } from "@/components/fc/security/signing/UnsignedRiskBanner";
 
 function renderWith(overrides: DiagnosticsSource) {
   render(
-    <AgentDiagnosticsView
+    <CommandPathView
       diagnostics={parseAgentDiagnostics({ ...DEMO_STATUS_EXTRAS, ...overrides })}
     />,
   );
 }
 
-describe("AgentDiagnosticsView", () => {
+describe("CommandPathView", () => {
   it("renders the FC system id with the reconciler outcome", () => {
     renderWith({
       fc_identity: { enabled: true, outcome: "deferred_armed", wanted_system_id: 2, current_system_id: 1 },
@@ -56,11 +56,11 @@ describe("AgentDiagnosticsView", () => {
 
   it("badges a forced software encode", () => {
     renderWith({ video: { encoder_forced_software: true } });
-    expect(screen.getByText("Software encode")).toBeDefined();
+    expect(screen.getByText(/encoded on the CPU/)).toBeDefined();
   });
 
   it("does not badge a hardware encode", () => {
     renderWith({ video: { encoder_forced_software: false } });
-    expect(screen.queryByText("Software encode")).toBeNull();
+    expect(screen.queryByText(/encoded on the CPU/)).toBeNull();
   });
 });

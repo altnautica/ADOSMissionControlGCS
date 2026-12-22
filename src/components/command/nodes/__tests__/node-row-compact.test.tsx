@@ -1,7 +1,7 @@
 /**
  * @module nodes/node-row-compact.test
  * @description The compact fleet row: an outlined node tile with a liveness
- * dot, a one-line meta summary with labelled icons, a live drone's battery,
+ * dot, a one-line meta summary, a live drone's battery,
  * and an icon-only Fly button.
  * @license GPL-3.0-only
  */
@@ -85,19 +85,17 @@ describe("NodeMetaLine", () => {
     expect(stale.parentElement!.textContent).toBe("Stale · ArduPilot");
   });
 
-  it("shows hardware and reach as labelled icons", () => {
+  it("marks a node reached over a ground station's radio", () => {
     wrap(
       <NodeMetaLine
         node={node({ board: "rpi-cm4", fcConnected: true, isRelayed: true, isLocal: true })}
         effProfile="drone"
       />,
     );
-    expect(screen.getByRole("img", { name: nc.badge.companion })).toBeTruthy();
     expect(screen.getByRole("img", { name: nc.provenance.relayed })).toBeTruthy();
-    expect(screen.getByRole("img", { name: nc.badge.lan })).toBeTruthy();
   });
 
-  it("appends a live drone's battery, red below 15 %", () => {
+  it("appends a live drone's battery, red inside the operator's critical band", () => {
     useCommandFleetStore.setState({
       nodeStatuses: { n1: { deviceId: "n1", updatedAt: Date.now(), telemetry: { battery: { remaining: 12 } } } },
     } as never);

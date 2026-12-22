@@ -1,10 +1,25 @@
 "use client";
 
+/**
+ * @module flight/FailsafeAlertBanner
+ * @description The shell notice for a failsafe condition on the selected
+ * drone. It stays out of the way while a flight screen is mounted (the cockpit
+ * raises its own alerts there), and judges only current samples: a reading
+ * whose stream has stopped is not a condition.
+ * @license GPL-3.0-only
+ */
+
 import { useState } from "react";
-import { AlertTriangle, X, ShieldAlert, Radio, Navigation, Cpu, Zap } from "lucide-react";
+import { AlertTriangle, ShieldAlert, Radio, Navigation, Cpu, Zap } from "lucide-react";
 import { useThrottledTelemetryVersion } from "@/hooks/use-throttled-telemetry-version";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useClockTick } from "@/lib/agent/freshness";
+import { useTranslations } from "next-intl";
+import { useClockStore } from "@/stores/clock-store";
+import { useFlightScreenStore } from "@/stores/flight-screen-store";
+import { isFresh } from "@/lib/telemetry/freshness";
+import { batteryBand, useBatteryThresholds } from "@/lib/battery-bands";
+import { ShellBanner } from "@/components/layout/ShellBanner";
 import { useDroneStore } from "@/stores/drone-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { knownRemainingPct } from "@/lib/battery";
@@ -64,18 +79,23 @@ export function FailsafeAlertBanner() {
   // Read the latest samples on a throttled version so the banner (mounted on
   // every route) re-renders at most 4 Hz instead of once per telemetry frame.
   useThrottledTelemetryVersion();
+  // Re-render once a second so a snooze expires and a stopped stream ages out.
+  useClockTick();
+  const now = useClockStore((s) => s.now);
+  const t = useTranslations("failsafeBanner");
+  const thresholds = useBatteryThresholds();
+  const flightScreenOpen = useFlightScreenStore((s) => s.mounted > 0);
   const telemetry = useTelemetryStore.getState();
-  const sysStatus = telemetry.sysStatus.latest();
-  const battery = telemetry.battery.latest();
+  const current = <T extends { timestamp: number }>(sample: T | undefined): T | undefined =>
+    sample && isFresh(sample.timestamp, now) ? sample : undefined;
+  const sysStatus = current(telemetry.sysStatus.latest());
+  const battery = current(telemetry.battery.latest());
   const systemStatus = useDroneStore((s) => s.systemStatus);
   const connectionState = useDroneStore((s) => s.connectionState);
   const droneId = useDroneManager((s) => s.selectedDroneId);
   const [dismissal, setDismissal] = useState<Dismissal | null>(null);
-  // Re-render once a second so a snooze expires on time.
-  useClockTick();
 
-  // Don't show if not connected
-  if (connectionState === "disconnected") return null;
+  if (connectionState === "disconnected" || flightScreenOpen) return null;
 
   const conditions: FailsafeCondition[] = [];
 
@@ -104,10 +124,14 @@ export function FailsafeAlertBanner() {
   // Check battery — only when a real battery is connected
   const battRemaining =
     knownRemainingPct(battery?.remaining) ?? knownRemainingPct(sysStatus?.batteryRemaining);
-  if (hasRealBattery && battRemaining !== null && battRemaining < 15) {
-    conditions.push({ type: "LOW_BATTERY", label: `Battery Critical: ${battRemaining}%`, icon: FAILSAFE_ICONS.LOW_BATTERY, severity: 2 });
-  } else if (hasRealBattery && battRemaining !== null && battRemaining < 25) {
-    conditions.push({ type: "LOW_BATTERY", label: `Battery Low: ${battRemaining}%`, icon: FAILSAFE_ICONS.LOW_BATTERY, severity: 1 });
+  const band = hasRealBattery ? batteryBand(battRemaining, thresholds) : undefined;
+  if (band === "critical" || band === "warning") {
+    conditions.push({
+      type: "LOW_BATTERY",
+      label: t(band === "critical" ? "batteryCritical" : "batteryLow", { percent: battRemaining ?? 0 }),
+      icon: FAILSAFE_ICONS.LOW_BATTERY,
+      severity: band === "critical" ? 2 : 1,
+    });
   }
 
   // Check sensor health from SYS_STATUS bitmasks — only in active flight
@@ -117,23 +141,23 @@ export function FailsafeAlertBanner() {
 
     // GPS (bit 5)
     if ((present & (1 << 5)) && !(health & (1 << 5))) {
-      conditions.push({ type: "GPS_LOST", label: "GPS Unhealthy", icon: FAILSAFE_ICONS.GPS_LOST, severity: 1 });
+      conditions.push({ type: "GPS_LOST", label: t("gps"), icon: FAILSAFE_ICONS.GPS_LOST, severity: 1 });
     }
     // RC (bit 16)
     if ((present & (1 << 16)) && !(health & (1 << 16))) {
-      conditions.push({ type: "RC_LOST", label: "RC Signal Lost", icon: FAILSAFE_ICONS.RC_LOST, severity: 1 });
+      conditions.push({ type: "RC_LOST", label: t("rc"), icon: FAILSAFE_ICONS.RC_LOST, severity: 1 });
     }
     // AHRS (bit 21)
     if ((present & (1 << 21)) && !(health & (1 << 21))) {
-      conditions.push({ type: "EKF_FAIL", label: "AHRS/EKF Failure", icon: FAILSAFE_ICONS.EKF_FAIL, severity: 1 });
+      conditions.push({ type: "EKF_FAIL", label: t("ekf"), icon: FAILSAFE_ICONS.EKF_FAIL, severity: 1 });
     }
     // Motors (bit 15)
     if ((present & (1 << 15)) && !(health & (1 << 15))) {
-      conditions.push({ type: "MOTOR_FAIL", label: "Motor Output Failure", icon: FAILSAFE_ICONS.MOTOR_FAIL, severity: 1 });
+      conditions.push({ type: "MOTOR_FAIL", label: t("motors"), icon: FAILSAFE_ICONS.MOTOR_FAIL, severity: 1 });
     }
     // PreArm (bit 28)
     if ((present & (1 << 28)) && !(health & (1 << 28))) {
-      conditions.push({ type: "PREARM_FAIL", label: "Pre-Arm Check Failed", icon: FAILSAFE_ICONS.PREARM_FAIL, severity: 1 });
+      conditions.push({ type: "PREARM_FAIL", label: t("prearm"), icon: FAILSAFE_ICONS.PREARM_FAIL, severity: 1 });
     }
   }
 
@@ -143,12 +167,7 @@ export function FailsafeAlertBanner() {
     conditions.push({
       type: "EMERGENCY",
       // MAV_STATE 5 = CRITICAL, 6 = EMERGENCY, 8 = FLIGHT_TERMINATION.
-      label:
-        systemStatus === 8
-          ? "FLIGHT TERMINATION"
-          : systemStatus === 6
-            ? "EMERGENCY STATE"
-            : "CRITICAL STATE",
+      label: t(systemStatus === 8 ? "termination" : systemStatus === 6 ? "emergency" : "critical"),
       icon: FAILSAFE_ICONS.EMERGENCY,
       severity: systemStatus === 5 ? 2 : 3,
     });
@@ -160,36 +179,25 @@ export function FailsafeAlertBanner() {
   const isCritical = conditions.some((c) => c.severity >= 2);
 
   return (
-    <div
-      className={`flex-shrink-0 px-4 py-2 flex items-center gap-3 ${
-        isCritical
-          ? "bg-status-error/90 animate-pulse"
-          : "bg-status-warning/80"
-      }`}
+    <ShellBanner
+      tone={isCritical ? "critical" : "warning"}
+      icon={<AlertTriangle size={16} />}
+      testId="failsafe-banner"
+      dismissLabel={t("dismiss")}
+      onDismiss={() => {
+        const severity: Dismissal["severity"] = {};
+        for (const c of conditions) severity[c.type] = c.severity;
+        setDismissal({ droneId, severity, at: Date.now() });
+      }}
     >
-      <AlertTriangle size={16} className="text-on-status flex-shrink-0" />
-      <div className="flex items-center gap-2 flex-wrap flex-1">
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
         {conditions.map((c) => (
-          <span
-            key={c.type}
-            className="inline-flex items-center gap-1 px-2 py-0.5 bg-scrim/20 text-on-status text-xs font-semibold"
-          >
-            {c.icon}
+          <li key={c.type} className="inline-flex items-center gap-1.5 font-medium">
+            <span aria-hidden>{c.icon}</span>
             {c.label}
-          </span>
+          </li>
         ))}
-      </div>
-      <button
-        aria-label="Dismiss failsafe alerts"
-        onClick={() => {
-          const severity: Dismissal["severity"] = {};
-          for (const c of conditions) severity[c.type] = c.severity;
-          setDismissal({ droneId, severity, at: Date.now() });
-        }}
-        className="text-on-status/80 hover:text-on-status flex-shrink-0 cursor-pointer"
-      >
-        <X size={14} />
-      </button>
-    </div>
+      </ul>
+    </ShellBanner>
   );
 }

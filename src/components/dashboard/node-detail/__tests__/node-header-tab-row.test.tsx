@@ -82,13 +82,12 @@ describe("node-detail header", () => {
     const row = strip.parentElement!.parentElement!;
     expect(row.children).toHaveLength(1);
     expect(row.querySelector("h1")).toBeNull();
-    expect(row.textContent).not.toContain(`ID: ${DRONE}`);
-    expect(row.textContent).not.toContain("delete");
+    expect(row.querySelector("[data-testid=fly-button-header]")).toBeNull();
     expect(screen.getAllByRole("tab")).toHaveLength(8);
 
     const heading = screen.getByRole("heading", { name: "Alpha-01" });
     expect(heading.parentElement!.className.split(/\s+/)).toContain("flex-wrap");
-    expect(heading.parentElement!.textContent).toContain(`ID: ${DRONE}`);
+    expect(heading.parentElement!.querySelector("[data-testid=fly-button-header]")).not.toBeNull();
   });
 
   it("leads the identity row with the fleet toggle it is given", () => {

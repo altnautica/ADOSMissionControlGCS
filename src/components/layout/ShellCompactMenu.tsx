@@ -54,7 +54,7 @@ export function ShellCompactMenu() {
         <button
           type="button"
           aria-label={t("menu")}
-          className="flex items-center text-text-secondary hover:text-text-primary transition-colors"
+          className="flex size-11 cursor-pointer items-center justify-center rounded-md text-text-secondary transition-colors duration-press hover:text-text-primary focus-ring"
         >
           <Menu size={18} aria-hidden="true" />
         </button>

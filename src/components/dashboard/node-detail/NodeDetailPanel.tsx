@@ -18,8 +18,8 @@
  */
 
 import { Suspense, useEffect, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
 import { useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
@@ -32,7 +32,6 @@ import {
 } from "@/stores/agent-capabilities";
 import { useUiStore } from "@/stores/ui-store";
 import { Button } from "@/components/ui/button";
-import { DroneStatusBadge } from "@/components/shared/drone-status-badge";
 import {
   DroneDetailTabBody,
   isPluginTabId,
@@ -49,7 +48,7 @@ import { resolveRelayReach } from "@/lib/nodes/relay-reach";
 import { cn } from "@/lib/utils";
 import { SurfaceErrorBoundary, SurfaceBody } from "./SurfaceErrorBoundary";
 import { resolveSurfaces } from "./surfaces";
-import type { SurfaceContext } from "./surface-types";
+import { surfaceNodeDeviceId, type SurfaceContext } from "./surface-types";
 import {
   AgentSubpageHandoff,
   ImmersiveGuard,
@@ -59,10 +58,19 @@ import {
 } from "./node-tab-state";
 import { NodeTabStrip } from "./NodeTabStrip";
 import { NodeHeaderActions } from "./NodeHeaderActions";
-import { NodeConnectChip, NodeSimChip } from "./NodeHeaderChips";
+import {
+  AircraftSetupChip,
+  NodeBatteryChip,
+  NodeConnectChip,
+  NodeFcChip,
+  NodeIdentityChips,
+  NodeSimChip,
+} from "./NodeHeaderChips";
 import { RelayedNodeNotices } from "./RelayedNodeNotices";
-import { AgentDiagnosticsStrip } from "./AgentDiagnosticsStrip";
-import { nodeDisplayName } from "./node-brand";
+import { CommandPathChip } from "./CommandPathChip";
+import { effectiveNodeProfile, nodeDisplayName } from "./node-brand";
+
+const NodePaletteCommands = dynamic(() => import("./NodePaletteCommands"), { ssr: false });
 
 interface NodeDetailPanelProps {
   droneId: string;
@@ -74,7 +82,6 @@ interface NodeDetailPanelProps {
 
 export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPanelProps) {
   const t = useTranslations("dronePanel");
-  const tNode = useTranslations("nodeConsole");
   const tLoad = useTranslations("droneDetail.droneConfigureTab");
   // The panel is deliberately not remounted per node (no `key` at the call
   // site: the Agent page's sub-page memory depends on the instance
@@ -218,6 +225,7 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
     <PluginHostProvider deviceId={bareDeviceId} contributions={pluginContributions}>
       {agentSubpage && <AgentSubpageHandoff subpage={agentSubpage} />}
       <ImmersiveGuard visibleTab={visibleTab} />
+      <NodePaletteCommands ctx={ctx} surfaces={surfaces} />
       <TabMemory
         droneId={droneId}
         requestedTab={requestedTab}
@@ -232,33 +240,27 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
             immersiveMode && "hidden",
           )}
         >
-          {/* Identity, chips and actions wrap onto more lines when narrow; the
-              tabs never share this row, so badges and actions cannot squeeze
-              the strip down to one tab or none. */}
+          {/* One row: what the node is and how it is doing, then the actions.
+              It wraps when narrow; the tabs never share it. */}
           <div
             data-testid="node-header-identity"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5"
+            className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5"
           >
             {fleetToggle}
-            <h1 className="text-sm font-semibold text-text-primary shrink-0">{displayName}</h1>
-            {/* Flight vocabulary belongs to a node that flies. Labelled as the
-                node's reach so it is not read as the hero's FC state. */}
-            {drone.profile === "drone" && (
-              <span className="flex items-center gap-1 shrink-0" title={tNode("provenance.reach")}>
-                <span className="text-2xs text-text-tertiary">{tNode("provenance.reach")}</span>
-                <DroneStatusBadge status={drone.status} />
-              </span>
-            )}
-            <NodeConnectChip focusDeviceId={focusDeviceId} />
-            <NodeSimChip focusDeviceId={focusDeviceId} />
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<X size={14} />}
-              // Icon-only, so it needs an accessible name.
-              aria-label={t("backToDashboard")}
-              onClick={onClose}
+            <h1 className="min-w-0 shrink-0 truncate text-sm font-semibold text-text-primary">{displayName}</h1>
+            <NodeIdentityChips
+              profile={effectiveNodeProfile(ctx)}
+              displayName={displayName}
+              reachedVia={drone.reachedVia}
+              isConnected={isConnected}
+              nodeDeviceId={surfaceNodeDeviceId(ctx)}
             />
+            <NodeFcChip droneId={drone.id} isConnected={isConnected} />
+            <NodeBatteryChip droneId={drone.id} />
+            <NodeSimChip focusDeviceId={focusDeviceId} />
+            <NodeConnectChip focusDeviceId={focusDeviceId} />
+            <CommandPathChip agentDeviceId={agentDeviceId} />
+            {drone.profile === "drone" && <AircraftSetupChip droneId={drone.id} />}
             <NodeHeaderActions
               droneId={drone.id}
               displayName={displayName}
@@ -286,7 +288,6 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
           reachedVia={drone.reachedVia}
           relayReach={relayReach}
         />
-        {!immersiveMode && <AgentDiagnosticsStrip agentDeviceId={agentDeviceId} />}
         {/* The surface key carries BOTH the tab and the node id: the panel is
             not remounted per node, so keying on the tab alone would carry one
             node's surface state (and a dirty parameter edit) onto the next. */}

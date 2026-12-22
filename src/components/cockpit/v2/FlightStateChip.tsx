@@ -42,7 +42,7 @@ import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { ModeSheet } from "./ModeSheet";
 import { useLaunchAbort } from "./LaunchSteps";
 import { chipBlockingAlerts, FlightStateChipDetail } from "./FlightStateChipDetail";
-import { AIRCRAFT_SETUP_HREF } from "@/components/shared/AircraftSetupBanner";
+import { AIRCRAFT_SETUP_HREF } from "@/lib/fc-setup/aircraft-setup-href";
 
 interface TopBarChipZoneSpec {
   id: string;

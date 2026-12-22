@@ -83,7 +83,9 @@ function PanelFrame({
   children: React.ReactNode;
 }) {
   return (
-    <div className="w-[384px] shrink-0 flex flex-col h-full border-l border-border-default bg-bg-secondary">
+    <div // Beside the page from md up; over it on a narrow screen, where there is
+      // no width to give away.
+      className="flex h-full w-[384px] shrink-0 flex-col border-l border-border-default bg-bg-secondary max-md:absolute max-md:inset-y-0 max-md:right-10 max-md:z-40 max-md:w-[min(384px,calc(100%-2.5rem))] max-md:shadow-popover">
       <div className="flex items-center gap-2 px-3 py-2 border-b border-border-default flex-shrink-0">
         <button
           type="button"

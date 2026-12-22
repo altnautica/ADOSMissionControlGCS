@@ -24,7 +24,7 @@ import { specString } from "@/lib/cockpit/spec-strings";
 import { usePilotState } from "@/lib/cockpit/use-pilot-state";
 import { useSkillInputStore } from "@/stores/skill-input-store";
 import { useFlyQuickSettingsStore } from "@/stores/fly-quick-settings-store";
-import { AIRCRAFT_SETUP_HREF } from "@/components/shared/AircraftSetupBanner";
+import { AIRCRAFT_SETUP_HREF } from "@/lib/fc-setup/aircraft-setup-href";
 import { CameraPanel } from "./CameraSheet";
 import { openFlightSheet } from "./flight-sheet";
 import { NavSourceChip } from "../NavSourceChip";

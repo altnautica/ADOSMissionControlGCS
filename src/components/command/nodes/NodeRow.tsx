@@ -159,11 +159,11 @@ export const NodeRow = memo(function NodeRow({ node, selected, onSelect, onConte
         onContext(node._id, e.clientX, e.clientY);
       }}
       className={cn(
-        "group relative flex h-[52px] cursor-pointer items-center gap-2.5 rounded-[4px] px-2 transition-colors",
+        "group relative flex h-[52px] cursor-pointer items-center gap-2.5 rounded-md px-2 transition-colors duration-press",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
         selected
-          ? "bg-white/[0.04] ring-1 ring-inset ring-accent-primary/50"
-          : "hover:bg-white/[0.03]",
+          ? "bg-bg-tertiary ring-1 ring-inset ring-accent-primary/50"
+          : "hover:bg-bg-tertiary/60",
       )}
     >
       <NodeTile node={node} title={typeLabel} />
@@ -172,7 +172,7 @@ export const NodeRow = memo(function NodeRow({ node, selected, onSelect, onConte
           one-line meta summary, which never wraps or steals the name's width. */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-text-primary">
+          <p className="min-w-0 flex-1 truncate text-ui font-medium text-text-primary">
             {displayName}
           </p>
           {effProfile === "drone" && (
@@ -187,10 +187,10 @@ export const NodeRow = memo(function NodeRow({ node, selected, onSelect, onConte
               aria-label={`${tFly("fly")}: ${displayName}`}
               data-testid="fly-button-row"
               className={cn(
-                "flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-[opacity,background-color,border-color,color] duration-press focus-ring",
                 selected
                   ? "border-transparent bg-accent-primary text-accent-foreground"
-                  : "border-border-default text-text-secondary hover:border-accent-primary hover:text-accent-primary",
+                  : "border-border-default text-text-secondary opacity-0 hover:border-accent-primary hover:text-accent-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100",
               )}
             >
               <Plane size={14} aria-hidden="true" />
@@ -205,7 +205,7 @@ export const NodeRow = memo(function NodeRow({ node, selected, onSelect, onConte
             }}
             title={t("actions.menu")}
             aria-label={t("actions.nodeActions")}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] text-text-tertiary opacity-0 transition-opacity hover:text-text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-tertiary opacity-0 transition-opacity [@media(hover:none)]:opacity-100 hover:text-text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
           >
             <MoreHorizontal size={14} />
           </button>

@@ -6,7 +6,8 @@ import type { ReactNode, ButtonHTMLAttributes, Ref } from "react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "ghost" | "danger";
-  size?: "sm" | "md" | "lg";
+  /** `icon` is a square button for an icon alone; give it an `aria-label`. */
+  size?: "sm" | "md" | "lg" | "icon";
   icon?: ReactNode;
   loading?: boolean;
   /** Forwarded to the underlying element, so a dialog can pin initial focus
@@ -28,6 +29,7 @@ const sizeStyles: Record<string, string> = {
   sm: "h-7 px-2.5 text-xs gap-1.5",
   md: "h-8 px-3 text-xs gap-2",
   lg: "h-10 px-4 text-sm gap-2",
+  icon: "size-8 shrink-0",
 };
 
 export function Button({

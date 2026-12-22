@@ -4,20 +4,20 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Settings, AlertTriangle, Zap, X, Star, BookOpen } from "lucide-react";
+import { Settings, Zap, X, Star, BookOpen } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { CommandNav } from "./CommandNav";
 import { ShellCompactMenu } from "./ShellCompactMenu";
-import { openCommandPalette, usePaletteChordLabel } from "@/lib/command-palette-open";
+import { OPEN_COMMAND_PALETTE_EVENT, openCommandPalette, usePaletteChordLabel } from "@/lib/command-palette-open";
 import { RightRail } from "./RightRail";
 import { ShellBridges } from "./ShellBridges";
 import { FailsafeAlertBanner } from "@/components/flight/FailsafeAlertBanner";
 import { SlcanModeBanner } from "@/components/shared/SlcanModeBanner";
-import { AircraftSetupBanner } from "@/components/shared/AircraftSetupBanner";
 import { DesktopUpdateBanner } from "./DesktopUpdateBanner";
-import { useFleetStore } from "@/stores/fleet-store";
 import { useSettingsStore } from "@/stores/settings-store";
-import { LocalStorageBanner } from "@/components/ui/local-storage-banner";
+import { LocalStorageBanner } from "./LocalStorageBanner";
+import { AlertsButton } from "./AlertsButton";
+import { ShellBannerStack } from "./ShellBanner";
 import { WhatsNewButton } from "@/components/whats-new/WhatsNewButton";
 import { useUiStore } from "@/stores/ui-store";
 import { useGcsLocation } from "@/hooks/use-gcs-location";
@@ -60,6 +60,7 @@ import { useConnectDialogStore } from "@/stores/connect-dialog-store";
 import { usePairDialogStore } from "@/stores/pair-dialog-store";
 import { useShellModalsAllowed } from "@/hooks/use-shell-modals-allowed";
 import { useFlightScreenStore } from "@/stores/flight-screen-store";
+import { useSkillInputStore } from "@/stores/skill-input-store";
 
 // Rarely-open modals load as separate chunks so they stay out of every
 // route's first load (same pattern as CockpitView's sheets).
@@ -124,7 +125,6 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   }, [requestDisconnect]);
   const demo = useSettingsStore((s) => s.demoMode);
   const setDemoMode = useSettingsStore((s) => s.setDemoMode);
-  const alertCount = useFleetStore((s) => s.alerts.filter((a) => !a.acknowledged).length);
 
   const immersiveMode = useUiStore((s) => s.immersiveMode);
   const exitImmersiveMode = useUiStore((s) => s.exitImmersiveMode);
@@ -134,6 +134,14 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   const shellModalsAllowed = useShellModalsAllowed();
   // The flight screen has its own palette; Ctrl+K opens only that one there.
   const flightScreenOpen = useFlightScreenStore((s) => s.mounted > 0);
+  // The app palette is unmounted there, so the top bar's button opens the
+  // flight screen's own.
+  useEffect(() => {
+    if (!flightScreenOpen) return;
+    const openCockpitPalette = () => useSkillInputStore.getState().setPaletteOpen(true);
+    window.addEventListener(OPEN_COMMAND_PALETTE_EVENT, openCockpitPalette);
+    return () => window.removeEventListener(OPEN_COMMAND_PALETTE_EVENT, openCockpitPalette);
+  }, [flightScreenOpen]);
   const disclaimerCurrent = useSettingsStore(
     (s) => s.disclaimerAccepted && s.disclaimerVersion >= DISCLAIMER_VERSION,
   );
@@ -215,15 +223,7 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
           {/* Ground-station role badge */}
           <RoleBadge />
 
-          {/* Alert count */}
-          {alertCount > 0 && (
-            <Tooltip content={t("unacknowledgedAlerts")} position="bottom">
-              <div className="flex items-center gap-1 text-status-warning">
-                <AlertTriangle size={12} />
-                <span className="text-xs font-mono tabular-nums">{alertCount}</span>
-              </div>
-            </Tooltip>
-          )}
+          <AlertsButton />
 
           {/* Below md the nav and header links fold into one menu button. */}
           <div className="md:hidden flex items-center">
@@ -311,9 +311,6 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>}
 
-      {/* Local storage warning banner */}
-      {!immersiveMode && <LocalStorageBanner />}
-
       {/* Connect dialog */}
       {connectMounted && <ConnectDialog />}
 
@@ -340,14 +337,16 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
 
       {/* Body — the primary content column plus a global right-hand rail
           (MCP activity watch + flight logs) that persists across routes. */}
-      <main className="flex-1 flex overflow-hidden">
+      <main className="relative flex-1 flex overflow-hidden">
         <ShellBridges />
         {!flightScreenOpen && <CommandPalette />}
-        <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-          <FailsafeAlertBanner />
-          <SlcanModeBanner />
-          {!immersiveMode && <AircraftSetupBanner />}
-          {!immersiveMode && <DesktopUpdateBanner />}
+        <div className="relative flex-1 flex flex-col overflow-hidden min-w-0">
+          <ShellBannerStack>
+            <FailsafeAlertBanner />
+            <SlcanModeBanner />
+            {!immersiveMode && <DesktopUpdateBanner />}
+            {!immersiveMode && <LocalStorageBanner />}
+          </ShellBannerStack>
           {children}
         </div>
         {!immersiveMode && <RightRail />}

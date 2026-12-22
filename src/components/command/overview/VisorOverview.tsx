@@ -1,50 +1,25 @@
-"use client";
-
-/**
- * @module VisorOverview
  * @description Per-node overview for the `visor` profile: the agent's health,
  * the battery gauge, capture storage, the session clock, a rig summary and
  * the last capture session, then the host resources, services and logs. The
  * Sensors tab carries the full rig table; the capture extension's own tabs
  * carry recording and sessions.
- * @license GPL-3.0-only
- */
-
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
-import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { AgentStatusCard } from "../shared/AgentStatusCard";
 import { SystemResourceGauges } from "../shared/SystemResourceGauges";
 import { ServiceTable } from "../shared/ServiceTable";
 import { LogViewer } from "../shared/LogViewer";
-import { StaleBanner } from "../shared/StaleBanner";
 import { NodeReachBlock } from "../shared/NodeReachBlock";
 import { AgentDisconnectedPage } from "../AgentDisconnectedPage";
-import { NodeBrandHeader } from "./NodeBrandHeader";
 import { NodeNotAttachedNotice } from "./NodeNotAttachedNotice";
-import { useNodeDirectAgent } from "../settings/use-node-direct-agent";
 import { OverviewGrid, OverviewTile } from "./OverviewGrid";
-import { useNodeSensors } from "../nodes/visor/use-node-sensors";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
-import {
-  BatteryCard,
-  ClockCard,
-  LastSessionCard,
-  RigCard,
-  StorageCard,
-} from "../nodes/visor/VisorReadingCards";
-
 export interface VisorOverviewProps {
   name?: string;
   nodeDeviceId: string | null;
 }
-
 export function VisorOverview({ name, nodeDeviceId }: VisorOverviewProps) {
   const t = useTranslations("visor.overview");
-  // The agent stores and Restart ride the one attached connection; on another
-  // node's page it is not this node's.
-  const direct = useNodeDirectAgent(nodeDeviceId);
   const attachedConnected = useAgentConnectionStore((s) => s.connected);
   const connected = direct !== null && attachedConnected;
   const attachedStatus = useAgentSystemStore((s) => s.status);
@@ -57,8 +32,6 @@ export function VisorOverview({ name, nodeDeviceId }: VisorOverviewProps) {
   const fetchLogs = useAgentSystemStore((s) => s.fetchLogs);
   const restartService = useAgentSystemStore((s) => s.restartService);
   const restartAll = useAgentSystemStore((s) => s.restartAll);
-  const { reachable, readings, staleAt } = useNodeSensors(nodeDeviceId);
-
   useEffect(() => {
     if (connected) {
       fetchServices();
@@ -66,17 +39,14 @@ export function VisorOverview({ name, nodeDeviceId }: VisorOverviewProps) {
       fetchLogs();
     }
   }, [connected, fetchServices, fetchResources, fetchLogs]);
-
   if (!direct) {
     return (
       <div className="space-y-4 p-4">
-        <NodeBrandHeader profile="visor" title={name || t("fallbackTitle")} nodeDeviceId={nodeDeviceId} />
         <NodeReachBlock deviceId={nodeDeviceId} />
         <NodeNotAttachedNotice />
       </div>
     );
   }
-
   if (!status) {
     if (!connected) {
       return (
@@ -97,10 +67,7 @@ export function VisorOverview({ name, nodeDeviceId }: VisorOverviewProps) {
   }
 
   const title = name || status.board?.name || status.board?.model || t("fallbackTitle");
-  return (
     <div className="space-y-4 p-4">
-      <NodeBrandHeader profile="visor" title={title} nodeDeviceId={nodeDeviceId} />
-      <StaleBanner />
       {/* Cloud-only reach: the sensor routes are LAN-only, so say so instead
           of leaving every reading card at "Not read yet". */}
       {!reachable && readings === null ? <LinkUpPlaceholder variant="loading" /> : null}
@@ -134,5 +101,3 @@ export function VisorOverview({ name, nodeDeviceId }: VisorOverviewProps) {
         </OverviewTile>
       </OverviewGrid>
     </div>
-  );
-}

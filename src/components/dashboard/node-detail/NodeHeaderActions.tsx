@@ -2,9 +2,9 @@
 
 /**
  * @module node-detail/NodeHeaderActions
- * @description The right side of the node-detail header: the node id, the
- * Remove action, the link pills, Open cockpit and Reboot FC, with their
- * confirmation dialogs.
+ * @description The right side of the node-detail header: the link readings,
+ * Fly, close, and one menu for what is used rarely (copy the node id, reboot
+ * the flight controller, remove the node), with their confirmation dialogs.
  *
  * Remove reports the node removed only once the forget has finished, and a
  * cloud pairing that could not be deleted keeps the node (the forget hook
@@ -15,10 +15,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plane, RotateCcw, Trash2 } from "lucide-react";
+import { Copy, MoreHorizontal, Plane, RotateCcw, Trash2, X } from "lucide-react";
 import { openFlightScreen } from "@/components/cockpit/flight/open-flight-screen";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/toast";
 import { useUnpairNode } from "@/hooks/use-unpair-node";
 import { useArmedLock } from "@/hooks/use-armed-lock";
@@ -27,7 +28,6 @@ import { usePairingStore } from "@/stores/pairing-store";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { ConnectionQualityMeter } from "@/components/indicators/ConnectionQualityMeter";
 import { NavStatePill } from "@/components/indicators/NavStatePill";
-import { RuntimeModeBadge } from "@/components/indicators/RuntimeModeBadge";
 import { TrafficPill } from "@/components/indicators/TrafficPill";
 
 export function NodeHeaderActions({
@@ -45,6 +45,7 @@ export function NodeHeaderActions({
   onClose: () => void;
 }) {
   const t = useTranslations("dronePanel");
+  const tHeader = useTranslations("nodeHeader");
   const tRoot = useTranslations();
   const { toast } = useToast();
   // The lock and the reboot both target this panel's drone, never whichever
@@ -85,52 +86,78 @@ export function NodeHeaderActions({
     });
   };
 
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(droneId);
+      toast(tHeader("idCopied"), "success");
+    } catch {
+      toast(tHeader("idCopyFailed", { id: droneId }), "error");
+    }
+  };
+
+  const menuItems = [
+    { id: "copy-id", label: tHeader("copyId"), icon: <Copy size={14} aria-hidden /> },
+    ...(isConnected
+      ? [{
+          id: "reboot",
+          label: t("rebootFc"),
+          icon: <RotateCcw size={14} aria-hidden />,
+          disabled: isHardBlocked,
+          title: hardBlockMessage || undefined,
+        }]
+      : []),
+    { id: "divider", label: "", divider: true },
+    { id: "delete", label: tHeader("removeNode"), icon: <Trash2 size={14} aria-hidden />, danger: true },
+  ];
+
+  const onMenu = (id: string) => {
+    if (id === "copy-id") void copyId();
+    else if (id === "reboot") setRebootOpen(true);
+    else if (id === "delete") setDeleteOpen(true);
+  };
+
   return (
     <>
-      <span className="text-2xs font-mono text-text-tertiary ml-auto shrink-0">
-        ID: {droneId}
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        icon={<Trash2 size={12} />}
-        onClick={() => setDeleteOpen(true)}
-        className="text-status-error hover:text-status-error shrink-0"
-        title={tRoot("linkUp.cta.removeNode")}
-      >
-        {t("delete")}
-      </Button>
-      <RuntimeModeBadge />
-      {isConnected && <NavStatePill />}
-      {isConnected && <TrafficPill />}
-      {isConnected && <ConnectionQualityMeter />}
-      {isDroneProfile && (
-        // Opens this node's flight screen over the whole viewport; its Menu
-        // has the way back.
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        {isConnected && <NavStatePill />}
+        {isConnected && <TrafficPill />}
+        {isConnected && <ConnectionQualityMeter />}
+        {isDroneProfile && (
+          // Opens this node's flight screen over the whole viewport; its Menu
+          // has the way back.
+          <Button
+            icon={<Plane size={14} aria-hidden />}
+            onClick={() => openFlightScreen(droneId)}
+            title={tRoot("flightScreen.flyTitle")}
+            data-testid="fly-button-header"
+            className="px-4 font-semibold"
+          >
+            {tRoot("flightScreen.fly")}
+          </Button>
+        )}
+        <DropdownMenu
+          align="right"
+          items={menuItems}
+          onSelect={onMenu}
+          trigger={
+            <Button
+              variant="ghost"
+              size="icon"
+              icon={<MoreHorizontal size={16} aria-hidden />}
+              aria-label={tHeader("moreActions")}
+              title={tHeader("moreActions")}
+            />
+          }
+        />
         <Button
-          variant="primary"
-          size="sm"
-          icon={<Plane size={14} aria-hidden="true" />}
-          onClick={() => openFlightScreen(droneId)}
-          title={tRoot("flightScreen.flyTitle")}
-          data-testid="fly-button-header"
-          className="shrink-0 px-4 font-semibold"
-        >
-          {tRoot("flightScreen.fly")}
-        </Button>
-      )}
-      {isConnected && (
-        <Button
-          variant="danger"
-          size="sm"
-          icon={<RotateCcw size={12} />}
-          disabled={isHardBlocked}
-          title={hardBlockMessage || undefined}
-          onClick={() => setRebootOpen(true)}
-        >
-          {t("rebootFc")}
-        </Button>
-      )}
+          variant="ghost"
+          size="icon"
+          icon={<X size={16} aria-hidden />}
+          aria-label={t("backToDashboard")}
+          title={t("backToDashboard")}
+          onClick={onClose}
+        />
+      </div>
       <ConfirmDialog
         open={deleteOpen}
         onConfirm={() => void handleDelete()}

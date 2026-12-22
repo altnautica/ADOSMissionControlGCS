@@ -33,10 +33,8 @@ import { AGENT_SURFACE } from "../agent/agent-surface";
 import { DashboardPinUnlockCard } from "@/components/command/nodes/ground-station/DashboardPinUnlockCard";
 
 // Every tab body loads on first open: the panel renders one at a time.
-const GroundStationOverview = dynamic(() =>
-  import("@/components/command/overview/GroundStationOverview").then(
-    (m) => m.GroundStationOverview,
-  ),
+const NodeHome = dynamic(() =>
+  import("@/components/command/home/NodeHome").then((m) => m.NodeHome),
 );
 const GroundStationCockpit = dynamic(() =>
   import("@/components/cockpit/GroundStationCockpit").then((m) => m.GroundStationCockpit),
