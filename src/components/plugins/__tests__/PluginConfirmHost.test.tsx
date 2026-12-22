@@ -7,7 +7,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { renderWithIntl } from "../../../../tests/helpers/intl-wrapper";
 
 vi.mock("@/components/ui/confirm-dialog", () => ({
   ConfirmDialog: (props: {
@@ -33,7 +34,7 @@ import {
 } from "@/lib/plugins/confirm";
 
 function req(pluginId: string, title: string): PluginConfirmRequest {
-  return { pluginId, targetName: "drone-1", targetId: "drone-1", title, body: "" };
+  return { pluginId, action: "command", targetName: "drone-1", targetId: "drone-1", title, body: "" };
 }
 
 afterEach(() => {
@@ -44,7 +45,7 @@ afterEach(() => {
 describe("PluginConfirmHost", () => {
   it("settles both of two requests raised in the same tick", async () => {
     vi.useFakeTimers();
-    render(<PluginConfirmHost />);
+    renderWithIntl(<PluginConfirmHost />);
 
     let first!: Promise<string>;
     let second!: Promise<string>;

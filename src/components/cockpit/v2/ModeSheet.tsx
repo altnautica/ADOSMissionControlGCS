@@ -133,12 +133,17 @@ export function ModeSheet({ droneId, pilot, groundStationLink, onClose }: ModeSh
             {controlModes.map((v) => {
               const i = SHEET.control_mode.values.indexOf(v);
               const name = `control_mode:${v as "ados" | "fc_manual" | "elrs"}` as const;
+              const active = pilot?.controlMode === v;
               return (
                 <HoldButton
                   key={v}
-                  holdMs={pilot?.controlMode === v ? 0 : SHEET.control_mode.confirm.ms}
-                  className={pill(pilot?.controlMode === v, pending === name)}
-                  onFire={() => act(name, SHEET.control_mode.labels[i])}
+                  holdMs={active ? 0 : SHEET.control_mode.confirm.ms}
+                  className={pill(active, pending === name)}
+                  // The mode already flying: a press changes nothing, and must
+                  // not end a running motion skill.
+                  onFire={() => {
+                    if (!active) act(name, SHEET.control_mode.labels[i]);
+                  }}
                   title={SHEET.control_mode.labels[i]}
                 >
                   {SHEET.control_mode.labels[i]}
@@ -164,12 +169,15 @@ export function ModeSheet({ droneId, pilot, groundStationLink, onClose }: ModeSh
                 {SHEET.avoidance.values.map((v, i) => {
                   const name = `avoid:${v as "brake" | "bypass" | "off"}` as const;
                   const explain = (SHEET.avoidance.explain as Record<string, string>)[v];
+                  const active = pilot?.avoid === v;
                   return (
                     <HoldButton
                       key={v}
-                      holdMs={v === "off" && pilot?.avoid !== "off" ? SHEET.avoidance.confirm_off.ms : 0}
-                      className={pill(pilot?.avoid === v, pending === name)}
-                      onFire={() => act(name, SHEET.avoidance.labels[i])}
+                      holdMs={v === "off" && !active ? SHEET.avoidance.confirm_off.ms : 0}
+                      className={pill(active, pending === name)}
+                      onFire={() => {
+                        if (!active) act(name, SHEET.avoidance.labels[i]);
+                      }}
                       title={`${SHEET.avoidance.labels[i]}: ${explain}`}
                     >
                       {SHEET.avoidance.labels[i]}

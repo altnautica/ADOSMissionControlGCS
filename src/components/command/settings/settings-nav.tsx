@@ -278,6 +278,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     when: (ctx) => isDroneProfile(ctx),
     render: (ctx) => (
       <SwarmSection
+        droneId={ctx.droneId}
         config={ctx.config}
         readOnly={ctx.readOnly}
         setValue={ctx.setValue}

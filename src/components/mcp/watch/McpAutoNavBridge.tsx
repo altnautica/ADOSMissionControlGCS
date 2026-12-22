@@ -20,6 +20,7 @@ import { useMcpActivityStore } from "@/stores/mcp-activity-store";
 import { useMcpFollowStore } from "@/stores/mcp-follow-store";
 import { useUiStore } from "@/stores/ui-store";
 import { navigateToRow, nodeDisplayName } from "@/lib/mcp/navigate";
+import { useShellModalsAllowed } from "@/hooks/use-shell-modals-allowed";
 import type { McpActivityRow } from "@/lib/mcp/activity";
 
 const DEBOUNCE_MS = 400;
@@ -41,6 +42,14 @@ export function McpAutoNavBridge() {
   const followingNode = useMcpFollowStore((s) => s.followingNode);
   const arrivedAt = useMcpFollowStore((s) => s.arrivedAt);
   const setFollowLock = useMcpFollowStore((s) => s.setFollowLock);
+  // Following moves the operator off whatever is on screen, and leaving the
+  // cockpit ends its stick stream. So it pauses under the same rule that holds
+  // back the shell's modals: a flight screen is open or a vehicle is armed.
+  const navAllowed = useShellModalsAllowed();
+  const navAllowedRef = useRef(navAllowed);
+  useEffect(() => {
+    navAllowedRef.current = navAllowed;
+  }, [navAllowed]);
 
   const mountedAtRef = useRef(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -55,13 +64,17 @@ export function McpAutoNavBridge() {
   // Auto-navigate to the latest terminal event while following. Backlog events
   // (older than mount) never trigger a jump, so a persisted Follow-Lock does not
   // teleport on load. Bursts debounce to a single jump to the newest target.
+  // An event that arrives while navigation is paused is dropped, not replayed
+  // after landing; the check repeats when the debounce ends.
   useEffect(() => {
     if (!followLock || !latestNav) return;
     if (latestNav.tsUs / 1000 < mountedAtRef.current) return; // backlog
+    if (!navAllowedRef.current) return;
 
     const row: McpActivityRow = latestNav;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
+      if (!navAllowedRef.current) return;
       const result = navigateToRow(row);
       if (result === null) return; // feed-only row, nothing to follow to
       const label =
@@ -138,7 +151,9 @@ export function McpAutoNavBridge() {
           <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-primary" />
         </span>
         <span className="text-xs text-text-secondary">
-          {t("watch.following", { node: followingNode ?? "…" })}
+          {navAllowed
+            ? t("watch.following", { node: followingNode ?? "…" })
+            : t("watch.followingPaused")}
         </span>
         <button
           type="button"

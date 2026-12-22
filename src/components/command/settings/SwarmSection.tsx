@@ -34,17 +34,22 @@ import {
   SWARM_CONFIG_KEYS,
   SWARM_FORMATIONS,
 } from "@/lib/swarm/config-keys";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import {
   ConfigIntField,
   ConfigReadonlyRow,
   ConfigSelectField,
   ConfigToggleField,
+  type ToggleConfirm,
   type WriteConfirm,
 } from "./ConfigFields";
 import { SwarmFlockingFields } from "./SwarmFlockingFields";
 import { InfoNote, Section } from "./Section";
+import { readConfigPath } from "./use-node-config";
 
 interface SectionProps {
+  /** The aircraft this page configures; its arm state gates the enable. */
+  droneId: string;
   config: Record<string, unknown> | null;
   readOnly: boolean;
   setValue: (key: string, value: string) => Promise<void>;
@@ -61,8 +66,38 @@ const PRECEDENCE_LEVELS = [
   "precedenceHold",
 ] as const;
 
-export function SwarmSection({ config, readOnly, setValue }: SectionProps) {
+type EnableBlock = "armed" | "unknown" | null;
+
+/** Why swarm cannot be turned on for `droneId` now: it reports armed, or its
+ * flight controller has not said it is disarmed. */
+function enableBlock(droneId: string): EnableBlock {
+  const fc = useNodeRegistryStore.getState().getEntry(droneId)?.fc;
+  if (fc?.armState === "armed") return "armed";
+  return fc?.managedId != null && fc.armState !== "disarmed" ? "unknown" : null;
+}
+
+export function SwarmSection({ droneId, config, readOnly, setValue }: SectionProps) {
   const t = useTranslations("nodeSettings.swarm");
+  const tLock = useTranslations("armedLock");
+
+  // Turning swarm on hands an aircraft in GUIDED to the swarm runtime, so it
+  // waits for a disarmed vehicle. Turning it off is always allowed.
+  const block = useNodeRegistryStore(() => enableBlock(droneId));
+  const isOff = readConfigPath(config, SWARM_CONFIG_KEYS.enabled) !== true;
+  const enableBlocked = isOff && block !== null;
+  const setEnabled = async (key: string, value: string) => {
+    // The confirmation can sit open while the vehicle arms.
+    if (value === "true" && enableBlock(droneId) !== null) {
+      throw new Error("Swarm not enabled: the vehicle may be armed");
+    }
+    await setValue(key, value);
+  };
+  const enableConfirm: ToggleConfirm = {
+    when: (next) => next,
+    title: t("enableConfirmTitle"),
+    message: t("enableConfirmMessage"),
+    confirmLabel: t("enableConfirmAction"),
+  };
 
   const formationOptions = SWARM_FORMATIONS.map((value) => ({
     value,
@@ -105,9 +140,15 @@ export function SwarmSection({ config, readOnly, setValue }: SectionProps) {
           label={t("enabledLabel")}
           hint={t("enabledHint")}
           config={config}
-          readOnly={readOnly}
-          setValue={setValue}
+          readOnly={readOnly || enableBlocked}
+          setValue={setEnabled}
+          confirm={enableConfirm}
         />
+        {enableBlocked && (
+          <p role="status" className="text-xs text-status-warning">
+            {tLock(block === "armed" ? "hard" : "hardUnknown")}
+          </p>
+        )}
       </div>
 
       {/* Formation — a closed set, because a name outside it produces no

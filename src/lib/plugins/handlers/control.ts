@@ -191,6 +191,7 @@ export function buildControlHandlers(
     const before = readTargetVehicle(t);
     const answer = await requestPluginConfirm({
       pluginId,
+      action: "follow_target",
       targetName: name,
       targetId: t.deviceId,
       title: "Plugin follow target",
@@ -327,6 +328,7 @@ export function buildControlHandlers(
     const before = readTargetVehicle(target);
     const answer = await requestPluginConfirm({
       pluginId,
+      action: "command",
       targetName: name,
       targetId: target.deviceId,
       title: "Plugin command",

@@ -84,6 +84,7 @@ export function buildMissionWriteHandler(
     const name = targetDisplayName(target);
     const answer = await requestPluginConfirm({
       pluginId,
+      action: "mission_write",
       targetName: name,
       targetId: target.deviceId,
       title: "Plugin mission write",

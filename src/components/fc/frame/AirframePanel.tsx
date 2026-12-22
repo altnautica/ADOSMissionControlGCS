@@ -12,6 +12,8 @@ import { PanelHeader } from "../shared/PanelHeader";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { vehicleMayBeArmed } from "../shared/RebootFcButton";
 import { Box, Save, HardDrive, AlertTriangle, Search } from "lucide-react";
 import { PX4_AIRFRAMES } from "./px4-airframes";
 import { SaveBarLabel } from "@/components/fc/shared/SaveBarLabel";
@@ -28,6 +30,9 @@ export function AirframePanel() {
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [customId, setCustomId] = useState<string | null>(null);
+  // The airframe awaiting the danger confirmation; nothing is staged before it.
+  const [confirmId, setConfirmId] = useState<number | null>(null);
 
   const panelParams = usePanelParams({ paramNames: AIRFRAME_PARAMS, panelId: "airframe", autoLoad: true });
   const {
@@ -44,7 +49,12 @@ export function AirframePanel() {
 
   const connected = useDroneManager(selectSelectedProtocol) !== null;
   const hasDirty = dirtyParams.size > 0;
-  const currentAirframe = params.get("SYS_AUTOSTART") ?? 0;
+  const selectedAirframe = params.get("SYS_AUTOSTART");
+  // What the vehicle holds: the last value seen with no staged edit over it.
+  const [vehicleAirframe, setVehicleAirframe] = useState<number | undefined>(undefined);
+  if (!dirtyParams.has("SYS_AUTOSTART") && selectedAirframe !== vehicleAirframe) {
+    setVehicleAirframe(selectedAirframe);
+  }
 
   const filteredAirframes = useMemo(() => {
     let list = PX4_AIRFRAMES;
@@ -62,12 +72,25 @@ export function AirframePanel() {
     return list;
   }, [selectedCategory, searchQuery]);
 
-  const currentEntry = PX4_AIRFRAMES.find(a => a.id === currentAirframe);
+  const currentEntry = PX4_AIRFRAMES.find(a => a.id === vehicleAirframe);
 
-  function selectAirframe(id: number) {
-    if (isHardBlocked) return;
+  function airframeLabel(id: number | undefined): string {
+    if (id === undefined) return tr("notReported");
+    const entry = PX4_AIRFRAMES.find(a => a.id === id);
+    return entry ? `${entry.name} (${id})` : tr("custom", { id });
+  }
+
+  const customValue = customId ?? (selectedAirframe === undefined ? "" : String(selectedAirframe));
+  const customValid = /^\d+$/.test(customValue);
+
+  /** Stage the confirmed airframe, unless the vehicle armed meanwhile. */
+  function stageAirframe() {
+    const id = confirmId;
+    setConfirmId(null);
+    if (id === null || vehicleMayBeArmed()) return;
     setLocalValue("SYS_AUTOSTART", id);
     setLocalValue("SYS_AUTOCONFIG", 1);
+    setCustomId(null);
   }
 
   return (
@@ -91,7 +114,7 @@ export function AirframePanel() {
           <div className="p-4 rounded-lg bg-bg-tertiary border border-border-default">
             <div className="text-xs text-text-tertiary mb-1">{tr("currentAirframe")}</div>
             <div className="text-sm font-medium text-text-primary">
-              {currentEntry ? `${currentEntry.name} (${currentEntry.id})` : tr("custom", { id: currentAirframe })}
+              {airframeLabel(vehicleAirframe)}
             </div>
             {currentEntry && (
               <div className="text-xs text-text-tertiary mt-1">{currentEntry.category}</div>
@@ -135,12 +158,12 @@ export function AirframePanel() {
               {filteredAirframes.map((af) => (
                 <button
                   key={af.id}
-                  onClick={() => selectAirframe(af.id)}
+                  onClick={() => setConfirmId(af.id)}
                   disabled={isHardBlocked}
                   className={`p-3 rounded-md text-left transition-colors border ${
-                    af.id === (params.get("SYS_AUTOSTART") ?? 0)
+                    af.id === selectedAirframe
                       ? "border-accent-primary bg-accent-primary/10 text-text-primary"
-                      : af.id === currentAirframe
+                      : af.id === vehicleAirframe
                         ? "border-status-success/30 bg-status-success/5 text-text-primary"
                         : "border-border-default bg-bg-tertiary text-text-secondary hover:bg-bg-tertiary"
                   }`}
@@ -156,16 +179,25 @@ export function AirframePanel() {
 
             {/* Custom ID input */}
             <div className="p-3 rounded-md bg-bg-tertiary border border-border-default">
-              <label className="text-xs text-text-secondary mb-2 block">{tr("customAirframeID")}</label>
+              <label htmlFor="custom-airframe-id" className="text-xs text-text-secondary mb-2 block">{tr("customAirframeID")}</label>
               <div className="flex gap-2">
                 <Input
+                  id="custom-airframe-id"
                   type="number"
                   min={0}
-                  value={String(params.get("SYS_AUTOSTART") ?? 0)}
-                  onChange={(e) => selectAirframe(Number(e.target.value) || 0)}
+                  value={customValue}
+                  onChange={(e) => setCustomId(e.target.value)}
                   disabled={isHardBlocked}
                   className="h-8 text-xs flex-1"
                 />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={isHardBlocked || !customValid}
+                  onClick={() => setConfirmId(Number(customValue))}
+                >
+                  {tr("selectCustom")}
+                </Button>
               </div>
             </div>
           </>
@@ -185,6 +217,19 @@ export function AirframePanel() {
         )}
       </div>
     </div>
+    <ConfirmDialog
+      open={confirmId !== null}
+      onCancel={() => setConfirmId(null)}
+      onConfirm={stageAirframe}
+      confirmDisabled={isHardBlocked}
+      title={tr("changeTitle")}
+      message={isHardBlocked ? hardBlockMessage : tr("changeMessage", {
+        from: airframeLabel(vehicleAirframe),
+        to: airframeLabel(confirmId ?? undefined),
+      })}
+      confirmLabel={tr("changeAction")}
+      variant="danger"
+    />
     </ArmedWarningBanner>
   );
 }

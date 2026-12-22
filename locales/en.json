@@ -190,7 +190,8 @@
       "batchFailed": "{summary}. Failed: {params}",
       "batchFailedWithMore": "{summary}. Failed: {params} and {more} more",
       "rebootRefused": "The FC refused the reboot command",
-      "rebootFailed": "Reboot command failed"
+      "rebootFailed": "Reboot command failed",
+      "resetNotSentArmed": "Factory reset not sent: the vehicle may be armed"
     },
     "pid": {
       "presetApplied": "Applied \"{name}\" preset — save to apply",
@@ -2045,6 +2046,9 @@
       "slotValue": "Slot {slot}",
       "enabledLabel": "Enable swarm participation",
       "enabledHint": "Master switch for the node's swarm services.",
+      "enableConfirmTitle": "Turn on swarm participation?",
+      "enableConfirmMessage": "Within a few seconds the node can command this aircraft whenever it is armed, in GUIDED and hears another drone. It can move sideways or climb to keep formation or separation.",
+      "enableConfirmAction": "Turn on swarm",
       "formationTitle": "Formation",
       "formationLabel": "Default formation",
       "formationHint": "The formation preset the node starts with. Only these five exist; anything else produces no formation at all.",
@@ -6955,6 +6959,9 @@
     "dismissError": "Dismiss error notification"
   },
   "plugins": {
+    "confirmSendCommand": "Send command",
+    "confirmWriteMission": "Write mission",
+    "confirmChangeTarget": "Change target",
     "updateAvailable": "Extension update available: {id} v{from} → v{to}",
     "sectionNavLabel": "Extensions section navigation",
     "sectionInstalled": "Installed",
@@ -8841,6 +8848,7 @@
       "follow": "Follow",
       "followHint": "Auto-navigate to each surface the MCP changes",
       "following": "Following MCP · {node}",
+      "followingPaused": "Following MCP · paused in flight",
       "stopFollow": "Stop",
       "collapse": "Collapse",
       "connecting": "Connecting…",
@@ -10891,7 +10899,12 @@
       "customAirframeID": "Custom Airframe ID",
       "custom": "Custom ({id})",
       "allCategories": "All categories",
-      "idLine": "ID: {id} | {category}"
+      "idLine": "ID: {id} | {category}",
+      "notReported": "Not reported",
+      "selectCustom": "Select",
+      "changeTitle": "Change airframe?",
+      "changeMessage": "Change the airframe from {from} to {to}? After you save and reboot, parameters reset to the new airframe's defaults and your tuning is lost.",
+      "changeAction": "Select airframe"
     },
     "firmwarePx4Section": {
       "retry": "Retry",

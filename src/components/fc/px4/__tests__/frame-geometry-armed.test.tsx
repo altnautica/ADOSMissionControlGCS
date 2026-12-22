@@ -60,7 +60,7 @@ describe("frame geometry while armed", () => {
   });
 
   it("classifies the heli swashplate type and frame params as geometry", () => {
-    for (const p of ["H_SW_TYPE", "FRAME_CLASS", "Q_FRAME_TYPE", "Q_TILT_MASK", "Q_TAILSIT_ENABLE", "CA_R0_PX"]) {
+    for (const p of ["H_SW_TYPE", "FRAME_CLASS", "FRAME_CONFIG", "SYS_AUTOSTART", "SYS_AUTOCONFIG", "Q_FRAME_TYPE", "Q_TILT_MASK", "Q_TAILSIT_ENABLE", "CA_R0_PX"]) {
       expect(isFrameGeometryParam(p), p).toBe(true);
     }
     for (const p of ["H_COL_MIN", "Q_TRANSITION_MS", "VT_F_TRANS_DUR", "Q_TAILSIT_ANGLE"]) {

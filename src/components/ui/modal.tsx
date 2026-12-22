@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -49,6 +49,10 @@ interface ModalProps {
   /** Hide the chrome title bar entirely. The child renders its own
    * header (e.g. a sticky strip with its own title + close affordance). */
   hideTitleBar?: boolean;
+  /** Where the modal renders when it must leave part of the screen uncovered:
+   * an element to render into and the overlay's box inside it. Defaults to a
+   * full-window overlay on `document.body`. */
+  overlayArea?: { container: HTMLElement; style: CSSProperties };
 }
 
 const SIZE_CLASS: Record<NonNullable<ModalProps["size"]>, string> = {
@@ -121,6 +125,7 @@ export function Modal({
   noBodyPadding,
   closeBlocked,
   hideTitleBar,
+  overlayArea,
 }: ModalProps) {
   const t = useTranslations("common");
   const depth = useContext(ModalDepthContext) + 1;
@@ -212,7 +217,11 @@ export function Modal({
     <ModalDepthContext.Provider value={depth}>
       <div
         ref={overlayRef}
-        className="fixed inset-0 z-[2000] flex items-center justify-center bg-scrim/60"
+        style={overlayArea?.style}
+        className={cn(
+          "flex items-center justify-center",
+          overlayArea ? "z-50 overflow-y-auto bg-scrim/50" : "fixed inset-0 z-[2000] bg-scrim/60",
+        )}
         onClick={(e) => {
           if (disableBackdropClose || closeBlocked) return;
           if (e.target === overlayRef.current) onClose();
@@ -277,6 +286,6 @@ export function Modal({
         </div>
       </div>
     </ModalDepthContext.Provider>,
-    document.body
+    overlayArea?.container ?? document.body
   );
 }

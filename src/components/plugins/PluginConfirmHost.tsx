@@ -8,7 +8,9 @@
  * order, so this host only ever shows one dialog. The Confirm button stays
  * disabled for a short arming delay after each dialog appears so a click aimed
  * at the previous dialog cannot approve the next one. Mounts once, alongside
- * the other shell-wide bridges (mirrors SkillConfirmHost).
+ * the other shell-wide bridges (mirrors SkillConfirmHost). On the flight
+ * screen the dialog covers only the area below the top bar, so STOP keeps the
+ * first press while a request waits.
  *
  * While this host is NOT mounted, `requestPluginConfirm` resolves `denied`, so
  * command.send / mission.write are denied — the safe default.
@@ -20,12 +22,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import {
+  BELOW_TOP_BAR,
+  closeFlightSheets,
+  useFlightRoot,
+} from "@/components/cockpit/flight/flight-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   PLUGIN_CONFIRM_ARM_DELAY_MS,
   setPluginConfirmHandler,
+  type PluginConfirmAction,
   type PluginConfirmRequest,
 } from "@/lib/plugins/confirm";
+import { useFlightScreenStore } from "@/stores/flight-screen-store";
+
+/** The confirm button's words, keyed under `plugins`. */
+const CONFIRM_LABEL_KEY: Record<PluginConfirmAction, string> = {
+  command: "confirmSendCommand",
+  mission_write: "confirmWriteMission",
+  follow_target: "confirmChangeTarget",
+};
 
 interface Pending {
   req: PluginConfirmRequest;
@@ -42,7 +59,17 @@ function targetLabel(req: PluginConfirmRequest): string {
 }
 
 export function PluginConfirmHost() {
+  const t = useTranslations("plugins");
   const [pending, setPending] = useState<Pending | null>(null);
+  // A cockpit opening or closing under a waiting request moves its dialog.
+  useFlightScreenStore((s) => s.mounted);
+  const flightRoot = useFlightRoot();
+
+  // The dialog replaces any open flight-screen sheet, as a skill confirm does.
+  const req = pending?.req;
+  useEffect(() => {
+    if (req && flightRoot) closeFlightSheets();
+  }, [req, flightRoot]);
 
   useEffect(() => {
     setPluginConfirmHandler(
@@ -81,7 +108,10 @@ export function PluginConfirmHost() {
 
   return (
     <ConfirmDialog
+      key={flightRoot ? "flight" : "shell"}
       open
+      overlayArea={flightRoot ? { container: flightRoot, style: BELOW_TOP_BAR } : undefined}
+      confirmLabel={t(CONFIRM_LABEL_KEY[pending.req.action])}
       onCancel={() => settle(false)}
       onConfirm={() => settle(true)}
       confirmDisabled={!pending.armed}

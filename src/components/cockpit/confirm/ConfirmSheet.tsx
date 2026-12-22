@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { useConfirmHold } from "./use-confirm-hold";
 import { HoldControl } from "./HoldControl";
 import { SlideToConfirm } from "./SlideToConfirm";
-import { AltitudeStepper } from "./AltitudeStepper";
+import { AltitudeStepper, parseAltitudeEntry } from "./AltitudeStepper";
 import { recordSafetyOverride, translatePolicyText } from "./confirm-text";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { BELOW_TOP_BAR, closeFlightSheets, useFlightRoot } from "../flight/flight-sheet";
@@ -60,9 +60,12 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
   );
   const checklistIncomplete = Boolean(policy.checklistAware) && !ready;
   const [override, setOverride] = useState(false);
-  const gestureEnabled = !checklistIncomplete || override;
-
-  const [altitudeM, setAltitudeM] = useState(policy.altitude?.defaultM ?? 0);
+  // Null while the altitude entry is not one the vehicle can be sent to.
+  const [altitudeM, setAltitudeM] = useState<number | null>(() =>
+    policy.altitude ? parseAltitudeEntry(String(policy.altitude.defaultM), policy.altitude) : null,
+  );
+  const altitudeInvalid = policy.altitude !== undefined && altitudeM === null;
+  const gestureEnabled = (!checklistIncomplete || override) && !altitudeInvalid;
 
   // On the flight screen the emergency stop has its own sheet (no guard window).
   const flightRoot = useFlightRoot();
@@ -90,8 +93,8 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
       const action = m?.[1] ?? m?.[2] ?? "skill";
       recordSafetyOverride(action, "preflight_incomplete");
     }
-    resolve(true, policy.altitude ? { altitudeM } : undefined);
-  }, [checklistIncomplete, policy.title, policy.altitude, altitudeM, resolve]);
+    resolve(true, altitudeM === null ? undefined : { altitudeM });
+  }, [checklistIncomplete, policy.title, altitudeM, resolve]);
 
   const hold = useConfirmHold({
     holdMs,
@@ -154,7 +157,7 @@ export function ConfirmSheet({ policy, droneId, onResolve }: ConfirmSheetProps) 
   }, [resolve]);
 
   const values = policy.altitude
-    ? { ...policy.values, altitude: altitudeM }
+    ? { ...policy.values, altitude: altitudeM ?? "–" }
     : policy.values;
   const title = translatePolicyText(t, policy.title, values);
   const message = translatePolicyText(t, policy.message, values);

@@ -13,10 +13,11 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
 import { SwarmSection } from "@/components/command/settings/SwarmSection";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 
 const BASE_CONFIG = {
   video: { wfb: { fleet_slot: 4 } },
@@ -42,7 +43,25 @@ const BASE_CONFIG = {
   },
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  useNodeRegistryStore.getState().clear();
+  vi.restoreAllMocks();
+});
+
+/** Report the configured aircraft's arm state, with its FC attached. */
+async function report(armState: "armed" | "disarmed" | "unknown", id = "node:swarm") {
+  await act(async () => {
+    const registry = useNodeRegistryStore.getState();
+    registry.upsertPresence(id, { name: id }, "local");
+    registry.attachFc(id, id);
+    registry.updateFcTelemetry(id, { armState, lastHeartbeat: Date.now() });
+    await new Promise((r) => setTimeout(r, 60));
+  });
+}
+
+const OFF_CONFIG = { ...BASE_CONFIG, swarm: { ...BASE_CONFIG.swarm, enabled: false } };
+const enableSwitch = () =>
+  screen.getByRole("switch", { name: "Enable swarm participation" }) as HTMLButtonElement;
 
 /** Type into the int field named `label` and press ITS Apply — the page has
  * several, and clicking the wrong one is a test bug that looks like a
@@ -56,7 +75,7 @@ function editAndApply(label: string, value: string) {
 function renderSection(config: Record<string, unknown> | null = BASE_CONFIG) {
   const setValue = vi.fn(async () => {});
   const utils = renderWithIntl(
-    <SwarmSection config={config} readOnly={false} setValue={setValue} />,
+    <SwarmSection droneId="node:swarm" config={config} readOnly={false} setValue={setValue} />,
   );
   return { setValue, utils };
 }
@@ -67,6 +86,51 @@ describe("SwarmSection honesty", () => {
     expect(
       screen.getByText(/commands the flight controller only while Enabled is on/),
     ).toBeTruthy();
+  });
+});
+
+describe("SwarmSection enable gate", () => {
+  it("asks before turning swarm on for a disarmed aircraft", async () => {
+    await report("disarmed");
+    const { setValue } = renderSection(OFF_CONFIG);
+    fireEvent.click(enableSwitch());
+    expect(setValue).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Turn on swarm" }));
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("swarm.enabled", "true"));
+  });
+
+  it.each(["armed", "unknown"] as const)("cannot be turned on while the arm state is %s", async (armState) => {
+    await report(armState);
+    const { setValue } = renderSection(OFF_CONFIG);
+    expect(enableSwitch().disabled).toBe(true);
+    fireEvent.click(enableSwitch());
+    expect(screen.queryByRole("button", { name: "Turn on swarm" })).toBeNull();
+    expect(setValue).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when the aircraft arms while the question is open", async () => {
+    await report("disarmed");
+    const { setValue } = renderSection(OFF_CONFIG);
+    fireEvent.click(enableSwitch());
+    await report("armed");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Turn on swarm" }));
+    });
+    expect(setValue).not.toHaveBeenCalled();
+  });
+
+  it("turns off at once while armed", async () => {
+    await report("armed");
+    const { setValue } = renderSection();
+    fireEvent.click(enableSwitch());
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("swarm.enabled", "false"));
+  });
+
+  it("ignores another aircraft's arm state", async () => {
+    await report("disarmed");
+    await report("armed", "node:other");
+    renderSection(OFF_CONFIG);
+    expect(enableSwitch().disabled).toBe(false);
   });
 });
 

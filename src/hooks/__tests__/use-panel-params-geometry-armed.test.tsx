@@ -22,7 +22,7 @@ import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
 import { usePanelParams } from "../use-panel-params";
 
-const NAMES = ["CA_ROTOR_COUNT", "MPC_XY_VEL_MAX"];
+const NAMES = ["CA_ROTOR_COUNT", "SYS_AUTOSTART", "SYS_AUTOCONFIG", "FRAME_CONFIG", "MPC_XY_VEL_MAX"];
 
 function setup() {
   const setParameter = vi.fn(async () => ({ success: true, resultCode: 0, message: "" }));
@@ -75,9 +75,9 @@ describe("staged frame geometry once the vehicle may be armed", () => {
     expect(result.current.dirtyParams.has("CA_ROTOR_COUNT")).toBe(true);
   });
 
-  it("Ctrl+S refuses the write", async () => {
+  it.each(["CA_ROTOR_COUNT", "SYS_AUTOSTART", "SYS_AUTOCONFIG", "FRAME_CONFIG"])("Ctrl+S refuses the write of %s", async (name) => {
     const setParameter = setup();
-    await stageThenArm("CA_ROTOR_COUNT", "armed");
+    await stageThenArm(name, "armed");
     const save = useFcPanelActionsStore.getState().saveToRam;
     let outcome: { attempted: number; ok: boolean } | undefined;
     await act(async () => { outcome = await save?.(); });

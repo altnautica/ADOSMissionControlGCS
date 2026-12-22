@@ -313,6 +313,7 @@ describe("command.send gates", () => {
       setPluginConfirmHandler(() => new Promise<boolean>(() => {}));
       const pending = requestPluginConfirm({
         pluginId: "p",
+        action: "command",
         targetName: "Drone 1",
         targetId: "d1",
         title: "t",

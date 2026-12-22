@@ -15,6 +15,11 @@ vi.mock("@/lib/input/pilot-stream", async (orig) => ({
   ...(await orig<typeof import("@/lib/input/pilot-stream")>()),
   requestPilotAction: (...a: unknown[]) => requestPilotAction(...a),
 }));
+const stopMotionSkills = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/skills", async (orig) => ({
+  ...(await orig<typeof import("@/lib/skills")>()),
+  stopMotionSkills,
+}));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/toast", async (orig) => ({
   ...(await orig<typeof import("@/components/ui/toast")>()),
@@ -26,6 +31,7 @@ import { LaunchSheet, LAUNCH_HOLD_MS } from "../LaunchSheet";
 import { parsePilotState } from "@/lib/hud/cockpit-frames";
 import { demoPilotWire } from "@/mock/mock-pilot";
 import { specString } from "@/lib/cockpit/spec-strings";
+import flightStateSpec from "@/lib/cockpit-spec/flight-state.json";
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import { useFlightSheetStore } from "@/components/cockpit/flight/flight-sheet";
 import { refusalText } from "@/lib/hud/refusal";
@@ -50,6 +56,7 @@ beforeEach(() => {
   requestPilotAction.mockReset();
   requestPilotAction.mockImplementation(() => new Promise(() => {}));
   toast.mockClear();
+  stopMotionSkills.mockClear();
   useFlightSheetStore.setState({ open: null });
   checklist("d1", [{ id: "link", label: "Link", state: "pass" }], true);
 });
@@ -102,6 +109,45 @@ describe("ModeSheet", () => {
     expect(explain.textContent).toContain("Bypass: Route round obstacles");
     expect(explain.textContent).toContain("Brake: Stop and hold at obstacles");
     expect(screen.getByText("Bypass").closest("[title]")?.getAttribute("title")).toBe("Bypass: Route round obstacles");
+  });
+
+  it.each([
+    ["control mode", "Bypass", { control_mode: "ados" }],
+    ["avoidance", "Bypass", { avoid: "bypass" }],
+  ])("pressing the active %s sends nothing and stops no skill", (kind, avoidLabel, over) => {
+    const state = pilot(over);
+    render(
+      <IntlWrapper>
+        <ModeSheet droneId="d1" pilot={state} groundStationLink={false} onClose={() => {}} />
+      </IntlWrapper>,
+    );
+    const label =
+      kind === "avoidance"
+        ? avoidLabel
+        : flightStateSpec.mode_sheet.control_mode.labels[
+            flightStateSpec.mode_sheet.control_mode.values.indexOf(state.controlMode ?? "")
+          ];
+    const segment = screen.getByText(label).closest("button")!;
+    fireEvent.pointerDown(segment);
+    fireEvent.pointerUp(segment);
+    fireEvent.click(segment);
+    expect(requestPilotAction).not.toHaveBeenCalled();
+    expect(stopMotionSkills).not.toHaveBeenCalled();
+  });
+
+  it("a touch on an avoidance mode acts on the click, not on pointer-down", () => {
+    render(
+      <IntlWrapper>
+        <ModeSheet droneId="d1" pilot={pilot({ avoid: "bypass" })} groundStationLink={false} onClose={() => {}} />
+      </IntlWrapper>,
+    );
+    const brake = screen.getByText("Brake").closest("button")!;
+    fireEvent.pointerDown(brake);
+    fireEvent.pointerCancel(brake);
+    expect(requestPilotAction).not.toHaveBeenCalled();
+    fireEvent.click(brake);
+    expect(requestPilotAction).toHaveBeenCalledTimes(1);
+    expect(requestPilotAction).toHaveBeenCalledWith("avoid:brake", undefined);
   });
 
   it("Escape closes it", () => {

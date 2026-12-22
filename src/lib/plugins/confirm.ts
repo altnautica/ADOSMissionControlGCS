@@ -32,8 +32,12 @@ export const PLUGIN_CONFIRM_TIMEOUT_MS = 30_000;
  */
 export const PLUGIN_CONFIRM_ARM_DELAY_MS = 1_000;
 
+/** What approving a request does; names the confirm button. */
+export type PluginConfirmAction = "command" | "mission_write" | "follow_target";
+
 export interface PluginConfirmRequest {
   pluginId: string;
+  action: PluginConfirmAction;
   /** Operator-facing name of the drone the action targets. */
   targetName: string;
   /** Device id of the drone the action targets. */

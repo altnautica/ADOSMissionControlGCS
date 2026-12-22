@@ -11,7 +11,7 @@ import {
 } from "@/lib/plugins/confirm";
 
 function req(pluginId: string, title = "t"): PluginConfirmRequest {
-  return { pluginId, targetName: "Drone 1", targetId: "d1", title, body: "b" };
+  return { pluginId, action: "command", targetName: "Drone 1", targetId: "d1", title, body: "b" };
 }
 
 /** A host that records what it shows and lets the test answer it. */

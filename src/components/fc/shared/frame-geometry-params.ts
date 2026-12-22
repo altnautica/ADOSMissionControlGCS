@@ -6,7 +6,7 @@
  * @license GPL-3.0-only
  */
 
-const FRAME_GEOMETRY = /^(FRAME_CLASS|FRAME_TYPE|CA_.+|VT_TYPE|Q_ENABLE|Q_FRAME_.+|Q_TAILSIT_ENABLE|Q_TILT_.+|H_SW_TYPE)$/;
+const FRAME_GEOMETRY = /^(FRAME_CLASS|FRAME_TYPE|FRAME_CONFIG|SYS_AUTOSTART|SYS_AUTOCONFIG|CA_.+|VT_TYPE|Q_ENABLE|Q_FRAME_.+|Q_TAILSIT_ENABLE|Q_TILT_.+|H_SW_TYPE)$/;
 
 export function isFrameGeometryParam(name: string): boolean {
   return FRAME_GEOMETRY.test(name);

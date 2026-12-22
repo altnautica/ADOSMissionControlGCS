@@ -169,6 +169,8 @@ export function useParameterEdits(): ParameterEditsState {
   const resetToDefaults = useCallback(async () => {
     const protocol = useDroneManager.getState().getSelectedProtocol();
     if (!protocol) { setError(t("noDroneConnected")); return; }
+    // The confirmation can sit open while the vehicle arms; never reset then.
+    if (vehicleMayBeArmed()) { toast(tToast("resetNotSentArmed"), "error"); return; }
     setSaving(true); setError(null);
     try {
       const result = await protocol.resetParametersToDefault();
@@ -184,7 +186,7 @@ export function useParameterEdits(): ParameterEditsState {
       }
     } catch (err) { setError(err instanceof Error ? err.message : "Reset command failed"); }
     finally { setSaving(false); }
-  }, [downloadParams, setError, t]);
+  }, [downloadParams, setError, t, toast, tToast]);
 
   const exportMissionPlanner = useCallback(() => {
     exportParamFile(parameters, modified, { format: "mp" });

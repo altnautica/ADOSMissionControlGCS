@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { Modal } from "./modal";
 import { Button } from "./button";
@@ -22,6 +22,8 @@ interface ConfirmDialogProps {
    * would be too easy to fire by accident.
    */
   typedPhrase?: string;
+  /** See the Modal's `overlayArea`. */
+  overlayArea?: ComponentProps<typeof Modal>["overlayArea"];
 }
 
 export function ConfirmDialog({
@@ -35,6 +37,7 @@ export function ConfirmDialog({
   variant = "primary",
   confirmDisabled = false,
   typedPhrase,
+  overlayArea,
 }: ConfirmDialogProps) {
   const t = useTranslations("common");
   const [typed, setTyped] = useState("");
@@ -53,6 +56,7 @@ export function ConfirmDialog({
       open={open}
       onClose={onCancel}
       title={title}
+      overlayArea={overlayArea}
       className="max-w-lg"
       // A destructive confirmation is an alert, not an ordinary dialog, and
       // opening it with focus on the confirm button means one stray Enter

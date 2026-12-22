@@ -4,7 +4,8 @@
  * A press-and-hold control: it fires once the pointer (or Enter/Space) has
  * been held for `holdMs`, and shows the fill while held. Releasing early
  * cancels and shows the keep-holding hint (`hold.keep_holding`) next to the
- * control for {@link KEEP_HOLDING_MS}. With `holdMs` 0 it fires on click.
+ * control for {@link KEEP_HOLDING_MS}. With `holdMs` 0 it fires on click, so a
+ * touch that turns into a scroll does nothing.
  *
  * @module cockpit/v2/HoldButton
  * @license GPL-3.0-only
@@ -93,10 +94,7 @@ export function HoldButton({
 
   const start = useCallback(() => {
     if (disabled) return;
-    if (holdMs <= 0) {
-      onFire();
-      return;
-    }
+    if (holdMs <= 0) return;
     started.current = performance.now();
     const step = () => {
       if (started.current === null) return;
@@ -125,8 +123,12 @@ export function HoldButton({
         onPointerUp={release}
         onPointerLeave={release}
         onPointerCancel={release}
+        onClick={() => {
+          if (holdMs <= 0) onFire();
+        }}
         onKeyDown={(e) => {
-          if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+          // Without a hold the browser's own Enter/Space click fires it.
+          if (holdMs > 0 && (e.key === "Enter" || e.key === " ") && !e.repeat) {
             e.preventDefault();
             start();
           }
