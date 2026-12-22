@@ -6,31 +6,78 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Mission Control is now local-first: no accounts, no backend, and no cloud
-relay. Your nodes, history and settings stay on your own devices, and remote
-reach goes through your own Tailscale network.
+This release covers the work from 2026-12-13 to 2026-12-22, since 0.68.0.
+Three threads run through it.
+
+The first is that Mission Control is now local-first: no accounts, no backend,
+and no cloud relay. Your nodes, history and settings stay on your own devices,
+and remote reach goes through your own Tailscale network.
+
+The second is the interface. Every node opens on a flight-data home page: a
+flight display over the live picture, the map, and a panel of tabs. The
+vehicle configuration pages are rebuilt around a drawing of what each setting
+does, with live readings on top, aligned controls and one save bar. Cards,
+readings, text sizes and colours follow one set of rules on every page.
+
+The third is correctness. Pages show and save only what the connected vehicle
+has, a value nobody reported reads as a dash instead of zero, a refused
+command says so, and nothing from one node stays on screen under the next.
 
 ### Added
 
+- **Node home page.** Drones, flight controllers, ground stations, visors and compute nodes each open on a page laid out for what they do. The flight display draws over the live video, or over an artificial horizon when there is none. You can swap or expand the views and choose the quick values, and the choice is kept per kind of node. Tabs hold actions, messages, preflight checks, outputs, the link, services and logs.
+- **Extension tabs on the home page.** An extension can add its own tab there (`node_home_tabs`); it needs Drone Agent 0.127.0.
+- **Configuration workbench.** Airframe, outputs, receiver, flight modes, battery, failsafe, fence, return, estimator, tuning, filters and the rest each show a drawing driven by the vehicle's own settings and live readings. Search finds a setting by name or by parameter, and the Setup overview lists what still needs work.
+- **New configuration pages.** ArduPilot: speeds, position control, motors, arming checks, proximity, precision landing, soaring, rover drive, speed controllers, sub pilot controls, relays, winch, network and logging. PX4: attitude, estimator, arming and telemetry links. Betaflight and iNav: PID, filters, receiver, GPS, ports, LED strip and every named setting.
 - **Remote access with Tailscale.** A node's Remote access page installs Tailscale on the node, logs it in (open, copy or scan the login link, or use an auth key) and publishes it over HTTPS on your tailnet with one click. The page shows each step's state, including when HTTPS certificates are off in the tailnet or an admin still has to approve the node. The Cloudflare tunnel section stays below it.
 - **Connect over Tailscale.** A node can hold a Tailscale address (`https://<node>.<tailnet>.ts.net`) beside its LAN address. Mission Control tries the LAN first and falls back to the tailnet; the connection chip and the Nodes view say which is live. Telemetry, MAVLink and video run over the one HTTPS address.
 - **Add a node, three ways.** On this network (discovered nodes or a host/IP), Tailscale (paste the node's address), and This computer.
 - **Share node.** A link and QR code that add a paired node to another device. The link carries the node's access key, and the dialog says so.
+- **Follow this device.** A cockpit skill that keeps the drone on the operator's own position. It needs an armed, airborne drone and a fresh, accurate fix, and ends when the fix or the link is lost.
+- **Radio adapters.** Each adapter card has a role selector, with survey and idle roles. The radio panel shows which driver path is in use and offers the channel widths the paired radio advertises.
+- **USB radio on the desktop app.** A desktop build that bundles the radio sidecars can bind a drone and run the ground link over a USB radio on this computer. The published installers do not bundle them yet.
+- **Settings search**, and one change bar that saves text and numbers together.
 - **Backups can include nodes.** Settings → Data export has an option to include paired nodes and their access keys; off by default.
 - **What's new.** A read-only update feed in the header with an unread dot.
 
 ### Changed
 
+- **Look and layout.** Text is at least 11 px and in sentence case, surfaces stand off the background, cards fill their row, and pages use the full width. Banners no longer push the page or the cockpit's STOP control down.
+- **Fleet pages.** The counters filter the grid, and one rule decides whether a node counts as online, so an offline node never reads as armed. The chosen view, pinned feeds and folded panels survive a reload.
+- **Planner and logs.** Replacing a plan always offers to save it, including fence-only plans. Flight logs compare two to five flights in one view. Units follow the setting on every page.
+- **Languages.** All 15 translations are complete again, and unused strings are gone.
+- **Loading.** A page loads only its own strings, views and charts. Pages that are hidden poll slowly or not at all.
 - Pairing links accept `?host=`, `?url=` (a Tailscale address) and `#import=` (a shared node).
 - Flight history, flight logs, aircraft, batteries, signing keys and extension installs are kept locally only.
 - The extension registry is read from `https://registry.altnautica.com` (override with `NEXT_PUBLIC_ADOS_REGISTRY_URL`).
 - An extension's model and service status is read from the node's own install list.
+
+### Fixed
+
+- **3D views.** Simulate and the planner's 3D view work under the production content policy; in 0.68.0 they did not load on the hosted app.
+- **Hidden windows.** The ground station heartbeat and the follow stream keep their rate when the tab is hidden or the desktop window is minimised, so a vehicle no longer sees the ground station drop out.
+- **Swarm commands** go only to the selected drones the active filter shows, and the confirmation names them. Turning swarm on asks first and is refused while the aircraft is armed.
+- **Mission start** needs the drone to hold the plan on screen. A failed fence upload keeps Retry first.
+- **Battery failsafe on ArduPilot, failsafe on Rover, and flight modes on PX4** use the names, ranges and slots of the connected firmware.
+- **Configuration values.** A cleared field no longer stages 0, an out-of-range value is refused, Refresh reads the vehicle again, and leaving a page with unsaved changes asks first.
+- **Cockpit.** Touching the active control mode no longer stops a running skill, take-off height keeps what was typed, a hold or slide that is interrupted does not fire, and a refused command is shown.
+- **Recordings.** A flight is written in small pieces while it is flown and finished after a reload or a crash. Recording resumes when a link comes back in flight.
+- **Switching nodes.** Networks, positions, radio readings, camera lists and draft settings of the previous node are cleared, and late answers are dropped.
+- **Permanent delete** acts only on records that are in the trash and visible.
+- **CAN tools.** Frame injection is refused while armed and confirmed once per session. The ESC sweep sends zero before it closes.
+- **Firmware flashing.** An already cancelled flash never starts, and a serial timeout no longer loses bytes.
+- Exported parameter files write values as short decimals (#92).
 
 ### Removed
 
 - Sign-in, accounts, cloud mode, cloud sync, the cloud relay and cloud video, MQTT, pairing codes, and community comments, roadmap and contact pages.
 - The full-stack self-host deployer and its broker and video-relay tools. Running your own copy is now one server; see `SELFHOSTING.md`.
 - The stored "P2P over MQTT" video setting becomes Auto on upgrade.
+
+### Notes
+
+- Output bars from the agent's own telemetry, extension home tabs, and the refusal to launch without a mission need Drone Agent 0.127.0. Everything else works with 0.126.4.
+- Flash, serial, CAN and Wi-Fi changes in this release were tested against simulators and test doubles, not on hardware.
 
 ## [0.68.0] - 2026-12-09
 
