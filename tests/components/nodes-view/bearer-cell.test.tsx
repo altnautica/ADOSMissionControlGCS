@@ -115,10 +115,10 @@ describe("ReachCell — WFB bearer", () => {
 
     expect(screen.getByText(/via Ground A/)).toBeDefined();
     expect(screen.getByText("-51 dBm")).toBeDefined();
-    // A verified link reads green.
-    expect(container.querySelector("[title]")!.className).toContain(
-      "status-success",
-    );
+    // A verified link is quiet and carries the verified mark.
+    const chip = container.querySelector("[title]")!;
+    expect(chip.className).not.toContain("status-warning");
+    expect(chip.textContent).toContain("✓");
   });
 
   it("reads unverified with no RSSI when no frame was heard (no fabricated reading)", () => {

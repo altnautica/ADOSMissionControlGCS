@@ -86,7 +86,7 @@ describe("RadioAdaptersView · per-stream FEC", () => {
     render(wrap(<RadioAdaptersView adapters={adapters} summary={diversitySummary(adapters)} historyKey="gs-fec" />));
     const shared = screen.getByRole("group", { name: "wlan1" });
     expect(shared.textContent).toContain("FEC recovered—");
-    expect(shared.textContent).toContain("≈ 1.00 %");
+    expect(shared.textContent).toContain("≈ 1.00%");
     const own = screen.getByRole("group", { name: "wlan2" });
     expect(own.textContent).toContain("FEC recovered612");
     expect(own.textContent).not.toContain("≈");

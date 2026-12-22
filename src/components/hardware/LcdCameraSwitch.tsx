@@ -23,8 +23,10 @@ import {
   Select,
   type SelectOption,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import type { VideoCameraRow } from "@/lib/agent/agent-api.generated";
 import { cn } from "@/lib/utils";
 
@@ -45,8 +47,9 @@ function resolutionOf(entry: VideoCameraRow): string | null {
   return entry.width > 0 && entry.height > 0 ? `${entry.width}x${entry.height}` : null;
 }
 
-export function LcdCameraSwitch() {
-  const client = useAgentConnectionStore((s) => s.client);
+export function LcdCameraSwitch({ nodeDeviceId }: { nodeDeviceId: string | null }) {
+  // This node's own connection only: a switch must not land on another box.
+  const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const t = useTranslations("hardware.lcdCameraSwitch");
   const { toast } = useToast();
 
@@ -134,40 +137,25 @@ export function LcdCameraSwitch() {
   const single = cameras.length === 1;
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary">
-      <header className="flex items-center justify-between border-b border-border-default px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Camera size={16} className="text-accent-primary" />
-          <h2 className="text-sm font-display font-semibold text-text-primary">
-            {t("title")}
-          </h2>
-        </div>
-        <button
-          type="button"
+    <Card
+      title={t("title")}
+      icon={Camera}
+      state={loading ? "loading" : empty ? "empty" : "ready"}
+      emptyText={t("emptyDescription")}
+      trailing={
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<RefreshCw size={12} />}
+          loading={refreshing}
+          disabled={!client}
           onClick={() => void fetchCameras("refresh")}
-          disabled={!client || refreshing}
-          className={cn(
-            "flex items-center gap-1.5 rounded px-2 py-1 text-2xs font-medium text-text-secondary",
-            "border border-border-default hover:border-accent-primary/40 hover:text-text-primary",
-            (!client || refreshing) && "cursor-not-allowed opacity-60",
-          )}
-          aria-label={t("refresh")}
         >
-          {refreshing ? (
-            <Loader2 size={12} className="animate-spin" />
-          ) : (
-            <RefreshCw size={12} />
-          )}
           {t("refresh")}
-        </button>
-      </header>
-
-      <div className="flex flex-col gap-3 px-4 py-4">
-        {loading ? (
-          <p className="text-xs text-text-tertiary">{t("loading")}</p>
-        ) : empty ? (
-          <p className="text-xs text-text-tertiary">{t("emptyDescription")}</p>
-        ) : (
+        </Button>
+      }
+      bodyClassName="gap-3"
+    >
           <ul className="flex flex-col gap-2" role="list">
             {cameras.map((c) => {
               const isPrimary = c.device_path === effectivePrimary;
@@ -177,10 +165,10 @@ export function LcdCameraSwitch() {
                   data-camera-path={c.device_path}
                   data-primary={isPrimary}
                   className={cn(
-                    "flex flex-col gap-1 rounded border px-3 py-2 text-xs",
+                    "flex flex-col gap-1 rounded-md px-2.5 py-2 text-xs",
                     isPrimary
-                      ? "border-accent-primary/60 bg-accent-primary/10"
-                      : "border-border-default bg-bg-tertiary",
+                      ? "bg-accent-primary/10"
+                      : "bg-bg-tertiary/50",
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -189,7 +177,7 @@ export function LcdCameraSwitch() {
                     </span>
                     {isPrimary ? (
                       <span
-                        className="rounded bg-accent-primary/20 px-2 py-0.5 text-2xs font-medium text-accent-primary"
+                        className="rounded-sm bg-accent-primary/20 px-1.5 py-0.5 text-2xs font-medium text-accent-primary"
                         data-testid="primary-badge"
                       >
                         {t("primaryBadge")}
@@ -198,7 +186,7 @@ export function LcdCameraSwitch() {
                   </div>
                   <div className="flex items-center gap-3 text-2xs text-text-secondary">
                     <span className="font-mono">{c.device_path}</span>
-                    <span className="rounded border border-border-default px-1.5 py-0.5 text-2xs text-text-tertiary">
+                    <span className="text-2xs text-text-tertiary">
                       {inferType(c)}
                     </span>
                     {resolutionOf(c) ? (
@@ -211,9 +199,8 @@ export function LcdCameraSwitch() {
               );
             })}
           </ul>
-        )}
 
-        {!empty && !single ? (
+        {!single && (
           <div className="flex flex-col gap-2">
             <label className="text-2xs text-text-secondary">
               {t("switchLabel")}
@@ -236,8 +223,7 @@ export function LcdCameraSwitch() {
               </p>
             ) : null}
           </div>
-        ) : null}
-      </div>
-    </section>
+        )}
+    </Card>
   );
 }

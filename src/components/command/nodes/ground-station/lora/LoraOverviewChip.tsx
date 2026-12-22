@@ -11,7 +11,6 @@
  */
 
 import { useTranslations } from "next-intl";
-import { RadioTower } from "lucide-react";
 import {
   groundStationApiFromAgent,
   type LoraDutyCycleRule,
@@ -20,7 +19,7 @@ import {
 import { useClockTick } from "@/lib/agent/freshness";
 import { useClockStore } from "@/stores/clock-store";
 import { useLoraStore } from "@/stores/ground-station/lora-store";
-import { Chip } from "../lane-ui";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { formatCountdown, loraTxState, remainingMs } from "./lora-format";
 
 /** Highest duty use across the plan's duty-cycle sub-bands, or null. */
@@ -65,10 +64,9 @@ export function LoraOverviewChip({ status, fetchedAt, now }: LoraOverviewChipPro
   }
   return (
     <span role="status" aria-label={text}>
-      <Chip tone={tone}>
-        <RadioTower size={11} />
+      <LinkChip tone={tone}>
         {text}
-      </Chip>
+      </LinkChip>
     </span>
   );
 }

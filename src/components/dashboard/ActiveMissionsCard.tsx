@@ -5,6 +5,8 @@ import { fleetSummaryEqual, selectFleet, useFleetDrones } from "@/stores/node-re
 import { selectFleetSummary } from "@/stores/node-registry/fleet-summary";
 import { useBatteryThresholds } from "@/lib/battery-bands";
 import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { CardHeadline } from "./CardHeadline";
 
 export function ActiveMissionsCard() {
   const t = useTranslations("dashboard");
@@ -13,31 +15,21 @@ export function ActiveMissionsCard() {
   // known to be down either: it is listed as link lost rather than dropped.
   const { inFlight, linkLost } = selectFleetSummary(drones, useBatteryThresholds());
 
+  const empty = inFlight.length === 0 && linkLost.length === 0;
   return (
-    <Card title={t("activeMissions.title")}>
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-2xs text-text-secondary">{t("activeMissions.inFlight")}</span>
-        <span className="text-lg font-mono font-semibold text-text-primary tabular-nums">
-          {inFlight.length}
-        </span>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        {inFlight.length === 0 && linkLost.length === 0 && (
-          <span className="text-xs text-text-tertiary">{t("activeMissions.noActiveMissions")}</span>
-        )}
-        {inFlight.map((d) => (
-          <div key={d.id} className="flex items-center justify-between">
-            <span className="text-xs text-text-secondary truncate">{d.name}</span>
-            <span className="text-2xs font-mono text-text-tertiary tabular-nums">
-              {d.flightMode}
-            </span>
-          </div>
-        ))}
+    <Card
+      title={t("activeMissions.title")}
+      trailing={<CardHeadline value={inFlight.length} label={t("activeMissions.inFlight")} />}
+      state={empty ? "empty" : "ready"}
+      emptyText={t("activeMissions.noActiveMissions")}
+    >
+      {/* The list scrolls: a long one must not stretch the cards beside it. */}
+      <div className="min-h-24 flex-1 basis-0 overflow-y-auto">
         {linkLost.map((d) => (
-          <div key={d.id} className="flex items-center justify-between">
-            <span className="text-xs text-text-secondary truncate">{d.name}</span>
-            <span className="text-2xs font-mono text-status-error">LINK LOST</span>
-          </div>
+          <StatRow key={d.id} text label={d.name} value={t("activeMissions.linkLost")} tone="error" />
+        ))}
+        {inFlight.map((d) => (
+          <StatRow key={d.id} label={d.name} value={d.flightMode} />
         ))}
       </div>
     </Card>

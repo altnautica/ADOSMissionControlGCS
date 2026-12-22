@@ -5,8 +5,8 @@
  * @description Compute usage for the Perception hub: the node's core (CPU /
  * memory / disk / temp) gauges plus an NPU-utilization bar. The NPU bar renders
  * ONLY when the engine forwards a real utilization value (no
- * fabricated 0); otherwise a calm "not reported" line stands. Reuses the same
- * ResourceBar the system gauges use so the NPU bar reads on the same scale.
+ * fabricated 0); otherwise a calm "not reported" line stands. It uses the
+ * meters of the system gauges, so the NPU bar reads on the same scale.
  * @license GPL-3.0-only
  */
 
@@ -14,10 +14,10 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Activity, AlertTriangle, Cpu } from "lucide-react";
 
-import {
-  ResourceBar,
-  SystemResourceGauges,
-} from "@/components/command/shared/SystemResourceGauges";
+import { ResourceMeters } from "@/components/command/shared/SystemResourceGauges";
+import { Card } from "@/components/ui/card";
+import { Meter } from "@/components/ui/meter";
+import { useFreshness } from "@/lib/agent/freshness";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useVisionEngineStatus, type VisionEngineConnection } from "@/hooks/use-vision-engine-models";
@@ -49,6 +49,8 @@ export function PerceptionUsageCard({ agent }: { agent?: VisionEngineConnection 
     return () => clearInterval(id);
   }, [connected, fetchResources]);
 
+  const freshness = useFreshness();
+  const stale = freshness.state === "stale" || freshness.state === "offline";
   const npuUtil = status.known ? status.npuUtilizationPct : null;
   // A detector backend that is not running a real model is said so, never
   // shown as a working detector.
@@ -60,47 +62,29 @@ export function PerceptionUsageCard({ agent }: { agent?: VisionEngineConnection 
         : null;
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-3 space-y-3">
-      <h3 className="flex items-center gap-1.5 text-xs text-text-secondary">
-        <Cpu size={13} aria-hidden="true" />
-        {tv("usageTitle")}
-      </h3>
+    <Card title={tv("usageTitle")} icon={Cpu} bodyClassName="gap-3">
       {backendNotice && (
         <div
           role="status"
-          className="flex items-start gap-1.5 rounded border border-status-warning/40 px-2 py-1.5 text-2xs text-status-warning"
+          className="flex items-start gap-1.5 rounded-md bg-status-warning/10 px-2.5 py-1.5 text-2xs text-status-warning"
         >
           <AlertTriangle size={12} className="mt-px flex-shrink-0" aria-hidden="true" />
           <span>{backendNotice}</span>
         </div>
       )}
-
       {resources ? (
-        <SystemResourceGauges resources={resources} />
+        <ResourceMeters resources={resources} stale={stale} />
       ) : (
-        <div className="text-2xs text-text-tertiary text-center py-2">
+        <p className="py-2 text-center text-2xs text-text-tertiary">
           {ownNode ? tv("coreUsageAwaiting") : tv("coreUsageUnreachable")}
-        </div>
+        </p>
       )}
-
-      {/* NPU — truthful: rendered only when the node reports a real value. */}
-      <div className="border-t border-border-default pt-2">
-        {npuUtil != null ? (
-          <ResourceBar
-            icon={Activity}
-            label={ta("npu")}
-            percent={npuUtil}
-            detail={ta("utilization", { pct: npuUtil.toFixed(1) })}
-            stale={false}
-            staleLabel=""
-          />
-        ) : (
-          <div className="flex items-center gap-1.5 text-2xs text-text-tertiary">
-            <Activity size={10} className="flex-shrink-0" aria-hidden="true" />
-            <span>{tv("npuUtilizationUnavailable")}</span>
-          </div>
-        )}
-      </div>
-    </section>
+      {/* Drawn only when the node reports a real value. */}
+      {npuUtil != null ? (
+        <Meter icon={Activity} label={ta("npu")} value={npuUtil} stale={stale} />
+      ) : (
+        <p className="text-2xs text-text-tertiary">{tv("npuUtilizationUnavailable")}</p>
+      )}
+    </Card>
   );
 }

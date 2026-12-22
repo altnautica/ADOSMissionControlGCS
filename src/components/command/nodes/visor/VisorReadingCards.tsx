@@ -19,7 +19,9 @@ import type {
 } from "@/lib/api/agent/sensors";
 import { formatDurationSeconds } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
-import { ReadingCard, ReadingRow } from "./reading-card";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { StaleChip } from "./StaleChip";
 import {
   LEVEL_TEXT,
   formatBinaryBytes,
@@ -40,32 +42,34 @@ export function BatteryCard({ battery, staleAt }: { battery: Reading<BatteryHeal
   const t = useTranslations("visor.overview");
   const pack = battery?.enabled ? battery.packs[0] : undefined;
   return (
-    <ReadingCard title={t("battery")} staleAt={staleAt}>
+    <Card title={t("battery")} trailing={<StaleChip readAt={staleAt} />}>
       {battery === undefined || battery === null ? (
         <Muted>{t("notRead")}</Muted>
       ) : !pack ? (
         <Muted>{t("batteryNone")}</Muted>
       ) : (
         <>
-          <ReadingRow
+          <StatRow
             label={t("charge")}
-            value={pack.remaining_pct === null ? "-" : `${Math.round(pack.remaining_pct)} %`}
+            value={pack.remaining_pct === null ? null : Math.round(pack.remaining_pct)}
+            unit="%"
           />
-          <ReadingRow
+          <StatRow
             label={t("voltage")}
-            value={pack.voltage_v === null ? "-" : `${pack.voltage_v.toFixed(1)} V`}
+            value={pack.voltage_v?.toFixed(1)}
+            unit="V"
           />
-          <ReadingRow
+          <StatRow
             label={t("toReserve")}
             value={
               pack.prediction.eta_s === null || battery.stale || pack.stale
-                ? "-"
+                ? null
                 : formatDurationSeconds(pack.prediction.eta_s)
             }
           />
         </>
       )}
-    </ReadingCard>
+    </Card>
   );
 }
 
@@ -75,15 +79,17 @@ export function StorageCard({ storage, staleAt }: { storage: Reading<StorageStat
   const cap = storage?.capture ?? null;
   const level = cap ? ({ ok: "ok", near_full: "warn", full: "bad" } as const)[cap.state] : undefined;
   return (
-    <ReadingCard
+    <Card
       title={t("storage")}
-      staleAt={staleAt}
       trailing={
-        cap && level ? (
-          <span className={cn("text-2xs font-medium", LEVEL_TEXT[level])}>
-            {t(`storageState.${cap.state}`)}
-          </span>
-        ) : undefined
+        <>
+          <StaleChip readAt={staleAt} />
+          {cap && level ? (
+            <span className={cn("text-2xs font-medium", LEVEL_TEXT[level])}>
+              {t(`storageState.${cap.state}`)}
+            </span>
+          ) : null}
+        </>
       }
     >
       {!storage ? (
@@ -92,14 +98,14 @@ export function StorageCard({ storage, staleAt }: { storage: Reading<StorageStat
         <Muted>{t("storageNone")}</Muted>
       ) : (
         <>
-          <ReadingRow
+          <StatRow
             label={t("free")}
             value={t("freeOf", { free: formatBinaryBytes(vol.free_bytes), total: formatBinaryBytes(vol.total_bytes) })}
           />
           {cap && (
             <>
-              <ReadingRow label={t("budget")} value={`${cap.budget_pct} %`} />
-              <ReadingRow
+              <StatRow label={t("budget")} value={cap.budget_pct} unit="%" />
+              <StatRow
                 label={t("sessions")}
                 value={t("sessionsUploaded", { uploaded: cap.uploaded, total: cap.sessions })}
               />
@@ -107,7 +113,7 @@ export function StorageCard({ storage, staleAt }: { storage: Reading<StorageStat
           )}
         </>
       )}
-    </ReadingCard>
+    </Card>
   );
 }
 
@@ -115,20 +121,22 @@ export function ClockCard({ clock, staleAt }: { clock: Reading<ClockStatus>; sta
   const t = useTranslations("visor.overview");
   const sigma = clock?.present ? sigmaMs(clock.sigma_ns) : null;
   return (
-    <ReadingCard
+    <Card
       title={t("clock")}
-      staleAt={staleAt}
       trailing={
-        clock?.present ? (
-          <span
-            className={cn(
-              "text-2xs font-medium",
-              clock.locked ? "text-status-success" : "text-status-warning",
-            )}
-          >
-            {clock.locked ? t("locked") : t("unlocked")}
-          </span>
-        ) : undefined
+        <>
+          <StaleChip readAt={staleAt} />
+          {clock?.present ? (
+            <span
+              className={cn(
+                "text-2xs font-medium",
+                clock.locked ? "text-status-success" : "text-status-warning",
+              )}
+            >
+              {clock.locked ? t("locked") : t("unlocked")}
+            </span>
+          ) : null}
+        </>
       }
     >
       {!clock ? (
@@ -137,8 +145,8 @@ export function ClockCard({ clock, staleAt }: { clock: Reading<ClockStatus>; sta
         <Muted>{t("clockNone")}</Muted>
       ) : (
         <>
-          <ReadingRow label={t("timebase")} value={clock.timebase ?? "-"} />
-          <ReadingRow label={t("sigma")} value={sigma === null ? t("unmeasured") : `${sigma} ms`} />
+          <StatRow label={t("timebase")} value={clock.timebase} />
+          <StatRow label={t("sigma")} value={sigma === null ? t("unmeasured") : `${sigma} ms`} tone={sigma === null ? "muted" : "default"} />
           <div className="flex flex-wrap gap-1 pt-1">
             {clock.sources.map((s) => (
               <span
@@ -154,22 +162,24 @@ export function ClockCard({ clock, staleAt }: { clock: Reading<ClockStatus>; sta
           </div>
         </>
       )}
-    </ReadingCard>
+    </Card>
   );
 }
 
 export function RigCard({ sensors, staleAt }: { sensors: Reading<SensorsStatus>; staleAt?: number }) {
   const t = useTranslations("visor.overview");
   return (
-    <ReadingCard
+    <Card
       title={t("rig")}
-      staleAt={staleAt}
       trailing={
-        sensors?.present ? (
-          <span className="font-mono text-2xs text-text-tertiary">
-            {sensors.rig_id ?? "-"} · {sensors.calib_version ?? t("uncalibrated")}
-          </span>
-        ) : undefined
+        <>
+          <StaleChip readAt={staleAt} />
+          {sensors?.present ? (
+            <span className="font-mono text-2xs text-text-tertiary">
+              {sensors.rig_id ?? "-"} · {sensors.calib_version ?? t("uncalibrated")}
+            </span>
+          ) : null}
+        </>
       }
     >
       {!sensors ? (
@@ -194,7 +204,7 @@ export function RigCard({ sensors, staleAt }: { sensors: Reading<SensorsStatus>;
           ))}
         </div>
       )}
-    </ReadingCard>
+    </Card>
   );
 }
 
@@ -208,7 +218,7 @@ export function LastSessionCard({
   const t = useTranslations("visor.overview");
   const last = sessions?.[0];
   return (
-    <ReadingCard title={t("lastSession")} staleAt={staleAt}>
+    <Card title={t("lastSession")} trailing={<StaleChip readAt={staleAt} />}>
       {sessions === undefined ? (
         <Muted>{t("notRead")}</Muted>
       ) : sessions === null ? (
@@ -218,21 +228,21 @@ export function LastSessionCard({
       ) : (
         <>
           <p className="truncate font-mono text-xs text-text-primary">{last.session_id}</p>
-          <ReadingRow
+          <StatRow
             label={t("length")}
             value={`${formatDurationSeconds(last.duration_s)} · ${formatBinaryBytes(last.size_bytes)}`}
           />
-          <ReadingRow
+          <StatRow
             label={t("rooms")}
             value={t("roomsFloors", { rooms: last.rooms.length, floors: last.floors.join(", ") || "-" })}
           />
-          <ReadingRow
+          <StatRow
             label={t("upload")}
             value={t(`uploadState.${last.upload.state}`)}
-            level={last.upload.state === "failed" ? "bad" : last.uploaded ? "ok" : undefined}
+            tone={last.upload.state === "failed" ? "error" : "default"}
           />
         </>
       )}
-    </ReadingCard>
+    </Card>
   );
 }

@@ -14,21 +14,10 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Layers } from "lucide-react";
 
+import { Card } from "@/components/ui/card";
+import { Stat } from "@/components/ui/stat";
 import { useVisionPipelines } from "@/hooks/use-vision-pipelines";
 import { useVisionEngineStatus, type VisionEngineConnection } from "@/hooks/use-vision-engine-models";
-
-function CountCell({ label, value }: { label: string; value: number | null }) {
-  return (
-    <div className="flex-1 rounded border border-border-default bg-bg-primary px-3 py-2 text-center">
-      <div className="font-mono text-lg tabular-nums text-text-primary">
-        {value ?? "—"}
-      </div>
-      <div className="text-2xs text-text-tertiary">
-        {label}
-      </div>
-    </div>
-  );
-}
 
 export function VisionModelCountTile({
   droneId,
@@ -61,21 +50,13 @@ export function VisionModelCountTile({
   }, [pipelines, status]);
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-3">
-      <h3 className="mb-2 flex items-center gap-1.5 text-xs text-text-secondary">
-        <Layers size={13} aria-hidden="true" />
-        {t("modelCount")}
-      </h3>
-      <div className="flex gap-2">
-        <CountCell label={t("modelsRunning")} value={running} />
-        <CountCell label={t("modelsLoaded")} value={loaded} />
-        <CountCell label={t("modelsIdle")} value={idle} />
+    <Card title={t("modelCount")} icon={Layers}>
+      <div className="grid grid-cols-3 gap-2">
+        <Stat surface="inset" label={t("modelsRunning")} value={running} />
+        <Stat surface="inset" label={t("modelsLoaded")} value={loaded} />
+        <Stat surface="inset" label={t("modelsIdle")} value={idle} />
       </div>
-      {status.known ? null : (
-        <p className="mt-2 text-2xs text-text-tertiary">
-          {t("engineStatusUnavailable")}
-        </p>
-      )}
-    </section>
+      {!status.known && <p className="mt-2 text-2xs text-text-tertiary">{t("engineStatusUnavailable")}</p>}
+    </Card>
   );
 }

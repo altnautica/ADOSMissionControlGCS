@@ -2,101 +2,54 @@
 
 /**
  * @module WifiPowersaveCard
- * @description Per-interface WiFi power-save reconciler verdicts for the Network
- * panel. Power-save adds receive latency and drops throughput on a link that
- * must stay responsive, so the agent's runtime reconciler holds power-save OFF
- * and re-asserts it whenever the driver flips it back on. This card proves the
- * state is held OFF at runtime and surfaces the re-assert count + signal per
- * interface. Read-only.
+ * @description Per-interface WiFi power-save state. Power-save adds receive
+ * latency on a link that must stay responsive, so the agent holds it off and
+ * re-asserts it whenever the driver turns it back on; the card shows the state,
+ * how often that was needed and the signal. Read-only, and absent on a node
+ * with no managed WiFi interface.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
-import type { WifiPowersaveInterface } from "@/lib/agent/feature-types";
+import { Card } from "@/components/ui/card";
+import { StatRow, type StatTone } from "@/components/ui/stat";
+import { formatDate, formatTime } from "@/lib/utils";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { StatRow } from "./StatRow";
 
-// Signal color thresholds (dBm). Higher (closer to zero) is stronger.
-const SIGNAL_GREEN_DBM = -60;
-const SIGNAL_YELLOW_DBM = -75;
-
-function signalClass(dbm: number | null): string {
-  if (dbm == null) return "text-text-secondary";
-  if (dbm >= SIGNAL_GREEN_DBM) return "text-status-success";
-  if (dbm >= SIGNAL_YELLOW_DBM) return "text-status-warning";
-  return "text-status-error";
-}
-
-function ifaceTitle(i: WifiPowersaveInterface): string {
-  return i.iface || "interface";
+/** Signal steps in dBm; closer to zero is stronger. */
+function signalTone(dbm: number | null | undefined): StatTone {
+  if (dbm == null || dbm >= -60) return "default";
+  return dbm >= -75 ? "warning" : "error";
 }
 
 export function WifiPowersaveCard() {
-  const tq = useTranslations("hardware.wifiPowersaveCard");
-  const wifiPowersave = useAgentCapabilitiesStore((s) => s.wifiPowersave);
-  const interfaces = wifiPowersave?.interfaces ?? [];
-  // The agent omits the block on a node with no managed WiFi interface
-  // (`status_full/blocks/reconcilers.rs`), so there is nothing to show.
+  const t = useTranslations("hardware.wifiPowersaveCard");
+  const interfaces = useAgentCapabilitiesStore((s) => s.wifiPowersave)?.interfaces ?? [];
   if (interfaces.length === 0) return null;
-
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <h2 className="mb-1 text-lg font-medium text-text-primary">{tq("wifiPowerSave")}</h2>
-      <p className="mb-3 text-xs text-text-secondary">
-        Power-save adds receive latency and drops throughput on a link that must
-        stay responsive. The agent holds power-save OFF at runtime and re-asserts
-        it whenever the driver flips it back on. OFF is the healthy state.
-      </p>
-      <div className="space-y-4">
-        {interfaces.map((i, idx) => {
-          // OFF (power-save disabled) is the verified/good state; ON means the
-          // reconciler has not yet won it back and reads as a warning.
-          const off = i.powersaveOn === false;
-          return (
-            <div
-              key={i.iface || String(idx)}
-              className="rounded border border-border-default/60 p-3"
-            >
-              <div className="mb-2 flex items-baseline justify-between">
-                <span className="font-mono text-sm text-text-primary">
-                  {ifaceTitle(i)}
-                </span>
-                <span
-                  className={
-                    "text-xs font-medium " +
-                    (off ? "text-status-success" : "text-status-warning")
-                  }
-                >
-                  {off ? "Power-save OFF (verified)" : "Power-save ON"}
-                </span>
-              </div>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-                <StatRow label={tq("reAsserts")} value={String(i.reasserts)} />
-                {i.signalDbm != null ? (
-                  <StatRow
-                    label={tq("signal")}
-                    value={`${i.signalDbm} dBm`}
-                    valueClass={signalClass(i.signalDbm)}
-                  />
-                ) : null}
-                {i.linkState ? (
-                  <StatRow label={tq("link")} value={i.linkState} />
-                ) : null}
-                {i.lastReassert ? (
-                  <StatRow label={tq("lastReAssert")} value={i.lastReassert} />
-                ) : null}
-              </dl>
-              {!off ? (
-                <p className="mt-2 text-xs text-status-warning">
-                  Power-save is currently on for this interface. The agent will
-                  re-assert it off; if this persists, the driver keeps flipping
-                  it back on.
-                </p>
-              ) : null}
+    <Card className="@container" title={t("wifiPowerSave")} help={t("help")} bodyClassName="gap-3">
+      {interfaces.map((i, idx) => {
+        const off = i.powersaveOn === false;
+        return (
+          <div key={i.iface || idx} className="rounded-md bg-bg-tertiary/50 px-2.5 py-2">
+            <StatRow
+              text
+              label={<span className="font-mono text-text-primary">{i.iface || t("interface")}</span>}
+              value={off ? t("off") : t("on")}
+              tone={off ? "default" : "warning"}
+              hint={off ? undefined : t("onHint")}
+            />
+            <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+              <StatRow label={t("reAsserts")} value={i.reasserts} />
+              <StatRow label={t("signal")} value={i.signalDbm} unit="dBm" tone={signalTone(i.signalDbm)} />
+              {i.linkState && <StatRow text label={t("link")} value={i.linkState} />}
+              {i.lastReassert && (
+                <StatRow label={t("lastReAssert")} value={`${formatDate(i.lastReassert)} ${formatTime(i.lastReassert)}`} />
+              )}
             </div>
-          );
-        })}
-      </div>
-    </section>
+          </div>
+        );
+      })}
+    </Card>
   );
 }

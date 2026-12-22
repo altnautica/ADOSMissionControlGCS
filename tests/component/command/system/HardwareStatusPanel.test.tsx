@@ -1,13 +1,13 @@
 /**
- * HardwareStatusPanel: every hardware scan ends (an empty or failed scan never
- * leaves the spinner up), and a stale node's FC link reads as last known,
- * never as a live green "FC connected".
+ * The agent's hardware cards: every scan ends (an empty or failed one never
+ * leaves the button busy), and a stale node's FC link reads as last known,
+ * never as a live "FC connected".
  *
  * @license GPL-3.0-only
  */
 
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { renderWithIntl } from "../../../helpers/intl-wrapper";
 import type { Freshness } from "@/lib/agent/freshness";
 import type { PeripheralScanOutcome } from "@/stores/agent-peripherals-store";
@@ -37,27 +37,8 @@ vi.mock("@/lib/agent/freshness", () => ({
   useFreshness: () => h.freshness,
 }));
 
-vi.mock("@/components/command/shared/BoardPinoutView", () => ({
-  BoardPinoutView: () => <div data-testid="board-pinout" />,
-}));
-
-vi.mock("@/components/command/system/CalibrationLauncher", () => ({
-  CalibrationLauncher: () => <div data-testid="calibration-launcher" />,
-}));
-
-vi.mock("@/components/command/system/shared", () => ({
-  CollapsibleSection: ({ children, title }: { children: React.ReactNode; title: string }) => (
-    <section data-testid="collapsible" data-title={title}>
-      {children}
-    </section>
-  ),
-  DeviceCard: () => <div data-testid="device-card" />,
-  NpuBadge: () => <span data-testid="npu-badge" />,
-  ScanProgress: () => <div data-testid="scan-progress" />,
-  StatBox: () => <div data-testid="stat-box" />,
-}));
-
 import { HardwareStatusPanel } from "@/components/command/system/HardwareStatusPanel";
+import { PeripheralsPanel } from "@/components/command/system/PeripheralsPanel";
 
 beforeEach(() => {
   h.connected = false;
@@ -68,23 +49,23 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("HardwareStatusPanel scan", () => {
+describe("PeripheralsPanel scan", () => {
   it("stops scanning when the scan finds no devices", async () => {
     h.connected = true;
     h.scan.mockResolvedValue("done");
-    renderWithIntl(<HardwareStatusPanel />);
+    renderWithIntl(<PeripheralsPanel />);
 
-    await waitFor(() => expect(screen.queryByTestId("scan-progress")).toBeNull());
-    expect(screen.getByText("No peripherals detected")).toBeDefined();
+    expect(await screen.findByText(/No peripherals detected/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Scan now" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("says the scan did not complete when it fails", async () => {
     h.connected = true;
     h.scan.mockResolvedValue("failed");
-    renderWithIntl(<HardwareStatusPanel />);
+    renderWithIntl(<PeripheralsPanel />);
 
     expect(await screen.findByText(/scan did not complete/)).toBeDefined();
-    expect(screen.queryByTestId("scan-progress")).toBeNull();
+    expect(screen.getByRole("button", { name: "Scan now" }).hasAttribute("disabled")).toBe(false);
   });
 });
 
@@ -102,16 +83,17 @@ describe("HardwareStatusPanel FC link freshness", () => {
     h.freshness = { state: "stale", elapsedMs: 50_000, label: "50s ago" };
     renderWithIntl(<HardwareStatusPanel />);
 
-    const line = screen.getByText(/FC Connected/);
+    const line = screen.getByText(/FC connected/);
     expect(line.textContent).toContain("last known, 50s ago");
-    expect(line.className).not.toContain("text-status-success");
-    expect(screen.queryByText(/^MAVLink /)).toBeNull();
+    expect(line.className).toContain("text-text-tertiary");
+    expect(screen.queryByText("Last heartbeat")).toBeNull();
   });
 
   it("reads a live node's FC link as connected", () => {
     h.status = liveStatus;
     renderWithIntl(<HardwareStatusPanel />);
 
-    expect(screen.getByText("FC Connected").className).toContain("text-status-success");
+    expect(screen.getByText("FC connected").className).toContain("text-text-primary");
+    expect(screen.getByText("Last heartbeat")).toBeDefined();
   });
 });

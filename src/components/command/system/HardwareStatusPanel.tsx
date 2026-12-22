@@ -1,378 +1,210 @@
 "use client";
 
 /**
- * @module HardwareStatusPanel
- * @description SBC hero card, board pinout, calibration launcher, and grouped
- * peripheral cards. Auto-scans peripherals on connect and exposes a manual
- * Scan Now action.
+ * @module system/HardwareStatusPanel
+ * @description The companion board: what it is, how it was installed, how
+ * loaded it is, and whether its flight-controller link carries MAVLink.
  * @license GPL-3.0-only
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  ScanLine,
-  Loader2,
-  Cpu,
-  Wifi,
-  WifiOff,
-  AlertTriangle,
-  Clock,
-  HardDrive,
-} from "lucide-react";
-import { formatDurationSeconds } from "@/lib/i18n/format";
-import {
-  deriveMavlinkLink,
-  fcLinkRemediation,
-  heartbeatAgeLabel,
-  mspFcLabel,
-} from "@/lib/agent/mavlink-link";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
-import {
-  useAgentPeripheralsStore,
-  type PeripheralScanOutcome,
-} from "@/stores/agent-peripherals-store";
-import { useAgentSystemStore } from "@/stores/agent-system-store";
-import { useFreshness } from "@/lib/agent/freshness";
-import { Badge } from "@/components/ui/badge";
+import { AlertTriangle, Cpu } from "lucide-react";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import type { RadioDiagTone } from "@/components/hardware/radio/labels";
+import { Card } from "@/components/ui/card";
+import { Stat, StatRow, toneAbove, type StatThresholds, type StatTone } from "@/components/ui/stat";
 import { Tooltip } from "@/components/ui/tooltip";
-import { BoardPinoutView } from "../shared/BoardPinoutView";
-import { CategoryFilter } from "../shared/CategoryFilter";
-import { CalibrationLauncher } from "./CalibrationLauncher";
-import {
-  CollapsibleSection,
-  DeviceCard,
-  NpuBadge,
-  ScanProgress,
-  StatBox,
-} from "./shared";
-import type { InstallStatus, WfbModuleSource } from "@/lib/agent/types";
+import { useFreshness } from "@/lib/agent/freshness";
+import { deriveMavlinkLink, fcLinkRemediation, heartbeatAgeLabel, mspFcLabel } from "@/lib/agent/mavlink-link";
+import type { AgentStatus, InstallStatus } from "@/lib/agent/types";
+import { formatDurationSeconds } from "@/lib/i18n/format";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentSystemStore } from "@/stores/agent-system-store";
 
-type BadgeVariant = "success" | "warning" | "error" | "info" | "neutral";
-
-const WFB_MODULE_VARIANT: Record<WfbModuleSource, BadgeVariant> = {
-  prebuilt: "success",
-  dkms: "success",
-  none: "neutral",
-};
-
-const WFB_MODULE_LABEL: Record<WfbModuleSource, string> = {
-  prebuilt: "Radio module: Prebuilt",
-  dkms: "Radio module: Built on-device",
-  none: "Radio module: Not loaded",
-};
-
-function wfbModuleLabel(source: WfbModuleSource | string): string {
-  if (source in WFB_MODULE_LABEL) {
-    return WFB_MODULE_LABEL[source as WfbModuleSource];
-  }
-  // Forward-compat: unknown value from a future agent version — title-case and show it.
-  const display = source.charAt(0).toUpperCase() + source.slice(1);
-  return `Radio module: ${display}`;
-}
-
-function wfbModuleVariant(source: WfbModuleSource | string): BadgeVariant {
-  if (source in WFB_MODULE_VARIANT) {
-    return WFB_MODULE_VARIANT[source as WfbModuleSource];
-  }
-  return "neutral";
-}
-
-const INSTALL_STATUS_VARIANT: Record<InstallStatus, BadgeVariant> = {
+const INSTALL_TONE: Record<InstallStatus, RadioDiagTone> = {
   ok: "success",
   degraded: "warning",
   failed: "error",
-  unknown: "neutral",
+  unknown: "muted",
 };
 
-const INSTALL_STATUS_LABEL: Record<InstallStatus, string> = {
-  ok: "Install OK",
-  degraded: "Install degraded",
-  failed: "Install failed",
-  unknown: "Install unknown",
-};
+/** Radio module sources with a `radioModule.*` name; a newer agent's own word
+ * is shown as sent. */
+const MODULE_SOURCES: Record<string, true> = { prebuilt: true, dkms: true, none: true };
+
+const LOAD: { key: "cpu" | "mem" | "disk"; thresholds: StatThresholds }[] = [
+  { key: "cpu", thresholds: { warn: 80, crit: 95 } },
+  { key: "mem", thresholds: { warn: 85, crit: 95 } },
+  { key: "disk", thresholds: { warn: 90, crit: 97 } },
+];
 
 export function HardwareStatusPanel() {
-  const tq = useTranslations("command.hardwareStatusPanel");
-  const t = useTranslations("agent");
+  const t = useTranslations("command.hardwareStatusPanel");
   const tStrip = useTranslations("telemetryStrip");
-  const connected = useAgentConnectionStore((s) => s.connected);
-  const peripherals = useAgentPeripheralsStore((s) => s.peripherals);
-  const scanPeripherals = useAgentPeripheralsStore((s) => s.scanPeripherals);
   const status = useAgentSystemStore((s) => s.status);
   const resources = useAgentSystemStore((s) => s.resources);
-  // The snapshot below stays readable while the node is stale, but every
-  // live-looking reading is marked last-known and dimmed.
+  // The snapshot stays readable while the node is stale, but every reading in
+  // it is marked last-known.
   const freshness = useFreshness();
   const stale = freshness.state === "stale" || freshness.state === "offline";
 
-  const [hwScanning, setHwScanning] = useState(false);
-  const [scanFailed, setScanFailed] = useState(false);
-  const [activeCategory, setActiveCategory] = useState("all");
+  if (!status) return <Card title={t("hardware")} icon={Cpu} state="loading" />;
 
-  const runScan = async () => {
-    setHwScanning(true);
-    setScanFailed(false);
-    const outcome: PeripheralScanOutcome = await scanPeripherals();
-    setHwScanning(false);
-    setScanFailed(outcome === "failed");
-  };
-  const runScanRef = useRef(runScan);
-  runScanRef.current = runScan;
-
-  useEffect(() => {
-    if (connected && peripherals.length === 0) void runScanRef.current();
-  }, [connected, peripherals.length]);
-
-  // Category chips (All / Compute / Video / ...) derived from the live device
-  // set so the operator can filter a flat browse of everything the agent found.
-  const categories = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const p of peripherals) {
-      counts[p.category] = (counts[p.category] || 0) + 1;
-    }
-    return [
-      { id: "all", label: "All", count: peripherals.length },
-      ...Object.entries(counts).map(([id, count]) => ({
-        id,
-        label: id.charAt(0).toUpperCase() + id.slice(1),
-        count,
-      })),
-    ];
-  }, [peripherals]);
-
-  const filtered = useMemo(
-    () =>
-      activeCategory === "all"
-        ? peripherals
-        : peripherals.filter((p) => p.category === activeCategory),
-    [peripherals, activeCategory],
-  );
-
-  // Undefined when the node reported no reading. A tile showing 0% for an
-  // unreported metric is indistinguishable from a genuinely idle board, so an
-  // absent figure renders "--" instead.
-  const cpuPct = resources?.cpu_percent;
-  const memPct = resources?.memory_percent;
-  const diskPct = resources?.disk_percent;
+  const board = status.board;
+  const load = { cpu: resources?.cpu_percent, mem: resources?.memory_percent, disk: resources?.disk_percent };
   const temp = resources?.temperature ?? null;
-  // Gated FC truth, same as AgentStatusCard: a bare fc_connected only means
-  // "transport open", so derive alive / silent / down distinctly. A silent
-  // link (port open, no MAVLink) shows amber plus an actionable remediation.
-  const link = deriveMavlinkLink(status);
-  const fcConnected = link.state === "alive";
-  const fcMsp = link.state === "msp";
-  const fcSilent = link.state === "silent";
-  // An identified MSP FC (Betaflight/iNav) reads as connected, labelled by
-  // firmware — reachable + drivable over the MSP proxy, never amber "no MAVLink".
-  const fcMspLabel = mspFcLabel(link.state, status?.fc_firmware);
-  const remediation = fcSilent ? fcLinkRemediation(status) : null;
-  // Board pinout + calibration need a real live link, not just an open port,
-  // and not a frozen snapshot of one.
-  const fcLive = fcConnected && !stale;
-  const uptimeSeconds = status?.uptime_seconds;
-
   return (
-    <CollapsibleSection
-      title={tq("hardware")}
+    <Card
+      title={t("hardware")}
       icon={Cpu}
-      defaultOpen={true}
-      badge={peripherals.length > 0 ? peripherals.length : undefined}
+      trailing={<span className="font-mono text-2xs text-text-tertiary">v{status.version}</span>}
+      bodyClassName="gap-3"
     >
-      <div className="flex items-center justify-end">
-        <button
-          onClick={() => void runScan()}
-          disabled={hwScanning}
-          className="flex items-center gap-1.5 px-2.5 py-1 text-xs border border-border-default rounded hover:border-accent-primary hover:text-accent-primary text-text-secondary transition-colors disabled:opacity-50"
-        >
-          {hwScanning ? <Loader2 size={12} className="animate-spin" /> : <ScanLine size={12} />}
-          {hwScanning ? "Scanning..." : "Scan Now"}
-        </button>
+      <div>
+        <p className="text-ui font-medium text-text-primary">{board?.name || t("unknownBoard")}</p>
+        <p className="text-2xs text-text-tertiary">
+          {[
+            board?.soc,
+            board?.arch,
+            board?.tier != null && t("tier", { tier: board.tier }),
+            board?.cpu_cores && t("cores", { count: board.cpu_cores }),
+            board?.ram_mb && t("ram", { mb: board.ram_mb }),
+            status.kernel_release && t("kernel", { release: status.kernel_release }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       </div>
 
-      {status && (
-        <div className="border-t-2 border-t-accent-primary border border-border-default rounded-lg p-4 bg-bg-secondary">
-          <div className="flex items-start justify-between mb-3">
-            <div>
-              <h2 className="text-base font-semibold text-text-primary flex items-center gap-2">
-                <Cpu size={16} className="text-accent-primary" />
-                {status.board?.name || "Unknown SBC"}
-              </h2>
-              <p className="text-xs text-text-tertiary mt-0.5">
-                {status.board?.soc} · {status.board?.arch}
-                {status.board?.tier != null ? ` · Tier ${status.board.tier}` : ""}
-                {status.board?.cpu_cores ? ` · ${status.board.cpu_cores} cores` : ""}
-                {status.board?.ram_mb ? ` · ${status.board.ram_mb} MB RAM` : ""}
-              </p>
-              {status.kernel_release && (
-                <p className="text-2xs font-mono text-text-tertiary mt-0.5">
-                  Kernel {status.kernel_release}
-                </p>
-              )}
-              <NpuBadge />
-              {(status.wfb_module_source || status.install_status) && (
-                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                  {status.wfb_module_source && (
-                    <Badge variant={wfbModuleVariant(status.wfb_module_source)}>
-                      {wfbModuleLabel(status.wfb_module_source)}
-                    </Badge>
-                  )}
-                  {status.install_status &&
-                    ((status.install_status === "degraded" ||
-                      status.install_status === "failed") &&
-                    status.failed_steps &&
-                    status.failed_steps.length > 0 ? (
-                      <Tooltip
-                        multiline
-                        content={
-                          <div className="space-y-1">
-                            <p className="text-xs font-semibold text-text-primary">
-                              {tq("failedSteps")}
-                            </p>
-                            <ul className="text-xs text-text-secondary list-disc pl-4 space-y-0.5">
-                              {status.failed_steps.map((step) => (
-                                <li key={step} className="font-mono break-words">
-                                  {step}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        }
-                      >
-                        <Badge variant={INSTALL_STATUS_VARIANT[status.install_status]}>
-                          {INSTALL_STATUS_LABEL[status.install_status]}
-                        </Badge>
-                      </Tooltip>
-                    ) : (
-                      <Badge variant={INSTALL_STATUS_VARIANT[status.install_status]}>
-                        {INSTALL_STATUS_LABEL[status.install_status]}
-                      </Badge>
-                    ))}
-                  {status.install_version && (
-                    <span className="text-2xs font-mono text-text-tertiary">
-                      build {status.install_version}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-            <span className="text-xs font-mono text-text-tertiary">v{status.version}</span>
-          </div>
+      <InstallChips status={status} />
 
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <StatBox label={tStrip("cpu")} value={cpuPct} unit="%" thresholds={{ warn: 80, crit: 95 }} stale={stale} />
-            <StatBox label={tStrip("mem")} value={memPct} unit="%" thresholds={{ warn: 85, crit: 95 }} stale={stale} />
-            <StatBox label={tStrip("disk")} value={diskPct} unit="%" thresholds={{ warn: 90, crit: 97 }} stale={stale} />
-            {temp != null && <StatBox label={tStrip("temp")} value={temp} unit="°" thresholds={{ warn: 70, crit: 80 }} stale={stale} />}
-          </div>
-
-          <div className="flex items-center gap-4 text-xs border-t border-border-default pt-2">
-            <div className="flex items-center gap-1.5">
-              {stale ? (
-                <Clock size={12} className="text-text-tertiary" />
-              ) : fcConnected || fcMsp ? (
-                <Wifi size={12} className="text-status-success" />
-              ) : fcSilent ? (
-                <AlertTriangle size={12} className="text-status-warning" />
-              ) : (
-                <WifiOff size={12} className="text-status-error" />
-              )}
-              <span
-                className={
-                  stale
-                    ? "text-text-tertiary"
-                    : fcConnected || fcMsp
-                      ? "text-status-success"
-                      : fcSilent
-                        ? "text-status-warning"
-                        : "text-status-error"
-                }
-              >
-                {fcConnected
-                  ? t("fcConnected")
-                  : fcMsp
-                    ? fcMspLabel
-                    : fcSilent
-                      ? t("fcLink.portOpenNoMavlink")
-                      : t("fcDisconnected")}
-                {stale ? ` · ${t("fcLink.lastKnown", { age: freshness.label })}` : ""}
-              </span>
-            </div>
-            {/* Heartbeat age — the real liveness proof, shown whenever the
-                agent ships the gated truth so a silent port reads honestly. */}
-            {link.hasGatedTruth && !fcMsp && !stale && (
-              <span
-                className={
-                  link.mavlinkAlive
-                    ? "text-text-tertiary"
-                    : "text-status-warning"
-                }
-                title={tq("timeSinceTheLastDecoded")}
-              >
-                {link.mavlinkAlive
-                  ? `MAVLink ${heartbeatAgeLabel(link.heartbeatAgeS)}`
-                  : t("fcLink.noHeartbeat")}
-              </span>
-            )}
-            <div className="flex items-center gap-1.5 text-text-tertiary">
-              <Clock size={12} />
-              <span>Uptime {formatDurationSeconds(uptimeSeconds)}</span>
-            </div>
-          </div>
-
-          {remediation && (
-            <div className="flex items-start gap-1.5 text-2xs mt-2 px-2 py-1 rounded bg-status-warning/10 text-status-warning">
-              <AlertTriangle size={12} className="mt-0.5 shrink-0" />
-              <span>{t(remediation.key, remediation.values)}</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {fcLive && <BoardPinoutView />}
-
-      {fcLive && <CalibrationLauncher />}
-
-      {hwScanning && peripherals.length === 0 && <ScanProgress />}
-
-      {peripherals.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <HardDrive size={14} className="text-text-tertiary" />
-            <h4 className="text-xs font-semibold text-text-secondary">
-              {tq("peripherals")}
-            </h4>
-            <span className="text-2xs text-text-tertiary bg-bg-primary px-1.5 py-0.5 rounded">
-              {peripherals.length}
-            </span>
-          </div>
-          <CategoryFilter
-            categories={categories}
-            active={activeCategory}
-            onChange={setActiveCategory}
+      <div className="grid grid-cols-4 gap-2">
+        {LOAD.map(({ key, thresholds }) => (
+          <Stat
+            key={key}
+            surface="inset"
+            label={tStrip(key)}
+            value={load[key]?.toFixed(0)}
+            unit="%"
+            tone={toneAbove(load[key], thresholds)}
+            stale={stale}
           />
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {filtered.map((device, i) => (
-              <DeviceCard key={`${device.bus}-${device.address}-${i}`} device={device} />
-            ))}
-          </div>
-        </div>
-      )}
+        ))}
+        <Stat
+          surface="inset"
+          label={tStrip("temp")}
+          value={temp?.toFixed(0)}
+          unit="°"
+          tone={toneAbove(temp, { warn: 70, crit: 80 })}
+          stale={stale}
+        />
+      </div>
 
-      {!hwScanning && peripherals.length === 0 && (
-        <div className="text-center py-8">
-          {scanFailed ? (
-            <p className="text-sm text-status-warning">
-              {tq("theHardwareScanDidNot")}
-            </p>
-          ) : (
-            <>
-              <p className="text-sm text-text-tertiary">{tq("noPeripheralsDetected")}</p>
-              <p className="text-xs text-text-tertiary mt-1">{tq("clickScanNowToDiscover")}</p>
-            </>
-          )}
-        </div>
+      <div>
+        <FcLinkRow status={status} staleLabel={stale ? freshness.label : null} />
+        <StatRow label={t("uptime")} value={formatDurationSeconds(status.uptime_seconds)} stale={stale} />
+      </div>
+    </Card>
+  );
+}
+
+function InstallChips({ status }: { status: AgentStatus }) {
+  const t = useTranslations("command.hardwareStatusPanel");
+  const loaded = useAgentCapabilitiesStore((s) => s.loaded);
+  const compute = useAgentCapabilitiesStore((s) => s.compute);
+  const source = status.wfb_module_source;
+  const install = status.install_status;
+  const failedSteps = status.failed_steps ?? [];
+  const installChip = install && <LinkChip tone={INSTALL_TONE[install]}>{t(`install.${install}`)}</LinkChip>;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
+      {loaded && (
+        <LinkChip>
+          {!compute.npu_available
+            ? t("npuNone")
+            : t("npu", { tops: compute.npu_tops, runtime: (compute.npu_runtime ?? "").toUpperCase() }).trim()}
+        </LinkChip>
       )}
-    </CollapsibleSection>
+      {source && (
+        <LinkChip>
+          {t("radioModule.label", {
+            source: Object.hasOwn(MODULE_SOURCES, source) ? t(`radioModule.${source}`) : source,
+          })}
+        </LinkChip>
+      )}
+      {failedSteps.length > 0 && (install === "degraded" || install === "failed") ? (
+        <Tooltip
+          multiline
+          content={
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-text-primary">{t("failedSteps")}</p>
+              <ul className="list-disc space-y-0.5 pl-4 text-xs text-text-secondary">
+                {failedSteps.map((step) => (
+                  <li key={step} className="font-mono break-words">
+                    {step}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          }
+        >
+          {installChip}
+        </Tooltip>
+      ) : (
+        installChip
+      )}
+      {status.install_version && (
+        <span className="font-mono text-2xs text-text-tertiary">{t("build", { version: status.install_version })}</span>
+      )}
+    </div>
+  );
+}
+
+/** The gated flight-controller truth: an open port that carries no MAVLink is
+ * silent, never connected, and says how to fix it. */
+function FcLinkRow({ status, staleLabel }: { status: AgentStatus; staleLabel: string | null }) {
+  const tp = useTranslations("command.hardwareStatusPanel");
+  const t = useTranslations("agent");
+  const profile = useAgentCapabilitiesStore((s) => s.profile);
+  const link = deriveMavlinkLink(status);
+  // A node that flies nothing has no flight controller to miss.
+  if (link.state === "down" && profile !== "drone") return null;
+  const remediation = link.state === "silent" ? fcLinkRemediation(status) : null;
+  let value: string;
+  let tone: StatTone = "default";
+  if (link.state === "alive") value = t("fcConnected");
+  else if (link.state === "msp") value = mspFcLabel(link.state, status.fc_firmware) ?? t("fcConnected");
+  else if (link.state === "silent") {
+    value = t("fcLink.portOpenNoMavlink");
+    tone = "warning";
+  } else {
+    value = t("fcDisconnected");
+    tone = "error";
+  }
+  return (
+    <>
+      <StatRow
+        text
+        label={tp("fcLink")}
+        value={staleLabel === null ? value : `${value} · ${t("fcLink.lastKnown", { age: staleLabel })}`}
+        tone={tone}
+        stale={staleLabel !== null}
+      />
+      {link.hasGatedTruth && link.state !== "msp" && staleLabel === null && (
+        <StatRow
+          text
+          label={tp("lastHeartbeat")}
+          value={link.mavlinkAlive ? heartbeatAgeLabel(link.heartbeatAgeS) : t("fcLink.noHeartbeat")}
+          tone={link.mavlinkAlive ? "default" : "warning"}
+          help={tp("timeSinceTheLastDecoded")}
+        />
+      )}
+      {remediation && (
+        <p className="mt-1 flex items-start gap-1.5 rounded-md bg-status-warning/10 px-2.5 py-1.5 text-2xs text-status-warning">
+          <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+          <span>{t(remediation.key, remediation.values)}</span>
+        </p>
+      )}
+    </>
   );
 }

@@ -8,20 +8,36 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Activity, Cpu, Radio, Server, Video, WifiOff } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Cpu } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Page } from "@/components/ui/page";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { useCommandFleetStore, type CommandNodeStatus } from "@/stores/command-fleet-store";
 import { useClockTick } from "@/lib/agent/freshness";
-import { nodeLastSeen, livenessFromTimestamp } from "@/lib/nodes/presence";
+import { nodeLastSeen, selectNodeLiveness } from "@/lib/nodes/presence";
 import { agentEffProfile } from "@/lib/nodes/node-profile";
-import { useCommandAgentFleet } from "@/hooks/use-command-agent-fleet";
-import { StatTile } from "@/components/command/shared/StatTile";
+import { useCommandAgentFleet, type CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
+import { useUiPrefsStore } from "@/stores/ui-prefs-store";
+import { CategoryFilter } from "./shared/CategoryFilter";
 import { AgentFeedTile } from "./AgentFeedTile";
 
 const MAX_ACTIVE_FEEDS = 4;
 
-type Filter = "all" | "live" | "video" | "offline" | "workstation";
+/** Each filter is also a counter: its number is how many tiles it shows. */
+type Filter = "all" | "live" | "stale" | "offline" | "video" | "fc" | "gpu";
+
+const MATCHES: Record<Filter, (agent: CommandAgentSummary) => boolean> = {
+  all: () => true,
+  live: (agent) => agent.liveness === "live",
+  stale: (agent) => agent.liveness === "stale",
+  offline: (agent) => agent.liveness === "offline",
+  video: (agent) => agent.video.state === "live",
+  fc: (agent) => agent.system.fcReachable,
+  gpu: (agent) => agentEffProfile(agent.profile) === "workstation",
+};
+const FILTERS = Object.keys(MATCHES) as Filter[];
+/** Shown at zero too: they are the answer to "is everyone here?". */
+const ALWAYS_SHOWN: Partial<Record<Filter, true>> = { all: true, live: true, offline: true };
 
 interface CommandFleetOverviewProps {
   fleetNodes: FleetNodeEntry[];
@@ -32,13 +48,13 @@ interface CommandFleetOverviewProps {
 function canRunVideo(
   drone: FleetNodeEntry,
   status: CommandNodeStatus | undefined,
-  pausedIds: Set<string>,
+  pausedIds: ReadonlySet<string>,
 ): boolean {
   if (pausedIds.has(drone.deviceId)) return false;
   if (!status) return false;
   if (!status.videoWhepUrl) return false;
   if (status.videoState !== "running") return false;
-  return livenessFromTimestamp(nodeLastSeen(drone, status)) === "live";
+  return selectNodeLiveness(drone._id, drone) === "live";
 }
 
 export function CommandFleetOverview({
@@ -48,8 +64,10 @@ export function CommandFleetOverview({
 }: CommandFleetOverviewProps) {
   const t = useTranslations("commandFleet");
   const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
-  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
-  const [pausedIds, setPausedIds] = useState<Set<string>>(new Set());
+  const pinnedNodeIds = useUiPrefsStore((s) => s.pinnedNodeIds);
+  const togglePinnedNode = useUiPrefsStore((s) => s.togglePinnedNode);
+  const pinnedIds = useMemo(() => new Set(pinnedNodeIds), [pinnedNodeIds]);
+  const [pausedIds, setPausedIds] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState<Filter>("all");
 
   // Shared 1Hz tick makes liveness and "last seen" labels age without
@@ -77,38 +95,20 @@ export function CommandFleetOverview({
 
   const agents = useCommandAgentFleet(fleetNodes, activeVideoIds, pausedIds);
 
-  const filteredAgents = useMemo(() => {
-    if (filter === "live") return agents.filter((agent) => agent.liveness === "live");
-    if (filter === "video") return agents.filter((agent) => agent.video.whepUrl);
-    if (filter === "offline") return agents.filter((agent) => agent.liveness !== "live");
-    if (filter === "workstation") return agents.filter((agent) => agentEffProfile(agent.profile) === "workstation");
-    return agents;
-  }, [agents, filter]);
+  const counts = useMemo(
+    () => FILTERS.map((id) => ({ id, count: agents.filter(MATCHES[id]).length })),
+    [agents],
+  );
+  // A filter whose last node left it falls back to every node.
+  const active = counts.some((c) => c.id === filter && (c.count > 0 || ALWAYS_SHOWN[c.id])) ? filter : "all";
+  const shown = useMemo(() => agents.filter(MATCHES[active]), [agents, active]);
 
-  const stats = useMemo(() => ({
-    total: agents.length,
-    live: agents.filter((agent) => agent.liveness === "live").length,
-    stale: agents.filter((agent) => agent.liveness === "stale").length,
-    offline: agents.filter((agent) => agent.liveness === "offline").length,
-    video: agents.filter((agent) => agent.video.state === "live").length,
-    fc: agents.filter((agent) => agent.system.fcReachable).length,
-  }), [agents]);
-
-  // Profile presence drives which context-aware stat tiles + filter chips
-  // render (a pure-workstation fleet shows no VIDEO/FC tiles instead of a 0).
-  const presence = useMemo(() => ({
-    hasVideoNodes: agents.some(
-      (agent) => Boolean(agent.video.whepUrl) || agent.video.active,
-    ),
-    hasFcNodes: agents.some((agent) => agent.system.fcReachable),
-    workstationCount: agents.filter((agent) => agentEffProfile(agent.profile) === "workstation").length,
-  }), [agents]);
-
-  function toggleSet(setter: (next: Set<string>) => void, current: Set<string>, id: string) {
-    const next = new Set(current);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setter(next);
+  function togglePaused(id: string) {
+    setPausedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   if (fleetNodes.length === 0) {
@@ -116,113 +116,49 @@ export function CommandFleetOverview({
       <div className="flex h-full items-center justify-center p-6">
         <div className="max-w-sm text-center">
           <Cpu size={32} className="mx-auto text-text-tertiary" />
-          <h2 className="mt-4 text-lg font-semibold text-text-primary">
-            {t("noAgentsTitle")}
-          </h2>
-          <p className="mt-2 text-sm text-text-secondary">
-            {t("noAgentsBody")}
-          </p>
-          <button
-            type="button"
-            onClick={onOpenPairing}
-            className="mt-4 rounded bg-accent-primary px-3 py-2 text-sm font-medium text-bg-primary hover:opacity-90"
-          >
+          <h2 className="mt-4 text-base font-semibold text-text-primary">{t("noAgentsTitle")}</h2>
+          <p className="mt-2 text-ui text-text-secondary">{t("noAgentsBody")}</p>
+          <Button className="mt-4" onClick={onOpenPairing}>
             {t("pairAgent")}
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 md:p-4">
-      <div className="mb-3 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-text-primary">
-            {t("title")}
-          </h1>
-          <p className="text-xs text-text-tertiary">
-            {t("subtitle")}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:flex md:flex-wrap">
-          <StatTile icon={<Cpu size={13} />} label={t("total")} value={stats.total} className="min-w-24 p-2.5" />
-          <StatTile icon={<Activity size={13} />} label={t("live")} value={stats.live} level="good" className="min-w-24 p-2.5" />
-          <StatTile icon={<Radio size={13} />} label={t("stale")} value={stats.stale} level="serious" className="min-w-24 p-2.5" />
-          <StatTile icon={<WifiOff size={13} />} label={t("offline")} value={stats.offline} level="offline" className="min-w-24 p-2.5" />
-          {presence.hasVideoNodes && (
-            <StatTile icon={<Video size={13} />} label={t("videoLive")} value={stats.video} level="idle" className="min-w-24 p-2.5" />
-          )}
-          {presence.hasFcNodes && (
-            <StatTile icon={<Cpu size={13} />} label={t("fc")} value={stats.fc} className="min-w-24 p-2.5" />
-          )}
-          {presence.workstationCount > 0 && (
-            <StatTile
-              icon={<Server size={13} />}
-              label={t("gpuNodes")}
-              value={presence.workstationCount}
-              className="min-w-24 p-2.5"
-            />
-          )}
-        </div>
-      </div>
-
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {(["all", "live", "video", "offline"] as const).map((id) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setFilter(id)}
-            className={cn(
-              "rounded px-2.5 py-1 text-xs font-medium transition-colors",
-              filter === id
-                ? "bg-accent-primary text-bg-primary"
-                : "bg-bg-secondary text-text-secondary hover:text-text-primary border border-border-default",
-            )}
-          >
-            {t(`filter.${id}`)}
-          </button>
-        ))}
-        {presence.workstationCount > 0 && (
-          <button
-            type="button"
-            onClick={() => setFilter("workstation")}
-            className={cn(
-              "rounded px-2.5 py-1 text-xs font-medium transition-colors",
-              filter === "workstation"
-                ? "bg-accent-primary text-bg-primary"
-                : "bg-bg-secondary text-text-secondary hover:text-text-primary border border-border-default",
-            )}
-          >
-            {t("filter.workstation")}
-          </button>
-        )}
-        <span className="ml-auto text-2xs text-text-tertiary">
-          {t("feedBudget", { active: activeVideoIds.size, max: MAX_ACTIVE_FEEDS })}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
-        {filteredAgents.map((agent) => (
-          <AgentFeedTile
-            key={agent.identity.deviceId}
-            agent={agent}
-            pinned={pinnedIds.has(agent.identity.deviceId)}
-            paused={pausedIds.has(agent.identity.deviceId)}
-            onOpen={onOpenAgent}
-            onTogglePin={(id) => toggleSet(setPinnedIds, pinnedIds, id)}
-            onTogglePause={(id) => toggleSet(setPausedIds, pausedIds, id)}
+    <div className="flex-1 overflow-y-auto">
+      <Page variant="wide" title={t("title")} help={t("subtitle")}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CategoryFilter
+            label={t("filterLabel")}
+            categories={counts
+              .filter((c) => c.count > 0 || ALWAYS_SHOWN[c.id])
+              .map((c) => ({ id: c.id, label: t(`filter.${c.id}`), count: c.count }))}
+            active={active}
+            onChange={setFilter}
           />
-        ))}
-      </div>
-
-      {filteredAgents.length === 0 && (
-        <div className="mt-10 text-center text-sm text-text-tertiary">
-          {t("noFilterMatches")}
+          <span className="text-2xs text-text-tertiary tabular-nums">
+            {t("feedBudget", { active: activeVideoIds.size, max: MAX_ACTIVE_FEEDS })}
+          </span>
         </div>
-      )}
+
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
+          {shown.map((agent) => (
+            <AgentFeedTile
+              key={agent.identity.deviceId}
+              agent={agent}
+              pinned={pinnedIds.has(agent.identity.deviceId)}
+              paused={pausedIds.has(agent.identity.deviceId)}
+              onOpen={onOpenAgent}
+              onTogglePin={togglePinnedNode}
+              onTogglePause={togglePaused}
+            />
+          ))}
+        </div>
+
+        {shown.length === 0 && <p className="mt-10 text-center text-xs text-text-tertiary">{t("noFilterMatches")}</p>}
+      </Page>
     </div>
   );
 }
-

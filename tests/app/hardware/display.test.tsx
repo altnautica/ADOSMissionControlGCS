@@ -29,36 +29,6 @@ vi.mock("idb-keyval", () => {
   };
 });
 
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    Monitor: makeStub("Monitor"),
-    MonitorPlay: makeStub("MonitorPlay"),
-    LayoutDashboard: makeStub("LayoutDashboard"),
-    Video: makeStub("Video"),
-    Settings: makeStub("Settings"),
-    MoreHorizontal: makeStub("MoreHorizontal"),
-    Sun: makeStub("Sun"),
-    Moon: makeStub("Moon"),
-    RefreshCw: makeStub("RefreshCw"),
-    Loader2: makeStub("Loader2"),
-    ImageOff: makeStub("ImageOff"),
-    X: makeStub("X"),
-    Camera: makeStub("Camera"),
-    Disc: makeStub("Disc"),
-    ChevronDown: makeStub("ChevronDown"),
-    Check: makeStub("Check"),
-    Search: makeStub("Search"),
-  };
-});
-
 const mockClient = {
   setDisplayPage: vi.fn().mockResolvedValue({ ok: true }),
   applySetup: vi.fn().mockResolvedValue({ ok: true }),
@@ -105,7 +75,7 @@ const mockClient = {
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
+    sel({ nodeDeviceId: "gs-1", agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
 }));
 
 vi.mock("@/components/ui/toast", () => ({
@@ -160,9 +130,9 @@ describe("HardwareDisplayPage", () => {
   it("composes the display cards", () => {
     renderWithIntl(<HardwareDisplayPage nodeDeviceId="gs-1" />);
     // LocalDisplayCard
-    expect(screen.getByText("Local Display")).toBeDefined();
+    expect(screen.getByText("Local display")).toBeDefined();
     // HdmiKioskCard
-    expect(screen.getByText("HDMI Cockpit")).toBeDefined();
+    expect(screen.getByText("HDMI cockpit")).toBeDefined();
     // LcdPagePreview
     expect(screen.getByText("Live preview")).toBeDefined();
     // LcdRemoteControl

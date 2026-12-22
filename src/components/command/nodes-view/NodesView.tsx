@@ -20,6 +20,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Page } from "@/components/ui/page";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { useCommandAgentFleet } from "@/hooks/use-command-agent-fleet";
 import { joinNodeRows, nodeMatchesQuery } from "@/lib/nodes/node-rows";
@@ -162,75 +163,75 @@ export function NodesView({
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 md:p-4">
-      <div className="mb-3">
-        <h1 className="text-lg font-semibold text-text-primary">{t("title")}</h1>
-        <p className="text-xs text-text-tertiary">{t("subtitle")}</p>
-      </div>
+    <div className="flex-1 overflow-y-auto">
+      <Page variant="wide" title={t("title")} help={t("subtitle")}>
+        <NodesHeader
+          query={query}
+          onQueryChange={setQuery}
+          filter={filter}
+          onFilterChange={setFilter}
+          counts={counts}
+          onReturnAll={() => setConfirmingReturnAll(true)}
+          onAddNode={onOpenPairing}
+        />
 
-      <NodesHeader
-        query={query}
-        onQueryChange={setQuery}
-        filter={filter}
-        onFilterChange={setFilter}
-        counts={counts}
-        onReturnAll={() => setConfirmingReturnAll(true)}
-        onAddNode={onOpenPairing}
-      />
+        <BulkActionBar
+          selectedRows={selectedRows}
+          laneOptions={laneOptions}
+          onClear={() => setSelected(new Set())}
+        />
 
-      <BulkActionBar
-        selectedRows={selectedRows}
-        laneOptions={laneOptions}
-        onClear={() => setSelected(new Set())}
-      />
-
-      {visible.length === 0 ? (
-        <p className="mt-10 text-center text-sm text-text-tertiary">
-          {t("noMatches")}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
-          <div className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-border-default bg-bg-secondary">
-            <table className="w-full min-w-[1040px] border-collapse text-xs">
-              <caption className="sr-only">{t("tableCaption")}</caption>
-              <thead>
-                <tr className="border-b border-border-default">
-                  <th scope="col" className={HEAD_CELL}>
-                    <input
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      onChange={toggleAllVisible}
-                      disabled={visible.length === 0}
-                      aria-label={t("selectAll")}
-                      className="accent-[var(--alt-accent-primary)]"
-                    />
-                  </th>
-                  {COLUMNS.map((column) => (
-                    <th key={column} scope="col" className={HEAD_CELL}>
-                      {t(column)}
+        {visible.length === 0 ? (
+          <p className="mt-10 text-center text-xs text-text-tertiary">
+            {t("noMatches")}
+          </p>
+        ) : (
+          // The table needs 1040 px for its columns, so the graph sits beside it
+          // only where both fit and is otherwise a full-width panel below.
+          <div className="flex flex-col gap-3 @min-[1400px]:flex-row">
+            <div className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-border-default bg-bg-secondary">
+              <table className="w-full min-w-[1040px] border-collapse text-xs">
+                <caption className="sr-only">{t("tableCaption")}</caption>
+                <thead>
+                  <tr className="border-b border-border-default">
+                    <th scope="col" className={HEAD_CELL}>
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={toggleAllVisible}
+                        disabled={visible.length === 0}
+                        aria-label={t("selectAll")}
+                        className="accent-[var(--alt-accent-primary)]"
+                      />
                     </th>
+                    {COLUMNS.map((column) => (
+                      <th key={column} scope="col" className={HEAD_CELL}>
+                        {t(column)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {tree.map(({ row, depth }) => (
+                    <NodeBoardRow
+                      key={row.node._id}
+                      row={row}
+                      depth={depth}
+                      laneOptions={laneOptions}
+                      selected={selected.has(row.node._id)}
+                      onToggleSelected={() => toggleRow(row.node._id)}
+                      onOpen={(node) => onOpenAgent(node.deviceId)}
+                    />
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {tree.map(({ row, depth }) => (
-                  <NodeBoardRow
-                    key={row.node._id}
-                    row={row}
-                    depth={depth}
-                    laneOptions={laneOptions}
-                    selected={selected.has(row.node._id)}
-                    onToggleSelected={() => toggleRow(row.node._id)}
-                    onOpen={(node) => onOpenAgent(node.deviceId)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
 
-          <MeshReachPanel rows={visible} laneOptions={laneOptions} />
-        </div>
-      )}
+            <MeshReachPanel rows={visible} laneOptions={laneOptions} />
+          </div>
+        )}
+
+      </Page>
 
       {confirmingReturnAll && (
         <FleetActionConfirm

@@ -14,13 +14,15 @@
  * @license GPL-3.0-only
  */
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, Network } from "lucide-react";
+import { Network } from "lucide-react";
 
 import type { NodeRowModel } from "@/lib/nodes/node-rows";
 import type { NodeCommandSinkOptions } from "@/lib/nodes/command-sink";
 import { buildMeshGraph } from "@/lib/nodes/mesh-graph";
+import { useUiPrefsStore } from "@/stores/ui-prefs-store";
+import { FoldPanel } from "../shared/FoldPanel";
 import { useMeshInputs } from "./use-mesh-inputs";
 import { MeshReachMap } from "./MeshReachMap";
 import { RelayStreamsList } from "./RelayStreamsList";
@@ -33,35 +35,24 @@ export function MeshReachPanel({
   laneOptions: NodeCommandSinkOptions;
 }) {
   const t = useTranslations("nodesView.meshMap");
-  const [open, setOpen] = useState(true);
+  const open = useUiPrefsStore((s) => !s.collapsedPanels.meshMap);
+  const togglePanel = useUiPrefsStore((s) => s.togglePanel);
 
   const inputs = useMeshInputs(rows, laneOptions);
   const graph = useMemo(() => buildMeshGraph(inputs), [inputs]);
 
   return (
-    <aside className="shrink-0 rounded-lg border border-border-default bg-bg-secondary lg:w-[344px]">
-      <div className="flex items-center justify-between border-b border-border-default px-3 py-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
-          <Network size={13} className="text-text-tertiary" />
-          {t("title")}
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs text-text-tertiary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-        >
-          {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-          {open ? t("collapse") : t("expand")}
-        </button>
-      </div>
-
-      {open && (
-        <div className="p-3">
-          <MeshReachMap graph={graph} />
-          <RelayStreamsList graph={graph} />
-        </div>
-      )}
-    </aside>
+    <FoldPanel
+      title={t("title")}
+      icon={Network}
+      open={open}
+      onToggle={() => togglePanel("meshMap")}
+      toggleLabel={open ? t("collapse") : t("expand")}
+      className="@min-[1400px]:w-[344px]"
+      bodyClassName="flex flex-1 flex-col gap-3 @max-[1399px]:sm:flex-row"
+    >
+      <MeshReachMap graph={graph} />
+      <RelayStreamsList graph={graph} />
+    </FoldPanel>
   );
 }

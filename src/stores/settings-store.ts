@@ -25,11 +25,7 @@ import type { SettingsStoreState } from "./settings/types";
 
 export type * from "./settings-store-types";
 export type { SettingsStoreState } from "./settings/types";
-export {
-  DEFAULT_PARAM_COLUMNS,
-  DEFAULT_TELEMETRY_DECK_PAGES,
-  cloneDefaultTelemetryDeckPages,
-} from "./settings-store/constants";
+export { DEFAULT_PARAM_COLUMNS } from "./settings-store/constants";
 export { migrateSettings } from "./settings-store/migrations";
 
 export const useSettingsStore = create<SettingsStoreState>()(
@@ -55,7 +51,7 @@ export const useSettingsStore = create<SettingsStoreState>()(
     {
       name: "altcmd:settings",
       storage: createJSONStorage(indexedDBStorage.storage),
-      version: 59,
+      version: 60,
       migrate: migrateSettings,
       // Runs after a successful rehydrate AND after a failed one (state is
       // undefined then): either way the persisted read is over and every gate

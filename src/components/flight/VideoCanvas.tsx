@@ -87,7 +87,7 @@ const SOURCE_KEY: Record<VideoSource, string | null> = {
 function VideoRecElapsed({ startedAt }: { startedAt: number }) {
   useClockTick();
   return (
-    <span className="text-[10px] font-mono text-status-error/80">
+    <span className="text-2xs font-mono text-status-error/80">
       {formatElapsed(msSince(startedAt))}
     </span>
   );
@@ -282,28 +282,28 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
             {/* Which node the absent video belongs to. */}
             {sourceBadge && (
               <span
-                className="text-[10px] font-mono uppercase tracking-wider text-text-tertiary"
+                className="text-2xs font-mono text-text-tertiary"
                 data-video-source={videoSource}
               >
                 {sourceBadge}
               </span>
             )}
             {panelChrome && cascadeError && (
-              <span className="text-[10px] text-status-error max-w-[200px] text-center">
+              <span className="text-2xs text-status-error max-w-[200px] text-center">
                 {cascadeError}
               </span>
             )}
             {panelChrome && cascadeError && !showConfig && (
               <button
                 onClick={handleRetry}
-                className="pointer-events-auto mt-1 flex items-center gap-1 px-3 py-1.5 text-[10px] font-mono text-text-secondary border border-border-default hover:border-accent-primary hover:text-accent-primary transition-colors cursor-pointer"
+                className="pointer-events-auto mt-1 flex items-center gap-1 px-3 py-1.5 text-2xs font-mono text-text-secondary border border-border-default hover:border-accent-primary hover:text-accent-primary transition-colors cursor-pointer"
               >
                 <RefreshCw size={11} />
                 {t("retry")}
               </button>
             )}
             {!panelChrome && retryDelaySec > 0 && (
-              <span className="text-[10px] font-mono text-text-tertiary tabular-nums" data-testid="video-retrying-in">
+              <span className="text-2xs font-mono text-text-tertiary tabular-nums" data-testid="video-retrying-in">
                 {specString("video.state.retrying_in", { s: retryDelaySec })}
               </span>
             )}
@@ -321,7 +321,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
             {offerManualConfig && !showConfig && (
               <button
                 onClick={() => { setConfigUrl(""); setShowConfig(true); }}
-                className="pointer-events-auto mt-2 px-3 py-1.5 text-[10px] font-mono text-text-secondary border border-border-default hover:border-accent-primary hover:text-accent-primary transition-colors cursor-pointer"
+                className="pointer-events-auto mt-2 px-3 py-1.5 text-2xs font-mono text-text-secondary border border-border-default hover:border-accent-primary hover:text-accent-primary transition-colors cursor-pointer"
               >
                 {specString("cockpit.video.configure")}
               </button>
@@ -338,7 +338,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
           data-video-degraded={degradedReason}
           role="status"
         >
-          <span className="text-[11px] font-mono font-semibold tracking-wider text-on-status">
+          <span className="text-2xs font-mono font-semibold text-on-status">
             {degradedReason === "ice-disconnect" ? t("frozenLinkLost") : t("frozenNoFrames")}
           </span>
         </div>
@@ -367,7 +367,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
             <button
               onClick={handleRecordToggle}
               className={cn(
-                "flex items-center gap-1 px-2 py-1 text-[10px] font-mono font-semibold rounded transition-colors cursor-pointer",
+                "flex items-center gap-1 px-2 py-1 text-2xs font-mono font-semibold rounded transition-colors cursor-pointer",
                 isRecording
                   ? "bg-status-error/20 text-status-error border border-status-error/40 hover:bg-status-error/30"
                   : "bg-bg-primary/80 text-text-secondary border border-border-default hover:text-text-primary hover:bg-bg-primary"
@@ -380,7 +380,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
           )}
           <button
             onClick={() => captureScreenshot()}
-            className="pointer-events-auto flex items-center gap-1 px-2 py-1 text-[10px] font-mono text-text-secondary bg-bg-primary/80 border border-border-default rounded hover:text-text-primary hover:bg-bg-primary transition-colors cursor-pointer"
+            className="pointer-events-auto flex items-center gap-1 px-2 py-1 text-2xs font-mono text-text-secondary bg-bg-primary/80 border border-border-default rounded hover:text-text-primary hover:bg-bg-primary transition-colors cursor-pointer"
             title="Capture screenshot"
           >
             <Camera size={10} />

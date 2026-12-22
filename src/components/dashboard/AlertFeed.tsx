@@ -13,22 +13,16 @@ export function AlertFeed() {
   const recent = alerts.slice(0, 10);
 
   return (
-    <Card title={t("alertFeed.title")} padding={false}>
-      {recent.length === 0 ? (
-        <div className="px-3 py-4 text-xs text-text-tertiary text-center">
-          {t("alertFeed.noAlerts")}
-        </div>
-      ) : (
-        <div>
-          {recent.map((alert) => (
-            <AlertRow
-              key={alert.id}
-              alert={alert}
-              onAcknowledge={acknowledgeAlert}
-            />
-          ))}
-        </div>
-      )}
+    <Card
+      title={t("alertFeed.title")}
+      state={recent.length === 0 ? "empty" : "ready"}
+      emptyText={t("alertFeed.noAlerts")}
+      padding={recent.length === 0}
+      bodyClassName="pt-1 pb-1.5"
+    >
+      {recent.map((alert) => (
+        <AlertRow key={alert.id} alert={alert} onAcknowledge={acknowledgeAlert} />
+      ))}
     </Card>
   );
 }

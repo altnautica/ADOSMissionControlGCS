@@ -14,8 +14,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Compass, Satellite, Send } from "lucide-react";
-import { PageIntro } from "@/components/hardware/PageIntro";
-import { HintChip } from "@/components/hardware/HintChip";
+import { Page } from "@/components/ui/page";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useToast } from "@/components/ui/toast";
@@ -30,19 +29,29 @@ import type { GnssFix } from "@/lib/api/agent/sensors-types";
 import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { useGnssStore } from "@/stores/ground-station/gnss-store";
 import { useGroundStationPoll } from "./use-gs-poll";
+import { CardPairs } from "../CardPairs";
 import { GnssBaseCard } from "./GnssBaseCard";
-import { Chip, LaneCard, NotFitted, StatRow, fmtNum, type ChipTone } from "./lane-ui";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { NodeEmptyState } from "@/components/command/nodes/NodeEmptyState";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import type { RadioDiagTone } from "@/components/hardware/radio/labels";
+import { reading } from "@/lib/reading";
 
 const POLL_INTERVAL_MS = 2000;
 
-const FIX_META: Record<GnssFix, { key: string; tone: ChipTone }> = {
+const FIX_META: Record<GnssFix, { key: string; tone: RadioDiagTone }> = {
   none: { key: "none", tone: "error" },
   "2d": { key: "fix2d", tone: "warning" },
   "3d": { key: "fix3d", tone: "success" },
   dgps: { key: "dgps", tone: "success" },
-  rtk_float: { key: "rtkFloat", tone: "accent" },
+  rtk_float: { key: "rtkFloat", tone: "muted" },
   rtk_fixed: { key: "rtkFixed", tone: "success" },
 };
+
+function positionText(lat: number | null, lon: number | null): string | null {
+  return lat === null || lon === null ? null : `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+}
 
 function formatBytes(n: number): string {
   if (n >= 1_048_576) return `${(n / 1_048_576).toFixed(1)} MB`;
@@ -65,41 +74,41 @@ export function GnssLaneView({ gnss, writeLock, applying, onApplyBase }: GnssLan
   const rtcm = base?.rtcm_out ?? null;
   return (
     <div className="flex flex-col gap-3">
-      <LaneCard title={t("receivers.title")} icon={Satellite}>
+      <Card title={t("receivers.title")} icon={Satellite}>
         {gnss.receivers.length === 0 ? (
           <p className="text-xs text-text-tertiary">{t("receivers.none")}</p>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 @min-[700px]:grid-cols-2">
             {gnss.receivers.map((r) => {
-              const fix = FIX_META[r.fix] ?? { key: "none", tone: "muted" as ChipTone };
+              const fix = FIX_META[r.fix] ?? { key: "none", tone: "muted" as RadioDiagTone };
               return (
-                <div key={r.id} className="rounded border border-border-default p-3">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                <div key={r.id} className="rounded-md bg-bg-tertiary/50 px-2.5 py-2">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs text-text-primary">{r.id}</span>
                     {r.model ? <span className="text-2xs text-text-tertiary">{r.model}</span> : null}
-                    <Chip tone={fix.tone}>{t(`fix.${fix.key}`)}</Chip>
-                    <Chip tone={r.pps_locked ? "success" : "muted"}>
+                    <LinkChip tone={fix.tone}>{t(`fix.${fix.key}`)}</LinkChip>
+                    <LinkChip tone={r.pps_locked ? "success" : "muted"}>
                       {r.pps_locked ? t("receivers.ppsLocked") : t("receivers.ppsUnlocked")}
-                    </Chip>
+                    </LinkChip>
                   </div>
-                  <dl>
-                    <StatRow label={t("receivers.sats")} value={fmtNum(r.sats)} />
-                    <StatRow label={t("receivers.hdop")} value={fmtNum(r.hdop, 1)} />
+                  <div>
+                    <StatRow label={t("receivers.sats")} value={reading(r.sats)} />
+                    <StatRow label={t("receivers.hdop")} value={reading(r.hdop, "", 1)} />
                     <StatRow
                       label={t("receivers.position")}
-                      value={`${fmtNum(r.lat_deg, 6)}, ${fmtNum(r.lon_deg, 6)}`}
+                      value={positionText(r.lat_deg, r.lon_deg)}
                     />
-                    <StatRow label={t("receivers.hEll")} value={`${fmtNum(r.h_ellipsoid_m, 1)} m`} />
-                    <StatRow label={t("receivers.hMsl")} value={`${fmtNum(r.h_msl_m, 1)} m`} />
-                  </dl>
+                    <StatRow label={t("receivers.hEll")} value={reading(r.h_ellipsoid_m, "m", 1)} />
+                    <StatRow label={t("receivers.hMsl")} value={reading(r.h_msl_m, "m", 1)} />
+                  </div>
                 </div>
               );
             })}
           </div>
         )}
-      </LaneCard>
+      </Card>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <CardPairs>
         <GnssBaseCard
           base={base}
           receiver={gnss.receivers[0] ?? null}
@@ -107,33 +116,33 @@ export function GnssLaneView({ gnss, writeLock, applying, onApplyBase }: GnssLan
           applying={applying}
           onApply={onApplyBase}
         />
-        <LaneCard title={t("corrections.title")} icon={Send}>
+        <Card title={t("corrections.title")} icon={Send}>
           {rtcm && (rtcm.targets > 0 || rtcm.msgs_per_s > 0) ? (
-            <dl>
+            <div>
               <StatRow
                 label={t("corrections.msgsPerS")}
-                value={t("corrections.msgsPerSValue", { rate: fmtNum(rtcm.msgs_per_s, 1) })}
+                value={t("corrections.msgsPerSValue", { rate: rtcm.msgs_per_s.toFixed(1) })}
               />
               <StatRow label={t("corrections.bytes")} value={formatBytes(rtcm.bytes_total)} />
-              <StatRow label={t("corrections.targets")} value={fmtNum(rtcm.targets)} />
-            </dl>
+              <StatRow label={t("corrections.targets")} value={reading(rtcm.targets)} />
+            </div>
           ) : (
             <p className="text-xs text-text-tertiary">{t("corrections.none")}</p>
           )}
-        </LaneCard>
-      </div>
+        </Card>
+      </CardPairs>
 
-      <LaneCard title={t("heading.title")} icon={Compass}>
+      <Card className="@container" title={t("heading.title")} icon={Compass}>
         {heading?.available ? (
-          <dl className="grid gap-x-6 sm:grid-cols-3">
-            <StatRow label={t("heading.deg")} value={`${fmtNum(heading.deg, 1)}°`} />
-            <StatRow label={t("heading.accuracy")} value={`${fmtNum(heading.accuracy_deg, 1)}°`} />
-            <StatRow label={t("heading.baseline")} value={`${fmtNum(heading.baseline_m, 2)} m`} />
-          </dl>
+          <div className="grid gap-x-6 @min-[520px]:grid-cols-3">
+            <StatRow label={t("heading.deg")} value={reading(heading.deg, "°", 1)} />
+            <StatRow label={t("heading.accuracy")} value={reading(heading.accuracy_deg, "°", 1)} />
+            <StatRow label={t("heading.baseline")} value={reading(heading.baseline_m, "m", 2)} />
+          </div>
         ) : (
           <p className="text-xs text-text-tertiary">{t("heading.notAvailable")}</p>
         )}
-      </LaneCard>
+      </Card>
     </div>
   );
 }
@@ -187,7 +196,7 @@ export function GnssTab({ nodeDeviceId }: GnssTabProps) {
       </p>
     );
   } else if (!shown.present) {
-    body = <NotFitted icon={Satellite} title={t("gnss.notFitted.title")} body={t("gnss.notFitted.body")} />;
+    body = <NodeEmptyState icon={Satellite} title={t("gnss.notFitted.title")} body={t("gnss.notFitted.body")} />;
   } else {
     body = (
       <GnssLaneView
@@ -200,13 +209,17 @@ export function GnssTab({ nodeDeviceId }: GnssTabProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <PageIntro
-        title={t("gnss.title")}
-        description={t("gnss.description")}
-        trailing={<HintChip>{t("gnss.hint")}</HintChip>}
-      />
+    <Page
+      variant="wide"
+      title={t("gnss.title")}
+      help={
+        <>
+          <p>{t("gnss.description")}</p>
+          <p className="mt-1.5">{t("gnss.hint")}</p>
+        </>
+      }
+    >
       {body}
-    </div>
+    </Page>
   );
 }

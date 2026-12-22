@@ -9,6 +9,7 @@
 
 import { useTranslations } from "next-intl";
 import { Loader2, Plus, Search } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { usePairingStore } from "@/stores/pairing-store";
 import { DiscoveredAgentsList } from "./DiscoveredAgentsList";
 
@@ -39,22 +40,12 @@ export function LanAddSection({ input, onInput, probing, onProbe }: LanAddSectio
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {discoveredAgents.length > 0 && (
         <DiscoveredAgentsList agents={discoveredAgents} onSelect={handleDiscoveredSelect} />
       )}
 
-      <div className="p-5 bg-bg-secondary border border-border-default rounded-lg space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-accent-primary/10 flex items-center justify-center">
-            <Plus size={14} className="text-accent-primary" />
-          </div>
-          <div className="flex-1">
-            <p className="text-sm font-medium text-text-primary">{t("addNodeTitle")}</p>
-            <p className="text-2xs text-text-tertiary">{t("addNodeSubtitle")}</p>
-          </div>
-        </div>
-
+      <Card title={t("addNodeTitle")} icon={Plus} help={t("addNodeSubtitle")} bodyClassName="gap-3">
         <ProbeField
           value={input}
           onChange={onInput}
@@ -63,8 +54,8 @@ export function LanAddSection({ input, onInput, probing, onProbe }: LanAddSectio
           placeholder={t("addNodePlaceholder")}
         />
 
-        <p className="text-2xs text-text-tertiary leading-relaxed">{t("addNodeHint")}</p>
-      </div>
+        <p className="text-2xs text-text-tertiary">{t("addNodeHint")}</p>
+      </Card>
     </div>
   );
 }
@@ -106,7 +97,7 @@ export function ProbeField({
         autoComplete="off"
         spellCheck={false}
         autoFocus
-        className="flex-1 px-3 py-2 bg-bg-primary border border-border-default rounded text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary disabled:opacity-50"
+        className="flex-1 h-8 min-w-0 px-2.5 bg-bg-tertiary border border-border-default rounded-md text-ui text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary disabled:opacity-50"
       />
       <button
         onClick={() => onProbe(value)}

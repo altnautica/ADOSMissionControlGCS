@@ -9,6 +9,8 @@
  */
 
 import { AreaChart, Area, ResponsiveContainer, YAxis, XAxis, Tooltip } from "recharts";
+import { Card } from "@/components/ui/card";
+import { NO_VALUE } from "@/components/ui/stat";
 import type { AggregatePoint } from "@/lib/agent/agent-client/logging";
 
 interface HistoryChartProps {
@@ -39,14 +41,15 @@ export function HistoryChart({
   const latest = data.length > 0 ? data[data.length - 1].value : null;
 
   return (
-    <div className="border border-border-default rounded-lg p-3 bg-bg-secondary">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs text-text-secondary">{title}</span>
-        <span className="text-xs font-mono text-text-primary">
-          {latest != null ? `${latest.toFixed(1)}${unit}` : "--"}
+    <Card
+      title={title}
+      trailing={
+        <span className="font-mono text-xs text-text-primary tabular-nums">
+          {latest != null ? `${latest.toFixed(1)}${unit}` : NO_VALUE}
         </span>
-      </div>
-      <div style={{ width: "100%", height: 120 }}>
+      }
+    >
+      <div className="min-h-30 flex-1">
         {data.length < 2 ? (
           <div className="flex items-center justify-center h-full text-2xs text-text-tertiary">
             {/* No durable series for this window. */}
@@ -63,14 +66,14 @@ export function HistoryChart({
               </defs>
               <XAxis
                 dataKey="t"
-                tick={{ fontSize: 9, fill: "var(--alt-text-tertiary)" }}
+                tick={{ fontSize: 11, fill: "var(--alt-text-tertiary)" }}
                 interval="preserveStartEnd"
                 minTickGap={40}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fontSize: 9, fill: "var(--alt-text-tertiary)" }}
+                tick={{ fontSize: 11, fill: "var(--alt-text-tertiary)" }}
                 width={32}
                 axisLine={false}
                 tickLine={false}
@@ -97,6 +100,6 @@ export function HistoryChart({
           </ResponsiveContainer>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

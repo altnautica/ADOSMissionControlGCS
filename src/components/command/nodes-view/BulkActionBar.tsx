@@ -33,6 +33,7 @@ import { buildSkillContextForNode } from "@/lib/skills";
 import type { NodeRowModel } from "@/lib/nodes/node-rows";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { nameList } from "@/components/command/shared/name-list";
 import {
   BOARD_MODE_SKILLS,
   dispatchSkillForNodes,
@@ -107,7 +108,7 @@ export function BulkActionBar({
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-accent-primary/40 bg-accent-primary/5 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-accent-primary/10 px-3 py-2">
         <span className="text-xs font-medium text-text-primary">
           {tNodes("bulk.selected", { count: selectedRows.length })}
         </span>
@@ -119,7 +120,7 @@ export function BulkActionBar({
           trigger={
             <button
               type="button"
-              className="rounded border border-border-default bg-bg-secondary px-2 py-1 text-xs text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+              className="rounded-md border border-border-default bg-bg-secondary px-2 py-1 text-xs text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
             >
               {tNodes("bulk.flightAction")}
             </button>
@@ -150,10 +151,10 @@ export function BulkActionBar({
           message={tNodes("bulk.confirmMessage", {
             action: skillDisplayLabel(pending.skill, t),
             count: pending.targets.length,
-            names: pending.targets
-              .slice(0, 5)
-              .map((row) => row.node.name)
-              .join(", "),
+            names: nameList(
+              pending.targets.map((row) => row.node.name),
+              (count) => tNodes("bulk.moreNames", { count }),
+            ),
           })}
           confirmLabel={skillDisplayLabel(pending.skill, t)}
           onConfirm={() => {

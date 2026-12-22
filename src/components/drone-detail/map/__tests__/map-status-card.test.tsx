@@ -43,18 +43,18 @@ function renderCard(entry: { data: MapStatus; receivedAt: number } | null, poseH
 describe("MapStatusCard", () => {
   it("states explicitly that no map data has arrived", () => {
     const { container } = renderCard(null);
-    expect(container.querySelector("section")?.getAttribute("data-state")).toBe("empty");
+    expect(container.querySelector("[data-state]")?.getAttribute("data-state")).toBe("empty");
     expect(container.textContent).toContain(messages.hud.mapTab.noData);
-    expect(container.querySelector("dl")).toBeNull();
+    expect(container.textContent).not.toContain(specString("map.status.sweep_points"));
   });
 
   it("renders every field of a fresh status", () => {
     const { container } = renderCard({ data: FULL, receivedAt: NOW - 500 }, "good");
     const text = container.textContent ?? "";
-    expect(container.querySelector("section")?.getAttribute("data-state")).toBe("live");
+    expect(container.querySelector("[data-state]")?.getAttribute("data-state")).toBe("ready");
     expect(text).toContain((125000).toLocaleString());
     expect(text).toContain("84.3 m²");
-    expect(text).toContain("GOOD");
+    expect(text).toContain(messages.hud.nav.q.good);
     expect(text).toContain("Hybrid");
     expect(text).toContain("512 / 1024 MB");
     expect(text).toContain("5 cm");
@@ -65,7 +65,7 @@ describe("MapStatusCard", () => {
 
   it("marks a status older than the stale threshold and keeps its values", () => {
     const { container } = renderCard({ data: FULL, receivedAt: NOW - MAP_STATUS_STREAM_STALE_MS - 1000 });
-    expect(container.querySelector("section")?.getAttribute("data-state")).toBe("stale");
+    expect(container.querySelector("[data-state]")?.getAttribute("data-state")).toBe("stale");
     expect(container.textContent).toContain(
       specString("map.panel.stale", { s: Math.floor((MAP_STATUS_STREAM_STALE_MS + 1000) / 1000) }),
     );

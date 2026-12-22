@@ -100,6 +100,33 @@ describe("ui-prefs-store migration", () => {
     });
   });
 
+  it("opens on the default dashboard when the payload predates its layout", async () => {
+    await rehydrateFrom({ lastTabByNode: { "dev-a": "status" } });
+
+    const s = useUiPrefsStore.getState();
+    expect(s.dashboardView).toBe("grid");
+    expect(s.pinnedNodeIds).toEqual([]);
+    expect(s.collapsedPanels).toEqual({});
+  });
+
+  it("keeps a valid dashboard layout and drops what it does not know", async () => {
+    await rehydrateFrom({
+      dashboardView: "swarm",
+      pinnedNodeIds: ["dev-a", 7],
+      collapsedPanels: { meshMap: true, swarmMap: false, gone: true },
+    });
+
+    const s = useUiPrefsStore.getState();
+    expect(s.dashboardView).toBe("swarm");
+    expect(s.pinnedNodeIds).toEqual(["dev-a"]);
+    expect(s.collapsedPanels).toEqual({ meshMap: true });
+  });
+
+  it("falls back to the grid for a view that does not exist", async () => {
+    await rehydrateFrom({ dashboardView: "radar" });
+    expect(useUiPrefsStore.getState().dashboardView).toBe("grid");
+  });
+
   it("still writes and reads after a migrated rehydrate", async () => {
     await rehydrateFrom({ lastTabByNode: "corrupt" });
 

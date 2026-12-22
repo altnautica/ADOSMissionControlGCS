@@ -62,9 +62,9 @@ describe("nodeBadges companion drone", () => {
     expect(companion?.variant).toBe("warning");
   });
 
-  it("is green only when the FC link is up", () => {
+  it("is quiet when the FC link is up", () => {
     const badges = nodeBadges(node({ board: "rpi-cm4", fcConnected: true }), "drone", LABELS);
-    expect(badges.find((b) => b.key === "companion")?.variant).toBe("success");
+    expect(badges.find((b) => b.key === "companion")?.variant).toBe("neutral");
   });
 
   it("collapses to the offline badge alone when the node went offline", () => {

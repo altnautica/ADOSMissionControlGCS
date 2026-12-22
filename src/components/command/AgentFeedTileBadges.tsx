@@ -2,16 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import type { CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
-import { StatusDot } from "@/components/ui/status-dot";
-import { Badge } from "@/components/ui/badge";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { profileTypeKey } from "@/components/command/nodes/NodeRow";
 import { linkStateReach } from "@/components/hardware/radio/labels";
 import type { EffProfile } from "@/lib/nodes/node-profile";
-import { livenessLevel } from "./agent-feed-tile-format";
 
-// The profile-correct badge cluster, shared by the video overlay and the
-// no-video header. Colour is never the only channel — the liveness dot carries
-// an accessible label.
+// What the node is and how it stands, over the tile's picture.
 export function TileBadges({
   effProfile,
   agent,
@@ -22,8 +18,6 @@ export function TileBadges({
   const t = useTranslations("commandFleet");
   const tNode = useTranslations("nodeConsole");
   const live = agent.liveness;
-  const liveLevel = livenessLevel(live);
-  const liveVariant = live === "live" ? "success" : live === "stale" ? "warning" : "neutral";
   const radio = agent.radio;
   const reach = radio ? linkStateReach(radio.state) : "down";
   const roleLabel =
@@ -34,9 +28,6 @@ export function TileBadges({
         : agent.role === "receiver"
           ? t("roleReceiver")
           : null;
-  const pairedShort = radio?.pairedWithDeviceId
-    ? radio.pairedWithDeviceId.slice(0, 8)
-    : null;
   const typeBadge =
     effProfile === "ground-station"
       ? t("profileGround")
@@ -45,51 +36,19 @@ export function TileBadges({
         : tNode(`type.${profileTypeKey(effProfile)}`);
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Badge variant={liveVariant} className="gap-1">
-        <StatusDot status={liveLevel} size="xs" pulse={live === "live"} label={t(live)} />
-        {t(live)}
-      </Badge>
-      <Badge variant="info">{typeBadge}</Badge>
-      {effProfile === "drone" && (
-        <>
-          <Badge variant={agent.system.fcReachable ? "success" : "neutral"}>
-            {agent.system.fcReachable ? t("fcOn") : t("fcOff")}
-          </Badge>
-          {agent.telemetry.armed != null && (
-            <Badge variant={agent.telemetry.armed ? "error" : "neutral"}>
-              {agent.telemetry.armed ? t("armed") : t("disarmed")}
-            </Badge>
-          )}
-        </>
-      )}
-      {effProfile === "flight-controller" && agent.telemetry.armed != null && (
-        <Badge variant={agent.telemetry.armed ? "error" : "neutral"}>
-          {agent.telemetry.armed ? t("armed") : t("disarmed")}
-        </Badge>
-      )}
+    <div className="flex flex-wrap items-center gap-1">
+      <LinkChip tone={live === "live" ? "success" : live === "stale" ? "warning" : "muted"}>{t(live)}</LinkChip>
+      <LinkChip>{typeBadge}</LinkChip>
+      {effProfile === "drone" && live === "live" && !agent.system.fcReachable && <LinkChip>{t("fcOff")}</LinkChip>}
+      {/* Armed is stated only for a node heard from now, never from its last snapshot. */}
+      {live === "live" && agent.telemetry.armed === true && <LinkChip tone="error">{t("armed")}</LinkChip>}
       {effProfile === "ground-station" && (
         <>
-          {roleLabel && <Badge variant="neutral">{roleLabel}</Badge>}
-          <Badge
-            variant={
-              reach === "unproven"
-                ? "warning"
-                : reach === "up"
-                  ? "success"
-                  : "neutral"
-            }
-          >
-            {reach === "unproven"
-              ? t("linkUnverified")
-              : reach === "up"
-                ? t("linked")
-                : t("noLink")}
-          </Badge>
-          {pairedShort && (
-            <Badge variant="neutral" className="font-mono">
-              {t("paired")} {pairedShort}
-            </Badge>
+          {roleLabel && <LinkChip>{roleLabel}</LinkChip>}
+          {live === "live" && (
+            <LinkChip tone={reach === "unproven" ? "warning" : reach === "up" ? "success" : "muted"}>
+              {reach === "unproven" ? t("linkUnverified") : reach === "up" ? t("linked") : t("noLink")}
+            </LinkChip>
           )}
         </>
       )}

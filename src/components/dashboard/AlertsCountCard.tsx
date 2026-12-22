@@ -3,7 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useFleetStore } from "@/stores/fleet-store";
 import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
 import { AlertTriangle, AlertCircle } from "lucide-react";
+import { CardHeadline } from "./CardHeadline";
 
 export function AlertsCountCard() {
   const t = useTranslations("dashboard");
@@ -14,29 +16,22 @@ export function AlertsCountCard() {
   const warning = unacked.filter((a) => a.severity === "warning").length;
 
   return (
-    <Card title={t("alerts.title")}>
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-2xs text-text-secondary">{t("alerts.unacknowledged")}</span>
-        <span className="text-lg font-mono font-semibold text-text-primary tabular-nums">
-          {unacked.length}
-        </span>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertCircle size={12} className="text-status-error" />
-            <span className="text-xs text-text-secondary">{t("alerts.levels.critical")}</span>
-          </div>
-          <span className="text-xs font-mono text-status-error tabular-nums">{critical}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertTriangle size={12} className="text-status-warning" />
-            <span className="text-xs text-text-secondary">{t("alerts.levels.warning")}</span>
-          </div>
-          <span className="text-xs font-mono text-status-warning tabular-nums">{warning}</span>
-        </div>
-      </div>
+    <Card
+      title={t("alerts.title")}
+      trailing={<CardHeadline value={unacked.length} label={t("alerts.unacknowledged")} />}
+    >
+      <StatRow
+        icon={AlertCircle}
+        label={t("alerts.levels.critical")}
+        value={critical}
+        tone={critical > 0 ? "error" : "default"}
+      />
+      <StatRow
+        icon={AlertTriangle}
+        label={t("alerts.levels.warning")}
+        value={warning}
+        tone={warning > 0 ? "warning" : "default"}
+      />
     </Card>
   );
 }

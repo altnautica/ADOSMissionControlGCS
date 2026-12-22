@@ -9,6 +9,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { meshApiFromAgent } from "@/lib/api/ground-station/mesh-source";
@@ -118,88 +120,69 @@ export function PairingStatusCard() {
 
   if (!distRx.pairingWindowOpen) {
     return (
-      <div className="p-4 bg-bg-primary border border-border-default/40 flex items-center justify-between">
-        <div>
-          <div className="text-sm font-medium text-text-primary">{t("pairingTitle")}</div>
-          <div className="text-xs text-text-tertiary">{t("pairingIdle")}</div>
-        </div>
-        <button
-          type="button"
-          onClick={onOpen}
-          disabled={openPending}
-          aria-busy={openPending}
-          className="px-3 py-1 text-xs text-accent-primary border border-accent-primary/40 hover:bg-accent-primary/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {openPending ? t("openingPairing") : t("openPairing")}
-        </button>
-      </div>
+      <Card
+        title={t("pairingTitle")}
+        trailing={
+          <Button size="sm" variant="secondary" onClick={onOpen} loading={openPending}>
+            {openPending ? t("openingPairing") : t("openPairing")}
+          </Button>
+        }
+      >
+        <p className="text-xs text-text-tertiary">{t("pairingIdle")}</p>
+      </Card>
     );
   }
 
   return (
-    <div className="p-4 bg-bg-primary border border-accent-primary/40 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="text-sm font-medium text-accent-primary">
-            {t("pairingOpen")}
-          </div>
-          <div className="text-xs text-text-tertiary font-mono" aria-live="polite">
+    <Card
+      title={t("pairingOpen")}
+      help={t("pairingCodeHint")}
+      trailing={
+        <>
+          <span className="font-mono text-2xs text-text-tertiary tabular-nums" aria-live="polite">
             {t("pairingRemaining", { seconds: remainingS })}
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={closePending}
-          aria-busy={closePending}
-          className="px-3 py-1 text-xs text-text-secondary border border-border-default/60 hover:text-text-primary hover:bg-bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {closePending ? t("closingPairing") : t("closePairing")}
-        </button>
-      </div>
-      <div className="flex flex-col gap-1">
-        <div className="text-xs text-text-tertiary">
-          {t("pairingCodeLabel")}
-        </div>
-        <div
-          className="font-mono text-2xl tracking-[0.3em] text-text-primary"
-          data-testid="pairing-join-code"
-        >
+          </span>
+          <Button size="sm" variant="secondary" onClick={onClose} loading={closePending}>
+            {closePending ? t("closingPairing") : t("closePairing")}
+          </Button>
+        </>
+      }
+      bodyClassName="gap-3"
+    >
+      <div>
+        <div className="text-2xs text-text-tertiary">{t("pairingCodeLabel")}</div>
+        <div className="font-mono text-2xl tracking-[0.3em] text-text-primary" data-testid="pairing-join-code">
           {distRx.pairingCode ?? "—"}
         </div>
-        <div className="text-2xs text-text-tertiary">{t("pairingCodeHint")}</div>
       </div>
-      {distRx.pendingRequests.length > 0 ? (
+      {distRx.pendingRequests.length === 0 ? (
+        <p className="text-xs text-text-tertiary">{t("pendingEmpty")}</p>
+      ) : (
         <div className="flex flex-col gap-1">
-          <div className="text-xs text-text-tertiary">
+          <div className="text-2xs text-text-tertiary">
             {t("pendingTitle")} ({distRx.pendingRequests.length})
           </div>
           {distRx.pendingRequests.map((req) => (
             <div
               key={req.device_id}
-              className="flex items-center justify-between p-2 bg-bg-primary"
+              className="flex items-center justify-between gap-3 rounded-md bg-bg-tertiary/50 px-2.5 py-2"
             >
-              <div className="flex flex-col">
-                <span className="font-mono text-xs text-text-primary">{req.device_id}</span>
-                <span className="text-2xs text-text-tertiary">
-                  from {req.remote_ip}
-                </span>
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate font-mono text-xs text-text-primary">{req.device_id}</span>
+                <span className="text-2xs text-text-tertiary">{t("pendingFrom", { ip: req.remote_ip })}</span>
               </div>
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="secondary"
                 onClick={() => onApprove(req.device_id)}
-                disabled={!!approvePending[req.device_id]}
-                aria-busy={!!approvePending[req.device_id]}
-                className="px-2 py-1 text-2xs text-status-success border border-status-success/40 hover:bg-status-success/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                loading={!!approvePending[req.device_id]}
               >
                 {approvePending[req.device_id] ? t("approving") : t("approve")}
-              </button>
+              </Button>
             </div>
           ))}
         </div>
-      ) : (
-        <div className="text-xs text-text-tertiary italic">{t("pendingEmpty")}</div>
       )}
-    </div>
+    </Card>
   );
 }

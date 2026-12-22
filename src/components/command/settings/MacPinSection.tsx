@@ -21,6 +21,7 @@
  */
 
 import { useTranslations } from "next-intl";
+import { StatRow } from "@/components/ui/stat";
 import { Fingerprint } from "lucide-react";
 
 import {
@@ -47,23 +48,6 @@ const STATE_CLASS: Record<string, string> = {
   deferred: "text-status-warning",
   disabled: "text-text-secondary",
 };
-
-function StatRow({ label, value, valueClass }: {
-  label: string;
-  value: string;
-  valueClass?: string;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="text-2xs text-text-tertiary">{label}</span>
-      <span
-        className={`shrink-0 font-mono text-xs ${valueClass ?? "text-text-primary"}`}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
 
 function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
   const t = useTranslations("nodeSettings.macPin");
@@ -115,7 +99,7 @@ function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
           {stateLabel}
         </span>
       </div>
-      <div className="space-y-1">
+      <div>
         {adapter.vidpid ? (
           <StatRow label={t("chipsetLabel")} value={adapter.vidpid} />
         ) : null}
@@ -123,7 +107,6 @@ function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
           <StatRow
             label={t("pinnedMacLabel")}
             value={adapter.pinnedMac}
-            valueClass="text-status-success"
           />
         ) : null}
         {adapter.lastSeenMac && adapter.lastSeenMac !== adapter.pinnedMac ? (

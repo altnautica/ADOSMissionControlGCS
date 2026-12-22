@@ -38,7 +38,7 @@ describe("RcInputCard", () => {
     pushRc(255);
     render(<RcInputCard />);
     expect(screen.queryByText(/255/)).toBeNull();
-    expect(screen.getByText("--")).toBeTruthy();
+    expect(screen.getByText("—")).toBeTruthy();
   });
 
   it("drops the frozen sample once the RC link is lost", () => {

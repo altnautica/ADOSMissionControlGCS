@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { Check, Loader2, AlertCircle } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/components/ui/toast";
 import type { SetTxPowerResult } from "@/lib/api/ground-station/types";
 
@@ -116,18 +117,16 @@ export function TxPowerSlider({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <input
-          type="range"
+        <Slider
+          label={t("txPowerSliderLabel")}
+          value={value}
           min={MIN_DBM}
           max={safeMax}
-          step={1}
-          value={value}
-          onChange={(e) => setRawValue(Number(e.target.value))}
+          onChange={setRawValue}
+          valueText={`${value} dBm`}
           disabled={disabled || isApplying}
-          aria-label={t("txPowerSliderLabel")}
-          className="flex-1 accent-accent-primary"
         />
-        <span className="font-mono text-sm text-text-primary tabular-nums">
+        <span className="shrink-0 font-mono text-ui text-text-primary tabular-nums">
           {value} dBm
         </span>
       </div>

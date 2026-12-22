@@ -13,25 +13,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    RadioTower: makeStub("RadioTower"),
-    ShieldAlert: makeStub("ShieldAlert"),
-    AlertTriangle: makeStub("AlertTriangle"),
-    Gamepad2: makeStub("Gamepad2"),
-    ChevronDown: makeStub("ChevronDown"),
-    ChevronUp: makeStub("ChevronUp"),
-  };
-});
-
 import { RcElrsLinkTab } from "@/components/command/nodes/RcElrsLinkTab";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { CrsfState } from "@/lib/api/ground-station/types";

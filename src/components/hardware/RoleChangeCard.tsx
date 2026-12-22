@@ -13,6 +13,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import type { GroundStationRole } from "@/lib/api/ground-station-api";
@@ -88,9 +90,7 @@ export function RoleChangeCard({ nodeDeviceId, variant = "switch" }: RoleChangeC
       return;
     }
     timeoutRef.current = setTimeout(() => {
-      setLocalTimeoutError(
-        "Role transition did not complete within 20 s. Refresh and retry.",
-      );
+      setLocalTimeoutError(tq("timedOut"));
     }, SWITCHING_TIMEOUT_MS);
     return () => {
       if (timeoutRef.current) {
@@ -134,42 +134,28 @@ export function RoleChangeCard({ nodeDeviceId, variant = "switch" }: RoleChangeC
     variant === "empty" && (current === "direct" || current === "unset");
 
   return (
-    <div
-      className="rounded-sm border border-border-default bg-bg-secondary p-4"
-      role="region"
-      aria-label={tq("changeDeploymentRole")}
+    <Card
+      title={
+        showingEmpty ? (current === "unset" ? t("emptyUnsetTitle") : t("emptyDirectTitle")) : t("label")
+      }
+      help={tq("roleHelp")}
     >
-      {showingEmpty ? (
-        <>
-          <p className="text-sm text-text-primary font-medium mb-1">
-            {current === "unset" ? t("emptyUnsetTitle") : t("emptyDirectTitle")}
-          </p>
-          <p className="text-xs text-text-secondary mb-3">
-            {t("emptyHint")}
-          </p>
-        </>
-      ) : (
-        <p className="text-xs text-text-secondary mb-2">
-          {t("label")}
-        </p>
-      )}
-      <div className="flex items-center gap-2">
+      {showingEmpty && <p className="mb-2 text-xs text-text-secondary">{t("emptyHint")}</p>}
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={selected}
           onChange={(v) => setSelected(v as GroundStationRole)}
           disabled={disabled}
           className="min-w-[8rem]"
-          options={ROLES.map((r) => ({ value: r, label: r }))}
+          options={ROLES.map((r) => ({ value: r, label: t(r) }))}
         />
-        <button
-          type="button"
+        <Button
           onClick={onApply}
           disabled={disabled || selected === role.info?.current}
-          className="rounded-sm bg-accent-primary text-bg-primary text-xs font-medium px-3 py-1 disabled:opacity-50 disabled:cursor-not-allowed"
           aria-busy={role.switching}
         >
-          {role.switching ? "Switching..." : "Apply"}
-        </button>
+          {role.switching ? tq("switching") : tq("apply")}
+        </Button>
         {role.switching ? (
           <span
             className="text-xs text-text-secondary"
@@ -199,6 +185,6 @@ export function RoleChangeCard({ nodeDeviceId, variant = "switch" }: RoleChangeC
         </p>
       ) : null}
       {armedOverrideDialog}
-    </div>
+    </Card>
   );
 }

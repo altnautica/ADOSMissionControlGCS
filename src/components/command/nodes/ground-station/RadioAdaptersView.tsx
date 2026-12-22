@@ -22,22 +22,16 @@ import {
 } from "@/lib/api/ground-station-api";
 import type { RingBuffer } from "@/lib/ring-buffer";
 import { useAdapterRssiHistoryStore } from "@/stores/ground-station/adapter-rssi-history-store";
-import { Chip, LaneCard, StatRow, fmtNum, type ChipTone } from "./lane-ui";
+import { Card } from "@/components/ui/card";
+import { NO_VALUE, StatRow } from "@/components/ui/stat";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import { reading } from "@/lib/reading";
 import { RssiSparkline } from "./RssiSparkline";
-
-const ROLE_TONE: Record<string, ChipTone> = {
-  rxtx: "accent",
-  rx: "success",
-  tx: "warning",
-  mesh: "muted",
-};
 
 const ROLES: RadioAdapterRole[] = ["rxtx", "rx", "tx", "mesh", "survey", "idle"];
 
 /** Store `role` for `adapter`; rejects when the write fails. */
 export type SetAdapterRole = (adapter: RadioAdapter, role: RadioAdapterRole) => Promise<void>;
-
-const pct = (v: number | null) => (v === null ? fmtNum(null) : `${v.toFixed(2)} %`);
 
 interface AdapterCardProps {
   adapter: RadioAdapter;
@@ -62,7 +56,7 @@ function RoleSelect({ adapter, onSetRole }: { adapter: RadioAdapter; onSetRole: 
       <label className="flex items-center justify-between gap-2 text-xs text-text-secondary">
         {t("roleSelect")}
         <select
-          className="rounded border border-border-default bg-bg-primary px-1.5 py-0.5 text-xs text-text-primary"
+          className="h-7 rounded-md border border-border-default bg-bg-tertiary px-1.5 text-xs text-text-primary focus-ring"
           value={value}
           disabled={state?.status === "saving"}
           onChange={(e) => choose(e.target.value as RadioAdapterRole)}
@@ -89,25 +83,25 @@ function AdapterCard({ adapter, rings, rev, onSetRole }: AdapterCardProps) {
   const loss = adapterLossPct(adapter);
   const canSetRole = onSetRole !== undefined && (adapter.usb_path !== null || adapter.mac !== null);
   return (
-    <div className="rounded border border-border-default bg-bg-primary/40 p-3" aria-label={adapter.iface} role="group">
+    <div className="rounded-md bg-bg-tertiary/50 px-2.5 py-2" aria-label={adapter.iface} role="group">
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-sm font-semibold text-text-primary">{adapter.iface}</span>
-        <Chip tone={adapter.role ? (ROLE_TONE[adapter.role] ?? "muted") : "muted"}>
+        <LinkChip>
           {adapter.role ? t(`role.${adapter.role}`) : t("role.unknown")}
-        </Chip>
-        {adapter.tx_active ? <Chip tone="warning">{t("txBadge")}</Chip> : null}
+        </LinkChip>
+        {adapter.tx_active ? <LinkChip>{t("txBadge")}</LinkChip> : null}
         {adapter.verified === true ? (
-          <Chip tone="success">{t("verified")}</Chip>
+          <LinkChip tone="success">{t("verified")}</LinkChip>
         ) : adapter.verified === false ? (
-          <Chip tone="warning">{t("unverified")}</Chip>
+          <LinkChip tone="warning">{t("unverified")}</LinkChip>
         ) : null}
       </div>
       {canSetRole ? <RoleSelect adapter={adapter} onSetRole={onSetRole} /> : null}
-      <dl>
+      <div>
         <StatRow label={t("antenna")} value={adapter.antenna ?? t("notReported")} />
         <StatRow label={t("driver")} value={adapter.driver ?? t("notReported")} />
         {adapter.rssi_dbm.length === 0 ? (
-          <StatRow label={t("rssi")} value={fmtNum(null)} />
+          <StatRow label={t("rssi")} value={null} />
         ) : (
           adapter.rssi_dbm.map((v, i) => {
             const chainLabel = t("rssiChain", { chain: String.fromCharCode(65 + i) });
@@ -118,32 +112,27 @@ function AdapterCard({ adapter, rings, rev, onSetRole }: AdapterCardProps) {
                 value={
                   <span className="inline-flex items-center gap-2">
                     <RssiSparkline ring={rings?.[i]} rev={rev} label={t("rssiHistory", { iface: adapter.iface, chain: chainLabel })} />
-                    {`${fmtNum(v)} dBm`}
+                    {reading(v, "dBm") ?? NO_VALUE}
                   </span>
                 }
               />
             );
           })
         )}
-        <StatRow label={t("packets")} value={fmtNum(adapter.packets)} />
+        <StatRow label={t("packets")} value={reading(adapter.packets)} />
         {adapter.fec_rec === null && loss !== null ? (
           // FEC is per stream when several adapters receive it, so the
           // per-adapter loss is the agent's estimate.
-          <StatRow label={t("lost")} value={<span title={t("lostEstimate")}>≈ {pct(loss)}</span>} />
+          <StatRow label={t("lost")} value={<span title={t("lostEstimate")}>≈ {reading(loss, "%", 2)}</span>} />
         ) : (
-          <StatRow label={t("lost")} value={pct(loss)} />
+          <StatRow label={t("lost")} value={reading(loss, "%", 2)} />
         )}
         <StatRow
           label={t("fecRec")}
-          value={
-            adapter.fec_rec === null ? (
-              <span title={t("fecRecPerStream")}>—</span>
-            ) : (
-              fmtNum(adapter.fec_rec)
-            )
-          }
+          value={reading(adapter.fec_rec)}
+          help={adapter.fec_rec === null ? t("fecRecPerStream") : undefined}
         />
-      </dl>
+      </div>
     </div>
   );
 }
@@ -170,27 +159,26 @@ export function RadioAdaptersView({ adapters, summary, historyKey, onSetRole }: 
     <div className="flex flex-col gap-3">
       {/* Diversity needs two receive adapters; a TX or mesh second card is not diversity. */}
       {summary.rxAdapters >= 2 ? (
-        <LaneCard title={t("diversity.title")} icon={Layers}>
-          <dl className="grid gap-x-6 sm:grid-cols-3">
-            <StatRow label={t("diversity.rxAdapters")} value={fmtNum(summary.rxAdapters)} />
-            <StatRow label={t("diversity.combined")} value={pct(summary.combinedLossPct)} />
-            <StatRow label={t("diversity.best")} value={pct(summary.bestSingleLossPct)} />
-          </dl>
+        <Card className="@container" title={t("diversity.title")} icon={Layers}>
+          <div className="grid gap-x-6 @min-[520px]:grid-cols-3">
+            <StatRow label={t("diversity.rxAdapters")} value={summary.rxAdapters} />
+            <StatRow label={t("diversity.combined")} value={reading(summary.combinedLossPct, "%", 2)} />
+            <StatRow label={t("diversity.best")} value={reading(summary.bestSingleLossPct, "%", 2)} />
+          </div>
           <p className="mt-2 text-xs text-text-secondary">
             {summary.gainRatio !== null
               ? t("diversity.gain", { ratio: summary.gainRatio.toFixed(1) })
               : t("diversity.gainNone")}
           </p>
-        </LaneCard>
+        </Card>
       ) : null}
-      <LaneCard title={t("title")} icon={Antenna}>
-        <p className="mb-3 text-xs text-text-tertiary">{t("description")}</p>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <Card title={t("title")} icon={Antenna} help={t("description")}>
+        <div className="grid gap-3 @min-[700px]:grid-cols-2 @min-[1100px]:grid-cols-3">
           {adapters.map((a) => (
             <AdapterCard key={a.iface} adapter={a} rings={history?.[a.iface]} rev={rev} onSetRole={onSetRole} />
           ))}
         </div>
-      </LaneCard>
+      </Card>
     </div>
   );
 }

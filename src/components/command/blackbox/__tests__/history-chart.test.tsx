@@ -7,7 +7,8 @@
 
 import { describe, it, expect, afterEach } from "vitest";
 import { createElement } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import { renderWithIntl as render } from "../../../../../tests/helpers/intl-wrapper";
 
 import { HistoryChart } from "../HistoryChart";
 

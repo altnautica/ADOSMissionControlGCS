@@ -146,7 +146,7 @@ describe("distributed receive, stale snapshot", () => {
     const combined = await getWfbReceiverCombined(CTX);
     useGroundStationStore.setState((s) => ({ distributedRx: { ...s.distributedRx, combined } }));
     renderWithIntl(<CombinedStreamStats />);
-    expect(screen.getAllByText("--").length).toBe(3);
+    expect(screen.getAllByText("—").length).toBe(3);
   });
 });
 

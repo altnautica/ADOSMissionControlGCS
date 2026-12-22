@@ -10,7 +10,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Activity, Compass, RotateCw, Radio, ArrowRight } from "lucide-react";
+import { Activity, Compass, Radio, RotateCw, Ruler } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -20,13 +22,14 @@ import { useUiStore } from "@/stores/ui-store";
 const CONFIGURE_TAB = "configure";
 const CALIBRATE_PANEL = "calibrate";
 
-const CALIBRATION_TILES: { label: string; icon: typeof Activity }[] = [
-  { label: "Accelerometer", icon: Activity },
-  { label: "Compass", icon: Compass },
-  { label: "Gyroscope", icon: RotateCw },
-  { label: "Level Horizon", icon: Activity },
-  { label: "RC Input", icon: Radio },
-];
+/** Each `key` is its `command.calibrationLauncher.*` label. */
+const CALIBRATION_TILES = [
+  { key: "accelerometer", icon: Activity },
+  { key: "compass", icon: Compass },
+  { key: "gyroscope", icon: RotateCw },
+  { key: "levelHorizon", icon: Ruler },
+  { key: "rcInput", icon: Radio },
+] as const;
 
 export function CalibrationLauncher() {
   const tk = useTranslations("command.calibrationLauncher");
@@ -41,27 +44,14 @@ export function CalibrationLauncher() {
   };
 
   return (
-    <div className="border border-border-default rounded-lg p-4 bg-bg-secondary">
-      <h4 className="text-xs font-semibold text-text-secondary mb-3">
-        {tk("sensorCalibration")}
-      </h4>
+    <Card title={tk("sensorCalibration")} help={tk("opensTheCalibrationWizardsIn")}>
       <div className="flex flex-wrap gap-2">
-        {CALIBRATION_TILES.map(({ label, icon: Icon }) => (
-          <button
-            key={label}
-            type="button"
-            onClick={openCalibration}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-border-default rounded-lg hover:border-accent-primary hover:text-accent-primary text-text-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-          >
-            <Icon size={12} />
-            {label}
-            <ArrowRight size={10} className="text-text-tertiary" />
-          </button>
+        {CALIBRATION_TILES.map(({ key, icon: Icon }) => (
+          <Button key={key} variant="secondary" icon={<Icon size={12} />} onClick={openCalibration}>
+            {tk(key)}
+          </Button>
         ))}
       </div>
-      <p className="text-2xs text-text-tertiary mt-2">
-        {tk("opensTheCalibrationWizardsIn")}
-      </p>
-    </div>
+    </Card>
   );
 }

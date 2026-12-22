@@ -8,14 +8,12 @@
  * @license GPL-3.0-only
  */
 
-import {
-  AlertTriangle,
-  ShieldAlert,
-  ShieldCheck,
-  ShieldQuestion,
-} from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
 import { Button } from "@/components/ui/button";
+import { LinkChip } from "./LinkChip";
 import type {
   LocalBindSession,
   PairStatusResponse,
@@ -161,26 +159,11 @@ export function PairingCard({
   })();
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-3 flex items-center gap-2">
-        {paired ? (
-          <ShieldCheck size={16} className="text-status-success" />
-        ) : unknown ? (
-          <ShieldQuestion size={16} className="text-text-tertiary" />
-        ) : (
-          <ShieldAlert size={16} className="text-status-warning" />
-        )}
-        <h3 className="text-sm font-semibold text-text-primary">
-          {t("pairing.title")}
-        </h3>
-      </div>
-
+    <Card title={t("pairing.title")}>
       {unknown ? (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-tertiary px-2.5 py-1 text-xs text-text-secondary">
-              {t("pairing.statusUnknown")}
-            </span>
+          <div>
+            <LinkChip tone="muted">{t("pairing.statusUnknown")}</LinkChip>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button variant="secondary" size="sm" onClick={onRetryPairStatus}>
@@ -190,21 +173,15 @@ export function PairingCard({
         </div>
       ) : paired ? (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded border border-status-success/40 bg-status-success/10 px-2.5 py-1 text-xs text-status-success">
-              {t("pairing.statusPaired", { peer: peer ?? t("pairing.selfDevice") })}
-            </span>
+          <div>
+            <LinkChip tone="success">{t("pairing.statusPaired", { peer: peer ?? t("pairing.selfDevice") })}</LinkChip>
           </div>
-          {fingerprint ? (
-            <p className="font-mono text-xs text-text-secondary">
-              {t("pairing.fingerprintLabel")}: {fingerprint}
-            </p>
-          ) : null}
-          {pairedAt ? (
-            <p className="text-xs text-text-tertiary">
-              {t("pairing.pairedAtLabel")}: {pairedAt}
-            </p>
-          ) : null}
+          {(fingerprint || pairedAt) && (
+            <div>
+              {fingerprint && <StatRow label={t("pairing.fingerprintLabel")} value={fingerprint} />}
+              {pairedAt && <StatRow label={t("pairing.pairedAtLabel")} value={pairedAt} />}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2 pt-1">
             <Button
               variant="secondary"
@@ -226,18 +203,10 @@ export function PairingCard({
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${
-                autoArmed
-                  ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
-                  : "border-status-warning/40 bg-status-warning/10 text-status-warning"
-              }`}
-            >
-              {autoArmed
+          <div>
+            <LinkChip tone={autoArmed ? "muted" : "warning"}>{autoArmed
                 ? t("pairing.statusAutoArmed")
-                : t("pairing.statusUnpaired")}
-            </span>
+                : t("pairing.statusUnpaired")}</LinkChip>
           </div>
           {autoArmed ? (
             <p className="text-xs text-text-secondary">
@@ -245,17 +214,14 @@ export function PairingCard({
             </p>
           ) : null}
           {showProgress ? (
-            <p className="font-mono text-xs text-accent-primary">
+            <p className="font-mono text-xs text-text-secondary">
               {progressLabel}
             </p>
           ) : null}
           {phaseChipLabel ? (
-            <span
-              className="inline-flex w-fit items-center rounded border border-accent-primary/40 bg-accent-primary/10 px-2.5 py-1 font-mono text-2xs text-accent-primary"
-              aria-live="polite"
-            >
-              {phaseChipLabel}
-            </span>
+            <div aria-live="polite">
+              <LinkChip>{phaseChipLabel}</LinkChip>
+            </div>
           ) : null}
           {peerDiagnosticsLabel ? (
             <p
@@ -269,7 +235,7 @@ export function PairingCard({
             <div
               role="alert"
               aria-live="polite"
-              className="flex items-start gap-2 rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-xs"
+              className="flex items-start gap-2 rounded-md bg-status-warning/10 px-3 py-2 text-xs"
             >
               <AlertTriangle className="size-4 shrink-0 mt-0.5 text-status-warning" />
               <span className="flex-1 text-text-secondary">{precheckWarning}</span>
@@ -292,6 +258,6 @@ export function PairingCard({
           ) : null}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

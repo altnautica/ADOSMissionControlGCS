@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Upload, Check, AlertCircle, X, FileType } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { Meter } from "@/components/ui/meter";
 import { detectFlightLogFormat, importFlightLog, type FlightLogFormat } from "@/lib/flight-log-import";
 
 interface ParsedFile {
@@ -199,10 +199,10 @@ function ImportLogDialog({ onClose }: { onClose: () => void }) {
                       </span>
                     )}
                     {pf.status === "importing" && (
-                      <ProgressBar
+                      <Meter
+                        bare
+                        badWhen="none"
                         value={(pf.progress ?? 0) * 100}
-                        color="var(--alt-accent-primary)"
-                        showLabel
                         label={`Importing ${pf.file.name}`}
                         className="w-32 shrink-0"
                       />

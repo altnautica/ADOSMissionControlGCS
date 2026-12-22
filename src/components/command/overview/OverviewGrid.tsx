@@ -1,88 +1,56 @@
 "use client";
 
 /**
- * The unified overview layout primitives shared by every profile's Overview.
- * A 12-column dense bento grid (`OverviewGrid`) of semantic-span tiles
- * (`OverviewTile`), optionally chunked into labelled bands (`OverviewSection`).
- * `grid-auto-flow: dense` backfills gaps so columns never ragged-end.
- *
- * @module OverviewGrid
+ * @module overview/OverviewGrid
+ * @description Renders the rows `overviewRows` returns. Every cell stretches to
+ * its row and its cards stretch to the cell, so card edges line up. The grid is
+ * sized by its container (the `Page` around it), not the window: one column
+ * when narrow, then two, six and twelve.
  * @license GPL-3.0-only
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import type { OverviewColumn, OverviewSpan } from "./overview-rows";
 
-export function OverviewGrid({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "grid grid-cols-2 gap-3 [grid-auto-flow:dense] auto-rows-[minmax(112px,auto)] xl:grid-cols-12",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-type Span = "quarter" | "third" | "half" | "full";
-
-const spanCol: Record<Span, string> = {
-  quarter: "col-span-2 xl:col-span-3",
-  third: "col-span-2 xl:col-span-4",
-  half: "col-span-2 xl:col-span-6",
-  full: "col-span-2 xl:col-span-12",
+/** Column classes per share of the row. At two columns a pair stacks and a
+ * row of three ends on a full-width card, so no width leaves a hole. */
+const SPAN_CLASS: Record<OverviewSpan, string> = {
+  12: "@min-[560px]:col-span-2 @min-[900px]:col-span-6 @min-[1200px]:col-span-12",
+  6: "@min-[560px]:col-span-2 @min-[900px]:col-span-3 @min-[1200px]:col-span-6",
+  4: "@min-[900px]:col-span-2 @min-[1200px]:col-span-4",
+  3: "@min-[900px]:col-span-3",
 };
 
-export function OverviewTile({
-  span = "third",
-  rowSpan,
-  children,
-  className,
+export function OverviewGrid<Id extends string>({
+  rows,
+  cards,
 }: {
-  span?: Span;
-  rowSpan?: number;
-  children: ReactNode;
-  className?: string;
+  rows: readonly (readonly OverviewColumn<Id>[])[];
+  /** Called only for the cards the rows hold. */
+  cards: Record<Id, () => ReactNode>;
 }) {
-  const style: CSSProperties | undefined = rowSpan
-    ? { gridRow: `span ${rowSpan} / span ${rowSpan}` }
-    : undefined;
   return (
-    <div className={cn(spanCol[span], className)} style={style}>
-      {children}
+    <div className="grid auto-rows-auto grid-cols-1 gap-3 @min-[560px]:grid-cols-2 @min-[900px]:grid-cols-6 @min-[1200px]:grid-cols-12">
+      {rows.map((row) =>
+        row.map((column, i) => (
+          <div
+            key={column.cards.join()}
+            data-overview-tile={column.span}
+            className={cn(
+              "flex min-w-0 flex-col gap-3 empty:hidden",
+              SPAN_CLASS[column.span],
+              column.span === 4 && i === row.length - 1 && "@min-[560px]:col-span-2",
+            )}
+          >
+            {column.cards.map((id) => (
+              <div key={id} data-overview-card={id} className="flex min-w-0 flex-1 flex-col empty:hidden [&>*]:flex-1">
+                {cards[id]()}
+              </div>
+            ))}
+          </div>
+        )),
+      )}
     </div>
-  );
-}
-
-export function SectionHeading({ children }: { children: ReactNode }) {
-  return (
-    <h3 className="text-2xs font-semibold text-text-tertiary">
-      {children}
-    </h3>
-  );
-}
-
-export function OverviewSection({
-  title,
-  children,
-  className,
-}: {
-  title?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn("space-y-2", className)}>
-      {title && <SectionHeading>{title}</SectionHeading>}
-      <OverviewGrid>{children}</OverviewGrid>
-    </section>
   );
 }

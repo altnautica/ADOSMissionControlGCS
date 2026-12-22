@@ -13,7 +13,10 @@ import { useTranslations } from "next-intl";
 import { Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { LoraStatus, LoraUpdate } from "@/lib/api/ground-station-api";
-import { Chip, LaneCard, fmtNum } from "../lane-ui";
+import { Card } from "@/components/ui/card";
+import { NO_VALUE } from "@/components/ui/stat";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import { reading } from "@/lib/reading";
 import {
   AIRBORNE_RESTRICTED,
   loraTxState,
@@ -80,7 +83,7 @@ export function LoraRegionCard({
   }
 
   return (
-    <LaneCard
+    <Card
       title={t("region.title")}
       icon={Globe}
       trailing={
@@ -93,7 +96,7 @@ export function LoraRegionCard({
         {region ? (
           <span
             title={tooltip}
-            className="inline-flex items-center gap-2 rounded border border-accent-primary/40 bg-accent-primary/10 px-2 py-0.5 font-mono text-accent-primary"
+            className="inline-flex items-center gap-2 rounded-sm bg-bg-tertiary px-2 py-0.5 font-mono text-text-primary"
           >
             <span className="font-semibold">{region.code}</span>
             <span className="font-sans">{region.name}</span>
@@ -101,7 +104,7 @@ export function LoraRegionCard({
             {bandText ? <span>{bandText}</span> : null}
           </span>
         ) : (
-          <Chip tone="error">{t("region.none")}</Chip>
+          <LinkChip tone="error">{t("region.none")}</LinkChip>
         )}
         {region ? (
           <span className="text-text-tertiary">
@@ -122,25 +125,25 @@ export function LoraRegionCard({
           <span className="font-mono">
             {status.transport ?? "?"} ({status.module_band ?? "?"} MHz)
           </span>
-          <Chip tone={moduleMismatch ? "warning" : "success"}>
+          <LinkChip tone={moduleMismatch ? "warning" : "success"}>
             {moduleMismatch ? t("module.mismatch") : t("module.ok")}
-          </Chip>
+          </LinkChip>
         </span>
         {channel ? (
           <>
-            <span>{t("channel.freq", { freq: fmtNum(channel.freq_mhz, 3) })}</span>
-            <span>{t("channel.bw", { bw: fmtNum(channel.bw_khz) })}</span>
-            <span>{t("channel.sf", { sf: fmtNum(channel.sf) })}</span>
-            <span>{t("channel.erp", { erp: fmtNum(channel.erp_mw), max: fmtNum(channel.max_erp_mw) })}</span>
+            <span>{t("channel.freq", { freq: reading(channel.freq_mhz, "", 3) ?? NO_VALUE })}</span>
+            <span>{t("channel.bw", { bw: reading(channel.bw_khz) ?? NO_VALUE })}</span>
+            <span>{t("channel.sf", { sf: reading(channel.sf) ?? NO_VALUE })}</span>
+            <span>{t("channel.erp", { erp: reading(channel.erp_mw) ?? NO_VALUE, max: reading(channel.max_erp_mw) ?? NO_VALUE })}</span>
           </>
         ) : null}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
         <span className="text-text-secondary">{t("tx.label")}</span>
-        <Chip tone={txState === "allowed" ? "success" : txState === "paused" ? "warning" : "error"}>
+        <LinkChip tone={txState === "allowed" ? "success" : txState === "paused" ? "warning" : "error"}>
           {t(`tx.${txState}`)}
-        </Chip>
+        </LinkChip>
         {txState !== "blocked" ? (
           <span className="font-mono tabular-nums text-text-tertiary">
             {remainingMs > 0 ? t("tx.nextIn", { time: formatCountdown(remainingMs) }) : t("tx.nextNow")}
@@ -152,7 +155,7 @@ export function LoraRegionCard({
         <ul className="mt-2 flex flex-wrap gap-2" aria-label={t("region.advisories")}>
           {advisories.map((text) => (
             <li key={text}>
-              <Chip tone="warning">{text}</Chip>
+              <LinkChip tone="warning">{text}</LinkChip>
             </li>
           ))}
         </ul>
@@ -166,6 +169,6 @@ export function LoraRegionCard({
           <LoraChannelForm channel={channel} writeLock={writeLock} applying={applying} onApply={onApply} />
         ) : null}
       </div>
-    </LaneCard>
+    </Card>
   );
 }

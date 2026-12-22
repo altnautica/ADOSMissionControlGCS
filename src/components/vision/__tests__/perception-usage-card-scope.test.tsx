@@ -16,8 +16,7 @@ vi.mock("@/lib/vision/resolve-vision-client", () => ({
   resolveVisionClient: (...a: unknown[]) => resolveVisionClient(...(a as [])),
 }));
 vi.mock("@/components/command/shared/SystemResourceGauges", () => ({
-  SystemResourceGauges: () => <div data-testid="gauges" />,
-  ResourceBar: () => null,
+  ResourceMeters: () => <div data-testid="gauges" />,
 }));
 
 import { useAgentSystemStore } from "@/stores/agent-system-store";

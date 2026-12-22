@@ -10,26 +10,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../helpers/intl-wrapper";
-
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    Monitor: makeStub("Monitor"),
-    Loader2: makeStub("Loader2"),
-    ImageOff: makeStub("ImageOff"),
-    X: makeStub("X"),
-    ChevronDown: makeStub("ChevronDown"),
-    Check: makeStub("Check"),
-    Search: makeStub("Search"),
-  };
-});
+import messages from "../../../locales/en.json";
 
 const mockClient = {
   startDisplayCalibration: vi.fn().mockResolvedValue({ ok: true }),
@@ -173,7 +154,7 @@ describe("LocalDisplayCard", () => {
     renderWithIntl(<LocalDisplayCard nodeDeviceId="gs-1" relayReach={null} />);
     const pill = screen.getByText("Calibrated");
     expect(pill).toBeDefined();
-    expect(pill.className).toMatch(/text-status-success/);
+    expect(pill.innerHTML).toContain("status-success");
   });
 
   it("shows the amber not-calibrated pill when hasTouch but not calibrated", () => {
@@ -202,8 +183,9 @@ describe("LocalDisplayCard", () => {
       },
     });
     renderWithIntl(<LocalDisplayCard nodeDeviceId="gs-1" relayReach={null} />);
-    const pills = screen.getAllByText("No touch");
-    expect(pills.length).toBeGreaterThan(0);
+    expect(screen.getByText(messages.hardware.localDisplay.touchDisabled)).toBeDefined();
+    expect(screen.queryByText("Calibrated")).toBeNull();
+    expect(screen.queryByText("Not calibrated")).toBeNull();
   });
 
   it("renders the theme pill from uiTheme", () => {

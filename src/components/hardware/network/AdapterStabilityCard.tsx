@@ -2,111 +2,74 @@
 
 /**
  * @module AdapterStabilityCard
- * @description Per-adapter stable-MAC pin verdicts for the Network panel.
- * An onboard adapter with no efuse MAC randomizes its address each boot, which
- * churns the DHCP lease (and the box's IP); the agent auto-pins a stable MAC so
- * the IP stops moving. This card surfaces that so the operator sees it was
- * handled and can copy the pinned MAC for a DHCP reservation. Read-only here;
- * pin / unpin / confirm actions are available via the agent's
- * `ados network mac` CLI and `/v1/network/mac/*` REST routes.
+ * @description Per-adapter stable-MAC pin verdicts. An onboard adapter with
+ * no efuse MAC randomizes its address each boot, which churns the DHCP lease
+ * and the box's IP; the agent pins a stable MAC so the IP stops moving. The
+ * card shows what was handled and the pinned MAC to reserve. Read-only: pin and
+ * unpin are the node's Network settings and `ados network mac`.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
 import type { MacStabilityAdapter } from "@/lib/agent/feature-types";
+import { Card } from "@/components/ui/card";
+import { StatRow, type StatTone } from "@/components/ui/stat";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { StatRow } from "./StatRow";
 
-const STATE_LABEL: Record<string, string> = {
-  stable: "Stable",
-  pinned: "Pinned (next boot)",
-  candidate: "Candidate",
-  deferred: "Pin deferred",
-  disabled: "Disabled",
+/** Pin states with a `hardware.adapterStabilityCard.state.*` label. */
+const STATE_TONE: Record<string, StatTone> = {
+  stable: "default",
+  pinned: "default",
+  candidate: "warning",
+  deferred: "warning",
+  disabled: "muted",
 };
 
-const STATE_CLASS: Record<string, string> = {
-  stable: "text-text-secondary",
-  pinned: "text-status-success",
-  candidate: "text-status-warning",
-  deferred: "text-status-warning",
-  disabled: "text-text-secondary",
-};
+const NO_ADAPTERS: readonly MacStabilityAdapter[] = [];
 
-function adapterTitle(a: MacStabilityAdapter): string {
-  return a.name || a.vidpid || "adapter";
+/** The adapters worth a card: none on a board whose adapters all keep their
+ * own address. */
+export function useUnstableAdapters(): readonly MacStabilityAdapter[] {
+  const adapters = useAgentCapabilitiesStore((s) => s.macStability)?.adapters ?? NO_ADAPTERS;
+  return adapters.some((a) => a.state && a.state !== "stable") ? adapters : NO_ADAPTERS;
 }
 
 export function AdapterStabilityCard() {
-  const tq = useTranslations("hardware.adapterStabilityCard");
-  const macStability = useAgentCapabilitiesStore((s) => s.macStability);
-  const adapters = macStability?.adapters ?? [];
-  // Omit-when-absent: nothing to show on a board with no no-efuse randomizer.
+  const t = useTranslations("hardware.adapterStabilityCard");
+  const adapters = useUnstableAdapters();
   if (adapters.length === 0) return null;
-  if (!adapters.some((a) => a.state && a.state !== "stable")) return null;
-
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <h2 className="mb-1 text-lg font-medium text-text-primary">{tq("adapterStability")}</h2>
-      <p className="mb-3 text-xs text-text-secondary">
-        An onboard adapter with no hardware MAC randomizes its address each boot,
-        which churns the DHCP lease. The agent pins a stable MAC so the IP stops
-        moving. Add a DHCP reservation for a pinned MAC to fix the IP too.
-      </p>
-      <div className="space-y-4">
-        {adapters.map((a, idx) => {
-          const state = a.state ?? "stable";
-          return (
-            <div
-              key={a.usbPath || a.name || a.vidpid || String(idx)}
-              className="rounded border border-border-default/60 p-3"
-            >
-              <div className="mb-2 flex items-baseline justify-between">
-                <span className="font-mono text-sm text-text-primary">
-                  {adapterTitle(a)}
-                </span>
-                <span
-                  className={
-                    "text-xs font-medium " +
-                    (STATE_CLASS[state] ?? "text-text-secondary")
-                  }
-                >
-                  {STATE_LABEL[state] ?? state}
-                </span>
-              </div>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-                {a.vidpid ? <StatRow label={tq("chipset")} value={a.vidpid} /> : null}
-                {a.pinnedMac ? (
-                  <StatRow
-                    label={tq("pinnedMAC")}
-                    value={a.pinnedMac}
-                    valueClass="text-status-success"
-                  />
-                ) : null}
-                {a.lastSeenMac && a.lastSeenMac !== a.pinnedMac ? (
-                  <StatRow label={tq("currentMAC")} value={a.lastSeenMac} />
-                ) : null}
-                {a.source ? <StatRow label={tq("detectedBy")} value={a.source} /> : null}
-              </dl>
-              {state === "candidate" ? (
-                <p className="mt-2 text-xs text-status-warning">
-                  This adapter looks like it randomizes its MAC. Confirm the pin
-                  with{" "}
-                  <code className="font-mono">
-                    ados network mac pin {a.name ?? "<iface>"}
-                  </code>
-                  .
-                </p>
-              ) : null}
-              {a.deferredReason ? (
-                <p className="mt-2 text-xs text-status-warning">
-                  Deferred: {a.deferredReason}
-                </p>
-              ) : null}
+    <Card className="@container" title={t("adapterStability")} help={t("help")} bodyClassName="gap-3">
+      {adapters.map((a, idx) => {
+        const state = a.state ?? "stable";
+        return (
+          <div key={a.usbPath || a.name || a.vidpid || idx} className="rounded-md bg-bg-tertiary/50 px-2.5 py-2">
+            <StatRow
+              text
+              label={<span className="font-mono text-text-primary">{a.name || a.vidpid || t("adapter")}</span>}
+              value={state in STATE_TONE ? t(`state.${state}`) : state}
+              tone={STATE_TONE[state] ?? "default"}
+            />
+            <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+              {a.vidpid && <StatRow label={t("chipset")} value={a.vidpid} />}
+              {a.pinnedMac && <StatRow label={t("pinnedMAC")} value={a.pinnedMac} />}
+              {a.lastSeenMac && a.lastSeenMac !== a.pinnedMac && (
+                <StatRow label={t("currentMAC")} value={a.lastSeenMac} />
+              )}
+              {a.source && <StatRow text label={t("detectedBy")} value={a.source} />}
             </div>
-          );
-        })}
-      </div>
-    </section>
+            {state === "candidate" && (
+              <p className="mt-1 text-2xs text-status-warning">
+                {t("candidateHint")}{" "}
+                <code className="font-mono">ados network mac pin {a.name ?? "<iface>"}</code>
+              </p>
+            )}
+            {a.deferredReason && (
+              <p className="mt-1 text-2xs text-status-warning">{t("deferred", { reason: a.deferredReason })}</p>
+            )}
+          </div>
+        );
+      })}
+    </Card>
   );
 }

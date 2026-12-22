@@ -43,8 +43,11 @@ import {
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import { isDemoMode } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { Button } from "@/components/ui/button";
 import { Select, type SelectOption } from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
 import {
   COMMON_REGIONS,
   OTHER_REGION_VALUE,
@@ -65,6 +68,19 @@ export interface RegulatoryRegionPanelProps {
   relayReach?: RelayReach | null;
 }
 
+/** False only when this node is known to have no radio surface (a compute node,
+ * or a drone with no air-side adapter). A node whose capabilities were never
+ * heard keeps the card and reads as an unknown posture. */
+export function useMayHaveRadio(nodeDeviceId: string | null): boolean {
+  return useAgentCapabilitiesStore(
+    (s) =>
+      capabilityPresence(
+        selectDeviceCapabilities(s, nodeDeviceId),
+        (c) => c.radio !== null || c.radioStackState !== undefined,
+      ) !== "absent",
+  );
+}
+
 export function RegulatoryRegionPanel({
   nodeDeviceId,
   relayReach = null,
@@ -72,6 +88,7 @@ export function RegulatoryRegionPanel({
   // This node's own capability slice, never the focused one: the focused slice
   // paints the previously shown node during a switch and is cleared when its
   // connection drops, while this node may still be writable over the proxy.
+  const mayHaveRadio = useMayHaveRadio(nodeDeviceId);
   const caps = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId));
   const storeClient = useAgentConnectionStore((s) => s.client);
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
@@ -91,13 +108,6 @@ export function RegulatoryRegionPanel({
   } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Omit the whole card only when this node is known to have no radio surface
-  // (a compute node, or a drone with no air-side adapter). A node whose
-  // capabilities were never heard renders an unknown posture instead.
-  const radioPresence = capabilityPresence(
-    caps,
-    (c) => c.radio !== null || c.radioStackState !== undefined,
-  );
   const radio = caps?.radio ?? null;
 
   // Effective posture from the heartbeat. Prefer the explicit regPosture /
@@ -135,7 +145,7 @@ export function RegulatoryRegionPanel({
     setPending(null);
   }
 
-  if (radioPresence === "absent") return null;
+  if (!mayHaveRadio) return null;
 
   const dirty = pending !== null && !pending.applied;
   const selection = pending?.selection ?? live?.selection ?? "";
@@ -244,43 +254,38 @@ export function RegulatoryRegionPanel({
   };
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Globe size={16} className="text-accent-primary" />
-        <h2 className="text-lg font-medium text-text-primary">{t("title")}</h2>
-        <div className="flex-1" />
-        {livePosture === null ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-tertiary/40 px-2.5 py-1 text-xs font-medium text-text-secondary">
-            {t("postureUnknown")}
-          </span>
+    <Card
+      className="@container"
+      title={t("title")}
+      icon={Globe}
+      trailing={
+        livePosture === null ? (
+          <LinkChip>{t("postureUnknown")}</LinkChip>
         ) : livePosture === "unrestricted" ? (
           <UnrestrictedRegionBadge />
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-success/40 bg-status-success/10 px-2.5 py-1 text-xs font-medium text-status-success">
-            {t("regionEnforced", { region: regionName(pinnedRegion ?? "") })}
-          </span>
-        )}
-      </div>
-
-      {/* Live effective posture from the heartbeat. */}
-      <div className="mb-4 rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2">
-        <div className="text-2xs text-text-tertiary">
-          {t("livePosture")}
-        </div>
-        <div className="mt-0.5 text-sm text-text-primary">
-          {livePosture === null
+          <LinkChip tone="success">{t("regionEnforced", { region: regionName(pinnedRegion ?? "") })}</LinkChip>
+        )
+      }
+      bodyClassName="gap-3"
+    >
+      <StatRow
+        text
+        label={t("livePosture")}
+        value={
+          livePosture === null
             ? t("liveUnknown")
             : livePosture === "unrestricted"
               ? t("liveUnrestricted")
-              : t("livePinned", { region: regionName(pinnedRegion ?? "") })}
-          {livePosture === "region" && regVerified === false ? (
-            <span className="ml-2 text-status-warning">{t("regionUnverified")}</span>
-          ) : null}
-        </div>
-      </div>
+              : t("livePinned", { region: regionName(pinnedRegion ?? "") })
+        }
+      />
+      {livePosture === "region" && regVerified === false && (
+        <p className="text-xs text-status-warning">{t("regionUnverified")}</p>
+      )}
 
       {/* Region picker. */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3 @min-[420px]:flex-row @min-[420px]:items-end">
         <div className="min-w-[220px] flex-1">
           <Select
             label={t("pickerLabel")}
@@ -305,13 +310,12 @@ export function RegulatoryRegionPanel({
                 setPending({ selection, otherCode: e.target.value, applied: false });
               }}
               disabled={readOnly}
-              className="h-9 w-full rounded border border-border-default bg-bg-tertiary px-2 font-mono text-sm text-text-primary focus:border-accent-primary focus:outline-none disabled:opacity-50"
+              className="h-8 w-full rounded-md border border-border-default bg-bg-tertiary px-2 font-mono text-ui text-text-primary focus:border-accent-primary focus:outline-none focus-ring disabled:opacity-50"
             />
           </div>
         ) : null}
         <Button
           variant="primary"
-          size="sm"
           onClick={() => void onApply()}
           disabled={!canApply}
         >
@@ -320,17 +324,17 @@ export function RegulatoryRegionPanel({
       </div>
 
       {otherInvalid ? (
-        <p className="mt-2 text-2xs text-status-error">{t("otherInvalid")}</p>
+        <p className="text-2xs text-status-error">{t("otherInvalid")}</p>
       ) : null}
 
-      <p className="mt-3 text-2xs text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {resolvedMode === "unrestricted" ? t("applyHintUnrestricted") : t("applyHintRegion")}
       </p>
       {readOnly ? (
-        <p className="mt-1 text-2xs text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           {t("readOnlyNoAgent")}
         </p>
       ) : null}
-    </section>
+    </Card>
   );
 }

@@ -14,8 +14,8 @@
  * @license GPL-3.0-only
  */
 
-import { Radio as RadioIcon, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { LinkChip } from "./LinkChip";
 import { resolveAdapterInjection, resolveAdapterUsb } from "./adapter-health";
 
 export interface AdapterHealthPillsProps {
@@ -42,27 +42,17 @@ export function AdapterHealthPills({
   return (
     <>
       {injection.state === "failed" ? (
-        <span className="inline-flex items-center gap-1.5 rounded border border-status-error/40 bg-status-error/10 px-2.5 py-1 text-xs text-status-error">
-          <ShieldAlert size={12} />
-          {t("adapterNoInjection")}
-        </span>
+        <LinkChip tone="error">{t("adapterNoInjection")}</LinkChip>
       ) : injection.chipset ? (
-        <span className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-tertiary px-2.5 py-1 text-xs text-text-tertiary">
-          <RadioIcon size={12} />
-          {t("adapterChipset", { chipset: injection.chipset })}
-        </span>
+        <LinkChip>{t("adapterChipset", { chipset: injection.chipset })}</LinkChip>
       ) : null}
-      {usb.state === "degraded" ? (
-        <span
-          className="inline-flex items-center gap-1.5 rounded border border-status-error/40 bg-status-error/10 px-2.5 py-1 text-xs text-status-error"
-          title={t("adapterUsbDegradedHint")}
-        >
-          <ShieldAlert size={12} />
+      {usb.state === "degraded" && (
+        <LinkChip tone="error" title={t("adapterUsbDegradedHint")}>
           {usb.speedMbps != null
             ? t("adapterUsbDegradedSpeed", { speed: usb.speedMbps })
             : t("adapterUsbDegraded")}
-        </span>
-      ) : null}
+        </LinkChip>
+      )}
     </>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { AlertTriangle, AlertCircle, Info } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/utils";
 import type { Alert } from "@/lib/types";
@@ -23,12 +25,13 @@ const severityColors = {
 };
 
 export function AlertRow({ alert, onAcknowledge }: AlertRowProps) {
+  const t = useTranslations("dashboard.alertFeed");
   const Icon = severityIcons[alert.severity];
 
   return (
     <div
       className={cn(
-        "flex items-center gap-2 px-2 py-1.5 border-b border-border-default text-xs",
+        "flex items-center gap-2 min-h-8 px-3 py-1 text-xs",
         alert.acknowledged && "opacity-50"
       )}
     >
@@ -36,15 +39,12 @@ export function AlertRow({ alert, onAcknowledge }: AlertRowProps) {
       <span className="text-text-tertiary font-mono tabular-nums shrink-0">
         {formatTime(alert.timestamp)}
       </span>
-      <span className="text-accent-primary font-semibold shrink-0">{alert.droneName}</span>
+      <span className="font-medium text-text-primary shrink-0">{alert.droneName}</span>
       <span className="text-text-secondary flex-1 truncate">{alert.message}</span>
       {!alert.acknowledged && onAcknowledge && (
-        <button
-          onClick={() => onAcknowledge(alert.id)}
-          className="text-2xs text-text-tertiary hover:text-text-primary px-1.5 py-0.5 border border-border-default hover:border-border-strong transition-colors cursor-pointer"
-        >
-          ACK
-        </button>
+        <Button size="sm" variant="ghost" onClick={() => onAcknowledge(alert.id)}>
+          {t("acknowledge")}
+        </Button>
       )}
     </div>
   );

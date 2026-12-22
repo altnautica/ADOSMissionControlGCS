@@ -20,11 +20,12 @@ import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { fleetFieldsEqual, selectFleet, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
+import { useClockStore } from "@/stores/clock-store";
+import { useClockTick } from "@/lib/agent/freshness";
 import { extractLinkedPeers } from "@/lib/agent/relayed-peers";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { useUiStore } from "@/stores/ui-store";
-import { PageIntro } from "@/components/hardware/PageIntro";
-import { HintChip } from "@/components/hardware/HintChip";
+import { Page } from "@/components/ui/page";
 import { StatusDot } from "@/components/ui/status-dot";
 
 /** Carried-drone rows only resolve a peer to its node id and name. */
@@ -35,10 +36,11 @@ const HEARD_FRESH_MS = 60_000;
 
 function ageLabel(
   at: number | null,
+  now: number,
   t: (k: string, v?: Record<string, string | number>) => string,
 ): string {
   if (at === null) return t("neverHeard");
-  const secs = Math.max(0, Math.round((Date.now() - at) / 1000));
+  const secs = Math.max(0, Math.round((now - at) / 1000));
   if (secs < 60) return t("heardSecondsAgo", { seconds: secs });
   return t("heardMinutesAgo", { minutes: Math.round(secs / 60) });
 }
@@ -61,17 +63,26 @@ export function CarriedDronesTab({
   );
   const setPendingDetailTab = useUiStore((s) => s.setPendingDetailTab);
 
+  // Ages and the heard dot run on the shared clock, so a silent peer ages out
+  // without waiting for another status row.
+  useClockTick();
+  const now = useClockStore((s) => s.now);
+
   const peers = extractLinkedPeers(status);
 
   return (
-    <div className="flex flex-col">
-      <PageIntro
-        title={t("title")}
-        description={t("description")}
-        trailing={<HintChip>{t("hint")}</HintChip>}
-      />
+    <Page
+      variant="wide"
+      title={t("title")}
+      help={
+        <>
+          <p>{t("description")}</p>
+          <p className="mt-1.5">{t("hint")}</p>
+        </>
+      }
+    >
       {peers.length === 0 ? (
-        <p className="text-sm text-text-tertiary">{t("none")}</p>
+        <p className="text-xs text-text-tertiary">{t("none")}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {peers.map((peer) => {
@@ -84,11 +95,11 @@ export function CarriedDronesTab({
                 ? peer.seenAtUnix * 1000
                 : null;
             const heardRecently =
-              seenAt !== null && Date.now() - seenAt < HEARD_FRESH_MS;
+              seenAt !== null && now - seenAt < HEARD_FRESH_MS;
             return (
               <li
                 key={peer.deviceId}
-                className="rounded-sm border border-border-default bg-bg-secondary p-3"
+                className="rounded-lg border border-border-default bg-bg-secondary p-3"
               >
                 <div className="flex items-center gap-2">
                   <Plane size={14} className="text-text-tertiary shrink-0" />
@@ -100,17 +111,17 @@ export function CarriedDronesTab({
                         .selectDrone(row?.id ?? nodeId);
                       setPendingDetailTab("overview");
                     }}
-                    className="text-sm font-medium text-accent-primary hover:underline cursor-pointer truncate"
+                    className="text-ui font-medium text-accent-primary hover:underline cursor-pointer truncate"
                   >
                     {row?.name ?? peer.deviceId}
                   </button>
                   <StatusDot
                     status={heardRecently ? "good" : "offline"}
                     size="xs"
-                    label={ageLabel(seenAt, t)}
+                    label={ageLabel(seenAt, now, t)}
                   />
                   <span className="text-2xs text-text-tertiary">
-                    {ageLabel(seenAt, t)}
+                    {ageLabel(seenAt, now, t)}
                   </span>
                   {peer.rssiDbm != null && (
                     <span className="text-2xs font-mono text-text-tertiary">
@@ -128,6 +139,6 @@ export function CarriedDronesTab({
           })}
         </ul>
       )}
-    </div>
+    </Page>
   );
 }

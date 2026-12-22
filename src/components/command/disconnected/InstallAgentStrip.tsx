@@ -38,13 +38,14 @@ export function InstallAgentStrip() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-bg-tertiary transition-colors"
       >
         <div className="w-8 h-8 rounded-full bg-bg-tertiary flex items-center justify-center shrink-0">
           <Plus size={14} className="text-text-secondary" />
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium text-text-primary">
+          <p className="text-ui font-medium text-text-primary">
             {t("installAgent")}
           </p>
           <p className="text-2xs text-text-tertiary">
@@ -54,7 +55,7 @@ export function InstallAgentStrip() {
         <ChevronDown
           size={14}
           className={cn(
-            "text-text-tertiary transition-transform",
+            "text-text-tertiary transition-transform duration-press ease-out",
             open && "rotate-180",
           )}
         />
@@ -62,7 +63,7 @@ export function InstallAgentStrip() {
 
       {open && (
         <div className="px-4 pb-4">
-          <div className="flex items-start gap-2 p-3 bg-bg-primary border border-border-default rounded">
+          <div className="flex items-start gap-2 p-3 bg-bg-tertiary/50 rounded-md">
             <code className="flex-1 text-xs font-mono text-text-secondary leading-relaxed break-all select-all">
               {INSTALL_COMMAND}
             </code>

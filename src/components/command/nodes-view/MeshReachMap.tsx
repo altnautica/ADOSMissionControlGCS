@@ -20,7 +20,7 @@
  * @license GPL-3.0-only
  */
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import type {
@@ -34,10 +34,20 @@ import {
   type MeshVertex,
 } from "@/lib/nodes/mesh-graph";
 import { layoutMeshGraph, type Point } from "@/lib/nodes/mesh-layout";
+import { useElementSize } from "@/hooks/use-element-size";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
 
-const SIZE = 320;
+/** The drawing's width, and the square the nodes are laid out in. The bands
+ * left and right of the square are the labels' room; its height is stretched to
+ * the panel's, so a tall panel spreads the names apart. */
+const WIDTH = 320;
+const LAYOUT = 260;
+const MIN_HEIGHT = 250;
+const MAX_HEIGHT = 520;
+const LABEL_PX = 11;
+/** Mean advance of one label character, for cutting a name at the edge. */
+const CHAR_PX = 5.9;
 
 /** One colour per bearer — the legend the operator reads the graph by. */
 const BEARER_STROKE: Record<NodeBearerKind, string> = {
@@ -74,8 +84,30 @@ function vertexRing(vertex: MeshVertex): string {
 
 export function MeshReachMap({ graph }: { graph: MeshGraph }) {
   const t = useTranslations("nodesView.meshMap");
+  // Off-view relay parents are terminals, not fleet nodes, so the count stays
+  // honest.
+  const nodeCount = graph.vertices.filter((v) => v.kind === "node").length;
+  if (nodeCount === 0) {
+    return <p className="m-auto p-4 text-center text-xs text-text-tertiary">{t("empty")}</p>;
+  }
+  return <ReachDrawing graph={graph} nodeCount={nodeCount} />;
+}
+
+function ReachDrawing({ graph, nodeCount }: { graph: MeshGraph; nodeCount: number }) {
+  const t = useTranslations("nodesView.meshMap");
   const reducedMotion = usePrefersReducedMotion();
-  const positions = useMemo(() => layoutMeshGraph(graph, SIZE), [graph]);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const size = useElementSize(boxRef);
+  const height = size?.w
+    ? Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.round((WIDTH * size.h) / size.w)))
+    : MIN_HEIGHT;
+  const positions = useMemo(() => {
+    const dx = (WIDTH - LAYOUT) / 2;
+    const stretch = height / LAYOUT;
+    return new Map(
+      [...layoutMeshGraph(graph, LAYOUT)].map(([id, p]) => [id, { x: p.x + dx, y: p.y * stretch }]),
+    );
+  }, [graph, height]);
 
   // The bearers actually present, in a stable order — the legend advertises only
   // what the graph draws, never a bearer with no edge (no fabricated reading).
@@ -87,9 +119,6 @@ export function MeshReachMap({ graph }: { graph: MeshGraph }) {
     );
   }, [graph.edges]);
 
-  // Off-view relay parents are terminals, not fleet nodes, so the summary count
-  // stays honest (no fabricated reading).
-  const nodeCount = graph.vertices.filter((v) => v.kind === "node").length;
   const relayCount = graph.edges.filter(
     (e) => e.style === "relay" && e.primary,
   ).length;
@@ -99,39 +128,37 @@ export function MeshReachMap({ graph }: { graph: MeshGraph }) {
     relays: relayCount,
   });
 
-  if (nodeCount === 0) {
-    return <p className="p-4 text-center text-xs text-text-tertiary">{t("empty")}</p>;
-  }
-
   return (
-    <div>
-      <svg
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        role="img"
-        aria-label={summary}
-        className="mx-auto block h-auto w-full max-w-[320px]"
-      >
-        <g>
-          {graph.edges.map((edge) => (
-            <EdgeLine
-              key={edge.id}
-              edge={edge}
-              from={positions.get(edge.from)}
-              to={positions.get(edge.to)}
-              reducedMotion={reducedMotion}
-            />
-          ))}
-        </g>
-        <g>
-          {graph.vertices.map((vertex) => (
-            <VertexDot
-              key={vertex.id}
-              vertex={vertex}
-              at={positions.get(vertex.id)}
-            />
-          ))}
-        </g>
-      </svg>
+    <div className="flex min-h-[250px] min-w-0 flex-1 flex-col">
+      <div ref={boxRef} className="relative min-h-0 w-full flex-1">
+        <svg
+          viewBox={`0 0 ${WIDTH} ${height}`}
+          role="img"
+          aria-label={summary}
+          className="absolute inset-0 h-full w-full"
+        >
+          <g>
+            {graph.edges.map((edge) => (
+              <EdgeLine
+                key={edge.id}
+                edge={edge}
+                from={positions.get(edge.from)}
+                to={positions.get(edge.to)}
+                reducedMotion={reducedMotion}
+              />
+            ))}
+          </g>
+          <g>
+            {graph.vertices.map((vertex) => (
+              <VertexDot
+                key={vertex.id}
+                vertex={vertex}
+                at={positions.get(vertex.id)}
+              />
+            ))}
+          </g>
+        </svg>
+      </div>
 
       {bearers.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-1" aria-label={t("legend")}>
@@ -207,8 +234,10 @@ function VertexDot({
     ? t("offViewNode", { name: vertex.name })
     : t("offViewRelay");
   const label = isGcs ? "GCS" : isOffView ? offViewLabel : vertex.name;
-  const anchor = at.x > SIZE / 2 ? "start" : "end";
-  const labelX = at.x + (anchor === "start" ? r + 3 : -(r + 3));
+  // A name reads outward from its node, and is cut where the panel ends.
+  const outward = at.x >= WIDTH / 2;
+  const labelX = at.x + (outward ? r + 3 : -(r + 3));
+  const room = Math.max(3, Math.floor((outward ? WIDTH - labelX : labelX) / CHAR_PX));
   return (
     <g>
       <circle
@@ -224,14 +253,13 @@ function VertexDot({
       <title>{label}</title>
       <text
         x={labelX}
-        y={at.y + 3}
-        textAnchor={anchor}
-        fontSize={9}
-        fill={isGcs ? "var(--color-text-secondary)" : "var(--color-text-tertiary)"}
-        fontFamily="var(--font-mono)"
+        y={at.y + 4}
+        textAnchor={outward ? "start" : "end"}
+        fontSize={LABEL_PX}
+        fill={isGcs ? "var(--color-text-primary)" : "var(--color-text-secondary)"}
         opacity={isOffView ? 0.7 : 1}
       >
-        {label.length > 12 ? `${label.slice(0, 11)}…` : label}
+        {label.length > room ? `${label.slice(0, room - 1)}…` : label}
       </text>
     </g>
   );

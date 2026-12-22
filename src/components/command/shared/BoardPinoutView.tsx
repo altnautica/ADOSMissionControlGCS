@@ -10,6 +10,7 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { Cpu, AlertTriangle } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useBoardId } from "@/hooks/use-board-id";
@@ -73,65 +74,37 @@ export function BoardPinoutView() {
     return null;
   }
 
-  if (boardId === null) {
-    return (
-      <div className="border border-border-default rounded-lg p-4 bg-bg-secondary">
-        <div className="flex items-center gap-2 mb-2">
-          <Cpu size={14} className="text-text-tertiary" />
-          <h4 className="text-xs font-semibold text-text-secondary">
-            {tq("boardPinout")}
-          </h4>
-        </div>
-        <p className="text-xs text-text-tertiary">
-          Waiting for AUTOPILOT_VERSION message from flight controller...
-        </p>
-      </div>
-    );
-  }
+  if (boardId === null) return <Card title={tq("boardPinout")} icon={Cpu} state="empty" emptyText={tq("waiting")} />;
 
   if (!profile || profile.name === "Unknown Board") {
     return (
-      <div className="border border-border-default rounded-lg p-4 bg-bg-secondary">
-        <div className="flex items-center gap-2 mb-2">
-          <Cpu size={14} className="text-text-tertiary" />
-          <h4 className="text-xs font-semibold text-text-secondary">
-            {tq("boardPinout")}
-          </h4>
-        </div>
-        <p className="text-xs text-text-tertiary">
-          {tq("unknownBoardID")} <span className="font-mono">{boardId}</span>
-        </p>
-        <p className="text-2xs text-text-tertiary mt-1">{tq("notInDatabase")}</p>
-      </div>
+      <Card
+        title={tq("boardPinout")}
+        icon={Cpu}
+        state="empty"
+        emptyText={`${tq("unknownBoardID")} ${boardId}. ${tq("notInDatabase")}`}
+      />
     );
   }
 
   return (
-    <div className="border border-border-default rounded-lg p-4 bg-bg-secondary">
-      {/* Header */}
-      <div className="flex items-start justify-between mb-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Cpu size={14} className="text-accent-primary" />
-            <h4 className="text-xs font-semibold text-text-secondary">
-              {tq("boardPinout")}
-            </h4>
-          </div>
-          <p className="text-sm font-medium text-text-primary mt-1">
-            {profile.name}
-          </p>
-          <p className="text-2xs text-text-tertiary">
-            {profile.vendor} · {profile.outputCount} outputs · {profile.timerGroups.length} timer groups
-          </p>
-        </div>
-        <span className="text-2xs font-mono text-text-tertiary">
-          ID {boardId}
-        </span>
+    <Card
+      title={tq("boardPinout")}
+      icon={Cpu}
+      trailing={<span className="font-mono text-2xs text-text-tertiary">{tq("boardId", { id: boardId })}</span>}
+      bodyClassName="gap-2"
+    >
+      <div>
+        <p className="text-ui font-medium text-text-primary">{profile.name}</p>
+        <p className="text-2xs text-text-tertiary">
+          {profile.vendor} ·{" "}
+          {tq("summary", { outputs: profile.outputCount, groups: profile.timerGroups.length })}
+        </p>
       </div>
 
       {/* Warning if no timer data */}
       {!profile.hasTimerData && (
-        <div className="flex items-start gap-2 mb-3 p-2 border border-status-warning/30 bg-status-warning/10 rounded">
+        <div className="flex items-start gap-2 rounded-md bg-status-warning/10 px-2.5 py-1.5">
           <AlertTriangle size={12} className="text-status-warning shrink-0 mt-0.5" />
           <p className="text-2xs text-status-warning">
             {tq("timerGroupDataNotAvailable")}
@@ -144,7 +117,7 @@ export function BoardPinoutView() {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-border-default text-text-tertiary">
+              <tr className="border-b border-border-default text-2xs text-text-tertiary">
                 <th className="text-left py-1.5 pr-3 font-medium">{tq("output")}</th>
                 <th className="text-left py-1.5 pr-3 font-medium">{tq("timerGroup")}</th>
                 <th className="text-left py-1.5 pr-3 font-medium">{tq("protocol")}</th>
@@ -165,13 +138,13 @@ export function BoardPinoutView() {
                       {row.groupIndex >= 0 && color ? (
                         <span
                           className={cn(
-                            "inline-flex items-center px-1.5 py-0.5 text-2xs font-mono rounded border",
+                            "inline-flex items-center px-1.5 py-0.5 rounded-sm border text-2xs",
                             color.bg,
                             color.border,
                             color.text,
                           )}
                         >
-                          Group {row.groupIndex + 1}
+                          {tq("group", { number: row.groupIndex + 1 })}
                         </span>
                       ) : (
                         <span className="text-text-tertiary text-2xs">—</span>
@@ -192,6 +165,6 @@ export function BoardPinoutView() {
       ) : (
         <p className="text-xs text-text-tertiary">{tq("noOutputDataAvailable")}</p>
       )}
-    </div>
+    </Card>
   );
 }

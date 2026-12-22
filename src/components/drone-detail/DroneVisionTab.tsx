@@ -22,7 +22,8 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Eye, HelpCircle, Sparkles } from "lucide-react";
+import { HelpCircle, Sparkles, type LucideIcon } from "lucide-react";
+import { Page } from "@/components/ui/page";
 import { VisionSummaryCard } from "@/components/vision/VisionSummaryCard";
 import { VisionModelCountTile } from "@/components/vision/VisionModelCountTile";
 import { PerceptionUsageCard } from "@/components/vision/PerceptionUsageCard";
@@ -91,51 +92,16 @@ export function DroneVisionTab({ droneId, nodeDeviceId }: DroneVisionTabProps) {
   }, [droneId]);
 
   return (
-    <div className="flex-1 overflow-y-auto p-3">
-      <div className="mb-3 flex items-center gap-2">
-        <Eye size={15} className="text-accent-primary" />
-        <h2 className="text-sm font-semibold text-text-primary">
-          {t("title")}
-        </h2>
-      </div>
-      <p className="mb-4 text-xs text-text-tertiary">{t("subtitle")}</p>
-
+    <Page variant="wide" title={t("title")} help={t("subtitle")}>
       {visionState === "unknown" && (
-        <div
-          className="mb-4 flex items-start gap-2.5 rounded border border-border-default bg-bg-secondary p-3"
-          data-testid="vision-unknown"
-        >
-          <HelpCircle size={15} className="mt-0.5 flex-none text-text-tertiary" aria-hidden="true" />
-          <div>
-            <p className="text-xs font-semibold text-text-primary">{t("stateUnknownTitle")}</p>
-            <p className="mt-1 text-2xs leading-snug text-text-secondary">{t("stateUnknownBody")}</p>
-          </div>
-        </div>
+        <Notice testId="vision-unknown" icon={HelpCircle} title={t("stateUnknownTitle")} body={t("stateUnknownBody")} />
       )}
-
       {visionState === "off" && (
-        <div
-          className="mb-4 flex items-start gap-2.5 rounded border border-accent-primary/40 bg-accent-primary/5 p-3"
-          data-testid="vision-onboarding"
-        >
-          <Sparkles
-            size={15}
-            className="mt-0.5 flex-none text-accent-primary"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="text-xs font-semibold text-text-primary">
-              {t("notActiveTitle")}
-            </p>
-            <p className="mt-1 text-2xs leading-snug text-text-secondary">
-              {t("notActiveBody")}
-            </p>
-          </div>
-        </div>
+        <Notice testId="vision-onboarding" icon={Sparkles} title={t("notActiveTitle")} body={t("notActiveBody")} />
       )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="flex flex-col gap-5">
+      <div className="grid gap-4 @min-[1000px]:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
           <Section title={t("sectionEngine")}>
             <VisionSummaryCard droneId={droneId} nodeDeviceId={nodeDeviceId} />
             <VisionModelCountTile droneId={droneId} agent={direct} />
@@ -149,18 +115,40 @@ export function DroneVisionTab({ droneId, nodeDeviceId }: DroneVisionTabProps) {
             <PerceptionSessionCard droneId={droneId} nodeDeviceId={nodeDeviceId} />
             <PerceptionUsageCard agent={direct} />
           </Section>
+        </div>
 
+        <div className="flex min-w-0 flex-col gap-4">
           <Section title={t("sectionInputs")}>
             <VisionPipelinesPanel droneId={droneId} nodeDeviceId={nodeDeviceId} />
             <VisionInputsPanel droneId={droneId} nodeDeviceId={nodeDeviceId} />
           </Section>
-        </div>
 
-        <div className="flex flex-col gap-5">
           <Section title={t("sectionModels")}>
             <ModelPicker droneId={droneId} mode="full" />
           </Section>
         </div>
+      </div>
+    </Page>
+  );
+}
+
+function Notice({
+  icon: Icon,
+  title,
+  body,
+  testId,
+}: {
+  icon: LucideIcon;
+  title: string;
+  body: string;
+  testId: string;
+}) {
+  return (
+    <div className="flex items-start gap-2.5 rounded-lg bg-bg-tertiary/50 p-3" data-testid={testId}>
+      <Icon size={14} className="mt-0.5 shrink-0 text-text-tertiary" aria-hidden />
+      <div>
+        <p className="text-xs font-medium text-text-primary">{title}</p>
+        <p className="mt-0.5 text-2xs text-text-secondary">{body}</p>
       </div>
     </div>
   );
@@ -177,10 +165,10 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-2xs font-semibold text-text-tertiary">
+      <h2 className="text-2xs text-text-tertiary">
         {title}
-      </h3>
-      <div className="flex flex-col gap-4">{children}</div>
+      </h2>
+      <div className="flex flex-col gap-3">{children}</div>
     </section>
   );
 }

@@ -9,7 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import messages from "../../../../locales/en.json";
 import { PerceptionTierCard } from "../PerceptionTierCard";
@@ -128,6 +128,7 @@ describe("PerceptionTierCard on a CPU-tier node", () => {
     });
     const { container } = wrap(<PerceptionTierCard droneId="node:dev-c" nodeDeviceId="dev-c" />);
     expect(screen.getByText(v.tier_cpu)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(v.perceptionTier, "i") }));
     expect(screen.getByText(v.tierHint_cpu)).toBeTruthy();
     expect(container.textContent).not.toMatch(/tierHint_/);
   });

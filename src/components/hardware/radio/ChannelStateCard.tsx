@@ -12,26 +12,25 @@
  * @license GPL-3.0-only
  */
 
-import { Radio as RadioIcon, Crosshair, ArrowLeftRight, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type {
   RadioPeerLink,
   RadioHopState,
   RadioAcquireState,
 } from "@/lib/api/ground-station/types";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
 import {
-  EMPTY,
-  peerLinkClass,
-  hopStateClass,
-  acquireStateClass,
-} from "./constants";
-import {
-  peerLinkLabel,
-  hopStateLabel,
+  ACQUIRE_STATE_TONE,
+  HOP_STATE_TONE,
+  PEER_LINK_TONE,
   acquireStateLabel,
   bandLabel,
+  channelText,
+  hopStateLabel,
+  peerLinkLabel,
 } from "./labels";
-import { StatRow } from "./StatRow";
+import { LinkChip } from "./LinkChip";
 
 export interface ChannelStateCardProps {
   homeChannel: number | null;
@@ -78,102 +77,54 @@ export function ChannelStateCard({
     channelLocked != null;
   if (!hasAnything) return null;
 
-  // The drone "locked on home channel N and transmitting" vs "searching
-  // for a peer" indicator. txActive true + peerLink linked is the happy
-  // path; anything else is the operator's cue that the link is stuck.
-  const showTxState = monitorActive != null || txActive != null;
-
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {peerLink != null ? (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${peerLinkClass(peerLink)}`}
-          >
-            <Crosshair size={12} />
-            {peerLinkLabel(t, peerLink)}
-          </span>
-        ) : null}
-        {hopState != null ? (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${hopStateClass(hopState)}`}
-          >
-            <ArrowLeftRight size={12} />
+    <Card className="@container" title={t("channelState")} bodyClassName="gap-3">
+      <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
+        {peerLink != null && <LinkChip tone={PEER_LINK_TONE[peerLink]}>{peerLinkLabel(t, peerLink)}</LinkChip>}
+        {hopState != null && (
+          <LinkChip tone={HOP_STATE_TONE[hopState]}>
             {t("hop")}: {hopStateLabel(t, hopState)}
-          </span>
-        ) : null}
-        {acquireState != null ? (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${acquireStateClass(acquireState)}`}
-          >
-            <Lock size={12} />
+          </LinkChip>
+        )}
+        {acquireState != null && (
+          <LinkChip tone={ACQUIRE_STATE_TONE[acquireState]}>
             {t("acquire")}: {acquireStateLabel(t, acquireState)}
-          </span>
-        ) : null}
-        {txActive === true ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-success/40 bg-status-success/10 px-2.5 py-1 text-xs text-status-success">
-            <RadioIcon size={12} />
-            {t("txActiveBadge")}
-          </span>
-        ) : txActive === false ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-warning/40 bg-status-warning/10 px-2.5 py-1 text-xs text-status-warning">
-            <RadioIcon size={12} />
-            {t("txIdleBadge")}
-          </span>
-        ) : null}
+          </LinkChip>
+        )}
+        {txActive != null && (
+          <LinkChip tone={txActive ? "success" : "warning"}>
+            {txActive ? t("txActiveBadge") : t("txIdleBadge")}
+          </LinkChip>
+        )}
       </div>
 
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-        {homeChannel != null ? (
-          <StatRow label={t("homeChannel")} value={`CH ${homeChannel}`} />
-        ) : null}
+      <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+        {homeChannel != null && <StatRow label={t("homeChannel")} value={`CH ${homeChannel}`} />}
+        <StatRow label={t("currentChannel")} value={channelText(channel, freqMhz)} />
+        {band != null && <StatRow text label={t("band")} value={bandLabel(t, band)} />}
         <StatRow
-          label={t("currentChannel")}
-          value={
-            channel == null
-              ? EMPTY
-              : freqMhz == null
-                ? `CH ${channel}`
-                : `CH ${channel} (${freqMhz.toFixed(0)} MHz)`
-          }
+          text
+          label={t("operatingRegion")}
+          value={regDomain ?? t("operatingRegionUnrestricted")}
+          tone={regDomain == null ? "warning" : "default"}
         />
-        {band != null ? (
-          <StatRow label={t("band")} value={bandLabel(t, band)} />
-        ) : null}
-        {regDomain != null ? (
-          <StatRow label={t("operatingRegion")} value={regDomain} />
-        ) : (
+        {(monitorActive != null || txActive != null) && (
           <StatRow
-            label={t("operatingRegion")}
-            value={t("operatingRegionUnrestricted")}
-            valueClass="text-status-warning"
+            text
+            label={t("monitorMode")}
+            value={monitorActive == null ? null : monitorActive ? t("stateOn") : t("stateOff")}
+            tone={monitorActive === false ? "warning" : "default"}
           />
         )}
-        {showTxState ? (
+        {channelLocked != null && (
           <StatRow
-            label={t("monitorMode")}
-            value={
-              monitorActive == null
-                ? EMPTY
-                : monitorActive
-                  ? t("stateOn")
-                  : t("stateOff")
-            }
-            valueClass={
-              monitorActive === false ? "text-status-warning" : undefined
-            }
-          />
-        ) : null}
-        {channelLocked != null ? (
-          <StatRow
+            text
             label={t("channelLocked")}
             value={channelLocked ? t("stateYes") : t("stateNo")}
-            valueClass={
-              channelLocked ? "text-status-success" : "text-status-warning"
-            }
+            tone={channelLocked ? "default" : "warning"}
           />
-        ) : null}
-      </dl>
-    </section>
+        )}
+      </div>
+    </Card>
   );
 }

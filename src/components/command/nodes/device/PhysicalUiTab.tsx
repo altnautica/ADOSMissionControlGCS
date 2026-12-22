@@ -13,11 +13,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BluetoothPairModal } from "@/components/hardware/BluetoothPairModal";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
-import { LocalDisplayCard } from "@/components/hardware/LocalDisplayCard";
-import { LcdPagePreview } from "@/components/hardware/LcdPagePreview";
-import { PageIntro } from "@/components/hardware/PageIntro";
-import { HintChip } from "@/components/hardware/HintChip";
+import { Page } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import { StatRow } from "@/components/ui/stat";
 import { useToast } from "@/components/ui/toast";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import {
@@ -29,6 +29,7 @@ import {
 import { isDemoMode } from "@/lib/utils";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useGroundStationStore } from "@/stores/ground-station-store";
+import { CardPairs } from "../CardPairs";
 import { ButtonMappingCard } from "./ButtonMappingCard";
 
 const SLIDER_DEBOUNCE_MS = 300;
@@ -158,143 +159,84 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
 
   if (!hasAgent) {
     return (
-      <div className="flex flex-col">
-        <PageIntro
-          title={t("physicalUi")}
-          description={t("physicalUiPage.neutralDescription")}
-        />
+      <Page
+        variant="wide"
+        title={t("physicalUi")}
+        help={t("physicalUiPage.neutralDescription")}
+      >
         <LinkUpPlaceholder variant="loading" />
-      </div>
+      </Page>
     );
   }
 
   return (
-    <div className="flex flex-col">
-      <PageIntro
-        title={t("physicalUi")}
-        description={t("physicalUiPage.neutralDescription")}
-      />
-      <div className="flex flex-col gap-4">
-      {/* SPI LCD card + live thumbnail. Both hidden when no /dev/fb1
-          panel is bound on the agent. Companion-board LCDs (Cubie A7Z,
-          Rock 5C with Waveshare 3.5") render here. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <LocalDisplayCard nodeDeviceId={nodeDeviceId} relayReach={null} />
-        </div>
-        <div>
-          <LcdPagePreview />
-        </div>
-      </div>
-
-      {/* OLED card */}
-      <section className="rounded border border-border-default bg-bg-secondary p-5">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-medium text-text-primary">{t("oled.title")}</h2>
-          <HintChip>{tk("refreshesOncePerSecond")}</HintChip>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between">
-              <label htmlFor="oled-brightness" className="text-xs text-text-secondary">
-                {t("oled.contrast")}
-              </label>
-              <span className="font-mono text-xs text-text-primary">{brightness}</span>
-            </div>
-            <input
-              id="oled-brightness"
-              type="range"
-              min={0}
-              max={255}
-              step={1}
-              value={brightness}
-              onChange={(e) => handleBrightness(Number(e.target.value))}
-              className="w-full accent-accent-primary focus-ring"
-            />
-          </div>
-
-          {lastError ? (
-            <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-xs text-status-error">
-              {lastError}
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      <ButtonMappingCard
-        profile={profile}
-        mapping={ui?.buttons.mapping ?? null}
-        onSave={saveButtons}
-      />
-
-      {/* Screens card (read-only) */}
-      <section className="rounded border border-border-default bg-bg-secondary p-5">
-        <h2 className="mb-4 text-lg font-medium text-text-primary">{t("screens.title")}</h2>
-        <ol className="space-y-1">
-          {screenOrder.map((name, idx) => (
-            <li
-              key={name}
-              className="flex items-center justify-between rounded border border-border-default px-3 py-2 text-sm"
-            >
-              <span className="font-mono text-text-primary">
-                {idx + 1}. {name}
-              </span>
-              <span
-                className={
-                  enabledScreens.has(name)
-                    ? "text-xs text-status-success"
-                    : "text-xs text-text-tertiary"
-                }
-              >
-                {enabledScreens.has(name) ? "enabled" : "disabled"}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3 text-xs text-text-secondary">
-          {t("screens.readOnlyNote")}
+    <Page
+      variant="wide"
+      title={t("physicalUi")}
+      help={t("physicalUiPage.neutralDescription")}
+    >
+      {lastError && (
+        <p role="alert" className="rounded-lg bg-status-error/10 px-3 py-2 text-xs text-status-error">
+          {lastError}
         </p>
-      </section>
+      )}
+      <CardPairs>
+        <ButtonMappingCard profile={profile} mapping={ui?.buttons.mapping ?? null} onSave={saveButtons} />
 
-      {/* Bluetooth pairing */}
-      <section className="rounded border border-border-default bg-bg-secondary p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-medium text-text-primary">{t("bluetooth.title")}</h2>
-          <Button variant="primary" size="sm" onClick={() => setBtPairOpen(true)}>
-            {t("bluetooth.pairNewDevice")}
-          </Button>
-        </div>
-        {pairedDevices.length === 0 ? (
-          <div className="py-4 text-center text-sm text-text-secondary">
-            {tk("noPairedBluetoothDevices")}
+        {/* Read-only: this build has no writer for the screen order. */}
+        <Card title={t("screens.title")} help={t("screens.readOnlyNote")}>
+          <ol>
+            {screenOrder.map((name, idx) => (
+              <li key={name}>
+                <StatRow
+                  text
+                  label={<span className="font-mono text-text-primary">{`${idx + 1}. ${name}`}</span>}
+                  value={enabledScreens.has(name) ? tk("screenEnabled") : tk("screenDisabled")}
+                  tone={enabledScreens.has(name) ? "default" : "muted"}
+                />
+              </li>
+            ))}
+          </ol>
+        </Card>
+
+        <Card title={t("oled.title")} help={tk("refreshesOncePerSecond")}>
+          <div className="flex items-center gap-3 text-xs text-text-secondary">
+            <span className="shrink-0">{t("oled.contrast")}</span>
+            <Slider label={t("oled.contrast")} value={brightness} min={0} max={255} onChange={handleBrightness} />
+            <span className="w-8 shrink-0 text-right font-mono text-text-primary tabular-nums">{brightness}</span>
           </div>
-        ) : (
-          <ul className="flex flex-col gap-1">
+        </Card>
+
+        <Card
+          title={t("bluetooth.title")}
+          state={pairedDevices.length === 0 ? "empty" : "ready"}
+          emptyText={tk("noPairedBluetoothDevices")}
+          trailing={
+            <Button size="sm" variant="secondary" onClick={() => setBtPairOpen(true)}>
+              {t("bluetooth.pairNewDevice")}
+            </Button>
+          }
+        >
+          <ul className="flex flex-col gap-1.5">
             {pairedDevices.map((dev) => (
               <li
                 key={dev.mac}
-                className="flex items-center justify-between rounded border border-border-default px-3 py-2"
+                className="flex items-center justify-between gap-3 rounded-md bg-bg-tertiary/50 px-2.5 py-1.5"
               >
-                <div className="flex flex-col">
-                  <span className="text-sm text-text-primary">{dev.name || "Unknown"}</span>
-                  <span className="font-mono text-xs text-text-secondary">{dev.mac}</span>
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate text-ui text-text-primary">{dev.name || tk("unnamedDevice")}</span>
+                  <span className="font-mono text-2xs text-text-tertiary">{dev.mac}</span>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleForgetBt(dev.mac, dev.name || dev.mac)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => handleForgetBt(dev.mac, dev.name || dev.mac)}>
                   {t("bluetooth.forget")}
                 </Button>
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </Card>
+      </CardPairs>
 
       <BluetoothPairModal open={btPairOpen} onClose={() => setBtPairOpen(false)} />
-      </div>
-    </div>
+    </Page>
   );
 }

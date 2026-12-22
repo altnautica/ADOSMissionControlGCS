@@ -107,7 +107,7 @@ describe("NodeMetaLine", () => {
 
   it("hides the battery once the drone is not live", () => {
     useCommandFleetStore.setState({
-      nodeStatuses: { n1: { deviceId: "n1", updatedAt: Date.now(), telemetry: { battery: { remaining: 80 } } } },
+      nodeStatuses: { n1: { deviceId: "n1", updatedAt: Date.now() - 50_000, telemetry: { battery: { remaining: 80 } } } },
     } as never);
     wrap(<NodeMetaLine node={node({ lastSeen: Date.now() - 50_000 })} effProfile="drone" />);
     expect(screen.queryByTestId("node-meta-battery")).toBeNull();

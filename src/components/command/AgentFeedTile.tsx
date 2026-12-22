@@ -2,49 +2,30 @@
 
 /**
  * @module AgentFeedTile
- * @description One multi-agent Command overview tile. Renders a per-profile
- * card body so a workstation / ground-station / bare flight controller gets a
- * body that fits its profile instead of the drone card with `--` placeholders.
+ * @description One node on the fleet grid. Every profile has the same three
+ * zones, so tiles match in height: a 16:9 picture, the name, and four readings.
+ * The picture is live video when the node has it, else the flight controller's
+ * attitude or the host's load.
  * @license GPL-3.0-only
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Activity,
-  Battery,
-  Cpu,
-  Gauge,
-  HardDrive,
-  HeartPulse,
-  Loader2,
-  MapPin,
-  Pause,
-  Power,
-  Radio,
-  Satellite,
-  SignalHigh,
-  Thermometer,
-  TrendingDown,
-  Video,
-  VideoOff,
-  Wifi,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import { formatOr } from "@/lib/format";
-import {
-  formatCommandAge,
-  type CommandAgentSummary,
-} from "@/hooks/use-command-agent-fleet";
+import { Loader2 } from "lucide-react";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import { Stat, type StatTone } from "@/components/ui/stat";
+import { formatCommandAge, type CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
 import { useAgentVideoSession } from "@/hooks/use-agent-video-session";
 import { usePairedWhepKey } from "@/hooks/use-whep-key";
-import { useBatteryBand } from "@/lib/battery-bands";
-import { StatTile } from "@/components/command/shared/StatTile";
-import { NodeGlyph } from "@/components/command/nodes/node-glyph";
-import { profileTint } from "@/lib/nodes/node-profile";
-import { pct, tileEffProfile } from "./agent-feed-tile-format";
+import { useBatteryBand, type BatteryBand } from "@/lib/battery-bands";
+import type { EffProfile } from "@/lib/nodes/node-profile";
+import { reading } from "@/lib/reading";
+import { cn } from "@/lib/utils";
+import { useTelemetryStore } from "@/stores/telemetry-store";
+import { tileEffProfile } from "./agent-feed-tile-format";
 import { TileActions } from "./AgentFeedTileActions";
 import { TileBadges } from "./AgentFeedTileBadges";
+import { AttitudeTile, LoadTile } from "./FeedTileMedia";
 import { useConnectWatchdog, useFeedVideoRetry } from "./use-feed-video-retry";
 
 interface AgentFeedTileProps {
@@ -56,39 +37,24 @@ interface AgentFeedTileProps {
   onTogglePause: (deviceId: string) => void;
 }
 
+/** Profiles that can carry a picture. */
+const VIDEO_PROFILES: Partial<Record<EffProfile, true>> = { drone: true, "ground-station": true };
+/** Profiles with a flight controller to draw. */
+const FC_PROFILES: Partial<Record<EffProfile, true>> = { drone: true, "flight-controller": true };
 
-export function AgentFeedTile(props: AgentFeedTileProps) {
-  return <ConsoleAgentFeedTile {...props} />;
-}
+const BATTERY_TONE: Partial<Record<BatteryBand, StatTone>> = { warning: "warning", critical: "error" };
 
-function ConsoleAgentFeedTile({
-  agent,
-  pinned,
-  paused,
-  onOpen,
-  onTogglePin,
-  onTogglePause,
-}: AgentFeedTileProps) {
+export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTogglePause }: AgentFeedTileProps) {
   const t = useTranslations("commandFleet");
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
   const { retryKey, retry } = useFeedVideoRetry();
 
-  const effProfile = tileEffProfile(agent);
-  const hasVideoArea = effProfile === "drone" || effProfile === "ground-station";
-  // Battery severity from the operator's configured thresholds — the shared
-  // resolver, so this grid, the fleet board and the alert pipeline agree.
-  const batteryLevel = useBatteryBand(agent.telemetry.batteryRemaining);
-
-  // The video session is always subscribed (hook order is stable); it stays
-  // idle for the no-video profiles because `enabled` is false.
+  const profile = tileEffProfile(agent);
+  const hasVideoArea = VIDEO_PROFILES[profile] === true;
   // Only a feed the fleet view resolved as live holds a session: a queued,
   // stale or offline tile must not keep dialing and pin a feed slot.
   const videoEnabled = hasVideoArea && agent.video.state === "live" && !!agent.video.whepUrl;
-  const whepApiKey = usePairedWhepKey(
-    agent.identity.deviceId,
-    agent.video.whepUrl,
-    agent.identity.lastIp,
-  );
+  const whepApiKey = usePairedWhepKey(agent.identity.deviceId, agent.video.whepUrl, agent.identity.lastIp);
   const session = useAgentVideoSession({
     whepUrl: agent.video.whepUrl,
     apiKey: whepApiKey,
@@ -96,208 +62,161 @@ function ConsoleAgentFeedTile({
     videoEl,
     retryKey,
   });
+  const setVideoRef = useCallback((el: HTMLVideoElement | null) => setVideoEl(el), []);
 
-  const setVideoRef = useCallback((el: HTMLVideoElement | null) => {
-    setVideoEl(el);
-  }, []);
+  // Attitude needs a session with the flight controller. A node the browser
+  // only hears about through its agent has host load to show instead.
+  const hasAttitude = useTelemetryStore(
+    (s) => (s.byDrone.get(agent.identity.id)?.rings.attitude.length ?? 0) > 0,
+  );
+  const drawsAttitude =
+    FC_PROFILES[profile] === true && (hasAttitude || agent.system.cpuPercent === null);
 
-  const hasVideo = session.state === "connected";
+  const playing = session.state === "connected";
   const connecting = session.state === "connecting";
-  const failed = session.state === "failed";
-
   useConnectWatchdog(connecting, retry);
-  const radio = agent.radio;
+
+  // Why there is no picture, when the node is one that could have one.
+  let videoNote: ReactNode = null;
+  if (hasVideoArea && !playing) {
+    if (connecting) {
+      videoNote = (
+        <>
+          <Loader2 size={11} className="animate-spin" aria-hidden />
+          {t("connecting")}
+        </>
+      );
+    } else if (session.state === "failed") {
+      videoNote = <span className="text-status-error">{session.error ?? t("videoFailed")}</span>;
+    } else if (agent.video.queued) videoNote = t("queued");
+    else if (paused) videoNote = t("paused");
+    else if (agent.liveness === "live") videoNote = t("noVideo");
+  }
 
   return (
     <article
+      data-testid="agent-feed-tile"
       className={cn(
-        "group overflow-hidden rounded-lg border bg-bg-secondary transition-colors",
-        agent.liveness === "live"
-          ? "border-border-default hover:border-accent-primary/50"
-          : "border-border-default opacity-80",
+        "group @container flex min-w-0 flex-col overflow-hidden rounded-lg border border-border-default bg-bg-secondary transition-colors duration-press ease-out",
+        agent.liveness === "live" ? "hover:border-border-strong" : "opacity-70",
       )}
-      style={profileTint(effProfile, { bg: 4, border: 24 })}
     >
-      {hasVideoArea ? (
-        <div className="relative aspect-video bg-bg-primary">
+      <div className="relative aspect-video shrink-0 bg-bg-primary">
+        {hasVideoArea && (
           <video
             ref={setVideoRef}
             autoPlay
             muted
             playsInline
-            className={cn(
-              "absolute inset-0 h-full w-full object-cover bg-media",
-              !hasVideo && "hidden",
-            )}
+            className={cn("absolute inset-0 h-full w-full bg-media object-cover", !playing && "hidden")}
           />
+        )}
+        {!playing && (drawsAttitude ? <AttitudeTile droneId={agent.identity.id} /> : <LoadTile agent={agent} />)}
 
-          {!hasVideo && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-tertiary">
-              {connecting ? (
-                <>
-                  <Loader2 size={24} className="text-accent-primary animate-spin" />
-                  <span className="text-2xs font-mono tracking-widest">
-                    {t("connecting")}
-                  </span>
-                </>
-              ) : failed ? (
-                <>
-                  <VideoOff size={26} className="text-status-error" />
-                  <span className="max-w-[80%] truncate text-2xs font-mono text-status-error">
-                    {session.error ?? t("videoFailed")}
-                  </span>
-                </>
-              ) : agent.video.queued ? (
-                <>
-                  <Video size={26} className="text-accent-primary" />
-                  <span className="text-2xs font-mono tracking-widest">
-                    {t("queued")}
-                  </span>
-                </>
-              ) : paused ? (
-                <>
-                  <Pause size={26} />
-                  <span className="text-2xs font-mono tracking-widest">
-                    {t("paused")}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <VideoOff size={26} />
-                  <span className="text-2xs font-mono tracking-widest">
-                    {agent.liveness === "offline" ? t("offline") : t("noVideo")}
-                  </span>
-                </>
-              )}
-            </div>
-          )}
-
-          <div className="absolute left-2 top-2">
-            <TileBadges effProfile={effProfile} agent={agent} />
-          </div>
-
-          <div className="absolute right-2 top-2">
-            <TileActions
-              agent={agent}
-              pinned={pinned}
-              paused={paused}
-              showVideoControls
-              onOpen={onOpen}
-              onTogglePin={onTogglePin}
-              onTogglePause={onTogglePause}
-              onRetry={retry}
-            />
-          </div>
-
-          {hasVideo && (
-            <div className="absolute bottom-0 left-0 right-0 flex items-center gap-2 bg-scrim/60 px-2 py-1 text-2xs font-mono text-text-secondary">
-              <span>{session.stats.fps > 0 ? `${session.stats.fps} FPS` : "-- FPS"}</span>
-              <span>{session.stats.bitrateKbps > 0 ? `${session.stats.bitrateKbps} kbps` : "-- kbps"}</span>
-            </div>
-          )}
+        <div className="absolute inset-x-2 top-2 z-10 flex flex-wrap items-center gap-1">
+          <TileBadges effProfile={profile} agent={agent} />
+          {videoNote && <LinkChip>{videoNote}</LinkChip>}
         </div>
-      ) : (
-        <div className="border-b border-border-default p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <NodeGlyph profile={effProfile} size={18} />
-              <TileBadges effProfile={effProfile} agent={agent} />
-            </div>
-            <TileActions
-              agent={agent}
-              pinned={pinned}
-              paused={paused}
-              showVideoControls={false}
-              onOpen={onOpen}
-              onTogglePin={onTogglePin}
-              onTogglePause={onTogglePause}
-              onRetry={retry}
-            />
-          </div>
+        <div className="absolute top-2 right-2 z-20">
+          <TileActions
+            agent={agent}
+            pinned={pinned}
+            paused={paused}
+            showVideoControls={hasVideoArea}
+            onOpen={onOpen}
+            onTogglePin={onTogglePin}
+            onTogglePause={onTogglePause}
+            onRetry={retry}
+          />
         </div>
-      )}
+        {playing && (
+          <p className="absolute right-2 bottom-2 z-10 max-w-[60%] truncate rounded-sm bg-scrim/55 px-1.5 py-0.5 text-2xs text-text-secondary tabular-nums">
+            {[reading(session.stats.fps || null, "fps"), reading(session.stats.bitrateKbps || null, "kbps")]
+              .filter(Boolean)
+              .join(" · ") || t("live")}
+          </p>
+        )}
+      </div>
 
       <button
         type="button"
         onClick={() => onOpen(agent.identity.deviceId)}
-        className="block w-full p-3 text-left"
+        className="flex flex-1 flex-col gap-2 rounded-b-lg p-3 text-left focus-ring"
       >
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-text-primary">
-              {agent.identity.name}
-            </h3>
-            <p className="mt-0.5 truncate text-2xs text-text-tertiary">
+        <span className="flex w-full min-w-0 items-baseline justify-between gap-3">
+          <span className="min-w-0 truncate">
+            <span className="text-ui font-medium text-text-primary">{agent.identity.name}</span>
+            <span className="ml-2 text-2xs text-text-tertiary">
               {agent.identity.board ?? t("unknownBoard")}
-              {agent.identity.tier ? ` · T${agent.identity.tier}` : ""}
               {agent.identity.version ? ` · v${agent.identity.version}` : ""}
-            </p>
-          </div>
-          <span className="shrink-0 text-2xs text-text-tertiary">
-            {formatCommandAge(agent.lastSeen)}
+            </span>
           </span>
-        </div>
-
-        {/* Columns follow the tile's own width, not the viewport: a narrow
-            tile in a wide grid keeps two readable columns. */}
-        <div className="@container mt-3">
-        <div className="grid grid-cols-2 gap-2 @[420px]:grid-cols-4" data-testid="agent-feed-stats">
-          {effProfile === "drone" && (
-            <>
-              <StatTile icon={<Battery size={12} />} label={t("battery")} value={pct(agent.telemetry.batteryRemaining)} level={batteryLevel} />
-              <StatTile icon={<Satellite size={12} />} label={t("gps")} value={agent.telemetry.gpsSatellites == null ? "--" : `${agent.telemetry.gpsSatellites}`} />
-              <StatTile icon={<MapPin size={12} />} label={t("alt")} value={formatOr(agent.telemetry.altitudeRel, 0, "m")} />
-              <StatTile icon={<Gauge size={12} />} label={t("mode")} value={agent.telemetry.mode ?? "--"} />
-              <StatTile icon={<Cpu size={12} />} label={t("cpu")} value={pct(agent.system.cpuPercent)} />
-              <StatTile icon={<Radio size={12} />} label={t("mem")} value={pct(agent.system.memoryPercent)} />
-              <StatTile icon={<Thermometer size={12} />} label={t("temp")} value={formatOr(agent.system.temperature, 0, "C")} />
-              <StatTile icon={<Video size={12} />} label={t("video")} value={t(agent.video.state)} wrapValue />
-            </>
-          )}
-
-          {effProfile === "flight-controller" && (
-            <>
-              <StatTile
-                icon={<Power size={12} />}
-                label={t("arm")}
-                value={agent.telemetry.armed == null ? "--" : agent.telemetry.armed ? t("armed") : t("disarmed")}
-                level={agent.telemetry.armed == null ? undefined : agent.telemetry.armed ? "warning" : "good"}
-              />
-              <StatTile icon={<Gauge size={12} />} label={t("mode")} value={agent.telemetry.mode ?? "--"} />
-              <StatTile icon={<Satellite size={12} />} label={t("gps")} value={agent.telemetry.gpsSatellites == null ? "--" : `${agent.telemetry.gpsSatellites}`} />
-              <StatTile icon={<Battery size={12} />} label={t("battery")} value={pct(agent.telemetry.batteryRemaining)} level={batteryLevel} />
-              <StatTile
-                icon={<HeartPulse size={12} />}
-                label={t("heartbeat")}
-                value={formatCommandAge(agent.lastSeen)}
-              />
-            </>
-          )}
-
-          {effProfile === "ground-station" && (
-            <>
-              <StatTile icon={<SignalHigh size={12} />} label={t("rssi")} value={radio?.rssiDbm == null ? "--" : `${Math.round(radio.rssiDbm)} dBm`} />
-              <StatTile icon={<Activity size={12} />} label={t("snr")} value={radio?.snrDb == null ? "--" : `${Math.round(radio.snrDb)} dB`} />
-              <StatTile icon={<TrendingDown size={12} />} label={t("loss")} value={radio?.lossPercent == null ? "--" : `${radio.lossPercent.toFixed(1)}%`} />
-              <StatTile icon={<Wifi size={12} />} label={t("link")} value={radio?.bitrateKbps == null ? "--" : `${(radio.bitrateKbps / 1000).toFixed(1)} Mbps`} />
-              {/* Uplink and mesh have no source on this tile yet, so they are
-                  not drawn rather than shown as a permanent "--". */}
-              <StatTile icon={<Cpu size={12} />} label={t("cpu")} value={pct(agent.system.cpuPercent)} />
-              <StatTile icon={<Thermometer size={12} />} label={t("temp")} value={formatOr(agent.system.temperature, 0, "C")} />
-            </>
-          )}
-
-          {(effProfile === "workstation" || effProfile === "visor" || effProfile === "unknown") && (
-            <>
-              <StatTile icon={<Cpu size={12} />} label={t("cpu")} value={pct(agent.system.cpuPercent)} />
-              <StatTile icon={<Radio size={12} />} label={t("mem")} value={pct(agent.system.memoryPercent)} />
-              <StatTile icon={<HardDrive size={12} />} label={t("disk")} value={pct(agent.system.diskPercent)} />
-              <StatTile icon={<Thermometer size={12} />} label={t("temp")} value={formatOr(agent.system.temperature, 0, "C")} />
-            </>
-          )}
-        </div>
-        </div>
+          <span className="shrink-0 text-2xs text-text-tertiary tabular-nums">{formatCommandAge(agent.lastSeen)}</span>
+        </span>
+        <TileStats agent={agent} profile={profile} />
       </button>
     </article>
+  );
+}
+
+interface TileStat {
+  key: string;
+  value: string | null | undefined;
+  unit?: string;
+  tone?: StatTone;
+}
+
+/** The four readings that matter most for the node's kind. */
+function TileStats({ agent, profile }: { agent: CommandAgentSummary; profile: EffProfile }) {
+  const t = useTranslations("commandFleet");
+  const { telemetry, system, radio } = agent;
+  // Severity from the operator's configured thresholds, as on the fleet board.
+  const battery = useBatteryBand(telemetry.batteryRemaining);
+  let stats: TileStat[];
+  if (FC_PROFILES[profile]) {
+    stats = [
+      {
+        key: "battery",
+        value: telemetry.batteryRemaining?.toFixed(0),
+        unit: "%",
+        tone: battery && BATTERY_TONE[battery],
+      },
+      { key: "gps", value: telemetry.gpsSatellites?.toFixed(0) },
+      { key: "alt", value: telemetry.altitudeRel?.toFixed(0), unit: "m" },
+      { key: "mode", value: telemetry.mode },
+    ];
+  } else if (profile === "ground-station") {
+    stats = [
+      { key: "rssi", value: radio?.rssiDbm?.toFixed(0), unit: "dBm" },
+      { key: "snr", value: radio?.snrDb?.toFixed(0), unit: "dB" },
+      { key: "loss", value: radio?.lossPercent?.toFixed(1), unit: "%" },
+      {
+        key: "link",
+        value: radio?.bitrateKbps == null ? null : (radio.bitrateKbps / 1000).toFixed(1),
+        unit: "Mbps",
+      },
+    ];
+  } else {
+    stats = [
+      { key: "cpu", value: system.cpuPercent?.toFixed(0), unit: "%" },
+      { key: "memory", value: system.memoryPercent?.toFixed(0), unit: "%" },
+      { key: "disk", value: system.diskPercent?.toFixed(0), unit: "%" },
+      { key: "temp", value: system.temperature?.toFixed(0), unit: "°C" },
+    ];
+  }
+  return (
+    <span className="grid w-full grid-cols-2 gap-2 @min-[340px]:grid-cols-4" data-testid="agent-feed-stats">
+      {stats.map((stat) => (
+        <Stat
+          key={stat.key}
+          surface="inset"
+          label={t(stat.key)}
+          value={stat.value}
+          unit={stat.unit}
+          tone={stat.tone}
+          stale={agent.liveness !== "live"}
+        />
+      ))}
+    </span>
   );
 }

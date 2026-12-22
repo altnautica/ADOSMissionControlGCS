@@ -15,8 +15,6 @@ import type {
   MapTileSource,
   ParamColumnId,
   ParamColumnVisibility,
-  TelemetryDeckMetricId,
-  TelemetryDeckPageId,
   ThemeMode,
   UnitSystem,
 } from "../settings-store-types";
@@ -123,8 +121,6 @@ export interface SettingsStoreState {
   guidanceHdgEnabled: boolean;
   guidanceTrackWpEnabled: boolean;
   guidanceTgtHdgEnabled: boolean;
-  telemetryDeckActivePage: TelemetryDeckPageId;
-  telemetryDeckPages: Record<TelemetryDeckPageId, TelemetryDeckMetricId[]>;
   /** Whether the onboarding flow pushes the chosen theme to every paired
    * agent. Default true; users can opt out from advanced settings. */
   pushThemeToAgents: boolean;
@@ -215,20 +211,6 @@ export interface SettingsStoreState {
   setGuidanceHdgEnabled: (v: boolean) => void;
   setGuidanceTrackWpEnabled: (v: boolean) => void;
   setGuidanceTgtHdgEnabled: (v: boolean) => void;
-  setTelemetryDeckActivePage: (page: TelemetryDeckPageId) => void;
-  setTelemetryDeckPageMetrics: (
-    page: TelemetryDeckPageId,
-    metrics: TelemetryDeckMetricId[],
-  ) => void;
-  toggleTelemetryDeckPageMetric: (
-    page: TelemetryDeckPageId,
-    metric: TelemetryDeckMetricId,
-  ) => void;
-  moveTelemetryDeckMetric: (
-    page: TelemetryDeckPageId,
-    fromIndex: number,
-    toIndex: number,
-  ) => void;
   resetGuidanceDefaults: () => void;
   setLocale: (locale: string) => void;
   setThemeMode: (mode: ThemeMode) => void;

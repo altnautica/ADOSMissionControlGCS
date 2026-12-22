@@ -39,8 +39,9 @@ describe("FleetStatusCard GPS-denied count", () => {
       ],
     });
     render(<FleetStatusCard />);
-    const label = screen.getByText("gpsDenied");
-    expect(label.parentElement?.nextElementSibling?.textContent).toBe("1");
+    // The row reads "<label><count>"; the fleet has three GPS-denied nodes.
+    const group = screen.getByRole("group", { name: "fleetStatus.title" });
+    expect(group.textContent).toMatch(/gpsDenied1$/);
   });
 
   it("hides the row when every GPS-denied node is offline", () => {

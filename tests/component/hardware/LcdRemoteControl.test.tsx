@@ -11,30 +11,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../helpers/intl-wrapper";
 
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    LayoutDashboard: makeStub("LayoutDashboard"),
-    Video: makeStub("Video"),
-    Settings: makeStub("Settings"),
-    MoreHorizontal: makeStub("MoreHorizontal"),
-  };
-});
-
 const mockClient = {
   setDisplayPage: vi.fn().mockResolvedValue({ ok: true }),
 };
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
+    sel({ nodeDeviceId: "node-1", agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
 }));
 
 const toastFn = vi.fn();
@@ -74,7 +57,7 @@ afterEach(() => {
 
 describe("LcdRemoteControl", () => {
   it("renders all four page buttons", () => {
-    renderWithIntl(<LcdRemoteControl />);
+    renderWithIntl(<LcdRemoteControl nodeDeviceId="node-1" />);
     expect(screen.getByText("Dashboard")).toBeDefined();
     expect(screen.getByText("Video")).toBeDefined();
     expect(screen.getByText("Settings")).toBeDefined();
@@ -82,7 +65,7 @@ describe("LcdRemoteControl", () => {
   });
 
   it("highlights the currently active page", () => {
-    const { container } = renderWithIntl(<LcdRemoteControl />);
+    const { container } = renderWithIntl(<LcdRemoteControl nodeDeviceId="node-1" />);
     const dash = container.querySelector('[data-page="dashboard"]');
     expect(dash?.getAttribute("data-active")).toBe("true");
     const video = container.querySelector('[data-page="video"]');
@@ -90,7 +73,7 @@ describe("LcdRemoteControl", () => {
   });
 
   it("fires setDisplayPage and updates the optimistic active marker on click", async () => {
-    const { container } = renderWithIntl(<LcdRemoteControl />);
+    const { container } = renderWithIntl(<LcdRemoteControl nodeDeviceId="node-1" />);
     fireEvent.click(screen.getByText("Video"));
     await waitFor(() => {
       expect(mockClient.setDisplayPage).toHaveBeenCalledWith("video");
@@ -104,7 +87,7 @@ describe("LcdRemoteControl", () => {
       ...initialSys,
       lastUpdatedAt: Date.now() - 120_000,
     });
-    const { container } = renderWithIntl(<LcdRemoteControl />);
+    const { container } = renderWithIntl(<LcdRemoteControl nodeDeviceId="node-1" />);
     const buttons = container.querySelectorAll("button[data-page]");
     expect(buttons.length).toBe(4);
     for (const btn of buttons) {
@@ -115,7 +98,7 @@ describe("LcdRemoteControl", () => {
 
   it("rolls back the optimistic page when the agent rejects the request", async () => {
     mockClient.setDisplayPage.mockRejectedValueOnce(new Error("kaboom"));
-    const { container } = renderWithIntl(<LcdRemoteControl />);
+    const { container } = renderWithIntl(<LcdRemoteControl nodeDeviceId="node-1" />);
     fireEvent.click(screen.getByText("More"));
     await waitFor(() => {
       expect(toastFn).toHaveBeenCalledWith("kaboom", "error");

@@ -44,7 +44,7 @@ export function GsFreshnessBadge({ freshness }: { freshness: GsSliceFreshness })
   const t = useTranslations("groundStationOverview.freshness");
   if (freshness === "fresh") return null;
   return (
-    <span className="rounded border border-status-warning/40 bg-status-warning/10 px-1.5 py-0.5 text-2xs normal-case text-status-warning">
+    <span className="rounded-sm bg-status-warning/10 px-1.5 py-0.5 text-2xs text-status-warning">
       {freshness === "unread" ? t("notRead") : t("stale")}
     </span>
   );

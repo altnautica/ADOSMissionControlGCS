@@ -15,7 +15,7 @@
  */
 
 import { isFcReachable } from "@/lib/agent/mavlink-link";
-import { nodeLiveness, type CommandAgentLiveness, type NodePresence } from "./presence";
+import { selectNodeLiveness, type CommandAgentLiveness, type NodePresence } from "./presence";
 import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import { showsFcSurfaces, type NodeProfile } from "@/lib/nodes/node-profile";
 
@@ -62,6 +62,8 @@ export function fcReading(summary: FcReadingInput): FcReading {
 
 /** The membership fields a node's FC reachability is judged from. */
 export interface FcNode extends NodePresence {
+  /** The fleet id its liveness is looked up by. */
+  _id: string;
   profile?: FcReadingInput["profile"] | null;
   fcConnected?: boolean;
 }
@@ -91,7 +93,7 @@ export function nodeFcReading(
   status: CommandNodeStatus | undefined,
 ): FcReading {
   return fcReading({
-    liveness: nodeLiveness(node, status),
+    liveness: selectNodeLiveness(node._id, node),
     profile: node.profile ?? "drone",
     system: { fcReachable: nodeFcReachable(node, status) },
   });

@@ -15,7 +15,6 @@ import { Crosshair, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { ProgressBar } from "@/components/ui/progress-bar";
 import {
   gnssBaseBody,
   type GnssBase,
@@ -23,11 +22,16 @@ import {
   type GnssBaseMode,
   type GnssReceiver,
 } from "@/lib/api/ground-station-api";
-import { Chip, LaneCard, StatRow, fmtNum, type ChipTone } from "./lane-ui";
+import { Card } from "@/components/ui/card";
+import { Meter } from "@/components/ui/meter";
+import { NO_VALUE, StatRow } from "@/components/ui/stat";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import type { RadioDiagTone } from "@/components/hardware/radio/labels";
+import { reading } from "@/lib/reading";
 
-const STATE_TONE: Record<GnssBase["state"], ChipTone> = {
+const STATE_TONE: Record<GnssBase["state"], RadioDiagTone> = {
   off: "muted",
-  surveying: "accent",
+  surveying: "muted",
   fixed: "success",
   failed: "error",
 };
@@ -65,27 +69,35 @@ export function GnssBaseCard({ base, receiver, writeLock, applying, onApply }: G
   });
 
   const surveyPct =
-    base?.elapsed_s != null && base.min_dur_s ? (base.elapsed_s / base.min_dur_s) * 100 : 0;
+    base?.elapsed_s != null && base.min_dur_s ? (base.elapsed_s / base.min_dur_s) * 100 : null;
 
   return (
-    <LaneCard
+    <Card
       title={t("title")}
       icon={Crosshair}
-      trailing={base ? <Chip tone={STATE_TONE[base.state] ?? "muted"}>{t(`state.${base.state}`)}</Chip> : null}
+      trailing={base ? <LinkChip tone={STATE_TONE[base.state] ?? "muted"}>{t(`state.${base.state}`)}</LinkChip> : null}
     >
       {base ? (
-        <dl>
+        <div>
           <StatRow label={t("mode")} value={t(`modeLabel.${base.mode}`)} />
           {base.state === "surveying" ? (
             <>
-              <StatRow
+              <Meter
+                badWhen="none"
+                className="py-1"
                 label={t("surveyTime")}
-                value={t("surveyProgress", { elapsed: fmtNum(base.elapsed_s), min: fmtNum(base.min_dur_s) })}
+                value={surveyPct}
+                detail={t("surveyProgress", {
+                  elapsed: reading(base.elapsed_s) ?? NO_VALUE,
+                  min: reading(base.min_dur_s) ?? NO_VALUE,
+                })}
               />
-              <ProgressBar value={surveyPct} color="var(--alt-accent-primary)" label={t("surveyTime")} className="py-1" />
               <StatRow
                 label={t("accuracyLabel")}
-                value={t("accuracy", { accuracy: fmtNum(base.accuracy_m, 2), target: fmtNum(base.target_accuracy_m, 2) })}
+                value={t("accuracy", {
+                  accuracy: reading(base.accuracy_m, "", 2) ?? NO_VALUE,
+                  target: reading(base.target_accuracy_m, "", 2) ?? NO_VALUE,
+                })}
               />
             </>
           ) : null}
@@ -95,7 +107,7 @@ export function GnssBaseCard({ base, receiver, writeLock, applying, onApply }: G
               value={`${base.fixed.lat_deg.toFixed(7)}, ${base.fixed.lon_deg.toFixed(7)} · ${base.fixed.h_ellipsoid_m.toFixed(2)} m`}
             />
           ) : null}
-        </dl>
+        </div>
       ) : (
         <p className="text-xs text-text-tertiary">{t("none")}</p>
       )}
@@ -144,6 +156,6 @@ export function GnssBaseCard({ base, receiver, writeLock, applying, onApply }: G
           </Button>
         </div>
       </div>
-    </LaneCard>
+    </Card>
   );
 }

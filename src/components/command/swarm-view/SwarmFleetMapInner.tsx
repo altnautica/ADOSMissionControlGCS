@@ -25,6 +25,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 import { DEFAULT_CENTER } from "@/lib/map-constants";
+import { MapResizer } from "@/components/shared/map-resizer";
 import { BasemapLayer } from "@/components/map/BasemapLayer";
 import {
   SWARM_SEVERITY_ORDER,
@@ -70,17 +71,6 @@ function createDroneIcon(
       <polygon points="12,2 20,20 12,16 4,20" fill="${color}" fill-opacity="0.9" stroke="${color}" stroke-width="1"/>
     </svg>`,
   });
-}
-
-/** Tells Leaflet to recalculate its size when the pane resizes. */
-function MapResizer() {
-  const map = useMap();
-  useEffect(() => {
-    const observer = new ResizeObserver(() => map.invalidateSize());
-    observer.observe(map.getContainer());
-    return () => observer.disconnect();
-  }, [map]);
-  return null;
 }
 
 /** Fits the view to the fleet once positions first arrive, then leaves it alone

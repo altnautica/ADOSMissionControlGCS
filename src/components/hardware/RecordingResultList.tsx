@@ -18,7 +18,7 @@ export function RecordingResultList({ result }: { result: RecordingStopped }) {
   const interrupted = result.interrupted_count;
   return (
     <div
-      className="flex flex-col gap-1 rounded border border-border-default bg-bg-tertiary px-3 py-2"
+      className="flex flex-col gap-1 rounded-md bg-bg-tertiary/50 px-2.5 py-2"
       data-testid="recording-result"
     >
       <span className="text-2xs font-medium text-text-primary">

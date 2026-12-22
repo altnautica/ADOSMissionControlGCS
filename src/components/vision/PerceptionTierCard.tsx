@@ -13,24 +13,28 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Cpu, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
 } from "@/stores/agent-capabilities";
+import { Card } from "@/components/ui/card";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import type { RadioDiagTone } from "@/components/hardware/radio/labels";
+import { cn } from "@/lib/utils";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 import { perceptionFeedState } from "@/lib/vision/perception-health";
 
 type Tier = "local" | "cpu" | "offload" | "hybrid" | "none" | "unknown";
 
-const TIER_STYLE: Record<Tier, string> = {
-  local: "border-status-success/40 bg-status-success/10 text-status-success",
-  cpu: "border-status-warning/40 bg-status-warning/10 text-status-warning",
-  offload: "border-accent-primary/40 bg-accent-primary/10 text-accent-primary",
-  hybrid: "border-accent-primary/40 bg-accent-primary/10 text-accent-primary",
-  none: "border-border-default bg-bg-tertiary text-text-tertiary",
-  unknown: "border-border-default bg-bg-tertiary text-text-tertiary",
+const TIER_TONE: Record<Tier, RadioDiagTone> = {
+  local: "success",
+  cpu: "warning",
+  offload: "muted",
+  hybrid: "muted",
+  none: "muted",
+  unknown: "muted",
 };
 
 interface PerceptionTierCardProps {
@@ -82,64 +86,28 @@ export function PerceptionTierCard({ droneId, nodeDeviceId }: PerceptionTierCard
   else acceleratorLine = t("acceleratorPresentNoTops");
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Layers size={16} className="text-accent-primary" aria-hidden="true" />
-        <h2 className="text-lg font-medium text-text-primary">
-          {t("perceptionTier")}
-        </h2>
-        <div className="flex-1" />
-        <span
-          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium ${TIER_STYLE[tier]}`}
-        >
-          {t(`tier_${tier}` as const)}
-        </span>
-      </div>
-
-      <p className="mb-3 text-xs text-text-secondary">
-        {t(`tierHint_${tier}` as const)}
-      </p>
-
-      {/* Why the tier resolved as it did — the accelerator posture. */}
-      <div className="mb-4 flex items-center gap-2 rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2">
-        <Cpu size={12} className="flex-none text-text-tertiary" aria-hidden="true" />
-        <span className="text-2xs text-text-secondary">
-          {acceleratorLine}
-        </span>
-      </div>
-
-      {offloadTarget ? (
-        <div className="mb-4 text-2xs text-text-tertiary">
-          {t("offloadTargetActive", { target: offloadTarget })}
-        </div>
-      ) : null}
-
-      {/* Offload return-stream health — is detection actually flowing back. */}
-      {tier === "offload" ? (
-        <div className="mb-4 flex items-center gap-1.5 text-2xs">
-          <span
-            className={`h-2 w-2 flex-none rounded-full ${
-              feed === "fresh"
-                ? "bg-status-success"
-                : feed === "stale"
-                  ? "bg-status-warning"
-                  : "bg-text-tertiary"
-            }`}
-            aria-hidden="true"
-          />
-          <span
-            className={
-              feed === "stale" ? "text-status-warning" : "text-text-secondary"
-            }
-          >
-            {feed === "fresh"
-              ? t("offloadHealthLive")
-              : feed === "stale"
-                ? t("offloadHealthStale")
-                : t("offloadHealthIdle")}
-          </span>
-        </div>
-      ) : null}
-    </section>
+    <Card
+      title={t("perceptionTier")}
+      icon={Layers}
+      help={t(`tierHint_${tier}` as const)}
+      trailing={<LinkChip tone={TIER_TONE[tier]}>{t(`tier_${tier}` as const)}</LinkChip>}
+      bodyClassName="gap-1.5"
+    >
+      {/* Why the tier resolved as it did: the accelerator the node has. */}
+      <p className="text-xs text-text-secondary">{acceleratorLine}</p>
+      {offloadTarget && (
+        <p className="text-2xs text-text-tertiary">{t("offloadTargetActive", { target: offloadTarget })}</p>
+      )}
+      {/* Whether offloaded detections are actually coming back. */}
+      {tier === "offload" && (
+        <p className={cn("text-2xs", feed === "stale" ? "text-status-warning" : "text-text-secondary")}>
+          {feed === "fresh"
+            ? t("offloadHealthLive")
+            : feed === "stale"
+              ? t("offloadHealthStale")
+              : t("offloadHealthIdle")}
+        </p>
+      )}
+    </Card>
   );
 }

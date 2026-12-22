@@ -58,7 +58,7 @@ function fmtPct(v?: number | null): string {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded border border-border-default bg-bg-primary px-1.5 py-1 text-center">
+    <div className="rounded-md bg-bg-tertiary/50 px-1.5 py-1 text-center">
       <p className="text-2xs text-text-tertiary">{label}</p>
       <p className="font-mono text-2xs text-text-primary">{value}</p>
     </div>
@@ -110,10 +110,13 @@ function fcLinkState(status: {
   fcFirmware?: string;
   transportOpen?: boolean;
   mavlinkAlive?: boolean;
+  fcConnected?: boolean;
 }): { label: string; level: StatusLevel } {
   const link = deriveMavlinkLink({
     transport_open: status.transportOpen,
-    mavlink_alive: status.mavlinkAlive,
+    // An agent that does not split the link into layers still reports whether
+    // its flight controller is connected.
+    mavlink_alive: status.mavlinkAlive ?? status.fcConnected,
     fc_variant: status.fcVariant,
   });
   switch (link.state) {

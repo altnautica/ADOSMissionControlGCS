@@ -19,11 +19,14 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, KeyRound, Lock } from "lucide-react";
+import { ExternalLink, KeyRound } from "lucide-react";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { connectionCandidates } from "@/lib/nodes/target-reach";
 import { useToast } from "@/components/ui/toast";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
 import {
   clearDashboardPin,
   dashboardPinLockCopy,
@@ -34,11 +37,17 @@ import {
 
 const PIN_LENGTH = 4;
 
-export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string | null }) {
-  const tk = useTranslations("command.dashboardAccessPinCard");
-  const node = useLocalNodesStore((s) =>
+/** This node's LAN pairing record; without one the PIN is managed on the
+ * device and there is no card to show. */
+export function useLocalNode(nodeDeviceId: string | null) {
+  return useLocalNodesStore((s) =>
     nodeDeviceId ? (s.nodes.find((n) => n.deviceId === nodeDeviceId) ?? null) : null,
   );
+}
+
+export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string | null }) {
+  const tk = useTranslations("command.dashboardAccessPinCard");
+  const node = useLocalNode(nodeDeviceId);
   const { toast } = useToast();
   // The base this page reaches the node at: its LAN host, or its Tailscale
   // HTTPS address where that is the reachable one.
@@ -94,7 +103,7 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
       setPin("");
       await refresh();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to set PIN", "error");
+      toast(err instanceof Error ? err.message : tk("setFailed"), "error");
     } finally {
       setBusy(false);
     }
@@ -109,7 +118,7 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
       setConfirmingReset(false);
       await refresh();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to clear PIN", "error");
+      toast(err instanceof Error ? err.message : tk("clearFailed"), "error");
     } finally {
       setBusy(false);
     }
@@ -118,38 +127,28 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
   const reachUrl = host ?? node.hostname; // a normalised base URL
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <KeyRound size={16} className="text-accent-primary" />
-        <h2 className="text-lg font-medium text-text-primary">{tk("dashboardAccess")}</h2>
-        <div className="flex-1" />
-        {loading && !current ? (
-          <span className="text-xs text-text-tertiary">checking…</span>
+    <Card
+      className="@container"
+      title={tk("dashboardAccess")}
+      icon={KeyRound}
+      help={tk("visitorsToThisNodeApos")}
+      trailing={
+        loading && !current ? (
+          <span className="text-2xs text-text-tertiary">{tk("checking")}</span>
         ) : failed ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-tertiary/40 px-2.5 py-1 text-xs font-medium text-text-secondary">
-            {tk("unknown")}
-          </span>
+          <LinkChip>{tk("unknown")}</LinkChip>
         ) : status?.locked ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-warning/40 bg-status-warning/10 px-2.5 py-1 text-xs font-medium text-status-warning">
-            <Lock size={12} /> {tk("locked")}
-          </span>
+          <LinkChip tone="warning">{tk("locked")}</LinkChip>
         ) : status?.pinSet ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-success/40 bg-status-success/10 px-2.5 py-1 text-xs font-medium text-status-success">
-            {tk("pinSet")}
-          </span>
-        ) : status ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-tertiary/40 px-2.5 py-1 text-xs font-medium text-text-secondary">
-            No PIN
-          </span>
-        ) : null}
-      </div>
-
-      <p className="mb-4 text-sm text-text-secondary">
-        {tk("visitorsToThisNodeApos")}
-      </p>
-
+          <LinkChip tone="success">{tk("pinSet")}</LinkChip>
+        ) : (
+          status && <LinkChip>{tk("noPin")}</LinkChip>
+        )
+      }
+      bodyClassName="gap-3"
+    >
       {failed && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-text-secondary">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
           <span>{tk("couldNotReadThePIN")}</span>
           <Button variant="ghost" size="sm" onClick={() => void refresh()} disabled={loading}>
             {tk("retry")}
@@ -158,28 +157,29 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
       )}
 
       {status?.locked && (
-        <p role="status" className="mb-4 text-sm text-status-warning">
+        <p role="status" className="text-xs text-status-warning">
           {dashboardPinLockCopy(status, Math.floor(Date.now() / 1000))}
         </p>
       )}
 
-      {/* Reach URL */}
-      <div className="mb-4 rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2">
-        <div className="text-2xs text-text-tertiary">{tk("webDashboard")}</div>
-        <a
-          href={reachUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm text-accent-primary hover:underline"
-        >
-          {reachUrl}
-          <ExternalLink size={12} />
-        </a>
-      </div>
+      <StatRow
+        label={tk("webDashboard")}
+        value={
+          <a
+            href={reachUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-accent-primary hover:underline"
+          >
+            {reachUrl}
+            <ExternalLink size={12} aria-hidden />
+          </a>
+        }
+      />
 
       {status && !status.pinSet ? (
         // Trust-on-first-use: Mission Control can seed the initial PIN.
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-3 @min-[420px]:flex-row @min-[420px]:items-end">
           <div className="min-w-[160px]">
             <label className="mb-1 block text-xs text-text-secondary">{tk("setA4DigitPIN")}</label>
             <input
@@ -190,27 +190,26 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
               value={pin}
               placeholder="0000"
               onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, PIN_LENGTH))}
-              className="h-9 w-full rounded border border-border-default bg-bg-tertiary px-2 text-center font-mono text-lg tracking-[0.4em] text-text-primary focus:border-accent-primary focus:outline-none"
+              className="h-8 w-full rounded-md border border-border-default bg-bg-tertiary px-2 text-center font-mono text-lg tracking-[0.4em] text-text-primary focus:border-accent-primary focus:outline-none focus-ring"
             />
           </div>
           <Button
             variant="primary"
-            size="sm"
             onClick={() => void onSet()}
             disabled={pin.length !== PIN_LENGTH || busy}
           >
-            {busy ? "Setting…" : "Set PIN"}
+            {busy ? tk("setting") : tk("setPin")}
           </Button>
         </div>
       ) : status?.pinSet ? (
         // A PIN exists: offer a reset behind an inline confirm (destructive).
         confirmingReset ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-text-secondary">
+            <span className="text-xs text-text-secondary">
               {tk("clearThePINConnectedBrowsers")}
             </span>
             <Button variant="danger" size="sm" onClick={() => void onReset()} disabled={busy}>
-              {busy ? "Clearing…" : "Confirm clear"}
+              {busy ? tk("clearing") : tk("confirmClear")}
             </Button>
             <Button
               variant="ghost"
@@ -222,11 +221,11 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
             </Button>
           </div>
         ) : (
-          <Button variant="danger" size="sm" onClick={() => setConfirmingReset(true)}>
+          <Button variant="danger" size="sm" className="self-start" onClick={() => setConfirmingReset(true)}>
             {tk("clearPIN")}
           </Button>
         )
       ) : null}
-    </section>
+    </Card>
   );
 }

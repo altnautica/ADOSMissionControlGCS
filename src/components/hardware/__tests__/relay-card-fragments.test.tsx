@@ -5,14 +5,13 @@
  * @license GPL-3.0-only
  */
 
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
-
-vi.mock("next-intl", () => ({
-  useTranslations: () => Object.assign((k: string) => k, { rich: (k: string) => k }),
-}));
+import { afterEach, describe, it, expect } from "vitest";
+import { cleanup, screen } from "@testing-library/react";
+import { renderWithIntl as render } from "../../../../tests/helpers/intl-wrapper";
 
 import { RelayCard } from "../RelayCard";
+
+afterEach(cleanup);
 
 describe("RelayCard fragments", () => {
   it("renders — when fragments is null", () => {

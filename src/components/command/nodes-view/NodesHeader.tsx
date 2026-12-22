@@ -22,8 +22,9 @@
 import { useTranslations } from "next-intl";
 import { Search, Zap } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import type { NodeReachKind } from "@/lib/nodes/node-reach";
+import { CategoryFilter } from "@/components/command/shared/CategoryFilter";
+import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 
 /** "all" plus each reach kind a row can resolve to. */
@@ -66,7 +67,7 @@ export function NodesHeader({
   const t = useTranslations("nodesView");
 
   return (
-    <div className="mb-3 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative flex items-center">
           <Search
@@ -79,29 +80,16 @@ export function NodesHeader({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder={t("searchPlaceholder")}
-            className="w-48 rounded border border-border-default bg-bg-secondary py-1 pl-7 pr-2 text-xs text-text-primary placeholder:text-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="h-7 w-48 rounded-md border border-border-default bg-bg-secondary pr-2 pl-7 text-xs text-text-primary placeholder:text-text-tertiary focus-ring"
           />
         </label>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {REACH_FILTERS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filter === id}
-              onClick={() => onFilterChange(id)}
-              className={cn(
-                "rounded px-2 py-1 text-2xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
-                filter === id
-                  ? "bg-accent-primary text-bg-primary"
-                  : "border border-border-default bg-bg-secondary text-text-secondary hover:text-text-primary",
-              )}
-            >
-              {t(`filter.${id}`)}
-              <span className="ml-1 tabular-nums opacity-70">{counts[id]}</span>
-            </button>
-          ))}
-        </div>
+        <CategoryFilter
+          label={t("filterLabel")}
+          categories={REACH_FILTERS.map((id) => ({ id, label: t(`filter.${id}`), count: counts[id] }))}
+          active={filter}
+          onChange={onFilterChange}
+        />
       </div>
 
       <DropdownMenu
@@ -115,13 +103,9 @@ export function NodesHeader({
           if (id === "add-node") onAddNode();
         }}
         trigger={
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded bg-accent-primary px-2.5 py-1 text-xs font-medium text-bg-primary hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-          >
-            <Zap size={12} />
+          <Button size="sm" icon={<Zap size={12} />}>
             {t("fleet.actions")}
-          </button>
+          </Button>
         }
       />
     </div>

@@ -10,41 +10,44 @@
 import { useTranslations } from "next-intl";
 import { Network, Radio } from "lucide-react";
 import type { LoraStatus } from "@/lib/api/ground-station-api";
-import { Chip, LaneCard, StatRow, fmtNum, EMPTY_VALUE } from "../lane-ui";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import { CardPairs } from "../../CardPairs";
 
 export function LoraMeshtasticCard({ status }: { status: LoraStatus }) {
   const t = useTranslations("groundStationLanes.lora");
   const mesh = status.meshtastic;
   return (
-    <div className="grid gap-3 md:grid-cols-2">
-      <LaneCard title={t("rx.title")} icon={Radio}>
-        <dl>
-          <StatRow label={t("rx.frames")} value={fmtNum(status.rx?.frames)} />
+    <CardPairs>
+      <Card title={t("rx.title")} icon={Radio}>
+        <div>
+          <StatRow label={t("rx.frames")} value={status.rx?.frames} />
           <StatRow
             label={t("rx.crc")}
-            value={fmtNum(status.rx?.crc_errors)}
-            valueClass={status.rx && status.rx.crc_errors > 0 ? "text-status-warning" : undefined}
+            value={status.rx?.crc_errors}
+            tone={status.rx && status.rx.crc_errors > 0 ? "warning" : "default"}
           />
-        </dl>
-      </LaneCard>
-      <LaneCard
+        </div>
+      </Card>
+      <Card
         title={t("meshtastic.title")}
         icon={Network}
         trailing={
           !mesh?.enabled ? (
-            <Chip tone="muted">{t("meshtastic.disabled")}</Chip>
+            <LinkChip tone="muted">{t("meshtastic.disabled")}</LinkChip>
           ) : mesh.connected ? (
-            <Chip tone="success">{t("meshtastic.connected")}</Chip>
+            <LinkChip tone="success">{t("meshtastic.connected")}</LinkChip>
           ) : (
-            <Chip tone="warning">{t("meshtastic.disconnected")}</Chip>
+            <LinkChip tone="warning">{t("meshtastic.disconnected")}</LinkChip>
           )
         }
       >
-        <dl>
-          <StatRow label={t("meshtastic.port")} value={mesh?.port ?? EMPTY_VALUE} />
-          <StatRow label={t("meshtastic.preset")} value={mesh?.region_preset ?? EMPTY_VALUE} />
-        </dl>
-      </LaneCard>
-    </div>
+        <div>
+          <StatRow label={t("meshtastic.port")} value={mesh?.port} />
+          <StatRow label={t("meshtastic.preset")} value={mesh?.region_preset} />
+        </div>
+      </Card>
+    </CardPairs>
   );
 }

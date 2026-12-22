@@ -49,15 +49,15 @@ describe("VideoFeedCard demo feed", () => {
   it("plays the node's demo feed under the transport menu", () => {
     const { container } = renderCard();
     expect(container.querySelector("canvas")).not.toBeNull();
-    expect(screen.queryByText("NO SIGNAL")).toBeNull();
-    expect(screen.getByLabelText("Video transport switcher").textContent).toMatch(/^AUTO/);
+    expect(screen.queryByText("No signal")).toBeNull();
+    expect(screen.getByLabelText("Video transport switcher").textContent).toMatch(/^Auto/);
   });
 
   it("goes dark when video is switched Off", () => {
     useSettingsStore.setState({ videoTransportMode: "off" });
     const { container } = renderCard();
     expect(container.querySelector("canvas")).toBeNull();
-    expect(screen.getByText("NO SIGNAL")).toBeTruthy();
+    expect(screen.getByText("No signal")).toBeTruthy();
   });
 
   it("plays a ground station's relayed downlink though it has no camera of its own", () => {
@@ -65,6 +65,16 @@ describe("VideoFeedCard demo feed", () => {
     const { container } = renderCard(true);
     expect(container.querySelector("canvas")).not.toBeNull();
     expect(useVideoStreamsStore.getState().streamsForDrone(DRONE).map((s) => s.id)).toEqual(["downlink"]);
+  });
+
+  it("fills its container without a frame of its own when bare", () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <VideoFeedCard droneId={DRONE} chrome="bare" />
+      </NextIntlClientProvider>,
+    );
+    expect(container.querySelector("canvas")).not.toBeNull();
+    expect(container.innerHTML).not.toMatch(/rounded-lg|aspect-video/);
   });
 
   it("never paints a demo feed outside demo mode", () => {

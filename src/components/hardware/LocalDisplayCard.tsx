@@ -30,8 +30,11 @@ import { configWriteFailure } from "@/lib/agent/config-write";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select, type SelectOption } from "@/components/ui/select";
+import { StatRow } from "@/components/ui/stat";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 
 /** Format an absolute epoch ms into a short relative string. */
@@ -267,42 +270,20 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
     ? formatLastTouch(display!.lastTouchAt)
     : null;
 
-  const calibrationPill = !hasBoundDisplay
-    ? null
-    : (() => {
-        if (!display!.hasTouch) {
-          return (
-            <Tooltip content={t("noTouch")}>
-              <span className="rounded bg-text-tertiary/15 px-2 py-0.5 text-2xs font-medium text-text-tertiary">
-                {t("noTouch")}
-              </span>
-            </Tooltip>
-          );
-        }
-        if (display!.touchCalibrated === true) {
-          return (
-            <Tooltip content={t("calibratedTooltip")}>
-              <span className="rounded bg-status-success/15 px-2 py-0.5 text-2xs font-medium text-status-success">
-                {t("calibrated")}
-              </span>
-            </Tooltip>
-          );
-        }
-        return (
-          <Tooltip content={t("uncalibratedTooltip")}>
-            <span className="rounded bg-status-warning/15 px-2 py-0.5 text-2xs font-medium text-status-warning">
-              {t("uncalibrated")}
-            </span>
-          </Tooltip>
-        );
-      })();
-
-  const themePill =
-    uiTheme === "light" || uiTheme === "dark" ? (
-      <span className="rounded bg-bg-tertiary px-2 py-0.5 text-2xs font-medium text-text-secondary">
-        {uiTheme === "light" ? t("themeLight") : t("themeDark")}
-      </span>
-    ) : null;
+  const touchChips = hasBoundDisplay && (
+    <>
+      <LinkChip tone={display!.hasTouch ? "success" : "muted"}>
+        {display!.hasTouch ? t("touchEnabled") : t("touchDisabled")}
+      </LinkChip>
+      {display!.hasTouch && (
+        <Tooltip content={display!.touchCalibrated ? t("calibratedTooltip") : t("uncalibratedTooltip")}>
+          <LinkChip tone={display!.touchCalibrated ? "success" : "warning"}>
+            {display!.touchCalibrated ? t("calibrated") : t("uncalibrated")}
+          </LinkChip>
+        </Tooltip>
+      )}
+    </>
+  );
 
   const onCalibrate = async () => {
     if (!nodeClient || calibrating) return;
@@ -319,57 +300,49 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
   };
 
   return (
-    <section className="mb-4 rounded border border-border-default bg-bg-secondary">
-      <header className="flex items-center justify-between gap-2 border-b border-border-default px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Monitor size={16} className="text-accent-primary" />
-          <h2 className="text-sm font-display font-semibold text-text-primary">
-            {t("title")}
-          </h2>
+    <Card className="@container" title={t("title")} icon={Monitor} help={t("overrideNote")} trailing={touchChips} bodyClassName="gap-3">
+      {/* The path picker shows even when no panel is bound, so the operator can
+          swap between HDMI, LCD, none and auto-detect. The agent echoes the new
+          value in its next heartbeat as `displayType`. */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="text-2xs text-text-tertiary">{t("effectivePrimary")}</div>
+          <div className="text-ui text-text-primary">{effectiveLabel}</div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {hasBoundDisplay ? (
-            <span
-              className={
-                display!.hasTouch
-                  ? "rounded bg-status-success/15 px-2 py-0.5 text-2xs font-medium text-status-success"
-                  : "rounded bg-text-tertiary/15 px-2 py-0.5 text-2xs font-medium text-text-secondary"
-              }
-            >
-              {display!.hasTouch ? t("touchEnabled") : t("touchDisabled")}
-            </span>
-          ) : null}
-          {calibrationPill}
-          {themePill}
+        <div className="min-w-[180px]">
+          <Select
+            label={t("override.label")}
+            options={overrideOptions}
+            value={overrideValue}
+            onChange={onOverrideChange}
+            disabled={access.mode === "none" || overrideSaving}
+          />
         </div>
-      </header>
-
-      {/* Effective primary local-display path picker. Shown on every
-          ground station so the operator can swap between HDMI / LCD /
-          none / auto-detect even when no SPI panel is bound. The agent
-          reflects the new value in its next heartbeat via displayType. */}
-      <div className="border-b border-border-default px-4 py-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="text-2xs text-text-tertiary">
-              {t("effectivePrimary")}
-            </div>
-            <div className="mt-0.5 text-sm text-text-primary">
-              {effectiveLabel}
-            </div>
-          </div>
-          <div className="min-w-[180px]">
-            <Select
-              label={t("override.label")}
-              options={overrideOptions}
-              value={overrideValue}
-              onChange={onOverrideChange}
-              disabled={access.mode === "none" || overrideSaving}
-            />
-          </div>
-        </div>
-        <p className="mt-2 text-2xs text-text-tertiary">{t("overrideNote")}</p>
       </div>
+
+      {hasBoundDisplay && (
+        <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+          <StatRow text label={t("typeLabel")} value={typeLabel} />
+          {display!.controller && <StatRow label={t("controller")} value={display!.controller} />}
+          {display!.resolution && <StatRow label={t("resolution")} value={display!.resolution} />}
+          {display!.rotation !== undefined && <StatRow label={t("rotation")} value={`${display!.rotation}°`} />}
+          {(uiTheme === "light" || uiTheme === "dark") && (
+            <StatRow text label={t("theme")} value={uiTheme === "light" ? t("themeLight") : t("themeDark")} />
+          )}
+          {lastTouchStr && (
+            <StatRow text label={t("lastTouch")} value={t("lastTouchAgo", { value: lastTouchStr })} />
+          )}
+          {display!.activePage && <StatRow label={t("activePage")} value={display!.activePage} />}
+        </div>
+      )}
+
+      {hasBoundDisplay && display!.hasTouch && (
+        <div className="mt-auto flex justify-end">
+          <Button variant="secondary" size="sm" onClick={onCalibrate} disabled={!nodeClient || calibrating}>
+            {t("calibrateButton")}
+          </Button>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmTarget !== null}
@@ -386,76 +359,6 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
           if (next) void commitOverride(next);
         }}
       />
-
-      {hasBoundDisplay ? (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 px-4 py-3 text-xs text-text-secondary sm:grid-cols-4">
-          <div>
-            <dt className="text-2xs text-text-tertiary">
-              {t("typeLabel")}
-            </dt>
-            <dd className="mt-0.5 text-text-primary">{typeLabel}</dd>
-          </div>
-          {display!.controller ? (
-            <div>
-              <dt className="text-2xs text-text-tertiary">
-                {t("controller")}
-              </dt>
-              <dd className="mt-0.5 text-text-primary">{display!.controller}</dd>
-            </div>
-          ) : null}
-          {display!.resolution ? (
-            <div>
-              <dt className="text-2xs text-text-tertiary">
-                {t("resolution")}
-              </dt>
-              <dd className="mt-0.5 text-text-primary">{display!.resolution}</dd>
-            </div>
-          ) : null}
-          {display!.rotation !== undefined ? (
-            <div>
-              <dt className="text-2xs text-text-tertiary">
-                {t("rotation")}
-              </dt>
-              <dd className="mt-0.5 text-text-primary">
-                {display!.rotation}&deg;
-              </dd>
-            </div>
-          ) : null}
-          {lastTouchStr ? (
-            <div>
-              <dt className="text-2xs text-text-tertiary">
-                {t("lastTouch")}
-              </dt>
-              <dd className="mt-0.5 text-text-primary">
-                {t("lastTouchAgo", { value: lastTouchStr })}
-              </dd>
-            </div>
-          ) : null}
-          {display!.activePage ? (
-            <div>
-              <dt className="text-2xs text-text-tertiary">
-                {t("activePage")}
-              </dt>
-              <dd className="mt-0.5 font-mono text-text-primary">
-                {display!.activePage}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
-
-      {hasBoundDisplay && display!.hasTouch ? (
-        <footer className="flex items-center justify-end border-t border-border-default px-4 py-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onCalibrate}
-            disabled={!nodeClient || calibrating}
-          >
-            {t("calibrateButton")}
-          </Button>
-        </footer>
-      ) : null}
-    </section>
+    </Card>
   );
 }

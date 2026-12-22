@@ -1,8 +1,7 @@
 /**
  * @module command/agent-feed-tile-stats.test
- * @description Fleet grid tiles: the flight-controller heartbeat shows the
- * link age instead of a permanent "--", the ground station draws no sourceless
- * uplink/mesh tiles, and the stat grid picks its columns from the tile width.
+ * @description Fleet grid tiles: every node kind shows its four readings, and
+ * one nobody reported is a dash.
  * @license GPL-3.0-only
  */
 
@@ -54,28 +53,31 @@ const cf = messages.commandFleet;
 afterEach(cleanup);
 
 describe("AgentFeedTile stats", () => {
-  it("shows the flight controller's heartbeat age", () => {
+  it("shows a flight node's battery, satellites, height and mode, and when it was heard", () => {
     renderTile(agent("drone"));
-    const label = screen.getByText(cf.heartbeat);
-    const tile = label.closest("div")?.parentElement as HTMLElement;
-    expect(tile.textContent).toContain("12s");
+    const stats = screen.getByTestId("agent-feed-stats").textContent ?? "";
+    expect(stats).toContain(`${cf.battery}80%`);
+    expect(stats).toContain(`${cf.gps}15`);
+    expect(stats).toContain(`${cf.alt}10m`);
+    expect(stats).toContain(`${cf.mode}AUTO`);
+    expect(screen.getByTestId("agent-feed-tile").textContent).toContain("12s");
   });
 
-  it("draws no sourceless uplink or mesh tile on a ground station", () => {
+  it("shows an unreported reading as a dash, never as zero", () => {
     renderTile(
-      agent("ground_station", {
-        system: { cpuPercent: 10, memoryPercent: 20, temperature: 40, diskPercent: 5, fcReachable: false },
+      agent("drone", {
+        telemetry: { armed: null, mode: null, gpsSatellites: null, batteryRemaining: null, altitudeRel: null },
       }),
     );
-    expect(screen.queryByText(cf.uplink)).toBeNull();
-    expect(screen.queryByText(cf.mesh)).toBeNull();
+    const stats = screen.getByTestId("agent-feed-stats").textContent ?? "";
+    expect(stats.match(/—/g)).toHaveLength(4);
+    expect(stats).not.toMatch(/\d/);
   });
 
-  it("picks the column count from the tile width", () => {
-    renderTile(agent("drone"));
-    const grid = screen.getByTestId("agent-feed-stats");
-    expect(grid.className).toContain("@[420px]:grid-cols-4");
-    expect(grid.className).not.toContain("sm:grid-cols-4");
-    expect(grid.parentElement?.className).toContain("@container");
+  it("shows the radio link on a ground station", () => {
+    renderTile(agent("ground-station", { radio: { rssiDbm: -58, snrDb: 21, lossPercent: 0.4, bitrateKbps: 18_500 } }));
+    const stats = screen.getByTestId("agent-feed-stats").textContent ?? "";
+    expect(stats).toContain(`${cf.rssi}-58dBm`);
+    expect(stats).toContain(`${cf.link}18.5Mbps`);
   });
 });

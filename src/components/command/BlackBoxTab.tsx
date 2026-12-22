@@ -301,7 +301,7 @@ export function BlackBoxTab({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <HistoryChart
                 title={t("cpuHistory")}
                 points={cpuHistory}
@@ -317,7 +317,7 @@ export function BlackBoxTab({
             </div>
 
             {/* Log table */}
-            <div className="border border-border-default rounded-lg">
+            <div className="rounded-lg border border-border-default bg-bg-secondary">
               <div className="flex items-center gap-2 px-3 py-2 border-b border-border-default">
                 <span className="text-xs font-medium text-text-primary">
                   {t("logs")}

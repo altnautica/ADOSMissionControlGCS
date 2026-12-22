@@ -24,8 +24,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -50,10 +52,11 @@ const PAGES: PageButtonDef[] = [
  * heartbeat intervals. */
 const OPTIMISTIC_CONFIRM_MS = 15_000;
 
-export function LcdRemoteControl() {
+export function LcdRemoteControl({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   const display = useAgentCapabilitiesStore((s) => s.display);
   const loaded = useAgentCapabilitiesStore((s) => s.loaded);
-  const client = useAgentConnectionStore((s) => s.client);
+  // This node's own connection only: a page switch must not land on another box.
+  const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const lastUpdatedAt = useAgentSystemStore((s) => s.lastUpdatedAt);
   const t = useTranslations("hardware.lcdRemoteControl");
   const { toast } = useToast();
@@ -119,24 +122,19 @@ export function LcdRemoteControl() {
   };
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary">
-      <header className="flex items-center justify-between border-b border-border-default px-4 py-3">
-        <h2 className="text-sm font-display font-semibold text-text-primary">
-          {t("title")}
-        </h2>
-        {offline ? (
-          <span className="rounded bg-status-warning/15 px-2 py-0.5 text-2xs font-medium text-status-warning">
-            {t("agentOffline")}
-          </span>
-        ) : null}
-      </header>
-      <p className="px-4 pt-3 text-xs text-text-secondary">{t("description")}</p>
-      {unconfirmedDef ? (
-        <p role="status" className="px-4 pt-2 text-xs text-status-warning">
+    <Card
+      className="@container"
+      title={t("title")}
+      help={t("description")}
+      trailing={offline && <LinkChip tone="warning">{t("agentOffline")}</LinkChip>}
+      bodyClassName="gap-2"
+    >
+      {unconfirmedDef && (
+        <p role="status" className="text-xs text-status-warning">
           {t("notConfirmed", { page: t(unconfirmedDef.labelKey) })}
         </p>
-      ) : null}
-      <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
+      )}
+      <div className="grid grid-cols-2 gap-2 @min-[420px]:grid-cols-4">
         {PAGES.map((p) => {
           const Icon = p.icon;
           const active = activePage === p.id;
@@ -149,15 +147,15 @@ export function LcdRemoteControl() {
               onClick={() => onPick(p.id)}
               disabled={disabled}
               className={cn(
-                "flex flex-col items-center justify-center gap-1.5 rounded border px-3 py-4 text-xs font-medium transition-colors",
+                "flex flex-col items-center justify-center gap-1.5 rounded-md px-3 py-3 text-xs font-medium transition-colors duration-press ease-out focus-ring",
                 active
-                  ? "border-accent-primary bg-accent-primary/15 text-accent-primary"
-                  : "border-border-default bg-bg-tertiary text-text-secondary hover:border-accent-primary/40 hover:text-text-primary",
+                  ? "bg-accent-primary/15 text-accent-primary"
+                  : "bg-bg-tertiary text-text-secondary hover:text-text-primary",
                 disabled && "cursor-not-allowed opacity-60",
               )}
               aria-pressed={active}
             >
-              <Icon size={20} />
+              <Icon size={18} />
               <span>{t(p.labelKey)}</span>
             </button>
           );
@@ -171,6 +169,6 @@ export function LcdRemoteControl() {
           return button;
         })}
       </div>
-    </section>
+    </Card>
   );
 }

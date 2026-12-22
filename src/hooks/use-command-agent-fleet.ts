@@ -23,7 +23,7 @@ import { resolveAgentVideoUrl } from "@/lib/agent/video-url";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import {
   nodeLastSeen,
-  nodeLiveness,
+  selectNodeLiveness,
   telemetryValue,
   type CommandAgentLiveness,
 } from "@/lib/nodes/presence";
@@ -138,8 +138,8 @@ export function normalizeFleetTelemetry(
 
 export function useCommandAgentFleet(
   pairedDrones: FleetNodeEntry[],
-  activeVideoIds: Set<string>,
-  pausedVideoIds: Set<string>,
+  activeVideoIds: ReadonlySet<string>,
+  pausedVideoIds: ReadonlySet<string>,
 ): CommandAgentSummary[] {
   const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
   const telemetryByDeviceId = useCommandFleetStore((s) => s.telemetryByDeviceId);
@@ -164,9 +164,9 @@ export function useCommandAgentFleet(
         status,
       );
       const lastSeen = nodeLastSeen(drone, status);
-      // Shared with the per-node command gates, so an offline row's dark cells
-      // and its disabled controls always agree — match droneLiveness.
-      const liveness: CommandAgentLiveness = nodeLiveness(drone, status);
+      // The same answer the sidebar and the command gates read, so an offline
+      // row's dark cells and its disabled controls always agree.
+      const liveness: CommandAgentLiveness = selectNodeLiveness(drone._id, drone);
       const profile = drone.profile ?? "drone";
       const radio = status?.radio ? normalizeRadio(status.radio) : null;
       // A ground station has no camera of its own — its video is the downlink

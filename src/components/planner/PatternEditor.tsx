@@ -13,6 +13,7 @@ import { useCallback, useEffect, useId, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Select } from "@/components/ui/select";
 import { PropertyRow } from "@/components/ui/property-row";
+import { StatRow } from "@/components/ui/stat";
 import { usePatternStore } from "@/stores/pattern-store";
 import { selectPatternType } from "@/stores/pattern-selection";
 import { useDrawingStore } from "@/stores/drawing-store";
@@ -317,14 +318,6 @@ function PatternStatsPanel({ result, legs }: { result: PatternResult; legs: bool
       {legs && stats.legCount !== undefined && <StatRow label={tp("legs")} value={String(stats.legCount)} />}
       {stats.transectCount > 0 && <StatRow label={tIns("transects")} value={String(stats.transectCount)} />}
     </div>
-  );
-}
-
-function StatRow({ label, value }: { label: string; value: string }) {
-  return (
-    <PropertyRow label={label}>
-      <span className="font-mono text-xs text-text-primary">{value}</span>
-    </PropertyRow>
   );
 }
 

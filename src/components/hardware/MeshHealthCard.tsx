@@ -9,6 +9,9 @@
  */
 
 import { useTranslations } from "next-intl";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { cn } from "@/lib/utils";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import {
   GsFreshnessBadge,
@@ -25,72 +28,36 @@ export function MeshHealthCard() {
   const selectedGateway = useGroundStationStore((s) => s.mesh.selectedGateway);
   const freshness = useGsSliceFreshness(fetchedAt);
 
-  if (!health) {
-    return (
-      <div className="p-4 bg-bg-primary border border-border-default/40">
-        <div className="text-sm text-text-tertiary italic">{t("notUp")}</div>
-      </div>
-    );
-  }
-
-  // A failed load or an old snapshot is not a current reading: no green
-  // "Healthy" on data the node is no longer confirming.
+  // A failed load or an old snapshot is not a current reading: no verdict on
+  // data the node is no longer confirming.
   const current = freshness === "fresh" && !error;
 
   return (
-    <div
-      className={`p-4 bg-bg-primary border border-border-default/40 flex flex-col gap-2 ${
-        current ? "" : "opacity-60"
-      }`}
+    <Card
+      title={t("title")}
+      state={health ? "ready" : "empty"}
+      emptyText={t("notUp")}
+      trailing={
+        health && (
+          <>
+            <GsFreshnessBadge freshness={error && freshness === "fresh" ? "stale" : freshness} />
+            <span className={cn("text-2xs", current && health.partition ? "text-status-error" : "text-text-secondary")}>
+              {!current ? t("healthUnknown") : health.partition ? t("partitioned") : t("healthy")}
+            </span>
+          </>
+        )
+      }
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="text-sm font-medium text-text-primary">{t("title")}</div>
-          <GsFreshnessBadge freshness={error && freshness === "fresh" ? "stale" : freshness} />
-        </div>
-        <div
-          className={
-            !current
-              ? "text-xs text-text-tertiary"
-              : health.partition
-                ? "text-xs text-status-error"
-                : "text-xs text-status-success"
-          }
-        >
-          {!current ? t("healthUnknown") : health.partition ? t("partitioned") : t("healthy")}
-        </div>
-      </div>
-      {error ? <div className="text-xs text-status-error">{error}</div> : null}
-      <div className="grid grid-cols-4 gap-4 text-xs">
-        <div>
-          <div className="text-text-tertiary">
-            {t("meshId")}
-          </div>
-          <div className="font-mono text-text-primary">{health.mesh_id ?? "--"}</div>
-        </div>
-        <div>
-          <div className="text-text-tertiary">
-            {t("peers")}
-          </div>
-          <div className="font-mono text-text-primary">{health.peer_count}</div>
-        </div>
-        <div>
-          <div className="text-text-tertiary">
-            {t("carrier")}
-          </div>
-          <div className="font-mono text-text-primary" title={health.mesh_iface ?? undefined}>
-            {health.carrier === "raw" ? t("carrierRaw") : (health.carrier ?? "--")}
-          </div>
-        </div>
-        <div>
-          <div className="text-text-tertiary">
-            {t("selectedGateway")}
-          </div>
-          <div className="font-mono text-text-primary">
-            {selectedGateway ?? t("noGateway")}
-          </div>
-        </div>
-      </div>
-    </div>
+      {error && <p className="mb-1 text-xs text-status-error">{error}</p>}
+      <StatRow label={t("meshId")} value={health?.mesh_id} stale={!current} />
+      <StatRow label={t("peers")} value={health?.peer_count} stale={!current} />
+      <StatRow
+        label={t("carrier")}
+        value={health?.carrier === "raw" ? t("carrierRaw") : health?.carrier}
+        hint={health?.mesh_iface ?? undefined}
+        stale={!current}
+      />
+      <StatRow label={t("selectedGateway")} value={selectedGateway ?? t("noGateway")} stale={!current} />
+    </Card>
   );
 }

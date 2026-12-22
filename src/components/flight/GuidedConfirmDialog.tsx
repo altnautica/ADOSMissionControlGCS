@@ -181,7 +181,7 @@ function FlyHereDialog({
         {/* GPS warning */}
         {!hasGps && (
           <div className="px-2 py-1 bg-status-error/10 border border-status-error/30 rounded">
-            <span className="text-[10px] text-status-error">{specString("map.fly_here.no_gps")}</span>
+            <span className="text-2xs text-status-error">{specString("map.fly_here.no_gps")}</span>
           </div>
         )}
 
@@ -229,14 +229,14 @@ function FlyHereDialog({
             className="w-full mt-0.5 px-2 py-1 text-xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary focus:border-accent-primary focus:outline-none"
           />
           {altitude === null && (
-            <p className="mt-0.5 text-[10px] text-status-error">{specString("refusal.fly_here_target")}</p>
+            <p className="mt-0.5 text-2xs text-status-error">{specString("refusal.fly_here_target")}</p>
           )}
         </div>
 
         {/* Distance warning */}
         {distance !== null && distance > 500 && (
           <div className="px-2 py-1 bg-status-warning/10 border border-status-warning/30 rounded">
-            <span className="text-[10px] text-status-warning">
+            <span className="text-2xs text-status-warning">
               {eta !== null && eta > 120
                 ? specString("map.fly_here.far_eta", { km: (distance / 1000).toFixed(1), min: Math.round(eta / 60) })
                 : specString("map.fly_here.far", { km: (distance / 1000).toFixed(1) })}
@@ -245,12 +245,12 @@ function FlyHereDialog({
         )}
 
         {/* The hold replaces whatever flies the drone now */}
-        <p className="text-[10px] text-status-warning">{specString("map.fly_here.takes_over")}</p>
+        <p className="text-2xs text-status-warning">{specString("map.fly_here.takes_over")}</p>
 
         {/* Error */}
         {error && (
           <div className="px-2 py-1 bg-status-error/10 border border-status-error/30 rounded">
-            <span className="text-[10px] text-status-error">{error}</span>
+            <span className="text-2xs text-status-error">{error}</span>
           </div>
         )}
       </div>

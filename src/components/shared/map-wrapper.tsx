@@ -46,7 +46,7 @@ export function MapWrapper({
         zoom={mapZoom}
         className={className}
         zoomControl={false}
-        style={{ background: "#0a0a0a" }}
+        style={{ background: "var(--alt-bg-primary)" }}
       >
         <TileLayerSwitcher />
         {children}

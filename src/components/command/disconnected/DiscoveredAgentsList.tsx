@@ -45,7 +45,7 @@ export function DiscoveredAgentsList({
           <button
             key={agent.deviceId}
             onClick={() => onSelect?.(agent)}
-            className="flex items-center gap-3 p-3 bg-bg-secondary border border-border-default rounded hover:border-accent-primary/40 transition-colors text-left"
+            className="flex items-center gap-3 p-3 bg-bg-secondary border border-border-default rounded-lg hover:border-border-strong transition-colors text-left"
           >
             <div className="w-8 h-8 rounded bg-accent-primary/10 flex items-center justify-center shrink-0">
               <Cpu size={14} className="text-accent-primary" />

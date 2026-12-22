@@ -70,9 +70,9 @@ export function SwarmVideoRail({
   const showingHero = heroDeviceId !== null && heroDeviceId === connectedDeviceId;
 
   return (
-    <section className="mt-3 rounded-lg border border-border-default bg-bg-secondary">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-3 py-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
+    <section className="rounded-lg border border-border-default bg-bg-secondary">
+      <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
+        <div className="flex items-center gap-1.5 text-ui font-medium text-text-primary">
           <Video size={13} className="text-text-tertiary" />
           {t("title")}
         </div>
@@ -91,7 +91,7 @@ export function SwarmVideoRail({
           <button
             type="button"
             onClick={() => onOpenAgent(heroDeviceId)}
-            className="flex items-center gap-1 rounded border border-border-default bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="flex h-6 items-center gap-1 rounded-md bg-bg-tertiary px-1.5 text-2xs text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
             <Expand size={11} />
             {t("connectToHero")}
@@ -100,14 +100,11 @@ export function SwarmVideoRail({
       </div>
 
       <div className="p-3">
-        {/* Height-clamped on purpose. `VideoFeedCard` is built to fill a pane
-            of its own, and unbounded it makes this band the tallest thing on a
-            board whose job is the rows above it. This is a state board first
-            and a video wall second, so the picture gets a rail's worth of room
-            and no more. The clamp is a wrapper rather than a prop so the card
-            itself is reused exactly as the Fly view uses it. */}
-        <div className="h-[300px] overflow-hidden rounded border border-border-default">
-          <VideoFeedCard className="h-full" />
+        {/* Height-clamped on purpose: this is a state board first and a video
+            wall second. The width follows the picture's shape, so the clamp
+            never cuts the picture. */}
+        <div className="mx-auto aspect-video h-[300px] max-w-full overflow-hidden rounded-md">
+          <VideoFeedCard chrome="bare" />
         </div>
         {!showingHero && (
           <p className="mt-1 text-2xs text-text-tertiary">

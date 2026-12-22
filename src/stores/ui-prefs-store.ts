@@ -1,8 +1,9 @@
 /**
- * Ephemeral per-user UI preferences that are not part of the settings store:
- * the last node-detail tab visited per node, so re-opening a node returns you
- * to where you left off (first open falls back to the per-profile default).
- * Keyed by the stable node deviceId. Local-first, per browser.
+ * Per-user UI preferences that are not part of the settings store: the last
+ * node-detail tab visited per node (first open falls back to the per-profile
+ * default), and how the dashboard is arranged: its view, the pinned feeds and
+ * the panels folded away. Node keys are the stable deviceId. Local-first, per
+ * browser.
  *
  * @module ui-prefs-store
  * @license GPL-3.0-only
@@ -11,7 +12,22 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
+export const DASHBOARD_VIEWS = ["grid", "overview", "nodes", "swarm"] as const;
+export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
+
+/** Dashboard panels that fold away. */
+export type DashboardPanel = "fleetSidebar" | "meshMap" | "swarmMap";
+const DASHBOARD_PANELS: Record<DashboardPanel, true> = { fleetSidebar: true, meshMap: true, swarmMap: true };
+
 interface UiPrefsState {
+  dashboardView: DashboardView;
+  setDashboardView: (view: DashboardView) => void;
+  /** Nodes whose feeds keep a video slot first, by deviceId. */
+  pinnedNodeIds: readonly string[];
+  togglePinnedNode: (deviceId: string) => void;
+  /** Panels the operator folded away; one that is absent is open. */
+  collapsedPanels: Partial<Record<DashboardPanel, true>>;
+  togglePanel: (panel: DashboardPanel) => void;
   /** Last node-detail tab id, keyed by node deviceId. */
   lastTabByNode: Record<string, string>;
   setLastTab: (deviceId: string, tabId: string) => void;
@@ -26,6 +42,21 @@ interface UiPrefsState {
 export const useUiPrefsStore = create<UiPrefsState>()(
   persist(
     (set, get) => ({
+      dashboardView: "grid",
+      setDashboardView: (dashboardView) => set({ dashboardView }),
+      pinnedNodeIds: [],
+      togglePinnedNode: (deviceId) =>
+        set((s) => ({
+          pinnedNodeIds: s.pinnedNodeIds.includes(deviceId)
+            ? s.pinnedNodeIds.filter((id) => id !== deviceId)
+            : [...s.pinnedNodeIds, deviceId],
+        })),
+      collapsedPanels: {},
+      togglePanel: (panel) =>
+        set((s) => {
+          const { [panel]: collapsed, ...rest } = s.collapsedPanels;
+          return { collapsedPanels: collapsed ? rest : { ...rest, [panel]: true } };
+        }),
       lastTabByNode: {},
       setLastTab: (deviceId, tabId) =>
         set((s) => ({
@@ -53,35 +84,44 @@ export const useUiPrefsStore = create<UiPrefsState>()(
               removeItem: () => {},
             },
       ),
-      version: 1,
-      // Identity at v1, but the two maps are coerced rather than cast straight
-      // through. Both are read by index the moment a node detail panel opens
-      // (`getLastTab`, `getLastAgentPanel`), so a persisted value that is not an
-      // object -- a hand-edited key, a half-written record, or a payload from
-      // before `lastAgentPanelByNode` existed -- would throw during the first
-      // render rather than degrade to "no remembered tab". Non-string entries
-      // are dropped for the same reason: a tab id is looked up in a registry.
-      //
-      // Bump `version` and add a branch here the moment the persisted shape
-      // changes.
-      migrate: (persisted) => {
-        const stringMap = (value: unknown): Record<string, string> => {
-          if (!value || typeof value !== "object" || Array.isArray(value)) {
-            return {};
-          }
-          return Object.fromEntries(
-            Object.entries(value as Record<string, unknown>).filter(
-              (entry): entry is [string, string] => typeof entry[1] === "string",
-            ),
-          );
-        };
-        const prev = (persisted ?? {}) as Partial<UiPrefsState>;
-        return {
-          ...prev,
-          lastTabByNode: stringMap(prev.lastTabByNode),
-          lastAgentPanelByNode: stringMap(prev.lastAgentPanelByNode),
-        } as UiPrefsState;
-      },
+      version: 2,
+      // Every value is checked rather than cast: each is read during the first
+      // render, so a hand-edited or half-written record has to degrade to the
+      // default instead of throwing. Version 1 carried only the two tab maps.
+      migrate: (persisted) => migrateUiPrefs(persisted) as UiPrefsState,
     },
   ),
 );
+
+type PersistedUiPrefs = Pick<
+  UiPrefsState,
+  "dashboardView" | "pinnedNodeIds" | "collapsedPanels" | "lastTabByNode" | "lastAgentPanelByNode"
+>;
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function stringMap(value: unknown): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(record(value)).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+  );
+}
+
+function migrateUiPrefs(persisted: unknown): PersistedUiPrefs {
+  const prev = record(persisted);
+  const collapsed = record(prev.collapsedPanels);
+  return {
+    dashboardView: DASHBOARD_VIEWS.find((v) => v === prev.dashboardView) ?? "grid",
+    pinnedNodeIds: Array.isArray(prev.pinnedNodeIds)
+      ? prev.pinnedNodeIds.filter((id): id is string => typeof id === "string")
+      : [],
+    collapsedPanels: Object.fromEntries(
+      Object.keys(DASHBOARD_PANELS)
+        .filter((panel) => collapsed[panel] === true)
+        .map((panel) => [panel, true]),
+    ),
+    lastTabByNode: stringMap(prev.lastTabByNode),
+    lastAgentPanelByNode: stringMap(prev.lastAgentPanelByNode),
+  };
+}

@@ -22,6 +22,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from "recharts";
+import { Card } from "@/components/ui/card";
 import {
   CHART_ERROR,
   CHART_GRID,
@@ -73,24 +74,15 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
   const history = hopping?.history ?? [];
   if (history.length === 0) {
     return (
-      <section className="rounded border border-border-default bg-bg-primary p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-2xs font-mono text-text-primary">
-            {t("title")}
-          </span>
-          {hopping?.band ? (
-            <span className="text-2xs font-mono text-text-tertiary">
-              {hopping.band}
-            </span>
-          ) : null}
-        </div>
-        <div className="text-2xs font-mono text-text-tertiary">
+      <Card
+        title={t("title")}
+        trailing={hopping?.band && <span className="text-2xs text-text-tertiary">{hopping.band}</span>}
+      >
+        <p className="text-xs text-text-tertiary">
           {t("noHops")}
-          {currentChannel != null
-            ? ` · ${t("currentChannel")} ${currentChannel}`
-            : null}
-        </div>
-      </section>
+          {currentChannel != null ? ` · ${t("currentChannel")} ${currentChannel}` : null}
+        </p>
+      </Card>
     );
   }
 
@@ -118,16 +110,15 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
   const lastTime = new Date(lastEntry.at * 1000).toLocaleTimeString();
 
   return (
-    <section className="rounded border border-border-default bg-bg-primary p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-2xs font-mono text-text-primary">
-          {t("title")}
-        </span>
-        <span className="text-2xs font-mono text-text-tertiary">
+    <Card
+      title={t("title")}
+      trailing={
+        <span className="text-2xs text-text-tertiary">
           {hopping?.band ?? ""} · {history.length} {t("hops")}
         </span>
-      </div>
-      <div className="relative" style={{ width: "100%", height: 120 }}>
+      }
+    >
+      <div className="relative min-h-30 w-full flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={data}
@@ -138,14 +129,14 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
               dataKey="t"
               domain={["dataMin", "dataMax"]}
               tickFormatter={(v) => `${Math.round(v)}s`}
-              tick={{ fontSize: 9, fill: CHART_TICK }}
+              tick={{ fontSize: 11, fill: CHART_TICK }}
               stroke={CHART_GRID}
             />
             <YAxis
               type="number"
               domain={[yMin, yMax]}
               tickFormatter={(v) => String(v)}
-              tick={{ fontSize: 9, fill: CHART_TICK }}
+              tick={{ fontSize: 11, fill: CHART_TICK }}
               stroke={CHART_GRID}
               width={28}
             />
@@ -211,7 +202,7 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-text-tertiary">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-2xs text-text-tertiary">
         <span>
           {t("lastHop")}: {lastTime} ({lastEntry.from} → {lastEntry.to})
         </span>
@@ -221,7 +212,7 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
           <Legend color={COLOR_FAILED} label={t("status.failed")} />
         </div>
       </div>
-    </section>
+    </Card>
   );
 }
 

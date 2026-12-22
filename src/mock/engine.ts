@@ -441,6 +441,13 @@ class MockFlightEngine {
           const idx = Math.floor(state.tickCount / 40) % DEMO_PX4_EVENT_FRAMES.length;
           state.protocol.emitEvent(DEMO_PX4_EVENT_FRAMES[idx]);
         }
+      } else if (state.protocol instanceof MockProtocol) {
+        // Every connected aircraft keeps its attitude current: the fleet grid
+        // draws it. The rest of the stream follows the selection.
+        state.protocol.emitAttitude({
+          timestamp: now, roll, pitch, yaw: pos.heading,
+          rollSpeed: 0, pitchSpeed: 0, yawSpeed: 0,
+        });
       }
 
       // Home reached on an RTL: the FC touches down and disarms there, and a

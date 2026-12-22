@@ -25,6 +25,7 @@
  */
 import { useTranslations } from "next-intl";
 import { RefreshCw, AlertTriangle, Upload } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ModelUploadDialog } from "./ModelUploadDialog";
 import { ModelPickerRows } from "./ModelPickerRows";
@@ -161,37 +162,26 @@ export function ModelPicker({
   }
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-text-primary">
-          {t("modelRegistry")}
-        </h3>
-        <div className="flex items-center gap-3">
-          {data ? (
-            <span className="font-mono text-2xs text-text-tertiary">
-              {t("cacheUsage", {
-                used: data.cache.usedMb.toFixed(0),
-                max: data.cache.maxMb.toFixed(0),
-              })}
+    <Card
+      title={t("modelRegistry")}
+      trailing={
+        <>
+          {data && (
+            <span className="text-2xs text-text-tertiary tabular-nums">
+              {t("cacheUsage", { used: data.cache.usedMb.toFixed(0), max: data.cache.maxMb.toFixed(0) })}
             </span>
-          ) : null}
+          )}
           {uploadButton}
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<RefreshCw size={13} />}
-            onClick={refresh}
-            disabled={loading}
-          >
+          <Button variant="ghost" size="sm" icon={<RefreshCw size={13} />} onClick={refresh} disabled={loading}>
             {t("refresh")}
           </Button>
-        </div>
-      </div>
-
+        </>
+      }
+    >
       {errorBox}
       {emptyNote}
       {!error && data ? rows : null}
       {dialog}
-    </section>
+    </Card>
   );
 }

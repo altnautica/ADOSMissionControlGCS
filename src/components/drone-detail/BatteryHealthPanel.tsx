@@ -20,13 +20,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BatteryMedium } from "lucide-react";
-
 import { AgentClient } from "@/lib/agent/client";
 import type { BatteryHealth } from "@/lib/agent/agent-api.generated";
 import { relayProxyBaseUrl, type RelayReach } from "@/lib/nodes/relay-reach";
 import { isRecordingFor, markRecording } from "@/lib/telemetry-recorder";
 import { isDemoMode } from "@/lib/utils";
+import { Page } from "@/components/ui/page";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { useToast } from "@/components/ui/toast";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { InfoNote, PollFailureNote } from "@/components/command/settings/Section";
@@ -154,52 +154,39 @@ export function BatteryHealthPanel({
   }, [data, droneId, t, toast]);
 
   return (
-    <div className="flex-1 overflow-y-auto p-3" data-testid="battery-live">
-      <div className="mb-3 flex items-center gap-2">
-        <BatteryMedium size={15} className="text-accent-primary" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-text-primary">{t("title")}</h2>
-      </div>
-      <p className="mb-4 text-xs text-text-tertiary">{t("subtitle")}</p>
-
-      {!client ? (
-        <InfoNote>{t("unavailable")}</InfoNote>
-      ) : (
-        <div className="space-y-3">
-          <PollFailureNote
-            failed={current.failed}
-            fetchedAt={current.fetchedAt}
-            message={t("loadFailed")}
-          />
-          {data === null ? (
-            current.failed ? null : <InfoNote>{t("loading")}</InfoNote>
-          ) : !data.enabled ? (
-            <InfoNote>{t("disabled")}</InfoNote>
-          ) : data.packs.length === 0 ? (
-            <InfoNote>{t("noPacks")}</InfoNote>
-          ) : (
-            <>
-              {data.stale ? (
-                <div
-                  role="status"
-                  className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-2xs text-status-warning"
-                >
-                  {t("stale")}
-                </div>
-              ) : null}
-              <div className="grid gap-3 xl:grid-cols-2">
-                {data.packs.map((pack) => (
-                  <BatteryPackCard
-                    key={pack.id}
-                    pack={pack}
-                    reservePercent={data.thresholds.reserve_percent}
-                  />
-                ))}
-              </div>
-              <BatteryHistoryList packs={data.packs} />
-            </>
-          )}
-        </div>
-      )}
+    <div data-testid="battery-live">
+      <Page variant="wide" title={t("title")} help={t("subtitle")}>
+        {!client ? (
+          <InfoNote>{t("unavailable")}</InfoNote>
+        ) : (
+          <>
+            <PollFailureNote failed={current.failed} fetchedAt={current.fetchedAt} message={t("loadFailed")} />
+            {data === null ? (
+              current.failed ? null : (
+                <InfoNote>{t("loading")}</InfoNote>
+              )
+            ) : !data.enabled ? (
+              <InfoNote>{t("disabled")}</InfoNote>
+            ) : data.packs.length === 0 ? (
+              <InfoNote>{t("noPacks")}</InfoNote>
+            ) : (
+              <>
+                {data.stale && (
+                  <p role="status" className="rounded-lg bg-status-warning/10 px-3 py-2 text-2xs text-status-warning">
+                    {t("stale")}
+                  </p>
+                )}
+                <CardPairs>
+                  {data.packs.map((pack) => (
+                    <BatteryPackCard key={pack.id} pack={pack} reservePercent={data.thresholds.reserve_percent} />
+                  ))}
+                </CardPairs>
+                <BatteryHistoryList packs={data.packs} />
+              </>
+            )}
+          </>
+        )}
+      </Page>
     </div>
   );
 }

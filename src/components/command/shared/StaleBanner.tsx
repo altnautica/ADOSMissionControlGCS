@@ -8,37 +8,29 @@
  * @license GPL-3.0-only
  */
 
+import { useTranslations } from "next-intl";
 import { AlertTriangle, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFreshness } from "@/lib/agent/freshness";
 
 export function StaleBanner() {
+  const t = useTranslations("command.staleBanner");
   const freshness = useFreshness();
-
   if (freshness.state === "live" || freshness.state === "unknown") return null;
-
   const offline = freshness.state === "offline";
-
+  const Icon = offline ? WifiOff : AlertTriangle;
   return (
     <div
+      role="status"
       className={cn(
-        "flex items-center gap-3 px-4 py-2.5 rounded-lg border",
-        offline
-          ? "bg-status-error/10 border-status-error/30 text-status-error"
-          : "bg-status-warning/10 border-status-warning/30 text-status-warning"
+        "flex items-start gap-2.5 rounded-lg px-3 py-2",
+        offline ? "bg-status-error/10 text-status-error" : "bg-status-warning/10 text-status-warning",
       )}
     >
-      {offline ? <WifiOff size={16} /> : <AlertTriangle size={16} />}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium">
-          {offline
-            ? "Agent offline — no heartbeat received"
-            : "Agent feed stale — no fresh heartbeat"}
-        </p>
-        <p className="text-xs opacity-80">
-          Last update {freshness.label}. The values shown below are the last
-          readings the agent reported. Flight state may have changed.
-        </p>
+      <Icon size={14} className="mt-0.5 shrink-0" aria-hidden />
+      <div className="min-w-0">
+        <p className="text-xs font-medium">{offline ? t("offline") : t("stale")}</p>
+        <p className="text-2xs opacity-80">{t("body", { age: freshness.label })}</p>
       </div>
     </div>
   );

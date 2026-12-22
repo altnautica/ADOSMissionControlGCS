@@ -16,12 +16,13 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { Activity, Layers, Moon } from "lucide-react";
+import { Layers, Moon } from "lucide-react";
 
 import {
   useVisionPipelines,
   type VisionPipeline,
 } from "@/hooks/use-vision-pipelines";
+import { Card } from "@/components/ui/card";
 import { useVisionEngineStatus } from "@/hooks/use-vision-engine-models";
 import type { EngineModel } from "@/lib/agent/vision-client";
 import { detectionVersionNotice } from "@/lib/agent/vision-detections-ws";
@@ -178,9 +179,10 @@ function IdleModelRow({
   m: EngineModel;
   exec: ExecutionTarget | null;
 }) {
+  const t = useTranslations("vision");
   return (
     <div
-      className="flex items-center gap-3 rounded border border-border-default bg-bg-primary/60 px-3 py-2"
+      className="flex items-center gap-3 rounded-md bg-bg-tertiary/50 px-2.5 py-1.5"
       data-testid="vision-idle-model-row"
       data-model-id={m.id}
     >
@@ -202,7 +204,7 @@ function IdleModelRow({
         </div>
       </div>
       <span className="text-2xs text-text-tertiary">
-        {m.backendLoaded ? "loaded" : "registered"}
+        {m.backendLoaded ? t("modelLoaded") : t("modelRegistered")}
       </span>
     </div>
   );
@@ -257,17 +259,13 @@ export function VisionPipelinesPanel({
   const isEmpty = pipelines.length === 0 && idleModels.length === 0;
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 text-xs text-text-secondary">
-          <Layers size={13} aria-hidden="true" />
-          {t("pipelines")}
-        </h3>
-        <span className="flex items-center gap-1 font-mono text-2xs text-text-tertiary">
-          <Activity size={11} aria-hidden="true" />
-          {t("pipelinesRunning", { count: runningCount })}
-        </span>
-      </div>
+    <Card
+      title={t("pipelines")}
+      icon={Layers}
+      trailing={
+        <span className="text-2xs text-text-tertiary tabular-nums">{t("pipelinesRunning", { count: runningCount })}</span>
+      }
+    >
       {outdated !== undefined ? (
         <p role="alert" className="pb-2 text-center text-2xs text-status-warning">
           {detectionVersionNotice(outdated)}
@@ -299,6 +297,6 @@ export function VisionPipelinesPanel({
           ))}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

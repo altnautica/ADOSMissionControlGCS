@@ -6,8 +6,10 @@ import { selectFleetSummary } from "@/stores/node-registry/fleet-summary";
 import { useBatteryThresholds } from "@/lib/battery-bands";
 import { Card } from "@/components/ui/card";
 import type { StatusLevel } from "@/lib/status-level";
+import { StatRow } from "@/components/ui/stat";
 import { StatusDot } from "@/components/ui/status-dot";
 import type { DroneStatus } from "@/lib/types";
+import { CardHeadline } from "./CardHeadline";
 
 const statusDotMap: Record<DroneStatus, StatusLevel> = {
   online: "good",
@@ -38,60 +40,40 @@ export function FleetStatusCard() {
     linkLost,
     total,
   } = selectFleetSummary(drones, useBatteryThresholds());
-  // Counted under their node's liveness above, but their FC went silent: the
-  // operator has to see that no arm or mission state stands behind them.
-  const linkLostCount = linkLost.length;
-
   const statuses: DroneStatus[] = ["in_mission", "online", "idle", "returning", "maintenance", "offline"];
 
   return (
-    <Card title={t("fleetStatus.title")}>
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-2xs text-text-secondary">{t("fleetStatus.totalDrones")}</span>
-        <span className="text-lg font-mono font-semibold text-text-primary tabular-nums">
-          {total}
-        </span>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        {statuses.map((status) => {
-          const count = counts[status] || 0;
-          if (count === 0) return null;
-          return (
-            <div key={status} className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <StatusDot status={statusDotMap[status]} />
-                <span className="text-xs text-text-secondary">{statusLabels[status]}</span>
-              </div>
-              <span className="text-xs font-mono text-text-primary tabular-nums">{count}</span>
-            </div>
-          );
-        })}
-        {linkLostCount > 0 && (
-          <div className="flex items-center justify-between border-t border-border-default/40 mt-1 pt-1.5">
-            <div className="flex items-center gap-2">
-              <StatusDot status="critical" />
-              <span className="text-xs text-text-secondary">{tq("fcLinkLost")}</span>
-            </div>
-            <span className="text-xs font-mono text-text-primary tabular-nums">
-              {linkLostCount}
-            </span>
-          </div>
-        )}
-        {gpsDeniedCount > 0 && (
-          <div className="flex items-center justify-between border-t border-border-default/40 mt-1 pt-1.5">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className="inline-flex h-2 w-2 rounded-full bg-accent-primary"
-              />
-              <span className="text-xs text-text-secondary">{tq("gpsDenied")}</span>
-            </div>
-            <span className="text-xs font-mono text-text-primary tabular-nums">
-              {gpsDeniedCount}
-            </span>
-          </div>
-        )}
-      </div>
+    <Card
+      title={t("fleetStatus.title")}
+      trailing={<CardHeadline value={total} label={t("fleetStatus.totalDrones")} />}
+    >
+      {statuses.map(
+        (status) =>
+          (counts[status] ?? 0) > 0 && (
+            <StatRow
+              key={status}
+              label={<StatusLabel level={statusDotMap[status]} text={statusLabels[status]} />}
+              value={counts[status]}
+            />
+          ),
+      )}
+      {/* Counted under their node's liveness above, but their flight controller
+          went silent: no arm or mission state stands behind them. */}
+      {linkLost.length > 0 && (
+        <StatRow label={<StatusLabel level="critical" text={tq("fcLinkLost")} />} value={linkLost.length} tone="error" />
+      )}
+      {gpsDeniedCount > 0 && (
+        <StatRow label={<StatusLabel level="warning" text={tq("gpsDenied")} />} value={gpsDeniedCount} />
+      )}
     </Card>
+  );
+}
+
+function StatusLabel({ level, text }: { level: StatusLevel; text: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      <StatusDot status={level} size="xs" label={text} />
+      <span>{text}</span>
+    </span>
   );
 }

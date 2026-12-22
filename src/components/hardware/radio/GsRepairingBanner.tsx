@@ -24,10 +24,10 @@ export function GsRepairingBanner() {
   return (
     <div
       role="status"
-      className="flex items-center gap-3 px-4 py-2.5 rounded-lg border bg-status-warning/10 border-status-warning/30 text-status-warning"
+      className="flex items-center gap-2 rounded-lg bg-status-warning/10 px-3 py-2 text-status-warning"
     >
-      <KeyRound size={16} className="shrink-0" />
-      <p className="text-sm font-medium">{t("gsRepairing")}</p>
+      <KeyRound size={14} className="shrink-0" />
+      <p className="text-xs font-medium">{t("gsRepairing")}</p>
     </div>
   );
 }

@@ -11,21 +11,15 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useGroundStationStore } from "@/stores/ground-station-store";
+import { getFreshness, useClockTick } from "@/lib/agent/freshness";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { meshApiFromAgent } from "@/lib/api/ground-station/mesh-source";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { WfbReceiverRelay } from "@/lib/api/ground-station-api";
 
 interface RelayCardProps {
   relay: WfbReceiverRelay;
-}
-
-function formatAge(lastSeenMs: number): string {
-  if (!lastSeenMs) return "--";
-  const ageS = Math.max(0, Math.floor((Date.now() - lastSeenMs) / 1000));
-  if (ageS < 60) return `${ageS}s`;
-  if (ageS < 3600) return `${Math.floor(ageS / 60)}m`;
-  return `${Math.floor(ageS / 3600)}h`;
 }
 
 export function RelayCard({ relay }: RelayCardProps) {
@@ -34,6 +28,7 @@ export function RelayCard({ relay }: RelayCardProps) {
   const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
   const apiKey = useAgentConnectionStore((s) => s.apiKey);
   const revokeRelay = useGroundStationStore((s) => s.revokeRelay);
+  useClockTick();
   const [confirming, setConfirming] = useState(false);
 
   const onConfirm = async () => {
@@ -44,20 +39,16 @@ export function RelayCard({ relay }: RelayCardProps) {
   };
 
   return (
-    <div className="flex items-center justify-between p-3 bg-bg-primary border border-border-default/40">
+    <div className="flex items-center justify-between gap-3 rounded-md bg-bg-tertiary/50 px-2.5 py-2">
       <div className="flex flex-col">
         <span className="font-mono text-sm text-text-primary">{relay.mac}</span>
         <span className="text-xs text-text-tertiary">
-          {relay.fragments ?? "—"} fragments · {formatAge(relay.last_seen_ms)} ago
+          {t("fragmentCount", { count: relay.fragments ?? "—" })} · {getFreshness(relay.last_seen_ms || null).label}
         </span>
       </div>
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className="px-3 py-1 text-xs text-status-error border border-status-error/40 hover:bg-status-error/10 transition-colors"
-      >
+      <Button size="sm" variant="danger" onClick={() => setConfirming(true)}>
         {t("revoke")}
-      </button>
+      </Button>
       <ConfirmDialog
         open={confirming}
         title={tc("title")}

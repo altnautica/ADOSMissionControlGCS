@@ -17,6 +17,9 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Eye } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { reading } from "@/lib/reading";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
@@ -29,8 +32,6 @@ interface VisionSummaryCardProps {
    * capability slice, never from whichever node is attached. */
   nodeDeviceId: string | null;
 }
-
-const EMPTY = "…";
 
 /** Backend label. Free-form value from the agent; map the known ones to
  * a friendlier name and pass anything else through verbatim. */
@@ -76,68 +77,21 @@ export function VisionSummaryCard({ droneId, nodeDeviceId }: VisionSummaryCardPr
   const lastFrameAgeMs = batch ? Math.max(0, now - batch.receivedAt) : null;
   const lastFrameLabel =
     lastFrameAgeMs == null
-      ? EMPTY
+      ? null
       : lastFrameAgeMs < 1000
         ? t("lastFrameNow")
         : t("lastFrameAgo", { seconds: Math.round(lastFrameAgeMs / 1000) });
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${
-            isActive
-              ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
-              : "border-border-default bg-bg-tertiary text-text-secondary"
-          }`}
-        >
-          <Eye size={12} />
-          {!known ? t("stateUnknownTitle") : isActive ? t("engineActive") : t("engineIdle")}
-        </span>
-        {backend ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-tertiary px-2.5 py-1 text-xs text-text-tertiary">
-            {t("backend", { backend })}
-          </span>
-        ) : null}
-      </div>
-
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-        <StatRow
-          label={t("activeModel")}
-          value={activeModel ?? EMPTY}
-          mono
-        />
-        <StatRow
-          label={t("detectionsPerSec")}
-          value={detsPerSec == null ? EMPTY : detsPerSec.toFixed(1)}
-        />
-        <StatRow
-          label={t("fps")}
-          value={fps == null ? EMPTY : fps.toFixed(1)}
-        />
-        <StatRow label={t("lastFrame")} value={lastFrameLabel} />
-      </dl>
-    </section>
-  );
-}
-
-interface StatRowProps {
-  label: string;
-  value: string;
-  mono?: boolean;
-}
-
-function StatRow({ label, value, mono }: StatRowProps) {
-  return (
-    <div className="flex items-baseline justify-between border-b border-border-default py-1.5">
-      <dt className="text-xs text-text-secondary">
-        {label}
-      </dt>
-      <dd
-        className={`text-sm text-text-primary ${mono ? "font-mono" : "tabular-nums"}`}
-      >
-        {value}
-      </dd>
-    </div>
+    <Card
+      title={!known ? t("stateUnknownTitle") : isActive ? t("engineActive") : t("engineIdle")}
+      icon={Eye}
+      trailing={backend && <span className="text-2xs text-text-tertiary">{t("backend", { backend })}</span>}
+    >
+      <StatRow label={t("activeModel")} value={activeModel} />
+      <StatRow label={t("detectionsPerSec")} value={reading(detsPerSec, "", 1)} />
+      <StatRow label={t("fps")} value={reading(fps, "", 1)} />
+      <StatRow text label={t("lastFrame")} value={lastFrameLabel} />
+    </Card>
   );
 }

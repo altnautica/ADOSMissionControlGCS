@@ -20,8 +20,9 @@ import { LcdRemoteControl } from "@/components/hardware/LcdRemoteControl";
 import { LcdThemeToggle } from "@/components/hardware/LcdThemeToggle";
 import { LcdCameraSwitch } from "@/components/hardware/LcdCameraSwitch";
 import { LcdRecordingMonitor } from "@/components/hardware/LcdRecordingMonitor";
-import { PageIntro } from "@/components/hardware/PageIntro";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { Page } from "@/components/ui/page";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { CardPairs } from "../CardPairs";
 
 export interface DisplayTabProps {
   /** The node this tab is rendered for. Forwarded to the cards that WRITE the
@@ -31,49 +32,26 @@ export interface DisplayTabProps {
 }
 
 export function DisplayTab({ nodeDeviceId }: DisplayTabProps) {
-  const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
   const t = useTranslations("hardware.displayPage");
-
-  if (!agentUrl) {
-    return (
-      <div className="flex flex-col">
-        <PageIntro title={t("title")} description={t("description")} />
-        <LinkUpPlaceholder variant="loading" />
-      </div>
-    );
-  }
+  // This node's own connection, never the focused one: every card below reads
+  // or commands the box behind it.
+  const direct = useNodeDirectAgent(nodeDeviceId);
 
   return (
-    <div className="flex flex-col">
-      <PageIntro title={t("title")} description={t("description")} />
-
-      <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <LocalDisplayCard nodeDeviceId={nodeDeviceId} relayReach={null} />
-          </div>
-          <div>
-            <LcdPagePreview />
-          </div>
-        </div>
-
-        <HdmiKioskCard nodeDeviceId={nodeDeviceId} relayReach={null} />
-
-        <LcdRemoteControl />
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <LcdThemeToggle />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <LcdCameraSwitch />
-          </div>
-          <div>
-            <LcdRecordingMonitor />
-          </div>
-        </div>
-      </div>
-    </div>
+    <Page variant="wide" title={t("title")} help={t("description")}>
+      {direct === null ? (
+        <LinkUpPlaceholder variant="loading" />
+      ) : (
+        <CardPairs>
+          <LocalDisplayCard nodeDeviceId={nodeDeviceId} relayReach={null} />
+          <LcdPagePreview />
+          <LcdRemoteControl nodeDeviceId={nodeDeviceId} />
+          <LcdThemeToggle nodeDeviceId={nodeDeviceId} />
+          <HdmiKioskCard nodeDeviceId={nodeDeviceId} relayReach={null} />
+          <LcdCameraSwitch nodeDeviceId={nodeDeviceId} />
+          <LcdRecordingMonitor nodeDeviceId={nodeDeviceId} />
+        </CardPairs>
+      )}
+    </Page>
   );
 }

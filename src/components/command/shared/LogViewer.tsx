@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { RefreshCw, EyeOff, Eye, Radio, ChevronUp } from "lucide-react";
+import { RefreshCw, EyeOff, Eye, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { StatusDot } from "@/components/ui/status-dot";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { hasClientPath } from "@/lib/agent/config-access";
 import type { LogEntry } from "@/lib/agent/types";
@@ -23,6 +26,9 @@ const levelColors: Record<LogEntry["level"], string> = {
   warning: "text-status-warning",
   error: "text-status-error",
 };
+
+/** The level filter's "everything" choice; no level the agent reports. */
+const ALL_LEVELS = "all";
 
 const levelFilterKeys = [
   { key: "allLogs", value: undefined },
@@ -94,15 +100,13 @@ function rowToEntry(row: LoggingRow): LogEntry {
 export function LogViewer({ logs, onRefresh }: LogViewerProps) {
   const t = useTranslations("agent");
   const tStore = useTranslations("blackbox");
+  const tLog = useTranslations("command.logViewer");
   const client = useAgentConnectionStore((s) => s.client);
   // The node answered that its Black Box store is not running: every log
   // read here comes from that store, so the viewer says so (and where the
   // node's logs are) instead of "No logs".
   const logStoreOff = useAgentSystemStore((s) => s.logStoreOff);
 
-  const levelFilters = useMemo(() =>
-    levelFilterKeys.map((f) => ({ label: t(f.key), value: f.value })),
-  [t]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
   const [levelFilter, setLevelFilter] = useState<string | undefined>(undefined);
@@ -305,76 +309,67 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
     if (!liveActive) onRefresh(value);
   }
 
-  return (
-    <div className="border border-border-default rounded-lg flex flex-col">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-border-default">
-        <h3 className="text-sm font-medium text-text-primary">{t("logs")}</h3>
-        {liveActive ? (
-          <span
-            className="flex items-center gap-1 text-2xs text-status-success"
-            title={t("liveTail")}
-          >
-            <Radio size={10} className="animate-pulse" />
-            {t("live")}
-          </span>
-        ) : (
-          snapshotAt !== null && (
-            <span className="text-2xs text-text-tertiary">
-              {t("logsSnapshotAge", { age: getFreshness(snapshotAt).label })}
-            </span>
-          )
-        )}
-        <div className="flex items-center gap-1 ml-2">
-          {levelFilters.map((f) => (
-            <button
-              key={f.label}
-              onClick={() => applyLevelFilter(f.value)}
-              className={cn(
-                "px-2 py-0.5 text-2xs rounded transition-colors",
-                levelFilter === f.value
-                  ? "bg-accent-primary/20 text-accent-primary"
-                  : "text-text-tertiary hover:text-text-secondary"
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-        {/* Noise toggle */}
-        <button
-          onClick={() => setShowNoise((v) => !v)}
-          className={cn(
-            "ml-auto p-1 transition-colors flex items-center gap-1",
-            showNoise
-              ? "text-accent-primary"
-              : "text-text-tertiary hover:text-text-secondary"
-          )}
-          title={
-            showNoise
-              ? "Showing all logs (click to hide hal.usb noise)"
-              : suppressedCount > 0
-                ? `${suppressedCount} noisy events hidden — click to show`
-                : "Hiding noisy events (hal.usb scan, hotplug pre-gate, mavlink streams)"
-          }
-        >
-          {showNoise ? <Eye size={12} /> : <EyeOff size={12} />}
-          {!showNoise && suppressedCount > 0 && (
-            <span className="text-2xs font-mono">{suppressedCount}</span>
-          )}
-        </button>
-        <button
-          onClick={() => onRefresh(levelFilter)}
-          className="p-1 text-text-tertiary hover:text-accent-primary transition-colors"
-          title={t("refreshLogs")}
-        >
-          <RefreshCw size={12} />
-        </button>
-      </div>
+  const noiseLabel = showNoise
+    ? tLog("noiseShown")
+    : suppressedCount > 0
+      ? tLog("noiseHiddenCount", { count: suppressedCount })
+      : tLog("noiseHidden");
 
+  return (
+    <Card
+      title={t("logs")}
+      padding={false}
+      trailing={
+        <>
+          {liveActive ? (
+            <span className="flex items-center gap-1.5 text-2xs text-text-tertiary" title={t("liveTail")}>
+              <StatusDot status="good" size="xs" label={t("live")} />
+              {t("live")}
+            </span>
+          ) : (
+            snapshotAt !== null && (
+              <span className="hidden text-2xs text-text-tertiary sm:inline">
+                {t("logsSnapshotAge", { age: getFreshness(snapshotAt).label })}
+              </span>
+            )
+          )}
+          <SegmentedControl
+            size="sm"
+            ariaLabel={tLog("level")}
+            value={levelFilter ?? ALL_LEVELS}
+            options={levelFilterKeys.map((f) => ({ label: t(f.key), value: f.value ?? ALL_LEVELS }))}
+            onChange={(value) => applyLevelFilter(value === ALL_LEVELS ? undefined : value)}
+          />
+          <button
+            type="button"
+            onClick={() => setShowNoise((v) => !v)}
+            aria-pressed={showNoise}
+            aria-label={noiseLabel}
+            title={noiseLabel}
+            className={cn(
+              "flex items-center gap-1 rounded-md p-1 transition-colors duration-press focus-ring",
+              showNoise ? "text-accent-primary" : "text-text-tertiary hover:text-text-secondary",
+            )}
+          >
+            {showNoise ? <Eye size={14} /> : <EyeOff size={14} />}
+            {!showNoise && suppressedCount > 0 && <span className="text-2xs tabular-nums">{suppressedCount}</span>}
+          </button>
+          <button
+            type="button"
+            onClick={() => onRefresh(levelFilter)}
+            aria-label={t("refreshLogs")}
+            title={t("refreshLogs")}
+            className="rounded-md p-1 text-text-tertiary transition-colors duration-press hover:text-text-primary focus-ring"
+          >
+            <RefreshCw size={14} />
+          </button>
+        </>
+      }
+    >
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="h-[240px] overflow-y-auto p-2 font-mono text-2xs leading-relaxed"
+        className="mt-1.5 h-[240px] overflow-y-auto border-t border-border-default p-2 font-mono text-2xs leading-relaxed"
       >
         {liveActive && hasOlder && (
           <div className="flex justify-center pb-1">
@@ -423,6 +418,6 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
           ))
         )}
       </div>
-    </div>
+    </Card>
   );
 }

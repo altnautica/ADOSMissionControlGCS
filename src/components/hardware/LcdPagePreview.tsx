@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Monitor, Loader2, ImageOff } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 
@@ -128,29 +129,18 @@ export function LcdPagePreview() {
   const activePage = display.activePage ?? "-";
 
   return (
-    <section
-      ref={containerRef}
-      className="rounded border border-border-default bg-bg-secondary"
+    <Card
+      title={t("title")}
+      icon={Monitor}
+      trailing={
+        refreshing && (
+          <Loader2 size={12} className="animate-spin text-text-tertiary" aria-label={t("refresh")} role="status" />
+        )
+      }
     >
-      <header className="flex items-center justify-between border-b border-border-default px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Monitor size={16} className="text-accent-primary" />
-          <h2 className="text-sm font-display font-semibold text-text-primary">
-            {t("title")}
-          </h2>
-        </div>
-        {refreshing ? (
-          <Loader2
-            size={12}
-            className="animate-spin text-text-tertiary"
-            aria-label={t("refresh")}
-            role="status"
-          />
-        ) : null}
-      </header>
-      <div className="flex flex-col items-center gap-2 px-4 py-4">
+      <div ref={containerRef} className="m-auto flex flex-col items-center gap-2 py-2">
         <div
-          className="flex items-center justify-center overflow-hidden rounded border border-border-default bg-bg-tertiary"
+          className="flex items-center justify-center overflow-hidden rounded-md bg-bg-tertiary"
           style={{ width: PREVIEW_W, height: PREVIEW_H }}
         >
           {src && !errored ? (
@@ -182,10 +172,10 @@ export function LcdPagePreview() {
             </div>
           )}
         </div>
-        <p className="font-mono text-xs text-text-secondary">
+        <p className="font-mono text-2xs text-text-tertiary">
           {t("captionDevice", { host: hostname, page: activePage })}
         </p>
       </div>
-    </section>
+    </Card>
   );
 }

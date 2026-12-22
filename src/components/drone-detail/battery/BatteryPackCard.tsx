@@ -12,10 +12,12 @@
 import { useTranslations } from "next-intl";
 import { AlertOctagon, AlertTriangle } from "lucide-react";
 
+import { Card } from "@/components/ui/card";
+import { NO_VALUE, Stat } from "@/components/ui/stat";
+import { reading } from "@/lib/reading";
 import type { PackHealth, Prediction } from "@/lib/agent/agent-api.generated";
 import { cn, formatDuration } from "@/lib/utils";
 import {
-  NOT_REPORTED,
   formatRuleValue,
   ruleLabel,
   type BatteryTranslator,
@@ -26,13 +28,10 @@ import {
 const CELL_EMPTY_V = 3.0;
 const CELL_FULL_V = 4.2;
 
-const fixed = (value: number | null, digits: number, unit: string) =>
-  value === null ? NOT_REPORTED : `${value.toFixed(digits)} ${unit}`;
-
 function CellBar({ pack, t }: { pack: PackHealth; t: BatteryTranslator }) {
   if (!pack.cells_plausible || pack.cell_voltages_v.length === 0) {
     return (
-      <p className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-2xs text-text-tertiary">
+      <p className="rounded-md bg-bg-tertiary/50 px-2.5 py-1.5 text-2xs text-text-tertiary">
         {t("cellsNotReported")}
       </p>
     );
@@ -131,7 +130,7 @@ function PredictionStrip({
     }
   })();
   return (
-    <div className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2">
+    <div className="rounded-md bg-bg-tertiary/50 px-2.5 py-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-2xs text-text-tertiary">{t("predictionTitle")}</span>
         <span className={cn("font-mono text-xs", tone)}>{text}</span>
@@ -158,93 +157,81 @@ export function BatteryPackCard({
   reservePercent: number;
 }) {
   const t = useTranslations("batteryHealth");
-  const readings: [string, string][] = [
-    [t("voltage"), fixed(pack.voltage_v, 2, "V")],
-    [t("current"), fixed(pack.current_a, 1, "A")],
-    [t("remaining"), pack.remaining_pct === null ? NOT_REPORTED : `${pack.remaining_pct} %`],
-    [t("temperature"), fixed(pack.temperature_c, 1, "°C")],
-    [t("consumed"), pack.consumed_mah === null ? NOT_REPORTED : `${pack.consumed_mah} mAh`],
-    [t("energy"), fixed(pack.consumed_wh, 1, "Wh")],
+  const readings: [string, string | null][] = [
+    [t("voltage"), reading(pack.voltage_v, "V", 2)],
+    [t("current"), reading(pack.current_a, "A", 1)],
+    [t("remaining"), reading(pack.remaining_pct, "%")],
+    [t("temperature"), reading(pack.temperature_c, "°C", 1)],
+    [t("consumed"), reading(pack.consumed_mah, "mAh")],
+    [t("energy"), reading(pack.consumed_wh, "Wh", 1)],
   ];
 
   return (
-    <section
-      className="space-y-3 rounded border border-border-default bg-bg-secondary p-4"
-      data-testid={`battery-pack-${pack.id}`}
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-semibold text-text-primary">
-          {t("packTitle", { id: pack.id })}
-        </h3>
-        <span className="font-mono text-xs text-text-secondary">
-          {fixed(pack.voltage_v, 2, "V")}
-          {pack.remaining_pct !== null ? ` · ${pack.remaining_pct} %` : ""}
-        </span>
-      </div>
-
-      {pack.stale && (
-        <p className="text-xs text-status-warning" data-testid={`battery-pack-${pack.id}-stale`}>
-          {t("packStale")}
-        </p>
-      )}
-
-      <div>
-        <div className="mb-1 text-2xs text-text-tertiary">{t("cellsTitle")}</div>
-        <CellBar pack={pack} t={t} />
-      </div>
-
-      <dl className="grid grid-cols-3 gap-x-3 gap-y-2">
-        {readings.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-2xs text-text-tertiary">{label}</dt>
-            <dd
-              className={cn(
-                "font-mono text-xs",
-                value === NOT_REPORTED ? "text-text-tertiary" : "text-text-primary",
-              )}
-            >
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <PredictionStrip prediction={pack.prediction} reservePercent={reservePercent} t={t} />
-
-      <div>
-        <div className="mb-1 text-2xs text-text-tertiary">{t("anomaliesTitle")}</div>
-        {pack.anomalies.length === 0 ? (
-          <p className="text-2xs text-text-tertiary">{t("anomaliesNone")}</p>
-        ) : (
-          <ul className="space-y-1">
-            {pack.anomalies.map((a) => {
-              const critical = a.severity === "critical";
-              const Icon = critical ? AlertOctagon : AlertTriangle;
-              const tone = critical ? "text-status-error" : "text-status-warning";
-              return (
-                <li key={a.rule} className="flex items-center gap-2 text-xs">
-                  <span role="img" aria-label={t(`severity.${a.severity}`)} className="flex shrink-0">
-                    <Icon size={12} aria-hidden="true" className={tone} />
-                  </span>
-                  <span className={cn("flex-1", tone)}>{ruleLabel(t, a.rule)}</span>
-                  <span className="font-mono text-2xs text-text-secondary">
-                    {formatRuleValue(a.rule, a.value)}
-                    <span className="text-text-tertiary">
-                      {" "}
-                      ({t("limit", { threshold: formatRuleValue(a.rule, a.threshold) })})
-                    </span>
-                  </span>
-                  {a.cleared_at_ms !== null ? (
-                    <span className="rounded border border-border-default px-1 text-2xs text-text-tertiary">
-                      {t("clearing")}
-                    </span>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+    <div data-testid={`battery-pack-${pack.id}`} className="flex flex-col [&>*]:flex-1">
+      <Card
+        title={t("packTitle", { id: pack.id })}
+        state={pack.stale ? "stale" : "ready"}
+        trailing={
+          <span className="font-mono text-xs text-text-secondary">
+            {[reading(pack.voltage_v, "V", 2), reading(pack.remaining_pct, "%")].filter(Boolean).join(" · ") || NO_VALUE}
+          </span>
+        }
+        bodyClassName="gap-3"
+      >
+        {pack.stale && (
+          <p className="text-xs text-status-warning" data-testid={`battery-pack-${pack.id}-stale`}>
+            {t("packStale")}
+          </p>
         )}
-      </div>
-    </section>
+
+        <div>
+          <div className="mb-1 text-2xs text-text-tertiary">{t("cellsTitle")}</div>
+          <CellBar pack={pack} t={t} />
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {readings.map(([label, value]) => (
+            <Stat key={label} surface="inset" label={label} value={value} />
+          ))}
+        </div>
+
+        <PredictionStrip prediction={pack.prediction} reservePercent={reservePercent} t={t} />
+
+        <div>
+          <div className="mb-1 text-2xs text-text-tertiary">{t("anomaliesTitle")}</div>
+          {pack.anomalies.length === 0 ? (
+            <p className="text-2xs text-text-tertiary">{t("anomaliesNone")}</p>
+          ) : (
+            <ul className="space-y-1">
+              {pack.anomalies.map((a) => {
+                const critical = a.severity === "critical";
+                const Icon = critical ? AlertOctagon : AlertTriangle;
+                const tone = critical ? "text-status-error" : "text-status-warning";
+                return (
+                  <li key={a.rule} className="flex items-center gap-2 text-xs">
+                    <span role="img" aria-label={t(`severity.${a.severity}`)} className="flex shrink-0">
+                      <Icon size={12} aria-hidden="true" className={tone} />
+                    </span>
+                    <span className={cn("flex-1", tone)}>{ruleLabel(t, a.rule)}</span>
+                    <span className="font-mono text-2xs text-text-secondary">
+                      {formatRuleValue(a.rule, a.value)}
+                      <span className="text-text-tertiary">
+                        {" "}
+                        ({t("limit", { threshold: formatRuleValue(a.rule, a.threshold) })})
+                      </span>
+                    </span>
+                    {a.cleared_at_ms !== null ? (
+                      <span className="rounded-sm bg-bg-tertiary px-1 text-2xs text-text-tertiary">
+                        {t("clearing")}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </Card>
+    </div>
   );
 }

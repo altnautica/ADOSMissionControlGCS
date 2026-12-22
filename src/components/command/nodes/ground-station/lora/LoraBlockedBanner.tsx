@@ -62,8 +62,8 @@ export function LoraBlockedBanner({
       role="alert"
       className={
         waiting
-          ? "rounded border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-status-warning"
-          : "rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-status-error"
+          ? "rounded-lg bg-status-warning/10 px-3 py-2 text-status-warning"
+          : "rounded-lg bg-status-error/10 px-3 py-2 text-status-error"
       }
     >
       <div className="flex items-center gap-2 text-xs font-semibold">

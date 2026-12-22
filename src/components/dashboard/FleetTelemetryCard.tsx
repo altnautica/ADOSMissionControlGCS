@@ -13,19 +13,21 @@
  */
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { Fragment } from "react";
 import { fleetSummaryEqual, selectFleet, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
 import { selectFleetSummary } from "@/stores/node-registry/fleet-summary";
 import { useBatteryThresholds } from "@/lib/battery-bands";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { NO_VALUE } from "@/components/ui/stat";
+import { Tooltip } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { MODE_DESCRIPTIONS } from "@/components/fc/flight-modes/flight-mode-constants";
 import type { UnifiedFlightMode } from "@/lib/protocol/types";
 
 export function FleetTelemetryCard() {
   const tq = useTranslations("dashboard.fleetTelemetryCard");
-  const t = useTranslations("status");
   const drones = useFleetDrones(selectFleet, fleetSummaryEqual);
   const profiles = useDroneMetadataStore((s) => s.profiles);
   const { telemetryRows, armedCount, gps } = selectFleetSummary(
@@ -34,110 +36,81 @@ export function FleetTelemetryCard() {
   );
   const linkLost = telemetryRows.filter((r) => r.linkLost).length;
 
-  if (telemetryRows.length === 0) {
-    return (
-      <Card title={tq("fleetTelemetry")}>
-        <span className="text-2xs text-text-tertiary">{tq("noConnectedDrones")}</span>
-      </Card>
-    );
-  }
-
   return (
-    <Card title={tq("fleetTelemetry")}>
-      {/* Summary row */}
-      <div className="flex items-center gap-3 mb-3">
-        <div className="flex items-center gap-1.5">
-          <span className="text-2xs text-text-tertiary">{t("connected")}</span>
-          <span className="text-xs font-mono font-semibold text-text-primary tabular-nums">
-            {telemetryRows.length}
+    <Card
+      title={tq("fleetTelemetry")}
+      state={telemetryRows.length === 0 ? "empty" : "ready"}
+      emptyText={tq("noConnectedDrones")}
+      trailing={
+        telemetryRows.length > 0 && (
+          <span className="text-2xs text-text-tertiary tabular-nums">
+            {[
+              tq("connected", { count: telemetryRows.length }),
+              tq("armed", { count: armedCount }),
+              tq("fix3d", { fixed: gps.fix3d, total: gps.reporting }),
+            ].join(" · ")}
           </span>
+        )
+      }
+    >
+      {(gps.lowSats > 0 || linkLost > 0) && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {gps.lowSats > 0 && <Badge variant="warning">{tq("lowSats", { count: gps.lowSats })}</Badge>}
+          {linkLost > 0 && <Badge variant="error">{tq("linkLostCount", { count: linkLost })}</Badge>}
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-2xs text-text-tertiary">{t("armed")}</span>
-          <span className="text-xs font-mono font-semibold text-status-warning tabular-nums">
-            {armedCount}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-2xs text-text-tertiary">3D Fix</span>
-          <span className="text-xs font-mono font-semibold text-status-success tabular-nums">
-            {gps.fix3d}/{gps.reporting}
-          </span>
-        </div>
-        {gps.lowSats > 0 && (
-          <Badge variant="warning">{gps.lowSats} low sats</Badge>
-        )}
-        {linkLost > 0 && (
-          <Badge variant="error">{linkLost} link lost</Badge>
-        )}
-      </div>
-
-      {/* Per-drone rows */}
-      <div className="flex flex-col gap-1">
+      )}
+      <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,auto)] items-center gap-x-4 gap-y-1.5 text-xs">
         {telemetryRows.map((r) => (
-          <div key={r.drone.id} className="flex items-center justify-between text-2xs py-0.5">
-            <span className="text-text-secondary truncate w-20">
-              {profiles[r.drone.id]?.displayName ?? r.drone.name}
-            </span>
+          <Fragment key={r.drone.id}>
+            <span className="truncate text-text-secondary">{profiles[r.drone.id]?.displayName ?? r.drone.name}</span>
             {r.linkLost ? (
               // The FC stopped talking: its last sats, voltage, mode and arm
               // state describe an aircraft the GCS can no longer hear.
-              <Badge variant="error" size="sm">LINK LOST</Badge>
+              <span className="col-span-4 text-right text-2xs text-status-error">{tq("linkLost")}</span>
             ) : (
-              <div className="flex items-center gap-2">
+              <>
+                <Reading
+                  text={r.satellites !== null ? tq("sats", { count: r.satellites }) : null}
+                  warn={r.satellites !== null && r.satellites < 6 && r.fixType !== null && r.fixType > 0}
+                />
+                <Reading
+                  text={r.voltage !== null ? `${r.voltage.toFixed(1)}V` : null}
+                  warn={r.band === "warning"}
+                  bad={r.band === "critical"}
+                />
+                {r.heard ? <FleetModeLabel mode={r.drone.flightMode} /> : <Reading text={null} />}
                 <span
-                  className={`font-mono tabular-nums ${
-                    r.satellites !== null && r.satellites < 6 && r.fixType !== null && r.fixType > 0
-                      ? "text-status-warning"
-                      : "text-text-tertiary"
-                  }`}
+                  className={cn(
+                    "text-right text-2xs",
+                    r.armState === "armed" ? "font-medium text-status-error" : "text-text-tertiary",
+                  )}
                 >
-                  {r.satellites !== null ? `${r.satellites}sat` : "—"}
+                  {r.armState === "armed" ? tq("armedState") : r.armState === "disarmed" ? tq("disarmedState") : NO_VALUE}
                 </span>
-                <span
-                  className={`font-mono tabular-nums ${
-                    r.band === "critical"
-                      ? "text-status-error"
-                      : r.band === "warning"
-                        ? "text-status-warning"
-                        : "text-text-tertiary"
-                  }`}
-                >
-                  {r.voltage !== null ? `${r.voltage.toFixed(1)}V` : "—"}
-                </span>
-                {r.heard ? (
-                  <FleetModeLabel mode={r.drone.flightMode} />
-                ) : (
-                  <span className="font-mono text-text-tertiary w-14 text-right">—</span>
-                )}
-                <Badge variant={r.armState === "armed" ? "warning" : "neutral"} size="sm">
-                  {r.armState === "armed" ? "ARM" : r.armState === "disarmed" ? "DIS" : "—"}
-                </Badge>
-              </div>
+              </>
             )}
-          </div>
+          </Fragment>
         ))}
       </div>
     </Card>
   );
 }
 
-function FleetModeLabel({ mode }: { mode: string }) {
-  const [show, setShow] = useState(false);
-  const desc = MODE_DESCRIPTIONS[mode as UnifiedFlightMode];
-
+function Reading({ text, warn, bad }: { text: string | null; warn?: boolean; bad?: boolean }) {
   return (
-    <div
-      className="relative"
-      onMouseEnter={() => setShow(true)}
-      onMouseLeave={() => setShow(false)}
-    >
-      <span className="font-mono text-text-tertiary w-14 text-right cursor-default">{mode}</span>
-      {show && desc && (
-        <div className="absolute right-0 bottom-full mb-1 z-50 bg-bg-tertiary border border-border-default px-2 py-1 text-2xs text-text-secondary whitespace-nowrap">
-          {desc}
-        </div>
+    <span
+      className={cn(
+        "text-right font-mono tabular-nums",
+        bad ? "text-status-error" : warn ? "text-status-warning" : "text-text-tertiary",
       )}
-    </div>
+    >
+      {text ?? NO_VALUE}
+    </span>
   );
+}
+
+function FleetModeLabel({ mode }: { mode: string }) {
+  const description = MODE_DESCRIPTIONS[mode as UnifiedFlightMode];
+  const label = <span className="text-right font-mono text-2xs text-text-secondary">{mode}</span>;
+  return description ? <Tooltip content={description}>{label}</Tooltip> : label;
 }

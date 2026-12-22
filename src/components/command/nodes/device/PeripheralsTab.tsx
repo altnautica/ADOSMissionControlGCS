@@ -9,17 +9,20 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plug, RefreshCw } from "lucide-react";
-import { PageIntro } from "@/components/hardware/PageIntro";
+import { ChevronRight, Plug, RefreshCw } from "lucide-react";
+import { Page } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
+import { NO_VALUE, StatRow } from "@/components/ui/stat";
+import { cn } from "@/lib/utils";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
-import type { PeripheralSummary } from "@/lib/api/ground-station-api";
+import type { PeripheralDetail, PeripheralSummary } from "@/lib/api/ground-station-api";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { PluginHardwarePanels } from "@/components/command/system/PluginHardwarePanels";
+import { NodeEmptyState } from "../NodeEmptyState";
 import { useGroundStationPoll } from "../ground-station/use-gs-poll";
 
 const POLL_INTERVAL_MS = 5000;
@@ -67,7 +70,6 @@ export function PeripheralsTab({ nodeDeviceId }: PeripheralsTabProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [rescanning, setRescanning] = useState(false);
   const [rescanError, setRescanError] = useState<string | null>(null);
-
 
   const onRescan = async () => {
     if (rescanning) return;
@@ -117,154 +119,128 @@ export function PeripheralsTab({ nodeDeviceId }: PeripheralsTabProps) {
   const rows = useMemo(() => (noDirect ? [] : peripherals.list), [noDirect, peripherals.list]);
 
   return (
-    <div className="flex flex-col">
-      <PageIntro
-        title={t("peripherals.title")}
-        description={t("peripherals.description")}
-        trailing={
-          noDirect ? null : (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onRescan}
-              disabled={rescanning}
-            >
-              <RefreshCw
-                size={14}
-                className={rescanning ? "mr-1.5 animate-spin" : "mr-1.5"}
-              />
-              {rescanning ? t("common.scanning") : t("common.rescan")}
-            </Button>
-          )
-        }
-      />
-      {noDirect ? <LinkUpPlaceholder variant="loading" /> : null}
-      {peripherals.error ? (
-        <div className="mb-4 rounded border border-status-error/50 bg-status-error/10 px-4 py-3 text-sm text-status-error">
+    <Page
+      variant="wide"
+      title={t("peripherals.title")}
+      help={t("peripherals.description")}
+      actions={
+        !noDirect && (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw size={14} className={rescanning ? "animate-spin" : undefined} />}
+            onClick={onRescan}
+            disabled={rescanning}
+          >
+            {rescanning ? t("common.scanning") : t("common.rescan")}
+          </Button>
+        )
+      }
+    >
+      {peripherals.error && !noDirect && (
+        <p role="alert" className="rounded-lg bg-status-error/10 px-3 py-2 text-xs text-status-error">
           {peripherals.error}
-        </div>
-      ) : null}
-      {rescanError ? (
-        <div className="mb-4 rounded border border-status-warning/40 bg-status-warning/10 px-4 py-3 text-sm text-status-warning">
+        </p>
+      )}
+      {rescanError && (
+        <p role="status" className="rounded-lg bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
           {t("common.rescanFailed", { error: rescanError })}
-        </div>
-      ) : null}
+        </p>
+      )}
 
-      {rows.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border-default bg-bg-secondary text-text-tertiary">
-            <Plug size={24} />
-          </div>
-          <h2 className="text-sm font-display font-semibold text-text-primary">
-            {t("peripherals.emptyState")}
-          </h2>
-          <p className="mt-2 max-w-md text-xs text-text-tertiary leading-relaxed">
-            The agent has not declared any peripheral plugins yet. Plug a sensor,
-            camera, or other peripheral and the entry will appear here.
-          </p>
-        </div>
+      {noDirect ? (
+        <LinkUpPlaceholder variant="loading" />
+      ) : rows.length === 0 ? (
+        <NodeEmptyState icon={Plug} title={t("peripherals.emptyState")} body={t("peripherals.emptyBody")} />
       ) : (
-        <div className="overflow-hidden rounded border border-border-default">
-          <table className="w-full text-sm">
-            <thead className="bg-bg-secondary text-left text-xs text-text-secondary">
+        <div className="overflow-x-auto rounded-lg border border-border-default bg-bg-secondary">
+          <table className="w-full text-xs">
+            <thead className="text-left text-2xs text-text-tertiary">
               <tr>
-                <th className="px-3 py-2">{t("peripherals.name")}</th>
-                <th className="px-3 py-2">{t("peripherals.transport")}</th>
-                <th className="px-3 py-2">{t("peripherals.connected")}</th>
-                <th className="px-3 py-2">
-                  {t("peripherals.capabilities")}
-                </th>
+                <th className="px-3 py-2 font-medium">{t("peripherals.name")}</th>
+                <th className="px-3 py-2 font-medium">{t("peripherals.transport")}</th>
+                <th className="px-3 py-2 font-medium">{t("peripherals.connected")}</th>
+                <th className="px-3 py-2 font-medium">{t("peripherals.capabilities")}</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((p: PeripheralSummary) => {
-                const isOpen = expandedId === p.id;
-                const detail = peripherals.detail[p.id];
-                return (
-                  <PeripheralRow
-                    key={p.id}
-                    summary={p}
-                    isOpen={isOpen}
-                    detail={detail}
-                    onToggle={() => onToggleRow(p.id)}
-                  />
-                );
-              })}
+              {rows.map((p) => (
+                <PeripheralRow
+                  key={p.id}
+                  summary={p}
+                  isOpen={expandedId === p.id}
+                  detail={peripherals.detail[p.id]}
+                  onToggle={() => onToggleRow(p.id)}
+                />
+              ))}
             </tbody>
           </table>
         </div>
       )}
 
-      {/* Fleet hardware.tab slot — a GCS-level plugin's hardware panels render
-          here too, below the agent-declared peripherals. */}
-      <div className="mt-4">
-        <PluginHardwarePanels />
-      </div>
-    </div>
+      {/* A GCS-level plugin's hardware panels render here too, below the
+          agent-declared peripherals. */}
+      <PluginHardwarePanels />
+    </Page>
   );
 }
 
 interface RowProps {
   summary: PeripheralSummary;
   isOpen: boolean;
-  detail: import("@/lib/api/ground-station-api").PeripheralDetail | undefined;
+  detail: PeripheralDetail | undefined;
   onToggle: () => void;
 }
 
 function PeripheralRow({ summary, isOpen, detail, onToggle }: RowProps) {
-  const tq = useTranslations("command.peripheralsTab");
+  const t = useTranslations("command.peripheralsTab");
+  const detailId = useId();
   return (
     <>
-      <tr
-        className="cursor-pointer border-t border-border-default hover:bg-bg-secondary"
-        onClick={onToggle}
-      >
-        <td className="px-3 py-2 text-text-primary">{summary.display_name}</td>
-        <td className="px-3 py-2 text-text-secondary">{summary.transport}</td>
-        <td className="px-3 py-2">
-          <span
-            className={
-              summary.connected
-                ? "text-status-success"
-                : "text-text-secondary"
-            }
+      <tr className="border-t border-border-default">
+        <td className="px-3 py-1.5">
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? detailId : undefined}
+            onClick={onToggle}
+            className="flex items-center gap-1.5 rounded-sm text-text-primary hover:text-accent-primary focus-ring"
           >
-            {summary.connected ? "Yes" : "No"}
-          </span>
+            <ChevronRight
+              size={12}
+              aria-hidden
+              className={cn("shrink-0 transition-transform duration-press ease-out", isOpen && "rotate-90")}
+            />
+            {summary.display_name}
+          </button>
         </td>
-        <td className="px-3 py-2 text-text-secondary">
-          {summary.capabilities.length > 0
-            ? summary.capabilities.join(", ")
-            : "-"}
+        <td className="px-3 py-1.5 text-text-secondary">{summary.transport}</td>
+        <td className={cn("px-3 py-1.5", summary.connected ? "text-text-primary" : "text-text-tertiary")}>
+          {summary.connected ? t("yes") : t("no")}
         </td>
+        <td className="px-3 py-1.5 text-text-secondary">{summary.capabilities.join(", ") || NO_VALUE}</td>
       </tr>
-      {isOpen ? (
-        <tr className="border-t border-border-default bg-bg-secondary/50">
-          <td colSpan={4} className="px-4 py-3">
-            {detail ? (
-              <div className="space-y-2 text-xs text-text-secondary">
-                <div>
-                  <span className="text-text-primary">ID:</span> {detail.id}
-                </div>
-                {detail.match ? (
-                  <div>
-                    <span className="text-text-primary">{tq("match")}</span>{" "}
-                    {JSON.stringify(detail.match)}
-                  </div>
-                ) : null}
-                <div>
-                  <span className="text-text-primary">{tq("actions")}</span>{" "}
-                  {detail.actions.length === 0
-                    ? "none"
-                    : detail.actions.map((a) => a.display_name).join(", ")}
-                </div>
-              </div>
-            ) : (
-              <div className="text-xs text-text-secondary">{tq("loading")}</div>
-            )}
+      {isOpen && (
+        <tr id={detailId}>
+          <td colSpan={4} className="px-3 pb-3">
+            <div className="rounded-md bg-bg-tertiary/50 px-2.5 py-1.5">
+              {detail ? (
+                <>
+                  <StatRow label={t("id")} value={detail.id} />
+                  {detail.match && <StatRow label={t("match")} value={JSON.stringify(detail.match)} />}
+                  <StatRow
+                    text
+                    label={t("actions")}
+                    value={detail.actions.map((a) => a.display_name).join(", ")}
+                  />
+                </>
+              ) : (
+                <p className="text-xs text-text-tertiary">{t("loading")}</p>
+              )}
+            </div>
           </td>
         </tr>
-      ) : null}
+      )}
     </>
   );
 }

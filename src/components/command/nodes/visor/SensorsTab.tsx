@@ -12,14 +12,17 @@
  */
 
 import { useTranslations } from "next-intl";
-import { PageIntro } from "@/components/hardware/PageIntro";
-import { HintChip } from "@/components/hardware/HintChip";
+import { Radar } from "lucide-react";
+import { Page } from "@/components/ui/page";
+import { Card } from "@/components/ui/card";
+import { NO_VALUE, StatRow } from "@/components/ui/stat";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import type { SensorsStatus } from "@/lib/api/agent/sensors";
 import { cn } from "@/lib/utils";
 import { useNodeSensors } from "./use-node-sensors";
 import { LEVEL_TEXT, formatHz, gnssWithoutFix, rateLevel, sigmaMs } from "./sensor-format";
-import { ReadingCard, ReadingEmpty, ReadingRow, StaleChip } from "./reading-card";
+import { NodeEmptyState } from "../NodeEmptyState";
+import { StaleChip } from "./StaleChip";
 
 export interface SensorsTabProps {
   nodeDeviceId: string | null;
@@ -32,25 +35,25 @@ export function SensorsTab({ nodeDeviceId }: SensorsTabProps) {
   const clockSigma = readings?.clock?.present ? sigmaMs(readings.clock.sigma_ns) : null;
 
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <PageIntro
-        title={t("title")}
-        description={t("description")}
-        trailing={
-          staleAt.sensors !== undefined || clockSigma !== null ? (
-            <span className="flex items-center gap-2">
-              {staleAt.sensors !== undefined ? <StaleChip readAt={staleAt.sensors} /> : null}
-              {clockSigma !== null ? <HintChip>{t("clockSigma", { ms: clockSigma })}</HintChip> : null}
-            </span>
-          ) : undefined
-        }
-      />
+    <Page
+      variant="wide"
+      title={t("title")}
+      help={t("description")}
+      actions={
+        <span className="flex items-center gap-2 empty:hidden">
+          <StaleChip readAt={staleAt.sensors} />
+          {clockSigma !== null && (
+            <span className="text-2xs text-text-tertiary">{t("clockSigma", { ms: clockSigma })}</span>
+          )}
+        </span>
+      }
+    >
       {!reachable ? (
         <LinkUpPlaceholder variant="loading" />
       ) : sensors === null ? (
-        <p className="text-sm text-text-tertiary">{error ? t(`readFailed.${error}`) : t("loading")}</p>
+        <p className="text-xs text-text-tertiary">{error ? t(`readFailed.${error}`) : t("loading")}</p>
       ) : !sensors.present ? (
-        <ReadingEmpty title={t("notFitted")} body={t("notFittedBody")} />
+        <NodeEmptyState icon={Radar} title={t("notFitted")} body={t("notFittedBody")} />
       ) : (
         <>
           <SourcesRow sensors={sensors} />
@@ -58,7 +61,7 @@ export function SensorsTab({ nodeDeviceId }: SensorsTabProps) {
           <GnssLine sensors={sensors} />
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -66,39 +69,39 @@ function SourcesRow({ sensors }: { sensors: SensorsStatus }) {
   const t = useTranslations("visor.sensors");
   const { hub, fc } = sensors;
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-      <ReadingCard title={t("rig")}>
-        <ReadingRow label={t("rigId")} value={sensors.rig_id ?? t("none")} />
-        <ReadingRow label={t("calibVersion")} value={sensors.calib_version ?? t("uncalibrated")} />
-      </ReadingCard>
-      <ReadingCard title={t("hub")}>
+    <div className="grid gap-3 @min-[700px]:grid-cols-3">
+      <Card title={t("rig")}>
+        <StatRow label={t("rigId")} value={sensors.rig_id ?? t("none")} />
+        <StatRow label={t("calibVersion")} value={sensors.calib_version ?? t("uncalibrated")} />
+      </Card>
+      <Card title={t("hub")}>
         {hub === null ? (
           <p className="text-xs text-text-tertiary">{t("hubNone")}</p>
         ) : (
           <>
-            <ReadingRow label={t("link")} value={hub.connected ? t("connected") : t("disconnected")} level={hub.connected ? "ok" : "bad"} />
-            <ReadingRow label={t("firmware")} value={hub.fw} />
-            <ReadingRow label={t("board")} value={hub.board} />
-            <ReadingRow label={t("transport")} value={hub.transport} />
-            <ReadingRow
+            <StatRow text label={t("link")} value={hub.connected ? t("connected") : t("disconnected")} tone={hub.connected ? "default" : "error"} />
+            <StatRow label={t("firmware")} value={hub.fw} />
+            <StatRow label={t("board")} value={hub.board} />
+            <StatRow label={t("transport")} value={hub.transport} />
+            <StatRow
               label={t("errors")}
               value={t("errorCounts", { crc: hub.crc_errors, dropped: hub.dropped })}
-              level={hub.crc_errors + hub.dropped > 0 ? "warn" : "ok"}
+              tone={hub.crc_errors + hub.dropped > 0 ? "warning" : "default"}
             />
           </>
         )}
-      </ReadingCard>
-      <ReadingCard title={t("fc")}>
+      </Card>
+      <Card title={t("fc")}>
         {fc === null ? (
           <p className="text-xs text-text-tertiary">{t("fcNone")}</p>
         ) : (
           <>
-            <ReadingRow label={t("link")} value={fc.connected ? t("connected") : t("disconnected")} level={fc.connected ? "ok" : "bad"} />
-            <ReadingRow label={t("autopilot")} value={fc.autopilot} />
-            <ReadingRow label={t("highresImu")} value={fc.highres_imu ? t("yes") : t("no")} />
+            <StatRow text label={t("link")} value={fc.connected ? t("connected") : t("disconnected")} tone={fc.connected ? "default" : "error"} />
+            <StatRow label={t("autopilot")} value={fc.autopilot} />
+            <StatRow label={t("highresImu")} value={fc.highres_imu ? t("yes") : t("no")} />
           </>
         )}
-      </ReadingCard>
+      </Card>
     </div>
   );
 }
@@ -106,12 +109,12 @@ function SourcesRow({ sensors }: { sensors: SensorsStatus }) {
 function SensorTable({ sensors }: { sensors: SensorsStatus }) {
   const t = useTranslations("visor.sensors");
   if (sensors.sensors.length === 0) {
-    return <ReadingEmpty title={t("noSensors")} body={t("noSensorsBody")} />;
+    return <NodeEmptyState icon={Radar} title={t("noSensors")} body={t("noSensorsBody")} />;
   }
   return (
     <div className="overflow-x-auto rounded-lg border border-border-default bg-bg-secondary">
       <table className="w-full text-xs">
-        <thead className="text-left text-text-tertiary">
+        <thead className="text-left text-2xs text-text-tertiary">
           <tr>
             {(["id", "kind", "role", "rate", "age", "sigma", "source"] as const).map((col) => (
               <th key={col} className="px-3 py-2 font-medium">
@@ -127,7 +130,7 @@ function SensorTable({ sensors }: { sensors: SensorsStatus }) {
               <tr key={s.id} className="border-t border-border-default">
                 <td className="px-3 py-1.5 text-text-primary">{s.id}</td>
                 <td className="px-3 py-1.5 text-text-secondary">{s.kind}</td>
-                <td className="px-3 py-1.5 text-text-secondary">{s.role || "-"}</td>
+                <td className="px-3 py-1.5 text-text-secondary">{s.role || NO_VALUE}</td>
                 {gnssWithoutFix(s, sensors.gnss) ? (
                   <td className={cn("px-3 py-1.5", LEVEL_TEXT.idle)}>{t("noFix")}</td>
                 ) : (
@@ -139,9 +142,9 @@ function SensorTable({ sensors }: { sensors: SensorsStatus }) {
                   </td>
                 )}
                 <td className="px-3 py-1.5 text-text-secondary">
-                  {s.age_ms === null ? "-" : t("ageMs", { ms: Math.round(s.age_ms) })}
+                  {s.age_ms === null ? NO_VALUE : t("ageMs", { ms: Math.round(s.age_ms) })}
                 </td>
-                <td className="px-3 py-1.5 text-text-secondary">{sigma ?? "-"}</td>
+                <td className="px-3 py-1.5 text-text-secondary">{sigma ?? NO_VALUE}</td>
                 <td className="px-3 py-1.5 text-text-secondary">{s.source}</td>
               </tr>
             );

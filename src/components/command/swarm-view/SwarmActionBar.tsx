@@ -206,7 +206,7 @@ export function SwarmActionBar({
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-accent-primary/40 bg-accent-primary/5 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-accent-primary/10 px-3 py-2">
         <span className="text-xs font-medium text-text-primary">
           {tSwarm("bulk.selected", { count: selectedRows.length })}
         </span>
@@ -230,7 +230,7 @@ export function SwarmActionBar({
               type="button"
               disabled={gated}
               title={gated ? tSwarm("broadcast.required") : undefined}
-              className="rounded border border-border-default bg-bg-secondary px-2 py-1 text-xs text-text-secondary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+              className="rounded-md border border-border-default bg-bg-secondary px-2 py-1 text-xs text-text-secondary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
             >
               {tSwarm("bulk.flightAction")}
             </button>
@@ -246,7 +246,7 @@ export function SwarmActionBar({
               type="button"
               disabled={gated}
               title={gated ? tSwarm("broadcast.required") : undefined}
-              className="rounded border border-border-default bg-bg-secondary px-2 py-1 text-xs text-text-secondary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+              className="rounded-md border border-border-default bg-bg-secondary px-2 py-1 text-xs text-text-secondary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
             >
               {tSwarm("bulk.setFormation")}
             </button>

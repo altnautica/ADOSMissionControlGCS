@@ -23,10 +23,14 @@ import { cn } from "@/lib/utils";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useRadioNetworkHealthStore } from "@/stores/radio-network-health-store";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { NO_VALUE, Stat } from "@/components/ui/stat";
 import type { RadioEventSeverity } from "@/lib/agent/radio-network-events";
 import {
+  diagStatTone,
   linkDiagTone,
-  toneTextClass,
+  type RadioDiagTone,
 } from "@/components/hardware/radio/labels";
 import {
   resolveAdapterInjection,
@@ -53,42 +57,44 @@ const SEVERITY_DOT: Record<RadioEventSeverity, string> = {
 };
 
 const SEVERITY_TEXT: Record<RadioEventSeverity, string> = {
-  success: "text-status-success",
+  success: "text-text-secondary",
   warning: "text-status-warning",
   error: "text-status-error",
 };
 
-/** One live indicator pill: a label, a value, and a status color. */
+/** Whether the attached agent advertises any radio at all; a compute node or a
+ * drone with no air-side adapter has nothing for this panel. */
+export function useHasRadioSurface(): boolean {
+  return useAgentCapabilitiesStore(
+    (s) =>
+      s.radio !== null ||
+      s.radioStackState !== undefined ||
+      s.managementLink !== undefined ||
+      s.mgmtLinkMode !== undefined,
+  );
+}
+
+/** One live reading: words, coloured only when something is wrong. */
 function Indicator({
   label,
   value,
   tone,
-  title,
+  help,
 }: {
   label: string;
   value: string;
-  tone: "success" | "warning" | "error" | "muted";
-  /** Optional hover text naming what the reading is based on. */
-  title?: string;
+  tone: RadioDiagTone;
+  /** What the reading is based on. */
+  help?: string;
 }) {
-  const valueClass = toneTextClass(tone);
-  return (
-    <div
-      className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2"
-      title={title}
-    >
-      <div className="text-2xs text-text-tertiary">
-        {label}
-      </div>
-      <div className={cn("mt-0.5 font-mono text-sm", valueClass)}>{value}</div>
-    </div>
-  );
+  return <Stat surface="inset" wrapValue label={label} value={value} tone={diagStatTone(tone)} help={help} />;
 }
 
 export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   const tq = useTranslations("command.radioNetworkHealthPanel");
   const t = useTranslations("hardware.radio");
   const tStore = useTranslations("blackbox");
+  const hasRadioSurface = useHasRadioSurface();
   const radio = useAgentCapabilitiesStore((s) => s.radio);
   const radioStackState = useAgentCapabilitiesStore((s) => s.radioStackState);
   const macStability = useAgentCapabilitiesStore((s) => s.macStability);
@@ -124,14 +130,6 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
     return () => clear();
   }, [nodeDeviceId, client, loadEvents, clear]);
 
-  // Omit the whole panel when the agent advertises no radio surface at all
-  // (a compute node, or a drone with no air-side adapter). Nothing useful
-  // to show; the radio-aware panels above already cover the rest.
-  const hasRadioSurface =
-    radio !== null ||
-    radioStackState !== undefined ||
-    managementLink !== undefined ||
-    mgmtLinkMode !== undefined;
   if (!hasRadioSurface) return null;
 
   const region = regionReading(radio);
@@ -178,24 +176,24 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
   });
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <Radio size={16} className="text-accent-primary" />
-        <h2 className="text-lg font-medium text-text-primary">
-          {tq("radioNetworkHealth")}
-        </h2>
-        <div className="flex-1" />
-        <button
+    <Card
+      className="@container"
+      title={tq("radioNetworkHealth")}
+      icon={Radio}
+      trailing={
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<RefreshCw size={12} />}
+          loading={loading}
           onClick={() => void loadEvents(nodeDeviceId, client)}
-          className="flex items-center gap-1 text-2xs text-text-secondary hover:text-text-primary cursor-pointer"
         >
-          <RefreshCw size={11} className={loading ? "animate-spin" : undefined} />
           {tq("refresh")}
-        </button>
-      </div>
-
-      {/* Live indicators */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        </Button>
+      }
+      bodyClassName="gap-3"
+    >
+      <div className="grid grid-cols-2 gap-2 @min-[520px]:grid-cols-3">
         <Indicator
           label={tq("operatingRegion")}
           value={region.value}
@@ -204,14 +202,14 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
         <Indicator label={tq("channelLock")} value={channel.value} tone={channel.tone} />
         <Indicator
           label={tq("onboardWiFi")}
-          value={!available ? "—" : wifiReassocRecent ? "Re-associating" : "Stable"}
+          value={!available ? NO_VALUE : wifiReassocRecent ? tq("wifiReassociating") : tq("wifiStable")}
           tone={!available ? "muted" : wifiReassocRecent ? "warning" : "success"}
         />
         <Indicator
           label={tq("rfLink")}
           value={rfLink.value}
           tone={rfLink.tone}
-          title={rfLink.title}
+          help={rfLink.title}
         />
         {linkDiag != null ? (
           <Indicator
@@ -237,7 +235,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
         <Indicator
           label={tq("phyStatus")}
           value={
-            phyMuted ? "Muted (no RF)" : txActive ? "Transmitting" : "Idle"
+            phyMuted ? tq("phyMuted") : txActive ? tq("phyTransmitting") : tq("phyIdle")
           }
           tone={phyMuted ? "error" : txActive ? "success" : "muted"}
         />
@@ -250,7 +248,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
           label={t("adapterUsb.label")}
           value={adapterUsbLabel(t, usb)}
           tone={usb.tone}
-          title={
+          help={
             usb.state === "degraded" ? t("adapterUsbDegradedHint") : undefined
           }
         />
@@ -275,12 +273,12 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
       </div>
 
       {mgmt.note ? (
-        <p className="mt-2 text-xs text-status-warning">{mgmt.note}</p>
+        <p className="text-xs text-status-warning">{mgmt.note}</p>
       ) : null}
       {reachback.note ? (
         <p
           className={cn(
-            "mt-2 text-xs",
+            "text-xs",
             reachback.tone === "error" ? "text-status-error" : "text-status-warning",
           )}
         >
@@ -290,7 +288,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
       {rehome.note ? (
         <p
           className={cn(
-            "mt-2 text-xs",
+            "text-xs",
             rehome.tone === "error" ? "text-status-error" : "text-status-warning",
           )}
         >
@@ -298,46 +296,27 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
         </p>
       ) : null}
 
-      {/* Recent activity */}
-      <div className="mt-4">
-        <div className="mb-1.5 flex items-baseline gap-2">
-          <span className="text-xs font-medium text-text-primary">
-            {tq("recentActivity")}
-          </span>
-          <span className="font-mono text-2xs text-text-tertiary">
-            {recentEvents.length} {recentEvents.length === 1 ? "event" : "events"}
-          </span>
+      <div>
+        <div className="mb-1 flex items-baseline gap-2 text-2xs text-text-tertiary">
+          <span>{tq("recentActivity")}</span>
+          <span className="tabular-nums">{tq("eventCount", { count: recentEvents.length })}</span>
         </div>
-        <div className="max-h-[200px] overflow-y-auto rounded border border-border-default/60">
+        <div className="max-h-[200px] overflow-y-auto rounded-md bg-bg-tertiary/50 py-1">
           {recentEvents.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-text-tertiary">
-              {available
-                ? "No recent radio or network events."
-                : tStore("historyNeedsStore")}
+            <p className="px-3 py-4 text-center text-xs text-text-tertiary">
+              {available ? tq("noEvents") : tStore("historyNeedsStore")}
             </p>
           ) : (
             recentEvents.map((e) => (
-              <div
-                key={e.id}
-                className="flex items-center gap-2 px-3 py-1 hover:bg-bg-tertiary/40"
-              >
-                <span className="shrink-0 font-mono text-2xs text-text-tertiary">
-                  {formatLogTime(e.ts)}
-                </span>
-                <span
-                  className={cn(
-                    "shrink-0 h-1.5 w-1.5 rounded-full",
-                    SEVERITY_DOT[e.severity],
-                  )}
-                />
-                <span className={cn("flex-1 text-xs", SEVERITY_TEXT[e.severity])}>
-                  {e.summary}
-                </span>
+              <div key={e.id} className="flex items-center gap-2 px-2.5 py-1">
+                <span className="shrink-0 font-mono text-2xs text-text-tertiary">{formatLogTime(e.ts)}</span>
+                <span className={cn("size-1.5 shrink-0 rounded-full", SEVERITY_DOT[e.severity])} />
+                <span className={cn("flex-1 text-xs", SEVERITY_TEXT[e.severity])}>{e.summary}</span>
               </div>
             ))
           )}
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

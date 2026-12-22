@@ -35,6 +35,8 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { Page } from "@/components/ui/page";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { useNodeCommandLane } from "@/components/command/nodes-view/use-node-command-lane";
 import { useClockTick } from "@/lib/agent/freshness";
@@ -130,38 +132,31 @@ export function SwarmView({
   // the "pair a drone" card.
   if (rows.length === 0 && fleetSlots.length === 0) {
     return (
-      <div className="flex-1 overflow-y-auto p-3 md:p-4">
-        <SwarmHeader title={t("title")} subtitle={t("subtitle")} />
-        <div className="rounded-md border border-dashed border-border-default p-6 text-center">
-          <p className="text-sm text-text-primary">{t("empty.title")}</p>
-          <p className="mx-auto mt-1 max-w-md text-xs text-text-tertiary">
-            {t("empty.body")}
-          </p>
-          <button
-            type="button"
-            onClick={onOpenPairing}
-            className="mt-3 rounded border border-border-default px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:text-text-primary"
-          >
-            {t("empty.action")}
-          </button>
-        </div>
+      <div className="flex-1 overflow-y-auto">
+        <Page variant="wide" title={t("title")} help={t("subtitle")}>
+          <div className="m-auto py-10 text-center">
+            <p className="text-ui font-medium text-text-primary">{t("empty.title")}</p>
+            <p className="mx-auto mt-1 max-w-md text-xs text-text-tertiary">{t("empty.body")}</p>
+            <Button variant="secondary" className="mt-3" onClick={onOpenPairing}>
+              {t("empty.action")}
+            </Button>
+          </div>
+        </Page>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 md:p-4">
-      <SwarmHeader title={t("title")} subtitle={t("subtitle")} />
-
-      <div className="flex flex-col gap-3">
+    <div className="flex-1 overflow-y-auto">
+      <Page variant="wide" title={t("title")} help={t("subtitle")}>
         {sourceSilent && lastAnswerMs !== null && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2"
+            className="flex items-start gap-2 rounded-lg bg-status-warning/10 px-3 py-2"
           >
             <AlertTriangle size={14} className="mt-0.5 shrink-0 text-status-warning" />
             <div className="flex flex-col gap-0.5">
-              <span className="text-xs font-semibold text-text-primary">
+              <span className="text-xs font-medium text-text-primary">
                 {t("gsSilent.title")}
               </span>
               <span className="text-2xs text-text-secondary">
@@ -191,12 +186,12 @@ export function SwarmView({
           onClear={() => setSelected(new Set())}
         />
 
-        {/* The slot table needs ~1120 px for its state columns; beside the
-            420 px map that only fits from 1500 px, so narrower windows stack
-            the map under the table instead of hiding columns. */}
+        {/* The slot table needs 1120 px for its state columns, so the map sits
+            beside it only where both fit; elsewhere it goes below instead of
+            hiding columns. */}
         <div
           data-testid="swarm-board-layout"
-          className="flex flex-col gap-3 min-[1500px]:flex-row min-[1500px]:items-start"
+          className="flex flex-col gap-3 @min-[1540px]:flex-row"
         >
           <div className="min-w-0 flex-1">
             <SwarmBoardTable
@@ -227,16 +222,7 @@ export function SwarmView({
           onOpenAgent={onOpenAgent}
           hero={hero}
         />
-      </div>
-    </div>
-  );
-}
-
-function SwarmHeader({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <div className="mb-3">
-      <h1 className="text-lg font-semibold text-text-primary">{title}</h1>
-      <p className="text-xs text-text-tertiary">{subtitle}</p>
+      </Page>
     </div>
   );
 }

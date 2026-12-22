@@ -17,19 +17,21 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Sun, Moon, RefreshCw } from "lucide-react";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useToast } from "@/components/ui/toast";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 type AgentTheme = "dark" | "light";
 
-export function LcdThemeToggle() {
+export function LcdThemeToggle({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   const uiTheme = useAgentCapabilitiesStore((s) => s.uiTheme);
   const display = useAgentCapabilitiesStore((s) => s.display);
   const loaded = useAgentCapabilitiesStore((s) => s.loaded);
-  const client = useAgentConnectionStore((s) => s.client);
+  // This node's own connection only: the write must not land on another box.
+  const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const gcsTheme = useSettingsStore((s) => s.themeMode);
   const t = useTranslations("hardware.lcdTheme");
   const { toast } = useToast();
@@ -79,58 +81,46 @@ export function LcdThemeToggle() {
   };
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary">
-      <header className="border-b border-border-default px-4 py-3">
-        <h2 className="text-sm font-display font-semibold text-text-primary">
-          {t("title")}
-        </h2>
-      </header>
-      <div className="flex flex-col gap-3 px-4 py-4">
-        <p className="text-xs text-text-secondary">{t("description")}</p>
-        <div
-          role="tablist"
-          aria-label={t("title")}
-          className="flex overflow-hidden rounded border border-border-default"
-        >
-          {(["dark", "light"] as const).map((mode) => {
-            const active = effectiveTheme === mode;
-            const Icon = mode === "dark" ? Moon : Sun;
-            return (
-              <button
-                key={mode}
-                role="tab"
-                aria-selected={active}
-                data-active={active}
-                data-mode={mode}
-                onClick={() => apply(mode)}
-                disabled={!client || pending}
-                className={cn(
-                  "flex flex-1 items-center justify-center gap-2 px-3 py-2 text-sm transition-colors",
-                  active
-                    ? "bg-accent-primary/15 text-accent-primary"
-                    : "bg-bg-tertiary text-text-secondary hover:text-text-primary",
-                  (!client || pending) && "cursor-not-allowed opacity-60",
-                )}
-              >
-                <Icon size={14} />
-                <span>{mode === "dark" ? t("dark") : t("light")}</span>
-              </button>
-            );
-          })}
-        </div>
+    <Card
+      title={t("title")}
+      help={t("description")}
+      trailing={
         <Button
           variant="secondary"
           size="sm"
+          icon={<RefreshCw size={12} />}
           onClick={sync}
           disabled={!client || pending || inSync || !gcsConcrete}
-          className="self-start"
         >
-          <span className="flex items-center gap-1.5">
-            <RefreshCw size={12} />
-            {inSync ? t("syncMatched") : t("syncFromGcs")}
-          </span>
+          {inSync ? t("syncMatched") : t("syncFromGcs")}
         </Button>
+      }
+    >
+      <div role="group" aria-label={t("title")} className="m-auto flex w-full gap-1 rounded-md bg-bg-tertiary/50 p-1">
+        {(["dark", "light"] as const).map((mode) => {
+          const active = effectiveTheme === mode;
+          const Icon = mode === "dark" ? Moon : Sun;
+          return (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={active}
+              data-active={active}
+              data-mode={mode}
+              onClick={() => apply(mode)}
+              disabled={!client || pending}
+              className={cn(
+                "flex h-8 flex-1 items-center justify-center gap-2 rounded-md text-ui transition-colors duration-press ease-out focus-ring",
+                active ? "bg-accent-primary/15 text-accent-primary" : "text-text-secondary hover:text-text-primary",
+                (!client || pending) && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <Icon size={14} />
+              <span>{mode === "dark" ? t("dark") : t("light")}</span>
+            </button>
+          );
+        })}
       </div>
-    </section>
+    </Card>
   );
 }

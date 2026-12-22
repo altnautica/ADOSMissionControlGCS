@@ -11,15 +11,15 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { StatRow } from "@/components/ui/stat";
 import { Toggle } from "@/components/ui/toggle";
 import type { ApStatus, WifiClientStatus } from "@/lib/api/ground-station/types";
 import { wpaPassphraseProblem } from "@/components/command/settings/HotspotApFields";
-import { StatRow } from "./StatRow";
 
-const EMPTY = "…";
 /** The AP runs hostapd with hw_mode=g, so only 2.4 GHz channels are valid. */
 const CHANNEL_OPTIONS: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
@@ -75,19 +75,16 @@ export function WifiSection({
   return (
     <>
       {/* AP card (live) */}
-      <section className="rounded border border-border-default bg-bg-secondary p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-medium text-text-primary">{tk("accessPoint")}</h2>
-          <span className="text-xs text-text-secondary">
-            Clients: {clients == null ? EMPTY : String(clients)}
-          </span>
-        </div>
-
-        {!ap ? (
-          <div className="py-4 text-sm text-text-secondary">
-            Loading access point state{EMPTY}
-          </div>
-        ) : (
+      <Card
+        title={tk("accessPoint")}
+        state={ap ? "ready" : "loading"}
+        trailing={
+          clients !== null && (
+            <span className="text-2xs text-text-tertiary">{tk("clients", { count: clients })}</span>
+          )
+        }
+      >
+        {ap && (
           <div className="flex flex-col gap-3">
             <Input
               label="SSID"
@@ -111,14 +108,14 @@ export function WifiSection({
                   placeholder={tk("n8Characters")}
                   spellCheck={false}
                   autoComplete="off"
-                  className="flex-1 h-8 px-2 bg-bg-tertiary border border-border-default text-sm font-mono text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary transition-colors"
+                  className="h-8 min-w-0 flex-1 rounded-md border border-border-default bg-bg-tertiary px-2 font-mono text-ui text-text-primary placeholder:text-text-tertiary focus:border-accent-primary focus:outline-none focus-ring"
                 />
                 <Button
                   variant="secondary"
                   size="md"
                   onClick={() => setRevealPass((v) => !v)}
                 >
-                  {form.revealPass ? "Hide" : "Show"}
+                  {form.revealPass ? tk("hide") : tk("show")}
                 </Button>
               </div>
             </div>
@@ -136,7 +133,7 @@ export function WifiSection({
             </div>
 
             <Toggle
-              label={form.enabled === null ? "Enabled (state unknown)" : "Enabled"}
+              label={form.enabled === null ? tk("enabledUnknown") : tk("enabled")}
               checked={form.enabled === true}
               onChange={setEnabled}
             />
@@ -146,7 +143,7 @@ export function WifiSection({
             ) : null}
 
             {lastError ? (
-              <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-xs text-status-error">
+              <div className="rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
                 {lastError}
               </div>
             ) : null}
@@ -163,7 +160,7 @@ export function WifiSection({
             </div>
           </div>
         )}
-      </section>
+      </Card>
 
       <ConfirmDialog
         open={confirmOpen}
@@ -179,43 +176,35 @@ export function WifiSection({
       />
 
       {/* WiFi Client card (live) */}
-      <section className="rounded border border-border-default bg-bg-secondary p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-medium text-text-primary">{tk("wifiClient")}</h2>
-          <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={onScan}>
-              {tk("scanNetworks")}
-            </Button>
-            {wifiClient?.connected ? (
+      <Card
+        className="@container"
+        title={tk("wifiClient")}
+        trailing={
+          <>
+            {wifiClient?.connected && (
               <Button variant="ghost" size="sm" onClick={onLeave}>
                 {tk("leave")}
               </Button>
-            ) : null}
-          </div>
-        </div>
-
+            )}
+            <Button variant="secondary" size="sm" onClick={onScan}>
+              {tk("scanNetworks")}
+            </Button>
+          </>
+        }
+      >
         {!wifiClient?.available ? (
-          <div className="text-sm text-text-secondary">{tk("wifiClientNotAvailableOn")}</div>
+          <div className="text-xs text-text-tertiary">{tk("wifiClientNotAvailableOn")}</div>
         ) : wifiClient?.connected ? (
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-            <StatRow label="SSID" value={wifiClient.ssid ?? EMPTY} />
-            <StatRow
-              label={tk("signal")}
-              value={
-                wifiClient.signal != null
-                  ? wifiClient.signal + " dBm"
-                  : wifiClient.rssi_dbm != null
-                    ? wifiClient.rssi_dbm + " dBm"
-                    : EMPTY
-              }
-            />
-            <StatRow label="IP" value={wifiClient.ip ?? EMPTY} />
-            <StatRow label={tk("gateway")} value={wifiClient.gateway ?? EMPTY} />
-          </dl>
+          <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+            <StatRow label="SSID" value={wifiClient.ssid} />
+            <StatRow label={tk("signal")} value={wifiClient.signal ?? wifiClient.rssi_dbm} unit="dBm" />
+            <StatRow label="IP" value={wifiClient.ip} />
+            <StatRow label={tk("gateway")} value={wifiClient.gateway} />
+          </div>
         ) : (
-          <div className="text-sm text-text-secondary">{tk("notConnectedToAnyNetwork")}</div>
+          <div className="text-xs text-text-tertiary">{tk("notConnectedToAnyNetwork")}</div>
         )}
-      </section>
+      </Card>
     </>
   );
 }

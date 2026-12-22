@@ -13,6 +13,15 @@ const DroneMarker = dynamic(
   { ssr: false }
 );
 
+const MapResizer = dynamic(
+  () => import("./map-resizer").then((m) => ({ default: m.MapResizer })),
+  { ssr: false }
+);
+const FleetFit = dynamic(
+  () => import("./fleet-fit").then((m) => ({ default: m.FleetFit })),
+  { ssr: false }
+);
+
 interface FleetMapProps {
   drones: FleetDrone[];
   onDroneClick?: (id: string) => void;
@@ -23,6 +32,12 @@ export function FleetMap({ drones, onDroneClick, className }: FleetMapProps) {
   const profiles = useDroneMetadataStore((s) => s.profiles);
   return (
     <MapWrapper className={className}>
+      <MapResizer />
+      <FleetFit
+        positions={drones.flatMap((d): [number, number][] =>
+          d.position ? [[d.position.lat, d.position.lon]] : [],
+        )}
+      />
       {drones.map((drone) =>
         drone.position ? (
           <DroneMarker

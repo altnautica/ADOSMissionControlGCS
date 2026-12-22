@@ -10,6 +10,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { Card } from "@/components/ui/card";
 import type { PackHealth } from "@/lib/agent/agent-api.generated";
 import { cn } from "@/lib/utils";
 import { formatLogTime } from "@/components/command/shared/LogViewer";
@@ -26,11 +27,7 @@ export function BatteryHistoryList({ packs }: { packs: PackHealth[] }) {
     .slice(0, MAX_ROWS);
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-4">
-      <h3 className="mb-2 text-sm font-semibold text-text-primary">{t("historyTitle")}</h3>
-      {rows.length === 0 ? (
-        <p className="text-2xs text-text-tertiary">{t("historyEmpty")}</p>
-      ) : (
+    <Card title={t("historyTitle")} state={rows.length === 0 ? "empty" : "ready"} emptyText={t("historyEmpty")}>
         <ul className="max-h-[220px] space-y-0.5 overflow-y-auto">
           {rows.map(({ pack, event }) => {
             const raised = event.state === "raised";
@@ -60,7 +57,6 @@ export function BatteryHistoryList({ packs }: { packs: PackHealth[] }) {
             );
           })}
         </ul>
-      )}
-    </section>
+    </Card>
   );
 }

@@ -132,8 +132,8 @@ export function StatRow({
   return (
     <div className={cn("min-w-0 py-1", className)}>
       <div className="flex items-baseline justify-between gap-3 text-xs">
-        <span className="flex min-w-0 items-center gap-1.5 text-text-secondary">
-          {Icon && <Icon size={12} className="shrink-0 text-text-tertiary" aria-hidden />}
+        <span className="flex min-w-0 items-baseline gap-1.5 text-text-secondary">
+          {Icon && <Icon size={12} className="shrink-0 self-center text-text-tertiary" aria-hidden />}
           <span className="truncate">{label}</span>
           {help && typeof label === "string" && <HelpTip subject={label}>{help}</HelpTip>}
         </span>

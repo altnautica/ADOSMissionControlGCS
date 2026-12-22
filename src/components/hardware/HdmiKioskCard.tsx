@@ -29,7 +29,9 @@ import {
 import { configWriteFailure } from "@/lib/agent/config-write";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { StatRow } from "@/components/ui/stat";
 import type { TouchCalibrationStatus } from "@/lib/agent/agent-client/setup";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import { useStableRelayReach } from "@/hooks/use-stable-relay-reach";
@@ -265,8 +267,6 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
         return t("pathUnknown");
     }
   })();
-  const pathIsHdmi = displayType === "hdmi";
-
   // Touch-panel presence, sourced from the enumerated display peripheral.
   const touchLabel =
     display?.hasTouch === true
@@ -284,78 +284,45 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
         : t("calibrationUnknown");
 
   return (
-    <section className="mb-4 rounded border border-border-default bg-bg-secondary">
-      <header className="flex items-center justify-between gap-2 border-b border-border-default px-4 py-3">
-        <div className="flex items-center gap-2">
-          <MonitorPlay size={16} className="text-accent-primary" />
-          <h2 className="text-sm font-display font-semibold text-text-primary">
-            {t("title")}
-          </h2>
+    <Card
+      title={t("title")}
+      icon={MonitorPlay}
+      help={
+        <>
+          <p>{t("description")}</p>
+          <p className="mt-1.5">{t("urlNote")}</p>
+        </>
+      }
+      bodyClassName="gap-3"
+    >
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Input
+            label={t("urlLabel")}
+            value={urlValue}
+            placeholder={t("urlPlaceholder")}
+            disabled={access.mode === "none" || !urlLoaded || savingUrl}
+            onChange={(e) => setUrlValue(e.target.value)}
+          />
         </div>
-        <span
-          className={
-            pathIsHdmi
-              ? "rounded bg-status-success/15 px-2 py-0.5 text-2xs font-medium text-status-success"
-              : "rounded bg-bg-tertiary px-2 py-0.5 text-2xs font-medium text-text-secondary"
-          }
+        <Button
+          variant="secondary"
+          onClick={() => void onSaveUrl()}
+          disabled={access.mode === "none" || !dirty || savingUrl}
+          loading={savingUrl}
         >
-          {pathLabel}
-        </span>
-      </header>
-
-      <p className="px-4 pt-3 text-2xs text-text-tertiary">
-        {t("description")}
-      </p>
-
-      {/* Reconciled kiosk target URL. */}
-      <div className="border-b border-border-default px-4 py-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <Input
-              label={t("urlLabel")}
-              value={urlValue}
-              placeholder={t("urlPlaceholder")}
-              disabled={access.mode === "none" || !urlLoaded || savingUrl}
-              onChange={(e) => setUrlValue(e.target.value)}
-            />
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void onSaveUrl()}
-            disabled={access.mode === "none" || !dirty || savingUrl}
-            loading={savingUrl}
-          >
-            {t("urlSave")}
-          </Button>
-        </div>
-        <p className="mt-2 text-2xs text-text-tertiary">{t("urlNote")}</p>
+          {t("urlSave")}
+        </Button>
       </div>
 
-      {/* HDMI + touch status. */}
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 px-4 py-3 text-xs text-text-secondary sm:grid-cols-3">
-        <div>
-          <dt className="text-2xs text-text-tertiary">
-            {t("displayPath")}
-          </dt>
-          <dd className="mt-0.5 text-text-primary">{pathLabel}</dd>
-        </div>
-        <div>
-          <dt className="text-2xs text-text-tertiary">
-            {t("touchPanel")}
-          </dt>
-          <dd className="mt-0.5 text-text-primary">{touchLabel}</dd>
-        </div>
-        <div>
-          <dt className="text-2xs text-text-tertiary">
-            {t("calibration")}
-          </dt>
-          <dd className="mt-0.5 text-text-primary">{calibLabel}</dd>
-        </div>
-      </dl>
+      <div>
+        <StatRow text label={t("displayPath")} value={pathLabel} />
+        <StatRow text label={t("touchPanel")} value={touchLabel} />
+        <StatRow text label={t("calibration")} value={calibLabel} />
+      </div>
 
-      <footer className="flex flex-col gap-2 border-t border-border-default px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <span className="text-2xs text-text-tertiary">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-40 flex-1 text-2xs text-text-tertiary">
           {calibrating ? t("calibrateRequested") : t("calibrateHint")}
         </span>
         <Button
@@ -367,7 +334,7 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
         >
           {t("calibrateButton")}
         </Button>
-      </footer>
-    </section>
+      </div>
+    </Card>
   );
 }

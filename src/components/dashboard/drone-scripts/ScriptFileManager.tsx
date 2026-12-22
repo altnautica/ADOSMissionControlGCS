@@ -21,7 +21,7 @@ import {
   FolderOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { Meter } from "@/components/ui/meter";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
@@ -218,11 +218,7 @@ export function ScriptFileManager({
 
       {upload && (
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-2xs text-text-secondary">
-            <span className="font-mono truncate">{upload.name}</span>
-            <span className="tabular-nums">{Math.round(upload.pct)}%</span>
-          </div>
-          <ProgressBar value={upload.pct} />
+          <Meter badWhen="none" label={upload.name} value={upload.pct} />
         </div>
       )}
 

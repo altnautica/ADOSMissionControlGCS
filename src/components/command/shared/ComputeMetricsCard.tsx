@@ -1,15 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Cpu, Eye, Camera, HardDrive, Activity, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { NO_DATA_GLYPH } from "@/lib/hud-draw";
+/**
+ * @module ComputeMetricsCard
+ * @description The node's accelerator, what it is running, the vision engine's
+ * state, the installed models and the cameras. A board with no accelerator
+ * keeps its cameras and says so in one line.
+ * @license GPL-3.0-only
+ */
 
-interface ComputeMetricsCardProps {
-  className?: string;
-}
+import { useEffect, useState } from "react";
+import { Eye, Camera, HardDrive, Activity } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { Card } from "@/components/ui/card";
+import { Meter } from "@/components/ui/meter";
+import { NO_VALUE, StatRow, type StatTone } from "@/components/ui/stat";
+import { StatusDot } from "@/components/ui/status-dot";
 
 /** How long the card waits for a capability document before saying none came. */
 export const CAPABILITIES_WAIT_MS = 10_000;
@@ -21,55 +27,17 @@ const RUNTIME_LABELS: Record<string, string> = {
   opencv_dnn: "OpenCV DNN",
 };
 
-function npuBarColor(percent: number): string {
-  if (percent >= 90) return "bg-status-error";
-  if (percent >= 70) return "bg-status-warning";
-  return "bg-accent-primary";
-}
+/** Vision engine states with a `computeMetrics` label; any other is shown raw. */
+const VISION_STATE: Record<string, { key: string; tone: StatTone }> = {
+  off: { key: "visionOff", tone: "muted" },
+  initializing: { key: "visionInitializing", tone: "default" },
+  ready: { key: "visionReady", tone: "default" },
+  active: { key: "visionActive", tone: "default" },
+  degraded: { key: "visionDegraded", tone: "warning" },
+  error: { key: "visionError", tone: "error" },
+};
 
-function visionStateColor(
-  state: string
-): { text: string; pulse: boolean; spinner: boolean } {
-  switch (state) {
-    case "off":
-      return { text: "text-text-tertiary", pulse: false, spinner: false };
-    case "initializing":
-      return { text: "text-accent-primary", pulse: false, spinner: true };
-    case "ready":
-      return { text: "text-status-success", pulse: false, spinner: false };
-    case "active":
-      return { text: "text-status-success", pulse: true, spinner: false };
-    case "degraded":
-      return { text: "text-status-warning", pulse: false, spinner: false };
-    case "error":
-      return { text: "text-status-error", pulse: false, spinner: false };
-    default:
-      return { text: "text-text-tertiary", pulse: false, spinner: false };
-  }
-}
-
-/** The `computeMetrics` i18n key for a vision engine state, or null for an
- * unknown state (rendered raw). */
-function visionStateKey(state: string): string | null {
-  switch (state) {
-    case "off":
-      return "visionOff";
-    case "initializing":
-      return "visionInitializing";
-    case "ready":
-      return "visionReady";
-    case "active":
-      return "visionActive";
-    case "degraded":
-      return "visionDegraded";
-    case "error":
-      return "visionError";
-    default:
-      return null;
-  }
-}
-
-export function ComputeMetricsCard({ className }: ComputeMetricsCardProps) {
+export function ComputeMetricsCard() {
   const t = useTranslations("computeMetrics");
   const tier = useAgentCapabilitiesStore((s) => s.tier);
   const cameras = useAgentCapabilitiesStore((s) => s.cameras);
@@ -89,240 +57,111 @@ export function ComputeMetricsCard({ className }: ComputeMetricsCardProps) {
 
   if (!loaded) {
     return (
-      <div className={cn("border border-border-default rounded-lg p-4", className)}>
-        <div className="flex items-center gap-1.5 mb-3">
-          <Cpu className="w-3.5 h-3.5 text-text-tertiary" />
-          <span className="text-xs font-medium text-text-secondary">{t("compute")}</span>
-        </div>
-        <div className="text-2xs text-text-tertiary text-center py-3">
-          {waitExpired ? t("capabilitiesNotReported") : t("waitingForCapabilities")}
-        </div>
-      </div>
+      <Card
+        title={t("compute")}
+        state="empty"
+        emptyText={waitExpired ? t("capabilitiesNotReported") : t("waitingForCapabilities")}
+      />
     );
   }
 
-  // Simplified card when NPU is not available
+  const cameraList = cameras.length > 0 && (
+    <ul className="space-y-1">
+      {cameras.map((cam, i) => (
+        <li key={i} className="flex items-center gap-2 rounded-md bg-bg-tertiary/50 px-2 py-1 text-xs">
+          <Camera size={12} className="shrink-0 text-text-tertiary" aria-hidden />
+          <span className="truncate text-text-secondary">{cam.name}</span>
+          <span className="ml-auto shrink-0 font-mono text-2xs text-text-tertiary">{cam.resolution}</span>
+          <StatusDot
+            size="xs"
+            status={cam.streaming ? "good" : "offline"}
+            shape={cam.streaming === null ? "ring" : "dot"}
+            label={cam.streaming === null ? t("streamUnknown") : cam.streaming ? t("streaming") : t("idle")}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+
   if (!compute.npu_available) {
     return (
-      <div className={cn("border border-border-default rounded-lg p-4", className)}>
-        <div className="flex items-center gap-1.5 mb-3">
-          <Cpu className="w-3.5 h-3.5 text-text-tertiary" />
-          <span className="text-xs font-medium text-text-secondary">{t("compute")}</span>
-        </div>
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 px-2 py-1.5 rounded bg-text-primary/[0.02]">
-            <span className="w-1.5 h-1.5 rounded-full bg-text-tertiary/60 flex-shrink-0" />
-            <span className="text-2xs font-mono text-text-tertiary">
-              {t("npuNotAvailable", { tier: tier ?? NO_DATA_GLYPH })}
-            </span>
-          </div>
-          <p className="text-2xs text-text-tertiary px-2">
-            {t("npuRequirement")}
-          </p>
-
-          {/* Camera row still shown for boards without NPU */}
-          {cameras.length > 0 && (
-            <div className="pt-2 border-t border-border-default space-y-1.5">
-              {cameras.map((cam, i) => (
-                <div key={i} className="flex items-center gap-2 px-2 py-1 rounded bg-text-primary/[0.02]">
-                  <Camera size={10} className="text-text-tertiary flex-shrink-0" />
-                  <span className="text-2xs font-mono text-text-secondary truncate">
-                    {cam.name}
-                  </span>
-                  <span className="text-2xs font-mono text-text-tertiary ml-auto flex-shrink-0">
-                    {cam.resolution}
-                  </span>
-                  <span
-                    className={cn(
-                      "w-1.5 h-1.5 rounded-full flex-shrink-0",
-                      cam.streaming ? "bg-status-success/80" : "bg-text-tertiary/60"
-                    )}
-                    title={cam.streaming === null ? t("streamUnknown") : cam.streaming ? t("streaming") : t("idle")}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <Card title={t("compute")} help={t("npuRequirement")} bodyClassName="gap-2">
+        <p className="text-xs text-text-secondary">{t("npuNotAvailable", { tier: tier ?? NO_VALUE })}</p>
+        {cameraList}
+      </Card>
     );
   }
 
-  const runtimeLabel = compute.npu_runtime
-    ? RUNTIME_LABELS[compute.npu_runtime] ?? compute.npu_runtime
-    : "Unknown";
-
-  const vs = visionStateColor(vision.engine_state);
-  const vsKey = visionStateKey(vision.engine_state);
-  const vsLabel = vsKey ? t(vsKey) : vision.engine_state;
-
-  const cachePercent =
-    models.cache_max_mb != null && models.cache_max_mb > 0
-      ? (models.cache_used_mb / models.cache_max_mb) * 100
-      : null;
-  const npuUtil = compute.npu_utilization_pct;
+  const runtime = compute.npu_runtime
+    ? (RUNTIME_LABELS[compute.npu_runtime] ?? compute.npu_runtime)
+    : t("runtimeUnknown");
+  const state = VISION_STATE[vision.engine_state];
+  const visionLabel = state ? t(state.key) : vision.engine_state;
 
   return (
-    <div className={cn("border border-border-default rounded-lg p-4 space-y-3", className)}>
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Cpu className="w-3.5 h-3.5 text-text-tertiary" />
-          <span className="text-xs font-medium text-text-secondary">{t("compute")}</span>
-        </div>
-        <span className="text-2xs font-mono text-text-tertiary">
-          {t("tier", { tier: tier ?? NO_DATA_GLYPH })}
-        </span>
+    <Card
+      title={t("compute")}
+      trailing={
+        <span className="font-mono text-2xs text-text-tertiary">{t("tier", { tier: tier ?? NO_VALUE })}</span>
+      }
+      bodyClassName="gap-3"
+    >
+      <Meter
+        label={t("npu")}
+        value={compute.npu_utilization_pct}
+        digits={1}
+        detail={`${compute.npu_tops.toFixed(1)} TOPS · ${runtime}`}
+      />
+
+      <div>
+        <StatRow
+          icon={Activity}
+          label={t("inference")}
+          value={
+            vision.fps > 0
+              ? t("inferenceStats", { fps: vision.fps.toFixed(1), ms: vision.inference_ms.toFixed(1) })
+              : t("noInference")
+          }
+          tone={vision.fps > 0 ? "default" : "muted"}
+          hint={vision.fps > 0 && vision.model_loaded ? t("model", { name: vision.model_loaded }) : undefined}
+        />
+        <StatRow
+          text
+          icon={Eye}
+          label={t("visionEngine")}
+          value={vision.active_behavior ? `${visionLabel} · ${vision.active_behavior}` : visionLabel}
+          tone={state?.tone ?? "muted"}
+          hint={vision.track_count > 0 ? t("tracks", { count: vision.track_count }) : undefined}
+        />
       </div>
 
-      {/* NPU row */}
-      <div className="space-y-1">
-        <div className="flex items-center justify-between">
-          <span className="text-2xs text-text-secondary">{t("npu")}</span>
-          <span className="text-2xs font-mono text-text-primary">
-            {compute.npu_tops.toFixed(1)} TOPS ({runtimeLabel})
-          </span>
-        </div>
-        {/* NPU load: the bar only renders for a reported figure; an absent
-            reading shows "—" rather than an empty 0% bar. */}
-        {npuUtil != null && (
-          <div className="h-1.5 bg-bg-tertiary rounded-full overflow-hidden">
-            <div
-              className={cn("h-full rounded-full transition-[width]", npuBarColor(npuUtil))}
-              style={{ width: `${Math.min(npuUtil, 100)}%` }}
-            />
-          </div>
-        )}
-        <p className="text-2xs text-text-tertiary">
-          {npuUtil != null
-            ? t("utilization", { pct: npuUtil.toFixed(1) })
-            : t("utilizationNotReported")}
-        </p>
-      </div>
-
-      {/* Inference row */}
-      <div className="flex items-center gap-2 px-2 py-1.5 rounded bg-text-primary/[0.02]">
-        <Activity size={10} className="text-text-tertiary flex-shrink-0" />
-        <div className="min-w-0 flex-1">
-          {vision.fps > 0 ? (
-            <>
-              <span className="text-2xs font-mono text-text-primary">
-                {t("inferenceStats", {
-                  fps: vision.fps.toFixed(1),
-                  ms: vision.inference_ms.toFixed(1),
-                })}
-              </span>
-              {vision.model_loaded && (
-                <p className="text-2xs text-text-tertiary truncate">
-                  {t("model", { name: vision.model_loaded })}
-                </p>
-              )}
-            </>
-          ) : (
-            <span className="text-2xs font-mono text-text-tertiary">
-              {t("noInference")}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Vision row */}
-      <div className="flex items-center gap-2 px-2 py-1.5 rounded bg-text-primary/[0.02]">
-        <Eye size={10} className={cn("flex-shrink-0", vs.text)} />
-        <div className="min-w-0 flex-1 flex items-center gap-2">
-          <span className={cn("text-2xs font-mono flex items-center gap-1", vs.text)}>
-            {vs.spinner && <Loader2 size={10} className="animate-spin" />}
-            <span className={cn(vs.pulse && "animate-pulse")}>{vsLabel}</span>
-          </span>
-          {vision.active_behavior && (
-            <span className="text-2xs text-text-secondary truncate">
-              {vision.active_behavior}
-            </span>
-          )}
-        </div>
-        {vision.track_count > 0 && (
-          <span className="text-2xs font-mono text-text-tertiary flex-shrink-0">
-            {t("tracks", { count: vision.track_count })}
-          </span>
-        )}
-      </div>
-
-      {/* Models section */}
       {models.installed.length > 0 && (
-        <div className="space-y-1.5 pt-2 border-t border-border-default">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <HardDrive size={10} className="text-text-tertiary" />
-              <span className="text-2xs text-text-secondary">{t("models")}</span>
-            </div>
-            <span className="text-2xs font-mono text-text-tertiary">
-              {models.cache_used_mb.toFixed(0)} /{" "}
-              {models.cache_max_mb != null ? models.cache_max_mb.toFixed(0) : NO_DATA_GLYPH} MB
-            </span>
-          </div>
-          {cachePercent != null && (
-            <div className="h-1 bg-bg-tertiary rounded-full overflow-hidden">
-              <div
-                className={cn(
-                  "h-full rounded-full transition",
-                  cachePercent >= 90
-                    ? "bg-status-error"
-                    : cachePercent >= 70
-                      ? "bg-status-warning"
-                      : "bg-accent-primary"
-                )}
-                style={{ width: `${Math.min(cachePercent, 100)}%` }}
-              />
-            </div>
-          )}
-          <div className="space-y-0.5">
+        <div>
+          <Meter
+            icon={HardDrive}
+            label={t("models")}
+            value={
+              models.cache_max_mb != null && models.cache_max_mb > 0
+                ? (models.cache_used_mb / models.cache_max_mb) * 100
+                : null
+            }
+            detail={`${models.cache_used_mb.toFixed(0)} / ${models.cache_max_mb != null ? models.cache_max_mb.toFixed(0) : NO_VALUE} MB`}
+          />
+          <ul className="mt-1.5 space-y-0.5">
             {models.installed.map((m) => (
-              <div
-                key={`${m.id}-${m.variant}`}
-                className="flex items-center gap-2 px-2 py-0.5"
-              >
-                <span
-                  className={cn(
-                    "w-1.5 h-1.5 rounded-full flex-shrink-0",
-                    m.loaded ? "bg-status-success/80" : "bg-text-tertiary/60"
-                  )}
-                  title={m.loaded ? t("loaded") : t("installed")}
-                />
-                <span className="text-2xs font-mono text-text-secondary truncate">
+              <li key={`${m.id}-${m.variant}`} className="flex items-center gap-2 text-2xs">
+                <StatusDot size="xs" status={m.loaded ? "good" : "offline"} label={m.loaded ? t("loaded") : t("installed")} />
+                <span className="truncate font-mono text-text-secondary">
                   {m.id}/{m.variant}
                 </span>
-                <span className="text-2xs font-mono text-text-tertiary ml-auto flex-shrink-0">
-                  {m.size_mb.toFixed(0)} MB
-                </span>
-              </div>
+                <span className="ml-auto shrink-0 font-mono text-text-tertiary">{m.size_mb.toFixed(0)} MB</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
-      {/* Camera row */}
-      {cameras.length > 0 && (
-        <div className="space-y-1.5 pt-2 border-t border-border-default">
-          {cameras.map((cam, i) => (
-            <div key={i} className="flex items-center gap-2 px-2 py-1 rounded bg-text-primary/[0.02]">
-              <Camera size={10} className="text-text-tertiary flex-shrink-0" />
-              <span className="text-2xs font-mono text-text-secondary truncate">
-                {cam.name}
-              </span>
-              <span className="text-2xs font-mono text-text-tertiary ml-auto flex-shrink-0">
-                {cam.resolution}
-              </span>
-              <span
-                className={cn(
-                  "w-1.5 h-1.5 rounded-full flex-shrink-0",
-                  cam.streaming ? "bg-status-success/80" : "bg-text-tertiary/60"
-                )}
-                title={cam.streaming === null ? t("streamUnknown") : cam.streaming ? t("streaming") : t("idle")}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+      {cameraList}
+    </Card>
   );
 }

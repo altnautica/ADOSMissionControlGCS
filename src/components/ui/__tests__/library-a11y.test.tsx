@@ -21,7 +21,6 @@ import { renderWithIntl } from "../../../../tests/helpers/intl-wrapper";
 import { Button } from "../button";
 import { Card } from "../card";
 import { Input } from "../input";
-import { ProgressBar } from "../progress-bar";
 import { Table } from "../table";
 import { Tabs } from "../tabs";
 import { Toggle } from "../toggle";
@@ -237,23 +236,5 @@ describe("Input", () => {
     const field = screen.getByLabelText("Max Altitude");
     expect(field.hasAttribute("aria-invalid")).toBe(false);
     expect(field.hasAttribute("aria-describedby")).toBe(false);
-  });
-});
-
-describe("ProgressBar", () => {
-  it("reports its value as text, not only as width and colour", () => {
-    renderWithIntl(<ProgressBar value={42} label="Disk" />);
-    const bar = screen.getByRole("progressbar", { name: "Disk" });
-    expect(bar.getAttribute("aria-valuenow")).toBe("42");
-    expect(bar.getAttribute("aria-valuemin")).toBe("0");
-    expect(bar.getAttribute("aria-valuemax")).toBe("100");
-    expect(bar.getAttribute("aria-valuetext")).toBe("42%");
-  });
-
-  it("clamps an out-of-range reading rather than reporting it", () => {
-    renderWithIntl(<ProgressBar value={140} label="Disk" />);
-    expect(
-      screen.getByRole("progressbar").getAttribute("aria-valuenow"),
-    ).toBe("100");
   });
 });

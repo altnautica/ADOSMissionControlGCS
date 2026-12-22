@@ -16,6 +16,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import type { LinkPreset } from "@/lib/api/ground-station/wfb";
@@ -171,16 +172,24 @@ export function WfbTuningCard({
   };
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-1 flex items-center gap-2">
-        <SlidersHorizontal size={14} className="text-text-tertiary" />
-        <h3 className="text-sm font-semibold text-text-primary">
-          {t("tuning.title")}
-        </h3>
-      </div>
-      <p className="mb-4 text-xs text-text-tertiary">{t("tuning.description")}</p>
-
-      <div className="flex flex-col gap-4">
+    <Card
+      className="@container"
+      title={t("tuning.title")}
+      icon={SlidersHorizontal}
+      help={t("tuning.description")}
+      trailing={
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onCalibrate}
+          disabled={!onCalibrate || disabled}
+          title={onCalibrate ? t("tuning.calibrateHint") : t("tuning.calibrateComingSoon")}
+        >
+          {t("tuning.calibrate")}
+        </Button>
+      }
+    >
+      <div className="grid gap-3 @min-[420px]:grid-cols-2">
         <div>
           <Select
             label={t("tuning.preset")}
@@ -201,7 +210,7 @@ export function WfbTuningCard({
             onChange={onFecChange}
             disabled={disabled}
           />
-          <p className="mt-1 text-xs text-text-tertiary">{t("tuning.fecHint")}</p>
+          <p className="mt-1 text-2xs text-text-tertiary">{t("tuning.fecHint")}</p>
         </div>
 
         <div>
@@ -213,7 +222,7 @@ export function WfbTuningCard({
             onChange={onMcsChange}
             disabled={disabled}
           />
-          <p className="mt-1 text-xs text-text-tertiary">{t("tuning.mcsHint")}</p>
+          <p className="mt-1 text-2xs text-text-tertiary">{t("tuning.mcsHint")}</p>
         </div>
 
         <div>
@@ -225,26 +234,11 @@ export function WfbTuningCard({
             }
             disabled={disabled}
           />
-          <p className="mt-1 text-xs text-text-tertiary">
+          <p className="mt-1 text-2xs text-text-tertiary">
             {adaptiveOn && recommendedTierName
               ? t("tuning.adaptiveActiveTier", { tier: recommendedTierName })
               : t("tuning.adaptiveHint")}
           </p>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 border-t border-border-default pt-3">
-          <span className="text-xs text-text-tertiary">
-            {onCalibrate ? t("tuning.calibrateHint") : t("tuning.calibrateComingSoon")}
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onCalibrate}
-            disabled={!onCalibrate || disabled}
-            title={onCalibrate ? undefined : t("tuning.calibrateComingSoon")}
-          >
-            {t("tuning.calibrate")}
-          </Button>
         </div>
       </div>
 
@@ -258,6 +252,6 @@ export function WfbTuningCard({
         onConfirm={confirmMcs}
         onCancel={() => setPendingMcs(null)}
       />
-    </section>
+    </Card>
   );
 }

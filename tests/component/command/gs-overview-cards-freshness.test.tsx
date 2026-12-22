@@ -77,7 +77,7 @@ describe("ground-station overview cards", () => {
     expect(screen.queryByText("Down")).toBeNull();
     expect(screen.queryByText("0")).toBeNull();
     expect(screen.queryByText("Connected")).toBeNull();
-    expect(screen.getAllByText("Unknown").length).toBe(3);
+    expect(screen.getAllByText("—").length).toBe(3);
   });
 
   it("marks a snapshot that stopped refreshing as stale", () => {

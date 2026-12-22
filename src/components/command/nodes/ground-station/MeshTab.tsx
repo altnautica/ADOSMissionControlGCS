@@ -25,8 +25,8 @@ import { MeshNeighborsTable } from "@/components/hardware/MeshNeighborsTable";
 import { MeshGatewaysTable } from "@/components/hardware/MeshGatewaysTable";
 import { RoleChangeCard } from "@/components/hardware/RoleChangeCard";
 import { DistributedRxPanel } from "@/components/hardware/DistributedRxPanel";
-import { PageIntro } from "@/components/hardware/PageIntro";
-import { HintChip } from "@/components/hardware/HintChip";
+import { Page } from "@/components/ui/page";
+import { CardPairs } from "../CardPairs";
 import { Button } from "@/components/ui/button";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useGroundStationPoll } from "./use-gs-poll";
@@ -41,7 +41,6 @@ export interface MeshTabProps {
 
 export function MeshTab({ nodeDeviceId }: MeshTabProps) {
   const tq = useTranslations("command.meshTab");
-  const t = useTranslations("hardware.mesh");
   const direct = useNodeDirectAgent(nodeDeviceId);
   const agentUrl = direct?.agentUrl ?? null;
   const apiKey = direct?.apiKey ?? null;
@@ -83,63 +82,50 @@ export function MeshTab({ nodeDeviceId }: MeshTabProps) {
   const noDirect = direct === null;
 
   return (
-    <div className="flex flex-col">
-      <PageIntro
-        title={tq("meshRX")}
-        description={tq("selfHealingWirelessMeshBetween")}
-        trailing={
-          <HintChip>
-            Direct = solo. Relay forwards. Receiver combines.
-          </HintChip>
-        }
-      />
+    <Page
+      variant="wide"
+      title={tq("meshRX")}
+      help={
+        <>
+          <p>{tq("selfHealingWirelessMeshBetween")}</p>
+          <p className="mt-1.5">{tq("roleHint")}</p>
+        </>
+      }
+    >
       {noDirect ? <LinkUpPlaceholder variant="loading" /> : null}
-      <div className="flex flex-col gap-4">
-        {roleError ? (
-          <div
-            className="rounded-sm border border-status-error bg-status-error/10 px-3 py-2 text-sm text-status-error"
-            role="alert"
-            aria-live="polite"
-          >
-            {roleError}
-          </div>
-        ) : null}
+      {roleError && <ErrorLine text={roleError} />}
+      {meshCarriesTraffic && meshError && <ErrorLine text={meshError} onRetry={retry} />}
 
-        {/* The role picker leads: it is the control that makes the rest of
-            this surface meaningful, and on a direct / unset node it is the
-            only thing to do here. */}
-        <RoleChangeCard
-          nodeDeviceId={nodeDeviceId}
-          variant={meshCarriesTraffic ? "switch" : "empty"}
-        />
-
-        {meshCarriesTraffic ? (
+      <CardPairs>
+        {/* The role picker leads: it is the control that makes the rest of this
+            page meaningful, and on a direct or unset node the only thing to do. */}
+        <RoleChangeCard nodeDeviceId={nodeDeviceId} variant={meshCarriesTraffic ? "switch" : "empty"} />
+        {meshCarriesTraffic && (
           <>
             <MeshHealthCard />
             <MeshNeighborsTable />
             <MeshGatewaysTable />
-            {meshError ? (
-              <div
-                className="flex items-center justify-between gap-3 rounded-sm border border-status-error bg-status-error/10 px-3 py-2 text-sm text-status-error"
-                role="alert"
-                aria-live="polite"
-              >
-                <span>{meshError}</span>
-                <Button size="sm" variant="ghost" onClick={retry}>
-                  {tq("retry")}
-                </Button>
-              </div>
-            ) : null}
-            <DistributedRxPanel nodeDeviceId={nodeDeviceId} />
           </>
-        ) : (
-          <div className="text-text-secondary">
-            {role === "unset" || role === null
-              ? t("emptyUnset")
-              : t("emptyDirect")}
-          </div>
         )}
-      </div>
+      </CardPairs>
+      {meshCarriesTraffic && <DistributedRxPanel role={role} />}
+    </Page>
+  );
+}
+
+function ErrorLine({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  const t = useTranslations("command.meshTab");
+  return (
+    <div
+      role="alert"
+      className="flex items-center justify-between gap-3 rounded-lg bg-status-error/10 px-3 py-2 text-xs text-status-error"
+    >
+      <span>{text}</span>
+      {onRetry && (
+        <Button size="sm" variant="ghost" onClick={onRetry}>
+          {t("retry")}
+        </Button>
+      )}
     </div>
   );
 }

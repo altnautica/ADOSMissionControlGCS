@@ -13,9 +13,6 @@ export type BatteryTranslator = (
   values?: Record<string, string | number>,
 ) => string;
 
-/** Glyph for a reading the node did not report. */
-export const NOT_REPORTED = "—";
-
 /**
  * Format an anomaly's value or limit in the rule's own unit: the cell rules
  * compare the weakest cell in volts, divergence is millivolts, sag and

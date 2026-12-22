@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { useDemoMode } from "@/hooks/use-demo-mode";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
@@ -87,17 +88,7 @@ export function PhoneReceiversCard({ agentUrl, apiKey }: PhoneReceiversCardProps
   const pollFailed = !demo && poll === "failed";
 
   return (
-    <section
-      aria-labelledby="phone-receivers-title"
-      className="rounded-lg border border-border-default bg-bg-secondary p-4"
-    >
-      <div className="mb-1 flex items-center gap-2">
-        <Smartphone size={16} aria-hidden className="text-text-secondary" />
-        <h3 id="phone-receivers-title" className="text-sm font-semibold text-text-primary">
-          {t("title")}
-        </h3>
-      </div>
-      <p className="mb-3 text-xs text-text-secondary">{t("description")}</p>
+    <Card title={t("title")} icon={Smartphone} help={t("description")}>
       {pollFailed ? (
         <p role="status" className="mb-2 text-xs text-status-warning">
           {t("unreachable")}
@@ -112,10 +103,10 @@ export function PhoneReceiversCard({ agentUrl, apiKey }: PhoneReceiversCardProps
           {pending.map((invite) => (
             <li
               key={invite.invite_id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-default px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-bg-tertiary/50 px-2.5 py-2"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm text-text-primary">{invite.label}</p>
+                <p className="truncate text-ui text-text-primary">{invite.label}</p>
                 <p className="text-xs text-text-secondary">
                   {t("fingerprint")}{" "}
                   <span className="select-all font-mono tabular-nums text-text-primary">
@@ -147,6 +138,6 @@ export function PhoneReceiversCard({ agentUrl, apiKey }: PhoneReceiversCardProps
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

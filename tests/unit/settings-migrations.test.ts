@@ -10,7 +10,6 @@ import { describe, it, expect } from "vitest";
 import {
   migrateSettings,
   DEFAULT_PARAM_COLUMNS,
-  DEFAULT_TELEMETRY_DECK_PAGES,
   type ParamColumnVisibility,
   useSettingsStore,
 } from "@/stores/settings-store";
@@ -55,7 +54,6 @@ describe("migrateSettings", () => {
     expect(result.guidanceTrackWpEnabled).toBe(true);
     expect(result.guidanceTgtHdgEnabled).toBe(true);
     expect(result.videoWhepUrl).toBe("");
-    expect(result.telemetryDeckActivePage).toBe("flight");
     expect(result.disclaimerAccepted).toBe(false);
     expect(result.disclaimerVersion).toBe(0);
     expect(result.autoRecordOnArm).toBe(true);
@@ -88,32 +86,14 @@ describe("migrateSettings", () => {
     expect("paramFilterPresets" in result).toBe(false);
   });
 
-  it("v27 initialises a populated telemetry deck", () => {
-    const result = migrateSettings({}, 26);
-    expect(result.telemetryDeckActivePage).toBe("flight");
-    expect(result.telemetryDeckPages?.flight).toEqual(DEFAULT_TELEMETRY_DECK_PAGES.flight);
-    expect(result.telemetryDeckPages?.link).toEqual(DEFAULT_TELEMETRY_DECK_PAGES.link);
-    expect(result.telemetryDeckPages?.power).toEqual(DEFAULT_TELEMETRY_DECK_PAGES.power);
-    expect(result.telemetryDeckPages?.tuning).toEqual(DEFAULT_TELEMETRY_DECK_PAGES.tuning);
-  });
-
-  it("v28 snaps an invalid telemetryDeckActivePage back to flight", () => {
+  it("v60 drops the telemetry deck's stored layout", () => {
     const result = migrateSettings(
-      {
-        telemetryDeckActivePage: "garbage",
-        telemetryDeckPages: undefined,
-      },
-      27,
+      { telemetryDeckActivePage: "power", telemetryDeckPages: { power: ["roll"] }, locale: "de" },
+      59,
     );
-    expect(result.telemetryDeckActivePage).toBe("flight");
-  });
-
-  it("v28 normalizes a missing telemetryDeckPages payload to defaults", () => {
-    const result = migrateSettings(
-      { telemetryDeckActivePage: "flight", telemetryDeckPages: undefined },
-      27,
-    );
-    expect(result.telemetryDeckPages?.flight).toEqual(DEFAULT_TELEMETRY_DECK_PAGES.flight);
+    expect("telemetryDeckActivePage" in result).toBe(false);
+    expect("telemetryDeckPages" in result).toBe(false);
+    expect(result.locale).toBe("de");
   });
 
   it("v31 defaults videoTransportMode to auto for users coming from v30", () => {
@@ -301,6 +281,6 @@ describe("migrateSettings", () => {
     expect(localStorage.getItem("__convexAuthJWT_example")).toBeNull();
     expect(localStorage.getItem("ados:keep")).toBe("1");
     localStorage.removeItem("ados:keep");
-    expect(useSettingsStore.persist.getOptions().version).toBe(59);
+    expect(useSettingsStore.persist.getOptions().version).toBe(60);
   });
 });

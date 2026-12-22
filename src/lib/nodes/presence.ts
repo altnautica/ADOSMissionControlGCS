@@ -14,10 +14,11 @@
  *
  * Presence is the other half of the same honesty rule: a persisted telemetry
  * value is only worth anything while the node is still being heard from, so
- * `nodeLiveness` derives live/stale/offline from the newest heard-from
- * timestamp either presence source carries. The display cells and the command
- * gates both judge freshness through it, so a row whose readings have gone
- * dark can never keep enabled flight controls beside them.
+ * `selectNodeLiveness` derives live/stale/offline for a fleet id from the
+ * newest moment any source heard from it. The grid counters, the sidebar, the
+ * Nodes and Swarm boards and the command gates all read it, so one node is
+ * never live in one place and offline in another, and a row whose readings
+ * have gone dark never keeps enabled flight controls beside them.
  *
  * @module nodes/presence
  * @license GPL-3.0-only
@@ -28,11 +29,13 @@ import {
   OFFLINE_THRESHOLD_MS,
 } from "@/lib/agent/freshness";
 import { TELEMETRY_STALE_MS } from "@/lib/telemetry/freshness";
-import type {
-  CommandNodeStatus,
-  CommandTelemetrySnapshot,
-  StreamedTelemetry,
+import {
+  useCommandFleetStore,
+  type CommandNodeStatus,
+  type CommandTelemetrySnapshot,
+  type StreamedTelemetry,
 } from "@/stores/command-fleet-store";
+import { useNodeRegistryStore } from "@/stores/node-registry/node-registry-store";
 
 /** How current a node's last contact is. */
 export type CommandAgentLiveness = "live" | "stale" | "offline";
@@ -73,16 +76,34 @@ export function nodeLastSeen(
   return candidates.length > 0 ? Math.max(...candidates) : null;
 }
 
+const NODE_ID_PREFIX = "node:";
+
 /**
- * How live a node is right now. A direct-connect FC never ages against the
- * heartbeat clock — its row exists only while its transport is open.
+ * How live the node with this fleet id is, read from the registry and the
+ * status rows. `member` is the caller's own membership row, when it holds one:
+ * a node paired a moment ago is in the list before the registry has it.
+ *
+ * A flight controller's heartbeat is left out: the readings these surfaces show
+ * come from the agent, and a live FC link does not make the agent's last
+ * snapshot current.
  */
-export function nodeLiveness(
-  node: NodePresence,
-  status: CommandNodeStatus | undefined,
+export function selectNodeLiveness(
+  id: string,
+  member?: NodePresence,
+  now: number = Date.now(),
 ): CommandAgentLiveness {
-  if (node.isDirectFc === true) return "live";
-  return livenessFromTimestamp(nodeLastSeen(node, status));
+  if (member?.isDirectFc === true) return "live";
+  const entry = useNodeRegistryStore.getState().nodes[id];
+  // A directly connected flight controller has no agent presence; its registry
+  // row exists only while its transport is open.
+  if (entry && entry.presence.sources.length === 0 && entry.fc.managedId !== null) return "live";
+  const deviceId = id.startsWith(NODE_ID_PREFIX) ? id.slice(NODE_ID_PREFIX.length) : id;
+  const heard = Math.max(
+    member?.lastSeen ?? 0,
+    entry?.presence.lastHeartbeat ?? 0,
+    useCommandFleetStore.getState().nodeStatuses[deviceId]?.updatedAt ?? 0,
+  );
+  return livenessFromTimestamp(heard, now);
 }
 
 /**

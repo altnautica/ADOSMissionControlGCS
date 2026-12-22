@@ -21,8 +21,9 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NO_VALUE } from "@/components/ui/stat";
 import {
   useVideoStore,
   type VideoTransport,
@@ -58,17 +59,19 @@ interface Props {
   retryDelaySec: number;
 }
 
-const TRANSPORT_LABELS: Record<VideoTransport, string> = {
-  "lan-whep": "LAN DIRECT",
-  "off": "OFF",
-  "unknown": "—",
+/** `command.videoTransportSwitcher` key naming the active transport. */
+const TRANSPORT_KEYS: Record<VideoTransport, string | null> = {
+  "lan-whep": "lanDirect",
+  "off": "off",
+  "unknown": null,
 };
 
-const STAGE_LABELS: Record<string, string> = {
+/** `command.videoTransportSwitcher.stage.*` key for a connect stage. */
+const STAGE_KEYS: Record<string, string> = {
   "starting": "starting",
-  "ice-gathering": "gathering ICE candidates",
-  "sdp-exchange": "exchanging SDP",
-  "ontrack-wait": "waiting for video track",
+  "ice-gathering": "iceGathering",
+  "sdp-exchange": "sdpExchange",
+  "ontrack-wait": "ontrackWait",
   "connected": "connected",
 };
 
@@ -193,19 +196,24 @@ export function VideoTransportSwitcher(props: Props) {
   // explicit report counts; an unknown state is not evidence of a stop.
   const agentVideoStopped = agentVideoState === "stopped" || agentVideoState === "error";
 
-  // Pill label: in Auto mode show "AUTO · <current>"; pinned shows just current.
-  // AUTO·FAILED variant and the retrying countdown.
+  // Pill label: in Auto mode "Auto · <current>"; pinned shows just the current
+  // transport, its failure, or the retry countdown.
+  const transportName = (transport: VideoTransport) => {
+    const key = TRANSPORT_KEYS[transport];
+    return key === null ? NO_VALUE : tq(key);
+  };
   const pillLabel = (() => {
-    if (agentVideoStopped) return "AGENT VIDEO STOPPED";
-    if (transportMode === "off" || activeTransport === "off") return "OFF";
-    if (retryDelaySec > 0) return `RETRYING IN ${retryDelaySec}s`;
-    if (cascadeState === "connecting") return "CONNECTING…";
+    if (agentVideoStopped) return tq("agentVideoStopped");
+    if (transportMode === "off" || activeTransport === "off") return tq("off");
+    if (retryDelaySec > 0) return tq("retryingIn", { seconds: retryDelaySec });
+    if (cascadeState === "connecting") return tq("connecting");
     if (cascadeState === "failed") {
-      if (transportMode === "auto") return "AUTO · FAILED";
-      return `${TRANSPORT_LABELS[transportMode]} FAILED`;
+      return tq("transportFailed", {
+        transport: transportMode === "auto" ? tq("auto") : transportName(transportMode),
+      });
     }
-    const cur = TRANSPORT_LABELS[activeTransport];
-    return transportMode === "auto" ? `AUTO · ${cur}` : cur;
+    const current = transportName(activeTransport);
+    return transportMode === "auto" ? `${tq("auto")} · ${current}` : current;
   })();
 
   const showLatency =
@@ -218,7 +226,7 @@ export function VideoTransportSwitcher(props: Props) {
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "absolute top-2 left-2 z-20 px-2 py-0.5 rounded bg-scrim/60 backdrop-blur-sm",
-          "text-2xs font-mono text-text-secondary flex items-center gap-1.5",
+          "text-2xs text-text-secondary flex items-center gap-1.5",
           "hover:bg-scrim/80 transition-colors select-none cursor-pointer",
           "focus:outline-none focus:ring-1 focus:ring-accent-primary",
         )}
@@ -235,7 +243,7 @@ export function VideoTransportSwitcher(props: Props) {
         <span>{pillLabel}</span>
         {showLatency && (
           <span title={tq("networkRoundTripChromePlayout")}>
-            · {latencyMs}ms link
+            · {tq("linkLatency", { ms: latencyMs })}
           </span>
         )}
         <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
@@ -296,7 +304,7 @@ function DropdownPanel(props: DropdownProps) {
       id="video-transport-dropdown"
       className={cn(
         "absolute top-9 left-2 z-50 w-64 rounded bg-scrim/90 backdrop-blur-md",
-        "border border-on-media/10 text-2xs font-mono text-text-secondary",
+        "border border-on-media/10 text-2xs text-text-secondary",
         "shadow-2xl py-1",
       )}
       role="menu"
@@ -315,7 +323,7 @@ function DropdownPanel(props: DropdownProps) {
         selected={mode === "lan-whep"}
         active={activeTransport === "lan-whep"}
         available={hasLanWhep}
-        unavailableReason="No agent on LAN"
+        unavailableReason={tk("noLanAgent")}
         health={transportHealth["lan-whep"]}
         focused={focusedIdx === 1}
         onClick={() => hasLanWhep && onSelect("lan-whep")}
@@ -334,10 +342,10 @@ function DropdownPanel(props: DropdownProps) {
         <>
           <Divider />
           <div className="px-2 py-1.5 text-status-serious text-2xs leading-tight">
-            <div className="font-semibold mb-0.5">⚠ Agent video stopped</div>
+            <div className="font-semibold mb-0.5">{tk("agentVideoStopped")}</div>
             <div className="text-text-tertiary">
               {tk("theAgentAposSVideo")}
-              <code className="px-1">ados-video</code> on the SBC.
+              <code className="px-1">ados-video</code>
             </div>
           </div>
         </>
@@ -346,7 +354,7 @@ function DropdownPanel(props: DropdownProps) {
         <>
           <Divider />
           <div className="px-2 py-1.5 text-status-error text-2xs leading-tight">
-            <div className="font-semibold mb-0.5">⚠ Last attempt failed</div>
+            <div className="font-semibold mb-0.5">{tk("lastAttemptFailed")}</div>
             <div className="text-text-tertiary">{cascadeError}</div>
             <button
               onClick={onRetry}
@@ -374,6 +382,7 @@ interface OptionProps {
 }
 
 function Option(props: OptionProps) {
+  const tk = useTranslations("command.videoTransportSwitcher");
   const { label, selected, active, available, unavailableReason, health, focused, onClick } = props;
   const dotColor = !available
     ? dotColorForUnavailable()
@@ -382,13 +391,13 @@ function Option(props: OptionProps) {
       : "bg-status-warning";
   const failed = health?.state === "failed";
   const stageLabel =
-    health?.lastAttemptStage && health.lastAttemptStage in STAGE_LABELS
-      ? STAGE_LABELS[health.lastAttemptStage]
+    health?.lastAttemptStage && health.lastAttemptStage in STAGE_KEYS
+      ? tk(`stage.${STAGE_KEYS[health.lastAttemptStage]}`)
       : null;
   const tooltip = !available
     ? unavailableReason
     : failed
-      ? `${health?.lastErrorCode ?? "error"}${stageLabel ? ` (during ${stageLabel})` : ""}: ${health?.lastError ?? "unknown"}`
+      ? [health?.lastErrorCode, stageLabel, health?.lastError].filter(Boolean).join(" · ")
       : undefined;
 
   return (
@@ -408,13 +417,12 @@ function Option(props: OptionProps) {
     >
       <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", dotColor)} />
       <span className={cn("flex-1", active && "text-text-primary")}>{label}</span>
-      {/* Labelled "Connect: Xms" so users don't confuse it with the live RTT
-          shown in the pill. */}
+      {/* The time it took to connect, not the live round trip in the pill. */}
       {health?.connectMs != null && health.state === "ok" && (
-        <span className="text-text-tertiary text-2xs">Connect {health.connectMs}ms</span>
+        <span className="text-text-tertiary text-2xs">{tk("connectedIn", { ms: health.connectMs })}</span>
       )}
-      {failed && <span className="text-status-error text-2xs">⚠</span>}
-      {selected && <span className="text-accent-primary">●</span>}
+      {failed && <AlertTriangle size={11} className="text-status-error" aria-hidden />}
+      {selected && <Check size={12} className="text-accent-primary" aria-hidden />}
     </button>
   );
 }

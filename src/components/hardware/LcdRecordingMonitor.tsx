@@ -17,9 +17,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Disc, RefreshCw, Loader2 } from "lucide-react";
+import { Disc, RefreshCw } from "lucide-react";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import type { RecordingFile, RecordingStopped } from "@/lib/agent/agent-api.generated";
 import { RecordingResultList } from "./RecordingResultList";
@@ -59,8 +61,9 @@ function formatStarted(item: RecordingFile): string | null {
  * heartbeat intervals. */
 const OPTIMISTIC_CONFIRM_MS = 15_000;
 
-export function LcdRecordingMonitor() {
-  const client = useAgentConnectionStore((s) => s.client);
+export function LcdRecordingMonitor({ nodeDeviceId }: { nodeDeviceId: string | null }) {
+  // This node's own connection only: a start or stop must not land on another box.
+  const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const videoRecording = useAgentCapabilitiesStore((s) => s.videoRecording);
   const t = useTranslations("hardware.lcdRecordingMonitor");
   const { toast } = useToast();
@@ -184,77 +187,55 @@ export function LcdRecordingMonitor() {
   const startDisabled = !client || pending || streamPublishing === false;
 
   return (
-    <section className="flex flex-col rounded border border-border-default bg-bg-secondary">
-      <header className="flex items-center justify-between border-b border-border-default px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Disc size={16} className="text-accent-primary" />
-          <h2 className="text-sm font-display font-semibold text-text-primary">
-            {t("title")}
-          </h2>
-        </div>
+    <Card
+      title={t("title")}
+      icon={Disc}
+      trailing={
         <span
           data-testid="recording-badge"
           data-recording={isRecording}
           className={cn(
-            "rounded px-2 py-0.5 text-2xs font-medium",
-            isRecording
-              ? "bg-status-error/15 text-status-error"
-              : "bg-bg-tertiary text-text-tertiary",
+            "rounded-sm px-1.5 py-0.5 text-2xs font-medium",
+            isRecording ? "bg-status-error/15 text-status-error" : "bg-bg-tertiary text-text-tertiary",
           )}
         >
           {isRecording ? t("badgeRecording") : t("badgeIdle")}
         </span>
-      </header>
-
-      <div className="flex flex-col gap-3 px-4 py-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      }
+      bodyClassName="gap-3"
+    >
+        <div className="flex items-center justify-between gap-2">
           {isRecording ? (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="danger"
               onClick={() => void onStop()}
               disabled={!client || pending}
               data-testid="stop-recording"
-              className={cn(
-                "rounded border border-status-error/40 bg-status-error/15 px-3 py-1.5 text-xs font-medium text-status-error",
-                "hover:bg-status-error/25 transition-colors",
-                (!client || pending) && "cursor-not-allowed opacity-60",
-              )}
             >
               {t("stopRecording")}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="secondary"
               onClick={() => void onStart()}
               disabled={startDisabled}
               data-testid="start-recording"
-              className={cn(
-                "rounded border border-border-default bg-bg-tertiary px-3 py-1.5 text-xs font-medium text-text-primary",
-                "hover:border-accent-primary/40 transition-colors",
-                startDisabled && "cursor-not-allowed opacity-60",
-              )}
             >
               {t("startRecording")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<RefreshCw size={12} />}
+            loading={loading}
+            disabled={!client}
             onClick={() => void fetchList()}
-            disabled={!client || loading}
-            className={cn(
-              "flex items-center gap-1.5 rounded px-2 py-1 text-2xs font-medium text-text-secondary",
-              "border border-border-default hover:border-accent-primary/40 hover:text-text-primary",
-              (!client || loading) && "cursor-not-allowed opacity-60",
-            )}
-            aria-label={t("refresh")}
           >
-            {loading ? (
-              <Loader2 size={12} className="animate-spin" />
-            ) : (
-              <RefreshCw size={12} />
-            )}
             {t("refresh")}
-          </button>
+          </Button>
         </div>
         {unconfirmed != null ? (
           <p role="status" className="text-2xs text-status-warning">
@@ -269,7 +250,7 @@ export function LcdRecordingMonitor() {
         {lastResult ? <RecordingResultList result={lastResult} /> : null}
 
         <div
-          className="max-h-64 overflow-y-auto rounded border border-border-default bg-bg-tertiary"
+          className="max-h-64 overflow-y-auto rounded-md bg-bg-tertiary/50"
           data-testid="recording-list"
         >
           {loading && items.length === 0 ? (
@@ -303,7 +284,6 @@ export function LcdRecordingMonitor() {
             </ul>
           )}
         </div>
-      </div>
-    </section>
+    </Card>
   );
 }

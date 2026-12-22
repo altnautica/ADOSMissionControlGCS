@@ -7,6 +7,7 @@
  */
 
 import type { useTranslations } from "next-intl";
+import type { StatTone } from "@/components/ui/stat";
 import type {
   RadioLinkState,
   RadioTopology,
@@ -65,12 +66,6 @@ export function linkStateTone(state: RadioLinkState): RadioDiagTone {
   }
 }
 
-// Badge chip classes (border / bg / text) for the coarse link state, keyed to
-// its tone so the state chip matches the diagnosis chip beside it.
-export function linkStateBadgeClass(state: RadioLinkState): string {
-  return toneBadgeClass(linkStateTone(state));
-}
-
 // Whether a link is carrying anything, for the surfaces that summarise a node
 // in one badge. Three answers, not two: "unproven" is a link whose transmitter
 // is running while nothing has confirmed reception. Collapsing it into "down"
@@ -110,6 +105,29 @@ export function peerLinkLabel(
   };
   return t(map[peerLink]);
 }
+
+// Linked is healthy, still searching is a warning (the radio is up but the peer
+// has not been heard yet), and no peer is an error.
+export const PEER_LINK_TONE: Record<RadioPeerLink, RadioDiagTone> = {
+  linked: "success",
+  searching: "warning",
+  no_peer: "error",
+};
+
+// Hopping is a normal transient state, so only searching warns.
+export const HOP_STATE_TONE: Record<RadioHopState, RadioDiagTone> = {
+  idle: "muted",
+  searching: "warning",
+  locked: "success",
+  hopping: "muted",
+};
+
+export const ACQUIRE_STATE_TONE: Record<RadioAcquireState, RadioDiagTone> = {
+  idle: "muted",
+  searching: "warning",
+  locked: "success",
+  "no-peer": "error",
+};
 
 export function hopStateLabel(
   t: ReturnType<typeof useTranslations>,
@@ -223,42 +241,11 @@ export function linkDiagTone(diag: RadioLinkDiag): RadioDiagTone {
   }
 }
 
-// Badge chip classes (border / bg / text) for a semantic tone. Shared by the
-// link-state and link-diagnosis chips so the two read as one vocabulary.
-export function toneBadgeClass(tone: RadioDiagTone): string {
-  switch (tone) {
-    case "success":
-      return "border-status-success/40 bg-status-success/10 text-status-success";
-    case "warning":
-      return "border-status-warning/40 bg-status-warning/10 text-status-warning";
-    case "error":
-      return "border-status-error/40 bg-status-error/10 text-status-error";
-    case "muted":
-      return "border-border-default bg-bg-tertiary text-text-tertiary";
-  }
-}
-
-// Text colour for a semantic tone, for the surfaces that render a reading as a
-// plain value rather than a chip (health tiles, definition-list rows). Muted is
-// deliberately the secondary text colour, not a status colour: a reading the
-// node never sent has no status to show.
-export function toneTextClass(tone: RadioDiagTone): string {
-  switch (tone) {
-    case "success":
-      return "text-status-success";
-    case "warning":
-      return "text-status-warning";
-    case "error":
-      return "text-status-error";
-    case "muted":
-      return "text-text-secondary";
-  }
-}
-
-// Badge chip classes for the verdict, keyed to its semantic tone so the
-// LinkHealthCard and DroneRadioPanel chips match.
-export function linkDiagBadgeClass(diag: RadioLinkDiag): string {
-  return toneBadgeClass(linkDiagTone(diag));
+/** The reading tone for a verdict: a healthy one is neutral, so only a fault
+ * takes a colour, and one nobody reported is muted, so it never reads as
+ * healthy. */
+export function diagStatTone(tone: RadioDiagTone): StatTone {
+  return tone === "success" ? "default" : tone;
 }
 
 // Friendly band label. The agent emits the U-NII band slug; render a
@@ -271,4 +258,10 @@ export function bandLabel(
   if (band === "u-nii-3") return t("bandState.unii3");
   if (band === "all") return t("bandState.all");
   return band;
+}
+
+/** A channel with its frequency when known; null when no channel was reported. */
+export function channelText(channel: number | null, freqMhz: number | null): string | null {
+  if (channel == null) return null;
+  return freqMhz == null ? `CH ${channel}` : `CH ${channel} (${freqMhz.toFixed(0)} MHz)`;
 }

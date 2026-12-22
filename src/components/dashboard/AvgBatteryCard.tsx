@@ -17,7 +17,9 @@ import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
 import { selectFleetSummary } from "@/stores/node-registry/fleet-summary";
 import { batteryBand, useBatteryThresholds } from "@/lib/battery-bands";
 import { Card } from "@/components/ui/card";
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { Meter } from "@/components/ui/meter";
+import { StatRow } from "@/components/ui/stat";
+import { CardHeadline } from "./CardHeadline";
 
 export function AvgBatteryCard() {
   const t = useTranslations("dashboard");
@@ -30,14 +32,12 @@ export function AvgBatteryCard() {
 
   if (averagePct === null || averageVoltage === null || lowest === null) {
     return (
-      <Card title={t("avgBattery.title")}>
-        <div className="flex items-center justify-between">
-          <span className="text-2xs text-text-tertiary">
-            {t("avgBattery.noneReporting")}
-          </span>
-          <span className="text-lg font-mono font-semibold text-text-tertiary">—</span>
-        </div>
-      </Card>
+      <Card
+        title={t("avgBattery.title")}
+        trailing={<CardHeadline value={null} label={t("avgBattery.average")} />}
+        state="empty"
+        emptyText={t("avgBattery.noneReporting")}
+      />
     );
   }
 
@@ -45,45 +45,31 @@ export function AvgBatteryCard() {
   const lowestName = profiles[lowest.drone.id]?.displayName ?? lowest.drone.name;
 
   return (
-    <Card title={t("avgBattery.title")}>
-      <div className="flex items-center justify-between mb-3">
-        <div>
-          <span className="text-2xs text-text-secondary">{t("avgBattery.average")}</span>
-          <span className="text-2xs text-text-tertiary ml-2 font-mono tabular-nums">
-            {averageVoltage.toFixed(1)}V
-          </span>
-        </div>
-        <span className="text-lg font-mono font-semibold text-text-primary tabular-nums">
-          {Math.round(averagePct)}%
-        </span>
-      </div>
-      <ProgressBar value={averagePct} showLabel={false} />
-      <div className="flex items-center justify-between mt-2">
-        <span className="text-2xs text-text-tertiary">
-          {t("avgBattery.lowCount", { count: lowCount })}
-        </span>
-        <span className="text-2xs text-text-tertiary">
-          {t("avgBattery.reportingCount", { count: reporting.length })}
-        </span>
-      </div>
-      {lowestName && (
-        <div className="flex items-center justify-between mt-2 pt-2 border-t border-border-default">
-          <span className="text-2xs text-text-tertiary truncate mr-2">
-            {t("avgBattery.lowestLabel", { name: lowestName })}
-          </span>
-          <span
-            className={`text-2xs font-mono tabular-nums ${
-              lowestBand === "critical"
-                ? "text-status-error"
-                : lowestBand === "warning"
-                  ? "text-status-warning"
-                  : "text-text-secondary"
-            }`}
-          >
-            {Math.round(lowest.remaining)}% / {lowest.voltage.toFixed(1)}V
-          </span>
-        </div>
-      )}
+    <Card
+      title={t("avgBattery.title")}
+      trailing={<CardHeadline value={`${Math.round(averagePct)}%`} label={t("avgBattery.average")} />}
+    >
+      <Meter
+        bare
+        badWhen="low"
+        warn={thresholds.warningPct}
+        crit={thresholds.criticalPct}
+        className="my-1"
+        label={t("avgBattery.average")}
+        value={averagePct}
+      />
+      <StatRow label={t("avgBattery.average")} value={`${averageVoltage.toFixed(1)}V`} />
+      <StatRow
+        label={t("avgBattery.lowestLabel", { name: lowestName })}
+        value={`${Math.round(lowest.remaining)}% / ${lowest.voltage.toFixed(1)}V`}
+        tone={lowestBand === "critical" ? "error" : lowestBand === "warning" ? "warning" : "default"}
+      />
+      <StatRow
+        text
+        label={t("avgBattery.reportingCount", { count: reporting.length })}
+        value={t("avgBattery.lowCount", { count: lowCount })}
+        tone={lowCount > 0 ? "warning" : "muted"}
+      />
     </Card>
   );
 }

@@ -13,7 +13,7 @@ export function DashboardMap() {
     <FleetMap
       drones={drones}
       onDroneClick={selectDrone}
-      className="w-full h-full min-h-[300px]"
+      className="h-full w-full"
     />
   );
 }

@@ -46,9 +46,10 @@ describe("LinkCell coarse-state fallback", () => {
     const { container } = renderWithIntl(
       <LinkCell radio={radioIn("connected")} freshness="fresh" />,
     );
-    expect(container.querySelector("[title]")!.className).toContain(
-      "status-success",
-    );
+    // Healthy is quiet: a green dot on a neutral chip.
+    const chip = container.querySelector("[title]")!;
+    expect(chip.className).not.toContain("status-warning");
+    expect(chip.innerHTML).toContain("status-success");
   });
 
   it("prefers the node's own diagnosis over the coarse state when it has one", () => {

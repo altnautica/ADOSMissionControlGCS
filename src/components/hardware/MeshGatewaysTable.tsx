@@ -10,6 +10,8 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { meshApiFromAgent } from "@/lib/api/ground-station/mesh-source";
@@ -64,30 +66,21 @@ export function MeshGatewaysTable() {
   };
 
   if (gateways.length === 0) {
-    return (
-      <div className="p-4 bg-bg-primary border border-border-default/40">
-        <div className="text-sm text-text-tertiary italic">{t("noGateways")}</div>
-      </div>
-    );
+    return <Card title={t("gateways")} state="empty" emptyText={t("noGateways")} />;
   }
 
   return (
-    <div className="bg-bg-primary border border-border-default/40">
-      <div className="px-4 py-2 flex items-center justify-between border-b border-border-default/40">
-        <div className="text-sm font-medium text-text-primary">
-          {t("gateways")} ({gateways.length})
-        </div>
-        <button
-          type="button"
-          onClick={onAuto}
-          className="px-2 py-1 text-2xs text-text-secondary border border-border-default/60 hover:text-text-primary hover:bg-bg-primary transition-colors"
-        >
+    <Card
+      title={`${t("gateways")} (${gateways.length})`}
+      help={t("pinHint")}
+      trailing={
+        <Button size="sm" variant="secondary" onClick={onAuto}>
           {t("autoPick")}
-        </button>
-      </div>
-      <div className="px-4 py-2 text-2xs text-text-tertiary italic border-b border-border-default/40">
-        {t("pinHint")}
-      </div>
+        </Button>
+      }
+      padding={false}
+      bodyClassName="pt-1.5"
+    >
       <div className="overflow-x-auto">
       <table
         role="table"
@@ -95,12 +88,12 @@ export function MeshGatewaysTable() {
         className="w-full text-xs"
       >
         <thead>
-          <tr className="text-text-tertiary">
-            <th scope="col" className="px-4 py-2 text-left">{t("colGateway")}</th>
-            <th scope="col" className="px-4 py-2 text-right">{t("colUp")}</th>
-            <th scope="col" className="px-4 py-2 text-right">{t("colDown")}</th>
-            <th scope="col" className="px-4 py-2 text-right">{t("colTq")}</th>
-            <th scope="col" className="px-4 py-2 text-right">{t("colAction")}</th>
+          <tr className="text-2xs text-text-tertiary">
+            <th scope="col" className="px-3 py-1.5 font-medium text-left">{t("colGateway")}</th>
+            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colUp")}</th>
+            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colDown")}</th>
+            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colTq")}</th>
+            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colAction")}</th>
           </tr>
         </thead>
         <tbody>
@@ -116,30 +109,31 @@ export function MeshGatewaysTable() {
                 onKeyDown={onRowKeyDown(idx, gw.mac, isSelected)}
                 className={
                   isSelected
-                    ? "border-t border-border-default/20 bg-accent-primary/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
-                    : "border-t border-border-default/20 hover:bg-bg-primary focus:outline-none focus:bg-accent-primary/10 focus-visible:ring-1 focus-visible:ring-accent-primary"
+                    ? "border-t border-border-default bg-accent-primary/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
+                    : "border-t border-border-default hover:bg-bg-tertiary/40 focus:outline-none focus:bg-accent-primary/10 focus-visible:ring-1 focus-visible:ring-accent-primary"
                 }
               >
-                <th scope="row" className="px-4 py-2 text-left font-mono text-text-primary">
-                  {isSelected ? "★ " : ""}{gw.mac}
+                <th scope="row" className="px-3 py-1.5 text-left font-mono text-text-primary">
+                  {gw.mac}
+                  {isSelected && <span className="ml-1.5 text-2xs text-accent-primary">{t("selected")}</span>}
                 </th>
-                <td className="px-4 py-2 text-right font-mono text-text-secondary">
+                <td className="px-3 py-1.5 text-right font-mono text-text-secondary">
                   {gw.class_up_kbps} kbps
                 </td>
-                <td className="px-4 py-2 text-right font-mono text-text-secondary">
+                <td className="px-3 py-1.5 text-right font-mono text-text-secondary">
                   {gw.class_down_kbps} kbps
                 </td>
-                <td className="px-4 py-2 text-right font-mono text-text-primary">{gw.tq}</td>
-                <td className="px-4 py-2 text-right">
-                  <button
-                    type="button"
+                <td className="px-3 py-1.5 text-right font-mono text-text-primary">{gw.tq}</td>
+                <td className="px-3 py-1.5 text-right">
+                  <Button
+                    size="sm"
+                    variant="secondary"
                     onClick={() => onPin(gw.mac)}
                     aria-label={t("pinGatewayAriaLabel", { mac: gw.mac })}
                     disabled={isSelected}
-                    className="px-2 py-1 text-2xs text-accent-primary border border-accent-primary/40 hover:bg-accent-primary/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {t("pinGateway")}
-                  </button>
+                  </Button>
                 </td>
               </tr>
             );
@@ -147,6 +141,6 @@ export function MeshGatewaysTable() {
         </tbody>
       </table>
       </div>
-    </div>
+    </Card>
   );
 }

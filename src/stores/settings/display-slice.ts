@@ -1,16 +1,13 @@
 /**
  * Display slice for the persisted settings store. Owns visual + theme +
- * locale + map + Cesium + alerts + onboarding + guidance-line + telemetry-
- * deck preferences. Default residence for general user-preference fields
+ * locale + map + Cesium + alerts + onboarding + guidance-line
+ * preferences. Default residence for general user-preference fields
  * that do not fit the network, command-tab, or video buckets.
  *
  * @license GPL-3.0-only
  */
 
-import {
-  DEFAULT_PARAM_COLUMNS,
-  cloneDefaultTelemetryDeckPages,
-} from "../settings-store/constants";
+import { DEFAULT_PARAM_COLUMNS } from "../settings-store/constants";
 import { clampTileZoom } from "@/lib/tile-math";
 import type { SettingsSliceFactory, SettingsStoreState } from "./types";
 
@@ -108,8 +105,6 @@ export const displayDefaults: Partial<SettingsStoreState> = {
   guidanceHdgEnabled: true,
   guidanceTrackWpEnabled: true,
   guidanceTgtHdgEnabled: true,
-  telemetryDeckActivePage: "flight",
-  telemetryDeckPages: cloneDefaultTelemetryDeckPages(),
   pushThemeToAgents: true,
 };
 
@@ -168,10 +163,6 @@ export const createDisplayActions: SettingsSliceFactory<
     | "setGuidanceHdgEnabled"
     | "setGuidanceTrackWpEnabled"
     | "setGuidanceTgtHdgEnabled"
-    | "setTelemetryDeckActivePage"
-    | "setTelemetryDeckPageMetrics"
-    | "toggleTelemetryDeckPageMetric"
-    | "moveTelemetryDeckMetric"
     | "resetGuidanceDefaults"
     | "setLocale"
     | "setThemeMode"
@@ -273,54 +264,6 @@ export const createDisplayActions: SettingsSliceFactory<
   setGuidanceHdgEnabled: (v) => set({ guidanceHdgEnabled: v }),
   setGuidanceTrackWpEnabled: (v) => set({ guidanceTrackWpEnabled: v }),
   setGuidanceTgtHdgEnabled: (v) => set({ guidanceTgtHdgEnabled: v }),
-  setTelemetryDeckActivePage: (page) => set({ telemetryDeckActivePage: page }),
-  setTelemetryDeckPageMetrics: (page, metrics) =>
-    set((s) => ({
-      telemetryDeckPages: {
-        ...s.telemetryDeckPages,
-        [page]: [...new Set(metrics)],
-      },
-    })),
-  toggleTelemetryDeckPageMetric: (page, metric) =>
-    set((s) => {
-      const current = s.telemetryDeckPages[page] ?? [];
-      if (current.includes(metric)) {
-        if (current.length <= 1) return {};
-        return {
-          telemetryDeckPages: {
-            ...s.telemetryDeckPages,
-            [page]: current.filter((m) => m !== metric),
-          },
-        };
-      }
-      return {
-        telemetryDeckPages: {
-          ...s.telemetryDeckPages,
-          [page]: [...current, metric],
-        },
-      };
-    }),
-  moveTelemetryDeckMetric: (page, fromIndex, toIndex) =>
-    set((s) => {
-      const current = [...(s.telemetryDeckPages[page] ?? [])];
-      if (
-        fromIndex < 0
-        || toIndex < 0
-        || fromIndex >= current.length
-        || toIndex >= current.length
-        || fromIndex === toIndex
-      ) {
-        return {};
-      }
-      const [moved] = current.splice(fromIndex, 1);
-      current.splice(toIndex, 0, moved);
-      return {
-        telemetryDeckPages: {
-          ...s.telemetryDeckPages,
-          [page]: current,
-        },
-      };
-    }),
   resetGuidanceDefaults: () =>
     set({
       guidanceHdgLength: 100,

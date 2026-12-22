@@ -12,6 +12,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { StatusDot } from "@/components/ui/status-dot";
 import { GripVertical } from "lucide-react";
 
 interface UplinkPriorityListProps {
@@ -22,19 +23,25 @@ interface UplinkPriorityListProps {
   disabled?: boolean;
 }
 
-function defaultLabel(iface: string): string {
-  switch (iface) {
-    case "ethernet":
-      return "Ethernet";
-    case "wifi_client":
-      return "WiFi Client";
-    case "modem_4g":
-      return "4G Modem";
-    case "ap":
-      return "Access Point";
-    default:
-      return iface;
-  }
+/** Uplink kind by the start of its interface name, as the agent's router names
+ * them, with the `hardware.uplinkPriorityList.*` name of each. */
+const UPLINK_KINDS: readonly [prefix: string, key: string][] = [
+  ["eth", "ethernet"],
+  ["wlan", "wifiClient"],
+  ["wifi", "wifiClient"],
+  ["wwan", "modem"],
+  ["modem", "modem"],
+  ["cellular", "modem"],
+  ["usb", "usb"],
+];
+
+/** Names an uplink's kind; one this build does not know keeps the agent's id. */
+export function useUplinkLabel(): (iface: string) => string {
+  const t = useTranslations("hardware.uplinkPriorityList");
+  return (iface) => {
+    const kind = UPLINK_KINDS.find(([prefix]) => iface.startsWith(prefix));
+    return kind ? t(kind[1]) : iface;
+  };
 }
 
 export function UplinkPriorityList({
@@ -48,7 +55,8 @@ export function UplinkPriorityList({
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
-  const label = labelFor ?? defaultLabel;
+  const uplinkLabel = useUplinkLabel();
+  const label = labelFor ?? uplinkLabel;
 
   const handleDragStart = (index: number) => (e: React.DragEvent) => {
     if (disabled) {
@@ -99,7 +107,7 @@ export function UplinkPriorityList({
 
   if (priority.length === 0) {
     return (
-      <div className="rounded border border-dashed border-border-default/60 px-3 py-4 text-center text-xs text-text-tertiary">
+      <div className="rounded-md px-3 py-4 text-center text-xs text-text-tertiary">
         {tk("noUplinksConfigured")}
       </div>
     );
@@ -121,10 +129,10 @@ export function UplinkPriorityList({
             onDrop={handleDrop(idx)}
             onDragEnd={handleDragEnd}
             className={cn(
-              "flex items-center gap-2 rounded border px-3 py-2 transition-colors",
+              "flex items-center gap-2 rounded-md border px-2.5 py-1.5 transition-colors",
               isHovered
                 ? "border-accent-primary bg-accent-primary/10"
-                : "border-border-default/40 bg-bg-tertiary",
+                : "border-transparent bg-bg-tertiary/50",
               isDragging && "opacity-50",
               !disabled && "cursor-grab",
               disabled && "cursor-not-allowed opacity-60",
@@ -135,14 +143,15 @@ export function UplinkPriorityList({
               className="text-text-tertiary"
               aria-hidden="true"
             />
-            <span className="flex-1 text-sm text-text-primary">
+            <span className="flex-1 text-xs text-text-primary">
               {label(iface)}
             </span>
             <span className="font-mono text-2xs text-text-tertiary">
               {iface}
             </span>
             {isActive ? (
-              <span className="rounded border border-status-success/40 bg-status-success/10 px-1.5 py-0.5 text-2xs font-medium text-status-success">
+              <span className="flex items-center gap-1.5 text-2xs text-text-secondary">
+                <StatusDot status="good" size="xs" label={tk("active")} />
                 {tk("active")}
               </span>
             ) : null}

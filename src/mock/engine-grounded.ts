@@ -39,12 +39,12 @@ export function tickGroundedDrone(
     vd: 0,
   };
   registry.updateFcTelemetry(nodeId, { lastHeartbeat: now, ...(position ? { position } : {}) });
+  const heading = position?.heading ?? 0;
+  protocol.emitAttitude({ timestamp: now, roll: 0, pitch: 0, yaw: heading, rollSpeed: 0, pitchSpeed: 0, yawSpeed: 0 });
   if (!selected) return;
 
-  const heading = position?.heading ?? 0;
   const battery = fc?.battery && { ...fc.battery, timestamp: now, current: 0 };
   const gps = fc?.gps && { ...fc.gps, timestamp: now };
-  protocol.emitAttitude({ timestamp: now, roll: 0, pitch: 0, yaw: heading, rollSpeed: 0, pitchSpeed: 0, yawSpeed: 0 });
   if (position) protocol.emitPosition(position);
   // A landed drone keeps reporting its pack and fix, so the take-off checks
   // read real values again after a Land instead of going stale.

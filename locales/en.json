@@ -354,12 +354,14 @@
       "requestControl": "Request command authority"
     },
     "statusText": {
-      "title": "Status Messages",
+      "title": "Status messages",
       "empty": "No messages yet"
     },
     "params": {
       "label": "Parameters",
-      "openHint": "Open Parameters →"
+      "openHint": "Open parameters →",
+      "loaded": "Loaded",
+      "open": "Open parameters"
     },
     "groups": {
       "compute": "Compute"
@@ -893,16 +895,16 @@
     "viewNodes": "Nodes",
     "viewSwarm": "Swarm",
     "logs": "Logs",
-    "flightLogs": "Flight Logs",
+    "flightLogs": "Flight logs",
     "expandLogs": "Expand logs panel",
     "collapseLogs": "Collapse logs panel",
-    "quickActions": "Quick Actions",
+    "quickActions": "Quick actions",
     "fleetStatus": {
-      "title": "Fleet Status",
-      "totalDrones": "Total Drones",
+      "title": "Fleet status",
+      "totalDrones": "Total drones",
       "statuses": {
         "online": "Online",
-        "inMission": "In Mission",
+        "inMission": "In mission",
         "idle": "Idle",
         "returning": "Returning",
         "maintenance": "Maintenance",
@@ -910,8 +912,8 @@
       }
     },
     "activeMissions": {
-      "title": "Active Missions",
-      "inFlight": "In Flight",
+      "title": "Active missions",
+      "inFlight": "In flight",
       "suites": {
         "sentry": "Sentry",
         "survey": "Survey",
@@ -920,7 +922,8 @@
         "sar": "SAR",
         "inspection": "Inspection"
       },
-      "noActiveMissions": "No active missions"
+      "noActiveMissions": "No active missions",
+      "linkLost": "Link lost"
     },
     "alerts": {
       "title": "Alerts",
@@ -931,7 +934,7 @@
       }
     },
     "avgBattery": {
-      "title": "Fleet Battery",
+      "title": "Fleet battery",
       "average": "Average",
       "lowCount": "{count} low",
       "reportingCount": "{count} reporting",
@@ -939,8 +942,9 @@
       "noneReporting": "No flight controller is reporting a battery"
     },
     "alertFeed": {
-      "title": "Recent Alerts",
-      "noAlerts": "No alerts"
+      "title": "Recent alerts",
+      "noAlerts": "No alerts",
+      "acknowledge": "Acknowledge"
     },
     "newLogs": "New log messages",
     "messages": "Messages",
@@ -956,11 +960,11 @@
       "noScriptsOnTheFlight": "No scripts on the flight controller yet."
     },
     "scrConfigCard": {
-      "scriptingEngine": "Scripting Engine",
+      "scriptingEngine": "Scripting engine",
       "enableTheOnboardLuaVM": "Enable the onboard Lua VM and size its resources",
       "scripting": "Scripting",
-      "heapSize": "Heap Size",
-      "vmInstructionCount": "VM Instruction Count",
+      "heapSize": "Heap size",
+      "vmInstructionCount": "VM instruction count",
       "rebootCommandSentToThe": "Reboot command sent to the flight controller",
       "failedToSendRebootCommand": "Failed to send reboot command",
       "scrDEBUGOPTS": "SCR_DEBUG_OPTS",
@@ -969,7 +973,7 @@
       "debugOptions": "Debug options ({value})"
     },
     "appletCatalog": {
-      "starterScripts": "Starter Scripts",
+      "starterScripts": "Starter scripts",
       "minimalExamplesToUploadRun": "Minimal examples to upload, run, and adapt. Each runs on the flight controller after a reboot.",
       "connectOverATransportThat": "Connect over a transport that supports file transfer to add scripts."
     },
@@ -980,12 +984,21 @@
     },
     "scriptConsole": {
       "clear": "Clear",
-      "scriptOutput": "Script Output",
+      "scriptOutput": "Script output",
       "scriptsOnly": "Scripts only"
     },
     "fleetTelemetryCard": {
-      "fleetTelemetry": "Fleet Telemetry",
-      "noConnectedDrones": "No connected drones"
+      "fleetTelemetry": "Fleet telemetry",
+      "noConnectedDrones": "No connected drones",
+      "armed": "{count} armed",
+      "armedState": "ARMED",
+      "disarmedState": "Disarmed",
+      "connected": "{count} connected",
+      "fix3d": "{fixed}/{total} 3D fix",
+      "linkLost": "Link lost",
+      "linkLostCount": "{count} link lost",
+      "lowSats": "{count} low satellites",
+      "sats": "{count} sats"
     },
     "fleetStatusCard": {
       "fcLinkLost": "FC link lost",
@@ -998,15 +1011,17 @@
       "filter": "Filter"
     },
     "quickActionsBar": {
-      "newMission": "New Mission",
+      "newMission": "New mission",
       "connectDrone": "Add a node",
-      "rthAll": "RTH All"
+      "rthAll": "RTH all"
     },
     "droneScriptsTab": {
-      "luaScripts": "Lua Scripts",
+      "luaScripts": "Lua scripts",
       "fileTransferUnavailableOnThis": "File transfer unavailable on this connection",
       "managingScriptsNeedsMAVLinkFile": "Managing scripts needs MAVLink file transfer. Connect to the flight controller directly (USB/serial/TCP) or through an ADOS agent to upload and manage scripts. The scripting-engine settings below still apply."
-    }
+    },
+    "overviewTitle": "Fleet",
+    "fitFleet": "Fit fleet"
   },
   "swarmView": {
     "title": "Swarm",
@@ -1054,7 +1069,8 @@
       "formationConfirmTitle": "Set formation to {formation}",
       "formationConfirmMessage": "{formation} will be written to {ready} of {total} selected slots: {names}",
       "formationDone": "{formation} saved on {count} slots. Each drone's swarm controller picks it up within a few seconds and flies it while in formation mode.",
-      "formationPartial": "Formation saved on {done} of {total} slots."
+      "formationPartial": "Formation saved on {done} of {total} slots.",
+      "moreNames": "+{count} more"
     },
     "broadcast": {
       "arm": "Broadcast",
@@ -1757,7 +1773,7 @@
   },
   "vision": {
     "cockpit": {
-      "close": "Close Vision",
+      "close": "Close vision",
       "engineTitle": "Vision engine",
       "running": "Running",
       "starting": "Starting vision…",
@@ -1795,7 +1811,7 @@
         "unscaled": "No range sensor to scale depth",
         "approx": "AR placement is approximate",
         "turnOff": "Turn off",
-        "closeView": "Close Vision view",
+        "closeView": "Close vision view",
         "setUp": "Set up",
         "options": "{layer} options"
       }
@@ -1805,16 +1821,16 @@
     "stateUnknownTitle": "Vision state unknown",
     "title": "Perception",
     "subtitle": "Detection models, execution tier, feed health, and live detections for this drone.",
-    "engineActive": "Engine Active",
-    "engineIdle": "Engine Idle",
+    "engineActive": "Engine active",
+    "engineIdle": "Engine idle",
     "backend": "Backend: {backend}",
-    "activeModel": "Active Model",
+    "activeModel": "Active model",
     "detectionsPerSec": "Detections / sec",
     "fps": "Vision FPS",
-    "lastFrame": "Last Frame",
+    "lastFrame": "Last frame",
     "lastFrameNow": "just now",
     "lastFrameAgo": "{seconds}s ago",
-    "modelRegistry": "Model Registry",
+    "modelRegistry": "Model registry",
     "cacheUsage": "Cache {used} / {max} MB",
     "refresh": "Refresh",
     "installed": "Installed",
@@ -1825,12 +1841,12 @@
     "listFailed": "Could not load models from the agent",
     "emptyRegistry": "No models in the registry yet.",
     "noAgent": "No LAN connection to this drone's agent. Open it from the sidebar to manage vision models.",
-    "detectionPreview": "Detection Preview",
+    "detectionPreview": "Detection preview",
     "overlayHint": "Bounding boxes draw over the live video here and on the main flight view.",
     "activeBadge": "Active",
     "customBadge": "Custom",
     "unverifiedBadge": "Unverified",
-    "setActive": "Set Active",
+    "setActive": "Set active",
     "notDetector": "Not a detector",
     "setActiveDone": "{id} is now the active detector",
     "setActiveFailed": "Could not set the active detector",
@@ -1928,7 +1944,9 @@
     "backendReasonUnknown": "no reason reported",
     "backendMock": "Detector backend is a test stand-in; detections are not from a real model.",
     "benchmarkOnly": "Benchmark only",
-    "benchmarkOnlyHint": "Weights carry research-use terms. Never installed by default; install explicitly for benchmarks."
+    "benchmarkOnlyHint": "Weights carry research-use terms. Never installed by default; install explicitly for benchmarks.",
+    "modelLoaded": "loaded",
+    "modelRegistered": "registered"
   },
   "nodeSettings": {
     "subtitle": "Configure this node's companion computer. Changes write straight to the agent over the LAN.",
@@ -2558,11 +2576,11 @@
   "command": {
     "overview": "Overview",
     "peripherals": "Peripherals",
-    "fleetNetwork": "Fleet Network",
+    "fleetNetwork": "Fleet network",
     "modules": "Modules",
     "pairedNodes": "PAIRED NODES",
     "noNodesPaired": "No nodes paired",
-    "pairFirstNode": "Pair Your First Node",
+    "pairFirstNode": "Pair your first node",
     "pairNewNode": "Add a node",
     "pairNode": "Add a node",
     "pairing": {
@@ -2593,14 +2611,14 @@
     "disconnect": "Disconnect",
     "connecting": "Connecting...",
     "waitingForAgent": "Waiting for agent connection...",
-    "agentConnected": "Agent Connected",
-    "agentDisconnected": "Agent Disconnected",
-    "directConnection": "Direct Connection",
+    "agentConnected": "Agent connected",
+    "agentDisconnected": "Agent disconnected",
+    "directConnection": "Direct connection",
     "paired": "Paired",
     "lastSeen": "Last seen",
     "neverConnected": "Never connected",
     "fleet": "Fleet",
-    "demoAgent": "Demo Agent",
+    "demoAgent": "Demo agent",
     "agent": "Agent",
     "selectNode": "Select a node from the sidebar to connect",
     "pairToStart": "Pair a node to get started",
@@ -2618,17 +2636,17 @@
     "discoveredOnYourNetwork": "Discovered on your network",
     "pair": "Pair",
     "connectingAutomatically": "Connecting automatically...",
-    "pairingFailed": "Pairing Failed",
-    "tryAgain": "Try Again",
+    "pairingFailed": "Pairing failed",
+    "tryAgain": "Try again",
     "pairOnThisNetwork": "Pair on this network",
-    "generateNewCode": "Generate New Code",
+    "generateNewCode": "Generate new code",
     "copyCode": "Copy code",
     "copyInstallCommand": "Copy install command",
     "expandRail": "Expand rail",
     "collapseRail": "Collapse rail",
-    "moduleStore": "Module Store",
+    "moduleStore": "Module store",
     "tier": "Tier",
-    "allAgents": "All Agents",
+    "allAgents": "All agents",
     "pairedCount": "{count} paired",
     "staleLastSeen": "Stale · last seen {label}",
     "offlineLastSeen": "Offline · last seen {label}",
@@ -2749,10 +2767,10 @@
       "local": "Local",
       "forgetLocal": "Forget local node",
       "agentLabel": {
-        "drone": "Drone Agent",
-        "groundStation": "Ground Agent",
-        "relay": "Relay Agent",
-        "receiver": "Receiver Agent",
+        "drone": "Drone agent",
+        "groundStation": "Ground agent",
+        "relay": "Relay agent",
+        "receiver": "Receiver agent",
         "workstation": "Workstation"
       }
     },
@@ -2842,9 +2860,16 @@
       "managementLink": "Management link",
       "reachBack": "Reach-back",
       "usbRehome": "USB rehome",
-      "radioNetworkHealth": "Radio / Network health",
+      "radioNetworkHealth": "Radio / network health",
       "refresh": "Refresh",
-      "recentActivity": "Recent activity"
+      "recentActivity": "Recent activity",
+      "eventCount": "{count, plural, one {# event} other {# events}}",
+      "noEvents": "No recent radio or network events.",
+      "phyIdle": "Idle",
+      "phyMuted": "Muted (no RF)",
+      "phyTransmitting": "Transmitting",
+      "wifiReassociating": "Re-associating",
+      "wifiStable": "Stable"
     },
     "dashboardAccessPinCard": {
       "dashboardAccess": "Dashboard access",
@@ -2860,28 +2885,55 @@
       "retry": "Retry",
       "clearThePINConnectedBrowsers": "Clear the PIN? Connected browsers will be signed out and the dashboard stays open until a new PIN is set.",
       "cancel": "Cancel",
-      "clearPIN": "Clear PIN"
+      "clearPIN": "Clear PIN",
+      "checking": "Checking",
+      "noPin": "No PIN",
+      "setPin": "Set PIN",
+      "setting": "Setting",
+      "setFailed": "The PIN was not set",
+      "confirmClear": "Confirm clear",
+      "clearing": "Clearing",
+      "clearFailed": "The PIN was not cleared"
     },
     "boardPinoutView": {
       "output": "Output",
-      "timerGroup": "Timer Group",
+      "timerGroup": "Timer group",
       "protocol": "Protocol",
       "notes": "Notes",
       "noOutputDataAvailable": "No output data available.",
-      "boardPinout": "Board Pinout",
+      "boardPinout": "Board pinout",
       "unknownBoardID": "Unknown board ID:",
       "timerGroupDataNotAvailable": "Timer group data not available for this board. Protocol conflict detection is disabled.",
-      "notInDatabase": "This board is not in the pinout database yet, so no pin map can be shown."
+      "notInDatabase": "This board is not in the pinout database yet, so no pin map can be shown.",
+      "boardId": "ID {id}",
+      "group": "Group {number}",
+      "summary": "{outputs} outputs · {groups} timer groups",
+      "waiting": "Waiting for the flight controller to identify its board."
     },
     "videoTransportSwitcher": {
       "switchVideoTransport": "Switch video transport",
       "videoTransportSwitcher": "Video transport switcher",
       "networkRoundTripChromePlayout": "Network round-trip + Chrome playout buffer. Click the chip in the bottom strip for a full breakdown.",
       "auto": "Auto",
-      "lanDirect": "LAN Direct",
+      "lanDirect": "LAN direct",
       "off": "Off",
       "theAgentAposSVideo": "The agent's video service is not running. Check",
-      "retry": "Retry"
+      "retry": "Retry",
+      "agentVideoStopped": "Agent video stopped",
+      "connectedIn": "Connected in {ms} ms",
+      "connecting": "Connecting",
+      "lastAttemptFailed": "Last attempt failed",
+      "linkLatency": "Link latency {ms} ms",
+      "noLanAgent": "No agent on this network",
+      "retryingIn": "Retrying in {seconds} s",
+      "transportFailed": "{transport} failed",
+      "stage": {
+        "starting": "Starting",
+        "iceGathering": "Finding a path",
+        "sdpExchange": "Negotiating",
+        "ontrackWait": "Waiting for video",
+        "connected": "Connected"
+      }
     },
     "fcSourcePicker": {
       "fcSource": "FC source",
@@ -2928,39 +2980,96 @@
       "clickScanNowToDiscover": "Click Scan Now to discover connected hardware",
       "failedSteps": "Failed steps",
       "peripherals": "Peripherals",
-      "theHardwareScanDidNot": "The hardware scan did not complete. Scan again to retry."
+      "theHardwareScanDidNot": "The hardware scan did not complete. Scan again to retry.",
+      "build": "build {version}",
+      "cores": "{count} cores",
+      "ram": "{mb} MB RAM",
+      "tier": "Tier {tier}",
+      "kernel": "Kernel {release}",
+      "unknownBoard": "Unknown board",
+      "uptime": "Uptime",
+      "fcLink": "Flight controller",
+      "lastHeartbeat": "Last heartbeat",
+      "npu": "NPU {tops} TOPS {runtime}",
+      "npuNone": "No NPU",
+      "radioModule": {
+        "label": "Radio module: {source}",
+        "prebuilt": "prebuilt",
+        "dkms": "built on the board",
+        "none": "not loaded"
+      },
+      "install": {
+        "ok": "Install OK",
+        "degraded": "Install degraded",
+        "failed": "Install failed",
+        "unknown": "Install state unknown"
+      },
+      "allCategories": "All",
+      "filterLabel": "Filter by category",
+      "scanNow": "Scan now",
+      "scanning": "Scanning"
     },
     "shared": {
       "address": "Address",
       "bus": "Bus",
-      "capabilities": "Capabilities"
+      "capabilities": "Capabilities",
+      "endpoints": "{count} endpoints",
+      "category": {
+        "device": "Device",
+        "sensor": "Sensor",
+        "camera": "Camera",
+        "codec": "Codec",
+        "isp": "ISP",
+        "decoder": "Decoder",
+        "video": "Radio",
+        "workstation": "Workstation",
+        "compute": "Compute"
+      }
     },
     "memoryPanel": {
       "memory": "Memory",
       "swap": "Swap",
       "system": "System",
-      "perService": "Per service"
+      "perService": "Per service",
+      "breakdown": "{used} used / {available} available / {total} MB",
+      "cache": "{mb} MB cache and buffers",
+      "needsAccounting": "This agent does not report memory per service."
     },
     "videoFeedCard": {
       "captureScreenshot": "Capture screenshot",
       "pictureInPicture": "Picture in picture",
       "reconnectVideo": "Reconnect video",
-      "popOutVideo": "Pop out video"
+      "popOutVideo": "Pop out video",
+      "connecting": "Connecting",
+      "enterFullscreen": "Enter fullscreen",
+      "exitFullscreen": "Exit fullscreen",
+      "noSignal": "No signal",
+      "packetsLost": "{count} packets lost",
+      "retry": "Retry",
+      "startRecording": "Start recording",
+      "stopRecording": "Stop recording"
     },
     "rcInputCard": {
       "stale": "Stale",
-      "rcInput": "RC Input",
-      "showLess": "Show less"
+      "rcInput": "RC input",
+      "showLess": "Show less",
+      "showAll": "Show all {count} channels",
+      "signalLost": "RC signal lost",
+      "waiting": "Waiting for RC input"
     },
     "meshTab": {
       "meshRX": "Mesh & RX",
       "selfHealingWirelessMeshBetween": "Self-healing wireless mesh between ground nodes, and the distributed receive surface it carries. Set this node's role, then watch neighbours, gateways and merged streams.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "roleHint": "Direct works alone. A relay forwards. A receiver combines what the relays hear."
     },
     "physicalUiTab": {
       "refreshesOncePerSecond": "Refreshes once per second",
       "forgot": "Forgot ",
-      "noPairedBluetoothDevices": "No paired Bluetooth devices."
+      "noPairedBluetoothDevices": "No paired Bluetooth devices.",
+      "screenEnabled": "Shown",
+      "screenDisabled": "Hidden",
+      "unnamedDevice": "Unnamed device"
     },
     "nodeStatusHoverCard": {
       "flightController": "Flight controller",
@@ -2973,7 +3082,10 @@
     },
     "agentStatusCard": {
       "controlPlaneRoundTripTime": "Control-plane round-trip time to the agent",
-      "timeSinceTheLastDecoded": "Time since the last decoded MAVLink HEARTBEAT"
+      "timeSinceTheLastDecoded": "Time since the last decoded MAVLink HEARTBEAT",
+      "flightController": "Flight controller",
+      "lastHeartbeat": "Last heartbeat",
+      "roundTrip": "Round trip"
     },
     "securitySection": {
       "httpsGcsExampleCom": "https://gcs.example.com"
@@ -2989,28 +3101,63 @@
       "ardupilotOrPX4FlightController": "ArduPilot or PX4 flight controller"
     },
     "fleetNetworkPanel": {
-      "fleetNetwork": "Fleet Network"
+      "fleetNetwork": "Fleet network"
     },
     "pairingConfirm": {
       "codeGenerated": "Code generated"
     },
     "peripheralsTab": {
-      "match": "Match:",
-      "actions": "Actions:",
-      "loading": "Loading..."
+      "match": "Match",
+      "actions": "Actions",
+      "loading": "Loading...",
+      "id": "ID",
+      "yes": "Yes",
+      "no": "No"
     },
     "serviceTable": {
       "dataStale": "Data stale",
-      "restartFailed": "Could not restart {name}"
+      "restartFailed": "Could not restart {name}",
+      "missing": "Missing: {names}",
+      "runningCount": "{running} of {total} running",
+      "statusRunning": "Running",
+      "statusStopped": "Stopped",
+      "statusError": "Error",
+      "statusDegraded": "Degraded",
+      "statusStarting": "Starting",
+      "statusBreaker": "Stopped after repeated failures",
+      "categoryCore": "Core",
+      "categoryHardware": "Hardware",
+      "categorySuite": "Suite",
+      "categoryOnDemand": "On demand"
     },
     "calibrationLauncher": {
-      "sensorCalibration": "Sensor Calibration",
-      "opensTheCalibrationWizardsIn": "Opens the calibration wizards in the Configure tab"
+      "sensorCalibration": "Sensor calibration",
+      "opensTheCalibrationWizardsIn": "Opens the calibration wizards in the Configure tab",
+      "accelerometer": "Accelerometer",
+      "compass": "Compass",
+      "gyroscope": "Gyroscope",
+      "levelHorizon": "Level horizon",
+      "rcInput": "RC input"
     },
-    "toEnableMAVLinkMessageSigning": "To enable MAVLink message signing, open Configure then Security after the drone connects."
+    "toEnableMAVLinkMessageSigning": "To enable MAVLink message signing, open Configure then Security after the drone connects.",
+    "staleBanner": {
+      "offline": "Agent offline: no heartbeat received",
+      "stale": "Agent feed stale: no fresh heartbeat",
+      "body": "Last update {age}. These are the last readings the agent reported; the flight state may have changed."
+    },
+    "logViewer": {
+      "level": "Level",
+      "noiseHidden": "Noise hidden",
+      "noiseShown": "Noise shown",
+      "noiseHiddenCount": "{count} noisy lines hidden"
+    },
+    "configErrorPanel": {
+      "title": "{count, plural, one {# configuration error} other {# configuration errors}}",
+      "body": "A service could not read its config file and runs on built-in defaults. Fix the file on the node and restart the service."
+    }
   },
   "agent": {
-    "status": "Agent Status",
+    "status": "Agent status",
     "running": "Running",
     "stopped": "Stopped",
     "error": "Error",
@@ -3022,35 +3169,35 @@
     "serviceStatus": "Status",
     "serviceUptime": "Uptime",
     "serviceMemory": "Memory",
-    "mavlinkProxy": "MAVLink Proxy",
-    "videoStreaming": "Video Streaming",
-    "scriptRunner": "Script Runner",
-    "otaUpdater": "OTA Updater",
-    "sensorManager": "Sensor Manager",
+    "mavlinkProxy": "MAVLink proxy",
+    "videoStreaming": "Video streaming",
+    "scriptRunner": "Script runner",
+    "otaUpdater": "OTA updater",
+    "sensorManager": "Sensor manager",
     "cpu": "CPU",
     "memory": "Memory",
     "disk": "Disk",
     "temperature": "Temperature",
-    "cpuHistory": "CPU History (5m)",
-    "memoryHistory": "Memory History (5m)",
-    "systemResources": "System Resources",
+    "cpuHistory": "CPU history (5m)",
+    "memoryHistory": "Memory history (5m)",
+    "systemResources": "System resources",
     "logs": "Logs",
     "allLogs": "All",
     "errorLogs": "Error",
     "warningLogs": "Warning",
     "infoLogs": "Info",
     "debugLogs": "Debug",
-    "clearLogs": "Clear Logs",
-    "exportLogs": "Export Logs",
+    "clearLogs": "Clear logs",
+    "exportLogs": "Export logs",
     "noLogs": "No logs",
     "searchLogs": "Search logs...",
-    "activeSuite": "Active Suite",
+    "activeSuite": "Active suite",
     "noSuiteActive": "No suite active",
-    "missionStatus": "Mission Status",
-    "currentWaypoint": "Current Waypoint",
+    "missionStatus": "Mission status",
+    "currentWaypoint": "Current waypoint",
     "noMission": "No mission",
-    "fcConnected": "FC Connected",
-    "fcDisconnected": "FC Disconnected",
+    "fcConnected": "FC connected",
+    "fcDisconnected": "FC disconnected",
     "board": "Board",
     "tier": "Tier",
     "arch": "Arch",
@@ -5576,7 +5723,7 @@
     }
   },
   "flightInfo": {
-    "vehicleInfo": "Vehicle Info",
+    "vehicleInfo": "Vehicle info",
     "identity": "Identity",
     "statistics": "Statistics",
     "weight": "Weight",
@@ -5585,16 +5732,16 @@
     "small": "Small",
     "medium": "Medium",
     "large": "Large",
-    "noSuite": "No Suite",
+    "noSuite": "No suite",
     "frame": "Frame",
     "firmware": "Firmware",
     "compute": "Compute",
     "callsign": "Callsign",
-    "serialNumber": "Serial Number",
+    "serialNumber": "Serial number",
     "registrationId": "Registration ID",
-    "totalFlights": "Total Flights",
-    "totalFlightTime": "Total Flight Time",
-    "lastFlight": "Last Flight",
+    "totalFlights": "Total flights",
+    "totalFlightTime": "Total flight time",
+    "lastFlight": "Last flight",
     "edit": "Edit",
     "save": "Save",
     "cancelEdit": "Cancel",
@@ -5609,12 +5756,12 @@
     "serial": "Serial",
     "enrolled": "Enrolled",
     "voltage": "Voltage",
-    "gpsSats": "GPS Sats",
-    "fixType": "Fix Type",
+    "gpsSats": "GPS sats",
+    "fixType": "Fix type",
     "battery": "Battery",
     "health": "Health",
     "hours": "Hours",
-    "systemHealth": "System Health",
+    "systemHealth": "System health",
     "kernel": "Kernel",
     "radioModule": "Radio module",
     "wfbPrebuilt": "Prebuilt",
@@ -5627,7 +5774,13 @@
     "installUnknown": "Unknown",
     "installVersion": "Build",
     "failedSteps": "Failed steps",
-    "agentLastSeen": "Agent last seen {ago}"
+    "agentLastSeen": "Agent last seen {ago}",
+    "altitude": "Altitude",
+    "flightData": "Flight data",
+    "linkLost": "Link lost",
+    "mode": "Mode",
+    "speed": "Speed",
+    "editSection": "Edit {section}"
   },
   "flightModes": {
     "stabilize": "Stabilize",
@@ -5877,7 +6030,7 @@
     "tabs": {
       "overview": "Overview",
       "network": "Network",
-      "wfbNg": "WFB-ng Radio",
+      "wfbNg": "WFB-ng radio",
       "physicalUi": "Physical UI",
       "display": "Display",
       "controllers": "Controllers",
@@ -5975,7 +6128,9 @@
       "emptyUnset": "Set the ground-station role from the device OLED to begin.",
       "staleSnapshot": "Snapshot is stale — the receiver stopped reporting; values shown may be old",
       "pairingCodeLabel": "Relay join code",
-      "pairingCodeHint": "Enter this code on the relay to join the mesh."
+      "pairingCodeHint": "Enter this code on the relay to join the mesh.",
+      "pendingFrom": "from {ip}",
+      "fragmentCount": "{count} fragments"
     },
     "mesh": {
       "title": "Mesh",
@@ -6012,13 +6167,14 @@
       "emptyDirect": "This node is in direct mode. Set the role to relay or receiver to view the mesh.",
       "pinHint": "Pin applies on next mesh service restart. Use Auto to revert.",
       "emptyUnset": "This node has no role set. Choose relay or receiver above, or set it from the device's own display.",
-      "healthUnknown": "Unknown"
+      "healthUnknown": "Unknown",
+      "selected": "In use"
     },
     "overview": "Overview",
     "network": "Network",
     "physicalUi": "Physical UI",
     "ap": {
-      "title": "Access Point",
+      "title": "Access point",
       "ssid": "SSID",
       "passphrase": "Passphrase",
       "channel": "Channel",
@@ -6028,7 +6184,7 @@
       "hidePassphrase": "Hide"
     },
     "wifiClient": {
-      "title": "WiFi Client",
+      "title": "WiFi client",
       "notAvailable": "Not available yet",
       "scan": "Scan networks",
       "join": "Join",
@@ -6044,7 +6200,7 @@
       "security": "Security"
     },
     "modem": {
-      "title": "4G Modem",
+      "title": "4G modem",
       "notAvailable": "Not available yet",
       "configure": "Configure",
       "apn": "APN",
@@ -6103,7 +6259,7 @@
       }
     },
     "oled": {
-      "title": "OLED Display",
+      "title": "OLED display",
       "brightness": "Brightness",
       "refreshHint": "Refreshes once per second",
       "contrast": "OLED contrast"
@@ -6139,7 +6295,7 @@
       "readOnlyNote": "Read-only: screen order and visibility are fixed in this build."
     },
     "pic": {
-      "title": "Pilot in Command",
+      "title": "Pilot in command",
       "currentPilot": "Current pilot",
       "takeControl": "Take control",
       "release": "Release",
@@ -6190,7 +6346,7 @@
       "configure": "Configure",
       "mode": "Mode",
       "static": "Static",
-      "ipAddress": "IP Address",
+      "ipAddress": "IP address",
       "gateway": "Gateway",
       "dns": "DNS servers",
       "invalidIp": "Invalid IPv4 address",
@@ -6229,10 +6385,11 @@
       "name": "Name",
       "transport": "Transport",
       "connected": "Connected",
-      "capabilities": "Capabilities"
+      "capabilities": "Capabilities",
+      "emptyBody": "Plug in a sensor, camera or other peripheral and it appears here."
     },
     "localDisplay": {
-      "title": "Local Display",
+      "title": "Local display",
       "typeLabel": "Type",
       "controller": "Controller",
       "resolution": "Resolution",
@@ -6275,10 +6432,11 @@
       },
       "overrideNote": "Changes apply at the next display service restart.",
       "overrideSaved": "Display preference saved.",
-      "overrideError": "Could not save display preference."
+      "overrideError": "Could not save display preference.",
+      "theme": "Theme"
     },
     "hdmiKiosk": {
-      "title": "HDMI Cockpit",
+      "title": "HDMI cockpit",
       "description": "Configure the HDMI kiosk this node shows on a wired panel: the page it loads and touch calibration.",
       "pathHdmi": "HDMI active",
       "pathLcd": "SPI LCD active",
@@ -6397,7 +6555,7 @@
       "rescanFailed": "Rescan failed: {error}"
     },
     "profileLabels": {
-      "groundStation": "Ground Station",
+      "groundStation": "Ground station",
       "drone": "Drone",
       "auto": "Auto",
       "unconfigured": "Unconfigured"
@@ -6406,7 +6564,7 @@
       "title": "Overview",
       "description": "At-a-glance status of your ground station: who is paired, where uplink is going, and how the radio link is performing.",
       "dragHint": "Drag uplinks in Network to change priority",
-      "groundStationHeading": "Ground Station",
+      "groundStationHeading": "Ground station",
       "pairWithDrone": "Pair with drone",
       "loadFailed": "Could not load ground station: {error}",
       "setupFetchFailed": "Setup status fetch failed: {error}",
@@ -6653,7 +6811,7 @@
         "failed": "Calibration failed: {msg}"
       },
       "hopping": {
-        "title": "Channel Hopping",
+        "title": "Channel hopping",
         "noHops": "No channel hops recorded yet",
         "currentChannel": "current channel",
         "hops": "hops",
@@ -6773,10 +6931,11 @@
       "decryptErrors": "Decrypt errors",
       "decryptErrorsHint": "Frames that reached the receiver but failed FEC decode or decryption. A climbing count usually points at a key or link-id mismatch between the two ends.",
       "gsRepairing": "Ground station is re-pairing: its drone is on the air with a different key.",
-      "txPowerMeasured": "Measured: {value}"
+      "txPowerMeasured": "Measured: {value}",
+      "channelState": "Channel"
     },
     "videoLink": {
-      "title": "Video Link",
+      "title": "Video link",
       "stale": "Stale",
       "acquiring": "Acquiring drone signal…",
       "acquiringDetail": "The radio is searching for the peer. Video starts once the link locks.",
@@ -6829,7 +6988,7 @@
       "passphraseFor": "Passphrase for {ssid}",
       "passphrasePlaceholder": "WPA/WPA2 passphrase",
       "selectedOpen": "Selected: {ssid} (open network)",
-      "forceTitle": "Stop the Access Point?",
+      "forceTitle": "Stop the access point?",
       "forceMessage": "Joining {ssid} will stop the Access Point. Connected clients will lose the ground station WiFi. Continue?",
       "forceConfirm": "Stop AP and join",
       "thisNetwork": "this network"
@@ -6846,10 +7005,10 @@
       "shareConfirm": "Share"
     },
     "wifiSection": {
-      "accessPoint": "Access Point",
+      "accessPoint": "Access point",
       "n8Characters": "8+ characters",
       "channel": "Channel",
-      "wifiClient": "WiFi Client",
+      "wifiClient": "WiFi client",
       "wifiClientNotAvailableOn": "WiFi client not available on this hardware.",
       "signal": "Signal",
       "gateway": "Gateway",
@@ -6860,7 +7019,12 @@
       "passphrase": "Passphrase",
       "save": "Save",
       "scanNetworks": "Scan networks",
-      "leave": "Leave"
+      "leave": "Leave",
+      "clients": "{count, plural, one {# client} other {# clients}}",
+      "enabled": "Enabled",
+      "enabledUnknown": "Enabled (state unknown)",
+      "show": "Show",
+      "hide": "Hide"
     },
     "cellularSection": {
       "enabled": "Enabled",
@@ -6873,7 +7037,12 @@
       "apn": "APN",
       "ip": "IP",
       "configure": "Configure",
-      "dataUsage": "Data usage"
+      "dataUsage": "Data usage",
+      "title": "4G modem",
+      "yes": "Yes",
+      "no": "No",
+      "noCap": "None",
+      "usedOf": "{used} of {cap} GB"
     },
     "uplinkPriorityPanel": {
       "uplinkPriority": "Uplink priority",
@@ -6882,14 +7051,20 @@
       "shareUplinkWithAPClients": "Share uplink with AP clients",
       "dragToReorderTheFirst": "Drag to reorder. The first healthy uplink takes traffic.",
       "last5Failovers": "Last 5 failovers",
-      "routesActiveUplinkTrafficOut": "Routes active uplink traffic out the ground station Access Point. Advanced option."
+      "routesActiveUplinkTrafficOut": "Routes active uplink traffic out the ground station Access Point. Advanced option.",
+      "active": "Active: {uplink}",
+      "none": "None",
+      "enabled": "On",
+      "disabled": "Off",
+      "failover": "{from} to {to}",
+      "routeNotApplied": "The node chose {uplink}, but its default route is not installed yet. The router retries every few seconds."
     },
     "joystickCalibrationWizard": {
-      "joystickCalibration": "Joystick Calibration",
+      "joystickCalibration": "Joystick calibration",
       "samplingCenterPosition": "Sampling center position...",
       "recordingAxisRange": "Recording axis range...",
       "redo": "Redo",
-      "saveCalibration": "Save Calibration",
+      "saveCalibration": "Save calibration",
       "releaseAllSticksAndLeave": "Release all sticks and leave them centered. Do not touch the controller.",
       "moveAllSticksToTheir": "Move all sticks to their full range. Push each stick to all four corners, then return to center."
     },
@@ -6903,7 +7078,7 @@
       "reset": "Reset"
     },
     "modemConfigModal": {
-      "configure4GModem": "Configure 4G Modem",
+      "configure4GModem": "Configure 4G modem",
       "internet": "internet",
       "modemEnabled": "Modem enabled",
       "apn": "APN",
@@ -6923,14 +7098,30 @@
       "reAsserts": "Re-asserts",
       "signal": "Signal",
       "link": "Link",
-      "lastReAssert": "Last re-assert"
+      "lastReAssert": "Last re-assert",
+      "help": "Power saving adds delay to a link that must stay responsive, so the agent keeps it off and turns it off again whenever the driver switches it on.",
+      "interface": "Interface",
+      "off": "Off (verified)",
+      "on": "On",
+      "onHint": "The agent will turn it off again. If this stays on, the driver keeps switching it back."
     },
     "adapterStabilityCard": {
       "adapterStability": "Adapter stability",
       "chipset": "Chipset",
       "pinnedMAC": "Pinned MAC",
       "currentMAC": "Current MAC",
-      "detectedBy": "Detected by"
+      "detectedBy": "Detected by",
+      "adapter": "Adapter",
+      "candidateHint": "Pin a stable MAC for this adapter so the node keeps its IP address:",
+      "deferred": "Waiting: {reason}",
+      "help": "An adapter without its own MAC takes a new one each boot, which moves the node to a new IP address. The agent pins a stable one; reserve it on your router.",
+      "state": {
+        "stable": "Stable",
+        "pinned": "Pinned",
+        "candidate": "Needs a pin",
+        "deferred": "Waiting",
+        "disabled": "Off"
+      }
     },
     "videoLinkPanel": {
       "latency": "Latency",
@@ -6938,7 +7129,13 @@
       "radioFEC": "Radio FEC",
       "channel": "Channel",
       "tierLadder": "Tier ladder",
-      "configError": "Config file error"
+      "configError": "Config file error",
+      "autoTier": "Automatic",
+      "lastAction": "Last change: {reason}",
+      "latencyAverage": "average {ms} ms",
+      "modeAdaptive": "Adaptive",
+      "modeManual": "Manual",
+      "modeStatic": "Fixed"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "Leave WiFi network?",
@@ -6947,11 +7144,19 @@
     },
     "roleChangeCard": {
       "changeDeploymentRole": "Change deployment role",
-      "transitioningServices": "Transitioning services..."
+      "transitioningServices": "Transitioning services...",
+      "apply": "Apply",
+      "switching": "Switching",
+      "roleHelp": "The role decides whether this node receives alone, forwards what it hears, or combines what others forward. Applying it restarts the radio services.",
+      "timedOut": "The role change did not finish within 20 s. Refresh and try again."
     },
     "uplinkPriorityList": {
       "noUplinksConfigured": "No uplinks configured.",
-      "active": "Active"
+      "active": "Active",
+      "ethernet": "Ethernet",
+      "wifiClient": "WiFi client",
+      "modem": "Cellular modem",
+      "usb": "USB network"
     }
   },
   "toast": {
@@ -7355,7 +7560,7 @@
     }
   },
   "commandFleet": {
-    "title": "Agent Overview",
+    "title": "Agent overview",
     "subtitle": "Live feeds and quick telemetry for every paired Drone Agent.",
     "total": "Total",
     "live": "Live",
@@ -7367,23 +7572,26 @@
       "all": "All",
       "live": "Live",
       "video": "Video",
-      "offline": "Stale/offline",
-      "workstation": "Workstation"
+      "offline": "Offline",
+      "workstation": "Workstation",
+      "stale": "Stale",
+      "fc": "Flight controllers",
+      "gpu": "Compute"
     },
     "feedBudget": "{active}/{max} feeds active",
     "noAgentsTitle": "No paired agents",
     "noAgentsBody": "Pair a Drone Agent to see fleet video and telemetry here.",
-    "pairAgent": "Pair Agent",
+    "pairAgent": "Pair agent",
     "noFilterMatches": "No agents match this filter.",
-    "connecting": "CONNECTING",
+    "connecting": "Connecting",
     "videoFailed": "Video failed",
-    "queued": "QUEUED",
-    "paused": "PAUSED",
-    "noVideo": "NO VIDEO",
-    "fcOn": "FC ON",
-    "fcOff": "FC OFF",
+    "queued": "Queued",
+    "paused": "Paused",
+    "noVideo": "No video",
+    "fcOn": "FC on",
+    "fcOff": "FC off",
     "armed": "ARMED",
-    "disarmed": "DISARMED",
+    "disarmed": "Disarmed",
     "pin": "Pin feed",
     "unpin": "Unpin feed",
     "pause": "Pause feed",
@@ -7418,7 +7626,13 @@
     "uplink": "Uplink",
     "mesh": "Mesh",
     "disk": "Disk",
-    "gpuNodes": "GPU nodes"
+    "gpuNodes": "GPU nodes",
+    "filterLabel": "Filter nodes",
+    "attitude": "Attitude and heading",
+    "noAttitude": "No live data",
+    "memory": "Memory",
+    "cpuHistory": "CPU history",
+    "memoryHistory": "Memory history"
   },
   "flashTool": {
     "ados": {
@@ -7734,7 +7948,8 @@
       "connected": "Connected",
       "meshId": "Mesh ID",
       "notCapable": "Mesh not enabled on this node.",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "roleLabel": "Role"
     },
     "link": {
       "title": "Link",
@@ -7774,7 +7989,8 @@
     "pairedDrone": {
       "title": "Paired drone",
       "unpaired": "No drone paired",
-      "unknown": "Not read from this node"
+      "unknown": "Not read from this node",
+      "open": "Open drone"
     },
     "freshness": {
       "stale": "stale",
@@ -8635,7 +8851,7 @@
     "models": "Models",
     "noInference": "No active inference",
     "npu": "NPU",
-    "npuNotAvailable": "NPU: Not available (Tier {tier} board)",
+    "npuNotAvailable": "NPU: not available (Tier {tier} board)",
     "npuRequirement": "Vision and inference features require a Tier 3+ board with an NPU (RK3588, RK3576, or similar).",
     "streamUnknown": "Stream state not reported",
     "streaming": "Streaming",
@@ -8650,7 +8866,10 @@
     "visionReady": "Ready",
     "visionActive": "Active",
     "visionDegraded": "Degraded",
-    "visionError": "Error"
+    "visionError": "Error",
+    "inference": "Inference",
+    "runtimeUnknown": "Runtime not reported",
+    "visionEngine": "Vision engine"
   },
   "flyCockpit": {
     "enableTitle": "Cockpit is off",
@@ -9054,7 +9273,7 @@
     "columnMode": "Flight mode",
     "columnRelay": "Relay mode",
     "noLiveReading": "No live reading — the node is not being heard from",
-    "armed": "Armed",
+    "armed": "ARMED",
     "disarmed": "Disarmed",
     "reach": {
       "lan": "Direct · LAN",
@@ -9147,7 +9366,8 @@
       "noneReady": "No selected node can take this command",
       "clear": "Clear selection",
       "confirmTitle": "{action} on the selection",
-      "confirmMessage": "{action} will be sent to {count} node(s): {names}. Nodes that cannot take it now are not included."
+      "confirmMessage": "{action} will be sent to {count} node(s): {names}. Nodes that cannot take it now are not included.",
+      "moreNames": "+{count} more"
     },
     "fleet": {
       "actions": "Fleet actions",
@@ -9197,7 +9417,8 @@
       "title": "Node not reachable",
       "message": "{name} could not release its pairing, so it is still paired. Forget it on this GCS only? The node keeps the old pairing until it is reset.",
       "forgetHere": "Forget on this GCS only"
-    }
+    },
+    "filterLabel": "Filter by reach"
   },
   "groundStationLanes": {
     "demoReadOnly": "Demo mode is read-only: this change is not sent to the sample ground station.",
@@ -9458,8 +9679,8 @@
     }
   },
   "rcElrsLink": {
-    "tabLabel": "RC / ELRS Link",
-    "title": "RC / ExpressLRS Control Lane",
+    "tabLabel": "RC / ELRS link",
+    "title": "RC / ExpressLRS control lane",
     "description": "The ExpressLRS control lane this node transmits: CRSF link statistics, transmit power, control mode, and pilot-in-command authority.",
     "modules": {
       "title": "ELRS modules",

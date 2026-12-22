@@ -24,7 +24,9 @@ import {
   type RadioUplink,
 } from "@/lib/api/ground-station/uplink-handover";
 import { useDemoModule } from "@/lib/demo/load";
-import { Chip, LaneCard, StatRow } from "./lane-ui";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { useGroundStationPoll } from "./use-gs-poll";
 
 /** The holder's beacon is heard about once a second; read at that cadence. */
@@ -94,21 +96,21 @@ export function UplinkHandoverCard({ agentUrl, apiKey }: UplinkHandoverCardProps
 
   const chip =
     uplink === null ? (
-      <Chip tone="muted">{t("unknown")}</Chip>
+      <LinkChip tone="muted">{t("unknown")}</LinkChip>
     ) : uplink.state === "standby" ? (
-      <Chip tone="warning">{t("standby")}</Chip>
+      <LinkChip tone="warning">{t("standby")}</LinkChip>
     ) : (
-      <Chip tone="success">{t("transmitting")}</Chip>
+      <LinkChip tone="success">{t("transmitting")}</LinkChip>
     );
 
   return (
-    <LaneCard title={t("title")} icon={RadioTower} trailing={chip}>
+    <Card title={t("title")} icon={RadioTower} trailing={chip}>
       {read.kind === "failed" ? (
         <p role="status" className="mb-2 text-xs text-status-warning">
           {t("unreachable")}
         </p>
       ) : null}
-      <p className="text-sm text-text-primary" data-testid="uplink-line">
+      <p className="text-ui text-text-primary" data-testid="uplink-line">
         {read.kind === "loading"
           ? t("loading")
           : uplink === null
@@ -124,7 +126,7 @@ export function UplinkHandoverCard({ agentUrl, apiKey }: UplinkHandoverCardProps
       </p>
       {uplink?.state === "standby" ? (
         <>
-          <dl className="mt-2">
+          <div className="mt-2">
             <StatRow
               label={t("lastHeard")}
               value={
@@ -133,9 +135,9 @@ export function UplinkHandoverCard({ agentUrl, apiKey }: UplinkHandoverCardProps
                   : t("secondsAgo", { seconds: Math.max(0, Math.round((now - uplink.last_beacon_ms) / 1000)) })
               }
             />
-          </dl>
+          </div>
           <p className="mt-2 text-xs text-text-secondary">{t("standbyBody", { holder })}</p>
-          <div className="mt-3 flex justify-end">
+          <div className="mt-auto flex justify-end pt-3">
             <Button
               size="sm"
               variant="secondary"
@@ -159,6 +161,6 @@ export function UplinkHandoverCard({ agentUrl, apiKey }: UplinkHandoverCardProps
         onCancel={() => setConfirming(false)}
         onConfirm={() => void takeBack()}
       />
-    </LaneCard>
+    </Card>
   );
 }

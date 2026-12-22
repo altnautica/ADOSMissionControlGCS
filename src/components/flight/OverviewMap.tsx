@@ -273,7 +273,6 @@ export function OverviewMap({
       {!compact && selectedDroneId && <MissionPlanIdentityBanner droneId={selectedDroneId} className="absolute left-1/2 top-2 z-[1001] -translate-x-1/2" />}
       {!compact && (
         <>
-          <span className={`absolute top-2 left-2 z-[1000] text-[10px] font-mono bg-bg-primary/80 backdrop-blur-md rounded px-1.5 py-0.5 border border-border-strong shadow-lg ${fixColor}`}>
             {fixLabel} | {satellites ?? "--"} SAT
           </span>
 

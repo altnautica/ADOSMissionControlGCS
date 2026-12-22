@@ -21,11 +21,7 @@ import {
 } from "@/stores/settings/keybindings-slice";
 import { DEFAULT_DENSITY } from "@/lib/cockpit/density";
 import { isReservedGamepadButton } from "@/lib/skills/chord";
-import {
-  DEFAULT_PARAM_COLUMNS,
-  cloneDefaultTelemetryDeckPages,
-  normalizeTelemetryDeckPages,
-} from "./constants";
+import { DEFAULT_PARAM_COLUMNS } from "./constants";
 import {
   DEFAULT_BATTERY_PROFILE_ID,
   defaultBatteryProfiles,
@@ -155,22 +151,7 @@ export function migrateSettings(
     // v26: WHEP video endpoint URL for local/SITL video
     state.videoWhepUrl = "";
   }
-  if (version < 27) {
-    // v27: telemetry deck with per-page metric layouts
-    state.telemetryDeckActivePage = "flight";
-    state.telemetryDeckPages = cloneDefaultTelemetryDeckPages();
-  }
-  if (version < 28) {
-    state.telemetryDeckPages = normalizeTelemetryDeckPages(state.telemetryDeckPages);
-    if (
-      state.telemetryDeckActivePage !== "flight" &&
-      state.telemetryDeckActivePage !== "link" &&
-      state.telemetryDeckActivePage !== "power" &&
-      state.telemetryDeckActivePage !== "tuning"
-    ) {
-      state.telemetryDeckActivePage = "flight";
-    }
-  }
+  // v27 and v28 shaped a telemetry deck that v60 removes; the fence stays.
   if (version < 29) {
     // v29: legal disclaimer acceptance tracking
     state.disclaimerAccepted = false;
@@ -389,6 +370,11 @@ export function migrateSettings(
       }
       for (const key of stale) localStorage.removeItem(key);
     }
+  }
+  if (version < 60) {
+    // v60: the telemetry deck had no place in the app; its stored layout goes.
+    delete state.telemetryDeckActivePage;
+    delete state.telemetryDeckPages;
   }
   return state as Partial<SettingsStoreState>;
 }

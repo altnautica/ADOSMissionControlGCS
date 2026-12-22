@@ -42,7 +42,7 @@ export function VideoSourceConfigPanel({ url, onUrlChange, onSave, onClose }: Vi
           placeholder="http://localhost:8889/gazebo-cam/whep"
           label="WHEP Endpoint URL"
         />
-        <p className="text-[10px] text-text-tertiary leading-relaxed">
+        <p className="text-2xs text-text-tertiary leading-relaxed">
           Leave empty to use the paired agent&apos;s camera automatically.
         </p>
         <div className="flex flex-wrap gap-1">

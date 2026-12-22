@@ -13,13 +13,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Check, Eraser, Loader2, Radio, X } from "lucide-react";
+import { AlertTriangle, Check, Eraser, Radio, X } from "lucide-react";
 import {
   pairLocally,
   AgentAlreadyPairedError,
   PairClientError,
   type ProbeResult,
 } from "@/lib/agent/local-pair-client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { connectLocalNode } from "@/lib/agent/node-click-handler";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
@@ -214,7 +216,7 @@ export function ProbeResultCard({
   }
 
   return (
-    <div className="p-5 bg-bg-secondary border border-border-default rounded-lg space-y-4">
+    <Card bodyClassName="gap-3">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-full bg-status-success/10 flex items-center justify-center shrink-0">
           <Radio size={18} className="text-status-success" />
@@ -250,7 +252,7 @@ export function ProbeResultCard({
       </div>
 
       {probe.paired && (
-        <div className="flex items-start gap-2 p-2 bg-status-warning/10 border border-status-warning/30 rounded text-xs text-status-warning">
+        <div className="flex items-start gap-2 p-2 bg-status-warning/10 rounded-md text-xs text-status-warning">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
           <span>{t("alreadyPairedMessage")}</span>
         </div>
@@ -260,7 +262,7 @@ export function ProbeResultCard({
         <div
           role="alert"
           aria-live="polite"
-          className="flex items-start gap-2 p-2 bg-status-error/10 border border-status-error/30 rounded text-xs text-status-error"
+          className="flex items-start gap-2 p-2 bg-status-error/10 rounded-md text-xs text-status-error"
         >
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
           <span>{error}</span>
@@ -268,47 +270,25 @@ export function ProbeResultCard({
       )}
 
       {showWipe && (
-        <button
-          onClick={handleWipePairState}
+        <Button
+          variant="secondary"
+          icon={<Eraser size={14} />}
+          loading={wiping}
           disabled={wiping || pairing}
-          className="w-full px-3 py-2 text-xs font-medium bg-bg-tertiary border border-border-default text-text-secondary rounded hover:bg-bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+          onClick={handleWipePairState}
         >
-          {wiping ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <Eraser size={14} />
-          )}
           {t("wipePairState")}
-        </button>
+        </Button>
       )}
 
       <div className="flex items-center gap-2">
-        <button
-          onClick={handlePair}
-          disabled={pairing}
-          className="flex-1 px-4 py-2 text-xs font-medium bg-accent-primary text-accent-foreground rounded hover:bg-accent-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
-        >
-          {pairing ? (
-            <>
-              <Loader2 size={14} className="animate-spin" />
-              {t("pairingButton")}
-            </>
-          ) : (
-            <>
-              <Check size={14} />
-              {t("pairLocallyButton")}
-            </>
-          )}
-        </button>
-        <button
-          onClick={onCancel}
-          disabled={pairing}
-          className="px-3 py-2 text-xs font-medium bg-bg-tertiary border border-border-default text-text-secondary rounded hover:bg-bg-primary transition-colors disabled:opacity-50 inline-flex items-center gap-1"
-        >
-          <X size={14} />
+        <Button className="flex-1" icon={<Check size={14} />} loading={pairing} onClick={handlePair}>
+          {pairing ? t("pairingButton") : t("pairLocallyButton")}
+        </Button>
+        <Button variant="secondary" icon={<X size={14} />} disabled={pairing} onClick={onCancel}>
           {t("cancelButton")}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }

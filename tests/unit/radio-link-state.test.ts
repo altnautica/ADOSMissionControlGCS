@@ -18,7 +18,6 @@ import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
 import {
   linkStateLabel,
   linkStateTone,
-  linkStateBadgeClass,
   linkStateReach,
 } from "@/components/hardware/radio/labels";
 import type { RadioLinkState } from "@/lib/api/ground-station/types";
@@ -83,12 +82,11 @@ describe("radio link-state vocabulary", () => {
     expect(linkStateLabel(t, "warp" as RadioLinkState)).toBe("warp");
   });
 
-  it("every state has a tone and a badge class", () => {
+  it("every state has a tone", () => {
     for (const state of ALL_STATES) {
       expect(["success", "warning", "error", "muted"], state).toContain(
         linkStateTone(state),
       );
-      expect(linkStateBadgeClass(state), state).toBeTruthy();
     }
   });
 

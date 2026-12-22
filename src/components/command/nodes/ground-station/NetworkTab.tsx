@@ -13,7 +13,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { PageIntro } from "@/components/hardware/PageIntro";
+import { Page } from "@/components/ui/page";
+import { CardPairs } from "../CardPairs";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -21,6 +22,7 @@ import { isDemoMode } from "@/lib/utils";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { useGroundStationPoll } from "./use-gs-poll";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { useDemoMode } from "@/hooks/use-demo-mode";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { WifiSection } from "@/components/hardware/network/WifiSection";
 import { EthernetSection } from "@/components/hardware/network/EthernetSection";
@@ -43,9 +45,11 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
   const direct = useNodeDirectAgent(nodeDeviceId);
   const agentUrl = direct?.agentUrl ?? null;
   const apiKey = direct?.apiKey ?? null;
-  // The load-once slices are shown only when they were read from this node.
+  // The load-once slices are shown only when they were read from this node. The
+  // demo's are seeded for the node on screen and name no address.
+  const demo = useDemoMode();
   const target = groundStationApiFromAgent(agentUrl, apiKey)?.baseUrl ?? null;
-  const uplinkOwned = useGroundStationStore((s) => target !== null && s.uplinkFor === target);
+  const uplinkOwned = useGroundStationStore((s) => demo || (target !== null && s.uplinkFor === target));
 
   const ap = useGroundStationStore((s) => s.ap);
   const network = useGroundStationStore((s) => s.network);
@@ -208,23 +212,28 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
 
   if (!hasAgent) {
     return (
-      <div className="flex flex-col">
-        <PageIntro
-          title={tk("network")}
-          description={tk("manageEveryUplinkPathWiFi")}
-        />
+      <Page
+        variant="wide"
+        title={tk("network")}
+        help={tk("manageEveryUplinkPathWiFi")}
+      >
         <LinkUpPlaceholder variant="loading" />
-      </div>
+      </Page>
     );
   }
 
   return (
-    <div className="flex flex-col">
-      <PageIntro
-        title={tk("network")}
-        description={tk("manageEveryUplinkPathWiFi")}
-      />
-      <div className="flex flex-col gap-4">
+    <Page
+      variant="wide"
+      title={tk("network")}
+      help={tk("manageEveryUplinkPathWiFi")}
+      actions={
+        <Button variant="secondary" size="sm" onClick={() => setPairOpen(true)}>
+          {tk("pairWithDrone")}
+        </Button>
+      }
+    >
+      <CardPairs>
         <WifiSection
           ap={ap}
           wifiClient={wifiClient}
@@ -262,40 +271,34 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
         <AdapterStabilityCard />
 
         <WifiPowersaveCard />
+      </CardPairs>
 
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={() => setPairOpen(true)}>
-            {tk("pairWithDrone")}
-          </Button>
-        </div>
-
-        <NetworkPageModals
-          pairOpen={pairOpen}
-          setPairOpen={setPairOpen}
-          scanOpen={scanOpen}
-          setScanOpen={setScanOpen}
-          ethernetOpen={ethernetOpen}
-          setEthernetOpen={setEthernetOpen}
-          ethernetConfig={ethernetConfig}
-          leaveWifiConfirmOpen={leaveWifiConfirmOpen}
-          setLeaveWifiConfirmOpen={setLeaveWifiConfirmOpen}
-          onConfirmLeaveWifi={handleConfirmLeaveWifi}
-          shareUplinkConfirmOpen={shareUplinkConfirmOpen}
-          setShareUplinkConfirmOpen={setShareUplinkConfirmOpen}
-          onConfirmShareUplink={handleConfirmShareUplink}
-          modemOpen={modemOpen}
-          modemEnabled={modem?.enabled ?? null}
-          setModemOpen={setModemOpen}
-          apnDraft={apnDraft}
-          capGbDraft={capGbDraft}
-          modemEnabledDraft={modemEnabledDraft}
-          savingModem={savingModem}
-          setApnDraft={setApnDraft}
-          setCapGbDraft={setCapGbDraft}
-          setModemEnabledDraft={setModemEnabledDraft}
-          onApplyModem={handleApplyModem}
-        />
-      </div>
-    </div>
+      <NetworkPageModals
+        pairOpen={pairOpen}
+        setPairOpen={setPairOpen}
+        scanOpen={scanOpen}
+        setScanOpen={setScanOpen}
+        ethernetOpen={ethernetOpen}
+        setEthernetOpen={setEthernetOpen}
+        ethernetConfig={ethernetConfig}
+        leaveWifiConfirmOpen={leaveWifiConfirmOpen}
+        setLeaveWifiConfirmOpen={setLeaveWifiConfirmOpen}
+        onConfirmLeaveWifi={handleConfirmLeaveWifi}
+        shareUplinkConfirmOpen={shareUplinkConfirmOpen}
+        setShareUplinkConfirmOpen={setShareUplinkConfirmOpen}
+        onConfirmShareUplink={handleConfirmShareUplink}
+        modemOpen={modemOpen}
+        modemEnabled={modem?.enabled ?? null}
+        setModemOpen={setModemOpen}
+        apnDraft={apnDraft}
+        capGbDraft={capGbDraft}
+        modemEnabledDraft={modemEnabledDraft}
+        savingModem={savingModem}
+        setApnDraft={setApnDraft}
+        setCapGbDraft={setCapGbDraft}
+        setModemEnabledDraft={setModemEnabledDraft}
+        onApplyModem={handleApplyModem}
+      />
+    </Page>
   );
 }

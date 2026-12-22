@@ -28,12 +28,12 @@ function renderWith(agentVideoState: string) {
 describe("VideoTransportSwitcher agent video state", () => {
   it("does not report a stopped service when the state is unknown", () => {
     renderWith("unknown");
-    expect(screen.queryByText("AGENT VIDEO STOPPED")).toBeNull();
-    expect(screen.getByText("CONNECTING…")).toBeTruthy();
+    expect(screen.queryByText("Agent video stopped")).toBeNull();
+    expect(screen.getByText("Connecting")).toBeTruthy();
   });
 
   it("reports a stopped service on an explicit stopped report", () => {
     renderWith("stopped");
-    expect(screen.getByText("AGENT VIDEO STOPPED")).toBeTruthy();
+    expect(screen.getByText("Agent video stopped")).toBeTruthy();
   });
 });

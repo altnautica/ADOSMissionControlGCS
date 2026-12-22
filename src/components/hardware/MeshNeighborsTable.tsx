@@ -9,6 +9,7 @@
 
 import { useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { Card } from "@/components/ui/card";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 
 export function MeshNeighborsTable() {
@@ -46,21 +47,14 @@ export function MeshNeighborsTable() {
   };
 
   if (sorted.length === 0) {
-    return (
-      <div className="p-4 bg-bg-primary border border-border-default/40">
-        <div className="text-sm text-text-tertiary italic">{t("noNeighbors")}</div>
-      </div>
-    );
+    return <Card title={t("neighbors")} state="empty" emptyText={t("noNeighbors")} />;
   }
 
   // `last_seen_ms` is the epoch time the agent last heard the neighbour
   // (batctl's age subtracted from its clock), so the column shows the age.
   const now = Date.now();
   return (
-    <div className="bg-bg-primary border border-border-default/40">
-      <div className="px-4 py-2 text-sm font-medium text-text-primary border-b border-border-default/40">
-        {t("neighbors")} ({sorted.length})
-      </div>
+    <Card title={`${t("neighbors")} (${sorted.length})`} padding={false} bodyClassName="pt-1.5">
       <div className="overflow-x-auto">
       <table
         role="table"
@@ -68,11 +62,11 @@ export function MeshNeighborsTable() {
         className="w-full text-xs"
       >
         <thead>
-          <tr className="text-text-tertiary">
-            <th scope="col" className="px-4 py-2 text-left">{t("colMac")}</th>
-            <th scope="col" className="px-4 py-2 text-left">{t("colIface")}</th>
-            <th scope="col" className="px-4 py-2 text-right">{t("colTq")}</th>
-            <th scope="col" className="px-4 py-2 text-right">{t("colLastSeen")}</th>
+          <tr className="text-2xs text-text-tertiary">
+            <th scope="col" className="px-3 py-1.5 font-medium text-left">{t("colMac")}</th>
+            <th scope="col" className="px-3 py-1.5 font-medium text-left">{t("colIface")}</th>
+            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colTq")}</th>
+            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colLastSeen")}</th>
           </tr>
         </thead>
         <tbody>
@@ -84,14 +78,14 @@ export function MeshNeighborsTable() {
               }}
               tabIndex={idx === 0 ? 0 : -1}
               onKeyDown={onRowKeyDown(idx)}
-              className="border-t border-border-default/20 hover:bg-bg-primary focus:outline-none focus:bg-accent-primary/10 focus-visible:ring-1 focus-visible:ring-accent-primary"
+              className="border-t border-border-default hover:bg-bg-tertiary/40 focus:outline-none focus:bg-accent-primary/10 focus-visible:ring-1 focus-visible:ring-accent-primary"
             >
-              <th scope="row" className="px-4 py-2 text-left font-mono text-text-primary">
+              <th scope="row" className="px-3 py-1.5 text-left font-mono text-text-primary">
                 {n.mac}
               </th>
-              <td className="px-4 py-2 text-text-secondary">{n.iface}</td>
-              <td className="px-4 py-2 text-right font-mono text-text-primary">{n.tq}</td>
-              <td className="px-4 py-2 text-right font-mono text-text-secondary">
+              <td className="px-3 py-1.5 text-text-secondary">{n.iface}</td>
+              <td className="px-3 py-1.5 text-right font-mono text-text-primary">{n.tq}</td>
+              <td className="px-3 py-1.5 text-right font-mono text-text-secondary">
                 {Math.max(0, now - n.last_seen_ms)} ms
               </td>
             </tr>
@@ -99,6 +93,6 @@ export function MeshNeighborsTable() {
         </tbody>
       </table>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -8,6 +8,7 @@
  */
 
 import { useMemo } from "react";
+import { Card } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 import {
   Code2,
@@ -60,25 +61,14 @@ export function FeatureGrid() {
 
   return (
     <div>
-      <h2 className="text-lg font-medium text-text-primary mb-4">
+      <h2 className="mb-3 text-ui font-medium text-text-primary">
         {t("turnAnyDrone")}
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {features.map(({ icon: Icon, title, description }) => (
-          <div
-            key={title}
-            className="p-5 bg-bg-secondary border border-border-default rounded space-y-2"
-          >
-            <div className="flex items-center gap-2">
-              <Icon size={18} className="text-accent-primary" />
-              <span className="text-sm font-medium text-text-primary">
-                {title}
-              </span>
-            </div>
-            <p className="text-xs text-text-tertiary leading-relaxed">
-              {description}
-            </p>
-          </div>
+          <Card key={title} title={title} icon={Icon}>
+            <p className="text-xs text-text-tertiary">{description}</p>
+          </Card>
         ))}
       </div>
     </div>

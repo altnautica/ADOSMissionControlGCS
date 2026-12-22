@@ -29,29 +29,13 @@ vi.mock("idb-keyval", () => {
   };
 });
 
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    Sun: makeStub("Sun"),
-    Moon: makeStub("Moon"),
-    RefreshCw: makeStub("RefreshCw"),
-  };
-});
-
 const mockClient = {
   applySetup: vi.fn().mockResolvedValue({ ok: true }),
 };
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
+    sel({ nodeDeviceId: "node-1", agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
 }));
 
 const toastFn = vi.fn();
@@ -88,7 +72,7 @@ afterEach(() => {
 
 describe("LcdThemeToggle", () => {
   it("highlights the agent's current theme", () => {
-    const { container } = renderWithIntl(<LcdThemeToggle />);
+    const { container } = renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
     const dark = container.querySelector('[data-mode="dark"]');
     expect(dark?.getAttribute("data-active")).toBe("true");
     const light = container.querySelector('[data-mode="light"]');
@@ -96,7 +80,7 @@ describe("LcdThemeToggle", () => {
   });
 
   it("fires applySetup when the operator picks the other theme", async () => {
-    renderWithIntl(<LcdThemeToggle />);
+    renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
     fireEvent.click(screen.getByText("Light"));
     await waitFor(() => {
       expect(mockClient.applySetup).toHaveBeenCalledWith({
@@ -106,14 +90,14 @@ describe("LcdThemeToggle", () => {
   });
 
   it("disables the sync button when GCS and agent themes already match", () => {
-    renderWithIntl(<LcdThemeToggle />);
+    renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
     const btn = screen.getByText("Already in sync").closest("button");
     expect(btn?.hasAttribute("disabled")).toBe(true);
   });
 
   it("enables and labels the sync button when themes diverge", () => {
     useSettingsStore.setState({ ...initialSettings, themeMode: "light" });
-    renderWithIntl(<LcdThemeToggle />);
+    renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
     const btn = screen.getByText("Sync from my GCS").closest("button");
     expect(btn).not.toBeNull();
     expect(btn!.hasAttribute("disabled")).toBe(false);
@@ -121,7 +105,7 @@ describe("LcdThemeToggle", () => {
 
   it("rolls back the optimistic theme when applySetup rejects", async () => {
     mockClient.applySetup.mockRejectedValueOnce(new Error("boom"));
-    const { container } = renderWithIntl(<LcdThemeToggle />);
+    const { container } = renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
     fireEvent.click(screen.getByText("Light"));
     await waitFor(() => {
       expect(toastFn).toHaveBeenCalledWith("boom", "error");

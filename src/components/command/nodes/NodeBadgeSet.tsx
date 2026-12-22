@@ -104,7 +104,7 @@ export function nodeBadges(
       badges.push({
         key: "role",
         label: role === "unknown" ? labels.roleUnknown : labels[role],
-        variant: role === "relay" || role === "receiver" ? "info" : "neutral",
+        variant: "neutral",
       });
       if (node.tier != null) {
         badges.push({ key: "tier", label: `T${node.tier}`, variant: "neutral" });
@@ -114,7 +114,7 @@ export function nodeBadges(
     case "workstation": {
       // A workstation carries no flight metrics by construction, and the
       // sidebar has no per-node cluster state, so it shows identity only.
-      badges.push({ key: "type", label: labels.compute, variant: "info" });
+      badges.push({ key: "type", label: labels.compute, variant: "neutral" });
       if (node.tier != null) {
         badges.push({ key: "tier", label: `T${node.tier}`, variant: "neutral" });
       }
@@ -131,8 +131,8 @@ export function nodeBadges(
     }
     case "flight-controller": {
       const flavor = fcFlavorLabel(node.fcFirmware, node.frameType);
-      if (flavor) badges.push({ key: "flavor", label: flavor, variant: "info" });
-      badges.push({ key: "fc", label: labels.fc, variant: "info" });
+      if (flavor) badges.push({ key: "flavor", label: flavor, variant: "neutral" });
+      badges.push({ key: "fc", label: labels.fc, variant: "neutral" });
       if (node.tier != null) {
         badges.push({ key: "tier", label: `T${node.tier}`, variant: "neutral" });
       }
@@ -141,7 +141,7 @@ export function nodeBadges(
     case "drone":
     default: {
       const flavor = fcFlavorLabel(node.fcFirmware, node.frameType);
-      if (flavor) badges.push({ key: "flavor", label: flavor, variant: "info" });
+      if (flavor) badges.push({ key: "flavor", label: flavor, variant: "neutral" });
       const fcReachable = isFcReachable({
         fcConnected: node.fcConnected,
         fcVariant: node.fcVariant,
@@ -149,19 +149,19 @@ export function nodeBadges(
       });
       if (node.board) {
         // A companion drone's FC folds into the combined "FC + SBC" badge. Its
-        // tone follows the FC link: neutral while the node is stale (the FC
-        // state is unverifiable), warning when the FC is not reachable.
+        // tone follows the FC link: warning when a live node's FC is not
+        // reachable, neutral otherwise.
         badges.push({
           key: "companion",
           label: labels.companion,
-          variant: live === "stale" ? "neutral" : fcReachable ? "success" : "warning",
+          variant: live === "stale" || fcReachable ? "neutral" : "warning",
           companion: true,
         });
       } else if (fcReachable && live !== "stale") {
         // FC-only drones show a plain "FC" badge (for a connected MAVLink FC or
         // a reachable MSP FC, which never sets fcConnected). The link state is
         // last-known on a stale node, so it is not shown there.
-        badges.push({ key: "fc", label: labels.fc, variant: "success" });
+        badges.push({ key: "fc", label: labels.fc, variant: "neutral" });
       }
       break;
     }

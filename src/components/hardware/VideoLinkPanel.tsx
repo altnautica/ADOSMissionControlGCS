@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useAgentConnectionStore } from "@/stores/agent-connection";
-import { isDemoMode } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { Toggle } from "@/components/ui/toggle";
+import { reading } from "@/lib/reading";
+import { cn, isDemoMode } from "@/lib/utils";
 import { nextPollDelay } from "@/stores/agent-connection/poll-backoff";
 import { AgentClient } from "@/lib/agent/client";
 import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
@@ -13,9 +17,9 @@ import { ChannelHistoryChart } from "@/components/hardware/ChannelHistoryChart";
 import type { VideoConfig, VideoLatencyReading } from "@/lib/agent/agent-client/types";
 import { normalizeHopKeyStatus } from "@/stores/agent-capabilities/normalize-radio";
 import {
+  diagStatTone,
   hopKeyStatusLabel,
   hopKeyStatusTone,
-  toneTextClass,
 } from "@/components/hardware/radio/labels";
 
 // Heartbeat older than this marks the link telemetry as stale. The panel
@@ -177,153 +181,85 @@ export function VideoLinkPanel() {
   const acquiring =
     link.channel_locked === false || link.acquire_state === "searching";
 
-  const fmtRate = (v: number | null | undefined, unit: string): string =>
-    v == null ? "—" : `${Math.round(v)} ${unit}`;
-
   return (
     <>
-    <section className="rounded border border-border-default bg-bg-primary">
-      <header className="flex items-center justify-between border-b border-border-default px-3 py-2">
-        <div className="flex items-center gap-2">
-          <div className="text-xs font-mono text-text-primary">
-            {t("title")}
-          </div>
-          {telemetryStale ? (
-            <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-2xs font-mono text-status-warning">
-              {t("stale")}
-            </span>
-          ) : null}
+    <Card
+      className="@container"
+      title={t("title")}
+      state={telemetryStale ? "stale" : "ready"}
+      trailing={
+        <span className="text-2xs text-text-tertiary">
+          {!adaptive.available ? tq("modeStatic") : auto ? tq("modeAdaptive") : tq("modeManual")}
+        </span>
+      }
+      bodyClassName="gap-3"
+    >
+      {acquiring && (
+        <div className="rounded-md bg-status-warning/10 px-3 py-2">
+          <div className="text-xs text-status-warning">{t("acquiring")}</div>
+          <div className="mt-0.5 text-2xs text-text-secondary">{t("acquiringDetail")}</div>
         </div>
-        <div className="text-2xs font-mono text-text-tertiary">
-          {adaptive.available
-            ? auto
-              ? "Adaptive"
-              : "Manual"
-            : "Static"}
-        </div>
-      </header>
-
-      {acquiring ? (
-        <div className="border-b border-status-warning/40 bg-status-warning/10 px-3 py-2">
-          <div className="text-2xs font-mono text-status-warning">
-            {t("acquiring")}
-          </div>
-          <div className="mt-1 text-2xs font-mono text-text-secondary">
-            {t("acquiringDetail")}
-          </div>
-        </div>
-      ) : null}
-      <div className="grid grid-cols-2 gap-2 p-3 text-2xs font-mono">
-        <ReadoutRow
+      )}
+      <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+        <StatRow
           label={tq("latency")}
-          value={
-            latency?.latency_ms != null
-              ? `${Math.round(latency.latency_ms)} ms`
-              : "—"
-          }
-          hint={
-            latency?.ewma_ms != null
-              ? `ewma ${Math.round(latency.ewma_ms)} ms`
-              : undefined
-          }
+          value={reading(latency?.latency_ms, "ms")}
+          hint={latency?.ewma_ms != null ? tq("latencyAverage", { ms: Math.round(latency.ewma_ms) }) : undefined}
         />
         {radio && encoder ? (
           <>
-            <ReadoutRow
+            <StatRow
               label={tq("encoder")}
-              value={
-                encoder.bitrate_kbps != null
-                  ? `${encoder.bitrate_kbps} kbps`
-                  : "—"
-              }
+              value={reading(encoder.bitrate_kbps, "kbps")}
               hint={
                 encoder.codec
-                  ? `${encoder.codec.toUpperCase()} ${encoder.width ?? "?"}x${
-                      encoder.height ?? "?"
-                    }@${encoder.fps ?? "?"}`
+                  ? `${encoder.codec.toUpperCase()} ${encoder.width ?? "?"}x${encoder.height ?? "?"}@${encoder.fps ?? "?"}`
                   : undefined
               }
             />
-            <ReadoutRow
+            <StatRow
               label={tq("radioFEC")}
-              value={
-                radio.fec_k != null && radio.fec_n != null
-                  ? `${radio.fec_k}/${radio.fec_n}`
-                  : "—"
-              }
-              hint={
-                radio.mcs_index != null ? `MCS ${radio.mcs_index}` : undefined
-              }
+              value={radio.fec_k != null && radio.fec_n != null ? `${radio.fec_k}/${radio.fec_n}` : null}
+              hint={radio.mcs_index != null ? `MCS ${radio.mcs_index}` : undefined}
             />
-            <ReadoutRow
+            <StatRow
               label={tq("channel")}
-              value={radio.channel != null ? String(radio.channel) : "—"}
+              value={radio.channel}
               hint={radio.tx_power_dbm != null ? `${radio.tx_power_dbm} dBm` : undefined}
             />
           </>
         ) : (
-          <div className="col-span-2" data-testid="video-config-error">
-            <div className="text-2xs text-status-error">
-              {tq("configError")}
-            </div>
-            <div className="break-words text-text-secondary">
-              {config.configError ?? "—"}
-            </div>
+          <div className="py-1 sm:col-span-2" data-testid="video-config-error">
+            <div className="text-xs text-status-error">{tq("configError")}</div>
+            <div className="text-2xs break-words text-text-secondary">{config.configError ?? "—"}</div>
           </div>
         )}
-        {keyStatus ? (
-          <ReadoutRow
+        {keyStatus && (
+          <StatRow
+            text
             label={tRadio("hopKeyLabel")}
             value={hopKeyStatusLabel(tRadio, keyStatus)}
-            valueClass={toneTextClass(hopKeyStatusTone(keyStatus))}
+            tone={diagStatTone(hopKeyStatusTone(keyStatus))}
           />
-        ) : null}
+        )}
+        {/* Only an agent that measures the link reports these counters. */}
+        {config.link && (
+          <>
+            <StatRow label={t("txRate")} value={reading(link.tx_bytes_per_s, "B/s")} />
+            <StatRow label={t("rxPackets")} value={reading(link.valid_rx_packets_per_s, "pkt/s")} />
+            <StatRow label={t("videoInbound")} value={reading(link.video_inbound_bytes_per_s, "B/s")} />
+            <StatRow label={t("rxSilent")} value={reading(link.rx_silent_seconds, "s")} />
+          </>
+        )}
       </div>
 
-      {/* Link liveness counters. Rendered only when the agent reports the
-          link block; older builds omit it. */}
-      {config.link ? (
-        <div className="grid grid-cols-2 gap-2 border-t border-border-default p-3 text-2xs font-mono">
-          <ReadoutRow
-            label={t("txRate")}
-            value={fmtRate(link.tx_bytes_per_s, "B/s")}
-          />
-          <ReadoutRow
-            label={t("rxPackets")}
-            value={fmtRate(link.valid_rx_packets_per_s, "pkt/s")}
-          />
-          <ReadoutRow
-            label={t("videoInbound")}
-            value={fmtRate(link.video_inbound_bytes_per_s, "B/s")}
-          />
-          <ReadoutRow
-            label={t("rxSilent")}
-            value={
-              link.rx_silent_seconds != null
-                ? `${Math.round(link.rx_silent_seconds)} s`
-                : "—"
-            }
-          />
-        </div>
-      ) : null}
-
-      {adaptive.available && tiers.length > 0 ? (
-        <div className="border-t border-border-default px-3 py-2">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-2xs font-mono text-text-tertiary">
-              {tq("tierLadder")}
-            </span>
-            <label className="flex items-center gap-1 text-2xs font-mono text-text-primary">
-              <input
-                type="checkbox"
-                checked={auto}
-                disabled={busy}
-                onChange={(e) => onSetAuto(e.target.checked)}
-              />
-              auto
-            </label>
+      {adaptive.available && tiers.length > 0 && (
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <span className="text-2xs text-text-tertiary">{tq("tierLadder")}</span>
+            <Toggle label={tq("autoTier")} checked={auto} disabled={busy} onChange={onSetAuto} />
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {tiers.map((tier) => {
               const active = tier.idx === activeTierIdx;
               return (
@@ -332,11 +268,13 @@ export function VideoLinkPanel() {
                   type="button"
                   disabled={busy}
                   onClick={() => onPinTier(tier.idx)}
-                  className={`px-2 py-1 text-2xs font-mono uppercase tracking-widest rounded border transition-colors ${
+                  aria-pressed={active}
+                  className={cn(
+                    "h-7 rounded-md px-2.5 text-xs transition-colors duration-press ease-out focus-ring",
                     active
-                      ? "border-accent-primary bg-accent-primary/10 text-accent-primary"
-                      : "border-border-default text-text-secondary hover:border-accent-primary/50"
-                  }`}
+                      ? "bg-accent-primary/15 text-accent-primary"
+                      : "bg-bg-tertiary text-text-secondary hover:text-text-primary",
+                  )}
                   title={`${tier.bitrate_kbps} kbps · FEC ${tier.fec_k}/${tier.fec_n}`}
                 >
                   {tier.name}
@@ -344,47 +282,21 @@ export function VideoLinkPanel() {
               );
             })}
           </div>
-          {adaptive.last_action_reason ? (
-            <div className="mt-2 text-2xs font-mono text-text-tertiary">
-              last: {adaptive.last_action_reason}
-            </div>
-          ) : null}
+          {adaptive.last_action_reason && (
+            <p className="mt-1.5 text-2xs text-text-tertiary">
+              {tq("lastAction", { reason: adaptive.last_action_reason })}
+            </p>
+          )}
         </div>
-      ) : null}
+      )}
 
-      {error ? (
-        <div className="border-t border-border-default px-3 py-2 text-2xs font-mono text-status-error">
-          {error}
-        </div>
-      ) : null}
-    </section>
+      {error && <p className="text-2xs text-status-error">{error}</p>}
+    </Card>
     {armedOverrideDialog}
     <ChannelHistoryChart
       hopping={config.hopping ?? undefined}
       currentChannel={radio?.channel ?? null}
     />
     </>
-  );
-}
-
-function ReadoutRow({
-  label,
-  value,
-  hint,
-  valueClass = "text-text-primary",
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  valueClass?: string;
-}) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-2xs text-text-tertiary">
-        {label}
-      </span>
-      <span className={valueClass}>{value}</span>
-      {hint ? <span className="text-text-tertiary">{hint}</span> : null}
-    </div>
   );
 }

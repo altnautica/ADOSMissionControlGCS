@@ -5,12 +5,11 @@
  */
 
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
-import { nodeLiveness, type CommandAgentLiveness } from "@/lib/nodes/presence";
+import { selectNodeLiveness, type CommandAgentLiveness } from "@/lib/nodes/presence";
 
-/** Presence of a sidebar fleet entry: the shared node rule, judged from the
- * entry's own heard-from timestamp (a direct-connect FC is live by presence). */
+/** How live a fleet row's node is: the one answer every fleet surface shows. */
 export function droneLiveness(
-  drone: Pick<FleetNodeEntry, "lastSeen" | "isDirectFc">,
+  drone: Pick<FleetNodeEntry, "_id" | "lastSeen" | "isDirectFc">,
 ): CommandAgentLiveness {
-  return nodeLiveness(drone, undefined);
+  return selectNodeLiveness(drone._id, drone);
 }

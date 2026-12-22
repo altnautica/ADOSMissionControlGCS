@@ -2,28 +2,23 @@
 
 /**
  * @module GroundStationUplinkCard
- * @description Compact uplink-status card for the GroundStationOverview.
- * Shows the active interface, health, fallback priority, and data-cap
- * state when present.
+ * @description How the ground station reaches the internet: the active
+ * interface, its health, the fallback order and the data cap when one is set.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
 import { useGroundStationStore } from "@/stores/ground-station-store";
+import { Card } from "@/components/ui/card";
+import { StatRow, type StatTone } from "@/components/ui/stat";
 import { GsFreshnessBadge, useGsSliceFreshness } from "./gs-slice-freshness";
 
-const healthTone: Record<string, string> = {
-  ok: "text-status-success",
-  degraded: "text-status-warning",
-  down: "text-status-error",
-};
+const HEALTH_TONE: Record<string, StatTone> = { degraded: "warning", down: "error" };
 
-const dataCapTone: Record<string, string> = {
-  ok: "text-text-secondary",
-  warn_80: "text-status-warning",
-  throttle_95: "text-status-warning",
-  blocked_100: "text-status-error",
+const DATA_CAP_TONE: Record<string, StatTone> = {
+  warn_80: "warning",
+  throttle_95: "warning",
+  blocked_100: "error",
 };
 
 export function GroundStationUplinkCard() {
@@ -33,62 +28,36 @@ export function GroundStationUplinkCard() {
   // the node has been read the card says so rather than reporting "None".
   const freshness = useGsSliceFreshness(uplink.fetchedAt);
   const unread = freshness === "unread";
-  const unknown = <span className="text-text-tertiary">{t("status.unknown")}</span>;
+  const stale = freshness === "stale";
+  const cap = uplink.data_cap;
 
   return (
-    <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-2">
-      <h3 className="text-xs text-text-tertiary flex items-center gap-2">
-        {t("title")}
-        <GsFreshnessBadge freshness={freshness} />
-      </h3>
-      <dl
-        className={cn(
-          "grid grid-cols-2 gap-x-3 gap-y-1 text-xs",
-          freshness === "stale" && "opacity-60",
-        )}
-      >
-        <dt className="text-text-tertiary">{t("active")}</dt>
-        <dd className="text-text-primary">
-          {unread ? unknown : (uplink.active ?? t("none"))}
-        </dd>
-
-        <dt className="text-text-tertiary">{t("health")}</dt>
-        {uplink.health === null || unread ? (
-          <dd>{unknown}</dd>
-        ) : (
-          <dd className={healthTone[uplink.health] ?? "text-text-secondary"}>
-            {t(`status.${uplink.health}`)}
-          </dd>
-        )}
-
-        {uplink.priority.length > 0 && (
-          <>
-            <dt className="text-text-tertiary">{t("priority")}</dt>
-            <dd className="text-text-secondary truncate">
-              {uplink.priority.join(" → ")}
-            </dd>
-          </>
-        )}
-
-        {uplink.data_cap && (
-          <>
-            <dt className="text-text-tertiary">{t("dataCap")}</dt>
-            <dd className={`${dataCapTone[uplink.data_cap.state] ?? "text-text-secondary"} tabular-nums`}>
-              {uplink.data_cap.percent.toFixed(0)}% ({uplink.data_cap.used_mb}/{uplink.data_cap.cap_mb} MB)
-            </dd>
-          </>
-        )}
-      </dl>
-
+    <Card title={t("title")} trailing={<GsFreshnessBadge freshness={freshness} />}>
+      <StatRow text label={t("active")} value={unread ? null : (uplink.active ?? t("none"))} stale={stale} />
+      <StatRow
+        text
+        label={t("health")}
+        value={unread || uplink.health === null ? null : t(`status.${uplink.health}`)}
+        tone={uplink.health === null ? "muted" : (HEALTH_TONE[uplink.health] ?? "default")}
+        stale={stale}
+      />
+      {uplink.priority.length > 0 && (
+        <StatRow text label={t("priority")} value={uplink.priority.join(" → ")} stale={stale} />
+      )}
+      {cap && (
+        <StatRow
+          label={t("dataCap")}
+          value={`${cap.percent.toFixed(0)}% (${cap.used_mb}/${cap.cap_mb} MB)`}
+          tone={DATA_CAP_TONE[cap.state] ?? "default"}
+          stale={stale}
+        />
+      )}
       {uplink.shareUplinkApplied === false && (
-        <p
-          role="alert"
-          className="text-xs text-status-warning border-t border-border-default pt-2"
-        >
+        <p role="alert" className="mt-1 text-2xs text-status-warning">
           {t("shareUplinkNotApplied")}:{" "}
           {uplink.shareUplinkAppliedReason ?? t("shareUplinkNotAppliedDefault")}
         </p>
       )}
-    </div>
+    </Card>
   );
 }

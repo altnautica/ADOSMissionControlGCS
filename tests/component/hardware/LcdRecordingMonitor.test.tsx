@@ -29,22 +29,6 @@ vi.mock("idb-keyval", () => {
   };
 });
 
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    Disc: makeStub("Disc"),
-    RefreshCw: makeStub("RefreshCw"),
-    Loader2: makeStub("Loader2"),
-  };
-});
-
 const mockClient = {
   listRecordings: vi.fn(),
   startRecording: vi.fn(),
@@ -54,7 +38,7 @@ const mockClient = {
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: "http://testnode.local:8080", apiKey: null, client: mockClient }),
+    sel({ nodeDeviceId: "node-1", agentUrl: "http://testnode.local:8080", apiKey: null, client: mockClient }),
 }));
 
 const toastFn = vi.fn();
@@ -112,7 +96,7 @@ afterEach(() => {
 
 describe("LcdRecordingMonitor", () => {
   it("shows the Idle badge when the heartbeat reports videoRecording=false", () => {
-    renderWithIntl(<LcdRecordingMonitor />);
+    renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);
     const badge = screen.getByTestId("recording-badge");
     expect(badge.getAttribute("data-recording")).toBe("false");
     expect(badge.textContent).toBe("Idle");
@@ -123,14 +107,14 @@ describe("LcdRecordingMonitor", () => {
       { ...initialCaps, videoRecording: true },
       true,
     );
-    renderWithIntl(<LcdRecordingMonitor />);
+    renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);
     const badge = screen.getByTestId("recording-badge");
     expect(badge.getAttribute("data-recording")).toBe("true");
     expect(badge.textContent).toBe("Recording");
   });
 
   it("renders the recording file list newest-first", async () => {
-    renderWithIntl(<LcdRecordingMonitor />);
+    renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);
     await waitFor(() => {
       expect(screen.getByText("rec-2026-05-08-1.mp4")).toBeDefined();
       expect(screen.getByText("rec-2026-05-08-0.mp4")).toBeDefined();
@@ -143,7 +127,7 @@ describe("LcdRecordingMonitor", () => {
   });
 
   it("fires startRecording when the operator clicks Start", async () => {
-    renderWithIntl(<LcdRecordingMonitor />);
+    renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);
     await waitFor(() => {
       // Stream-publishing probe completed and Start is enabled.
       const btn = screen.getByTestId("start-recording") as HTMLButtonElement;
@@ -165,7 +149,7 @@ describe("LcdRecordingMonitor", () => {
       { ...initialCaps, videoRecording: true },
       true,
     );
-    renderWithIntl(<LcdRecordingMonitor />);
+    renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);
     await waitFor(() => {
       const btn = screen.getByTestId("stop-recording") as HTMLButtonElement;
       expect(btn.disabled).toBe(false);
@@ -184,7 +168,7 @@ describe("LcdRecordingMonitor", () => {
       cameras: { cameras: [], assignments: {} },
       mediamtx: { running: false, webrtc_port: 8889 },
     });
-    renderWithIntl(<LcdRecordingMonitor />);
+    renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);
     await waitFor(() => {
       const btn = screen.getByTestId("start-recording") as HTMLButtonElement;
       expect(btn.disabled).toBe(true);
@@ -196,7 +180,7 @@ describe("LcdRecordingMonitor", () => {
 
   it("rolls back the optimistic badge when startRecording rejects", async () => {
     mockClient.startRecording.mockRejectedValueOnce(new Error("kaboom"));
-    renderWithIntl(<LcdRecordingMonitor />);
+    renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);
     await waitFor(() => {
       const btn = screen.getByTestId("start-recording") as HTMLButtonElement;
       expect(btn.disabled).toBe(false);

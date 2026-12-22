@@ -16,6 +16,8 @@ import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import type { SetTxPowerResult, VideoConfigResponse } from "@/lib/api/ground-station/types";
 import type { LinkPreset } from "@/lib/api/ground-station/wfb";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
+import { NodeEmptyState } from "@/components/command/nodes/NodeEmptyState";
 import { LinkHealthCard } from "./LinkHealthCard";
 import { ChannelStateCard } from "./ChannelStateCard";
 import { PairingCard } from "./PairingCard";
@@ -115,18 +117,7 @@ export function RadioPanel() {
     fecN,
   );
 
-  if (!hasAgent) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-border-default bg-bg-secondary text-text-tertiary">
-          <RadioIcon size={24} />
-        </div>
-        <h2 className="text-sm font-display font-semibold text-text-primary">
-          {t("notSupported")}
-        </h2>
-      </div>
-    );
-  }
+  if (!hasAgent) return <NodeEmptyState icon={RadioIcon} title={t("notSupported")} />;
 
   const onApply = async (dbm: number): Promise<SetTxPowerResult> => {
     const api = groundStationApiFromAgent(agentUrl, apiKey);
@@ -155,93 +146,95 @@ export function RadioPanel() {
     withArmedOverride((force) => requireApi().setAdaptive(enabled, { force }));
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <GsRepairingBanner />
-      <LinkHealthCard
-        topology={topology}
-        linkState={linkState}
-        showBrownoutWarning={showBrownoutWarning}
-        pollError={pollError}
-        rssiDbm={rssiDbm}
-        bitrateMbps={bitrateMbps}
-        channel={channel}
-        freqMhz={freqMhz}
-        bandwidthMhz={bandwidthMhz}
-        fecRecovered={fecRecovered}
-        fecLost={fecLost}
-        driver={driver}
-        iface={iface}
-        radioBackend={radioPath.backend}
-        radiodVersion={radioPath.radiodVersion}
-        snrDb={snrDb}
-        noiseDbm={noiseDbm}
-        lossPercent={lossPercent}
-        mcsIndex={mcsIndex}
-        rxSilentSeconds={rxSilentSeconds}
-        txVideoStalled={txVideoStalled}
-        txVideoStallKills={txVideoStallKills}
-        pairedNoVideo={pairedNoVideo}
-        validRxPacketsPerS={validRxPacketsPerS}
-        reacquireKills={reacquireKills}
-        rxZombieKills={rxZombieKills}
-        adapterChipset={adapterChipset}
-        adapterInjectionOk={adapterInjectionOk}
-        adapterUsbDegraded={adapterUsbDegraded}
-        adapterUsbSpeedMbps={adapterUsbSpeedMbps}
-        radioStackState={radioStackState}
-        linkDiag={linkDiag}
-        packetsAll={packetsAll}
-        decryptErrors={decryptErrors}
-        fecK={fecK}
-        fecN={fecN}
-        adaptiveBitrateEnabled={adaptiveBitrateEnabled}
-        recommendedTierName={recommendedTierName}
-      />
+      <CardPairs>
+        <LinkHealthCard
+          topology={topology}
+          linkState={linkState}
+          showBrownoutWarning={showBrownoutWarning}
+          pollError={pollError}
+          rssiDbm={rssiDbm}
+          bitrateMbps={bitrateMbps}
+          channel={channel}
+          freqMhz={freqMhz}
+          bandwidthMhz={bandwidthMhz}
+          fecRecovered={fecRecovered}
+          fecLost={fecLost}
+          driver={driver}
+          iface={iface}
+          radioBackend={radioPath.backend}
+          radiodVersion={radioPath.radiodVersion}
+          snrDb={snrDb}
+          noiseDbm={noiseDbm}
+          lossPercent={lossPercent}
+          mcsIndex={mcsIndex}
+          rxSilentSeconds={rxSilentSeconds}
+          txVideoStalled={txVideoStalled}
+          txVideoStallKills={txVideoStallKills}
+          pairedNoVideo={pairedNoVideo}
+          validRxPacketsPerS={validRxPacketsPerS}
+          reacquireKills={reacquireKills}
+          rxZombieKills={rxZombieKills}
+          adapterChipset={adapterChipset}
+          adapterInjectionOk={adapterInjectionOk}
+          adapterUsbDegraded={adapterUsbDegraded}
+          adapterUsbSpeedMbps={adapterUsbSpeedMbps}
+          radioStackState={radioStackState}
+          linkDiag={linkDiag}
+          packetsAll={packetsAll}
+          decryptErrors={decryptErrors}
+          fecK={fecK}
+          fecN={fecN}
+          adaptiveBitrateEnabled={adaptiveBitrateEnabled}
+          recommendedTierName={recommendedTierName}
+        />
 
-      <ChannelStateCard
-        homeChannel={homeChannel}
-        channel={channel}
-        freqMhz={freqMhz}
-        band={band}
-        regDomain={regDomain}
-        monitorActive={monitorActive}
-        txActive={txActive}
-        peerLink={peerLink}
-        hopState={hopState}
-        acquireState={acquireState}
-        channelLocked={channelLocked}
-      />
+        <ChannelStateCard
+          homeChannel={homeChannel}
+          channel={channel}
+          freqMhz={freqMhz}
+          band={band}
+          regDomain={regDomain}
+          monitorActive={monitorActive}
+          txActive={txActive}
+          peerLink={peerLink}
+          hopState={hopState}
+          acquireState={acquireState}
+          channelLocked={channelLocked}
+        />
 
-      <PairingCard
-        pairStatus={pairStatus}
-        onRetryPairStatus={handleRetryPairStatus}
-        bindSession={bindSession}
-        bindBusy={bindBusy}
-        unpairBusy={unpairBusy}
-        onOpenLocalBind={handleOpenLocalBind}
-        onUnpair={handleUnpair}
-      />
+        <PairingCard
+          pairStatus={pairStatus}
+          onRetryPairStatus={handleRetryPairStatus}
+          bindSession={bindSession}
+          bindBusy={bindBusy}
+          unpairBusy={unpairBusy}
+          onOpenLocalBind={handleOpenLocalBind}
+          onUnpair={handleUnpair}
+        />
 
-      <TxPowerCard
-        txPowerDbm={txPowerDbm}
-        txPowerReadbackDbm={wfbTxReadbackDbm}
-        txPowerMaxDbm={txPowerMaxDbm}
-        hostname={hostname}
-        onApply={onApply}
-      />
+        <TxPowerCard
+          txPowerDbm={txPowerDbm}
+          txPowerReadbackDbm={wfbTxReadbackDbm}
+          txPowerMaxDbm={txPowerMaxDbm}
+          hostname={hostname}
+          onApply={onApply}
+        />
 
-      <WfbTuningCard
-        fecK={fecK}
-        fecN={fecN}
-        mcsIndex={mcsIndex}
-        adaptiveBitrateEnabled={adaptiveBitrateEnabled}
-        recommendedTierName={recommendedTierName}
-        onApplyPreset={onApplyPreset}
-        onApplyFec={onApplyFec}
-        onApplyMcs={onApplyMcs}
-        onToggleAdaptive={onToggleAdaptive}
-        onCalibrate={() => setCalibrateOpen(true)}
-      />
+        <WfbTuningCard
+          fecK={fecK}
+          fecN={fecN}
+          mcsIndex={mcsIndex}
+          adaptiveBitrateEnabled={adaptiveBitrateEnabled}
+          recommendedTierName={recommendedTierName}
+          onApplyPreset={onApplyPreset}
+          onApplyFec={onApplyFec}
+          onApplyMcs={onApplyMcs}
+          onToggleAdaptive={onToggleAdaptive}
+          onCalibrate={() => setCalibrateOpen(true)}
+        />
+      </CardPairs>
 
       <CalibrateLinkWizard
         open={calibrateOpen}
@@ -252,6 +245,6 @@ export function RadioPanel() {
         receiverName={receiverName}
       />
       {armedOverrideDialog}
-    </div>
+    </>
   );
 }

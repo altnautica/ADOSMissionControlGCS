@@ -18,7 +18,6 @@ import { cleanup } from "@testing-library/react";
 
 import { renderWithIntl } from "../../../../tests/helpers/intl-wrapper";
 import { GpsSkyView } from "@/components/indicators/GpsSkyView";
-import { PreFlightChecklist } from "@/components/flight/PreFlightChecklist";
 import { ChecklistAutoRunner } from "@/components/flight/ChecklistAutoRunner";
 import { ReplayTelemetryPanel } from "@/components/history/ReplayTelemetryPanel";
 import { useTelemetryStore } from "@/stores/telemetry-store";
@@ -71,30 +70,23 @@ describe("GpsSkyView fix quality labels", () => {
   });
 });
 
-describe("PreFlightChecklist GPS fix reading", () => {
-  // The auto items are written by the shell-mounted runner for the selected
-  // drone; the checklist view only renders them.
-  function renderChecklist() {
+describe("Pre-flight GPS item", () => {
+  // The shell-mounted runner writes the auto items for the selected drone.
+  function gpsReading() {
     useDroneManager.setState({ selectedDroneId: "drone-1" });
-    return renderWithIntl(
-      <>
-        <ChecklistAutoRunner />
-        <PreFlightChecklist />
-      </>,
-    );
+    renderWithIntl(<ChecklistAutoRunner />);
+    return JSON.stringify(useChecklistStore.getState().items);
   }
 
-  it("reports an RTK fixed solution on the auto-checked GPS item", () => {
+  it("reports an RTK fixed solution", () => {
     seedGpsFix(6);
-    const { container } = renderChecklist();
-    expect(container.textContent).toContain("RTK Fixed");
+    expect(gpsReading()).toContain("RTK Fixed");
   });
 
   it("reports no fix for GPS_FIX_TYPE 1", () => {
     seedGpsFix(1);
-    const { container } = renderChecklist();
-    expect(container.textContent).toContain("No Fix");
-    expect(container.textContent).not.toContain("3D Fix");
+    expect(gpsReading()).toContain("No Fix");
+    expect(gpsReading()).not.toContain("3D Fix");
   });
 });
 

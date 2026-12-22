@@ -11,12 +11,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { renderWithIntl } from "../../helpers/intl-wrapper";
 
-vi.mock("lucide-react", () => ({
-  __esModule: true,
-  MonitorPlay: () => null,
-  Loader2: () => null,
-}));
-
 const mockClient = {
   getConfig: vi.fn().mockResolvedValue({}),
   setConfigValue: vi.fn().mockResolvedValue({ status: "ok" }),

@@ -14,29 +14,36 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Cable, X } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useClockTick } from "@/lib/agent/freshness";
+import type { LinkInfo } from "@/lib/protocol/types";
+
+const NO_LINKS: readonly LinkInfo[] = [];
 
 /** Seconds since `at`, or null when the link has never delivered a byte. */
 function ageSeconds(at: number): number | null {
   return at > 0 ? Math.max(0, Math.floor((Date.now() - at) / 1000)) : null;
 }
 
+/** The links a drone's session holds; empty without a session, or while one is
+ * still being set up. `linkInfo` is a live getter, so the shared 1 Hz tick
+ * re-reads it and ages each link's last byte. */
+export function useDroneLinks(droneId: string): readonly LinkInfo[] {
+  useClockTick();
+  return useDroneManager((s) => s.drones.get(droneId))?.protocol?.linkInfo ?? NO_LINKS;
+}
+
 export function DroneLinksPanel({ droneId }: { droneId: string }) {
   const t = useTranslations("droneLinks");
-  // linkInfo is a live getter; the 1 Hz tick re-reads it and ages lastByteAt.
-  useClockTick();
-  const drone = useDroneManager((s) => s.drones.get(droneId));
+  const links = useDroneLinks(droneId);
   const detachLink = useDroneManager((s) => s.detachLinkFromDrone);
   const [removing, setRemoving] = useState<string | null>(null);
   // The primary link the operator asked to remove, awaiting confirmation.
   const [confirming, setConfirming] = useState<{ id: string; label: string } | null>(null);
 
-  // The Overview hosts this panel for drones still being set up, whose
-  // protocol is not attached yet; its sibling FC readers guard the same way.
-  const links = drone?.protocol?.linkInfo;
-  if (!links || links.length === 0) return null;
+  if (links.length === 0) return null;
 
   // Links come and go while a confirmation is open, so count them at the moment
   // of removal.
@@ -52,14 +59,7 @@ export function DroneLinksPanel({ droneId }: { droneId: string }) {
   };
 
   return (
-    <section
-      aria-label={t("title")}
-      className="border border-border-default bg-bg-secondary p-3"
-    >
-      <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-text-secondary">
-        <Cable className="h-3 w-3" aria-hidden="true" />
-        {t("title")}
-      </div>
+    <Card title={t("title")} icon={Cable}>
       <ul className="space-y-1">
         {links.map((link) => {
           const age = ageSeconds(link.lastByteAt);
@@ -68,9 +68,7 @@ export function DroneLinksPanel({ droneId }: { droneId: string }) {
               <span className="font-mono text-text-tertiary">{link.type}</span>
               <span className="flex-1 truncate text-text-primary">{link.label}</span>
               {link.isPrimary && (
-                <span className="border border-accent-primary/40 px-1 text-2xs text-accent-primary">
-                  {t("primary")}
-                </span>
+                <span className="text-2xs text-text-secondary">{t("primary")}</span>
               )}
               <span className="font-mono text-text-tertiary">
                 {age === null ? t("noData") : t("age", { seconds: age })}
@@ -103,6 +101,6 @@ export function DroneLinksPanel({ droneId }: { droneId: string }) {
         }}
         onCancel={() => setConfirming(null)}
       />
-    </section>
+    </Card>
   );
 }

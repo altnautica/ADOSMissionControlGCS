@@ -34,13 +34,17 @@ import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
 } from "@/stores/agent-capabilities";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { LinkChip } from "@/components/hardware/radio/LinkChip";
+import type { RadioDiagTone } from "@/components/hardware/radio/labels";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 
-const SESSION_STYLE: Record<PerceptionSessionState, string> = {
-  live: "border-status-success/40 bg-status-success/10 text-status-success",
-  opening: "border-accent-primary/40 bg-accent-primary/10 text-accent-primary",
-  stalled: "border-status-warning/40 bg-status-warning/10 text-status-warning",
-  closed: "border-border-default bg-bg-tertiary text-text-tertiary",
+const SESSION_TONE: Record<PerceptionSessionState, RadioDiagTone> = {
+  live: "success",
+  opening: "muted",
+  stalled: "warning",
+  closed: "muted",
 };
 
 export function PerceptionSessionCard({
@@ -104,72 +108,33 @@ export function PerceptionSessionCard({
   const boundMono = tier === "offload" && !!target;
 
   const ageMs = batch ? Math.max(0, now - batch.receivedAt) : null;
-  const dotClass =
-    feed === "fresh"
-      ? "bg-status-success"
-      : feed === "stale"
-        ? "bg-status-warning"
-        : "bg-text-tertiary";
 
   return (
-    <section
-      className="rounded border border-border-default bg-bg-secondary p-5"
-      data-testid="perception-session-card"
-      data-session-state={session}
-    >
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Radio size={16} className="text-accent-primary" aria-hidden="true" />
-        <h2 className="text-lg font-medium text-text-primary">
-          {t("perceptionSession")}
-        </h2>
-        <div className="flex-1" />
-        <span
-          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium ${SESSION_STYLE[session]}`}
-        >
-          {t(`sessionState_${session}` as const)}
-        </span>
-      </div>
-
-      <p className="mb-4 text-xs text-text-secondary">
-        {t(`sessionStateHint_${session}` as const)}
-      </p>
-
-      <dl className="flex flex-col gap-2 text-xs">
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-text-tertiary">{t("sessionBoundNode")}</dt>
-          <dd
-            className={`truncate text-right text-text-primary ${
-              boundMono ? "font-mono" : ""
-            }`}
-          >
-            {boundNode}
-          </dd>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-text-tertiary">{t("sessionReturnStream")}</dt>
-          <dd className="flex items-center gap-1.5 text-right text-text-primary">
-            <span
-              className={`h-2 w-2 flex-none rounded-full ${dotClass}`}
-              aria-hidden="true"
-            />
-            <span className="tabular-nums">
-              {ageMs == null
-                ? t("sessionFeedNone")
-                : t("sessionFeedAge", { age: (ageMs / 1000).toFixed(1) })}
-            </span>
-          </dd>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-text-tertiary">{t("sessionThroughput")}</dt>
-          <dd className="text-right font-mono tabular-nums text-text-primary">
-            {session === "live" && rate != null
+    <div data-testid="perception-session-card" data-session-state={session}>
+      <Card
+        title={t("perceptionSession")}
+        icon={Radio}
+        help={t(`sessionStateHint_${session}` as const)}
+        trailing={<LinkChip tone={SESSION_TONE[session]}>{t(`sessionState_${session}` as const)}</LinkChip>}
+      >
+        <StatRow text={!boundMono} label={t("sessionBoundNode")} value={boundNode} />
+        <StatRow
+          text
+          label={t("sessionReturnStream")}
+          value={
+            ageMs == null ? t("sessionFeedNone") : t("sessionFeedAge", { age: (ageMs / 1000).toFixed(1) })
+          }
+          tone={feed === "stale" ? "warning" : "default"}
+        />
+        <StatRow
+          label={t("sessionThroughput")}
+          value={
+            session === "live" && rate != null
               ? t("sessionBatchesPerSec", { rate: rate.toFixed(1) })
-              : t("sessionThroughputIdle")}
-          </dd>
-        </div>
-      </dl>
-    </section>
+              : t("sessionThroughputIdle")
+          }
+        />
+      </Card>
+    </div>
   );
 }

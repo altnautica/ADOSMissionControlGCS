@@ -55,15 +55,15 @@ const KIND_ICON: Record<NodeBearerKind, typeof Wifi> = {
 
 /** Fixed chip colour for a capability bearer (LAN / tailnet / direct-fc / none). */
 const KIND_CLASS: Record<Exclude<NodeBearerKind, "wfb">, string> = {
-  lan: "border-status-success/40 bg-status-success/10 text-status-success",
-  tailnet: "border-accent-primary/40 bg-accent-primary/10 text-accent-primary",
+  lan: NEUTRAL_CHIP,
+  tailnet: NEUTRAL_CHIP,
   "direct-fc": NEUTRAL_CHIP,
   none: "border-border-default bg-bg-tertiary text-text-tertiary",
 };
 
-/** A WFB bearer's colour follows its verification — never green unless proven. */
+/** A WFB bearer's colour follows its verification: only an unproven one warns. */
 const WFB_CLASS: Record<BearerVerification, string> = {
-  verified: "border-status-success/40 bg-status-success/10 text-status-success",
+  verified: NEUTRAL_CHIP,
   unverified: "border-status-warning/40 bg-status-warning/10 text-status-warning",
   stale: "border-border-default bg-bg-tertiary text-text-tertiary opacity-70",
   down: "border-border-default bg-bg-tertiary text-text-tertiary",
@@ -188,7 +188,7 @@ export function ReachCell({
       {showRssi && (
         <span
           className={cn(
-            "font-mono text-2xs tabular-nums text-text-tertiary",
+            "whitespace-nowrap font-mono text-2xs tabular-nums text-text-tertiary",
             // A stale reading is dimmed so the number never reads as a live
             // measurement (no fabricated reading), the same treatment the rest of the row's
             // stale cells get.
@@ -200,8 +200,8 @@ export function ReachCell({
       )}
       {secondary && (
         <Chip className={NEUTRAL_CHIP} title={secondaryTitleText}>
-          <CornerDownRight size={9} className="opacity-70" />+
-          {chipLabel(secondary, t)}
+          <CornerDownRight size={9} className="opacity-70" />
+          <span className="max-w-24 truncate py-px">+{chipLabel(secondary, t)}</span>
           <span className="sr-only">{secondaryTitleText}</span>
         </Chip>
       )}

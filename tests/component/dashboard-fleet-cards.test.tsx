@@ -108,10 +108,10 @@ describe("FleetTelemetryCard", () => {
     expect(screen.queryByText("Ground")).toBeNull();
     expect(screen.queryByText("Companion")).toBeNull();
     expect(screen.queryByText("STABILIZE")).toBeNull();
-    expect(screen.queryByText("0sat")).toBeNull();
+    expect(screen.queryByText("0 sats")).toBeNull();
   });
 
-  it("renders missing FC fields as dashes, never 0sat / 0.0V / a default mode", () => {
+  it("renders missing FC fields as dashes, never 0 sats / 0.0V / a default mode", () => {
     setFixtureFleet({
       drones: [
         drone({ name: "Fresh", flightMode: "STABILIZE", armState: "unknown" }),
@@ -119,10 +119,10 @@ describe("FleetTelemetryCard", () => {
     });
     renderWithIntl(<FleetTelemetryCard />);
     expect(screen.getByText("Fresh")).toBeTruthy();
-    expect(screen.queryByText("0sat")).toBeNull();
+    expect(screen.queryByText("0 sats")).toBeNull();
     expect(screen.queryByText("0.0V")).toBeNull();
     expect(screen.queryByText("STABILIZE")).toBeNull();
-    expect(screen.queryByText("DIS")).toBeNull();
+    expect(screen.queryByText("Disarmed")).toBeNull();
   });
 
   it("shows a heard FC's readings", () => {
@@ -136,9 +136,9 @@ describe("FleetTelemetryCard", () => {
       ],
     });
     renderWithIntl(<FleetTelemetryCard />);
-    expect(screen.getByText("14sat")).toBeTruthy();
+    expect(screen.getByText("14 sats")).toBeTruthy();
     expect(screen.getByText("15.1V")).toBeTruthy();
     expect(screen.getByText("LOITER")).toBeTruthy();
-    expect(screen.getByText("DIS")).toBeTruthy();
+    expect(screen.getByText("Disarmed")).toBeTruthy();
   });
 });

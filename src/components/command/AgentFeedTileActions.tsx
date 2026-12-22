@@ -8,11 +8,12 @@ import {
   PinOff,
   Play,
   RefreshCw,
+  type LucideIcon,
 } from "lucide-react";
 import type { CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
 
-// The 4-button action cluster (pin, pause, retry, open) or a compact
-// pin+open cluster for the profiles that have no video feed.
+/** Icon actions over a tile's picture: shown on hover and focus, always on
+ * touch. The video pair appears only on a node that can carry a picture. */
 export function TileActions({
   agent,
   pinned,
@@ -33,56 +34,31 @@ export function TileActions({
   onRetry: () => void;
 }) {
   const t = useTranslations("commandFleet");
+  const { deviceId } = agent.identity;
   return (
-    <div className="flex gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onTogglePin(agent.identity.deviceId);
-        }}
-        className="rounded bg-scrim/55 p-1 text-text-secondary hover:text-text-primary"
-        title={pinned ? t("unpin") : t("pin")}
-      >
-        {pinned ? <PinOff size={13} /> : <Pin size={13} />}
-      </button>
+    <div className="flex gap-1 opacity-100 transition-opacity duration-press ease-out md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
       {showVideoControls && (
         <>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onTogglePause(agent.identity.deviceId);
-            }}
-            className="rounded bg-scrim/55 p-1 text-text-secondary hover:text-text-primary"
-            title={paused ? t("resume") : t("pause")}
-          >
-            {paused ? <Play size={13} /> : <Pause size={13} />}
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRetry();
-            }}
-            className="rounded bg-scrim/55 p-1 text-text-secondary hover:text-text-primary"
-            title={t("retry")}
-          >
-            <RefreshCw size={13} />
-          </button>
+          <TileAction label={pinned ? t("unpin") : t("pin")} icon={pinned ? PinOff : Pin} onClick={() => onTogglePin(deviceId)} />
+          <TileAction label={paused ? t("resume") : t("pause")} icon={paused ? Play : Pause} onClick={() => onTogglePause(deviceId)} />
+          <TileAction label={t("retry")} icon={RefreshCw} onClick={onRetry} />
         </>
       )}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpen(agent.identity.deviceId);
-        }}
-        className="rounded bg-accent-primary p-1 text-bg-primary hover:opacity-90"
-        title={t("open")}
-      >
-        <Expand size={13} />
-      </button>
+      <TileAction label={t("open")} icon={Expand} onClick={() => onOpen(deviceId)} />
     </div>
+  );
+}
+
+function TileAction({ label, icon: Icon, onClick }: { label: string; icon: LucideIcon; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className="flex size-6 items-center justify-center rounded-md bg-scrim/55 text-text-secondary hover:text-text-primary focus-ring"
+    >
+      <Icon size={13} aria-hidden />
+    </button>
   );
 }

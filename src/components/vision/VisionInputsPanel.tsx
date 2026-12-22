@@ -18,6 +18,7 @@ import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
 } from "@/stores/agent-capabilities";
+import { Card } from "@/components/ui/card";
 import { useVisionPipelines } from "@/hooks/use-vision-pipelines";
 
 const NO_CAMERAS: never[] = [];
@@ -53,23 +54,18 @@ export function VisionInputsPanel({
   const isEmpty = cameras.length === 0 && byCamera.size === 0;
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-3">
-      <h3 className="mb-2 flex items-center gap-1.5 text-xs text-text-secondary">
-        <Camera size={13} aria-hidden="true" />
-        {t("inputs")}
-      </h3>
-      <p className="mb-2 text-2xs text-text-tertiary">{t("inputsSubtitle")}</p>
-
-      {isEmpty ? (
-        <p className="py-3 text-center text-2xs text-text-tertiary">
-          {caps === null ? t("inputsNotReported") : t("noInputs")}
-        </p>
-      ) : (
+    <Card
+      title={t("inputs")}
+      icon={Camera}
+      help={t("inputsSubtitle")}
+      state={isEmpty ? "empty" : "ready"}
+      emptyText={caps === null ? t("inputsNotReported") : t("noInputs")}
+    >
         <div className="flex flex-col gap-1.5">
           {cameras.map((cam, i) => (
             <div
               key={`cam-${i}`}
-              className="flex items-center gap-2 rounded border border-border-default bg-bg-primary px-3 py-2"
+              className="flex items-center gap-2 rounded-md bg-bg-tertiary/50 px-2.5 py-1.5"
             >
               <Camera
                 size={12}
@@ -85,8 +81,8 @@ export function VisionInputsPanel({
                 </div>
               </div>
               <span
-                className={`text-2xs uppercase tracking-wide ${
-                  cam.streaming ? "text-status-success" : "text-text-tertiary"
+                className={`text-2xs ${
+                  cam.streaming ? "text-text-secondary" : "text-text-tertiary"
                 }`}
               >
                 {cam.streaming === null
@@ -102,7 +98,7 @@ export function VisionInputsPanel({
           {[...byCamera.entries()].map(([cameraId, models]) => (
             <div
               key={`input-${cameraId}`}
-              className="flex items-center gap-2 rounded border border-border-default bg-bg-primary/60 px-3 py-2"
+              className="flex items-center gap-2 rounded-md bg-bg-tertiary/50 px-2.5 py-1.5"
             >
               <Video
                 size={12}
@@ -120,7 +116,6 @@ export function VisionInputsPanel({
             </div>
           ))}
         </div>
-      )}
-    </section>
+    </Card>
   );
 }

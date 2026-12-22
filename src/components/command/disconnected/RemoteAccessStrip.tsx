@@ -26,13 +26,14 @@ export function RemoteAccessStrip() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-bg-tertiary transition-colors"
       >
         <div className="w-8 h-8 rounded-full bg-bg-tertiary flex items-center justify-center shrink-0">
           <Globe size={14} className="text-text-secondary" />
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium text-text-primary">
+          <p className="text-ui font-medium text-text-primary">
             {t("remoteAccessTitle")}
           </p>
           <p className="text-2xs text-text-tertiary">
@@ -42,7 +43,7 @@ export function RemoteAccessStrip() {
         <ChevronDown
           size={14}
           className={cn(
-            "text-text-tertiary transition-transform",
+            "text-text-tertiary transition-transform duration-press ease-out",
             open && "rotate-180",
           )}
         />
@@ -57,7 +58,7 @@ export function RemoteAccessStrip() {
             href={REMOTE_ACCESS_DOCS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full px-4 py-2 text-xs font-medium bg-accent-primary text-accent-foreground rounded hover:bg-accent-primary/90 transition-colors inline-flex items-center justify-center gap-1.5"
+            className="w-full px-4 py-2 text-xs font-medium bg-accent-primary text-accent-foreground rounded-md hover:bg-accent-primary/90 transition-colors inline-flex items-center justify-center gap-1.5"
           >
             {t("remoteAccessButton")}
             <ChevronRight size={12} />

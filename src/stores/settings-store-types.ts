@@ -48,44 +48,6 @@ export type AccentColor =
 
 export type GuidanceLineType = "solid" | "dashed" | "dotted";
 
-export type TelemetryDeckPageId = "flight" | "link" | "power" | "tuning";
-
-export type TelemetryDeckMetricId =
-  | "relAlt"
-  | "airspeed"
-  | "groundspeedMs"
-  | "throttle"
-  | "climbRate"
-  | "gpsFix"
-  | "satellites"
-  | "gpsHdop"
-  | "batteryVoltage"
-  | "batteryCurrent"
-  | "batteryConsumed"
-  | "roll"
-  | "pitch"
-  | "yaw"
-  | "wpDistance"
-  | "xtrackError"
-  | "altError"
-  | "navBearing"
-  | "targetBearing"
-  | "windSpeed"
-  | "windDirection"
-  | "radioRssi"
-  | "remrssi"
-  | "noise"
-  | "remnoise"
-  | "rxerrors"
-  | "txbuf"
-  | "powerWatts"
-  | "estFlightMin"
-  | "ekfVelRatio"
-  | "ekfPosHorizRatio"
-  | "vibeX"
-  | "vibeY"
-  | "vibeZ";
-
 export type ParamColumnId = "index" | "name" | "description" | "value" | "range" | "units" | "type" | "options";
 
 export type ParamColumnVisibility = Record<ParamColumnId, boolean>;

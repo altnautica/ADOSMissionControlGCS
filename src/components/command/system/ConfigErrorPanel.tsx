@@ -9,44 +9,29 @@
  * @license GPL-3.0-only
  */
 
+import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 
 export function ConfigErrorPanel() {
+  const t = useTranslations("command.configErrorPanel");
   const configErrors = useAgentSystemStore((s) => s.configErrors);
-
   if (configErrors.length === 0) return null;
-
   return (
-    <div className="border border-status-error/40 rounded-lg bg-status-error/10 p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <AlertTriangle size={16} className="text-status-error shrink-0" />
-        <h3 className="text-xs font-semibold text-status-error flex-1">
-          Configuration {configErrors.length === 1 ? "error" : "errors"}
-        </h3>
-        <span className="text-2xs text-status-error bg-status-error/10 px-1.5 py-0.5 rounded">
-          {configErrors.length}
-        </span>
-      </div>
-      <p className="text-2xs text-text-tertiary mb-3">
-        A service could not parse its config file and is running on built-in
-        defaults. Fix the config on the agent and restart the service.
-      </p>
-      <div className="space-y-2">
+    <div role="alert" className="rounded-lg bg-status-error/10 p-3">
+      <h3 className="flex items-center gap-2 text-ui font-medium text-status-error">
+        <AlertTriangle size={14} className="shrink-0" aria-hidden />
+        {t("title", { count: configErrors.length })}
+      </h3>
+      <p className="mt-1 text-2xs text-text-secondary">{t("body")}</p>
+      <ul className="mt-2 flex flex-col gap-1.5">
         {configErrors.map((entry) => (
-          <div
-            key={entry.service}
-            className="rounded bg-bg-primary/60 border border-status-error/20 px-3 py-2"
-          >
-            <p className="text-xs font-mono font-semibold text-status-error">
-              {entry.service}
-            </p>
-            <p className="text-2xs text-text-secondary font-mono break-all mt-0.5">
-              {entry.error}
-            </p>
-          </div>
+          <li key={entry.service} className="rounded-md bg-bg-primary/60 px-2.5 py-1.5 font-mono">
+            <span className="text-xs text-status-error">{entry.service}</span>
+            <p className="text-2xs break-all text-text-secondary">{entry.error}</p>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

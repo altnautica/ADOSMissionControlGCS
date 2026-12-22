@@ -8,25 +8,28 @@
  * @license GPL-3.0-only
  */
 
-import { Radio as RadioIcon, AlertTriangle, VideoOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type {
   RadioLinkState,
   RadioLinkDiag,
   RadioTopology,
 } from "@/lib/api/ground-station/types";
-import { EMPTY, rssiClass, topologyClass } from "./constants";
+import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
+import { reading } from "@/lib/reading";
+import { rssiTone } from "./constants";
 import {
-  linkStateLabel,
-  linkStateBadgeClass,
+  channelText,
   linkDiagLabel,
-  linkDiagBadgeClass,
+  linkDiagTone,
+  linkStateLabel,
+  linkStateTone,
   radioStackStateLabel,
   topologyLabel,
   type RadioStackState,
 } from "./labels";
-import { StatRow } from "./StatRow";
 import { AdapterHealthPills } from "./AdapterHealthPills";
+import { LinkChip } from "./LinkChip";
 
 export interface LinkHealthCardProps {
   /** Null until the radio reports how it is powered. */
@@ -116,6 +119,10 @@ export interface LinkHealthCardProps {
   fecN?: number | null;
   adaptiveBitrateEnabled?: boolean | null;
   recommendedTierName?: string | null;
+  /** Names which end of the link the readings come from, when that matters. */
+  sideLabel?: string;
+  /** Why no signal strength is shown, when the reason is not a fault. */
+  rssiHint?: string;
 }
 
 /** Percent parity overhead of a Reed-Solomon (k, n) ratio, e.g. 8/12 → 50. */
@@ -162,6 +169,8 @@ export function LinkHealthCard({
   fecN,
   adaptiveBitrateEnabled,
   recommendedTierName,
+  sideLabel,
+  rssiHint,
 }: LinkHealthCardProps) {
   const t = useTranslations("hardware.radio");
   // Link-mode pill: "Adaptive · <rung>" when the controller is armed, else
@@ -175,195 +184,107 @@ export function LinkHealthCard({
           : t("linkModeAdaptiveBare")
         : t("linkModeManual");
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {topology !== null ? (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${topologyClass(topology)}`}
-          >
-            <RadioIcon size={12} />
-            {topologyLabel(t, topology)}
-          </span>
-        ) : null}
-        <span
-          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${linkStateBadgeClass(linkState)}`}
-        >
-          {linkStateLabel(t, linkState)}
-        </span>
-        {linkDiag != null ? (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${linkDiagBadgeClass(linkDiag)}`}
-            title={t("linkDiag.label")}
-          >
-            <RadioIcon size={12} />
+    <Card className="@container" title={t("title")} bodyClassName="gap-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <LinkChip tone={linkStateTone(linkState)}>{linkStateLabel(t, linkState)}</LinkChip>
+        {linkDiag != null && (
+          <LinkChip tone={linkDiagTone(linkDiag)} title={t("linkDiag.label")}>
             {linkDiagLabel(t, linkDiag)}
-          </span>
-        ) : null}
-        {linkModeLabel ? (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${
-              adaptiveBitrateEnabled
-                ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
-                : "border-border-default bg-bg-tertiary text-text-tertiary"
-            }`}
-          >
-            {linkModeLabel}
-          </span>
-        ) : null}
-        {showBrownoutWarning ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-warning/40 bg-status-warning/10 px-2.5 py-1 text-xs text-status-warning">
-            <AlertTriangle size={12} />
-            {t("brownoutWarning")}
-          </span>
-        ) : null}
+          </LinkChip>
+        )}
+        {sideLabel && <LinkChip>{sideLabel}</LinkChip>}
+        {topology !== null && <LinkChip title={t("topology.label")}>{topologyLabel(t, topology)}</LinkChip>}
+        {linkModeLabel && <LinkChip>{linkModeLabel}</LinkChip>}
         <AdapterHealthPills
           chipset={adapterChipset}
           injectionOk={adapterInjectionOk}
           usbDegraded={adapterUsbDegraded}
           usbSpeedMbps={adapterUsbSpeedMbps}
         />
-        {txVideoStalled ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-error/40 bg-status-error/10 px-2.5 py-1 text-xs text-status-error">
-            <AlertTriangle size={12} />
-            {t("videoTxStalled")}
-          </span>
-        ) : null}
+        {showBrownoutWarning && <LinkChip tone="warning">{t("brownoutWarning")}</LinkChip>}
+        {txVideoStalled && <LinkChip tone="error">{t("videoTxStalled")}</LinkChip>}
         {pairedNoVideo === true ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-warning/40 bg-status-warning/10 px-2.5 py-1 text-xs text-status-warning">
-            <VideoOff size={12} />
-            {t("pairedNoVideo")}
-          </span>
-        ) : validRxPacketsPerS != null && validRxPacketsPerS > 0 ? (
-          <span className="inline-flex items-center gap-1.5 rounded border border-status-success/40 bg-status-success/10 px-2.5 py-1 text-xs text-status-success">
-            <RadioIcon size={12} />
-            {t("linkedBadge")}
-          </span>
-        ) : null}
+          <LinkChip tone="warning">{t("pairedNoVideo")}</LinkChip>
+        ) : (
+          validRxPacketsPerS != null &&
+          validRxPacketsPerS > 0 && <LinkChip tone="success">{t("linkedBadge")}</LinkChip>
+        )}
       </div>
 
-      {pollError ? (
-        <div className="mb-3 rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-xs text-status-error">
+      {pollError && (
+        <p role="alert" className="rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
           {pollError}
-        </div>
-      ) : null}
+        </p>
+      )}
 
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+      <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
         <StatRow
           label={t("rssi")}
-          value={rssiDbm == null ? EMPTY : `${rssiDbm.toFixed(0)} dBm`}
-          valueClass={rssiClass(rssiDbm)}
+          value={reading(rssiDbm, "dBm")}
+          tone={rssiTone(rssiDbm)}
+          hint={rssiDbm == null ? rssiHint : undefined}
         />
-        <StatRow
-          label={t("bitrate")}
-          value={
-            bitrateMbps == null
-              ? EMPTY
-              : `${bitrateMbps.toFixed(1)} Mbps`
-          }
-        />
-        <StatRow
-          label={t("channel")}
-          value={
-            channel == null
-              ? EMPTY
-              : freqMhz == null
-                ? `CH ${channel}`
-                : `CH ${channel} (${freqMhz.toFixed(0)} MHz)`
-          }
-        />
-        <StatRow
-          label={t("bandwidth")}
-          value={bandwidthMhz == null ? EMPTY : `${bandwidthMhz} MHz`}
-        />
-        <StatRow
-          label={t("fecRecovered")}
-          value={fecRecovered == null ? EMPTY : String(fecRecovered)}
-        />
-        <StatRow
-          label={t("fecLost")}
-          value={fecLost == null ? EMPTY : String(fecLost)}
-        />
-        {packetsAll != null ? (
-          <StatRow
-            label={t("packetsAll")}
-            value={String(packetsAll)}
-            title={t("packetsAllHint")}
-          />
-        ) : null}
-        {decryptErrors != null ? (
+        <StatRow label={t("bitrate")} value={reading(bitrateMbps, "Mbps", 1)} />
+        <StatRow label={t("channel")} value={channelText(channel, freqMhz)} />
+        <StatRow label={t("bandwidth")} value={reading(bandwidthMhz || null, "MHz")} />
+        <StatRow label={t("fecRecovered")} value={fecRecovered} />
+        <StatRow label={t("fecLost")} value={fecLost} />
+        {packetsAll != null && (
+          <StatRow label={t("packetsAll")} value={packetsAll} help={t("packetsAllHint")} />
+        )}
+        {decryptErrors != null && (
           <StatRow
             label={t("decryptErrors")}
-            value={String(decryptErrors)}
-            valueClass={decryptErrors > 0 ? "text-status-warning" : undefined}
-            title={t("decryptErrorsHint")}
+            value={decryptErrors}
+            tone={decryptErrors > 0 ? "warning" : "default"}
+            help={t("decryptErrorsHint")}
           />
-        ) : null}
-        {snrDb != null ? (
-          <StatRow label={t("snr")} value={`${snrDb.toFixed(0)} dB`} />
-        ) : null}
-        {lossPercent != null ? (
-          <StatRow label={t("loss")} value={`${lossPercent.toFixed(1)}%`} />
-        ) : null}
-        {mcsIndex != null ? (
-          <StatRow label={t("mcs")} value={String(mcsIndex)} />
-        ) : null}
-        {fecK != null && fecN != null ? (
-          <StatRow
-            label={t("fecRatio")}
-            value={`${fecK} / ${fecN} (${fecRedundancyPct(fecK, fecN)}%)`}
-          />
-        ) : null}
-        {noiseDbm != null ? (
-          <StatRow label={t("noise")} value={`${noiseDbm.toFixed(0)} dBm`} />
-        ) : null}
-        {rxSilentSeconds != null ? (
-          <StatRow label={t("rxIdle")} value={`${rxSilentSeconds.toFixed(1)} s`} />
-        ) : null}
-        {validRxPacketsPerS != null ? (
+        )}
+        {snrDb != null && <StatRow label={t("snr")} value={reading(snrDb, "dB")} />}
+        {lossPercent != null && <StatRow label={t("loss")} value={reading(lossPercent, "%", 1)} />}
+        {mcsIndex != null && <StatRow label={t("mcs")} value={mcsIndex} />}
+        {fecK != null && fecN != null && (
+          <StatRow label={t("fecRatio")} value={`${fecK} / ${fecN} (${fecRedundancyPct(fecK, fecN)}%)`} />
+        )}
+        {noiseDbm != null && <StatRow label={t("noise")} value={reading(noiseDbm, "dBm")} />}
+        {rxSilentSeconds != null && (
+          <StatRow label={t("rxIdle")} value={reading(rxSilentSeconds, "s", 1)} />
+        )}
+        {validRxPacketsPerS != null && (
           <StatRow
             label={t("validRxRate")}
-            value={`${validRxPacketsPerS.toFixed(0)} /s`}
-            valueClass={
-              validRxPacketsPerS <= 0 ? "text-status-warning" : undefined
-            }
+            value={reading(validRxPacketsPerS, "/s")}
+            tone={validRxPacketsPerS <= 0 ? "warning" : "default"}
           />
-        ) : null}
-        {reacquireKills != null && reacquireKills > 0 ? (
+        )}
+        {reacquireKills != null && reacquireKills > 0 && (
           <StatRow
             label={t("reacquireKills")}
-            value={String(reacquireKills)}
-            valueClass="text-status-warning"
-            title={t("reacquireKillsHint")}
+            value={reacquireKills}
+            tone="warning"
+            help={t("reacquireKillsHint")}
           />
-        ) : null}
-        {rxZombieKills != null && rxZombieKills > 0 ? (
+        )}
+        {rxZombieKills != null && rxZombieKills > 0 && (
+          <StatRow label={t("rxZombieKills")} value={rxZombieKills} tone="warning" help={t("rxZombieKillsHint")} />
+        )}
+        {txVideoStallKills != null && txVideoStallKills > 0 && (
+          <StatRow label={t("videoTxRecoveries")} value={txVideoStallKills} />
+        )}
+        {radioStackState && (
           <StatRow
-            label={t("rxZombieKills")}
-            value={String(rxZombieKills)}
-            valueClass="text-status-warning"
-            title={t("rxZombieKillsHint")}
-          />
-        ) : null}
-        {txVideoStallKills != null && txVideoStallKills > 0 ? (
-          <StatRow
-            label={t("videoTxRecoveries")}
-            value={String(txVideoStallKills)}
-          />
-        ) : null}
-        {radioStackState ? (
-          <StatRow
+            text
             label={t("radioStack")}
             value={radioStackStateLabel(t, radioStackState)}
-            valueClass={
-              radioStackState !== "ok" ? "text-status-warning" : undefined
-            }
-            title={t("radioStackHint")}
+            tone={radioStackState === "ok" ? "default" : "warning"}
+            help={t("radioStackHint")}
           />
-        ) : null}
-        {driver ? <StatRow label={t("driver")} value={driver} /> : null}
-        {iface ? <StatRow label={t("iface")} value={iface} /> : null}
-        {radioBackend ? (
+        )}
+        {driver && <StatRow label={t("driver")} value={driver} />}
+        {iface && <StatRow label={t("iface")} value={iface} />}
+        {radioBackend && (
           <StatRow
+            text
             label={t("radioPath")}
             value={
               radioBackend === "userspace"
@@ -371,8 +292,8 @@ export function LinkHealthCard({
                 : t("radioPathKernel")
             }
           />
-        ) : null}
-      </dl>
-    </section>
+        )}
+      </div>
+    </Card>
   );
 }

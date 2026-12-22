@@ -16,23 +16,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    Radio: makeStub("Radio"),
-    RefreshCw: makeStub("RefreshCw"),
-    AlertTriangle: makeStub("AlertTriangle"),
-    ShieldAlert: makeStub("ShieldAlert"),
-  };
-});
-
 vi.mock("@/stores/ground-station-store", () => ({
   useGroundStationStore: (sel: (s: unknown) => unknown) =>
     sel({
@@ -62,8 +45,10 @@ vi.mock("@/stores/radio-network-health-store", () => ({
 import { GroundStationLinkCard } from "@/components/command/shared/GroundStationLinkCard";
 import { RadioNetworkHealthPanel } from "@/components/command/system/RadioNetworkHealthPanel";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import type { AgentCapabilitySnapshot } from "@/stores/agent-capabilities/types";
 import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
 
+const NODE = "gs-1";
 const initialState = useAgentCapabilitiesStore.getState();
 
 /** A ground-station receive snapshot with the adapter fields under test. */
@@ -80,18 +65,22 @@ function groundRadio(fields: Record<string, unknown>) {
 }
 
 function setRadio(fields: Record<string, unknown>) {
+  const radio = groundRadio(fields);
   useAgentCapabilitiesStore.setState(
-    { ...initialState, radio: groundRadio(fields) },
+    {
+      ...initialState,
+      radio,
+      byDevice: { [NODE]: { radio, receivedAt: Date.now() } as AgentCapabilitySnapshot },
+    },
     true,
   );
 }
 
-/** The className of the value cell rendered next to a `<dt>` / tile label. */
+/** The className of the value at the far end of a labelled row. */
 function valueClassFor(label: string): string {
-  const dt = screen.getByText(label);
-  const dd = dt.nextElementSibling;
-  expect(dd).not.toBeNull();
-  return dd!.className;
+  const value = screen.getByText(label).parentElement?.nextElementSibling;
+  expect(value).toBeTruthy();
+  return value!.className;
 }
 
 beforeEach(() => {
@@ -105,7 +94,7 @@ afterEach(() => {
 describe("GroundStationLinkCard adapter health", () => {
   it("names a degraded receive adapter and its enumerated speed", () => {
     setRadio({ adapterUsbDegraded: true, adapterUsbSpeedMbps: 12 });
-    renderWithIntl(<GroundStationLinkCard />);
+    renderWithIntl(<GroundStationLinkCard nodeDeviceId={NODE} />);
 
     expect(screen.getByText("Degraded (12 Mbps)")).toBeDefined();
     expect(valueClassFor("USB link")).toContain("text-status-error");
@@ -113,26 +102,27 @@ describe("GroundStationLinkCard adapter health", () => {
 
   it("names a healthy receive adapter with its speed", () => {
     setRadio({ adapterUsbDegraded: false, adapterUsbSpeedMbps: 480 });
-    renderWithIntl(<GroundStationLinkCard />);
+    renderWithIntl(<GroundStationLinkCard nodeDeviceId={NODE} />);
 
     expect(screen.getByText("OK (480 Mbps)")).toBeDefined();
-    expect(valueClassFor("USB link")).toContain("text-status-success");
+    // Healthy is quiet: only a fault takes colour.
+    expect(valueClassFor("USB link")).toContain("text-text-primary");
   });
 
   it("renders an unreported USB link as unreported, not as healthy", () => {
     setRadio({ adapterUsbSpeedMbps: 480 });
-    renderWithIntl(<GroundStationLinkCard />);
+    renderWithIntl(<GroundStationLinkCard nodeDeviceId={NODE} />);
 
-    expect(valueClassFor("USB link")).not.toContain("text-status-success");
+    expect(valueClassFor("USB link")).not.toContain("text-text-primary");
     expect(screen.queryByText("OK (480 Mbps)")).toBeNull();
     // The slot still renders: a missing reading is the operator's cue that the
     // node never reported one, which an omitted row would hide.
-    expect(valueClassFor("USB link")).toContain("text-text-secondary");
+    expect(valueClassFor("USB link")).toContain("text-text-tertiary");
   });
 
   it("names an adapter that cannot inject", () => {
     setRadio({ adapterChipset: "RTL8812EU", adapterInjectionOk: false });
-    renderWithIntl(<GroundStationLinkCard />);
+    renderWithIntl(<GroundStationLinkCard nodeDeviceId={NODE} />);
 
     expect(screen.getByText("RTL8812EU — cannot inject")).toBeDefined();
     expect(valueClassFor("Adapter")).toContain("text-status-error");
@@ -140,12 +130,12 @@ describe("GroundStationLinkCard adapter health", () => {
 
   it("does not read a chipset name as an injection verdict", () => {
     setRadio({ adapterChipset: "RTL8812EU" });
-    renderWithIntl(<GroundStationLinkCard />);
+    renderWithIntl(<GroundStationLinkCard nodeDeviceId={NODE} />);
 
     expect(
       screen.getByText("RTL8812EU — injection not reported"),
     ).toBeDefined();
-    expect(valueClassFor("Adapter")).not.toContain("text-status-success");
+    expect(valueClassFor("Adapter")).not.toContain("text-text-primary");
   });
 });
 
@@ -169,29 +159,26 @@ describe("RadioNetworkHealthPanel adapter health", () => {
     renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
 
     expect(screen.getByText("Not reported")).toBeDefined();
-    expect(valueClassFor("Radio USB link")).not.toContain(
-      "text-status-success",
-    );
+    expect(valueClassFor("Radio USB link")).not.toContain("text-text-primary");
   });
 
-  it("does not colour the adapter green off an unreported injection verdict", () => {
-    // The panel used to derive a green adapter from the presence of a chipset
-    // name, so a node that reported no verdict looked confirmed working.
+  it("does not read the adapter as working off an unreported injection verdict", () => {
+    // A chipset name says which adapter it is, not that it can inject.
     setRadio({ adapterChipset: "RTL8812EU" });
     renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
 
-    expect(valueClassFor("Radio adapter")).not.toContain("text-status-success");
+    expect(valueClassFor("Radio adapter")).not.toContain("text-text-primary");
     expect(
       screen.getByText("RTL8812EU — injection not reported"),
     ).toBeDefined();
   });
 
-  it("colours the adapter green only on a reported injection verdict", () => {
+  it("reads the adapter as working only on a reported injection verdict", () => {
     setRadio({ adapterChipset: "RTL8812EU", adapterInjectionOk: true });
     renderWithIntl(<RadioNetworkHealthPanel nodeDeviceId={null} />);
 
     expect(screen.getByText("RTL8812EU — injection OK")).toBeDefined();
-    expect(valueClassFor("Radio adapter")).toContain("text-status-success");
+    expect(valueClassFor("Radio adapter")).toContain("text-text-primary");
   });
 
   it("names an adapter that cannot inject", () => {

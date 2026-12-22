@@ -27,6 +27,7 @@ import { skillDisplayLabel } from "@/lib/skills/skill-label";
 import { batchConfirmPhrase, batchConfirmPolicy } from "@/lib/skills/batch-confirm";
 import type { Skill } from "@/lib/skills";
 import type { NodeRowModel } from "@/lib/nodes/node-rows";
+import { nameList } from "@/components/command/shared/name-list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { SwarmFormation } from "@/lib/swarm/config-keys";
 
@@ -108,13 +109,10 @@ export function SwarmFormationConfirm({
         total: selectedCount,
         // Named, not just counted: a number alone lets an operator confirm a
         // fan-out over drones they did not mean to include.
-        names: targets
-          .slice(0, 5)
-          .map(
-            (deviceId) =>
-              nameByDeviceId.get(deviceId) ?? tSwarm("table.notRegistered"),
-          )
-          .join(", "),
+        names: nameList(
+          targets.map((deviceId) => nameByDeviceId.get(deviceId) ?? tSwarm("table.notRegistered")),
+          (count) => tSwarm("bulk.moreNames", { count }),
+        ),
       })}
       confirmLabel={tSwarm("bulk.setFormation")}
       onConfirm={onRun}

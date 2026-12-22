@@ -1,120 +1,89 @@
 "use client";
 
+/**
+ * @module RcInputCard
+ * @description The receiver's channel positions and signal. A bar shows only a
+ * fresh or recently stale sample: the ring keeps its last frame when the link
+ * dies, and a frozen stick is worse than none.
+ * @license GPL-3.0-only
+ */
+
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Gamepad2, ChevronDown, ChevronUp } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useTelemetryFreshness } from "@/hooks/use-telemetry-freshness";
 import { useRingStamp } from "@/hooks/use-telemetry-latest";
-
-interface RcInputCardProps {
-  className?: string;
-}
+import { Card } from "@/components/ui/card";
+import { NO_VALUE, StatRow } from "@/components/ui/stat";
 
 const CHANNEL_COUNT = 8;
 const DEFAULT_VISIBLE = 4;
 const PWM_MIN = 1000;
-const PWM_MAX = 2000;
-const PWM_RANGE = PWM_MAX - PWM_MIN;
+const PWM_RANGE = 1000;
 /** RC_CHANNELS.rssi is 0..254 in receiver-defined units; 255 means unknown. */
 const RC_RSSI_UNKNOWN = 255;
 const RC_RSSI_MAX = 254;
 
-export function RcInputCard({ className }: RcInputCardProps) {
-  const tq = useTranslations("command.rcInputCard");
+export function RcInputCard() {
+  const t = useTranslations("command.rcInputCard");
   useRingStamp("rc");
   const rc = useTelemetryStore((s) => s.rc);
-  // The ring buffer keeps its last sample when the link dies, so the bars are
-  // shown only while the RC channel is fresh or recently stale, never frozen.
-  const rcLevel = useTelemetryFreshness().getFreshness("rc");
-  const stale = rcLevel === "stale";
-  const latest = rcLevel === "fresh" || stale ? rc.latest() : undefined;
+  const level = useTelemetryFreshness().getFreshness("rc");
+  const stale = level === "stale";
+  const latest = level === "fresh" || stale ? rc.latest() : undefined;
   const [expanded, setExpanded] = useState(false);
 
   const channels = latest?.channels ?? [];
-  const visibleCount = expanded ? CHANNEL_COUNT : DEFAULT_VISIBLE;
-  const rssi =
-    latest && latest.rssi !== RC_RSSI_UNKNOWN ? `${latest.rssi}/${RC_RSSI_MAX}` : "--";
+  const Chevron = expanded ? ChevronUp : ChevronDown;
 
   return (
-    <div
-      className={cn(
-        "border border-border-default rounded-lg p-3 transition-opacity",
-        stale && "opacity-60",
-        className
-      )}
+    <Card
+      title={t("rcInput")}
+      icon={Gamepad2}
+      state={stale ? "stale" : "ready"}
+      trailing={
+        !latest && (
+          <span className="text-2xs text-text-tertiary">{level === "lost" ? t("signalLost") : t("waiting")}</span>
+        )
+      }
+      bodyClassName="gap-2"
     >
-      {/* Header */}
-      <div className="flex items-center gap-1.5 mb-2">
-        <Gamepad2 className="w-3.5 h-3.5 text-text-tertiary" />
-        <span className="text-xs font-medium text-text-secondary">
-          {tq("rcInput")}
-        </span>
-        {stale && (
-          <span className="ml-auto text-2xs text-status-warning">{tq("stale")}</span>
-        )}
-      </div>
-
-      {/* Channel bars */}
-      <div className="space-y-0.5">
-        {Array.from({ length: visibleCount }, (_, i) => {
-          const val = channels[i];
-          const hasVal = val !== undefined && val > 0;
-          const pct = hasVal
-            ? Math.max(0, Math.min(100, ((val - PWM_MIN) / PWM_RANGE) * 100))
-            : 0;
-
+      <div className="space-y-1.5">
+        {Array.from({ length: expanded ? CHANNEL_COUNT : DEFAULT_VISIBLE }, (_, i) => {
+          const pwm = channels[i];
+          const known = pwm !== undefined && pwm > 0;
+          const fraction = known ? Math.max(0, Math.min(1, (pwm - PWM_MIN) / PWM_RANGE)) : 0;
           return (
-            <div key={i} className="flex items-center gap-1.5">
-              <span className="text-2xs text-text-tertiary w-5 text-right font-mono shrink-0">
-                {i + 1}
-              </span>
-              <div className="flex-1 h-1.5 rounded-sm bg-text-primary/5 relative overflow-hidden">
+            <div key={i} className="flex items-center gap-2 font-mono text-2xs text-text-tertiary tabular-nums">
+              <span className="w-3 shrink-0 text-right">{i + 1}</span>
+              <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-bg-tertiary">
                 <div
-                  className="absolute inset-y-0 left-0 rounded-sm bg-accent-primary/60 transition-[width]"
-                  style={{ width: hasVal ? `${pct}%` : "0%" }}
+                  className="absolute inset-0 origin-left bg-accent-primary"
+                  style={{ transform: `scaleX(${fraction})` }}
                 />
-                {/* Center marker at 1500 */}
-                <div className="absolute inset-y-0 left-1/2 w-px bg-text-primary/10" />
+                {/* 1500, the stick centre */}
+                <div className="absolute inset-y-0 left-1/2 w-px bg-text-tertiary/60" />
               </div>
-              <span className="text-2xs font-mono text-text-tertiary w-8 text-right shrink-0">
-                {hasVal ? val : "----"}
-              </span>
+              <span className="w-8 shrink-0 text-right">{known ? pwm : NO_VALUE}</span>
             </div>
           );
         })}
       </div>
-
-      {/* Show all / Show less toggle */}
+      <StatRow
+        className="mt-auto"
+        label="RSSI"
+        value={latest && latest.rssi !== RC_RSSI_UNKNOWN ? `${latest.rssi}/${RC_RSSI_MAX}` : null}
+      />
       <button
+        type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex items-center gap-1 mt-1.5 text-2xs text-text-tertiary hover:text-text-secondary transition-colors"
+        aria-expanded={expanded}
+        className="flex items-center gap-1 self-start rounded-sm text-2xs text-text-tertiary transition-colors duration-press hover:text-text-secondary focus-ring"
       >
-        {expanded ? (
-          <>
-            <ChevronUp className="w-3 h-3" />
-            {tq("showLess")}
-          </>
-        ) : (
-          <>
-            <ChevronDown className="w-3 h-3" />
-            Show all {CHANNEL_COUNT}
-          </>
-        )}
+        <Chevron size={12} aria-hidden />
+        {expanded ? t("showLess") : t("showAll", { count: CHANNEL_COUNT })}
       </button>
-
-      {/* RSSI */}
-      <div className="mt-1.5 pt-1.5 border-t border-border-default flex justify-between">
-        <span className="text-2xs text-text-tertiary">RSSI</span>
-        <span className="text-2xs font-mono text-text-primary">{rssi}</span>
-      </div>
-
-      {!latest && (
-        <div className="text-2xs text-text-tertiary text-center mt-1">
-          {rcLevel === "lost" ? "RC signal lost" : "Waiting for data..."}
-        </div>
-      )}
-    </div>
+    </Card>
   );
 }

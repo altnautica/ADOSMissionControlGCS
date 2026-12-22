@@ -19,8 +19,7 @@
 
 import { useTranslations } from "next-intl";
 import { Antenna } from "lucide-react";
-import { PageIntro } from "@/components/hardware/PageIntro";
-import { HintChip } from "@/components/hardware/HintChip";
+import { Page } from "@/components/ui/page";
 import { RadioPanel } from "@/components/hardware/radio/RadioPanel";
 import { VideoLinkPanel } from "@/components/hardware/VideoLinkPanel";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
@@ -34,7 +33,8 @@ import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
 } from "@/stores/agent-capabilities";
-import { LaneCard } from "./lane-ui";
+import { Card } from "@/components/ui/card";
+import { CardPairs } from "../CardPairs";
 import { PhoneReceiversCard } from "./PhoneReceiversCard";
 import { RadioAdaptersView, type SetAdapterRole } from "./RadioAdaptersView";
 import { UplinkHandoverCard } from "./UplinkHandoverCard";
@@ -70,21 +70,20 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
     : undefined;
 
   return (
-    <div className="flex flex-col gap-3">
-      <PageIntro
-        title={t("title")}
-        description={t("description")}
-        trailing={<HintChip>{t("topology.label")}</HintChip>}
-      />
+    <Page
+      variant="wide"
+      title={t("title")}
+      help={t("description")}
+    >
       {direct === null ? (
         <LinkUpPlaceholder variant="loading" />
       ) : (
         <>
           {absent ? (
-            <LaneCard title={t("adapters.title")} icon={Antenna}>
-              <p className="text-sm text-text-primary">{t("adapters.absentTitle")}</p>
-              <p className="mt-1 text-xs text-text-secondary">{t("adapters.absentBody")}</p>
-            </LaneCard>
+            <Card title={t("adapters.title")} icon={Antenna}>
+              <p className="text-xs text-text-primary">{t("adapters.absentTitle")}</p>
+              <p className="mt-1 text-2xs text-text-tertiary">{t("adapters.absentBody")}</p>
+            </Card>
           ) : adapters.length > 1 ? (
             <RadioAdaptersView
               adapters={adapters}
@@ -93,12 +92,16 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
               onSetRole={onSetRole}
             />
           ) : null}
-          <UplinkHandoverCard agentUrl={direct.agentUrl} apiKey={direct.apiKey} />
+          <CardPairs>
+            <UplinkHandoverCard agentUrl={direct.agentUrl} apiKey={direct.apiKey} />
+            <PhoneReceiversCard agentUrl={direct.agentUrl} apiKey={direct.apiKey} />
+          </CardPairs>
           <RadioPanel />
-          <VideoLinkPanel />
-          <PhoneReceiversCard agentUrl={direct.agentUrl} apiKey={direct.apiKey} />
+          <CardPairs>
+            <VideoLinkPanel />
+          </CardPairs>
         </>
       )}
-    </div>
+    </Page>
   );
 }

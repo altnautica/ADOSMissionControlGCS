@@ -10,29 +10,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
-
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    Radio: makeStub("Radio"),
-    AlertTriangle: makeStub("AlertTriangle"),
-    AlertCircle: makeStub("AlertCircle"),
-    Check: makeStub("Check"),
-    Loader2: makeStub("Loader2"),
-    X: makeStub("X"),
-    ChevronLeft: makeStub("ChevronLeft"),
-    ChevronRight: makeStub("ChevronRight"),
-    ShieldCheck: makeStub("ShieldCheck"),
-    ShieldAlert: makeStub("ShieldAlert"),
-  };
-});
+import messages from "../../locales/en.json";
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
@@ -334,7 +312,9 @@ describe("DroneRadioPanel", () => {
   it("shows unreported FEC counters as unknown rather than 0", () => {
     setNodeRadio({ ...radioWithState("connected"), fecRecovered: null, fecLost: null });
     renderWithIntl(<DroneRadioPanel droneId="drone-1" nodeDeviceId={NODE} />);
-    expect(screen.getAllByText("—")).toHaveLength(2);
+    for (const label of [messages.hardware.radio.fecRecovered, messages.hardware.radio.fecLost]) {
+      expect(screen.getByText(label).closest("div")?.parentElement?.textContent).toBe(`${label}—`);
+    }
   });
 
   it("flags a radio reading that has gone stale", () => {

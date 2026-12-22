@@ -95,11 +95,11 @@ export function RelayStreamsList({ graph }: { graph: MeshGraph }) {
     stream.live ? "live" : stream.worst;
 
   return (
-    <div className="mt-3 border-t border-border-default pt-3">
-      <h4 className="mb-2 flex items-center gap-1.5 text-2xs font-semibold text-text-secondary">
-        <Waypoints size={12} className="text-text-tertiary" />
+    <div className="min-w-0 sm:flex-1 @min-[1400px]:flex-none">
+      <h3 className="mb-1.5 flex items-center gap-1.5 text-2xs text-text-tertiary">
+        <Waypoints size={12} aria-hidden />
         {t("heading")}
-      </h4>
+      </h3>
 
       {streams.length === 0 ? (
         <p className="text-2xs text-text-tertiary">{t("empty")}</p>
@@ -181,10 +181,8 @@ function NodeChip({ label, sink }: { label: string; sink?: boolean }) {
   return (
     <span
       className={cn(
-        "rounded px-1 py-0.5 font-mono text-2xs",
-        sink
-          ? "bg-accent-primary/10 text-accent-primary"
-          : "bg-bg-tertiary text-text-secondary",
+        "rounded-sm px-1 py-0.5 text-2xs",
+        sink ? "bg-accent-primary/10 text-accent-primary" : "bg-bg-tertiary text-text-secondary",
       )}
     >
       {label}

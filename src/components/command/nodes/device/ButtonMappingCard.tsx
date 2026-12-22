@@ -13,8 +13,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { HintChip } from "@/components/hardware/HintChip";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select, type SelectOption } from "@/components/ui/select";
 import {
   PANEL_BUTTONS,
@@ -73,29 +73,30 @@ export function ButtonMappingCard({ profile, mapping, onSave }: ButtonMappingCar
   };
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-medium text-text-primary">{t("title")}</h2>
-        <HintChip>{t("bindingHint")}</HintChip>
-      </div>
-      <div className="overflow-hidden rounded border border-border-default">
-        <table className="w-full text-sm">
-          <thead className="bg-bg-tertiary text-xs text-text-secondary">
+    <Card title={t("title")} help={
+        <>
+          <p>{t("bindingHint")}</p>
+          <p className="mt-1.5">{t("passthroughNote")}</p>
+        </>
+      }>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead className="text-2xs text-text-tertiary">
             <tr>
-              <th className="px-3 py-2 text-left">{t("button")}</th>
-              <th className="px-3 py-2 text-left">{t("shortPress")}</th>
-              <th className="px-3 py-2 text-left">{t("longPress")}</th>
+              <th className="py-1.5 pr-3 text-left font-medium">{t("button")}</th>
+              <th className="py-1.5 pr-3 text-left font-medium">{t("shortPress")}</th>
+              <th className="py-1.5 pr-3 text-left font-medium">{t("longPress")}</th>
             </tr>
           </thead>
           <tbody>
             {PANEL_BUTTONS.map((id) => (
               <tr key={id} className="border-t border-border-default">
-                <td className="px-3 py-2 font-mono text-text-primary">{id}</td>
+                <td className="py-1 pr-3 font-mono text-text-primary">{id}</td>
                 {PRESSES.map((press) => {
                   const key = `${id}_${press}`;
                   const value = draft[key];
                   return (
-                    <td key={press} className="px-3 py-1.5">
+                    <td key={press} className="py-1 pr-3">
                       <Select
                         compact
                         ariaLabel={t("pickerLabel", {
@@ -115,10 +116,8 @@ export function ButtonMappingCard({ profile, mapping, onSave }: ButtonMappingCar
           </tbody>
         </table>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-xs text-text-secondary">
-          {mapping === null ? t("notRead") : t("passthroughNote")}
-        </p>
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
+        {mapping === null && <p className="mr-auto text-2xs text-text-tertiary">{t("notRead")}</p>}
         <div className="flex shrink-0 gap-2">
           <Button
             variant="ghost"
@@ -133,6 +132,6 @@ export function ButtonMappingCard({ profile, mapping, onSave }: ButtonMappingCar
           </Button>
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

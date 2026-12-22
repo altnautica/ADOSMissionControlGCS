@@ -80,7 +80,7 @@ describe("uplink route verdict", () => {
         onShareToggle={() => {}}
       />,
     );
-    expect(screen.getByRole("alert").textContent).toContain("Route not applied");
+    expect(screen.getByRole("alert").textContent).toContain("routeNotApplied");
   });
 
   it("does not warn when the route is applied", () => {

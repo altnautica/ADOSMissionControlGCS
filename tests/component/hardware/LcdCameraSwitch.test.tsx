@@ -28,25 +28,6 @@ vi.mock("idb-keyval", () => {
   };
 });
 
-vi.mock("lucide-react", () => {
-  function makeStub(name: string) {
-    function StubIcon(props: Record<string, unknown>) {
-      return <span data-testid={`icon-${name}`} {...props} />;
-    }
-    StubIcon.displayName = `StubIcon(${name})`;
-    return StubIcon;
-  }
-  return {
-    __esModule: true,
-    Camera: makeStub("Camera"),
-    RefreshCw: makeStub("RefreshCw"),
-    Loader2: makeStub("Loader2"),
-    ChevronDown: makeStub("ChevronDown"),
-    Check: makeStub("Check"),
-    Search: makeStub("Search"),
-  };
-});
-
 const mockClient = {
   listCameras: vi.fn(),
   switchCamera: vi.fn(),
@@ -54,7 +35,7 @@ const mockClient = {
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: "http://testnode.local:8080", apiKey: null, client: mockClient }),
+    sel({ nodeDeviceId: "node-1", agentUrl: "http://testnode.local:8080", apiKey: null, client: mockClient }),
 }));
 
 const toastFn = vi.fn();
@@ -99,7 +80,7 @@ afterEach(() => {
 
 describe("LcdCameraSwitch", () => {
   it("renders the list of cameras after the initial load", async () => {
-    const { container } = renderWithIntl(<LcdCameraSwitch />);
+    const { container } = renderWithIntl(<LcdCameraSwitch nodeDeviceId="node-1" />);
     await waitFor(() => expect(mockClient.listCameras).toHaveBeenCalled());
     await waitFor(() => {
       expect(
@@ -117,7 +98,7 @@ describe("LcdCameraSwitch", () => {
   });
 
   it("highlights the current primary with a Primary badge", async () => {
-    const { container } = renderWithIntl(<LcdCameraSwitch />);
+    const { container } = renderWithIntl(<LcdCameraSwitch nodeDeviceId="node-1" />);
     await waitFor(() => {
       expect(
         container.querySelector('[data-camera-path="/dev/video0"]'),
@@ -136,7 +117,7 @@ describe("LcdCameraSwitch", () => {
   });
 
   it("fires switchCamera and shows the restarting indicator after a successful switch", async () => {
-    const { container } = renderWithIntl(<LcdCameraSwitch />);
+    const { container } = renderWithIntl(<LcdCameraSwitch nodeDeviceId="node-1" />);
     await waitFor(() =>
       expect(
         container.querySelector('[data-camera-path="/dev/video2"]'),
@@ -169,7 +150,7 @@ describe("LcdCameraSwitch", () => {
       cameras: [],
       assignments: {},
     });
-    renderWithIntl(<LcdCameraSwitch />);
+    renderWithIntl(<LcdCameraSwitch nodeDeviceId="node-1" />);
     await waitFor(() => {
       expect(
         screen.getByText(
@@ -181,7 +162,7 @@ describe("LcdCameraSwitch", () => {
 
   it("toasts an error when listCameras rejects", async () => {
     mockClient.listCameras.mockRejectedValueOnce(new Error("boom"));
-    renderWithIntl(<LcdCameraSwitch />);
+    renderWithIntl(<LcdCameraSwitch nodeDeviceId="node-1" />);
     await waitFor(() => {
       expect(toastFn).toHaveBeenCalledWith("boom", "error");
     });

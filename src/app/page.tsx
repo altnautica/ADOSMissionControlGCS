@@ -7,6 +7,7 @@ import { Tabs, tabButtonId } from "@/components/ui/tabs";
 import { selectDroneAsOperator, useDroneManager } from "@/stores/drone-manager";
 import { resolveFleetRowId } from "@/lib/nodes/fleet-row";
 import { useUiStore } from "@/stores/ui-store";
+import { DASHBOARD_VIEWS, useUiPrefsStore } from "@/stores/ui-prefs-store";
 import { useConnectDialogStore } from "@/stores/connect-dialog-store";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";
 import { DroneListPanel } from "@/components/dashboard/DroneListPanel";
@@ -40,7 +41,6 @@ function PreselectHandoff() {
   return null;
 }
 
-const DASHBOARD_VIEWS = ["grid", "overview", "nodes", "swarm"] as const;
 const DASHBOARD_VIEW_PANEL = "dashboard-view-panel";
 
 export default function DashboardPage() {
@@ -49,8 +49,8 @@ export default function DashboardPage() {
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const selectDrone = useDroneManager((s) => s.selectDrone);
   const fleetNodes = useFleetNodes();
-  const dashboardView = useUiStore((s) => s.dashboardView);
-  const setDashboardView = useUiStore((s) => s.setDashboardView);
+  const dashboardView = useUiPrefsStore((s) => s.dashboardView);
+  const setDashboardView = useUiPrefsStore((s) => s.setDashboardView);
   const immersiveMode = useUiStore((s) => s.immersiveMode);
   const exitImmersiveMode = useUiStore((s) => s.exitImmersiveMode);
 
@@ -66,7 +66,8 @@ export default function DashboardPage() {
   function handleOpenPairing() {
     useConnectDialogStore.getState().openDialog();
   }
-  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const panelCollapsed = useUiPrefsStore((s) => s.collapsedPanels.fleetSidebar === true);
+  const togglePanel = useUiPrefsStore((s) => s.togglePanel);
   // Below md the fleet sidebar is a drawer over the page, closed by default,
   // so a node's detail (or the fleet views) gets the phone's full width. From
   // md up the sidebar is always in the row and this flag is unused.
@@ -120,7 +121,7 @@ export default function DashboardPage() {
           >
             <DroneListPanel
               collapsed={panelCollapsed && !fleetOpen}
-              onToggleCollapse={fleetOpen ? closeFleet : () => setPanelCollapsed((p) => !p)}
+              onToggleCollapse={fleetOpen ? closeFleet : () => togglePanel("fleetSidebar")}
               onPicked={closeFleet}
             />
           </div>

@@ -13,7 +13,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Laptop, Loader2, X } from "lucide-react";
+import { AlertTriangle, Laptop, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useBrowserIdentityStore } from "@/stores/browser-identity-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { isLoopbackHost } from "@/lib/nodes/loopback";
@@ -199,21 +201,16 @@ export function AddNodeForm({ onPaired }: AddNodeFormProps) {
         ) : (
           // A ground station installed on this computer answers 127.0.0.1, and
           // the hosted GCS reaches it directly.
-          <div className="p-5 bg-bg-secondary border border-border-default rounded-lg space-y-2">
-            <button
-              onClick={() => onProbe(LOCAL_GROUND_STATION_URL)}
-              disabled={probing}
-              className="px-3 py-2 text-xs font-medium bg-accent-primary text-accent-foreground rounded hover:bg-accent-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
-            >
-              {probing ? <Loader2 size={12} className="animate-spin" /> : <Laptop size={12} />}
+          <Card bodyClassName="items-start gap-2">
+            <Button icon={<Laptop size={12} />} loading={probing} onClick={() => onProbe(LOCAL_GROUND_STATION_URL)}>
               {t("useThisComputer")}
-            </button>
+            </Button>
             <p className="text-2xs text-text-tertiary">{t("useThisComputerHint")}</p>
-          </div>
+          </Card>
         )}
 
         {localMissing && (
-          <div className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 space-y-1">
+          <div className="rounded-md bg-bg-tertiary/50 px-3 py-2 space-y-1">
             <p className="text-2xs text-text-secondary">{t("noLocalAgent")}</p>
             <code className="block overflow-x-auto font-mono text-2xs text-text-primary">
               {LOCAL_GROUND_STATION_INSTALL}

@@ -15,8 +15,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { RadioTower } from "lucide-react";
-import { PageIntro } from "@/components/hardware/PageIntro";
-import { HintChip } from "@/components/hardware/HintChip";
+import { Page } from "@/components/ui/page";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { RegulatoryRegionPanel } from "@/components/command/system/RegulatoryRegionPanel";
@@ -38,7 +37,7 @@ import {
   useAgentCapabilitiesStore,
 } from "@/stores/agent-capabilities";
 import { useGroundStationPoll } from "./use-gs-poll";
-import { NotFitted } from "./lane-ui";
+import { NodeEmptyState } from "@/components/command/nodes/NodeEmptyState";
 import { LoraLaneView } from "./lora/LoraLaneView";
 
 const STATUS_POLL_MS = 1000;
@@ -116,7 +115,7 @@ export function LoraTab({ nodeDeviceId }: LoraTabProps) {
       </p>
     );
   } else if (!shown.present) {
-    body = <NotFitted icon={RadioTower} title={t("lora.notFitted.title")} body={t("lora.notFitted.body")} />;
+    body = <NodeEmptyState icon={RadioTower} title={t("lora.notFitted.title")} body={t("lora.notFitted.body")} />;
   } else {
     body = (
       <LoraLaneView
@@ -137,18 +136,22 @@ export function LoraTab({ nodeDeviceId }: LoraTabProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <PageIntro
-        title={t("lora.title")}
-        description={t("lora.description")}
-        trailing={<HintChip>{t("lora.hint")}</HintChip>}
-      />
+    <Page
+      variant="wide"
+      title={t("lora.title")}
+      help={
+        <>
+          <p>{t("lora.description")}</p>
+          <p className="mt-1.5">{t("lora.hint")}</p>
+        </>
+      }
+    >
       {body}
       {countryOpen ? (
         <Modal open onClose={() => setCountryOpen(false)} title={t("lora.countrySetting.title")} size="md">
           <RegulatoryRegionPanel nodeDeviceId={nodeDeviceId} />
         </Modal>
       ) : null}
-    </div>
+    </Page>
   );
 }

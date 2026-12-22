@@ -8,6 +8,7 @@
  * @license GPL-3.0-only
  */
 
+import { Card } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 import { Network } from "lucide-react";
 import { ProbeField } from "./LanAddSection";
@@ -30,17 +31,7 @@ export function TailscaleAddSection({
   const t = useTranslations("command.addNode.tailscale");
 
   return (
-    <div className="p-5 bg-bg-secondary border border-border-default rounded-lg space-y-3">
-      <div className="flex items-center gap-2">
-        <div className="w-8 h-8 rounded-full bg-accent-primary/10 flex items-center justify-center">
-          <Network size={14} className="text-accent-primary" />
-        </div>
-        <div className="flex-1">
-          <p className="text-sm font-medium text-text-primary">{t("title")}</p>
-          <p className="text-2xs text-text-tertiary">{t("subtitle")}</p>
-        </div>
-      </div>
-
+    <Card title={t("title")} icon={Network} help={t("subtitle")} bodyClassName="gap-3">
       <ol className="list-decimal space-y-1 pl-4 text-2xs text-text-secondary leading-relaxed">
         <li>{t("step1")}</li>
         <li>{t("step2")}</li>
@@ -57,6 +48,6 @@ export function TailscaleAddSection({
       />
 
       <p className="text-2xs text-text-tertiary leading-relaxed">{t("permissionNote")}</p>
-    </div>
+    </Card>
   );
 }
