@@ -9950,6 +9950,12 @@
     "fly": "Fly",
     "flyTitle": "Open the flight screen",
     "flyMissionNoPilot": "The Launch sheet needs the drone's onboard agent on this network, so it did not open. To fly the mission on the flight controller alone: Take off, then Mode › AUTO.",
+    "launchMission": {
+      "differs": "The mission on the drone is not the plan last uploaded from here, so it will not start.",
+      "resumed": "The drone holds the mission from waypoint {n}; it was not compared with the plan.",
+      "sendPlan": "Send this plan",
+      "unchecked": "The mission loaded on the drone was not checked against this plan."
+    },
     "planBanner": {
       "differs": "Plan on drone differs from this device's plan",
       "load": "Download from drone",

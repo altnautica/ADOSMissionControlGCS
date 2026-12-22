@@ -9,13 +9,17 @@
  */
 
 import { openFlightScreen } from "@/components/cockpit/flight/open-flight-screen";
-import { useLaunchRequestStore } from "@/stores/launch-request-store";
+import { useLaunchRequestStore, type ResumeUpload } from "@/stores/launch-request-store";
 import { useMissionStore } from "@/stores/mission-store";
 
-/** Route to `droneId`'s Flight tab with Launch set to start the mission; `navigate` is the router's push. */
-export function flyThisMission(droneId: string, navigate: (href: string) => void): void {
+/**
+ * Route to `droneId`'s Flight tab with Launch set to start the mission;
+ * `navigate` is the router's push. `resume` says the drone holds a resume
+ * upload rather than the plan.
+ */
+export function flyThisMission(droneId: string, navigate: (href: string) => void, resume?: ResumeUpload): void {
   const placeClass = useMissionStore.getState().placeClass;
-  useLaunchRequestStore.getState().requestLaunch({ droneId, after: "mission", placeClass });
+  useLaunchRequestStore.getState().requestLaunch({ droneId, after: "mission", placeClass, resume });
   openFlightScreen(droneId);
   navigate("/");
 }

@@ -13,7 +13,9 @@
  * with what fails, and the hold stays disabled. The place class (open, or a
  * confined place) is the pilot's: a choice is sent as `place_class:<v>` and
  * Launch waits until the pilot reports it; a confined route the pilot found
- * too tight does not launch, and its route check shows here.
+ * too tight does not launch, and its route check shows here. A launch into the
+ * mission needs one loaded on the drone, and not another plan than the one
+ * uploaded from here.
  *
  * @license GPL-3.0-only
  */
@@ -27,8 +29,10 @@ import { HoldButton } from "@/components/cockpit/v2/HoldButton";
 import { useFlightGrid } from "@/components/cockpit/flight/flight-context";
 import { FlightSheetPortal, sheetPlacement, useSheetDismiss } from "@/components/cockpit/flight/flight-sheet";
 import { pickerSkills } from "@/components/cockpit/v2/SkillPicker";
+import { LaunchMissionCheck } from "@/components/cockpit/v2/LaunchMissionCheck";
 import { LaunchPreflight } from "@/components/cockpit/v2/LaunchPreflight";
 import { LaunchStepStrip, useLaunchAbort } from "@/components/cockpit/v2/LaunchSteps";
+import { useResumedFrom } from "@/components/cockpit/v2/use-resumed-from";
 import { PlaceClassPicker } from "@/components/cockpit/v2/PlaceClassPicker";
 import { RouteCheckReport } from "@/components/cockpit/v2/RouteCheckReport";
 import type { PilotState, PlaceClass } from "@/lib/hud/cockpit-frames";
@@ -38,6 +42,7 @@ import { launchLimits } from "@/lib/cockpit/launch-spec";
 import { specBuiltin } from "@/lib/cockpit/spec-builtins";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { requestPilotAction } from "@/lib/input/pilot-stream";
+import { useDronePlanIdentity } from "@/lib/mission/mission-mirror";
 import { useMissionStatus } from "@/lib/mission/use-mission-status";
 import { useSkillRegistry } from "@/lib/skills";
 import { skillDisplayLabel } from "@/lib/skills/skill-label";
@@ -107,14 +112,18 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
     const req = liveLaunchRequest(useLaunchRequestStore.getState().pending, droneId);
     if (req?.after === "mission") {
       useLaunchRequestStore.getState().consume();
-      return { mission: true, picked: null, placeClass: req.placeClass ?? null };
+      return { mission: true, picked: null, placeClass: req.placeClass ?? null, resume: req.resume ?? null, droneId };
     }
-    if (req?.north === undefined || req.east === undefined) return { mission: false, picked: null, placeClass: null };
+    if (req?.north === undefined || req.east === undefined) {
+      return { mission: false, picked: null, placeClass: null, resume: null, droneId };
+    }
     useLaunchRequestStore.getState().consume();
     return {
       mission: false,
       picked: [Math.round(req.north * 10) / 10, Math.round(req.east * 10) / 10] as [number, number],
       placeClass: null,
+      resume: null,
+      droneId,
     };
   });
   const picked = request.picked;
@@ -136,6 +145,11 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
   const place = sheetPlacement(useFlightGrid(), "left");
 
   const missionLoaded = mission?.state === "loaded";
+  const missionIdentity = useDronePlanIdentity(droneId);
+  // A resume upload is never the plan, so it launches uncompared and says so.
+  const resumedFrom = useResumedFrom(request.resume, request.droneId, droneId);
+  const missionBlocked =
+    after === "mission" && (!missionLoaded || (missionIdentity === "differs" && resumedFrom === null));
   const gotoSet = gotoNE[0] !== null && gotoNE[1] !== null;
   // The first-arm gate, as on the flight controller's Arm and Take off.
   const preflightPassed = useChecklistStore((s) => checklistReadyFor(s, droneId));
@@ -148,6 +162,7 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
     preflightPassed &&
     classAgrees &&
     !routeBlocked &&
+    !missionBlocked &&
     (after !== "skill" || skillId !== null) &&
     (after !== "goto" || gotoSet);
   const abortLaunch = useLaunchAbort();
@@ -170,7 +185,7 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
   };
 
   const launch = () => {
-    if (!useChecklistStore.getState().isReadyToArm(droneId) || !classAgrees || routeBlocked) return;
+    if (!useChecklistStore.getState().isReadyToArm(droneId) || !classAgrees || routeBlocked || missionBlocked) return;
     setSent(specString("flow.launch.sent"));
     void requestPilotAction(
       "launch",
@@ -290,6 +305,9 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
             {specString("flow.launch.after.goto")}
           </button>
         </div>
+        {after === "mission" && !running && (
+          <LaunchMissionCheck loaded={missionLoaded} identity={missionIdentity} resumedFrom={resumedFrom} />
+        )}
         {after === "skill" && (
           <ul className="mt-2 flex flex-col gap-1" data-testid="launch-skill-list">
             {behaviors.map((s) => (

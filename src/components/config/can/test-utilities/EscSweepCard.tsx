@@ -10,8 +10,9 @@
  *
  * Execution is gated behind a red-variant confirm dialog because the
  * broadcast drives motor output directly, and is refused while the vehicle
- * is armed: the broadcast would compete with the FC's own ESC commands. A
- * sweep in flight aborts (and sends zeros) the moment the vehicle arms.
+ * may be armed: the broadcast would compete with the FC's own ESC commands. A
+ * sweep in flight aborts (and sends zeros) the moment the vehicle arms or its
+ * arm state is lost.
  *
  * @license GPL-3.0-only
  */
@@ -24,7 +25,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { useArmedLock } from "@/hooks/use-armed-lock";
-import { useDroneStore } from "@/stores/drone-store";
+import { mayBeArmedNow } from "./may-be-armed";
 
 /** Outbound rate while a sweep is in flight. */
 const SEND_INTERVAL_MS = 20; // 50 Hz
@@ -85,7 +86,7 @@ export function EscSweepCard({ client }: EscSweepCardProps = {}) {
       setError(t("pendingMessage"));
       return;
     }
-    if (useDroneStore.getState().armState === "armed") {
+    if (mayBeArmedNow()) {
       setError(hardBlockMessage || t("armedRefused"));
       return;
     }
@@ -107,14 +108,14 @@ export function EscSweepCard({ client }: EscSweepCardProps = {}) {
         pwm += direction * stepValue
       ) {
         if (stopRef.current || runIdRef.current !== myRun) break;
-        if (useDroneStore.getState().armState === "armed") break;
+        if (mayBeArmedNow()) break;
         setCurrentPwm(pwm);
         const cmd = new Array(CHANNEL_COUNT).fill(0);
         cmd[ch] = pwmToCmd(pwm);
         const dwellEnd = Date.now() + dwellMs;
         while (Date.now() < dwellEnd) {
           if (stopRef.current || runIdRef.current !== myRun) break;
-          if (useDroneStore.getState().armState === "armed") break;
+          if (mayBeArmedNow()) break;
           try {
             await client.sendEscRawCommand(cmd);
           } catch (err) {

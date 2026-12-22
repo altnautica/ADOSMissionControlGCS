@@ -32,7 +32,10 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { useMissionStore } from "@/stores/mission-store";
 import { useReportedVehicleProfile } from "@/hooks/use-plan-profile";
 import { sameProfile } from "@/lib/mission/plan-profile";
+import { planWireSettings } from "@/stores/mission-transfer";
+import { missionContentHash } from "@/lib/mission-upload";
 import type { PlanVehicleProfile } from "@/lib/types";
+import type { ResumeUpload } from "@/stores/launch-request-store";
 import { isFlyingMission } from "@/lib/mission/upload-guard";
 import { usePreflightChecklistStore } from "@/stores/preflight-checklist-store";
 import { PREFLIGHT_ITEM_IDS, countCheckedPreflightItems } from "@/components/planner/preflight-items";
@@ -128,6 +131,8 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
   const [running, setRunning] = useState(false);
   // The drone the row results belong to.
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // The resume mission that drone acknowledged; undefined after a plan upload.
+  const [resumed, setResumed] = useState<ResumeUpload | undefined>(undefined);
   // Each opening starts fresh: everything applicable selected, no results.
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
@@ -163,6 +168,15 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
       // Every upload goes to the selected drone: stop if that changed mid-run.
       if (useDroneManager.getState().selectedDroneId !== targetId) break;
       setRows((r) => ({ ...r, [item]: { status: "running" } }));
+      // Taken before the upload: an edit made during it is a later edit.
+      let resume: ResumeUpload | undefined;
+      if (item === "mission" && resumeFromIndex !== undefined) {
+        const mission = useMissionStore.getState();
+        resume = {
+          fromWaypoint: resumeFromIndex + 1,
+          planHash: missionContentHash(mission.waypoints, planWireSettings(mission)),
+        };
+      }
       let result: TransferResult;
       try {
         result = await runners[item]();
@@ -175,6 +189,7 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
         !result.success && result.resultCode !== undefined
           ? (describeUploadFailure(result.resultCode, result.message) ?? result.message)
           : result.message;
+      if (item === "mission") setResumed(result.success ? resume : undefined);
       setRows((r) => ({ ...r, [item]: { status: result.success ? "ok" : "failed", message } }));
     }
     setRunning(false);
@@ -219,7 +234,7 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
               size="md"
               icon={<Plane size={14} />}
               onClick={() => {
-                flyThisMission(sentTo, (href) => router.push(href));
+                flyThisMission(sentTo, (href) => router.push(href), resumed);
                 onClose();
               }}
             >

@@ -334,6 +334,32 @@ describe("SendToVehicleDialog", () => {
     expect(useLaunchRequestStore.getState().pending).toMatchObject({ droneId: "d1" });
   });
 
+  it("tells Launch that the drone holds a resume upload, only when that upload succeeded", async () => {
+    seedDrones(["d1"], "d1");
+    useGeofenceStore.setState({ polygonPoints: [] });
+    let ok = false;
+    renderDialog({ p: makePlanner(async () => ({ success: ok, message: "" })), resumeFromIndex: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    const retry = await screen.findByRole("button", { name: "Retry failed" });
+    expect(screen.queryByRole("button", { name: "Fly this mission" })).toBeNull();
+    ok = true;
+    fireEvent.click(retry);
+    fireEvent.click(await screen.findByRole("button", { name: "Fly this mission" }));
+    expect(useLaunchRequestStore.getState().pending).toMatchObject({
+      droneId: "d1",
+      resume: { fromWaypoint: 2, planHash: expect.any(String) },
+    });
+  });
+
+  it("marks no resume upload after a plan upload", async () => {
+    seedDrones(["d1"], "d1");
+    useGeofenceStore.setState({ polygonPoints: [] });
+    renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Fly this mission" }));
+    expect(useLaunchRequestStore.getState().pending?.resume).toBeUndefined();
+  });
+
   it("stops the run when the target changes part way, so no item reaches the other drone", async () => {
     seedDrones(["d1", "d2"], "d1");
     const upload = Promise.withResolvers<{ success: boolean; message: string }>();

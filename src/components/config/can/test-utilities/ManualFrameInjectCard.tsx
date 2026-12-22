@@ -21,23 +21,17 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { useArmedLock } from "@/hooks/use-armed-lock";
-import { useDroneStore } from "@/stores/drone-store";
 import { useDroneCanBusStore } from "@/stores/dronecan/bus-store";
 import type {
   CanFrame,
   CanTransport,
 } from "@/lib/protocol/transport/can-transport";
+import { mayBeArmedNow } from "./may-be-armed";
 
 const ECHO_WINDOW_MS = 100;
 
 /** Transports whose operator confirmed manual inject; a new session opens a new transport. */
 const confirmedTransports = new WeakSet<Pick<CanTransport, "send">>();
-
-/** The arm lock's rule read from the live store, for the moment of sending. */
-function mayBeArmedNow(): boolean {
-  const { connectionState, armState } = useDroneStore.getState();
-  return connectionState !== "disconnected" && armState !== "disarmed";
-}
 
 export interface ManualFrameInjectCardProps {
   transport?: Pick<CanTransport, "send"> | null;

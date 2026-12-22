@@ -19,12 +19,23 @@ import type { PlanPlaceClass } from "@/lib/types";
 /** How long a request waits for the cockpit to take it (ms). */
 export const LAUNCH_REQUEST_TTL_MS = 5000;
 
+/** A resume mission the drone just acknowledged. It is built from the plan but
+ * is not the plan, so no upload receipt vouches for it. */
+export interface ResumeUpload {
+  /** The plan waypoint it continues from, counted from 1. */
+  fromWaypoint: number;
+  /** Content hash of the plan it was built from. */
+  planHash: string;
+}
+
 export interface LaunchRequest {
   droneId: string;
   /** "mission": start the uploaded mission after take-off, with no point. */
   after?: "mission";
   /** The place the planned mission flies in, set on the pilot before launch. */
   placeClass?: PlanPlaceClass;
+  /** The mission on the drone is this resume upload, not the plan itself. */
+  resume?: ResumeUpload;
   /** The picked point, for a go-to request. */
   lat?: number;
   lon?: number;
