@@ -25,6 +25,7 @@ import { encodeHeartbeat } from '../encoders'
 import { CommandQueue } from '../command-queue'
 import { TELEMETRY_STALE_MS } from '@/lib/telemetry/freshness'
 import { requestConnectMessages, requestStreamRates } from './session'
+import { startHeartbeatTimer } from './heartbeat-timer'
 import { createFirmwareHandler } from '../firmware/ardupilot'
 import { createCallbackStore, bindCallbackMethods } from './callbacks'
 import {
@@ -67,7 +68,7 @@ export class MAVLinkAdapter implements DroneProtocol, FtpFacet, CameraFacet {
   }
   private _connected = false
   private _disconnected = false
-  private heartbeatInterval: ReturnType<typeof setInterval> | null = null
+  private stopHeartbeat: (() => void) | null = null
   private linkLostCheckInterval: ReturnType<typeof setInterval> | null = null
   /** Stream-rate re-request triggers (link restored, FC reboot); dropped on disconnect. */
   private streamTriggers: Array<() => void> = []
@@ -181,12 +182,12 @@ export class MAVLinkAdapter implements DroneProtocol, FtpFacet, CameraFacet {
     // than send — the transport refuses a write it cannot deliver, and letting
     // that throw here would reject connect() and cost the operator the
     // telemetry the link still carries perfectly well.
-    this.heartbeatInterval = setInterval(() => {
+    this.stopHeartbeat = startHeartbeatTimer(() => {
       const link = this.commandTransport
       if (link?.isConnected && link.canCommand) {
         this.sendWrapped(encodeHeartbeat(this.st.sysId, this.st.compId))
       }
-    }, 1000)
+    })
     if (transport.canCommand) {
       this.sendWrapped(encodeHeartbeat(this.st.sysId, this.st.compId))
     }
@@ -266,7 +267,7 @@ export class MAVLinkAdapter implements DroneProtocol, FtpFacet, CameraFacet {
   private handleDisconnect(): void {
     if (this._disconnected) return
     this._disconnected = true; this._connected = false
-    if (this.heartbeatInterval) { clearInterval(this.heartbeatInterval); this.heartbeatInterval = null }
+    this.stopHeartbeat?.(); this.stopHeartbeat = null
     if (this.linkLostCheckInterval) { clearInterval(this.linkLostCheckInterval); this.linkLostCheckInterval = null }
     for (const off of this.streamTriggers) off()
     this.streamTriggers = []

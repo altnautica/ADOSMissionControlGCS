@@ -25,6 +25,7 @@ import { useGcsLocationStore } from "@/stores/gcs-location-store";
 import { useFollowMeStore } from "@/stores/follow-me-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useNodeRegistryStore } from "@/stores/node-registry";
+import { startHeartbeatTimer } from "@/lib/protocol/mavlink-adapter/heartbeat-timer";
 import { isFresh } from "@/lib/telemetry/freshness";
 import { notifySkill, useSkillRegistry } from "@/lib/skills/registry";
 import type { DroneProtocol } from "@/lib/protocol/types/protocol";
@@ -64,7 +65,8 @@ interface FollowSession {
   /** A reposition is awaiting its ack; the next one waits for it. */
   inFlight: boolean;
   refusedInARow: number;
-  timer: ReturnType<typeof setInterval>;
+  /** Stops the send timer, which keeps its rate while the page is hidden. */
+  stopTimer: () => void;
 }
 
 let session: FollowSession | null = null;
@@ -72,7 +74,7 @@ let starting = false;
 
 function endSession(reason: string | null): void {
   if (!session) return;
-  clearInterval(session.timer);
+  session.stopTimer();
   session = null;
   useFollowMeStore.getState().deactivate();
   if (reason) notifySkill(`Follow my device stopped: ${reason}`, "warning");
@@ -226,7 +228,7 @@ export async function startFollowMe(droneId: string, minAltitude = 10): Promise<
       sawFollowMode: false,
       inFlight: false,
       refusedInARow: 0,
-      timer: setInterval(() => tick(s), SEND_INTERVAL_MS),
+      stopTimer: startHeartbeatTimer(() => tick(s), SEND_INTERVAL_MS),
     };
     session = s;
     useFollowMeStore.getState().activate(droneId, drone.name);

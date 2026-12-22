@@ -80,6 +80,9 @@ export function createMainWindow(port: number): BrowserWindow {
       nodeIntegration: false,
       // Required for WebSerial and WebUSB
       webSecurity: true,
+      // Telemetry checks and vehicle command streams keep their rate while the
+      // window is minimised or covered.
+      backgroundThrottling: false,
     },
   });
 
