@@ -208,7 +208,7 @@ export function FlightPlanLibrary({ context, onPlanLoaded, onSave, onPlanRenamed
           onClick={toggleLibrary}
           aria-label={t("expandFlightPlans")}
           title={t("expandFlightPlans")}
-          className="mt-1 flex size-8 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors duration-press hover:bg-bg-hover hover:text-text-primary focus-ring"
+          className="mt-1 flex size-8 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors duration-press hover:bg-bg-tertiary hover:text-text-primary focus-ring"
         >
           <ChevronRight size={14} aria-hidden />
         </button>

@@ -160,7 +160,8 @@ const droneState = {
   getSelectedDrone: () => ({ protocol, vehicleInfo: null }),
 };
 
-vi.mock("@/stores/drone-manager", () => ({
+vi.mock("@/stores/drone-manager", async (original) => ({
+  ...(await original<typeof import("@/stores/drone-manager")>()),
   useDroneManager: Object.assign(
     (selector?: (s: unknown) => unknown) =>
       selector ? selector(droneState) : droneState,

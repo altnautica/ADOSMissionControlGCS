@@ -94,7 +94,7 @@ export function DisconnectGuard({
 
         {/* Pending writes table */}
         <div className="max-h-[200px] overflow-y-auto border border-border-default">
-          <table className="w-full text-[10px]">
+          <table className="w-full text-2xs">
             <thead className="sticky top-0 bg-bg-secondary">
               <tr className="border-b border-border-default">
                 <th className="px-2 py-1 text-left font-semibold text-text-secondary">{tl("parameter")}</th>
@@ -136,7 +136,7 @@ export function DisconnectGuard({
 
         {hasCritical && (
           <div className="p-2 bg-status-error/10 border border-status-error/20">
-            <p className="text-[10px] text-status-error font-medium">
+            <p className="text-2xs text-status-error font-medium">
               {tl("includesSafetyCriticalParametersFailsafe")}
             </p>
           </div>

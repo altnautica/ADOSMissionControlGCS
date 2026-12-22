@@ -57,6 +57,7 @@ command says so, and nothing from one node stays on screen under the next.
 - **3D views.** Simulate and the planner's 3D view work under the production content policy; in 0.68.0 they did not load on the hosted app.
 - **Hidden windows.** The ground station heartbeat and the follow stream keep their rate when the tab is hidden or the desktop window is minimised, so a vehicle no longer sees the ground station drop out.
 - **Swarm commands** go only to the selected drones the active filter shows, and the confirmation names them. Turning swarm on asks first and is refused while the aircraft is armed.
+- **Take-off and pause.** Take-off works from any flight mode the last flight ended in, and disarms if the climb is refused. Pause holds position in BRAKE on ArduCopter, where LOITER could descend with the throttle stick down. In BRAKE the sticks do nothing until you choose another flight mode.
 - **Mission start** needs the drone to hold the plan on screen. A failed fence upload keeps Retry first.
 - **Battery failsafe on ArduPilot, failsafe on Rover, and flight modes on PX4** use the names, ranges and slots of the connected firmware.
 - **Configuration values.** A cleared field no longer stages 0, an out-of-range value is refused, Refresh reads the vehicle again, and leaving a page with unsaved changes asks first.
@@ -64,6 +65,8 @@ command says so, and nothing from one node stays on screen under the next.
 - **Recordings.** A flight is written in small pieces while it is flown and finished after a reload or a crash. Recording resumes when a link comes back in flight.
 - **Switching nodes.** Networks, positions, radio readings, camera lists and draft settings of the previous node are cleared, and late answers are dropped.
 - **Permanent delete** acts only on records that are in the trash and visible.
+- **Betaflight 2026.** The ports and adjustments pages read and save the newer layouts, and a value the flight controller ignored is no longer shown as saved.
+- **Leaving a drone in flight.** The question before switching away from an armed drone with no RC transmitter no longer pauses the stick stream or the heartbeat while it is open.
 - **CAN tools.** Frame injection is refused while armed and confirmed once per session. The ESC sweep sends zero before it closes.
 - **Firmware flashing.** An already cancelled flash never starts, and a serial timeout no longer loses bytes.
 - Exported parameter files write values as short decimals (#92).

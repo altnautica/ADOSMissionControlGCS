@@ -41,7 +41,7 @@ export function FlashCommitBanner() {
       {expanded && (
         <div className="mt-2 border-t border-border-default pt-2 space-y-1">
           {Array.from(pendingWrites.entries()).map(([name, info]) => (
-            <div key={name} className="flex items-center gap-2 text-[10px] font-mono text-text-secondary">
+            <div key={name} className="flex items-center gap-2 text-2xs font-mono text-text-secondary">
               <span className="text-text-primary">{name}</span>
               <span>{info.oldValue === undefined ? "—" : formatParamNumber(info.oldValue)} → {formatParamNumber(info.newValue)}</span>
               <span className="text-text-tertiary">({info.panel})</span>

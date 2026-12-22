@@ -126,6 +126,11 @@
     "sharedPlanWaiting": "Rencana tersimpan Anda masih dimuat. Rencana bersama akan terbuka setelah semuanya siap"
   },
   "panelCommit": {
+    "pilotLeave": {
+      "title": "Tinggalkan {name}?",
+      "confirm": "Tinggalkan drone",
+      "changed": "Masih di drone yang sama: sebuah drone atau tautannya berubah saat pertanyaan ini terbuka."
+    },
     "saved": "Disimpan ke flight controller",
     "partialSave": "Beberapa parameter gagal disimpan",
     "reverted": "Dikembalikan ke nilai FC",
@@ -5735,6 +5740,7 @@
       "unpairTitle": "Lepas pemasangan ground station ini?",
       "unpairMessage": "Tindakan ini menghapus kunci armada, daftar armada, dan kunci beacon drone di ground station ini. Setiap drone dalam armada, bukan hanya yang ini, akan dikeluarkan dan harus dipasangkan lagi.",
       "errors": {
+        "E_PAIR_KEY_DEPRECATED": "Ground station ini tidak lagi menerima kunci pemasangan yang diketik. Tempel kunci radio armada sebagai gantinya.",
         "E_BLOB_REQUIRED": "Tempel kunci radio armada.",
         "E_BLOB_BASE64": "Kunci radio bukan base64 yang valid. Tempel lagi tanpa karakter tambahan.",
         "E_INVALID_KEY_BLOB": "Ukuran kunci ground station salah. Tempel gs.key, yang hasil dekodenya tepat 64 byte.",
@@ -5743,6 +5749,9 @@
         "E_SHARED_KEY_INVALID": "Kunci radio bersama bukan kunci 64 byte yang valid.",
         "E_FLEET_KEY_MISMATCH": "Ground station ini sudah memiliki kunci armada yang berbeda. Lepas pemasangannya untuk memasangkan armada lain.",
         "E_FLEET_FULL": "Semua slot armada di ground station ini sudah terisi, jadi drone lain tidak dapat ditambahkan ke armada ini.",
+        "E_FLEET_PERSIST_FAILED": "Ground station tidak dapat menyimpan daftar armadanya. Tidak ada yang dipasangkan; coba lagi.",
+        "E_PAIR_FAILED": "Ground station tidak dapat memasang kunci radio. Coba lagi, dan periksa layanan radionya jika ini terulang.",
+        "E_PROFILE_MISMATCH": "Node ini tidak berjalan sebagai ground station.",
         "E_UNPAIR_FAILED": "Pemasangan ground station tidak dapat dilepas, jadi kunci armada saat ini masih terpasang. Coba lagi."
       },
       "sharedKeyLabel": "Kunci drone: drone.key sebagai base64 (opsional)",

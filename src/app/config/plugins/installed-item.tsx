@@ -81,12 +81,13 @@ export function InstalledItem({ install }: { install: InstalledRow }) {
   if (!install.deviceId) return body;
   const deviceId = install.deviceId;
   const openOnNode = () => {
-    selectDrone(fleetNodeId ?? nodeIdForDevice(deviceId));
-    const ui = useUiStore.getState();
-    ui.setPendingDetailTab("agent");
-    ui.setPendingAgentPanel("plugins");
-    ui.setPendingPluginId(install.pluginId);
-    router.push("/");
+    selectDrone(fleetNodeId ?? nodeIdForDevice(deviceId), () => {
+      const ui = useUiStore.getState();
+      ui.setPendingDetailTab("agent");
+      ui.setPendingAgentPanel("plugins");
+      ui.setPendingPluginId(install.pluginId);
+      router.push("/");
+    });
   };
   return (
     <button

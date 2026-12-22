@@ -11,8 +11,10 @@
 import { useDroneManager } from "@/stores/drone-manager";
 import { useUiStore } from "@/stores/ui-store";
 
-export function openFlightScreen(droneId: string): void {
-  const manager = useDroneManager.getState();
-  if (manager.selectedDroneId !== droneId) manager.selectDrone(droneId);
-  useUiStore.getState().setPendingDetailTab("cockpit");
+/** `onOpened` runs once the drone is selected; leaving another one may ask first. */
+export function openFlightScreen(droneId: string, onOpened?: () => void): void {
+  useDroneManager.getState().selectDrone(droneId, () => {
+    useUiStore.getState().setPendingDetailTab("cockpit");
+    onOpened?.();
+  });
 }

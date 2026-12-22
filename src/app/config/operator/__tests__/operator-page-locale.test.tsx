@@ -25,6 +25,6 @@ describe("Operator page · locale", () => {
         <OperatorPage />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByRole("heading", { name: "Betreiber & Luftfahrzeuge" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Betreiber und Luftfahrzeug" })).toBeInTheDocument();
   });
 });

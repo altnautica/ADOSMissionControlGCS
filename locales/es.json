@@ -126,6 +126,11 @@
     "sharedPlanWaiting": "Tus planes guardados aún se están cargando. El plan compartido se abrirá cuando estén listos"
   },
   "panelCommit": {
+    "pilotLeave": {
+      "title": "¿Salir de {name}?",
+      "confirm": "Salir del dron",
+      "changed": "Sigue en el mismo dron: un dron o su enlace cambió mientras la pregunta estaba abierta."
+    },
     "saved": "Guardado en la controladora de vuelo",
     "partialSave": "No se pudieron guardar algunos parámetros",
     "reverted": "Se restauraron los valores de la controladora de vuelo",
@@ -5735,6 +5740,7 @@
       "unpairTitle": "¿Desemparejar esta estación terrestre?",
       "unpairMessage": "Esto borra la clave de flota, la lista de la flota y la clave de balizas de los drones en esta estación terrestre. Todos los drones de la flota, no solo este, se eliminan y deben emparejarse de nuevo.",
       "errors": {
+        "E_PAIR_KEY_DEPRECATED": "Esta estación terrestre ya no acepta una clave de emparejamiento escrita. Pegue en su lugar la clave de radio de la flota.",
         "E_BLOB_REQUIRED": "Pegue la clave de radio de la flota.",
         "E_BLOB_BASE64": "La clave de radio no es base64 válido. Péguela de nuevo sin caracteres adicionales.",
         "E_INVALID_KEY_BLOB": "La clave de la estación terrestre tiene un tamaño incorrecto. Pegue gs.key, que decodificada tiene exactamente 64 bytes.",
@@ -5743,6 +5749,9 @@
         "E_SHARED_KEY_INVALID": "La clave de radio compartida no es una clave válida de 64 bytes.",
         "E_FLEET_KEY_MISMATCH": "Esta estación terrestre ya tiene una clave de flota diferente. Desemparéjela para emparejar otra flota.",
         "E_FLEET_FULL": "Todas las posiciones de flota de esta estación terrestre están ocupadas, así que no puede agregar otro dron a esta flota.",
+        "E_FLEET_PERSIST_FAILED": "La estación terrestre no pudo guardar su lista de flota. No se emparejó nada; intente de nuevo.",
+        "E_PAIR_FAILED": "La estación terrestre no pudo instalar la clave de radio. Intente de nuevo y revise su servicio de radio si vuelve a ocurrir.",
+        "E_PROFILE_MISMATCH": "Este nodo no funciona como estación terrestre.",
         "E_UNPAIR_FAILED": "No se pudo desemparejar la estación terrestre, así que su clave de flota actual sigue instalada. Intente de nuevo."
       },
       "sharedKeyLabel": "Clave del dron: drone.key en base64 (opcional)",

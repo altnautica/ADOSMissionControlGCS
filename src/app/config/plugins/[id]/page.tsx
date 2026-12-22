@@ -78,7 +78,7 @@ export default function PluginDetailPage() {
   const back = (
     <Link
       href="/config/plugins"
-      className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-ui text-text-secondary hover:bg-bg-hover hover:text-text-primary"
+      className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-ui text-text-secondary hover:bg-bg-tertiary hover:text-text-primary"
     >
       <ArrowLeft size={14} aria-hidden /> {t("detail.back")}
     </Link>

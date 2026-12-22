@@ -43,7 +43,7 @@ export function TargetBoardCard({
         </h2>
         <div className="flex items-center gap-3">
           {loading && (
-            <span className="text-[10px] text-text-tertiary flex items-center gap-1">
+            <span className="text-2xs text-text-tertiary flex items-center gap-1">
               <RefreshCw size={10} className="animate-spin" /> {t("targetBoard.loadingManifest")}
             </span>
           )}
@@ -51,7 +51,7 @@ export function TargetBoardCard({
       </div>
 
       {error && (
-        <div className="text-[10px] text-status-error flex items-center justify-between">
+        <div className="text-2xs text-status-error flex items-center justify-between">
           <span>{error}</span>
           <button onClick={onRetry} className="underline cursor-pointer">{t("common.retry")}</button>
         </div>
@@ -71,7 +71,7 @@ export function TargetBoardCard({
       />
 
       {selectedBoard && (
-        <div className="text-[10px] text-text-tertiary space-y-0.5">
+        <div className="text-2xs text-text-tertiary space-y-0.5">
           <p><span className="text-text-secondary">{t("targetBoard.soc")}</span> {selectedBoard.soc} · <span className="text-text-secondary">{t("targetBoard.arch")}</span> {selectedBoard.arch}</p>
           {selectedBoard.description && <p>{selectedBoard.description}</p>}
         </div>

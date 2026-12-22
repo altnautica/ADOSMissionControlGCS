@@ -13,6 +13,7 @@ import de from "../../../../../locales/de.json";
 
 const SAME_IN_GERMAN = new Set([
   "roll", "pitch", "throttle", "yaw", "stickMode1", "stickMode2", "name", "status", "kindJoystick", "kindGamepad",
+  "gamepadConnected", // the word "Gamepad"
 ]);
 
 function untranslated(a: Record<string, unknown>, b: Record<string, unknown>): string[] {

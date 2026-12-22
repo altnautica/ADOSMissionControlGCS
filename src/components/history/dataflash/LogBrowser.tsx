@@ -228,7 +228,7 @@ function LogBrowserDialog({ onClose }: { onClose: () => void }) {
               {logs.map((log) => (
                 <tr
                   key={log.id}
-                  className="cursor-pointer border-b border-border-default last:border-0 hover:bg-bg-hover"
+                  className="cursor-pointer border-b border-border-default last:border-0 hover:bg-bg-tertiary"
                   onClick={() => toggleSelect(log.id)}
                 >
                   <td className="py-1.5 text-center">

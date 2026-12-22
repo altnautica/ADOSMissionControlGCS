@@ -61,7 +61,7 @@ export function ParamDefaultsDiff({ parameters, modified, defaults }: ParamDefau
       <div className="flex items-center gap-2 flex-wrap">
         <Badge variant="warning" size="sm">{tl("nonDefaultCount", { count: diffs.length })}</Badge>
         <Badge variant="neutral" size="sm">{tl("atDefaultCount", { count: totalKnown - diffs.length })}</Badge>
-        <span className="text-[10px] text-text-tertiary">
+        <span className="text-2xs text-text-tertiary">
           {tl("knownCount", { count: totalKnown })}
         </span>
       </div>
@@ -83,10 +83,10 @@ export function ParamDefaultsDiff({ parameters, modified, defaults }: ParamDefau
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-bg-tertiary border-b border-border-default z-10">
             <tr>
-              <th className="px-3 py-1.5 text-left text-text-tertiary font-semibold uppercase tracking-wider text-[10px]">{tl("parameter")}</th>
-              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-[10px] w-28">{tl("current")}</th>
-              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-[10px] w-28">{tl("default")}</th>
-              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-[10px] w-28">{tl("diff")}</th>
+              <th className="px-3 py-1.5 text-left text-text-tertiary font-semibold uppercase tracking-wider text-2xs">{tl("parameter")}</th>
+              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-2xs w-28">{tl("current")}</th>
+              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-2xs w-28">{tl("default")}</th>
+              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-2xs w-28">{tl("diff")}</th>
             </tr>
           </thead>
           <tbody>

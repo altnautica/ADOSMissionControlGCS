@@ -173,14 +173,6 @@ export function pilotLeaveWarning(): string | null {
   return noRcLeaveText(s);
 }
 
-/** Ask before an in-app leave of the pilot stream (switching the drone).
- *  True when there is nothing to warn about or the operator confirmed. */
-export function confirmPilotLeave(): boolean {
-  const text = pilotLeaveWarning();
-  if (text === null || typeof window === "undefined") return true;
-  return window.confirm(text);
-}
-
 /** Subscribe to pilot state frames received on the stream. */
 export function onPilotState(fn: (droneId: string, data: unknown) => void): () => void {
   stateListeners.add(fn);

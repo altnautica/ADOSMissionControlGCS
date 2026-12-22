@@ -126,6 +126,11 @@
     "sharedPlanWaiting": "Deine gespeicherten Pläne werden noch geladen. Der geteilte Plan öffnet sich, sobald sie bereit sind"
   },
   "panelCommit": {
+    "pilotLeave": {
+      "title": "{name} verlassen?",
+      "confirm": "Drohne verlassen",
+      "changed": "Weiterhin auf derselben Drohne: Eine Drohne oder ihre Funkverbindung hat sich geändert, während die Frage offen war."
+    },
     "saved": "Im Flugcontroller gespeichert",
     "partialSave": "Einige Parameter konnten nicht gespeichert werden",
     "reverted": "Auf Werte des Flugcontrollers zurückgesetzt",
@@ -5735,6 +5740,7 @@
       "unpairTitle": "Diese Bodenstation entkoppeln?",
       "unpairMessage": "Dies löscht den Flottenschlüssel, die Flottenliste und den Beacon-Schlüssel der Drohnen auf dieser Bodenstation. Alle Drohnen der Flotte, nicht nur diese, werden entfernt und müssen neu gekoppelt werden.",
       "errors": {
+        "E_PAIR_KEY_DEPRECATED": "Diese Bodenstation nimmt keinen eingetippten Kopplungsschlüssel mehr an. Fügen Sie stattdessen den Funkschlüssel der Flotte ein.",
         "E_BLOB_REQUIRED": "Fügen Sie den Funkschlüssel der Flotte ein.",
         "E_BLOB_BASE64": "Der Funkschlüssel ist kein gültiges base64. Fügen Sie ihn erneut ohne zusätzliche Zeichen ein.",
         "E_INVALID_KEY_BLOB": "Der Bodenstationsschlüssel hat die falsche Größe. Fügen Sie gs.key ein; decodiert sind es genau 64 Byte.",
@@ -5743,6 +5749,9 @@
         "E_SHARED_KEY_INVALID": "Der gemeinsame Funkschlüssel ist kein gültiger 64-Byte-Schlüssel.",
         "E_FLEET_KEY_MISMATCH": "Diese Bodenstation hat bereits einen anderen Flottenschlüssel. Entkoppeln Sie sie, um eine andere Flotte zu koppeln.",
         "E_FLEET_FULL": "Alle Flotten-Slots auf dieser Bodenstation sind belegt, daher kann sie dieser Flotte keine weitere Drohne hinzufügen.",
+        "E_FLEET_PERSIST_FAILED": "Die Bodenstation konnte ihre Flottenliste nicht speichern. Es wurde nichts gekoppelt; versuchen Sie es erneut.",
+        "E_PAIR_FAILED": "Die Bodenstation konnte den Funkschlüssel nicht installieren. Versuchen Sie es erneut und prüfen Sie den Funkdienst der Bodenstation, falls das wieder passiert.",
+        "E_PROFILE_MISMATCH": "Dieser Knoten läuft nicht als Bodenstation.",
         "E_UNPAIR_FAILED": "Die Bodenstation konnte nicht entkoppelt werden, daher ist ihr aktueller Flottenschlüssel weiterhin installiert. Versuchen Sie es erneut."
       },
       "sharedKeyLabel": "Drohnenschlüssel: drone.key als base64 (optional)",

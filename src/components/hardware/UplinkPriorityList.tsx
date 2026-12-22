@@ -169,7 +169,7 @@ export function UplinkPriorityList({
                   onClick={() => move(idx, by)}
                   disabled={disabled || (by === -1 ? idx === 0 : idx === priority.length - 1)}
                   aria-label={tk(by === -1 ? "moveUp" : "moveDown", { name: label(iface) })}
-                  className="focus-ring rounded-sm p-1 text-text-secondary hover:bg-bg-hover hover:text-text-primary disabled:pointer-events-none disabled:opacity-30 pointer-coarse:p-2.5"
+                  className="focus-ring rounded-sm p-1 text-text-secondary hover:bg-bg-tertiary hover:text-text-primary disabled:pointer-events-none disabled:opacity-30 pointer-coarse:p-2.5"
                 >
                   <Icon size={14} aria-hidden="true" />
                 </button>

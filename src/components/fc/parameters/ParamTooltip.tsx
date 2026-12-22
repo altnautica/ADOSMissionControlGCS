@@ -102,7 +102,7 @@ export function ParamTooltip({
         role="tooltip"
         className={cn(
           "fixed z-[9999] max-w-[300px] whitespace-normal bg-bg-tertiary border border-border-default",
-          "px-2.5 py-2 text-[10px] leading-relaxed shadow-lg pointer-events-auto",
+          "px-2.5 py-2 text-2xs leading-relaxed shadow-lg pointer-events-auto",
         )}
         style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999, visibility: "hidden" }}
         onMouseEnter={open}

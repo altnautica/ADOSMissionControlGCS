@@ -95,8 +95,7 @@ export function GroundStationCockpit({ groundDeviceId }: GroundStationCockpitPro
         variant="primary"
         size="sm"
         onClick={() => {
-          useDroneManager.getState().selectDrone(carriedNodeId);
-          useUiStore.getState().setPendingDetailTab("cockpit");
+          useDroneManager.getState().selectDrone(carriedNodeId, () => useUiStore.getState().setPendingDetailTab("cockpit"));
         }}
       >
         {specString("cockpit.carried.fly", { name })}

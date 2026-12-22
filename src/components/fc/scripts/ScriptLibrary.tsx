@@ -151,7 +151,7 @@ export function ScriptLibrary({ onParamsSet }: { onParamsSet: () => void }) {
       onClick={() => setPicked(to)}
       className={cn(
         "flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-left text-xs transition-colors duration-press focus-ring",
-        on ? "bg-bg-tertiary text-text-primary" : "text-text-secondary hover:bg-bg-hover",
+        on ? "bg-bg-tertiary text-text-primary" : "text-text-secondary hover:bg-bg-tertiary",
       )}
     >
       <span className="min-w-0 truncate">{label}</span>

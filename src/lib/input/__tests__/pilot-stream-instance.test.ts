@@ -6,10 +6,10 @@
  * per tab. A deliberate close (the bridge unmounting, a drone switch, the tab
  * going away) says `bye` first. With no RC transmitter declared and the drone
  * armed, a leave ends in the pilot's link-loss action unless another surface
- * holds the sticks, so closing the tab and switching the drone ask first.
+ * holds the sticks, so closing the tab asks first.
  */
 
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api/ground-station/ws-ticket-mint", () => ({
   mintWsTicket: async () => null,
@@ -30,7 +30,6 @@ import {
   type PilotStreamConnection,
 } from "../pilot-stream";
 import { specText } from "@/lib/hud/spec-text";
-import { useDroneManager } from "@/stores/drone-manager";
 
 class FakeSocket {
   static readonly OPEN = 1;
@@ -172,26 +171,5 @@ describe("leaving with no RC", () => {
     const warned = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(warned);
     expect(warned.defaultPrevented).toBe(true);
-  });
-
-  it("switching the drone asks first, and a cancel keeps the drone and its stream", async () => {
-    useDroneManager.setState({ selectedDroneId: DRONE });
-    const ws = await open();
-    pilotState({ armed: true, rc_receiver: "absent" });
-    // happy-dom has no `window.confirm`: install one for this test.
-    const confirm = vi.fn<(message?: string) => boolean>(() => false);
-    const original = window.confirm;
-    window.confirm = confirm;
-    onTestFinished(() => {
-      window.confirm = original;
-    });
-    useDroneManager.getState().selectDrone("drone-other");
-    expect(confirm).toHaveBeenCalledWith(leave);
-    expect(useDroneManager.getState().selectedDroneId).toBe(DRONE);
-    expect(ws.sent.some((f) => f.op === "bye")).toBe(false);
-    confirm.mockReturnValue(true);
-    useDroneManager.getState().selectDrone("drone-other");
-    expect(useDroneManager.getState().selectedDroneId).toBe("drone-other");
-    useDroneManager.setState({ selectedDroneId: null });
   });
 });

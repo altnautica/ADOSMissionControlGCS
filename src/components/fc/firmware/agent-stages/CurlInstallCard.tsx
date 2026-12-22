@@ -55,7 +55,7 @@ export function CurlInstallCard({ install, resetSignal }: CurlInstallCardProps) 
       </h2>
 
       {install.notes && install.notes.length > 0 && (
-        <ul className="space-y-1 text-[10px] text-text-tertiary list-disc list-inside">
+        <ul className="space-y-1 text-2xs text-text-tertiary list-disc list-inside">
           {install.notes.map((note, i) => <li key={i}>{note}</li>)}
         </ul>
       )}
@@ -68,7 +68,7 @@ export function CurlInstallCard({ install, resetSignal }: CurlInstallCardProps) 
           onClick={() => copyCommand(install.command)}
           aria-pressed={copied}
           aria-label={copied ? t("a11y.copyButtonCopied") : t("a11y.copyButtonCopy")}
-          className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 text-[10px] font-semibold border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-secondary cursor-pointer transition-colors">
+          className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 text-2xs font-semibold border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-secondary cursor-pointer transition-colors">
           {copied ? <Check size={10} /> : <Copy size={10} />}
           {copied ? t("common.copied") : t("common.copy")}
         </button>
@@ -77,7 +77,7 @@ export function CurlInstallCard({ install, resetSignal }: CurlInstallCardProps) 
         </span>
       </div>
 
-      <div className="flex items-start gap-2 text-[10px] text-text-tertiary">
+      <div className="flex items-start gap-2 text-2xs text-text-tertiary">
         <Info size={11} className="mt-0.5 flex-shrink-0" />
         <p>
           {t("curl.setupHintBefore")}<code className="text-text-secondary">http://&lt;board-ip&gt;:8080</code>{t("curl.setupHintAfter")}

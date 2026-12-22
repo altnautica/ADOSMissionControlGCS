@@ -8,15 +8,15 @@
 import { describe, it, expect, vi } from "vitest";
 
 type Handler = (...args: unknown[]) => unknown;
-const { handlers, events, showMessageBoxSync } = vi.hoisted(() => ({
+const { handlers, events, showMessageBox } = vi.hoisted(() => ({
   handlers: new Map<string, Handler>(),
   events: new Map<string, Handler>(),
-  showMessageBoxSync: vi.fn(() => 0),
+  showMessageBox: vi.fn(async () => ({ response: 0 })),
 }));
 
 vi.mock("electron", () => ({
   BrowserWindow: { fromWebContents: () => null },
-  dialog: { showMessageBoxSync },
+  dialog: { showMessageBox },
   session: {
     defaultSession: {
       setDevicePermissionHandler: (h: Handler) => handlers.set("device", h),
@@ -52,10 +52,24 @@ describe("HID chooser", () => {
     expect(sonyHidDevices([sony, other])).toEqual([sony]);
   });
 
-  it("hands back the picked controller", () => {
+  it("hands back the picked controller once the operator answers", async () => {
+    const answer = Promise.withResolvers<{ response: number }>();
+    showMessageBox.mockReturnValueOnce(answer.promise);
     const callback = vi.fn();
     events.get("select-hid-device")!({ preventDefault() {} }, { deviceList: [other, sony] }, callback);
-    expect(callback).toHaveBeenCalledWith("a");
+    expect(callback).not.toHaveBeenCalled();
+    answer.resolve({ response: 0 });
+    await vi.waitFor(() => expect(callback).toHaveBeenCalledWith("a"));
+  });
+
+  it.each([
+    ["Cancel", () => Promise.resolve({ response: 1 })],
+    ["a box that cannot be shown", () => Promise.reject(new Error("window destroyed"))],
+  ])("selects nothing on %s", async (_name, answer) => {
+    showMessageBox.mockImplementationOnce(answer);
+    const callback = vi.fn();
+    events.get("select-hid-device")!({ preventDefault() {} }, { deviceList: [sony] }, callback);
+    await vi.waitFor(() => expect(callback).toHaveBeenCalledWith(undefined));
   });
 
   it("selects nothing when no controller is present", () => {

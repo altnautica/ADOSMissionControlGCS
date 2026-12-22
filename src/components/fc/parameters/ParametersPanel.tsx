@@ -213,7 +213,7 @@ export function ParametersPanel() {
                       onClick={() => setCategory(name)}
                       className={cn(
                         "flex min-h-7 cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-left text-xs transition-colors duration-press focus-ring",
-                        category === name ? "bg-bg-tertiary text-text-primary" : "text-text-secondary hover:bg-bg-hover hover:text-text-primary",
+                        category === name ? "bg-bg-tertiary text-text-primary" : "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary",
                       )}
                     >
                       <span className="truncate">{name ?? t("all")}</span>

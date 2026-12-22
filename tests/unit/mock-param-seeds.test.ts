@@ -10,8 +10,11 @@ const last = (set: { name: string; value: number }[], name: string) => [...set].
 
 describe("demo parameter seeds", () => {
   it("keeps the quadplane group off copters and plain planes", () => {
-    expect(names(MOCK_PARAMS).has("Q_ENABLE")).toBe(false);
-    expect(names(ARDUPLANE_MOCK_PARAMS).has("Q_ENABLE")).toBe(false);
+    const quad = (set: { name: string }[]) => [...names(set)].filter((n) => n.startsWith("Q_"));
+    expect(quad(MOCK_PARAMS)).toEqual([]);
+    // A plain plane reports the switch itself, off, and nothing behind it.
+    expect(quad(ARDUPLANE_MOCK_PARAMS)).toEqual(["Q_ENABLE"]);
+    expect(last(ARDUPLANE_MOCK_PARAMS, "Q_ENABLE")).toBe(0);
     for (const set of [QUADPLANE_MOCK_PARAMS, TAILSITTER_MOCK_PARAMS, TILTROTOR_MOCK_PARAMS]) {
       expect(last(set, "Q_ENABLE")).toBe(1);
       expect(names(set).has("Q_TRANS_DECEL")).toBe(true);

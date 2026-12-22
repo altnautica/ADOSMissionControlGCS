@@ -31,15 +31,17 @@ describe("extractPositions", () => {
     ]);
   });
 
-  it("prefers absolute alt, falling back to relativeAlt then 0", () => {
+  it("prefers absolute alt, falls back to relativeAlt, and skips a frame with neither", () => {
     const frames: TelemetryFrame[] = [
       { offsetMs: 0, channel: "position", data: { lat: 2, lon: 3, relativeAlt: 42 } },
       { offsetMs: 1, channel: "position", data: { lat: 2.1, lon: 3.1 } },
+      { offsetMs: 2, channel: "position", data: { lat: 2.2, lon: 3.2, alt: 500, relativeAlt: 40 } },
     ];
-    // relativeAlt fallback and the 0 default are height-above-home, not MSL.
+    // relativeAlt is height above home, not MSL. A missing height is not 0:
+    // that would draw a dive to the ground that was never flown.
     expect(extractPositions(frames)).toEqual([
       { lat: 2, lon: 3, alt: 42, amsl: false },
-      { lat: 2.1, lon: 3.1, alt: 0, amsl: false },
+      { lat: 2.2, lon: 3.2, alt: 500, amsl: true },
     ]);
   });
 

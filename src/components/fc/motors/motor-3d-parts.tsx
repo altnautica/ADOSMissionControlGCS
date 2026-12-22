@@ -210,7 +210,7 @@ export const MotorAssembly = memo(function MotorAssembly({
       )}
 
       <Html position={[0, 0.35, 0]} center distanceFactor={6} style={{ pointerEvents: "none" }}>
-        <span className="text-[10px] font-mono text-on-media pointer-events-none select-none drop-shadow-md">
+        <span className="text-2xs font-mono text-on-media pointer-events-none select-none drop-shadow-md">
           {motor.number}
         </span>
       </Html>
@@ -254,7 +254,7 @@ export const ServoAssembly = memo(function ServoAssembly({
       </mesh>
 
       <Html position={[0, 0.3, 0]} center distanceFactor={6} style={{ pointerEvents: "none" }}>
-        <span className="text-[10px] font-mono text-[var(--node-swatch-amber)] pointer-events-none select-none drop-shadow-md">
+        <span className="text-2xs font-mono text-[var(--node-swatch-amber)] pointer-events-none select-none drop-shadow-md">
           S{motor.number}
         </span>
       </Html>
@@ -334,14 +334,14 @@ export function AttitudeHUD() {
 
   if (!latest) {
     return (
-      <div className="absolute bottom-2 left-2 bg-scrim/70 border border-on-media/10 px-2 py-1.5 font-mono text-[10px] text-text-tertiary select-none pointer-events-none">
+      <div className="absolute bottom-2 left-2 bg-scrim/70 border border-on-media/10 px-2 py-1.5 font-mono text-2xs text-text-tertiary select-none pointer-events-none">
         NO TELEMETRY
       </div>
     );
   }
 
   return (
-    <div className="absolute bottom-2 left-2 bg-scrim/70 border border-on-media/10 px-2 py-1.5 font-mono text-[10px] select-none pointer-events-none space-y-0.5">
+    <div className="absolute bottom-2 left-2 bg-scrim/70 border border-on-media/10 px-2 py-1.5 font-mono text-2xs select-none pointer-events-none space-y-0.5">
       <div className="flex items-center gap-2">
         <span className="text-text-tertiary">R</span>
         <span className="text-accent-primary">{latest.roll.toFixed(1)}&deg;</span>
@@ -383,7 +383,7 @@ export class WebGLErrorBoundary extends Component<
         <div className="h-[360px] flex items-center justify-center text-xs text-text-tertiary bg-bg-tertiary border border-border-default">
           <div className="text-center space-y-1">
             <p>3D rendering failed</p>
-            <p className="text-[10px]">WebGL may not be supported in your browser</p>
+            <p className="text-2xs">WebGL may not be supported in your browser</p>
           </div>
         </div>
       );

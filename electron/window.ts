@@ -135,19 +135,20 @@ export function createMainWindow(port: number): BrowserWindow {
 
   // Without a handler Electron connects to the first Bluetooth device that
   // answers the scan; ask the operator instead, as serial and USB do.
-  const chooseBluetooth = createBluetoothChooser((labels) =>
-    win.isDestroyed()
-      ? -1
-      : dialog.showMessageBoxSync(win, {
-          type: "question",
-          title: "Select Bluetooth device",
-          message: "Choose the Bluetooth device Mission Control should use.",
-          buttons: [...labels, "Cancel"],
-          cancelId: labels.length,
-          defaultId: labels.length,
-          noLink: true,
-        }),
-  );
+  // Not the sync box, which would stop every link the main process carries.
+  const chooseBluetooth = createBluetoothChooser(async (labels) => {
+    if (win.isDestroyed()) return -1;
+    const { response } = await dialog.showMessageBox(win, {
+      type: "question",
+      title: "Select Bluetooth device",
+      message: "Choose the Bluetooth device Mission Control should use.",
+      buttons: [...labels, "Cancel"],
+      cancelId: labels.length,
+      defaultId: labels.length,
+      noLink: true,
+    });
+    return response;
+  });
   win.webContents.on("select-bluetooth-device", (event, devices, callback) => {
     event.preventDefault();
     chooseBluetooth(devices, callback);

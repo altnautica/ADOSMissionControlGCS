@@ -253,17 +253,21 @@ export function createInlineHostSession(input: {
       }),
     },
     navigate: ({ nodeId, surface, agentPage }) => {
+      const open = () => {
+        const ui = useUiStore.getState();
+        if (agentPage) {
+          ui.setPendingDetailTab("agent");
+          ui.setPendingAgentPanel(pluginPageId(pluginId, agentPage));
+        } else if (surface) {
+          ui.setPendingDetailTab(pluginPageId(pluginId, surface));
+        }
+      };
       if (nodeId) {
         const rowId = resolveFleetRowId(nodeId);
         if (!rowId) throw new InlineHostError("unknown_node", `no node ${nodeId} in the fleet`);
-        useDroneManager.getState().selectDrone(rowId);
-      }
-      const ui = useUiStore.getState();
-      if (agentPage) {
-        ui.setPendingDetailTab("agent");
-        ui.setPendingAgentPanel(pluginPageId(pluginId, agentPage));
-      } else if (surface) {
-        ui.setPendingDetailTab(pluginPageId(pluginId, surface));
+        useDroneManager.getState().selectDrone(rowId, open);
+      } else {
+        open();
       }
     },
   };

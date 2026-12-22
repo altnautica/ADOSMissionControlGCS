@@ -13,7 +13,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import messages from "../../../../../locales/en.json";
 
 const push = vi.fn();
-const selectDrone = vi.fn();
+const selectDrone = vi.fn((_id: string, onSelected?: () => void) => onSelected?.());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/stores/drone-manager", () => ({
   useDroneManager: (sel: (s: unknown) => unknown) => sel({ selectDrone }),
@@ -46,7 +46,7 @@ function renderRow(row: InstalledRow) {
 describe("Settings extensions installed row", () => {
   beforeEach(() => {
     push.mockReset();
-    selectDrone.mockReset();
+    selectDrone.mockClear();
     useUiStore.setState({ pendingDetailTab: null, pendingAgentPanel: null, pendingPluginId: null } as never);
   });
 
@@ -63,7 +63,7 @@ describe("Settings extensions installed row", () => {
   it("opens the node's Extensions page with the row revealed", () => {
     renderRow(ROW);
     fireEvent.click(screen.getByRole("button"));
-    expect(selectDrone).toHaveBeenCalledWith("drone-7");
+    expect(selectDrone).toHaveBeenCalledWith("drone-7", expect.any(Function));
     const ui = useUiStore.getState();
     expect(ui.pendingDetailTab).toBe("agent");
     expect(ui.pendingAgentPanel).toBe("plugins");

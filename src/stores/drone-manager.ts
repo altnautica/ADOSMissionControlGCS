@@ -27,7 +27,8 @@ import {
 import { useReconnectStore } from "./reconnect-store";
 import { guardLeave } from "./dirty-panels-store";
 import { ensureParamList } from "./param-list-cache";
-import { confirmPilotLeave } from "@/lib/input/pilot-stream";
+import { pilotLeaveWarning, pilotStreamOpen } from "@/lib/input/pilot-stream";
+import { usePilotLeaveStore } from "./pilot-leave-store";
 
 export interface ManagedDrone {
   id: string;
@@ -118,7 +119,13 @@ export interface DroneManagerState {
   ) => Promise<{ ok: true; linkId: string } | { ok: false; error: string }>;
   /** Remove a secondary link by id. If it's the last remaining link, the drone is removed. */
   detachLinkFromDrone: (droneId: string, linkId: string) => Promise<void>;
-  selectDrone: (id: string | null) => void;
+  /**
+   * Select a node, or none. Leaving a drone that would act on losing this
+   * station asks first, and the selection moves only on a yes. `onSelected`
+   * runs once `id` is selected, at once when nothing had to be asked, so
+   * whatever follows the switch (opening a tab, a route) goes there.
+   */
+  selectDrone: (id: string | null, onSelected?: () => void) => void;
   getSelectedProtocol: () => DroneProtocol | null;
   getSelectedDrone: () => ManagedDrone | null;
   clear: () => void;
@@ -400,17 +407,42 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     touchDrones();
   },
 
-  selectDrone: (id) => {
+  selectDrone: (id, onSelected) => {
     const previousId = get().selectedDroneId;
+    const move = () => {
+      set({ selectedDroneId: id });
+      // Switching to a different drone: clear cross-drone singleton state so the
+      // newly selected drone never shows the previous one's data.
+      if (id !== previousId) resetForSelectionChange(previousId);
+      onSelected?.();
+    };
     // Switching away closes the selected drone's pilot stream: with no RC
     // while armed that ends in its link-loss action, so the operator may
     // cancel the switch.
-    if (id !== previousId && !confirmPilotLeave()) return;
-    set({ selectedDroneId: id });
-
-    // Switching to a different drone: clear cross-drone singleton state so the
-    // newly selected drone never shows the previous one's data.
-    if (id !== previousId) resetForSelectionChange(previousId);
+    const warning = previousId === null || id === previousId ? null : pilotLeaveWarning();
+    if (previousId === null || warning === null) {
+      move();
+      return;
+    }
+    const inFleet = () =>
+      id === null || get().drones.has(id) || useNodeRegistryStore.getState().getEntry(id) !== undefined;
+    // A stream already down when the question is asked cannot drop meanwhile,
+    // and must not keep the operator on this drone.
+    const wasStreaming = pilotStreamOpen(previousId);
+    const wasInFleet = inFleet();
+    usePilotLeaveStore.getState().ask({
+      droneId: previousId,
+      text: warning,
+      proceed: () => {
+        const changed =
+          get().selectedDroneId !== previousId ||
+          (wasInFleet && !inFleet()) ||
+          (wasStreaming && !pilotStreamOpen(previousId));
+        if (changed) return false;
+        move();
+        return true;
+      },
+    });
   },
 
   getSelectedProtocol: () => {

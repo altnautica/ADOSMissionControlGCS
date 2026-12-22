@@ -68,18 +68,18 @@ export function WebFlashCard({
       </h2>
 
       {webFlashInstall.notes && webFlashInstall.notes.length > 0 && (
-        <ul className="space-y-1 text-[10px] text-text-tertiary list-disc list-inside">
+        <ul className="space-y-1 text-2xs text-text-tertiary list-disc list-inside">
           {webFlashInstall.notes.map((note, i) => <li key={i}>{note}</li>)}
         </ul>
       )}
 
       {webFlashInstall.imageUrl ? (
-        <div className="text-[10px] text-text-tertiary space-y-1">
+        <div className="text-2xs text-text-tertiary space-y-1">
           <p><span className="text-text-secondary">{t("webFlash.imageSizeLabel")}</span> {(webFlashInstall.imageSizeBytes / (1024 * 1024)).toFixed(1)} MB</p>
           <p className="font-mono break-all"><span className="text-text-secondary not-italic">{t("webFlash.sha256")}</span> {webFlashInstall.sha256}</p>
         </div>
       ) : (
-        <p className="text-[10px] text-status-warning">
+        <p className="text-2xs text-status-warning">
           {t("webFlash.noImage")}
         </p>
       )}
@@ -92,7 +92,7 @@ export function WebFlashCard({
       />
 
       {statusMessage && !progress && (
-        <p className="text-[10px] text-text-tertiary font-mono">{statusMessage}</p>
+        <p className="text-2xs text-text-tertiary font-mono">{statusMessage}</p>
       )}
 
       {progress && (
@@ -116,7 +116,7 @@ export function WebFlashCard({
           <p className="text-[11px] text-status-warning font-semibold">
             {t("confirm.title")}
           </p>
-          <p className="text-[10px] text-text-secondary">
+          <p className="text-2xs text-text-secondary">
             {t("confirm.body", { board: confirmDeviceLabel })}
           </p>
           {devices.length > 1 && (
@@ -163,7 +163,7 @@ export function WebFlashCard({
       )}
 
       {!allChecked && webFlashInstall.imageUrl && (
-        <p className="text-[10px] text-text-tertiary">
+        <p className="text-2xs text-text-tertiary">
           {t("webFlash.checklistHint")}
         </p>
       )}

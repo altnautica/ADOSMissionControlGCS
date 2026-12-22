@@ -130,7 +130,7 @@ export function ContextMenuItem({
       className={cn(
         "flex h-7 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-xs transition-colors duration-press focus-ring",
         "disabled:cursor-default disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
-        danger ? "text-status-error hover:bg-status-error/10" : "text-text-primary hover:bg-bg-hover",
+        danger ? "text-status-error hover:bg-status-error/10" : "text-text-primary hover:bg-bg-tertiary",
       )}
     >
       {icon}

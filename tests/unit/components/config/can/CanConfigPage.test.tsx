@@ -1,7 +1,6 @@
 /**
- * Smoke tests for CanConfigPage. Verifies the page renders with and
- * without a selected drone, and that the section tabs route
- * between the three live sections.
+ * Smoke tests for CanConfigPage. Without a drone it says so and offers no
+ * tools; with one, the section tabs route between the sections.
  *
  * @license GPL-3.0-only
  */
@@ -30,6 +29,19 @@ vi.mock("@/hooks/use-flash-commit-toast", () => ({
 
 import { CanConfigPage } from "@/components/config/can/CanConfigPage";
 
+function withDrone() {
+  const enableCanForward = vi.fn(async () => ({ success: true, resultCode: 0, message: "OK" }));
+  const protocol = { enableCanForward, onCanFrame: () => () => {}, getFirmwareHandler: () => null };
+  const drone = { id: "d1", protocol };
+  useDroneManager.setState({
+    drones: new Map([["d1", drone]]),
+    selectedDroneId: "d1",
+    getSelectedProtocol: () => protocol,
+    getSelectedDrone: () => drone,
+  } as never);
+  return enableCanForward;
+}
+
 describe("CanConfigPage", () => {
   beforeEach(() => {
     useDroneManager.setState({
@@ -40,22 +52,25 @@ describe("CanConfigPage", () => {
     } as never);
   });
 
-  it("renders the page header and section tabs with no drone selected", () => {
+  it("says no drone is selected and offers no bus tools", () => {
     renderWithIntl(<CanConfigPage />);
     expect(screen.getByRole("heading", { name: "DroneCAN" })).toBeDefined();
-    expect(screen.getByText("Bus setup")).toBeDefined();
-    expect(screen.getByText("Node browser")).toBeDefined();
-    expect(screen.getByText("Bus monitor")).toBeDefined();
+    expect(screen.getByText(/No drone selected/i)).toBeDefined();
+    expect(screen.queryAllByRole("tab")).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Open session" })).toBeNull();
   });
 
-  it("surfaces a no-drone hint when no FC is connected", () => {
+  it("offers every section for a connected drone", () => {
+    withDrone();
     renderWithIntl(<CanConfigPage />);
-    expect(
-      screen.getByText(/No drone selected/i),
-    ).toBeDefined();
+    expect(screen.getByRole("heading", { name: "DroneCAN" })).toBeDefined();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Bus setup", "Node browser", "Per-node params", "Bus monitor", "Diagnostics", "Test utilities",
+    ]);
   });
 
   it("switches to the node browser tab on click", () => {
+    withDrone();
     renderWithIntl(<CanConfigPage />);
     const tab = screen.getByRole("tab", { name: "Node browser" });
     fireEvent.click(tab);
@@ -63,6 +78,7 @@ describe("CanConfigPage", () => {
   });
 
   it("switches to the per-node params tab on click", () => {
+    withDrone();
     renderWithIntl(<CanConfigPage />);
     const tab = screen.getByRole("tab", { name: "Per-node params" });
     fireEvent.click(tab);
@@ -73,19 +89,6 @@ describe("CanConfigPage", () => {
   });
 
   describe("DroneCAN session", () => {
-    function withDrone() {
-      const enableCanForward = vi.fn(async () => ({ success: true, resultCode: 0, message: "OK" }));
-      const protocol = { enableCanForward, onCanFrame: () => () => {}, getFirmwareHandler: () => null };
-      const drone = { id: "d1", protocol };
-      useDroneManager.setState({
-        drones: new Map([["d1", drone]]),
-        selectedDroneId: "d1",
-        getSelectedProtocol: () => protocol,
-        getSelectedDrone: () => drone,
-      } as never);
-      return enableCanForward;
-    }
-
     function fillInject() {
       fireEvent.click(screen.getByRole("tab", { name: "Test utilities" }));
       fireEvent.change(screen.getByPlaceholderText("0x18000000"), { target: { value: "0x123" } });

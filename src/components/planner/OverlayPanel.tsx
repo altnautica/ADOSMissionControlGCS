@@ -87,7 +87,7 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
         <button
           type="button"
           onClick={onClose}
-          className="flex size-7 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer focus-ring"
+          className="flex size-7 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-tertiary hover:text-text-primary transition-colors cursor-pointer focus-ring"
           aria-label={t("close")}
         >
           <X size={14} aria-hidden />
@@ -203,7 +203,7 @@ function OverlayItem({
         <button
           type="button"
           onClick={onToggle}
-          className="flex size-6 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer focus-ring"
+          className="flex size-6 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-tertiary hover:text-text-primary transition-colors cursor-pointer focus-ring"
           aria-label={overlay.visible ? t("hide") : t("show")}
         >
           {overlay.visible ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
@@ -213,7 +213,7 @@ function OverlayItem({
         <button
           type="button"
           onClick={onRemove}
-          className="flex size-6 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-hover hover:text-status-error transition-colors cursor-pointer focus-ring"
+          className="flex size-6 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-tertiary hover:text-status-error transition-colors cursor-pointer focus-ring"
           aria-label={t("remove")}
         >
           <Trash2 size={14} aria-hidden />

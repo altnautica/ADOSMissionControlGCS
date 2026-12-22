@@ -126,6 +126,11 @@
     "sharedPlanWaiting": "你保存的计划仍在加载中。加载完成后将打开共享计划"
   },
   "panelCommit": {
+    "pilotLeave": {
+      "title": "离开 {name}？",
+      "confirm": "离开无人机",
+      "changed": "仍在同一架无人机上：提问期间，有无人机或其链路发生了变化。"
+    },
     "saved": "已保存到飞控",
     "partialSave": "部分参数保存失败",
     "reverted": "已恢复为飞控中的值",
@@ -5735,6 +5740,7 @@
       "unpairTitle": "取消此地面站的配对？",
       "unpairMessage": "这会清除此地面站上的机队密钥、机队列表和无人机信标密钥。机队中的所有无人机（不只是这一架）都会被移除，必须重新配对。",
       "errors": {
+        "E_PAIR_KEY_DEPRECATED": "此地面站不再接受手动输入的配对密钥。请改为粘贴机队无线电密钥。",
         "E_BLOB_REQUIRED": "粘贴机队无线电密钥。",
         "E_BLOB_BASE64": "无线电密钥不是有效的 base64。重新粘贴，不要包含多余字符。",
         "E_INVALID_KEY_BLOB": "地面站密钥的大小不正确。粘贴解码后恰好为 64 字节的 gs.key。",
@@ -5743,6 +5749,9 @@
         "E_SHARED_KEY_INVALID": "共享无线电密钥不是有效的 64 字节密钥。",
         "E_FLEET_KEY_MISMATCH": "此地面站已持有另一个机队密钥。要配对其他机队，先取消此地面站的配对。",
         "E_FLEET_FULL": "此地面站上的机队槽位已全部占用，因此无法再向此机队添加无人机。",
+        "E_FLEET_PERSIST_FAILED": "地面站无法保存其机队列表。未进行任何配对；再试一次。",
+        "E_PAIR_FAILED": "地面站无法安装无线电密钥。再试一次；如果问题重复出现，检查其无线电服务。",
+        "E_PROFILE_MISMATCH": "此节点未作为地面站运行。",
         "E_UNPAIR_FAILED": "无法取消地面站的配对，因此其当前机队密钥仍处于安装状态。再试一次。"
       },
       "sharedKeyLabel": "无人机密钥：base64 格式的 drone.key（可选）",

@@ -126,6 +126,11 @@
     "sharedPlanWaiting": "Your saved plans are still loading. The shared plan opens when they're ready"
   },
   "panelCommit": {
+    "pilotLeave": {
+      "title": "Leave {name}?",
+      "confirm": "Leave the drone",
+      "changed": "Still on the same drone: a drone or its link changed while the question was open."
+    },
     "saved": "Saved to flight controller",
     "partialSave": "Some parameters failed to save",
     "reverted": "Reverted to FC values",
@@ -5768,6 +5773,7 @@
       "unpairMessage": "This wipes the fleet key, the fleet list and the drone beacon key on this ground station. Every drone in the fleet, not only this one, is dropped and must be paired again.",
       "unpair": "Unpair",
       "errors": {
+        "E_PAIR_KEY_DEPRECATED": "This ground station no longer accepts a typed pair key. Paste the fleet radio key instead.",
         "E_BLOB_REQUIRED": "Paste the fleet radio key.",
         "E_BLOB_BASE64": "The radio key is not valid base64. Paste it again without extra characters.",
         "E_INVALID_KEY_BLOB": "The ground-station key is the wrong size. Paste gs.key, which decodes to exactly 64 bytes.",
@@ -5776,6 +5782,9 @@
         "E_SHARED_KEY_INVALID": "The shared radio key is not a valid 64-byte key.",
         "E_FLEET_KEY_MISMATCH": "This ground station already holds a different fleet key. Unpair it to pair a different fleet.",
         "E_FLEET_FULL": "Every fleet slot on this ground station is taken, so it cannot add another drone to this fleet.",
+        "E_FLEET_PERSIST_FAILED": "The ground station could not save its fleet list. Nothing was paired; try again.",
+        "E_PAIR_FAILED": "The ground station could not install the radio key. Try again, and check its radio service if this repeats.",
+        "E_PROFILE_MISMATCH": "This node is not running as a ground station.",
         "E_UNPAIR_FAILED": "The ground station could not be unpaired, so its current fleet key is still installed. Try again."
       }
     },

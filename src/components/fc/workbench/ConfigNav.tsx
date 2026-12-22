@@ -107,7 +107,7 @@ function NavItem({ label, icon: Icon, selectable, active, unsaved, flagged, onCl
       className={cn(
         "flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-ui transition-colors duration-press focus-ring",
         "disabled:cursor-not-allowed disabled:opacity-40",
-        active ? "bg-bg-tertiary text-text-primary" : "text-text-secondary enabled:cursor-pointer enabled:hover:bg-bg-hover enabled:hover:text-text-primary",
+        active ? "bg-bg-tertiary text-text-primary" : "text-text-secondary enabled:cursor-pointer enabled:hover:bg-bg-tertiary enabled:hover:text-text-primary",
       )}
     >
       <Icon size={14} className={cn("shrink-0", active ? "text-accent-primary" : "text-text-tertiary")} aria-hidden />

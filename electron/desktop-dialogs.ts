@@ -15,7 +15,7 @@ export function bluetoothChoiceLabels(devices: readonly BluetoothDeviceLike[]): 
 }
 
 /** Shows the device list and returns the chosen index, or -1 for Cancel. */
-export type BluetoothChoicePrompt = (labels: string[]) => number;
+export type BluetoothChoicePrompt = (labels: string[]) => Promise<number>;
 
 export interface BluetoothChooserOptions {
   /** Time to collect devices after the scan starts before asking. */
@@ -43,7 +43,7 @@ export function createBluetoothChooser(prompt: BluetoothChoicePrompt, options: B
     waitedMs: number;
   } | null = null;
 
-  const decide = () => {
+  const decide = async () => {
     const request = pending;
     if (!request) return;
     if (request.devices.length === 0) {
@@ -53,12 +53,15 @@ export function createBluetoothChooser(prompt: BluetoothChoicePrompt, options: B
         return;
       }
       request.waitedMs += settleMs;
-      setTimer(decide, settleMs);
+      setTimer(() => void decide(), settleMs);
       return;
     }
+    // The list on screen; later scan results do not change it.
+    const shown = request.devices;
+    // The box can fail to open when its window closes: that is a Cancel.
+    const index = await prompt(bluetoothChoiceLabels(shown)).catch(() => -1);
     pending = null;
-    const index = prompt(bluetoothChoiceLabels(request.devices));
-    request.callback(index >= 0 && index < request.devices.length ? request.devices[index].deviceId : "");
+    request.callback(shown[index]?.deviceId ?? "");
   };
 
   return (devices: readonly BluetoothDeviceLike[], callback: (deviceId: string) => void) => {
@@ -68,7 +71,7 @@ export function createBluetoothChooser(prompt: BluetoothChoicePrompt, options: B
       return;
     }
     pending = { devices: [...devices], callback, waitedMs: settleMs };
-    setTimer(decide, settleMs);
+    setTimer(() => void decide(), settleMs);
   };
 }
 

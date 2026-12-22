@@ -97,14 +97,14 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono text-text-primary">{name}</span>
                         {critical && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] bg-status-error/15 text-status-error rounded-sm">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-2xs bg-status-error/15 text-status-error rounded-sm">
                             <AlertTriangle size={10} />
                             {tl("flightSafety")}
                           </span>
                         )}
                       </div>
                       {outOfRange && meta?.range && (
-                        <div className="flex items-center gap-1 mt-0.5 text-[10px] text-status-warning">
+                        <div className="flex items-center gap-1 mt-0.5 text-2xs text-status-warning">
                           <AlertTriangle size={9} />
                           {tl("outOfRange", { min: meta.range.min, max: meta.range.max })}
                         </div>
@@ -113,21 +113,21 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
                     <td className="px-3 py-1.5 text-right align-top">
                       <div className="font-mono text-text-tertiary">{oldValue === undefined ? "—" : formatParamNumber(oldValue)}</div>
                       {oldValue !== undefined && enumLabel(oldValue, meta) && (
-                        <div className="text-[10px] text-text-tertiary">{enumLabel(oldValue, meta)}</div>
+                        <div className="text-2xs text-text-tertiary">{enumLabel(oldValue, meta)}</div>
                       )}
                       {oldValue !== undefined && meta?.bitmask?.size ? (
-                        <div className="text-[10px] text-text-tertiary">{summarizeBitmask(oldValue, meta.bitmask)}</div>
+                        <div className="text-2xs text-text-tertiary">{summarizeBitmask(oldValue, meta.bitmask)}</div>
                       ) : null}
                     </td>
                     <td className="px-3 py-1.5 text-right align-top">
                       <div className="font-mono text-status-warning">{formatParamNumber(newValue)}</div>
                       {enumLabel(newValue, meta) && (
-                        <div className="text-[10px] text-text-secondary">{enumLabel(newValue, meta)}</div>
+                        <div className="text-2xs text-text-secondary">{enumLabel(newValue, meta)}</div>
                       )}
                       {meta?.bitmask?.size ? (() => {
                         const { added, removed } = bitmaskDiff(oldValue ?? 0, newValue, meta.bitmask);
                         return (
-                          <div className="text-[10px] flex flex-col items-end">
+                          <div className="text-2xs flex flex-col items-end">
                             {added.map((l) => <span key={`a${l}`} className="text-status-success">+ {l}</span>)}
                             {removed.map((l) => <span key={`r${l}`} className="text-status-error">− {l}</span>)}
                           </div>

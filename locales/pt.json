@@ -126,6 +126,11 @@
     "sharedPlanWaiting": "Seus planos salvos ainda estão carregando. O plano compartilhado abrirá quando estiverem prontos"
   },
   "panelCommit": {
+    "pilotLeave": {
+      "title": "Sair de {name}?",
+      "confirm": "Sair do drone",
+      "changed": "Ainda no mesmo drone: um drone ou o link dele mudou enquanto a pergunta estava aberta."
+    },
     "saved": "Salvo na controladora de voo",
     "partialSave": "Falha ao salvar alguns parâmetros",
     "reverted": "Valores da controladora de voo restaurados",
@@ -5735,6 +5740,7 @@
       "unpairTitle": "Desparear esta estação de solo?",
       "unpairMessage": "Isso apaga a chave da frota, a lista da frota e a chave de beacon do drone nesta estação de solo. Todos os drones da frota, não só este, são removidos e precisam ser pareados novamente.",
       "errors": {
+        "E_PAIR_KEY_DEPRECATED": "Esta estação de solo não aceita mais uma chave de pareamento digitada. Cole a chave de rádio da frota.",
         "E_BLOB_REQUIRED": "Cole a chave de rádio da frota.",
         "E_BLOB_BASE64": "A chave de rádio não é um base64 válido. Cole-a novamente sem caracteres extras.",
         "E_INVALID_KEY_BLOB": "A chave da estação de solo tem o tamanho errado. Cole o conteúdo de gs.key, que decodifica para exatamente 64 bytes.",
@@ -5743,6 +5749,9 @@
         "E_SHARED_KEY_INVALID": "A chave de rádio compartilhada não é uma chave válida de 64 bytes.",
         "E_FLEET_KEY_MISMATCH": "Esta estação de solo já tem uma chave de frota diferente. Desfaça o pareamento para parear outra frota.",
         "E_FLEET_FULL": "Todas as vagas da frota nesta estação de solo estão ocupadas, então ela não pode adicionar outro drone a esta frota.",
+        "E_FLEET_PERSIST_FAILED": "A estação de solo não conseguiu salvar a lista da frota. Nada foi pareado; tente novamente.",
+        "E_PAIR_FAILED": "A estação de solo não conseguiu instalar a chave de rádio. Tente novamente e verifique o serviço de rádio dela se isso se repetir.",
+        "E_PROFILE_MISMATCH": "Este nó não está funcionando como estação de solo.",
         "E_UNPAIR_FAILED": "Não foi possível desfazer o pareamento da estação de solo, então a chave de frota atual continua instalada. Tente novamente."
       },
       "sharedKeyLabel": "Chave do drone: drone.key em base64 (opcional)",

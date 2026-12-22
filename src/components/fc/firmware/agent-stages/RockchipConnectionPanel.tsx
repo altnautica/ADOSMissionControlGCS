@@ -37,7 +37,7 @@ export function RockchipConnectionPanel({
         aria-label={t("a11y.connectionStatusRegion")}
       >
         <p className="text-[11px] text-status-success font-semibold">{t("connection.boardConnected")}</p>
-        <p className="text-[10px] text-text-secondary">
+        <p className="text-2xs text-text-secondary">
           {t("connection.readyToFlash", { devices: devices.map((d) => d.label).join(", ") })}
         </p>
       </div>
@@ -50,14 +50,14 @@ export function RockchipConnectionPanel({
       aria-label={t("a11y.connectionStatusRegion")}
     >
       <p className="text-[11px] text-text-secondary font-semibold">{t("connection.noBoardConnected")}</p>
-      <p className="text-[10px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {t("connection.scanHint", { vendor: hex(ROCKCHIP_USB_VID) })}
       </p>
       {usbSupported && (
         <button
           onClick={onScan}
           disabled={isFlashing}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-secondary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-secondary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
         >
           <Usb size={12} /> {t("connection.scanForBoard")}
         </button>

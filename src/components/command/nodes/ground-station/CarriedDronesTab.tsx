@@ -108,8 +108,7 @@ export function CarriedDronesTab({
                     onClick={() => {
                       useDroneManager
                         .getState()
-                        .selectDrone(row?.id ?? nodeId);
-                      setPendingDetailTab("overview");
+                        .selectDrone(row?.id ?? nodeId, () => setPendingDetailTab("overview"));
                     }}
                     className="text-ui font-medium text-accent-primary hover:underline cursor-pointer truncate"
                   >

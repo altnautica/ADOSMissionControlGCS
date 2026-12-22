@@ -43,10 +43,10 @@ export function FavoritesQuickAccess({
       >
         {open ? <ChevronDown size={10} className="text-text-tertiary" /> : <ChevronRight size={10} className="text-text-tertiary" />}
         <Star size={10} className="text-status-warning" fill="currentColor" />
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
+        <span className="text-2xs font-semibold uppercase tracking-wider text-text-secondary">
           {tk("favorites")}
         </span>
-        <span className="text-[10px] text-text-tertiary font-mono">({favParams.length})</span>
+        <span className="text-2xs text-text-tertiary font-mono">({favParams.length})</span>
       </button>
       {open && (
         <div className="max-h-[200px] overflow-auto">

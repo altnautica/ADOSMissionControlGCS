@@ -222,21 +222,21 @@ export function CanMonitorPanel() {
         <div className="border border-border-default rounded-lg p-3 bg-bg-secondary">
           <div className="flex items-center gap-1.5 text-text-tertiary mb-1">
             <Activity size={11} />
-            <span className="text-[10px] uppercase tracking-wider font-medium">{tl("totalFrames")}</span>
+            <span className="text-2xs uppercase tracking-wider font-medium">{tl("totalFrames")}</span>
           </div>
           <p className="text-lg font-mono font-semibold text-text-primary">{totalFrames.toLocaleString()}</p>
         </div>
         <div className="border border-border-default rounded-lg p-3 bg-bg-secondary">
           <div className="flex items-center gap-1.5 text-text-tertiary mb-1">
             <Activity size={11} />
-            <span className="text-[10px] uppercase tracking-wider font-medium">{tl("framesSec")}</span>
+            <span className="text-2xs uppercase tracking-wider font-medium">{tl("framesSec")}</span>
           </div>
           <p className="text-lg font-mono font-semibold text-text-primary">{liveFps}</p>
         </div>
         <div className="border border-border-default rounded-lg p-3 bg-bg-secondary">
           <div className="flex items-center gap-1.5 text-text-tertiary mb-1">
             <Activity size={11} />
-            <span className="text-[10px] uppercase tracking-wider font-medium">{tl("distinctIDs")}</span>
+            <span className="text-2xs uppercase tracking-wider font-medium">{tl("distinctIDs")}</span>
           </div>
           <p className="text-lg font-mono font-semibold text-text-primary">{idCounts.size}</p>
         </div>
@@ -260,11 +260,11 @@ export function CanMonitorPanel() {
                   >
                     <div className="min-w-0">
                       <p className="text-xs text-text-primary truncate">{node.name}</p>
-                      <p className="text-[10px] text-text-tertiary font-mono">
+                      <p className="text-2xs text-text-tertiary font-mono">
                         Node {node.nodeId} · {node.category}
                       </p>
                     </div>
-                    <span className="text-[10px] font-mono text-accent-primary shrink-0">
+                    <span className="text-2xs font-mono text-accent-primary shrink-0">
                       {node.framesPerSecond} fps
                     </span>
                   </div>
@@ -283,7 +283,7 @@ export function CanMonitorPanel() {
                 {topIds.map(([id, count]) => {
                   const hint = getCanIdHint(id);
                   return (
-                    <div key={id} className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                    <div key={id} className="flex items-center justify-between gap-2 text-2xs font-mono">
                       <div className="min-w-0">
                         <div className="text-text-primary truncate">0x{hex(id, 8)}</div>
                         {hint && (
@@ -313,7 +313,7 @@ export function CanMonitorPanel() {
           ) : recentFrames.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-xs text-text-tertiary">{tl("waitingForCANFrames")}</p>
-              <p className="text-[10px] text-text-tertiary mt-1">
+              <p className="text-2xs text-text-tertiary mt-1">
                 Frames arrive only while forwarding is on. The selected bus needs a CAN driver enabled on the flight controller (CAN_P1_DRIVER / CAN_P2_DRIVER non-zero).
               </p>
             </div>
@@ -344,7 +344,7 @@ export function CanMonitorPanel() {
                     const node = sourceNodeId(frame.id);
                     return (
                       <tr key={`${frame.timestamp}-${i}`} className="border-b border-border-default last:border-b-0 hover:bg-bg-primary/40">
-                        <td className="py-1 px-3 font-mono text-text-tertiary text-[10px]">
+                        <td className="py-1 px-3 font-mono text-text-tertiary text-2xs">
                           {time}.{ms}
                         </td>
                         <td className="py-1 pr-3 font-mono text-text-secondary">

@@ -163,7 +163,7 @@ export function HistoryTable({
                   onClick={() => onSelect(rec)}
                   className={cn(
                     "border-b border-border-default cursor-pointer transition-colors",
-                    open ? "bg-accent-primary/10" : checked ? "bg-accent-primary/5" : "hover:bg-bg-hover",
+                    open ? "bg-accent-primary/10" : checked ? "bg-accent-primary/5" : "hover:bg-bg-tertiary",
                   )}
                 >
                   <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>

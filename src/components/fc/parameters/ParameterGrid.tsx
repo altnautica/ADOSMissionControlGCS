@@ -233,13 +233,13 @@ export function ParameterGrid({ parameters, modified, onModify, filter, showModi
                         ) : isEditing ? (
                           <div className="w-full">
                             <input ref={inputRef} type="text" value={editValue} onChange={(e) => { setEditValue(e.target.value); if (dangerousWarning?.name === param.name) setDangerousWarning(null); }} onKeyDown={(e) => { if (e.key === "Enter") commitEdit(param.name); if (e.key === "Escape") cancelEdit(); }} onBlur={() => commitEdit(param.name)} title={editOutOfRange && meta?.range ? `Expected range: ${meta.range.min} .. ${meta.range.max}` : undefined} className={cn("w-full h-6 px-1.5 bg-bg-tertiary border text-xs font-mono text-text-primary focus:outline-none", dangerousWarning?.name === param.name ? "border-status-error" : editOutOfRange ? "border-status-warning" : "border-accent-primary")} />
-                            {dangerousWarning?.name === param.name && (<div className="flex items-center gap-1 mt-0.5 text-[10px] text-status-error"><AlertTriangle size={9} />{dangerousWarning.message}</div>)}
+                            {dangerousWarning?.name === param.name && (<div className="flex items-center gap-1 mt-0.5 text-2xs text-status-error"><AlertTriangle size={9} />{dangerousWarning.message}</div>)}
                           </div>
                         ) : (
                           <>
                             <button onClick={() => !readOnly && startEdit(param)} title={readOnly ? "Read-only parameter" : outOfRange && meta?.range ? `Out of range: expected ${meta.range.min} .. ${meta.range.max}` : isPendingRam && !isModified ? "Written to RAM — not yet committed to flash" : undefined} className={cn("flex-1 h-6 px-1.5 text-left font-mono transition-colors flex items-center gap-1 min-w-0", readOnly ? "text-text-tertiary cursor-not-allowed" : outOfRange ? "text-status-warning border border-status-warning/60 bg-status-warning/5 cursor-pointer hover:bg-bg-tertiary" : isModified ? "text-status-warning border border-status-warning/40 cursor-pointer hover:bg-bg-tertiary" : isPendingRam ? "text-status-serious border border-status-serious/40 cursor-pointer hover:bg-bg-tertiary" : "text-text-primary border border-transparent cursor-pointer hover:bg-bg-tertiary")}>
                               <span className="truncate">{param.text ?? formatParamDisplayValue(displayValue, meta)}</span>
-                              {outOfRange && <span className="text-[10px]" title={`Range: ${meta?.range?.min} .. ${meta?.range?.max}`}>!</span>}
+                              {outOfRange && <span className="text-2xs" title={`Range: ${meta?.range?.min} .. ${meta?.range?.max}`}>!</span>}
                               {isPendingRam && !isModified && <span className="flex-shrink-0" title={tr("ramOnlyNotFlashed")}><HardDrive size={10} className="text-status-serious" /></span>}
                             </button>
                             {!readOnly && meta?.increment && !hasEnum && !hasBitmask && (
@@ -249,7 +249,7 @@ export function ParameterGrid({ parameters, modified, onModify, filter, showModi
                               </div>
                             )}
                             {differsFromDefault && !readOnly && <button onClick={() => onModify(param.name, defaultValue)} title={`Reset to default: ${formatParamNumber(defaultValue)}`} className="flex-shrink-0 p-0.5 text-text-tertiary hover:text-accent-primary transition-colors cursor-pointer"><RotateCw size={10} /></button>}
-                            {defaultValue !== undefined && <span className="flex-shrink-0 text-[10px] text-text-tertiary font-mono" title={`Default: ${formatParamNumber(defaultValue)}`}>d:{formatParamNumber(defaultValue)}</span>}
+                            {defaultValue !== undefined && <span className="flex-shrink-0 text-2xs text-text-tertiary font-mono" title={`Default: ${formatParamNumber(defaultValue)}`}>d:{formatParamNumber(defaultValue)}</span>}
                           </>
                         )}
                       </div>

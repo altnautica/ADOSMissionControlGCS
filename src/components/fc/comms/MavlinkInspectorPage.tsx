@@ -207,7 +207,7 @@ export function MavlinkInspectorPage() {
                       type="button"
                       aria-expanded={open}
                       onClick={() => setOpenId(open ? null : id)}
-                      className={cn(COLUMNS, "w-full cursor-pointer items-baseline py-1 text-left text-text-secondary hover:bg-bg-hover focus-ring", open && "bg-bg-tertiary")}
+                      className={cn(COLUMNS, "w-full cursor-pointer items-baseline py-1 text-left text-text-secondary hover:bg-bg-tertiary focus-ring", open && "bg-bg-tertiary")}
                     >
                       <span className="font-mono text-text-tertiary">{time(frame.timestamp)}</span>
                       <span className={NUMBER}>{msgId}</span>

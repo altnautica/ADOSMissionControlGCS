@@ -12,7 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import messages from "../../../../locales/en.json";
 
-const dm = { selectedDroneId: null as string | null, selectDrone: vi.fn() };
+const dm = { selectedDroneId: null as string | null, selectDrone: vi.fn((_id: string, onSelected?: () => void) => onSelected?.()) };
 vi.mock("@/stores/drone-manager", () => ({
   useDroneManager: (sel: (s: unknown) => unknown) => sel(dm),
 }));
@@ -52,7 +52,7 @@ function renderPage() {
 describe("Aircraft setup names its drone", () => {
   beforeEach(() => {
     dm.selectedDroneId = null;
-    dm.selectDrone.mockReset();
+    dm.selectDrone.mockClear();
     nav.drone = null;
     nav.replace.mockReset();
   });
@@ -62,7 +62,7 @@ describe("Aircraft setup names its drone", () => {
     renderPage();
     expect(dm.selectDrone).toHaveBeenCalledWith("d-agent");
     nav.drone = null;
-    dm.selectDrone.mockReset();
+    dm.selectDrone.mockClear();
     renderPage();
     fireEvent.click(screen.getAllByRole("combobox")[1]);
     fireEvent.click(screen.getByRole("option", { name: "Hangar Quad" }));
@@ -78,7 +78,7 @@ describe("Aircraft setup names its drone", () => {
     expect(names).not.toContain("Bare FC");
     expect(names).not.toContain("Field Station");
     fireEvent.click(screen.getByRole("option", { name: "Hangar Quad" }));
-    expect(dm.selectDrone).toHaveBeenCalledWith("d-agent");
+    expect(dm.selectDrone).toHaveBeenCalledWith("d-agent", expect.any(Function));
   });
 
   it("heads the wizards with the drone being set up", () => {

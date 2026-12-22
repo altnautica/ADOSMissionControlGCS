@@ -25,7 +25,7 @@ describe("CommandPathView", () => {
     renderWith({
       fc_identity: { enabled: true, outcome: "deferred_armed", wanted_system_id: 2, current_system_id: 1 },
     });
-    expect(screen.getByText("1 · Change deferred while armed (slot wants 2)")).toBeDefined();
+    expect(screen.getByText("1 · Change deferred while armed (slot needs 2)")).toBeDefined();
   });
 
   it("renders the proxy edges the router holds", () => {

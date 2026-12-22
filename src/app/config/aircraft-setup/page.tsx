@@ -6,7 +6,7 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
@@ -39,8 +39,15 @@ export default function AircraftSetupPage() {
   const params = useSearchParams();
   const urlDrone = params?.get("drone") ?? null;
   const urlStep = params?.get("step") ?? undefined;
+  // The link's drone, once asked for: the switch may be declined, and a fleet
+  // update must not ask again.
+  const askedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (urlDrone && urlDrone !== droneId && drones.some((d) => d.id === urlDrone)) selectDrone(urlDrone);
+    if (urlDrone === droneId) askedFor.current = null;
+    else if (urlDrone && urlDrone !== askedFor.current && drones.some((d) => d.id === urlDrone)) {
+      askedFor.current = urlDrone;
+      selectDrone(urlDrone);
+    }
   }, [urlDrone, droneId, drones, selectDrone]);
 
   // Fleet rows with an agent: the wizards run on the drone's agent.
@@ -56,8 +63,7 @@ export default function AircraftSetupPage() {
   const selected = droneId ? drones.find((d) => d.id === droneId) : undefined;
 
   const pick = (id: string) => {
-    selectDrone(id);
-    router.replace(`/config/aircraft-setup?drone=${encodeURIComponent(id)}`);
+    selectDrone(id, () => router.replace(`/config/aircraft-setup?drone=${encodeURIComponent(id)}`));
   };
 
   return (
@@ -91,7 +97,7 @@ export default function AircraftSetupPage() {
               key={d.id}
               type="button"
               onClick={() => pick(d.id)}
-              className="focus-ring flex items-center justify-between gap-2 rounded-md bg-bg-tertiary/50 px-3 py-2.5 text-left text-ui text-text-primary hover:bg-bg-hover pointer-coarse:min-h-12"
+              className="focus-ring flex items-center justify-between gap-2 rounded-md bg-bg-tertiary/50 px-3 py-2.5 text-left text-ui text-text-primary hover:bg-bg-tertiary pointer-coarse:min-h-12"
             >
               <span className="truncate">{d.name}</span>
               <ChevronRight size={14} className="shrink-0 text-text-tertiary" aria-hidden />

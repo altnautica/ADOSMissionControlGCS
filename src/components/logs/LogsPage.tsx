@@ -103,7 +103,7 @@ export function LogsPage() {
         )}
         <div className="grid gap-3 @min-[760px]:grid-cols-2">
           {ANALYSERS.map(({ name, url, help }) => (
-            <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-lg border border-border-default bg-bg-secondary px-3 py-2 text-ui text-text-primary transition-colors duration-press hover:bg-bg-hover focus-ring">
+            <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-lg border border-border-default bg-bg-secondary px-3 py-2 text-ui text-text-primary transition-colors duration-press hover:bg-bg-tertiary focus-ring">
               <span className="min-w-0 flex-1">
                 {name}
                 <span className="block truncate text-xs text-text-tertiary">{t(help)}</span>

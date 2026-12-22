@@ -30,10 +30,11 @@ const CHIP_COLOR = cockpitTokens.layer.unavailable_chip;
 
 /** Open the drone's Vision settings (its Agent tab at the Vision page). */
 export function openVisionSettings(droneId: string): void {
-  useDroneManager.getState().selectDrone(droneId);
-  const ui = useUiStore.getState();
-  ui.setPendingAgentPanel("vision");
-  ui.setPendingDetailTab("agent");
+  useDroneManager.getState().selectDrone(droneId, () => {
+    const ui = useUiStore.getState();
+    ui.setPendingAgentPanel("vision");
+    ui.setPendingDetailTab("agent");
+  });
 }
 
 /** Run a badge's first action: close the forcing view (back to Pilot), or

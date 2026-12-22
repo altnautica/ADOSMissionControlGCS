@@ -56,7 +56,7 @@ export function PlanTreeFolder({ folder, count, children }: PlanTreeFolderProps)
           type="button"
           onClick={() => toggleFolder(folder.id)}
           aria-expanded={expanded}
-          className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-md pr-9 pl-2 text-left transition-colors duration-press hover:bg-bg-hover focus-ring"
+          className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-md pr-9 pl-2 text-left transition-colors duration-press hover:bg-bg-tertiary focus-ring"
         >
           <Chevron size={12} aria-hidden className="shrink-0 text-text-tertiary" />
           <Folder size={14} aria-hidden className="shrink-0 text-text-secondary" />

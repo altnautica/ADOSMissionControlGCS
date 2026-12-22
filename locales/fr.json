@@ -126,6 +126,11 @@
     "sharedPlanWaiting": "Vos plans enregistrés sont encore en cours de chargement. Le plan partagé s'ouvrira dès qu'ils seront prêts"
   },
   "panelCommit": {
+    "pilotLeave": {
+      "title": "Quitter {name} ?",
+      "confirm": "Quitter le drone",
+      "changed": "Toujours sur le même drone : un drone ou sa liaison a changé pendant que la question était affichée."
+    },
     "saved": "Enregistré dans le contrôleur de vol",
     "partialSave": "Certains paramètres n’ont pas pu être enregistrés",
     "reverted": "Valeurs du contrôleur de vol rétablies",
@@ -5735,6 +5740,7 @@
       "unpairTitle": "Désappairer cette station sol ?",
       "unpairMessage": "Cette action efface la clé de flotte, la liste de la flotte et la clé de balise des drones sur cette station sol. Tous les drones de la flotte, pas seulement celui-ci, sont retirés et doivent être appairés à nouveau.",
       "errors": {
+        "E_PAIR_KEY_DEPRECATED": "Cette station sol n’accepte plus de clé d’appairage saisie. Collez plutôt la clé radio de la flotte.",
         "E_BLOB_REQUIRED": "Collez la clé radio de la flotte.",
         "E_BLOB_BASE64": "La clé radio n’est pas en base64 valide. Collez-la à nouveau sans caractères superflus.",
         "E_INVALID_KEY_BLOB": "La clé de station sol n’a pas la bonne taille. Collez gs.key, qui fait exactement 64 octets une fois décodé.",
@@ -5743,6 +5749,9 @@
         "E_SHARED_KEY_INVALID": "La clé radio partagée n’est pas une clé valide de 64 octets.",
         "E_FLEET_KEY_MISMATCH": "Cette station sol détient déjà une autre clé de flotte. Désappairez-la pour appairer une autre flotte.",
         "E_FLEET_FULL": "Tous les emplacements de flotte de cette station sol sont occupés ; elle ne peut pas ajouter d’autre drone à cette flotte.",
+        "E_FLEET_PERSIST_FAILED": "La station sol n’a pas pu enregistrer sa liste de flotte. Rien n’a été appairé ; réessayez.",
+        "E_PAIR_FAILED": "La station sol n’a pas pu installer la clé radio. Réessayez, et vérifiez son service radio si cela se reproduit.",
+        "E_PROFILE_MISMATCH": "Ce nœud ne fonctionne pas comme station sol.",
         "E_UNPAIR_FAILED": "La station sol n’a pas pu être désappairée ; sa clé de flotte actuelle est donc toujours installée. Réessayez."
       },
       "sharedKeyLabel": "Clé du drone : drone.key en base64 (facultatif)",

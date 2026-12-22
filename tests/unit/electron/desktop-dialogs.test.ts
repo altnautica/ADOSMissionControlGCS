@@ -41,9 +41,9 @@ describe("Bluetooth chooser", () => {
     ).toEqual(["Radio A", "b2"]);
   });
 
-  it("asks once with every device found, and connects the chosen one", () => {
+  it("asks once with every device found, and connects the chosen one", async () => {
     const timers = manualTimers();
-    const prompt = vi.fn(() => 1);
+    const prompt = vi.fn(async () => 1);
     const choose = createBluetoothChooser(prompt, { setTimer: timers.setTimer });
     const first = vi.fn();
     const last = vi.fn();
@@ -61,21 +61,36 @@ describe("Bluetooth chooser", () => {
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(prompt).toHaveBeenCalledWith(["Radio A", "Radio B"]);
     expect(first).not.toHaveBeenCalled();
-    expect(last).toHaveBeenCalledWith("b2");
+    await vi.waitFor(() => expect(last).toHaveBeenCalledWith("b2"));
   });
 
-  it("cancels when the operator presses Cancel", () => {
+  it("asks once while the box is open, and connects what the box showed", async () => {
     const timers = manualTimers();
-    const choose = createBluetoothChooser(() => 1, { setTimer: timers.setTimer });
+    const answer = Promise.withResolvers<number>();
+    const prompt = vi.fn(() => answer.promise);
+    const choose = createBluetoothChooser(prompt, { setTimer: timers.setTimer });
     const callback = vi.fn();
     choose([{ deviceId: "a1", deviceName: "Radio A" }], callback);
     timers.flush();
-    expect(callback).toHaveBeenCalledWith("");
+    choose([{ deviceId: "b2", deviceName: "Radio B" }], callback);
+    timers.flush();
+    expect(prompt).toHaveBeenCalledTimes(1);
+    answer.resolve(0);
+    await vi.waitFor(() => expect(callback).toHaveBeenCalledWith("a1"));
+  });
+
+  it("cancels when the operator presses Cancel", async () => {
+    const timers = manualTimers();
+    const choose = createBluetoothChooser(async () => 1, { setTimer: timers.setTimer });
+    const callback = vi.fn();
+    choose([{ deviceId: "a1", deviceName: "Radio A" }], callback);
+    timers.flush();
+    await vi.waitFor(() => expect(callback).toHaveBeenCalledWith(""));
   });
 
   it("keeps scanning while nothing is found, then gives up", () => {
     const timers = manualTimers();
-    const prompt = vi.fn(() => 0);
+    const prompt = vi.fn(async () => 0);
     const choose = createBluetoothChooser(prompt, {
       setTimer: timers.setTimer,
       settleMs: 1000,

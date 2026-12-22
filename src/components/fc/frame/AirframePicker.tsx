@@ -91,7 +91,7 @@ export function AirframePicker({ values, dirty, set }: FcVisualProps) {
             onClick={() => setAsked(a.id)}
             className={cn(
               "focus-ring cursor-pointer rounded-md px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50",
-              a.id === chosen ? "bg-accent-primary/15 ring-1 ring-accent-primary" : "bg-bg-tertiary/50 hover:bg-bg-hover",
+              a.id === chosen ? "bg-accent-primary/15 ring-1 ring-accent-primary" : "bg-bg-tertiary/50 hover:bg-bg-tertiary",
             )}
           >
             <span className="block truncate text-ui text-text-primary">{a.name}</span>

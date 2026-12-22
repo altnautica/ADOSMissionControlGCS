@@ -50,7 +50,7 @@ export function SimulationWaypointList({
                 onClick={() => onSeekToWaypoint(i)}
                 className={cn(
                   "grid h-7 w-full cursor-pointer grid-cols-[5.5rem_1fr_auto_3.25rem] items-center gap-2 rounded-md px-1.5 text-left text-xs whitespace-nowrap transition-colors duration-press focus-ring",
-                  isCurrent ? "bg-accent-primary/10" : "hover:bg-bg-hover",
+                  isCurrent ? "bg-accent-primary/10" : "hover:bg-bg-tertiary",
                 )}
               >
                 <span className={reached ? "text-text-tertiary" : "text-text-primary"}>

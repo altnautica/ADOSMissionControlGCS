@@ -27,6 +27,7 @@ import { useDisconnectGuard } from "@/hooks/use-disconnect-guard";
 import { DisconnectGuard } from "@/components/fc/shared/DisconnectGuard";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArmedWriteConfirmDialog } from "@/components/indicators/ArmedWriteConfirmDialog";
+import { PilotLeaveDialog } from "@/components/indicators/PilotLeaveDialog";
 import { UnsavedChangesDialog } from "@/components/fc/shared/UnsavedChangesDialog";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { cn } from "@/lib/utils";
@@ -188,6 +189,9 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
 
       {/* Armed-state parameter write confirmation dialog */}
       <ArmedWriteConfirmDialog />
+
+      {/* Leaving a drone that acts on losing this station asks first */}
+      <PilotLeaveDialog />
 
       {/* Save, Discard or Stay before leaving a page with unsaved edits */}
       <UnsavedChangesDialog />

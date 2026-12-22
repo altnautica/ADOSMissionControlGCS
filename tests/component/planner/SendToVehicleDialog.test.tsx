@@ -316,7 +316,12 @@ describe("SendToVehicleDialog", () => {
 
   it("does not offer to fly a drone that never got the mission after the target is switched", async () => {
     seedDrones(["d1", "d2"], "d2");
-    useDroneManager.setState({ selectDrone: (id) => useDroneManager.setState({ selectedDroneId: id }) });
+    useDroneManager.setState({ 
+      selectDrone: (id, onSelected) => {
+        useDroneManager.setState({ selectedDroneId: id });
+        onSelected?.();
+      },
+    });
     useGeofenceStore.setState({ uploadFence: vi.fn(async () => ({ success: true, message: "ok" })) });
     renderDialog({ p: makePlanner(async () => ({ success: true, message: "ok" }), {
       drones: [{ id: "d1", name: "Alpha" }, { id: "d2", name: "Bravo" }], selectedDroneId: "d1",

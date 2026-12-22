@@ -92,7 +92,7 @@ export function CommandPalette() {
             label: node.name,
             category: t("nodes"),
             icon: <NodeGlyph profile={agentEffProfile(node.profile)} size={14} />,
-            action: () => go("/", () => useDroneManager.getState().selectDrone(node.id)),
+            action: () => guardLeave(() => useDroneManager.getState().selectDrone(node.id, () => router.push("/"))),
           })),
           ...CONFIG_NAV_ITEMS.map((page) => ({
             id: `settings-${page.href}`,

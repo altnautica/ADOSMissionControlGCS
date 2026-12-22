@@ -107,7 +107,7 @@ export function SensorHealthGrid({
               className={cn(
                 "flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs focus-ring",
                 cfg.bg,
-                "hover:bg-bg-hover",
+                "hover:bg-bg-tertiary",
               )}
             >
               <Icon size={12} className={cfg.color} />

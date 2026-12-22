@@ -156,7 +156,7 @@ function RunHistory() {
                   type="button"
                   onClick={() => handleReplay(entry)}
                   title={t("replayRun")}
-                  className="flex h-7 w-full cursor-pointer items-center gap-3 rounded-md px-1.5 text-left text-xs transition-colors duration-press hover:bg-bg-hover focus-ring"
+                  className="flex h-7 w-full cursor-pointer items-center gap-3 rounded-md px-1.5 text-left text-xs transition-colors duration-press hover:bg-bg-tertiary focus-ring"
                 >
                   <span className="min-w-0 flex-1 truncate text-text-primary">{entry.planName}</span>
                   <span className="font-mono text-text-secondary tabular-nums">{formatDuration(entry.duration)}</span>

@@ -53,7 +53,7 @@ export function PlanTreeItem({ plan, isActive, isDirty, onSelect, onSave, onPlan
           className={cn(
             "flex w-full cursor-pointer flex-col rounded-md py-1.5 pl-2 text-left transition-colors duration-press focus-ring",
             canSave ? "pr-16" : "pr-9",
-            isActive ? "bg-accent-primary/10" : "hover:bg-bg-hover",
+            isActive ? "bg-accent-primary/10" : "hover:bg-bg-tertiary",
           )}
         >
           <span className="flex w-full min-w-0 items-center gap-1.5">

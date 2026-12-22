@@ -44,9 +44,10 @@ export function useAlertActions(droneId: string, onLeave?: () => void): AlertAct
       href: "/",
       onFollow: () => {
         onLeave?.();
-        prepare();
-        useDroneManager.getState().selectDrone(droneId);
-        useUiStore.getState().setPendingDetailTab(tab);
+        useDroneManager.getState().selectDrone(droneId, () => {
+          prepare();
+          useUiStore.getState().setPendingDetailTab(tab);
+        });
       },
     });
     return {

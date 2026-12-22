@@ -99,7 +99,7 @@ export function FirmwareFlashProgress({
       {/* Overall bar */}
       <div className="w-full bg-bg-tertiary h-1.5">
         <div
-          className={`h-full transition-all duration-300 ${
+          className={`h-full transition-[width] duration-300 ${
             isError ? "bg-status-error" : isDone ? "bg-status-success" : waiting ? "bg-accent-primary animate-pulse" : "bg-accent-primary"
           }`}
           style={{ width: `${progress.percent}%` }}

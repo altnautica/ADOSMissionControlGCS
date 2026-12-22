@@ -23,7 +23,8 @@ const fakeManager = create<FakeManager>()((_set, get) => ({
   },
 }));
 
-vi.mock("@/stores/drone-manager", () => ({
+vi.mock("@/stores/drone-manager", async (original) => ({
+  ...(await original<typeof import("@/stores/drone-manager")>()),
   get useDroneManager() {
     return fakeManager;
   },

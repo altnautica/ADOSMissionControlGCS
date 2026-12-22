@@ -50,7 +50,7 @@ export function ColumnVisibilityToggle() {
       {open && (
         <div className="absolute top-full right-0 mt-1 z-50 min-w-[160px] bg-bg-secondary border border-border-default py-1">
           <div className="px-3 py-1.5 border-b border-border-default">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">{tr("columns")}</span>
+            <span className="text-2xs font-semibold uppercase tracking-wider text-text-tertiary">{tr("columns")}</span>
           </div>
           {COLUMNS.map((col) => (
             <label

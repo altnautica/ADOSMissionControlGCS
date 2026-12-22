@@ -60,8 +60,9 @@ export function navigateToRow(row: McpActivityRow): string | "routed" | null {
 
   const rowId = resolveFleetRowId(row.node);
   if (!rowId) return null;
-  useDroneManager.getState().selectDrone(rowId);
-  useUiStore.getState().setPendingDetailTab(surface.id);
-  requestRoute("/");
+  useDroneManager.getState().selectDrone(rowId, () => {
+    useUiStore.getState().setPendingDetailTab(surface.id);
+    requestRoute("/");
+  });
   return rowId;
 }

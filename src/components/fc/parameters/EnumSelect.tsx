@@ -76,7 +76,7 @@ export function EnumSelect({ values, value, onChange, onClose, disabled = false,
         type="button"
         title={t("enterCustomValue")}
         onClick={() => { setRaw(String(value)); setManual(true); }}
-        className="flex-shrink-0 px-1 h-6 text-[10px] font-mono text-text-tertiary hover:text-accent-primary cursor-pointer"
+        className="flex-shrink-0 px-1 h-6 text-2xs font-mono text-text-tertiary hover:text-accent-primary cursor-pointer"
       >
         123
       </button>

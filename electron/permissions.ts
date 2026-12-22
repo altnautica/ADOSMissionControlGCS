@@ -91,7 +91,7 @@ export function setupPermissions(port: number): void {
       port.displayName || port.portName || port.portId || "Unknown serial port",
     );
     const ownerWindow = getOwnerWindow(webContents);
-    const options: Electron.MessageBoxSyncOptions = {
+    const options: Electron.MessageBoxOptions = {
       type: "question",
       title: "Select serial device",
       message: "Choose the serial device Mission Control should use.",
@@ -100,16 +100,7 @@ export function setupPermissions(port: number): void {
       defaultId: labels.length,
       noLink: true,
     };
-    const selection = ownerWindow
-      ? dialog.showMessageBoxSync(ownerWindow, options)
-      : dialog.showMessageBoxSync(options);
-
-    if (selection >= 0 && selection < portList.length) {
-      callback(portList[selection].portId);
-      return;
-    }
-
-    callback("");
+    void choose(options, ownerWindow).then((selection) => callback(portList[selection]?.portId ?? ""));
   });
 
   // Handle WebUSB device selection
@@ -124,7 +115,7 @@ export function setupPermissions(port: number): void {
     const labels = details.deviceList.map((device) =>
       device.productName || device.manufacturerName || device.deviceId || "Unknown USB device",
     );
-    const selection = dialog.showMessageBoxSync({
+    void choose({
       type: "question",
       title: "Select USB device",
       message: "Choose the USB device Mission Control should use.",
@@ -132,14 +123,7 @@ export function setupPermissions(port: number): void {
       cancelId: labels.length,
       defaultId: labels.length,
       noLink: true,
-    });
-
-    if (selection >= 0 && selection < details.deviceList.length) {
-      callback(details.deviceList[selection].deviceId);
-      return;
-    }
-
-    callback();
+    }).then((selection) => callback(details.deviceList[selection]?.deviceId));
   });
 
   // WebHID device selection: without a handler Electron grants nothing and
@@ -152,7 +136,7 @@ export function setupPermissions(port: number): void {
       return;
     }
     const labels = devices.map((device) => device.name || device.deviceId);
-    const selection = dialog.showMessageBoxSync({
+    void choose({
       type: "question",
       title: "Select controller",
       message: "Choose the controller Mission Control should use.",
@@ -160,9 +144,22 @@ export function setupPermissions(port: number): void {
       cancelId: labels.length,
       defaultId: 0,
       noLink: true,
-    });
-    callback(selection >= 0 && selection < devices.length ? devices[selection].deviceId : undefined);
+    }).then((selection) => callback(devices[selection]?.deviceId));
   });
+}
+
+/**
+ * Ask for one of `options.buttons`; -1 when the box could not be shown. Never
+ * the sync box: it stops the main process, which carries the UDP and TCP links
+ * of a drone that may be flying.
+ */
+async function choose(options: Electron.MessageBoxOptions, owner?: BrowserWindow | null): Promise<number> {
+  try {
+    const { response } = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
+    return response;
+  } catch {
+    return -1;
+  }
 }
 
 /** The HID devices the chooser offers: Sony controllers only. */

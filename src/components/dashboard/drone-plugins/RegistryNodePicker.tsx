@@ -57,8 +57,7 @@ export function RegistryNodePicker({
 
   function handlePickNode(node: FleetDrone) {
     onPicked();
-    selectDrone(node.id);
-    router.push(`/?preselect=${encodeURIComponent(pluginId)}`);
+    selectDrone(node.id, () => router.push(`/?preselect=${encodeURIComponent(pluginId)}`));
   }
 
   return (

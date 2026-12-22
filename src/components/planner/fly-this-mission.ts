@@ -19,7 +19,8 @@ import { useMissionStore } from "@/stores/mission-store";
  */
 export function flyThisMission(droneId: string, navigate: (href: string) => void, resume?: ResumeUpload): void {
   const placeClass = useMissionStore.getState().placeClass;
-  useLaunchRequestStore.getState().requestLaunch({ droneId, after: "mission", placeClass, resume });
-  openFlightScreen(droneId);
-  navigate("/");
+  openFlightScreen(droneId, () => {
+    useLaunchRequestStore.getState().requestLaunch({ droneId, after: "mission", placeClass, resume });
+    navigate("/");
+  });
 }

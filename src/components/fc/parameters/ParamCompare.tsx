@@ -252,7 +252,7 @@ export function ParamCompare({ fcParams, metadata, onApplied }: ParamCompareProp
                 key={mode}
                 onClick={() => setFilterMode(mode)}
                 className={cn(
-                  "px-2 py-1 text-[10px] uppercase tracking-wider font-semibold transition-colors cursor-pointer",
+                  "px-2 py-1 text-2xs uppercase tracking-wider font-semibold transition-colors cursor-pointer",
                   filterMode === mode
                     ? "text-accent-primary bg-accent-primary/10"
                     : "text-text-tertiary hover:text-text-secondary"
@@ -308,13 +308,13 @@ export function ParamCompare({ fcParams, metadata, onApplied }: ParamCompareProp
                       )}>
                         {formatParamNumber(d.fileValue)}
                         {range && isValueOutOfRange(d.fileValue, metadata.get(d.name), d.name) && (
-                          <div className="text-[10px] font-sans text-status-error">
+                          <div className="text-2xs font-sans text-status-error">
                             {tw("outOfRange", { min: range.min, max: range.max })}
                           </div>
                         )}
                       </td>
                       <td className="px-2 py-1.5 text-center">
-                        <span className={cn("text-[10px] font-semibold uppercase", STATUS_STYLES[d.status])}>
+                        <span className={cn("text-2xs font-semibold uppercase", STATUS_STYLES[d.status])}>
                           {tl(STATUS_KEYS[d.status])}
                         </span>
                       </td>
@@ -337,7 +337,7 @@ export function ParamCompare({ fcParams, metadata, onApplied }: ParamCompareProp
               <PenLine size={12} className="text-status-warning flex-shrink-0" />
               <span className="text-xs text-text-secondary">{tl("applyingProgress", { current: applyProgress.current, total: applyProgress.total })}</span>
               <div className="flex-1 h-1.5 bg-bg-tertiary rounded-full overflow-hidden">
-                <div className="h-full bg-status-warning transition-all duration-200" style={{ width: `${Math.round((applyProgress.current / applyProgress.total) * 100)}%` }} />
+                <div className="h-full bg-status-warning transition-[width] duration-200" style={{ width: `${Math.round((applyProgress.current / applyProgress.total) * 100)}%` }} />
               </div>
             </div>
           )}
