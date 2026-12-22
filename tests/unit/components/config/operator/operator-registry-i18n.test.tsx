@@ -25,7 +25,7 @@ vi.mock("next-intl", () => ({
 }));
 
 const ENGLISH_LITERALS = [
-  "Pilot", "First name", "Organisation", "Insurance", "Defaults", "Not set",
+  "Pilot", "First name", "Organization", "Insurance", "Defaults", "Not set",
   "Aircraft", "Add aircraft", "Batteries", "Add pack", "Show retired",
   "Equipment", "Add item", "All types",
 ];

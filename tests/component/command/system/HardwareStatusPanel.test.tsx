@@ -83,7 +83,7 @@ describe("HardwareStatusPanel FC link freshness", () => {
     h.freshness = { state: "stale", elapsedMs: 50_000, label: "50s ago" };
     renderWithIntl(<HardwareStatusPanel />);
 
-    const line = screen.getByText(/FC connected/);
+    const line = screen.getByText(/Flight controller connected/);
     expect(line.textContent).toContain("last known, 50s ago");
     expect(line.className).toContain("text-text-tertiary");
     expect(screen.queryByText("Last heartbeat")).toBeNull();
@@ -93,7 +93,7 @@ describe("HardwareStatusPanel FC link freshness", () => {
     h.status = liveStatus;
     renderWithIntl(<HardwareStatusPanel />);
 
-    expect(screen.getByText("FC connected").className).toContain("text-text-primary");
+    expect(screen.getByText("Flight controller connected").className).toContain("text-text-primary");
     expect(screen.getByText("Last heartbeat")).toBeDefined();
   });
 });

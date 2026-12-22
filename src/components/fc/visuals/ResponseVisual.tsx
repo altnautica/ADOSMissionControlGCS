@@ -64,7 +64,7 @@ export function ResponseVisual({ values }: FcVisualProps) {
       const mid = 44 + i * ROW;
       lines.current[i]?.setAttribute(
         "d",
-        points.map(([x, v], k) => `${k ? "L" : "M"}${(X + x * W).toFixed(1)} ${(mid - (v / peak) * 34).toFixed(1)}`).join(""),
+        points.map(([x, v], k) => `${k ? "L" : "M"}${(X + x * W).toFixed(1)} ${(mid + 6 - (v / peak) * 24).toFixed(1)}`).join(""),
       );
       const last = points.at(-1);
       write(numbers.current[i], last ? `${Math.round(last[1]) || 0} ${rates ? "°/s" : "°"}` : "—");
@@ -80,7 +80,7 @@ export function ResponseVisual({ values }: FcVisualProps) {
         return (
           <g key={axis}>
             <rect x={X} y={y - 36} width={W} height={72} rx={6} className="fill-bg-tertiary/60" />
-            <line x1={X} x2={X + W} y1={y} y2={y} className="stroke-border-strong" strokeDasharray="2 4" />
+            <line x1={X} x2={X + W} y1={y + 6} y2={y + 6} className="stroke-border-strong" strokeDasharray="2 4" />
             <path ref={(el) => { lines.current[i] = el; }} className="fill-none stroke-accent-primary" strokeWidth={1.8} strokeLinejoin="round" />
             <Label x={X - 8} y={y - 8} anchor="end" tone="ink" size={12} bold>{t(axis)}</Label>
             <Label x={X - 8} y={y + 10} anchor="end" size={10} textRef={(el) => { numbers.current[i] = el; }} />

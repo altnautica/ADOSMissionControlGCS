@@ -23,7 +23,7 @@ describe("AboutSection · web build", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByText(APP_VERSION)).toBeInTheDocument();
-    expect(screen.getByText("Third-party licences")).toBeInTheDocument();
+    expect(screen.getByText("Third-party licenses")).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute("href", expect.stringContaining("dependencies"));
     expect(screen.queryByRole("button", { name: "Check for updates" })).toBeNull();
   });

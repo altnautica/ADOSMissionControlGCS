@@ -34,7 +34,7 @@ export function OperandCell({ name, type, value, disabled, onChange }: {
     onChange(next, !names || names.some((o) => o.value === String(value)) ? value : Number(names[0].value));
   };
   return (
-    <div className={cn("flex gap-1", list ? "min-w-76" : "min-w-60")}>
+    <div className={cn("flex gap-1", list ? "min-w-68" : "min-w-48")}>
       <SelectCell label={t("sourceOf", { name })} value={type} options={LOGIC_OPERAND_TYPE_OPTIONS} disabled={disabled} onChange={changeType} />
       {list
         ? <SelectCell className="flex-[1.6]!" label={t("valueOf", { name })} value={value} options={[...list]} disabled={disabled} onChange={(v) => onChange(type, v)} />

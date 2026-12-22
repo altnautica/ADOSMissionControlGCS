@@ -88,11 +88,18 @@ describe("airframe", () => {
     expect(rotor).toMatchObject({ x: 0, y: 1, spin: "CW" });
   });
 
-  it("places a vectored submarine's thrusters by ArduSub's numbers, and none for a frame it does not know", () => {
-    const at = (n: number) => thrustersOf(params({ FRAME_CONFIG: 1 })).find((r) => r.number === n)!;
-    expect([Math.sign(at(1).x), Math.sign(at(1).y)]).toEqual([1, 1]);
-    expect([Math.sign(at(4).x), Math.sign(at(4).y)]).toEqual([-1, -1]);
-    expect(at(6)).toMatchObject({ thruster: "vertical" });
+  it("puts a submarine's thrusters on the side ArduSub's motor matrix gives them", () => {
+    const side = (frame: number, n: number) => {
+      const found = thrustersOf(params({ FRAME_CONFIG: frame })).find((r) => r.number === n)!;
+      return [Math.sign(found.x), Math.sign(found.y), found.thruster];
+    };
+    expect(side(1, 1)).toEqual([1, 1, "along"]);
+    expect(side(1, 4)).toEqual([-1, -1, "along"]);
+    expect(side(2, 6)).toEqual([-1, 1, "vertical"]);
+    expect(side(0, 5)).toEqual([0, -1, "vertical"]);
+    expect(side(5, 3)).toEqual([1, 0, "vertical"]);
+    // Frames the matrix does not place are not drawn at a guess.
+    expect(thrustersOf(params({ FRAME_CONFIG: 3 }))).toEqual([]);
     expect(thrustersOf(params({ FRAME_CONFIG: 7 }))).toEqual([]);
   });
 

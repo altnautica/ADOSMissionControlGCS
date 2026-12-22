@@ -53,7 +53,9 @@ export function useVisionEngineStatus(conn?: VisionEngineConnection | null): Eng
   const ambientKey = useAgentConnectionStore((s) => s.apiKey);
   const agentUrl = conn === undefined ? ambientUrl : (conn?.agentUrl ?? null);
   const apiKey = conn === undefined ? ambientKey : (conn?.apiKey ?? null);
-  const [status, setStatus] = useState<EngineStatus>(UNKNOWN_ENGINE_STATUS);
+  // Tagged with the client it was read from: one node's engine state never
+  // shows under the next one's name.
+  const [answer, setAnswer] = useState<{ client: unknown; status: EngineStatus } | null>(null);
 
   // A node with no connection of its own reads nothing, not the demo's
   // canned engine or another node's.
@@ -63,11 +65,6 @@ export function useVisionEngineStatus(conn?: VisionEngineConnection | null): Eng
     [noConnection, agentUrl, apiKey],
   );
 
-  const canRead = !!client?.getEngineStatus;
-
-  // One node's engine state never shows under the next one's name.
-  useEffect(() => setStatus(UNKNOWN_ENGINE_STATUS), [client]);
-
   useEffect(() => {
     if (!client?.getEngineStatus) return;
     // `cancelled` guards a stale async result landing after the client changed:
@@ -76,11 +73,11 @@ export function useVisionEngineStatus(conn?: VisionEngineConnection | null): Eng
     const read = async () => {
       try {
         const next = await client.getEngineStatus!();
-        if (!cancelled) setStatus(next);
+        if (!cancelled) setAnswer({ client, status: next });
       } catch {
         // Stopped or unreachable engine / mixed-content on HTTPS: drop back
         // to the unknown status and let the live-stream view carry the panel.
-        if (!cancelled) setStatus(UNKNOWN_ENGINE_STATUS);
+        if (!cancelled) setAnswer({ client, status: UNKNOWN_ENGINE_STATUS });
       }
     };
     void read();
@@ -91,7 +88,5 @@ export function useVisionEngineStatus(conn?: VisionEngineConnection | null): Eng
     };
   }, [client]);
 
-  // With no engine read-back (cloud-only) the last-good status is
-  // never cleared by the effect, so gate it here rather than with a setState.
-  return canRead ? status : UNKNOWN_ENGINE_STATUS;
+  return answer !== null && answer.client === client ? answer.status : UNKNOWN_ENGINE_STATUS;
 }

@@ -17,7 +17,7 @@ it("moves an uplink one place, and stops at the ends", () => {
   renderWithIntl(<UplinkPriorityList priority={["eth0", "wlan0", "wwan0"]} active="eth0" onChange={onChange} />);
   const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
   expect(button("Move Ethernet up").disabled).toBe(true);
-  expect(button("Move Cellular modem down").disabled).toBe(true);
-  fireEvent.click(button("Move Cellular modem up"));
+  expect(button("Move 4G modem down").disabled).toBe(true);
+  fireEvent.click(button("Move 4G modem up"));
   expect(onChange).toHaveBeenCalledWith(["eth0", "wwan0", "wlan0"]);
 });

@@ -157,7 +157,14 @@ function BrowserRcCard() {
   return <RcEditor rc={rc} onChange={onChange} channels={channels} armBlock={armBlock} status={status} />;
 }
 
+/** Keyed by the station: another station's settings must never be edited, or
+ * saved, as this one's. */
 function StationRcCard() {
+  const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
+  return <StationRc key={agentUrl ?? ""} />;
+}
+
+function StationRc() {
   const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
   const apiKey = useAgentConnectionStore((s) => s.apiKey);
   const [rc, setRcState] = useState<RcSettings | null>(null);
@@ -165,10 +172,6 @@ function StationRcCard() {
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    // Another station's settings must never be edited, or saved, as this one's.
-    setRcState(null);
-    setArmBlock(null);
-    setStatus(null);
     const api = groundStationApiFromAgent(agentUrl, apiKey);
     if (!api) return;
     let cancelled = false;

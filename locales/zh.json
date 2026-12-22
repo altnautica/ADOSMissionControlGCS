@@ -1,34 +1,5 @@
 {
   "fcToasts": {
-    "betaflight": {
-      "adjustmentsSaved": "Adjustment ranges saved to the flight controller",
-      "adjustmentsSaveFailed": "Failed to save adjustment ranges",
-      "auxModesLoaded": "Loaded auxiliary mode configuration",
-      "auxModesReadFailed": "Could not read mode ranges — nothing loaded",
-      "modeRangesSaved": "Mode ranges saved to the flight controller",
-      "modeRangesSaveFailed": "Failed to save mode ranges",
-      "maxRangesReached": "Maximum ranges reached ({max})",
-      "writtenToFlash": "Written to flash",
-      "dshotUnavailable": "DShot commands are not available on this connection",
-      "dshotDisarmFirst": "Disarm to send ESC commands",
-      "dshotRejected": "The flight controller rejected the DShot command",
-      "dshotSendFailed": "Could not send the DShot command",
-      "beaconSent": "Beacon command sent",
-      "spinDirectionReversedSent": "Spin direction reversed and save commands sent. ESCs do not confirm; check the direction with a motor test.",
-      "spinDirectionNormalSent": "Spin direction normal and save commands sent. ESCs do not confirm; check the direction with a motor test.",
-      "threeDModeOnSent": "3D mode on and save commands sent. ESCs do not confirm the change.",
-      "threeDModeOffSent": "3D mode off and save commands sent. ESCs do not confirm the change.",
-      "osdResetToDefaults": "Reset all elements to defaults",
-      "osdConfigLoaded": "OSD config loaded",
-      "osdWriteUnavailable": "This connection cannot write the Betaflight OSD configuration",
-      "osdReadBeforeSave": "Read the OSD config from the flight controller before saving",
-      "osdNoChanges": "No OSD changes to save",
-      "osdElementsSaved": "Saved {count, plural, one {# OSD element} other {# OSD elements}} to flight controller",
-      "osdSaveFailed": "Failed to save OSD config",
-      "osdFontUploadUnavailable": "Font upload is not available on this connection",
-      "osdFontUploaded": "Uploaded {count} font glyphs",
-      "osdFontUploadFailed": "Font upload failed"
-    },
     "calibration": {
       "rcChannelsNotCentered": "Channels {channels} not centered. Center all sticks and try again.",
       "rcChannelsNarrowRange": "Channels {channels} have narrow range (<200). Move sticks to full extent.",
@@ -93,9 +64,7 @@
       "unknownError": "unknown error",
       "blackboxEraseUnavailable": "This connection cannot erase blackbox logs",
       "blackboxErased": "Blackbox logs erased",
-      "blackboxEraseFailed": "Failed to erase blackbox logs",
-      "shellOutputCopied": "Output copied to clipboard",
-      "rebootRefused": "Reboot refused: {message}"
+      "blackboxEraseFailed": "Failed to erase blackbox logs"
     },
     "firmware": {
       "connectBeforeFlash": "Connect a drone before flashing",
@@ -105,85 +74,11 @@
       "backupFailed": "Parameter backup failed",
       "restoreNoParams": "No parameters found in that file"
     },
-    "flightModes": {
-      "loaded": "Loaded flight mode configuration",
-      "loadFailed": "Failed to load flight modes",
-      "noPx4Slot": "{mode} has no PX4 mode slot; skipped",
-      "writeFailed": "write failed",
-      "partialSave": "Flight modes not fully saved. Failed: {failures}",
-      "saveFailed": "Failed to save flight modes",
-      "flashWritten": "Written to flash — persists after reboot",
-      "flashFailed": "Failed to write to flash"
-    },
-    "frame": {
-      "actuatorSaved": "Actuator config saved",
-      "actuatorSaveFailed": "Failed to save actuator config",
-      "airframeSaved": "Airframe saved. Reboot required to apply.",
-      "airframeSaveFailed": "Failed to save airframe",
-      "frameSaved": "Frame parameters saved to RAM",
-      "frameSaveFailed": "Failed to save frame parameters",
-      "flashWritten": "Written to flash"
-    },
-    "gimbal": {
-      "angleRefused": "Gimbal refused the angle",
-      "mountModeSet": "Mount mode set",
-      "mountModeFailed": "Failed to set mount mode",
-      "invalidLatLon": "Enter valid latitude and longitude",
-      "roiSet": "ROI set",
-      "roiFailed": "Failed to set ROI",
-      "cameraTriggered": "Camera triggered",
-      "cameraTriggerRefused": "Camera trigger refused",
-      "triggerDistanceSet": "Trigger distance set to {distance} m",
-      "intervalStopped": "Interval trigger stopped",
-      "intervalInvalid": "Enter a positive interval",
-      "intervalStarted": "Triggering every {seconds}s"
-    },
-    "misc": {
-      "servoTestDisabled": "Enable servo output test first — outputs 33-40 are motors",
-      "servoSet": "Servo {servo} set to {pwm}",
-      "servoNotSet": "Servo {servo} not set: {reason}",
-      "servoRefused": "refused by the flight controller",
-      "servoEndpointsSaved": "Servo endpoints saved",
-      "flashWritten": "Written to flash"
-    },
     "motors": {
-      "flashWritten": "Written to flash",
-      "outputsSaved": "Output parameters saved to RAM",
-      "paramsFlashWritten": "Parameters written to flash",
-      "fixPwmWarnings": "Fix PWM warnings before saving",
-      "motorTestStarted": "Motor test started. Keep clear of props!",
-      "motorTestArmed": "Cannot test motors while armed",
       "motorTestRunning": "Motor {motor} test started",
       "motorTestNotRun": "Motor {motor} test did not run: {reason}",
       "motorTestNoReason": "the FC gave no reason",
       "motorTestFailed": "Motor test failed"
-    },
-    "osd": {
-      "pastedToScreen": "Pasted to screen {screen}",
-      "screenSaved": "OSD screen {screen} saved to flight controller",
-      "saveFailed": "Some OSD parameters failed to save",
-      "flashWritten": "Written to flash — persists after reboot",
-      "screenCopied": "Screen {screen} copied"
-    },
-    "inav": {
-      "notConnected": "Not connected to flight controller",
-      "geozonesLoaded": "Geozones loaded from FC",
-      "geozonesWritten": "Geozones written to FC",
-      "safehomesLoaded": "Safehome slots loaded from FC",
-      "safehomesWritten": "Safehome slots written to FC",
-      "logicConditionsLoaded": "Logic conditions loaded from FC",
-      "logicConditionsWritten": "Logic conditions written to FC",
-      "logicConditionsPlaced": "Placed {count} logic conditions in free slots {slots}; review and Write in the Logic Conditions tab",
-      "programmingPidsLoaded": "Programming PIDs loaded from FC",
-      "programmingPidsWritten": "Programming PIDs written to FC",
-      "gvarStatusUnsupported": "Global variable status not supported by this firmware",
-      "gvarReadFailed": "Could not read the global variables from the flight controller",
-      "gvarStatusRefreshed": "Global variable status refreshed",
-      "gvarValueRequired": "Enter a value for GVAR {index}",
-      "gvarSet": "GVAR {index} set to {value}",
-      "fontUploadUnavailable": "Font upload is not available on this connection",
-      "fontUploaded": "Uploaded {count} font glyphs",
-      "fontUploadFailed": "Font upload failed"
     },
     "parameters": {
       "noParamsInFile": "No parameters found in that file",
@@ -193,7 +88,6 @@
       "rebootFailed": "Reboot command failed"
     },
     "pid": {
-      "presetApplied": "Applied \"{name}\" preset — save to apply",
       "aiApplySummary": "{applied} applied{clamped, plural, =0 {} other {, # limited}}{rejected, plural, =0 {} other {, # rejected}} (save to write to the flight controller)"
     },
     "px4": {
@@ -206,17 +100,8 @@
       "actuatorTestStopped": "Actuator test stopped"
     },
     "receiver": {
-      "rcMappingSaved": "RC mapping saved to flight controller",
-      "writtenToFlash": "Written to flash",
-      "receiverParamsSaved": "Receiver parameters saved to RAM",
-      "paramsWrittenToFlash": "Parameters written to flash",
-      "trimsNoRcData": "No live RC data; trims not changed",
       "trimsArmed": "Trims not changed: vehicle is armed",
       "trimsFailed": "{message}. Failed: {failures}"
-    },
-    "sensors": {
-      "gpsConfigSaved": "GPS config saved",
-      "writtenToFlash": "Written to flash"
     }
   },
   "plannerIo": {
@@ -246,14 +131,6 @@
     "flashWritten": "Written to flash — persists after reboot",
     "flashUnacknowledged": "Flash commit sent — vehicle did not acknowledge it",
     "flashFailed": "Failed to write to flash",
-    "bar": {
-      "saveToFc": "保存到飞控",
-      "saveToRam": "保存到 RAM",
-      "writeToFlash": "写入 Flash",
-      "revert": "还原",
-      "connectToSave": "连接无人机以保存参数",
-      "unsavedChanges": "未保存的更改"
-    },
     "shortcuts": {
       "noUnsaved": "没有未保存的参数更改",
       "savedToRam": "{count, plural, one {# 个参数} other {# 个参数}}已保存到 RAM",
@@ -313,36 +190,12 @@
     "badge": {
       "compute": "Compute",
       "fc": "FC",
-      "lan": "LAN",
       "companion": "FC + SBC"
     },
     "actions": {
       "menu": "操作",
       "nodeActions": "节点操作",
       "unacknowledged": "{count} 项未确认"
-    },
-    "transport": {
-      "webserial": "USB serial",
-      "websocket": "WebSocket",
-      "tcp": "TCP",
-      "udpProxy": "UDP",
-      "ble": "Bluetooth"
-    },
-    "arm": {
-      "armed": "已解锁",
-      "prearmBlocked": "解锁前检查未通过",
-      "disarmed": "已加锁"
-    },
-    "authority": {
-      "provisioning": "正在获取指令权限，尚未就绪",
-      "receiveOnly": "仅接收。飞行指令和云端视频无法通过中继发送。代理指令仍可使用。",
-      "receiveOnlyShort": "仅接收",
-      "provisioningShort": "正在获取权限",
-      "noTransport": "此浏览器尚未连接——还没有向该节点打开指令通道，因此无法确定飞行指令能否送达。打开该节点以建立连接。",
-      "noTransportShort": "未连接",
-      "expiring": "指令权限即将到期且续期失败。请立即发送需要的指令。",
-      "expiringShort": "权限即将到期",
-      "requestControl": "请求指令权限"
     },
     "statusText": {
       "title": "状态消息",
@@ -551,7 +404,6 @@
     "ready": {
       "title": "一切就绪。",
       "openApp": "打开任务控制",
-      "communityHeading": "Built in the open",
       "communityDescription": "ADOS Mission Control is free, open-source, and community-driven. We build this in public and every contribution matters.",
       "discordHeading": "Talk to us",
       "discordDescription": "Ask questions, share your setup, report bugs, or just hang out with other pilots and developers.",
@@ -562,14 +414,6 @@
       "docsHeading": "Read the docs",
       "docsDescription": "Guides, API reference, and tutorials to get your drone flying.",
       "browseDocs": "Browse docs"
-    },
-    "steps": {
-      "language": "语言",
-      "welcome": "欢迎",
-      "preferences": "偏好设置",
-      "download": "Desktop App",
-      "ready": "就绪",
-      "region": "Region"
     },
     "themeSync": {
       "syncedToCount": "主题已同步到 {count} 个节点",
@@ -596,11 +440,7 @@
     "cancel": "取消",
     "back": "返回",
     "continue": "继续",
-    "getStarted": "开始使用",
-    "readFromFc": "从飞控读取",
     "retry": "重试",
-    "loading": "加载中...",
-    "error": "错误",
     "close": "关闭",
     "localStorageBanner": {
       "warning": "Your data is saved in this browser only. Clearing browser data will erase it.",
@@ -629,7 +469,6 @@
   },
   "settings": {
     "language": "语言",
-    "languageDescription": "选择显示语言。更多语言即将上线。",
     "languageNote": "帮助翻译 — 在 GitHub 上贡献",
     "theme": {
       "title": "Theme",
@@ -694,7 +533,6 @@
     "missionControl": "任务控制",
     "demo": "演示",
     "exitDemo": "退出演示模式",
-    "connectionStatus": "连接状态",
     "unacknowledgedAlerts": "未确认的警报",
     "localOnly": "仅本地",
     "commandPalette": "命令面板",
@@ -744,10 +582,6 @@
     "setupWizard": "重新运行设置向导",
     "setupWizardDesc": "重新运行初始配置向导",
     "rerun": "重新运行",
-    "latAbbr": "LAT",
-    "lonAbbr": "LON",
-    "accAbbr": "ACC",
-    "altAbbr": "ALT",
     "tipsResetDone": "提示将再次显示。",
     "unitsScope": "适用于任务规划器和地图绘制工具。飞行视图使用驾驶舱的公制单位。"
   },
@@ -777,7 +611,6 @@
     "alertDuration": "警报弹窗持续时间",
     "seconds": "{count} 秒",
     "neverDismiss": "永不关闭",
-    "changelogTitle": "更新日志通知",
     "showChangelog": "显示更新日志通知",
     "resetSeen": "重置已读条目",
     "changelogDescription": "打开应用时接收新版本和更新的通知",
@@ -785,39 +618,7 @@
   },
   "theme": {
     "title": "主题",
-    "theme": "选择主题",
-    "accentColor": "强调色",
-    "blue": "蓝色",
-    "green": "绿色",
-    "amber": "琥珀色",
-    "red": "红色",
-    "lime": "青柠色",
-    "purple": "Purple",
-    "pink": "Pink",
-    "cyan": "Cyan",
-    "orange": "Orange",
-    "dark": "深色",
-    "light": "浅色",
-    "solarizedDark": "Solarized 深色",
-    "solarizedLight": "Solarized 浅色",
-    "dracula": "Dracula",
-    "catppuccinMocha": "Catppuccin Mocha",
-    "catppuccinFrappe": "Catppuccin Frappé",
-    "catppuccinLatte": "Catppuccin Latte",
-    "nord": "Nord",
-    "gruvboxDark": "Gruvbox Dark",
-    "gruvboxLight": "Gruvbox Light",
-    "oneDark": "One Dark",
-    "tokyoNight": "Tokyo Night",
-    "rosePine": "Rosé Pine",
-    "monokai": "Monokai",
-    "kanagawa": "Kanagawa",
-    "synthwave": "Synthwave '84",
-    "githubDark": "GitHub Dark",
-    "ayuDark": "Ayu Dark",
-    "ayuMirage": "Ayu Mirage",
-    "everforestDark": "Everforest Dark",
-    "selected": "已选择: {name}"
+    "pink": "Pink"
   },
   "video": {
     "title": "视频设置",
@@ -843,8 +644,6 @@
     "yaw": "Yaw",
     "tuning": "调参",
     "deadzone": "死区",
-    "testMode": "测试模式",
-    "testModeUnavailable": "手柄测试模式在演示中不可用",
     "manualControlLinkBlocked": "摇杆指令无法送达该飞行器：{reason}。当前没有任何发送。",
     "stickMode": "摇杆模式",
     "stickMode2": "Mode 2 (throttle on the left stick)",
@@ -854,26 +653,13 @@
   },
   "data": {
     "title": "数据管理",
-    "telemetryRetention": "遥测数据保留时长",
-    "hour": "1 小时",
-    "hours6": "6 小时",
-    "hours24": "24 小时",
-    "days7": "7 天",
-    "storageUsed": "已用存储",
-    "actionsTitle": "操作",
-    "exportFlight": "导出飞行数据",
-    "clearCache": "清除遥测缓存",
-    "exportUnavailable": "演示模式下不可导出",
-    "cacheCleared": "缓存已清除",
     "backup": {
       "title": "Backup",
       "description": "Everything here lives in this browser. Export a backup file to keep it safe or move it to another device.",
       "includeRecordings": "Include telemetry recordings (larger file)",
       "includeNodes": "Include paired nodes (contains access keys)",
       "export": "Export backup",
-      "restore": "Restore from backup",
-      "restoreErrors": "Restore completed with errors:\n{errors}",
-      "restoreDone": "Restored {stores} stores, merged {records} flight records and {nodes} nodes."
+      "restore": "Restore from backup"
     }
   },
   "dashboard": {
@@ -883,10 +669,8 @@
     "viewNodes": "节点",
     "viewSwarm": "集群",
     "logs": "日志",
-    "flightLogs": "飞行日志",
     "expandLogs": "展开日志面板",
     "collapseLogs": "收起日志面板",
-    "quickActions": "快捷操作",
     "fleetStatus": {
       "title": "机队状态",
       "totalDrones": "无人机总数",
@@ -902,14 +686,6 @@
     "activeMissions": {
       "title": "活跃任务",
       "inFlight": "飞行中",
-      "suites": {
-        "sentry": "Sentry",
-        "survey": "Survey",
-        "agriculture": "Agriculture",
-        "cargo": "Cargo",
-        "sar": "SAR",
-        "inspection": "Inspection"
-      },
       "noActiveMissions": "暂无活跃任务"
     },
     "alerts": {
@@ -934,48 +710,10 @@
     },
     "newLogs": "有新的日志消息",
     "messages": "消息",
-    "scriptFileManager": {
-      "download": "下载",
-      "delete": "删除",
-      "deleteScript": "删除脚本",
-      "thisConnectionDoesNotSupport": "此连接不支持文件上传。",
-      "onlyLuaScriptsCanBe": "只能上传 .lua 脚本。",
-      "scriptsOnFC": "FC 上的脚本",
-      "refresh": "刷新",
-      "dropA": "拖放一个",
-      "noScriptsOnTheFlight": "飞控上暂无脚本。"
-    },
-    "scrConfigCard": {
-      "scriptingEngine": "脚本引擎",
-      "enableTheOnboardLuaVM": "启用机载 Lua 虚拟机并设置其资源大小",
-      "scripting": "脚本",
-      "heapSize": "堆大小",
-      "vmInstructionCount": "虚拟机指令数",
-      "rebootCommandSentToThe": "重启命令已发送至飞控",
-      "failedToSendRebootCommand": "发送重启命令失败",
-      "scrDEBUGOPTS": "SCR_DEBUG_OPTS",
-      "rebootFC": "重启飞控",
-      "rebootRefused": "飞控拒绝了重启命令",
-      "debugOptions": "调试选项（{value}）"
-    },
-    "appletCatalog": {
-      "starterScripts": "入门脚本",
-      "minimalExamplesToUploadRun": "可上传、运行和修改的简单示例。每个示例在重启后于飞控上运行。",
-      "connectOverATransportThat": "请通过支持文件传输的连接方式连接以添加脚本。"
-    },
-    "agentDiagnosticsStrip": {
-      "theHardwareEncoderFailedVideo": "硬件编码器故障；视频正由 CPU 编码",
-      "agentCommandPath": "代理命令路径",
-      "softwareEncode": "软件编码"
-    },
-    "scriptConsole": {
-      "clear": "清除",
-      "scriptOutput": "脚本输出",
-      "scriptsOnly": "仅脚本"
-    },
     "fleetTelemetryCard": {
       "fleetTelemetry": "机队遥测",
-      "noConnectedDrones": "没有已连接的无人机"
+      "noConnectedDrones": "没有已连接的无人机",
+      "armedState": "ARMED"
     },
     "fleetStatusCard": {
       "fcLinkLost": "FC 链路丢失",
@@ -991,11 +729,6 @@
       "newMission": "新建任务",
       "connectDrone": "添加节点",
       "rthAll": "全部 RTH"
-    },
-    "droneScriptsTab": {
-      "luaScripts": "Lua 脚本",
-      "fileTransferUnavailableOnThis": "此连接不支持文件传输",
-      "managingScriptsNeedsMAVLinkFile": "管理脚本需要 MAVLink 文件传输。请直接连接飞控（USB/串口/TCP）或通过 ADOS 代理连接，以上传和管理脚本。下方的脚本引擎设置仍然有效。"
     }
   },
   "swarmView": {
@@ -1145,8 +878,6 @@
   },
   "connect": {
     "title": "添加节点",
-    "usbSerial": "USB 串口",
-    "webSocket": "WebSocket",
     "savePreset": "保存预设",
     "port": "端口",
     "baudRate": "波特率",
@@ -1336,18 +1067,10 @@
     "usbRadioBindFailed": "绑定失败：{error}"
   },
   "droneDetail": {
-    "overview": "概览",
     "flights": "飞行记录",
-    "calibrate": "校准",
     "parameters": "参数",
-    "configure": "配置",
     "map": "地图",
-    "fly": "飞行",
-    "immersive": "沉浸",
-    "rec": "REC",
     "rebootFc": "重启飞控",
-    "inMission": "任务中",
-    "fleet": "机队",
     "noFlights": "No flight records found for this drone",
     "flightsRecorded": "{count, plural, one {# flight} other {# flights}} recorded",
     "flightDate": "Date",
@@ -1356,7 +1079,6 @@
     "flightMaxAlt": "Max Alt",
     "flightStatus": "Status",
     "flightBattery": "Battery",
-    "flightSuite": "Suite",
     "px4EventsFeed": {
       "searchEvents": "搜索事件",
       "flightControllerEvents": "飞控事件",
@@ -1374,12 +1096,6 @@
         "debug": "调试"
       }
     },
-    "droneConfigureTab": {
-      "somePanelsOSDLEDAre": "部分面板（OSD、LED）不适用于 PX4。",
-      "betaflightFirmwareSomePanelsDiffer": "Betaflight 固件。部分面板与 ArduPilot 不同。",
-      "flightController": "飞控",
-      "loadingPanel": "正在加载面板…"
-    },
     "logTelemetryGraph": {
       "telemetryDataWillAppearHere": "连接后遥测数据将显示在此处",
       "channel": {
@@ -1392,7 +1108,6 @@
   },
   "flight": {
     "takeoffAltitudeOutOfRange": "Takeoff altitude must be between {min} and {max} m",
-    "preFlightCheck": "起飞前检查",
     "arm": "解锁",
     "disarm": "加锁",
     "pause": "暂停",
@@ -1407,9 +1122,7 @@
     "baro": "Baro",
     "motors": "Motors",
     "ahrs": "AHRS",
-    "healthPct": "健康",
     "voltage": "电压",
-    "gpsSats": "GPS 卫星数",
     "fixType": "定位类型",
     "battery": "电池",
     "frame": "机架",
@@ -1417,29 +1130,9 @@
     "compute": "计算模块",
     "weight": "重量",
     "suiteDashboard": {
-      "dashboardTitle": "{suite} 仪表盘",
-      "mission": "任务",
-      "patrolProgress": "巡逻进度",
-      "coverage": "覆盖率",
-      "gridProgress": "网格进度",
-      "missionProgress": "任务进度",
-      "areaCovered": "已覆盖面积",
-      "laps": "圈数",
-      "detections": "检测",
-      "alerts": "警报",
-      "images": "图像",
-      "overlap": "重叠率",
-      "gsd": "GSD",
-      "area": "面积",
-      "searchArea": "搜索区域",
-      "personsFound": "发现人数",
-      "gridCells": "网格单元",
-      "thermalHits": "热成像命中",
-      "waypoints": "航点",
       "distance": "距离"
     },
     "actions": {
-      "withChord": "{label} ({chord})",
       "openChecklist": "Open pre-flight checklist",
       "arm": "Arm",
       "disarm": "Disarm",
@@ -1447,7 +1140,6 @@
       "resumeMission": "Resume mission",
       "holdPosition": "Hold position",
       "returnHome": "Return to home",
-      "takeoffAltitude": "Takeoff altitude ({min}-{max} m)",
       "takeoff": "Takeoff",
       "land": "Land",
       "abort": "Abort",
@@ -1455,7 +1147,6 @@
     }
   },
   "logs": {
-    "debug": "DEBUG",
     "allMessages": "全部消息",
     "errors": "错误 (0-3)",
     "warnings": "警告 (4)",
@@ -1480,32 +1171,6 @@
     "message": "消息",
     "waitingForMessages": "等待状态消息...",
     "noMessagesMatch": "没有消息匹配当前筛选条件",
-    "externalAnalysis": {
-      "title": "外部分析",
-      "plotterDescription": "交互式 DataFlash / .tlog 图表绘制工具",
-      "reviewerDescription": "自动日志分析与飞行复盘"
-    },
-    "quickGraphs": {
-      "alt": "高度",
-      "voltage": "电压",
-      "vspd": "垂直速度",
-      "noRCInput": "无遥控输入",
-      "altitude": "高度",
-      "battery": "电池",
-      "climbRate": "爬升率",
-      "rcInputs": "遥控输入"
-    },
-    "logAnalysisPanel": {
-      "logAnalysis": "日志分析",
-      "live": "实时",
-      "file": "文件",
-      "parsedLog": "已解析日志",
-      "loadABinDataFlashLog": "加载 .bin DataFlash 日志进行分析"
-    },
-    "gpsTrackMap": {
-      "gpsTrack": "GPS 轨迹",
-      "waitingForGPSData": "正在等待 GPS 数据..."
-    },
     "clear": "清除",
     "severityLevel": {
       "emergency": "紧急",
@@ -1570,43 +1235,33 @@
     "actuators": "Actuators",
     "airframe": "Airframe",
     "shell": "Shell",
-    "securitySection": "SECURITY",
-    "programmingSection": "PROGRAMMING",
     "flightController": "飞控",
-    "extensionsSection": "EXTENSIONS",
-    "flightSection": "飞行",
     "outputs": "输出",
     "receiver": "接收机",
     "flightModes": "飞行模式",
     "auxModes": "辅助模式",
     "motorsEsc": "电机与电调",
     "frameSetup": "机架",
-    "safetySection": "安全",
     "failsafe": "故障保护",
     "geofence": "电子围栏",
     "healthCheck": "健康检查",
-    "sensorsSection": "传感器",
     "sensors": "传感器",
     "power": "电源",
     "gpsConfig": "GPS",
     "gimbal": "云台",
     "camera": "相机",
-    "tuningSection": "调参",
     "pidTuning": "PID 调参",
     "rateProfiles": "速率配置",
     "adjustments": "调整",
     "sensorGraphs": "传感器图表",
-    "displaySection": "显示",
     "osdEditor": "OSD 编辑器",
     "ledStrip": "LED 灯带",
     "vtx": "VTX",
-    "systemSection": "系统",
     "ports": "端口",
     "radioConfig": "遥控器配置",
     "configuration": "配置",
     "firmwarePanel": "固件",
     "cli": "CLI",
-    "debugSection": "调试",
     "mavlinkInspector": "MAVLink 检查器",
     "blackbox": "黑匣子 (FC)",
     "debugPanel": "调试",
@@ -1635,16 +1290,10 @@
     "flight": "Flight",
     "overview": "概览",
     "flights": "飞行记录",
-    "calibrate": "校准",
     "parameters": "参数",
-    "configure": "配置",
     "plugins": "扩展程序",
-    "radio": "Radio",
-    "vision": "Vision",
     "perception": "Perception",
     "map": "地图",
-    "fly": "飞行",
-    "immersive": "沉浸",
     "rebootFc": "重启飞控",
     "rebootConfirm": "重启飞控？无人机将暂时断开连接。",
     "reboot": "重启",
@@ -1653,12 +1302,8 @@
     "delete": "删除",
     "backToDashboard": "返回仪表盘",
     "agent": "Agent",
-    "system": "系统",
-    "blackbox": "Black Box",
-    "status": "Status",
     "setup": "Setup",
     "link": "Link",
-    "computer": "Computer",
     "health": "Health",
     "extensions": "Extensions",
     "logs": "Logs",
@@ -1670,7 +1315,6 @@
       "recorder": "Recorder"
     },
     "agentGroups": {
-      "overview": "概览",
       "software": "Software",
       "node": "节点"
     },
@@ -1806,7 +1450,6 @@
     "modelRegistry": "Model Registry",
     "cacheUsage": "Cache {used} / {max} MB",
     "refresh": "Refresh",
-    "installed": "Installed",
     "download": "Download",
     "downloadComplete": "Downloaded {id}",
     "downloadFailed": "Model download failed",
@@ -1814,7 +1457,6 @@
     "listFailed": "Could not load models from the agent",
     "emptyRegistry": "No models in the registry yet.",
     "noAgent": "No LAN connection to this drone's agent. Open it from the sidebar to manage vision models.",
-    "detectionPreview": "Detection Preview",
     "overlayHint": "Bounding boxes draw over the live video here and on the main flight view.",
     "activeBadge": "Active",
     "customBadge": "Custom",
@@ -1833,8 +1475,6 @@
     "pipelines": "Pipelines",
     "pipelinesRunning": "{count, plural, =0 {none running} one {# running} other {# running}}",
     "noPipelines": "No pipelines running. Start a detector below to begin perception.",
-    "previewingStream": "Previewing {stream}",
-    "previewingLatest": "Previewing latest",
     "modelCount": "Models",
     "modelsRunning": "Running",
     "modelsLoaded": "Loaded",
@@ -1957,7 +1597,6 @@
       "orientationHint": "Rotate or flip the camera image. Applied on the encode pipeline before compression; applies at the next pipeline start.",
       "rotationLabel": "Rotation",
       "rotationHint": "Clockwise rotation in 90° steps.",
-      "rotation0": "0°",
       "rotationDefault": "0° (default)",
       "hflipLabel": "Horizontal flip",
       "hflipHint": "Mirror the image left–right (helps a downward camera mounted upside-down).",
@@ -2045,7 +1684,6 @@
       "slotValue": "Slot {slot}",
       "enabledLabel": "Enable swarm participation",
       "enabledHint": "Master switch for the node's swarm services.",
-      "formationTitle": "Formation",
       "formationLabel": "Default formation",
       "formationHint": "The formation preset the node starts with.",
       "formation_line": "Line",
@@ -2056,8 +1694,6 @@
       "spacingLabel": "Default spacing (m)",
       "spacingHint": "Inter-drone spacing for formations, in meters.",
       "flockTitle": "Flocking",
-      "advancedShow": "Advanced parameters",
-      "advancedHide": "Hide advanced",
       "gainApplied": "Applies as {gain}.",
       "cohesionLabel": "Cohesion gain (%)",
       "cohesionHint": "Pull toward the local group's centre, as a percentage of unit gain (40 means 0.40).",
@@ -2088,11 +1724,8 @@
     },
     "thisComputer": {
       "title": "此计算机",
-      "blurb": "此地面站运行在你日常使用的计算机上。它负责无线电、配对、视频和控制服务，不会改动你的 Wi-Fi、显示、睡眠和更新设置，因此这里没有需要配置的接入点、展台模式或状态面板。",
       "reachLabel": "可访问范围",
       "reachHint": "此节点控制台响应的范围。代理在启动时应用此选择。",
-      "reachShared": "你的网络",
-      "reachLocal": "仅此计算机",
       "shareLabel": "在本地网络上共享此地面站",
       "shareHint": "让你网络中的手机和平板访问此地面站。关闭时：只有此计算机可以访问。",
       "leftAlone": "你的 Wi-Fi 连接、显示、电源设置和系统更新保持不变。代理仅在无人机链路活动时保持此计算机唤醒。"
@@ -2155,14 +1788,12 @@
       "presenceNoManager": "ModemManager is not installed on this node",
       "presenceUnknown": "not reported",
       "stateLabel": "Connection",
-      "stateUnknown": "not reported",
       "operatorLabel": "Operator",
       "technologyLabel": "Technology",
       "signalLabel": "Signal quality",
       "ipLabel": "IP address",
       "usageTitle": "Data usage",
       "usedLabel": "Used",
-      "usedOfCap": "{used} MB of {cap} MB ({percent}%)",
       "noCap": "No data cap set.",
       "enabledLabel": "Cellular uplink",
       "enabledHint": "Bring the cellular modem up as an uplink.",
@@ -2210,7 +1841,6 @@
       "advertisedTitle": "Advertised by the node",
       "advertisedHint": "Names and URLs come verbatim from the node's own report — nothing here is constructed by the app.",
       "requiresLan": "The advertised reach names can only be read over the node's LAN connection.",
-      "loading": "Reading the node's advertised names…",
       "loadFailed": "Could not read the node's advertised names.",
       "hostnameLabel": "Hostname",
       "mdnsHostLabel": "mDNS name",
@@ -2320,7 +1950,6 @@
       "componentIdHint": "The MAVLink component ID this node's router speaks with (2-255). 1 is the autopilot's own ID and 0 is broadcast, so neither is accepted.",
       "signingTitle": "Message signing",
       "signingRequiresLan": "Signing status needs a LAN connection to the node.",
-      "signingLoading": "Reading the signing state…",
       "signingLoadFailed": "Could not read the signing state.",
       "signingCapabilityLabel": "Capability",
       "signingSupported": "Supported",
@@ -2360,8 +1989,6 @@
       "pinNoPath": "The PIN posture can only be read through a stored pairing record for this node. Manage the PIN on the node's own dashboard, or from the Health tab once the node is paired over the LAN.",
       "missionControlUrlLabel": "Mission Control URL",
       "missionControlUrlHint": "The Mission Control address this node advertises in its setup flow. Blank offers only a localhost link.",
-      "restBindLabel": "REST API bind",
-      "restBindHint": "The address and port the node's HTTP API listens on. Set at install; changing it needs a reinstall.",
       "wsEnforceConfirmTitle": "Turn off MAVLink WebSocket auth?",
       "wsEnforceConfirmMessage": "With enforcement off, a paired node admits off-box raw-MAVLink WebSocket connections that present no pairing key, so an unauthenticated caller on the network could send commands straight to the flight controller. Only turn this off on a trusted, isolated link.",
       "wsEnforceConfirmAction": "Turn off enforcement",
@@ -2370,7 +1997,6 @@
       "setupTokenConfirmAction": "Stop requiring the token"
     },
     "set": "Set",
-    "secretPlaceholder": "Enter a new value",
     "radio": {
       "title": "Radio",
       "blurb": "Fleet addressing, the WFB link switches and the modulation rung for this node's radio.",
@@ -2407,7 +2033,6 @@
       "mcsAutoValue": "auto ({rung})",
       "rung": "MCS {mcs} at {snr} dB",
       "rungNoSnr": "MCS {mcs}",
-      "ownedTitle": "Owned elsewhere",
       "channelLabel": "Channel",
       "channelHint": "The rendezvous channel. Pairing and automatic hopping manage it.",
       "txPowerLabel": "TX power (dBm)",
@@ -2430,13 +2055,11 @@
     },
     "display": {
       "title": "Display",
-      "rendererTitle": "Local display renderer",
       "rendererBlurb": "Which renderer this ground station brings up at boot. The display service gates its startup on this, and the on-box display is how you recover a node whose network is down, so only renderers the node reports as attached can be selected.",
       "kioskTitle": "HDMI kiosk",
       "kioskBlurb": "The full-screen browser the HDMI output runs. Applies when the renderer resolves to HDMI.",
       "kioskTargetUrl": "Kiosk page",
-      "kioskTargetUrlHint": "The page the kiosk opens. Leave empty to use this node's own console.",
-      "kioskAlwaysOn": "The kiosk runs whenever the renderer above resolves to HDMI and a display is attached. To take it off the screen, choose a different renderer."
+      "kioskTargetUrlHint": "The page the kiosk opens. Leave empty to use this node's own console."
     },
     "pageUnavailableHere": "{page} is not available on this node. Showing the first page this node offers.",
     "segmentLive": "实时",
@@ -2474,11 +2097,7 @@
     "installedSectionTitle": "Installed on this drone",
     "emptyInstalledHint": "Nothing installed yet. Browse available extensions below, or upload a .adosplug file.",
     "emptyStateTitle": "No extensions installed on this drone yet.",
-    "emptyStateBody": "Extensions extend ADOS with vendor cameras, gimbals, custom telemetry, vision algorithms, and more. Each runs only on the drone you install it to.",
     "loading": "Loading...",
-    "droneNotFound": "Drone \"{id}\" not found.",
-    "notConnectedTitle": "Connect to a drone to manage its extensions.",
-    "notConnectedLocal": "Open a paired node from the sidebar to begin.",
     "enable": "Enable",
     "disable": "Disable",
     "configure": "Configure",
@@ -2486,17 +2105,10 @@
     "viewPermissions": "View permissions",
     "uninstallConfirmTitle": "Uninstall this extension?",
     "uninstallConfirmMessage": "Remove {name} from this drone? Extension data on this drone will be cleared.",
-    "enableQueued": "Enable command queued for {name}",
-    "disableQueued": "Disable command queued for {name}",
-    "uninstallQueued": "Uninstall command queued for {name}",
     "enableConfirmed": "{name} enabled",
     "disableConfirmed": "{name} disabled",
     "uninstallConfirmed": "{name} uninstalled",
-    "agentRejected": "the agent rejected the command",
-    "installSuccess": "Installed {name} on {drone}",
     "actionFailed": "{action} failed: {error}",
-    "permissionGrantPartialFailure": "Extension installed, but {count} permission grant(s) failed: {permissions}. Open the extension detail page to retry.",
-    "agentNotConnected": "Agent not connected. Connect this drone before installing an extension.",
     "demoInstallDisabled": "Extension install is disabled in demo mode.",
     "demoActionDisabled": "Action disabled in demo mode.",
     "status": {
@@ -2525,11 +2137,6 @@
     "disableConfirmTitle": "禁用 {name}？",
     "disableConfirmMessage": "该扩展将立即停止处理，所有后台任务都会被终止。",
     "disableArmedNote": "该飞行器已解锁。",
-    "waitingForNode": "正在等待无人机接收…",
-    "cancelCommand": "取消",
-    "commandCancelled": "已取消 {name} 的命令",
-    "cancelTooLate": "无人机已收到 {name} 的命令，正在等待其响应。",
-    "notPickedUp": "无人机未在 30 秒内接收该命令",
     "nodeUnreachable": "无法在此网络上连接到无人机",
     "disableArmedUnknownNote": "此飞行器可能已解锁：其解锁状态未知。"
   },
@@ -2542,88 +2149,14 @@
     "staleReading": "Last radio report {age}. The values below are the last the drone reported and may no longer describe the link."
   },
   "command": {
-    "overview": "概览",
-    "peripherals": "外设",
-    "fleetNetwork": "机队网络",
     "modules": "模块",
-    "pairedNodes": "PAIRED NODES",
-    "noNodesPaired": "No nodes paired",
-    "pairFirstNode": "Pair Your First Node",
-    "pairNewNode": "添加节点",
-    "pairNode": "添加节点",
     "pairing": {
-      "tab": {
-        "addDrone": "添加节点",
-        "enterCode": "Enter drone's code",
-        "generateCode": "Generate a code"
-      },
-      "enterCodeTitle": "Pair with a code from your drone",
-      "enterCodeSubtitle": "Works over HTTPS. No LAN access required.",
-      "enterCodeHint": "Run `ados status` on your drone to see its current code, or copy it from the install banner.",
-      "pair": "Pair",
-      "pairing": "Pairing",
-      "tabsLabel": "配对方式",
-      "pairOnNetwork": "Pair on this network",
-      "claiming": "正在认领 {code}…",
-      "copyFailed": "复制失败。文本已选中，请按 Ctrl+C 复制。",
-      "error": {
-        "notRegistered": "该代码未在云中继注册。如果此无人机在您的网络中，请改用主机名配对。",
-        "rateLimited": "配对码尝试次数过多。请在 {seconds} 秒后重试。",
-        "expired": "配对码已过期。请让代理生成新的配对码。",
-        "alreadyClaimed": "此代码已被其他账户使用。",
-        "generic": "配对未成功。请检查网络连接后重试。",
-        "generateFailed": "无法生成配对码。请检查网络连接后重试。"
-      }
+      "tabsLabel": "配对方式"
     },
-    "unpair": "取消配对",
-    "disconnect": "断开",
-    "connecting": "连接中...",
-    "waitingForAgent": "等待 Agent 连接...",
-    "agentConnected": "Agent 已连接",
-    "agentDisconnected": "Agent 已断开",
-    "directConnection": "直连",
-    "paired": "已配对",
-    "lastSeen": "最后在线",
-    "neverConnected": "从未连接",
-    "fleet": "机队",
-    "demoAgent": "Demo Agent",
-    "agent": "Agent",
-    "selectNode": "Select a node from the sidebar to connect",
-    "pairToStart": "Pair a node to get started",
-    "advanced": "高级",
-    "connect": "连接",
-    "rename": "重命名",
-    "copyIp": "复制 IP",
-    "expandFleet": "展开机队面板",
-    "collapse": "折叠",
     "pairNewNodeTitle": "Pair new node",
-    "expiresIn": "过期于",
-    "firstTime": "First time? Run this on your node",
-    "waitingForNode": "Waiting for your node to connect...",
-    "discoveredOnNetwork": "在网络中发现",
     "discoveredOnYourNetwork": "在您的网络中发现",
-    "pair": "配对",
-    "connectingAutomatically": "自动连接中...",
-    "pairingFailed": "配对失败",
-    "tryAgain": "重试",
-    "pairOnThisNetwork": "Pair on this network",
-    "generateNewCode": "生成新 Code",
-    "copyCode": "复制 Code",
-    "copyInstallCommand": "复制安装命令",
-    "expandRail": "展开栏",
-    "collapseRail": "折叠栏",
-    "moduleStore": "Module Store",
-    "tier": "层级",
-    "allAgents": "All Agents",
     "pairedCount": "{count} paired",
-    "staleLastSeen": "数据陈旧 · 最后在线 {label}",
-    "offlineLastSeen": "离线 · 最后在线 {label}",
-    "reconnectButton": "重新连接",
-    "reconnectTooltip": "Re-subscribe to cloud heartbeats for this node",
-    "agentUnreachable": "Agent unreachable",
     "agentUnreachableHint": "Tried {url}. Check that the agent is powered on and on the same network. If the hostname has moved, try Re-resolve host.",
-    "reResolveHost": "Re-resolve host",
-    "missingLanCredentials": "Missing LAN credentials. Re-pair this node from the Add-a-Node card.",
     "addNode": {
       "title": "添加节点",
       "subtitle": "通过局域网直接配对任意 ADOS 节点（无人机、地面站或未来的计算节点）。",
@@ -2641,7 +2174,6 @@
       "copyInstallCommand": "复制安装命令",
       "enterHostnameError": "输入要探测的主机名或 URL",
       "probeFailedError": "无法访问该地址。请检查代理是否正在运行并位于同一网络中。",
-      "alreadyPairedTitle": "代理已配对",
       "alreadyPairedMessage": "该代理已配对。在本地配对以尝试取得所有权。如果无法成功，代理将返回明确的错误信息。",
       "alreadyPairedToOtherBrowser": "此代理已与另一个浏览器配对。请从代理的设置页面取消配对，然后重试。",
       "pairLocallyButton": "本地配对",
@@ -2652,9 +2184,6 @@
       "pairedButConnectFailed": "配对成功，但无法建立实时连接：{error}。节点已保存。请从侧边栏重试。",
       "pairSuccess": "已连接。您的无人机已上线。",
       "pairSuccessNode": "已连接。{name} 已上线。",
-      "wipePairState": "Wipe pair state and retry",
-      "wipePairStateConfirm": "This removes this node's saved entry from this browser. The node itself stays paired — run `ados unpair` on it to release it. Continue?",
-      "wipePairStateSuccess": "Pair state wiped. Try pairing again.",
       "profileLabel": {
         "drone": "无人机",
         "groundStation": "地面站",
@@ -2712,41 +2241,17 @@
       "groundStations": "地面站",
       "relays": "中继",
       "receivers": "接收器",
-      "compute": "计算设备",
-      "local": "本地",
-      "forgetLocal": "移除本地节点",
-      "agentLabel": {
-        "drone": "Drone Agent",
-        "groundStation": "Ground Agent",
-        "relay": "Relay Agent",
-        "receiver": "Receiver Agent",
-        "workstation": "Workstation"
-      }
+      "local": "本地"
     },
     "groundStation": {
       "tabs": {
-        "overview": "概览",
         "radio": "无线电",
         "network": "网络",
         "display": "显示",
-        "physicalUi": "物理界面",
         "peripherals": "外设",
-        "mesh": "网状网络",
-        "distributedRx": "分布式接收",
         "meshAndRx": "网状网与接收",
         "gnss": "GNSS",
         "lora": "LoRa"
-      },
-      "groups": {
-        "status": "Status",
-        "link": "Link",
-        "device": "Device"
-      },
-      "consolidatingNotice": {
-        "title": "硬件控制正在整合到 Command 选项卡中。",
-        "body": "Command 选项卡现已承载本地优先的添加节点流程,并将在同一侧边栏下托管所有节点类型(无人机代理、地面站、中继、接收器以及未来的计算节点)。在过渡期间,Hardware 仍可用于查看更深入的子视图。",
-        "computeComingSoon": "计算节点即将推出",
-        "computeBody": "计算配置文件是一种工作站级节点,负责处理测绘数据集并生成正射影像、NeRF 重建和高斯泼溅。"
       },
       "demoMode": {
         "title": "演示数据不适用于地面站控制",
@@ -2771,12 +2276,6 @@
       "keyRejected": "{host} answered but refused this browser's key: it was paired again elsewhere or its key was reset. Re-pair it here to use it.",
       "hostTaken": "Another node now answers at {host}, so this node has moved or was re-flashed. Use its new address, or re-pair it.",
       "rePair": "Re-pair"
-    },
-    "alreadyInstalledRepair": "Already installed? The same command re-pairs it with this code without reinstalling.",
-    "pairLink": {
-      "title": "Pairing this device",
-      "codeLabel": "Code:",
-      "deviceLabel": "Device:"
     },
     "videoLatencyBreakdown": {
       "videoLatencyBreakdown": "视频延迟明细",
@@ -2812,13 +2311,12 @@
       "codec": "编解码器",
       "bitrate": "码率",
       "transport": "传输",
-      "sei": "SEI",
       "endToEndLatency": "端到端延迟"
     },
     "radioNetworkHealthPanel": {
       "operatingRegion": "运行区域",
       "channelLock": "信道 / 锁定",
-      "onboardWiFi": "机载 WiFi",
+      "onboardWiFi": "机载 Wi-Fi",
       "rfLink": "射频链路",
       "linkDiagnosis": "链路诊断",
       "packetsSeen": "已收数据包",
@@ -2857,7 +2355,8 @@
       "boardPinout": "板卡引脚图",
       "unknownBoardID": "未知板卡 ID：",
       "timerGroupDataNotAvailable": "此板卡没有定时器组数据。协议冲突检测已禁用。",
-      "notInDatabase": "该飞控板尚未收录在引脚数据库中，无法显示引脚图。"
+      "notInDatabase": "该飞控板尚未收录在引脚数据库中，无法显示引脚图。",
+      "boardId": "ID {id}"
     },
     "videoTransportSwitcher": {
       "switchVideoTransport": "切换视频传输",
@@ -2877,12 +2376,15 @@
       "baud": "波特率",
       "apply": "应用",
       "mspLinkActive": "MSP 链路已激活",
-      "retry": "重试"
+      "sources": {
+        "udp": "UDP",
+        "tcp": "TCP"
+      }
     },
     "networkTab": {
       "network": "网络",
-      "manageEveryUplinkPathWiFi": "管理所有上行路径：WiFi 热点、WiFi 客户端、以太网和 4G 调制解调器。当前上行链路决定代理用于云中继的网络。",
-      "disconnectedFromWiFiNetwork": "已断开 WiFi 网络。",
+      "manageEveryUplinkPathWiFi": "管理所有上行路径：Wi-Fi 热点、Wi-Fi 客户端、以太网和 4G 调制解调器。当前上行链路决定代理用于云中继的网络。",
+      "disconnectedFromWiFiNetwork": "已断开 Wi-Fi 网络。",
       "modemConfigurationSaved": "调制解调器配置已保存。",
       "failedToSaveModemConfiguration": "保存调制解调器配置失败。",
       "failedToUpdateUplinkPriority": "更新上行链路优先级失败。",
@@ -2914,12 +2416,17 @@
       "clickScanNowToDiscover": "点击“立即扫描”以发现已连接的硬件",
       "failedSteps": "失败的步骤",
       "peripherals": "外设",
-      "theHardwareScanDidNot": "硬件扫描未完成。请重新扫描。"
+      "theHardwareScanDidNot": "硬件扫描未完成。请重新扫描。",
+      "ram": "{mb} MB RAM",
+      "npu": "NPU {tops} TOPS {runtime}"
     },
     "shared": {
       "address": "地址",
       "bus": "总线",
-      "capabilities": "功能"
+      "capabilities": "功能",
+      "category": {
+        "isp": "ISP"
+      }
     },
     "memoryPanel": {
       "memory": "内存",
@@ -2931,10 +2438,10 @@
       "captureScreenshot": "截图",
       "pictureInPicture": "画中画",
       "reconnectVideo": "重新连接视频",
-      "popOutVideo": "弹出视频"
+      "popOutVideo": "弹出视频",
+      "frameRate": "{fps} fps"
     },
     "rcInputCard": {
-      "stale": "已过期",
       "rcInput": "遥控输入",
       "showLess": "收起"
     },
@@ -2945,7 +2452,6 @@
     },
     "physicalUiTab": {
       "refreshesOncePerSecond": "每秒刷新一次",
-      "forgot": "已忘记 ",
       "noPairedBluetoothDevices": "没有已配对的蓝牙设备。"
     },
     "nodeStatusHoverCard": {
@@ -2953,16 +2459,9 @@
       "onboardComputer": "机载计算机",
       "groundStation": "地面站"
     },
-    "servicesPanel": {
-      "services": "服务",
-      "noServiceDataAvailable": "无可用服务数据"
-    },
     "agentStatusCard": {
       "controlPlaneRoundTripTime": "到代理的控制平面往返时间",
       "timeSinceTheLastDecoded": "距上次解码 MAVLink HEARTBEAT 的时间"
-    },
-    "securitySection": {
-      "httpsGcsExampleCom": "https://gcs.example.com"
     },
     "dashboardPinUnlockCard": {
       "thisGroundStationIsNot": "此地面站尚未配对",
@@ -2977,23 +2476,24 @@
     "fleetNetworkPanel": {
       "fleetNetwork": "机队网络"
     },
-    "pairingConfirm": {
-      "codeGenerated": "代码已生成"
-    },
     "peripheralsTab": {
       "match": "匹配：",
       "actions": "操作：",
-      "loading": "加载中..."
+      "loading": "加载中...",
+      "id": "ID"
     },
     "serviceTable": {
-      "dataStale": "数据已过期",
       "restartFailed": "无法重启 {name}"
     },
     "calibrationLauncher": {
       "sensorCalibration": "传感器校准",
       "opensTheCalibrationWizardsIn": "在“配置”标签页中打开校准向导"
     },
-    "toEnableMAVLinkMessageSigning": "如需启用 MAVLink 消息签名，请在无人机连接后打开“配置”中的“安全”。"
+    "radioHealthReading": {
+      "stack": {
+        "ok": "OK"
+      }
+    }
   },
   "agent": {
     "status": "状态",
@@ -3007,12 +2507,7 @@
     "serviceName": "服务",
     "serviceStatus": "状态",
     "serviceUptime": "运行时长",
-    "serviceMemory": "内存",
     "mavlinkProxy": "MAVLink Proxy",
-    "videoStreaming": "Video Streaming",
-    "scriptRunner": "Script Runner",
-    "otaUpdater": "OTA Updater",
-    "sensorManager": "Sensor Manager",
     "cpu": "CPU",
     "memory": "内存",
     "disk": "磁盘",
@@ -3025,14 +2520,9 @@
     "errorLogs": "错误",
     "warningLogs": "警告",
     "infoLogs": "信息",
-    "debugLogs": "调试",
     "clearLogs": "清除日志",
     "exportLogs": "导出日志",
     "noLogs": "无日志条目",
-    "searchLogs": "搜索日志...",
-    "activeSuite": "活跃 Suite",
-    "noSuiteActive": "无活跃 Suite",
-    "missionStatus": "任务状态",
     "currentWaypoint": "当前航点",
     "noMission": "无任务",
     "fcConnected": "飞控已连接",
@@ -3048,9 +2538,6 @@
     "serviceRam": "RAM (MB)",
     "serviceAction": "操作",
     "restartService": "重启 {name}",
-    "utilization": "{percent}% 利用率",
-    "waitingForStatus": "等待 Agent 状态...",
-    "shouldReportShortly": "Agent 应该很快会报告",
     "radioStack": {
       "label": "无线电堆栈",
       "hint": "板载无线电堆栈报告了一个与配对无关的问题。请检查无线电适配器、驱动程序和绑定工件。",
@@ -3078,7 +2565,6 @@
     },
     "chip": "Chip",
     "cores": "Cores",
-    "groundStationFallbackTitle": "地面站",
     "logsSnapshotAge": "Snapshot · updated {age}",
     "sparklinePaused": "Paused",
     "restartConfirmTitle": "Restart {name}?",
@@ -3098,50 +2584,18 @@
   },
   "fleetNetwork": {
     "title": "机队网络",
-    "brokerStatus": "Broker 状态",
-    "meshStatus": "Mesh 状态",
-    "connectedPeers": "已连接节点",
     "noPeers": "未检测到节点",
-    "signalStrength": "信号强度",
-    "latency": "延迟",
-    "packetsLost": "丢包数",
-    "networkTopology": "网络拓扑",
-    "status": "状态",
-    "connected": "已连接",
-    "disconnected": "已断开",
-    "broker": "Broker",
-    "adosPeers": "ADOS Peers",
     "peerName": "名称",
     "signal": "信号",
     "distance": "距离",
     "battery": "电池",
     "tier": "Tier",
-    "link": "Link",
-    "testConnection": "Test connection"
+    "link": "Link"
   },
   "moduleStore": {
     "title": "模块商店",
-    "search": "搜索模块...",
-    "allCategories": "全部分类",
-    "installed": "已安装",
-    "available": "可用",
-    "install": "安装",
-    "uninstall": "卸载",
-    "activate": "启用",
-    "deactivate": "停用",
-    "active": "已启用",
-    "inactive": "未启用",
-    "update": "更新",
-    "updateAvailable": "有可用更新",
-    "version": "版本",
-    "author": "作者",
-    "searchPlaceholder": "搜索 Suites 和 Module...",
-    "all": "全部",
     "suites": "Suites",
-    "modules": "Module",
-    "featuredSuites": "推荐 Suites",
-    "installedModules": "已安装 Module ({count})",
-    "availableModules": "可用 Module ({count})"
+    "modules": "Module"
   },
   "planner": {
     "shortcuts": {
@@ -3203,12 +2657,10 @@
     "olderMissionOnAircraft": "机上任务较旧",
     "uploadFailed": "上传失败",
     "untitledMission": "未命名计划",
-    "defaultAltitude": "默认高度",
     "defaultSpeed": "默认速度",
     "homePosition": "起飞点",
     "setHome": "设置起飞点",
     "returnToLaunch": "返航",
-    "finishAction": "结束动作",
     "loiter": "盘旋",
     "land": "降落",
     "rtl": {
@@ -3221,9 +2673,7 @@
     "noWaypoints": "未添加航点",
     "addWaypoint": "添加航点",
     "addWaypointHint": "点击地图添加航点",
-    "insert": "insert",
     "insertWaypointHere": "Insert waypoint here",
-    "waypointNum": "WP {num}",
     "altitude": "高度",
     "speed": "速度",
     "delay": "延时",
@@ -3231,23 +2681,8 @@
     "navigate": "飞往航点",
     "takeoff": "起飞",
     "landing": "降落",
-    "loiterUnlim": "盘旋（无限）",
-    "loiterTurns": "盘旋（圈数）",
-    "loiterTime": "盘旋（时间）",
-    "returnToLaunchCmd": "返航",
     "setServo": "设置舵机",
-    "doSetRelay": "设置继电器",
-    "doChangeSpeed": "改变速度",
-    "doSetCamTriggDist": "相机触发距离",
     "roi": "兴趣区域",
-    "condDelay": "延时",
-    "condDistance": "距离",
-    "condYaw": "偏航至航向",
-    "doJump": "跳转至航点",
-    "doGripper": "抓手",
-    "doVtolTransition": "VTOL 过渡",
-    "deleteWaypoint": "删除",
-    "duplicateWaypoint": "复制",
     "insertBefore": "前方插入",
     "insertAfter": "后方插入",
     "moveUp": "上移",
@@ -3280,15 +2715,9 @@
     "corridor": "走廊",
     "grid": "网格",
     "crosshatch": "交叉网格",
-    "spiralSearch": "螺旋搜索",
-    "expandingBox": "扩展矩形",
     "sectorSearch": "扇形搜索",
     "parallelTrack": "平行航线",
-    "creepingLine": "渐进航线",
-    "generatePattern": "生成模式",
-    "applyPattern": "应用到任务",
     "clearPattern": "清除模式",
-    "drawBoundary": "绘制边界",
     "lineSpacing": "航线间距",
     "angle": "角度",
     "overlap": "重叠率",
@@ -3297,30 +2726,21 @@
     "turns": "圈数",
     "spacing": "间距",
     "corridorWidth": "走廊宽度",
-    "loadMission": "加载任务",
     "downloadFromFc": "从无人机下载",
-    "exportMission": "导出任务",
-    "importMission": "导入任务",
     "clearMission": "清除任务",
-    "missionSaved": "任务已保存",
     "missionUploaded": "任务已上传到无人机",
-    "missionDownloaded": "已从无人机下载任务",
     "downloadFailed": "下载失败",
     "format": "格式",
     "fileName": "文件名",
     "defaults": "Defaults",
-    "flightPatterns": "Flight Patterns",
     "on": "on",
     "off": "off",
     "unsavedChanges": "Unsaved changes",
     "selectDrone": "选择无人机",
     "suite": "Suite",
-    "altitudeProfile": "高度剖面",
     "drawPolygonOnMap": "在地图上绘制多边形",
     "surveyPreset": "测量预设",
     "cameraProfile": "相机配置",
-    "hideAdvanced": "隐藏高级选项",
-    "showAdvanced": "显示高级选项",
     "turnAroundDistance": "转弯距离",
     "entryPoint": "入口点",
     "alternateTransects": "交替航线",
@@ -3367,20 +2787,16 @@
     "gimbalPitch": "云台俯仰",
     "pointsPerLayer": "每层点数",
     "holdTime": "悬停时间",
-    "targetWp": "目标 WP",
     "repeat": "重复",
     "rate": "速率",
     "triggerDistance": "触发距离",
-    "servoNum": "舵机编号",
     "pwm": "PWM",
     "pitch": "俯仰",
     "roll": "横滚",
     "yaw": "偏航",
-    "gripperNum": "夹持器编号",
     "action": "动作",
     "release": "释放",
     "grab": "抓取",
-    "winchNum": "绞盘编号",
     "winchAction": "Winch Action",
     "winchRelax": "Relax",
     "winchLength": "Length Control",
@@ -3391,7 +2807,6 @@
     "enable": "启用",
     "maxDescent": "最大下降高度",
     "distance": "距离",
-    "functionNum": "功能编号",
     "switch": "开关",
     "low": "低",
     "mid": "中",
@@ -3403,15 +2818,8 @@
     "exportKml": "导出 KML",
     "exportCsv": "导出 CSV",
     "discardChanges": "清除此计划？",
-    "relativeHome": "相对 (Home)",
-    "absoluteMsl": "绝对 (MSL)",
-    "terrainFollowing": "地形跟随",
     "acceptRadius": "接受半径",
     "altFrame": "高度参考系",
-    "terrainFollowingHint": "高度根据地形高程调整",
-    "patternType": "模式类型",
-    "selectPattern": "选择模式...",
-    "drawPatternHint": "选择模式并在地图上绘制",
     "generating": "生成中...",
     "ready": "就绪",
     "drawPolygonFirst": "先在地图上绘制多边形",
@@ -3419,8 +2827,6 @@
     "setPathPoints": "在地图上设置走廊路径点",
     "setStartPoint": "在地图上设置起点",
     "setDatumPoint": "在地图上设置基准点",
-    "applyToMission": "应用 ({count} 个航点)",
-    "patternStats": "模式统计",
     "photos": "照片",
     "area": "面积",
     "transects": "航线",
@@ -3428,18 +2834,11 @@
     "lat": "纬度",
     "lon": "经度",
     "default": "默认",
-    "batchEditHint": "同时编辑多个航点",
-    "waypointsSelected": "已选择 {count} 个航点",
     "clear": "清除",
     "altitudeM": "高度 (m)",
     "set": "设置",
-    "commandPlaceholder": "选择命令...",
-    "deleteWaypoints": "删除 {count} 个航点",
-    "deleteWaypointsTitle": "删除航点",
-    "deleteWaypointsConfirm": "删除 {count} 个选中的航点？此操作无法撤销。",
     "delete": "删除",
     "importFromFile": "从文件导入",
-    "recentMissions": "最近的任务",
     "undo": "撤销",
     "redo": "重做",
     "clearAll": "全部清除",
@@ -3659,8 +3058,6 @@
     "batteryStale": "stale",
     "avg": "avg",
     "speedType": "Speed type",
-    "speedTypeAirspeed": "Airspeed",
-    "speedTypeGround": "Ground speed",
     "fcDefault": "FC default",
     "noCenterHint": "Pan the map to the survey area first, then add the rectangle.",
     "orbitTargetHeight": "Target height",
@@ -4247,7 +3644,6 @@
       "noPattern": "尚未生成模式",
       "patternEmpty": "该模式未生成导航航点",
       "patternApplied": "已应用模式：{count} 个航点，{distance}，约 {time}",
-      "distanceKm": "{value} 公里",
       "distanceM": "{value} 米",
       "timeMin": "{value} 分钟",
       "timeSec": "{value} 秒",
@@ -4350,18 +3746,13 @@
     "autoFenceBuffer": "围栏缓冲 (m)",
     "autoFenceNoBoundary": "请先绘制边界或添加航点",
     "title": "电子围栏",
-    "addFence": "添加围栏",
-    "inclusionZone": "包含区域",
-    "exclusionZone": "排除区域",
     "polygon": "多边形",
     "circle": "圆形",
     "radiusM": "半径 (m)",
     "maxAltitude": "最大高度",
-    "minAltitude": "最小高度",
     "fenceAction": "围栏动作",
     "report": "仅报告",
     "rtlOrLand": "RTL 或降落",
-    "brake": "刹车",
     "uploadFence": "上传围栏",
     "clearFence": "清除全部",
     "land": "着陆",
@@ -4378,36 +3769,14 @@
     "fenceUploaded": "围栏上传成功",
     "uploadFailed": "围栏上传失败",
     "olderFenceOnAircraft": "Aircraft holds an older fence",
-    "maxAltitudeRequired": "Enter a max altitude above 0 m",
     "clearFenceConfirm": "Delete the fence geometry? Undo restores it.",
     "panel": {
-      "px4Note": "PX4 电子围栏动作和限制（GF_ACTION、GF_MAX_HOR_DIST、GF_MAX_VER_DIST）在失控保护面板中设置。",
-      "savedToRam": "电子围栏参数已保存到 RAM",
-      "saveFailed": "部分参数保存失败",
       "breachNone": "无",
       "breachMinAlt": "最低高度",
       "breachMaxAlt": "最高高度",
       "breachBoundary": "边界",
-      "title": "电子围栏配置",
-      "subtitle": "配置地理边界限制和越界动作",
-      "enableTitle": "启用电子围栏",
-      "enableDesc": "围栏限制总开关",
-      "typeTitle": "围栏类型",
-      "typeDesc": "选择要启用的围栏边界（位掩码）",
-      "circleTitle": "圆形围栏",
-      "circleDesc": "距起飞点的最大水平距离",
-      "maxRadius": "最大半径",
-      "warningMargin": "警告余量",
-      "altTitle": "高度围栏",
-      "altDesc": "高度上限和下限",
-      "maxAltitude": "最高高度",
-      "minAltitude": "最低高度",
-      "polygonTitle": "多边形围栏",
-      "polygonDesc": "多边形边界围栏",
       "polygonVertices": "多边形顶点：",
-      "uploading": "正在上传...",
       "uploadPoints": "上传点",
-      "downloading": "正在下载...",
       "downloadPoints": "下载点",
       "removeFromAircraft": "从飞行器移除",
       "pointsUploaded": "围栏点已上传",
@@ -4419,8 +3788,6 @@
       "zonesTitle": "区域",
       "zonesDesc": "包含区（必须留在内部）和排除区（必须留在外部）",
       "noZones": "未定义区域。请使用下方按钮添加区域。",
-      "incl": "包含",
-      "excl": "排除",
       "zoneType": {
         "polygon": "多边形",
         "circle": "圆形"
@@ -4430,10 +3797,7 @@
       "removeZone": "移除区域",
       "inclusion": "包含区",
       "exclusion": "排除区",
-      "breachActionTitle": "越界动作",
-      "breachActionDesc": "突破围栏时执行的动作",
       "breachActiveTitle": "越界中",
-      "breachActiveDesc": "当前围栏越界信息",
       "breach": "越界：{label}",
       "totalBreaches": "越界总数：{count}"
     }
@@ -4448,7 +3812,6 @@
     "downloadRally": "下载集结点",
     "clearRally": "清除全部",
     "clickToAdd": "点击地图添加集结点",
-    "deleteRally": "删除",
     "rallyUploaded": "集结点已上传",
     "rallyUploadFailed": "集结点上传失败",
     "olderRallyOnAircraft": "Aircraft holds older rally points",
@@ -4459,18 +3822,11 @@
   "terrain": {
     "terrainConflict": "{count} 处低于安全高度",
     "title": "地形剖面",
-    "elevation": "海拔",
-    "agl": "AGL",
-    "msl": "MSL",
-    "noData": "无可用地形数据",
     "terrainFollowingAgl": "地形跟随 (AGL)",
     "relativeToTakeoff": "相对起飞点",
-    "showRelative": "显示相对",
-    "showTerrain": "显示地形",
     "loadingTerrain": "加载地形数据...",
     "terrain": "地形",
     "flightPath": "飞行路径",
-    "addWaypointsForTerrain": "添加航点以查看地形剖面",
     "frameAbsolute": "Absolute (MSL)",
     "cycleFrame": "Change frame",
     "unavailableOffline": "Terrain data unavailable (offline)",
@@ -4483,13 +3839,8 @@
     "move": "移动",
     "rotate": "旋转",
     "scale": "缩放",
-    "offsetNorth": "北向偏移",
-    "offsetEast": "东向偏移",
-    "rotationAngle": "旋转角度",
     "scaleFactor": "缩放系数",
     "pivot": "旋转中心",
-    "center": "任务中心",
-    "home": "起飞点",
     "apply": "应用变换",
     "bearing": "方位",
     "distanceM": "距离 (m)",
@@ -4506,28 +3857,14 @@
   },
   "validation": {
     "title": "任务验证",
-    "noErrors": "未发现问题",
     "errors": "错误",
     "warnings": "警告",
-    "noHomeSet": "未设置起飞点",
-    "altitudeTooHigh": "航点高度超出安全限制",
-    "speedTooHigh": "速度超出飞行器限制",
-    "emptyMission": "任务没有航点",
-    "geofenceViolation": "任务路径超出电子围栏",
-    "noRtl": "任务未以 RTL 结束",
-    "firstWpTakeoff": "第一个航点应为起飞",
-    "duplicateWaypoints": "检测到重复航点位置",
     "addWaypointsToValidate": "添加航点以验证任务",
     "validating": "验证中...",
     "missionValid": "任务有效"
   },
   "simulate": {
     "title": "模拟",
-    "startSimulation": "开始模拟",
-    "stopSimulation": "停止模拟",
-    "pauseSimulation": "暂停",
-    "resumeSimulation": "继续",
-    "resetSimulation": "重置",
     "speed": "速度",
     "elapsed": "已用时间",
     "remaining": "剩余时间",
@@ -4536,49 +3873,29 @@
     "altitude": "高度",
     "groundSpeed": "地速",
     "heading": "航向",
-    "distanceToWp": "到航点距离",
     "batteryUsed": "已用电量",
-    "distanceTraveled": "已飞距离",
-    "cameraShots": "拍摄张数",
     "stats": "统计",
     "flightPath": "飞行路径",
-    "showPath": "显示路径",
-    "showWaypoints": "显示航点",
     "showGeofence": "显示电子围栏",
     "showRally": "显示集结点",
     "showCameraTriggers": "显示相机触发点",
     "shortcuts": "快捷键",
     "playPause": "播放 / 暂停",
-    "increaseSpeed": "加速",
-    "decreaseSpeed": "减速",
-    "skipForward": "快进",
-    "skipBackward": "快退",
-    "togglePath": "切换路径显示",
     "noMission": "无可模拟任务",
-    "loadMissionFirst": "请先在规划标签中加载或创建任务",
-    "simulationComplete": "模拟完成",
-    "totalTime": "总时间",
     "totalDistance": "总距离",
     "maxAltitude": "最大高度",
     "avgSpeed": "平均速度",
-    "waypointsVisited": "已访问航点",
-    "saveToHistory": "保存到历史",
     "missionHasErrors": "任务有 {count, plural, other {# 个错误}}",
     "missionHasWarnings": "Mission has {count, plural, one {# warning} other {# warnings}}",
     "editPlan": "Edit Plan",
     "duration": "时长",
     "distance": "距离",
     "waypoints": "航点",
-    "altitudeProfile": "高度剖面",
-    "terrainProfile": "地形剖面",
-    "activeWaypoint": "当前航点",
     "active": "激活",
     "alt": "高度",
     "speedLabel": "速度",
     "headingLabel": "航向",
-    "waypointProgress": "航点进度",
     "camera": "相机",
-    "quickActions": "快捷操作",
     "editInPlanner": "在规划器中编辑",
     "export": "导出",
     "history": "历史",
@@ -4596,13 +3913,10 @@
     "lockCameraHeading": "锁定相机朝向",
     "map": "MAP",
     "dark": "Dark",
-    "satelliteShort": "Sat",
-    "satelliteImagery": "Satellite imagery",
     "quality": "Quality",
     "qualityBalanced": "Balanced",
     "qualityHigh": "High",
     "requiresCesiumIonToken": "Requires Cesium Ion token",
-    "toggle3dBuildings": "Toggle 3D buildings",
     "buildings": "Buildings",
     "terrain": "Terrain",
     "labels": "Labels",
@@ -4615,7 +3929,6 @@
     "emptyAction": "规划任务",
     "roundedTurns": {
       "label": "圆滑转弯",
-      "subtitle": "仅为显示平滑，非实际飞行路径",
       "hint": "以柔化的转角绘制规划航线。飞控会按自身方式过弯，因此这只是预览，并非预测路径。"
     },
     "replay": {
@@ -4639,7 +3952,6 @@
     "zoomOut": "Zoom out",
     "autoFollowOnPlay": "Auto-follow on play",
     "navHelp": "Camera controls",
-    "navHelpTitle": "Camera controls",
     "gestureLeftDrag": "Left-drag",
     "gestureRightDrag": "Right-drag",
     "gestureScroll": "Scroll / pinch",
@@ -4648,8 +3960,6 @@
     "gestureTilt": "Tilt",
     "gestureZoom": "Zoom",
     "gestureLook": "Free look",
-    "previewSource": "Computed from the planned path, not live telemetry",
-    "notModeled": "Not modeled in the trajectory preview",
     "viewUnavailable": "此设备不支持 3D 视图",
     "switchTo2d": "切换到 2D",
     "moreIssues": "还有 {count} 项",
@@ -4674,23 +3984,15 @@
     "real": "真实",
     "filterByType": "按类型筛选",
     "all": "全部",
-    "realFlights": "真实飞行",
     "simulations": "模拟飞行",
     "sortBy": "排序方式",
     "newest": "最新",
     "oldest": "最早",
     "longest": "最长",
-    "deleteRecord": "删除记录",
-    "exportRecord": "导出",
-    "viewDetails": "查看详情",
     "page": "第 {current} 页，共 {total} 页",
-    "showing": "显示 {from}-{to}，共 {total} 条",
     "allStatuses": "所有状态",
     "emergency": "紧急",
-    "newestFirst": "最新优先",
-    "oldestFirst": "最早优先",
     "farthest": "最远",
-    "allSuites": "所有 Suites",
     "allDrones": "所有无人机",
     "from": "从",
     "to": "到",
@@ -4724,13 +4026,7 @@
     "statsHours": "飞行小时",
     "statsDistance": "飞行距离",
     "inProgress": "进行中",
-    "syncLocalOnly": "仅本地",
-    "syncSyncing": "同步中…",
-    "syncSynced": "已同步 {time}",
-    "syncError": "同步错误",
-    "syncManual": "立即同步",
     "onboardLogs": "机载日志",
-    "importBin": "导入 .bin",
     "logBrowserTitle": "机载数据闪存日志",
     "logBrowserNoDrone": "请连接飞控以浏览机载日志。",
     "logBrowserArmedRefuse": "请先锁定飞行器再拉取日志，解锁状态下拉取可能损坏缓冲区。",
@@ -4741,37 +4037,12 @@
     "logBrowserSuccess": "从 {bytes} bytes 中导入了 {flights} 个飞行记录。",
     "logBrowserRcInMissing": "提示: 此日志不包含遥控器摇杆输入。请在下次飞行前将 LOG_BITMASK 设置为包含 RCIN。",
     "logBrowserRefresh": "刷新",
-    "logBrowserDownload": "下载",
     "logBrowserCancel": "取消",
-    "uploadLogTitle": "导入数据闪存日志",
-    "uploadLogDrop": "将 .bin 文件拖放至此处，或点击浏览。",
-    "uploadLogProcessing": "正在解析 {filename}…",
-    "loadout": "装载配置",
-    "loadoutNone": "未选择装载配置",
-    "loadoutEdit": "编辑装载配置",
-    "loadoutBattery": "电池",
-    "loadoutBatteries": "电池组",
-    "loadoutPropSet": "螺旋桨组",
-    "loadoutMotorSet": "电机组",
-    "loadoutEscSet": "ESC 组",
-    "loadoutCamera": "相机",
-    "loadoutGimbal": "云台",
-    "loadoutPayload": "载荷",
-    "loadoutFrame": "机架",
-    "loadoutRcTx": "遥控发射器",
-    "loadoutEmpty": "—",
-    "loadoutSave": "保存",
-    "loadoutClear": "清除装载配置",
     "conditions": "飞行条件",
     "sunrise": "日出",
     "sunset": "日落",
-    "civilDawn": "民用晨光",
-    "civilDusk": "民用暮光",
     "daylightPhase": "解锁时光照阶段",
-    "sunPosition": "太阳",
-    "moonPosition": "月亮",
     "moonIllumination": "月亮照度",
-    "goldenHourActive": "黄金时刻",
     "goldenHourMorning": "晨间黄金时刻",
     "goldenHourEvening": "傍晚黄金时刻",
     "phaseDay": "白天",
@@ -4779,95 +4050,38 @@
     "phaseNauticalTwilight": "航海曙暮光",
     "phaseAstronomicalTwilight": "天文曙暮光",
     "phaseNight": "夜间",
-    "weatherStation": "气象站",
-    "weatherTemp": "温度",
-    "weatherDewPoint": "露点",
-    "weatherWind": "风",
-    "weatherGust": "阵风",
-    "weatherVisibility": "能见度",
-    "weatherCeiling": "云底高",
-    "weatherAltimeter": "气压高度计",
-    "weatherFlightCategory": "飞行类别",
-    "weatherRawMetar": "原始 METAR",
     "weatherCalm": "无风",
     "place": "地点",
-    "placeLanding": "降落地点",
     "compare": "对比",
     "compareFlights": "对比飞行记录",
     "overlay": "叠加",
-    "overlayFlights": "叠加 {count} 次飞行",
     "fleetMap": "机队地图",
     "fleetCoverage": "机队覆盖范围",
     "logbook": "飞行日志",
     "complianceLogbook": "合规飞行日志",
     "importLogs": "导入日志",
-    "importTitle": "导入飞行日志",
-    "importDrop": "将日志文件拖放至此处，或点击浏览",
-    "importFormats": "ArduPilot .bin · PX4 .ulg · MAVLink .tlog · ADOS .json",
-    "importComplete": "导入完成。",
-    "importImporting": "正在导入…",
-    "importUnknownFormat": "未知格式",
     "mediaBtnTitle": "导入媒体",
-    "mediaTitle": "导入媒体",
-    "mediaDrop": "将照片或视频拖放至此处，或点击浏览",
-    "mediaFormats": "JPEG, PNG, WebP, HEIC, MP4, MOV, WebM",
-    "mediaNoMatch": "无匹配",
-    "mediaImported": "成功导入 {count} 个文件。",
-    "mediaNoMedia": "此飞行无关联媒体。使用导入媒体按钮添加照片或视频。",
     "chartsLoading": "正在加载帧…",
     "chartsNoRecording": "此飞行无关联遥测记录。",
     "chartsLoadError": "无法加载遥测帧。",
-    "customChartTitle": "自定义图表",
-    "customChartEmpty": "从任意遥测通道和字段构建自定义图表。",
-    "customChartAddTrace": "添加轨迹",
-    "statisticsTitle": "统计",
-    "statisticsNoData": "无遥测数据。",
-    "correlationTitle": "相关性分析",
-    "correlationNoOverlap": "无重叠采样点。请尝试采样率相近的字段。",
-    "spectrogramTitle": "振动频谱图",
-    "spectrogramInsufficient": "振动采样点不足 ({count})。频谱图需要 ≥32 个采样点。",
-    "eventsNone": "此飞行无事件。",
-    "eventsRunAnalysis": "运行分析",
-    "analysisNoHealth": "暂无健康状态统计。",
-    "analysisNoFlags": "无异常标志。",
-    "analysisRerun": "重新运行分析",
-    "mapNoPath": "此飞行无航迹数据。",
-    "exportNoRecording": "无遥测记录。请连接无人机并解锁以开始记录。",
-    "exportNoPath": "此飞行无航迹数据。",
-    "notesSealed": "此记录已封存。如需编辑，请从面板标题栏解封。",
-    "notesFavorited": "已收藏",
-    "notesNotFavorited": "未收藏",
-    "replayExit": "退出回放",
-    "replayLoading": "正在加载记录…",
-    "replayReturn": "返回历史记录",
     "complianceAlerts": "合规性",
     "complianceAllPassed": "所有检查均通过。",
     "sealed": "已封存",
     "signing": "正在签名…",
     "trash": "回收站",
-    "trashEmpty": "清空",
     "trashEmptyConfirm": "永久删除回收站中的所有飞行记录？",
     "backupExport": "备份",
-    "backupExportTitle": "导出完整备份 (ZIP)",
     "backupRestore": "恢复",
-    "backupRestoreTitle": "从备份恢复 (ZIP)",
     "reportsTitle": "报告",
     "reportsNoFlights": "该时段无飞行记录。",
-    "summaryTitle": "概要",
     "suggestedTags": "推荐标签",
     "windEstimated": "风速 (飞控估算)",
-    "windMetarNote": "上方显示的 METAR 风速来自最近气象站。此估算值来自飞行控制器。",
-    "shortcutSearch": "/ — 聚焦搜索",
-    "shortcutTrash": "T — 切换回收站",
-    "shortcutEsc": "Esc — 关闭面板 / 取消选择",
-    "shortcutDelete": "Del — 将选中项移至回收站",
     "preset90d": "最近90天",
     "presetYear": "最近一年",
     "reports": {
       "totalFlights": "总飞行次数",
       "totalHours": "总飞行小时",
       "totalDistance": "总飞行距离",
-      "averages": "平均值",
       "avgDuration": "平均时长",
       "avgDistance": "平均距离",
       "avgMaxAlt": "平均最大高度",
@@ -4880,17 +4094,12 @@
     "moveToTrashConfirm": "Move {count} flight record(s) to the trash?",
     "logBrowserNoFlights": "Downloaded {bytes}, but no flight was found in the log: it holds no arm-to-disarm flight, or its format is not one this browser reads.",
     "logBrowserDuplicates": "{count} flight(s) from this log were already in history and were left as they are.",
-    "syncNotYet": "Not synced yet",
-    "syncPending": "{count} to sync",
     "moveToTrashTitle": "移至回收站",
     "emptyTrashTitle": "清空回收站",
     "trashCount": "回收站 ({count})",
     "importBtn": "导入",
-    "mediaBtn": "媒体",
     "backupWithTelemetry": "包含遥测",
     "backupWithTelemetryTitle": "在备份中包含飞行遥测数据，使恢复的飞行记录保留回放、图表和导出功能（文件较大）",
-    "backupRestoreErrors": "恢复已完成，但存在错误：\n{errors}",
-    "backupRestoreDone": "已恢复 {stores} 个存储，合并 {records} 条记录。",
     "dragToResize": "拖动以调整大小",
     "trashIsEmpty": "回收站为空",
     "noFlightsMatch": "没有符合筛选条件的飞行记录",
@@ -4904,13 +4113,8 @@
       "drone": "无人机",
       "name": "名称",
       "date": "日期",
-      "start": "开始",
-      "end": "结束",
-      "place": "地点",
       "takeoff": "起飞",
       "landing": "降落",
-      "landingPlace": "降落地点",
-      "metrics": "指标",
       "duration": "时长",
       "distance": "距离",
       "maxAltitude": "最大高度",
@@ -4918,66 +4122,35 @@
       "avgSpeed": "平均速度",
       "waypoints": "航点",
       "batteryUsed": "电量消耗",
-      "battStart": "起始电量",
-      "battEnd": "结束电量",
       "missionAdherence": "任务符合度",
       "geofence": "地理围栏",
       "phases": "阶段",
       "conditions": "环境条件",
-      "preFlight": "飞行前",
-      "loadout": "装载配置",
-      "batteries": "电池",
-      "propSet": "螺旋桨组",
-      "motorSet": "电机组",
-      "escSet": "电调组",
-      "camera": "相机",
-      "gimbal": "云台",
-      "payload": "载荷",
-      "frame": "机架",
-      "rcTX": "遥控发射"
+      "preFlight": "飞行前"
     },
     "replayTelemetryPanel": {
       "position": "位置",
       "battery": "电池",
       "attitude": "姿态",
-      "flight": "飞行",
-      "alt": "高度",
-      "spd": "速度",
-      "hdg": "航向",
-      "vs": "垂速",
-      "bat": "电池",
-      "volt": "电压",
-      "amp": "电流",
-      "gps": "GPS",
       "fix": "定位",
-      "sat": "卫星",
-      "hdop": "HDOP",
       "roll": "横滚",
       "pitch": "俯仰",
-      "yaw": "偏航",
-      "thr": "油门"
+      "yaw": "偏航"
     },
     "compareModal": {
+      "difference": "B − A",
       "close": "关闭",
       "map": "地图",
-      "statsDelta": "统计差异",
       "locationA": "位置 A",
-      "locationB": "位置 B",
       "metric": "指标",
       "charts": "图表",
       "altitudeM": "高度 (m)",
-      "groundSpeedMS": "地速 (m/s)",
       "batteryRemaining": "剩余电量 (%)",
       "vibrationXMS": "振动 X (m/s²)",
-      "compareFlights": "比较飞行",
-      "loadingFrames": "正在加载帧…"
+      "compareFlights": "比较飞行"
     },
     "conditionsCard": {
-      "sunrise": "日出",
-      "sunset": "日落",
       "sun": "太阳",
-      "moonPhase": "月相",
-      "illumination": "照度",
       "moon": "月亮",
       "tempDew": "温度 / 露点",
       "wind": "风",
@@ -5021,22 +4194,15 @@
     },
     "chartsTab": {
       "charts": "图表",
-      "altitudeM": "高度 (m)",
-      "speedMS": "速度 (m/s)",
       "battery": "电池",
       "attitude": "姿态 (°)",
       "gpsQuality": "GPS 质量",
       "vibrationMS": "振动 (m/s²)"
     },
     "bulkExportModal": {
-      "close": "关闭",
-      "jurisdiction": "管辖区域",
       "regulator": "监管机构",
       "format": "格式",
-      "output": "输出",
-      "validation": "校验",
       "bulkComplianceExport": "批量合规导出",
-      "exporting": "正在导出",
       "cancel": "取消"
     },
     "notesTab": {
@@ -5057,11 +4223,9 @@
       "compliance": "合规",
       "jurisdiction": "管辖区域",
       "noTelemetryRecordingAttachedConnect": "未附加遥测记录。连接并解锁无人机以开始记录。",
-      "fullFlightRecordIncludingStatsPath": "完整 FlightRecord，包括统计、航迹和元数据。",
       "errorCount": "{count, plural, other {# 个错误}}",
       "warningCount": "{count, plural, other {# 个警告}}",
-      "ready": "就绪",
-      "generating": "正在生成…"
+      "ready": "就绪"
     },
     "analysisTab": {
       "healthSummary": "健康摘要",
@@ -5084,9 +4248,6 @@
     },
     "windCard": {
       "speed": "速度",
-      "from": "来源",
-      "samples": "样本数",
-      "method": "方法",
       "windEstimatedFromFC": "风况（由 FC 估算）",
       "metarWindShownAboveIs": "上方显示的 METAR 风况来自最近的气象站。此估算值来自飞控。"
     },
@@ -5094,11 +4255,9 @@
       "customChart": "自定义图表",
       "buildACustomChartFrom": "基于任意遥测通道和字段创建自定义图表。",
       "addTrace": "添加曲线",
-      "add": "添加",
       "clear": "清除"
     },
     "mediaUploader": {
-      "noMatch": "无匹配项",
       "importMedia": "导入媒体",
       "dropPhotosOrVideosHere": "将照片或视频拖放到此处，或点击浏览",
       "jpegPNGWebPHEICMP4": "JPEG、PNG、WebP、HEIC、MP4、MOV、WebM",
@@ -5108,15 +4267,8 @@
       "close": "关闭",
       "time": "时间",
       "size": "大小",
-      "download": "下载",
       "thisFlightControllerAposS": "此飞控固件不支持通过此链路下载机载日志。",
       "downloadCancelledNothingWasImported": "下载已取消。未从已取消的日志中导入任何内容。"
-    },
-    "overlayModal": {
-      "close": "关闭",
-      "map": "地图",
-      "stats": "统计",
-      "metric": "指标"
     },
     "importLogModal": {
       "dropLogFilesHereOr": "将日志文件拖放到此处，或点击浏览",
@@ -5138,13 +4290,11 @@
       "deviations": "偏差"
     },
     "mediaTab": {
-      "media": "媒体",
-      "noMediaLinkedToThis": "此飞行未关联媒体。使用“导入媒体”按钮添加照片或视频。"
+      "media": "媒体"
     },
     "eventsTab": {
       "events": "事件",
-      "noEventsForThisFlight": "此飞行无事件。",
-      "theTelemetryRecordingForThis": "此飞行的遥测记录已不再存储，无法进行分析。"
+      "noEventsForThisFlight": "此飞行无事件。"
     },
     "replayPlaybackBar": {
       "skipToStart": "跳到开头",
@@ -5204,12 +4354,8 @@
     "delete": "删除",
     "deleteConfirm": "删除此计划？此操作不可撤销。",
     "exportPlan": "导出",
-    "sharePlan": "分享",
-    "lastModified": "最后修改",
-    "created": "创建时间",
     "waypointCount": "{count} 个航点",
     "folderCount": "{count} 个计划",
-    "importPlan": "导入计划",
     "sortByName": "按名称排序",
     "sortByDate": "按日期排序",
     "sortBySize": "按大小排序",
@@ -5253,74 +4399,25 @@
     "sortDescending": "Descending"
   },
   "fcShared": {
-    "readFromFc": "从飞控读取",
-    "reading": "读取中...",
-    "readProgress": "读取中... {percent}%",
-    "readError": "读取参数失败",
-    "retry": "重试",
-    "saveToRam": "写入 FC（RAM）",
-    "saving": "保存中...",
-    "writeToFlash": "写入 Flash",
-    "writingFlash": "写入中...",
-    "flashSuccess": "参数已保存至 Flash",
-    "unsavedChanges": "有未保存的更改",
-    "armedLockTitle": "飞行器已解锁",
-    "armedLockMessage": "飞行器解锁状态下禁止配置更改。请先加锁。",
-    "disconnectedTitle": "飞控已断开",
-    "disconnectedMessage": "连接飞控以访问配置面板。",
     "rebootRequired": "需要重启才能使更改生效",
     "rebootNow": "重启飞控",
-    "missingParams": "部分可选参数在当前固件上不可用",
-    "refresh": "刷新",
     "pendingFlashCount": "{count, plural, one {1 个参数} other {{count} 个参数}}已在 RAM 中修改，未写入 Flash",
     "includesCritical": "（包含安全关键参数）",
     "commitAll": "全部提交",
-    "connectTo": "连接 {name} 进行配置",
-    "connect": "连接",
     "writeToFcCount": "将 {n} 项写入飞控",
     "writingProgress": "正在写入 {current}/{total}…",
-    "writeToFcHint": "将已更改的参数发送到飞控",
-    "notPresent": "此飞控板上不存在",
-    "notRead": "未读取"
+    "writeToFcHint": "将已更改的参数发送到飞控"
   },
   "calibration": {
     "title": "校准",
-    "accelerometer": "加速度计",
-    "gyroscope": "陀螺仪",
-    "compass": "罗盘",
-    "level": "水平校准",
-    "airspeed": "空速",
-    "barometer": "气压计",
-    "rc": "遥控器",
-    "esc": "ESC 校准",
-    "compassMot": "CompassMot",
-    "startCalibration": "开始校准",
-    "cancelCalibration": "取消",
-    "calibrationInProgress": "校准进行中...",
-    "calibrationComplete": "校准完成",
-    "calibrationFailed": "校准失败",
-    "placeVehicle": "将飞行器置于{orientation}",
-    "levelUp": "水平",
-    "noseDown": "机头朝下",
-    "noseUp": "机头朝上",
-    "leftSide": "左侧朝下",
-    "rightSide": "右侧朝下",
-    "upsideDown": "倒置",
-    "pressWhenReady": "飞行器静止就位后按下",
-    "step": "第 {current} 步，共 {total} 步",
     "log": "校准日志",
-    "compassProgress": "罗盘 {num}: {percent}%",
     "sensorCalibration": "传感器校准",
     "sensorCalibrationDesc": "加速度计、陀螺仪、Compass、Level 和 Airspeed 的分步校准向导",
-    "connectToCalibrate": "连接无人机以运行校准",
     "bfAccelTitle": "加速度计校准",
     "bfAccelDesc": "Place the quad on a flat surface and keep it still. Betaflight averages a short run of samples and saves the result.",
     "calibrating": "校准中",
     "bfAccelStepDesc": "将 Quad 放在平面上保持完全不动",
     "bfAccelInProgress": "校准中... 保持 Quad 不动",
-    "bfCalibrationTitle": "Betaflight 校准",
-    "bfCalibrationNote1": "Betaflight 通过 MSP 支持加速度计校准。Gyro 校准在每次启动时自动运行。Compass 校准（如有磁力计）应通过 Betaflight Configurator 或 CLI 完成。",
-    "bfCalibrationNote2": "其他校准类型（Level、Airspeed、Barometer、ESC、RC、CompassMot）为 ArduPilot 专用，在 Betaflight 上不可用。",
     "accelCalibrationTitle": "加速度计校准",
     "accelCalibrationDesc": "6 位置校准。按提示将飞行器放在每个方向。",
     "gyroCalibrationTitle": "陀螺仪校准",
@@ -5356,9 +4453,6 @@
     "inavCompassTimeUnknown": "Could not read mag_calibration_time; timing the default {seconds} s.",
     "inavCompassUpdated": "Compass offsets changed from {before} to {after}; iNav saved them.",
     "inavCompassUnchanged": "Compass offsets did not change {after}. Run it again, rotating through every orientation.",
-    "inavLevelTitle": "Level",
-    "inavLevelNote": "iNav has no level calibration. If the horizon is tilted after accelerometer calibration, correct it with board alignment (align_board_roll and align_board_pitch).",
-    "inavGyroNote": "iNav calibrates the gyro at every boot; keep the vehicle still while it powers up.",
     "inavReadFailed": "Could not read calibration data: {message}",
     "mspCommandRefused": "The flight controller did not take the command: {message}"
   },
@@ -5375,10 +4469,7 @@
     "modifiedCount": "{count} 个已修改",
     "resetToDefault": "重置为默认值",
     "compareDefaults": "与默认值对比",
-    "exportParams": "导出参数",
     "exportQgc": "导出 QGC",
-    "importParams": "导入参数",
-    "importUnrecognized": "在该文件中未找到参数",
     "docsLink": "ArduPilot 文档",
     "showModifiedOnly": "仅显示已修改",
     "noDroneConnected": "未连接无人机",
@@ -5416,41 +4507,11 @@
   "preArm": {
     "title": "解锁前检查",
     "allPassed": "所有检查通过",
-    "failing": "{count} 项检查未通过",
-    "gpsNoFix": "GPS 未定位",
-    "gpsNoFixSuggestion": "等待 GPS 锁定或检查天线连接",
-    "compassNotCalibrated": "罗盘未校准",
-    "compassSuggestion": "在校准标签中进行罗盘校准",
-    "accelNotCalibrated": "加速度计未校准",
-    "accelSuggestion": "在校准标签中进行加速度计校准",
-    "baroNotHealthy": "气压计状态异常",
-    "baroSuggestion": "检查气压计硬件连接",
-    "rcNotCalibrated": "RC 未校准",
-    "rcSuggestion": "在校准标签中完成 RC 校准",
-    "batteryLow": "电池电压过低",
-    "batterySuggestion": "充电或检查 BATT_LOW_VOLT 参数",
-    "loggingFailed": "日志启动失败",
-    "loggingSuggestion": "检查 SD 卡或 LOG_BACKEND_TYPE 参数",
-    "fenceNotEnabled": "电子围栏未加载",
-    "fenceSuggestion": "在规划标签中上传电子围栏",
-    "ekfBad": "EKF 方差过高",
-    "ekfSuggestion": "等待 EKF 稳定或重新校准传感器",
-    "gyroCalFailed": "陀螺仪校准失败",
-    "gyroSuggestion": "启动时保持飞行器静止",
-    "safetySwitch": "安全开关未启用",
-    "safetySuggestion": "按下飞控上的安全开关",
-    "armingDisabled": "解锁已禁用",
-    "armingDisabledSuggestion": "检查 ARMING_CHECK 参数",
-    "missionInvalid": "任务验证失败",
-    "missionSuggestion": "在规划标签中修复任务错误",
-    "hardwareSafety": "硬件安全开关激活",
-    "hardwareSafetySuggestion": "按下物理安全按钮以允许解锁",
     "sensors": "传感器",
     "runCheck": "运行检查",
     "checking": "检查中...",
     "runningChecks": "正在运行 Pre-Arm 检查...",
     "clickToRun": "点击\"运行检查\"验证 Pre-Arm 状态",
-    "defaultSuggestion": "检查飞行器硬件和配置",
     "fixAllTrims": "修正所有 RC Trim",
     "allTrimsFixed": "所有 Trim 已修正 — 重新检查...",
     "rcChannelsOutside": "{count} 个 RC 通道超出 Trim 死区",
@@ -5469,13 +4530,11 @@
     }
   },
   "indicators": {
-    "connectionQuality": "连接质量",
     "excellent": "优秀",
     "good": "良好",
     "fair": "一般",
     "poor": "差",
     "noConnection": "无连接",
-    "ekfStatus": "EKF 状态",
     "ekfVelocity": "速度",
     "ekfHorizPos": "水平位置",
     "ekfVertPos": "垂直位置",
@@ -5483,10 +4542,6 @@
     "ekfTerrain": "地形",
     "fenceStatus": "围栏状态",
     "vibration": "振动",
-    "telemetryFresh": "实时",
-    "telemetryStale": "过时",
-    "telemetryLost": "丢失",
-    "sensorHealth": "传感器健康",
     "noSensorData": "无传感器数据",
     "noEkfData": "无 EKF 数据",
     "estimatorFlags": "Estimator Flags",
@@ -5501,19 +4556,6 @@
     "signal": "信号",
     "rssi": "RSSI",
     "telemetryNone": "无数据",
-    "telemetryChannels": {
-      "attitude": "姿态",
-      "position": "位置",
-      "battery": "电池",
-      "gps": "GPS",
-      "rcInput": "RC输入",
-      "radio": "无线电",
-      "vfrHud": "VFR HUD",
-      "systemStatus": "系统状态",
-      "ekf": "EKF",
-      "wind": "风",
-      "navController": "导航控制器"
-    },
     "gpsFix": {
       "noGps": "无 GPS 模块",
       "noFix": "无定位",
@@ -5541,10 +4583,6 @@
     "trafficPill": {
       "nearbyTraffic": "附近空中交通"
     },
-    "gpsSkyView": {
-      "gps1": "GPS1",
-      "gps2": "GPS2"
-    },
     "armedWriteConfirmDialog": {
       "cancel": "取消",
       "writeAnyway": "仍然写入",
@@ -5562,13 +4600,11 @@
     "small": "Small",
     "medium": "Medium",
     "large": "Large",
-    "noSuite": "无 Suite",
     "frame": "机架",
     "firmware": "固件",
     "compute": "计算模块",
     "callsign": "呼号",
     "serialNumber": "序列号",
-    "registrationId": "注册号",
     "totalFlights": "总飞行次数",
     "totalFlightTime": "总飞行时长",
     "lastFlight": "上次飞行",
@@ -5586,25 +4622,14 @@
     "serial": "Serial",
     "enrolled": "注册时间",
     "voltage": "电压",
-    "gpsSats": "GPS Sats",
     "fixType": "Fix Type",
     "battery": "电池",
     "health": "健康",
     "hours": "小时",
-    "systemHealth": "System Health",
     "kernel": "Kernel",
-    "radioModule": "Radio module",
-    "wfbPrebuilt": "Prebuilt",
-    "wfbDkms": "Built on-device",
-    "wfbNone": "Not loaded",
     "install": "Install",
-    "installOk": "OK",
-    "installDegraded": "Degraded",
     "installFailed": "Failed",
-    "installUnknown": "Unknown",
-    "installVersion": "Build",
-    "failedSteps": "Failed steps",
-    "agentLastSeen": "Agent last seen {ago}"
+    "failedSteps": "Failed steps"
   },
   "flightModes": {
     "stabilize": "自稳",
@@ -5641,16 +4666,10 @@
     "autoTuneDesc": "自动 PID 调参",
     "smartRtl": "SmartRTL",
     "smartRtlDesc": "沿记录的飞行路径返回",
-    "flowHold": "FlowHold",
-    "flowHoldDesc": "使用光流定点",
     "follow": "跟随",
     "followDesc": "跟随地面站位置",
-    "zigzag": "ZigZag",
-    "zigzagDesc": "在两点间锯齿飞行",
     "systemId": "SystemID",
     "systemIdDesc": "系统辨识模式",
-    "heli_autorotate": "自旋",
-    "heli_autorotateDesc": "直升机自旋降落",
     "manual": "手动",
     "manualDesc": "舵机直通",
     "fbwa": "FBWA",
@@ -5673,49 +4692,10 @@
     "qrtlDesc": "VTOL 返航"
   },
   "actionDialogs": {
-    "armTitle": "解锁飞行器",
-    "armMessage": "解锁电机？请确保区域安全且所有起飞前检查通过。",
-    "armConfirm": "解锁",
-    "disarmTitle": "加锁飞行器",
-    "disarmMessage": "加锁电机？飞行器必须在地面上。",
-    "disarmConfirm": "加锁",
-    "rthTitle": "返航",
-    "rthMessage": "命令飞行器返回起飞点？",
-    "rthConfirm": "返航",
-    "abortTitle": "中止任务",
-    "abortMessage": "中止当前任务？飞行器将保持位置。",
-    "abortConfirm": "中止",
-    "killTitle": "紧急停止",
-    "killMessage": "紧急情况：立即停止所有电机？飞行器将坠落。仅作为最后手段使用。",
-    "killConfirm": "紧急停止",
-    "killFinalTitle": "最终确认 — 切断电机",
-    "killFinalMessage": "电机将立即切断。无人机将坠落。",
-    "killFinalWait": "等待 {seconds}s...",
-    "killFinalEnabled": "按钮已启用。",
-    "killFinalConfirm": "立即切断电机",
-    "checklistTitle": "飞行前检查清单"
+    "armConfirm": "解锁"
   },
   "checklist": {
-    "title": "起飞前检查清单",
-    "batteryCharged": "电池已充满",
-    "propsSecure": "螺旋桨安装牢固且无损坏",
-    "gpsLock": "已获取 GPS 锁定",
-    "compassCalibrated": "罗盘已校准",
-    "rcLinked": "RC 遥控器已连接",
-    "flightModeSet": "飞行模式设置正确",
-    "homePositionSet": "起飞点已设置",
-    "geofenceLoaded": "电子围栏已加载（如需要）",
-    "weatherChecked": "天气状况已核实",
-    "payloadSecure": "载荷已固定（如适用）",
-    "failsafeConfigured": "故障保护设置已配置",
-    "notifyNearby": "已通知附近人员",
-    "allComplete": "所有检查完成，可以起飞",
-    "itemsRemaining": "还有 {count} 项未完成",
-    "hardware": "硬件",
-    "software": "软件",
-    "environment": "环境",
-    "mission": "任务",
-    "auto": "AUTO"
+    "title": "起飞前检查清单"
   },
   "fleet": {
     "title": "机队",
@@ -5727,33 +4707,7 @@
     "noDrones": "没有无人机",
     "droneCount": "{count} 架无人机",
     "toolbar": {
-      "status": {
-        "all": "全部状态",
-        "online": "在线",
-        "inMission": "任务中",
-        "idle": "空闲",
-        "returning": "返航中",
-        "maintenance": "维护中",
-        "offline": "离线"
-      },
-      "suite": {
-        "all": "全部套件",
-        "sentry": "Sentry",
-        "survey": "Survey",
-        "agriculture": "Agriculture",
-        "cargo": "Cargo",
-        "sar": "SAR",
-        "inspection": "Inspection"
-      },
-      "sort": {
-        "name": "排序：名称",
-        "status": "排序：状态",
-        "battery": "排序：电池",
-        "health": "排序：健康"
-      },
       "view": {
-        "grid": "网格",
-        "list": "列表",
         "map": "地图"
       }
     },
@@ -5772,38 +4726,24 @@
     "placeholder": "输入命令...",
     "noResults": "无结果",
     "connectDrone": "添加节点",
-    "disconnectDrone": "断开无人机",
     "armVehicle": "解锁飞行器",
-    "disarmVehicle": "加锁飞行器",
-    "openSettings": "打开设置",
-    "toggleDemoMode": "切换演示模式",
-    "openFlashTool": "打开刷写工具",
-    "switchTab": "切换到 {tab}",
-    "toggleImmersive": "切换沉浸模式",
     "goToDashboard": "前往仪表盘",
     "goToPlan": "前往规划",
     "goToHistory": "前往飞行日志",
-    "goToAnalytics": "前往分析",
     "goToConfig": "前往配置",
-    "goToWizard": "前往飞行前向导",
     "returnToHomeAll": "全部返航",
     "checkBattery": "检查电池状态",
     "navigation": "导航",
     "commands": "命令",
     "parameters": "参数",
-    "workstationCategory": "Workstation",
-    "switchToWorkspace": "Switch to {workspace}",
-    "focusWorkspace": "Focus {workspace}",
     "title": "Command palette",
     "hint": "↑↓ to move · Enter to run · Esc to close",
-    "open": "Open command palette",
     "disabled": "Unavailable",
     "empty": "No commands available for this drone",
     "goToSimulate": "Go to Simulate",
     "goToMcp": "Go to MCP",
     "openCockpit": "打开 Flight",
     "flight": "Flight",
-    "noDroneSelected": "No drone selected",
     "noDronesInFleet": "No drones in fleet",
     "noBatteryData": "No battery data available",
     "fleetAvgBattery": "Fleet average battery: {avg}% ({count, plural, one {# drone} other {# drones}})",
@@ -5816,11 +4756,11 @@
     "mavlinkProxy": "MAVLink Proxy",
     "mavlinkProxyDesc": "通过 WebSocket、TCP 和 UDP 实现完整的双向飞控访问。从任何地方配置、监控和控制您的无人机。",
     "hdVideo": "高清视频流",
-    "hdVideoDesc": "从无人机到任何浏览器的实时高清视频。使用 WFB-ng 和 OpenHD 配合 RTL8812 系列 WiFi 适配器实现低延迟流传输。",
+    "hdVideoDesc": "从无人机到任何浏览器的实时高清视频。使用 WFB-ng 和 OpenHD 配合 RTL8812 系列 Wi-Fi 适配器实现低延迟流传输。",
     "cellularTelemetry": "4G/5G 遥测",
     "cellularTelemetryDesc": "超视距飞行。通过蜂窝网络实现实时遥测和控制。无距离限制。",
     "extendedRange": "扩展距离数据链",
-    "extendedRangeDesc": "使用 RTL8812AU/EU WiFi 适配器的监控模式将控制距离扩展到 50km+。专为远程无人机操作而设计。",
+    "extendedRangeDesc": "使用 RTL8812AU/EU Wi-Fi 适配器的监控模式将控制距离扩展到 50km+。专为远程无人机操作而设计。",
     "plugAndPlay": "即插即用硬件",
     "plugAndPlayDesc": "自动硬件检测和设置。Agent 在首次启动时识别您的飞控、传感器和外设。无需手动配置。",
     "aiReady": "AI 就绪",
@@ -5844,15 +4784,10 @@
     "disk": "磁盘",
     "temp": "温度"
   },
-  "missionProgress": {
-    "mission": "任务",
-    "waypoint": "Waypoint"
-  },
   "hardware": {
     "tabs": {
       "overview": "Overview",
       "network": "Network",
-      "wfbNg": "WFB-ng Radio",
       "physicalUi": "Physical UI",
       "display": "Display",
       "controllers": "Controllers",
@@ -5860,14 +4795,6 @@
       "radio": "无线电",
       "distributedRx": "Distributed RX",
       "mesh": "Mesh"
-    },
-    "sidebar": {
-      "heading": "Hardware",
-      "collapse": "Collapse sidebar",
-      "expand": "Expand sidebar",
-      "localOnly": "Local",
-      "agentConnected": "Agent connected",
-      "agentOffline": "Agent offline"
     },
     "role": {
       "direct": "Direct",
@@ -5884,40 +4811,19 @@
     "confirms": {
       "unpair": {
         "title": "Unpair drone?",
-        "body": "The pair key will be regenerated and the drone will need to re-pair.",
-        "confirm": "Unpair"
+        "body": "The pair key will be regenerated and the drone will need to re-pair."
       },
       "leaveWifi": {
-        "title": "Leave WiFi network?",
-        "body": "The ground node will fall back to its access-point mode.",
-        "confirm": "Leave"
-      },
-      "shareUplink": {
-        "title": "Share uplink with WiFi clients?",
-        "body": "This installs a NAT rule and routes connected clients' traffic over the active uplink.",
-        "confirm": "Share"
-      },
-      "factoryReset": {
-        "title": "Factory reset?",
-        "body": "All ground-node configuration will be erased. Type the phrase below to confirm.",
-        "confirm": "Reset",
-        "phrase": "factory reset"
+        "title": "Leave Wi-Fi network?",
+        "body": "The ground node will fall back to its access-point mode."
       },
       "meshRevokeRelay": {
         "title": "Revoke relay?",
         "body": "Type the relay device id to confirm. The relay will stop contributing to reception.",
         "confirm": "Revoke"
-      },
-      "meshChangeRole": {
-        "title": "Change ground-station role?",
-        "body": "Changing role restarts networking. Type the phrase below to confirm.",
-        "confirm": "Apply",
-        "phrase": "change role"
       }
     },
     "distributedRx": {
-      "titleRelay": "Relay status",
-      "titleReceiver": "Distributed reception",
       "relays": "Connected relays",
       "noRelays": "No relays paired yet.",
       "noRelayStatus": "No relay status reported.",
@@ -5946,8 +4852,6 @@
       "fragmentsAfterDedup": "After dedup",
       "fecRepaired": "FEC repaired",
       "outputBitrate": "Output bitrate",
-      "emptyDirect": "This node is in direct mode. Set the role to relay or receiver to use distributed reception.",
-      "emptyUnset": "Set the ground-station role from the device OLED to begin.",
       "staleSnapshot": "Snapshot is stale — the receiver stopped reporting; values shown may be old",
       "pairingCodeLabel": "Relay join code",
       "pairingCodeHint": "Enter this code on the relay to join the mesh."
@@ -5980,13 +4884,8 @@
       "pinGateway": "Pin",
       "pinGatewayAriaLabel": "Pin gateway {mac}",
       "autoPick": "Auto",
-      "downloadLogs": "Mesh logs",
       "downloadLogsHint": "Aggregate logs from every mesh node into a single archive.",
-      "downloadLogsAction": "Download",
-      "downloadLogsComingSoon": "Backend bundle endpoint not yet available.",
-      "emptyDirect": "This node is in direct mode. Set the role to relay or receiver to view the mesh.",
       "pinHint": "Pin 在下次网格服务重启时生效。使用 Auto 恢复。",
-      "emptyUnset": "This node has no role set. Choose relay or receiver above, or set it from the device's own display.",
       "healthUnknown": "Unknown"
     },
     "overview": "概览",
@@ -5998,25 +4897,10 @@
       "passphrase": "密码",
       "channel": "信道",
       "enabled": "已启用",
-      "save": "保存",
-      "revealPassphrase": "显示",
-      "hidePassphrase": "隐藏"
+      "save": "保存"
     },
     "wifiClient": {
-      "title": "WiFi 客户端",
-      "notAvailable": "尚不可用",
-      "scan": "扫描网络",
-      "join": "加入",
-      "leave": "离开",
-      "passphrase": "密码",
-      "scanning": "扫描中...",
-      "noNetworks": "点击扫描以查找附近的网络。",
-      "forceJoinWarning": "这将停止接入点。是否继续?",
-      "joinSuccess": "已加入网络",
-      "joinFailed": "加入网络失败",
-      "currentNetwork": "当前网络",
-      "signal": "信号",
-      "security": "安全"
+      "title": "Wi-Fi 客户端"
     },
     "modem": {
       "title": "4G 调制解调器",
@@ -6024,8 +4908,6 @@
       "configure": "配置",
       "apn": "APN",
       "cap": "流量上限",
-      "dataUsed": "已用流量",
-      "signalQuality": "信号质量",
       "operator": "运营商",
       "notConnected": "未连接"
     },
@@ -6052,7 +4934,6 @@
       "unpairTitle": "Unpair this ground station?",
       "unpairMessage": "This wipes the fleet key, the fleet list and the drone beacon key on this ground station. Every drone in the fleet, not only this one, is dropped and must be paired again.",
       "errors": {
-        "E_PAIR_KEY_DEPRECATED": "This ground station no longer accepts a typed pair key. Paste the fleet radio key instead.",
         "E_BLOB_REQUIRED": "Paste the fleet radio key.",
         "E_BLOB_BASE64": "The radio key is not valid base64. Paste it again without extra characters.",
         "E_INVALID_KEY_BLOB": "The ground-station key is the wrong size. Paste gs.key, which decodes to exactly 64 bytes.",
@@ -6061,9 +4942,6 @@
         "E_SHARED_KEY_INVALID": "The shared radio key is not a valid 64-byte key.",
         "E_FLEET_KEY_MISMATCH": "This ground station already holds a different fleet key. Unpair it to pair a different fleet.",
         "E_FLEET_FULL": "Every fleet slot on this ground station is taken, so it cannot add another drone to this fleet.",
-        "E_FLEET_PERSIST_FAILED": "The ground station could not save its fleet list. Nothing was paired; try again.",
-        "E_PAIR_FAILED": "The ground station could not install the radio key. Try again, and check its radio service if this repeats.",
-        "E_PROFILE_MISMATCH": "This node is not running as a ground station.",
         "E_UNPAIR_FAILED": "The ground station could not be unpaired, so its current fleet key is still installed. Try again."
       },
       "sharedKeyLabel": "Drone key: drone.key as base64 (optional)",
@@ -6079,7 +4957,6 @@
     },
     "oled": {
       "title": "OLED 显示屏",
-      "brightness": "亮度",
       "refreshHint": "每秒刷新一次",
       "contrast": "OLED contrast"
     },
@@ -6114,48 +4991,20 @@
       "readOnlyNote": "只读：本版本中屏幕顺序和显示与否已固定，无法更改。"
     },
     "pic": {
-      "title": "主控飞行员",
-      "currentPilot": "当前飞行员",
-      "takeControl": "接管控制",
-      "release": "释放",
-      "noPilot": "无飞行员",
-      "claimCounter": "认领计数",
-      "primaryGamepad": "主手柄",
-      "confirmWithin2s": "请在2秒内确认。",
-      "takeControlFrom": "接管自",
-      "youHaveControl": "您拥有控制权",
-      "autoClaim": "HDMI 信息终端首次按键时自动认领 PIC"
+      "title": "主控飞行员"
     },
     "gamepads": {
-      "title": "手柄",
-      "name": "名称",
-      "type": "类型",
-      "usb": "USB",
-      "bluetooth": "蓝牙",
-      "connected": "已连接",
-      "disconnected": "已断开",
-      "setPrimary": "设为主手柄",
-      "primaryBadge": "主要",
-      "noGamepads": "未检测到手柄。"
+      "title": "手柄"
     },
     "bluetooth": {
       "title": "蓝牙",
-      "scan": "扫描",
-      "pair": "配对",
       "forget": "忘记",
-      "scanning": "扫描中...",
-      "scanResults": "扫描结果",
-      "pairedDevices": "已配对蓝牙设备",
       "pairSuccess": "已配对",
       "pairFailed": "配对失败",
-      "noDevicesFound": "未找到设备。",
-      "pairNewDevice": "配对新设备",
-      "forgot": "忽略 {name}"
+      "pairNewDevice": "配对新设备"
     },
     "display": {
-      "title": "显示",
-      "resolution": "分辨率",
-      "kioskEnabled": "信息亭模式已启用"
+      "title": "显示"
     },
     "ethernet": {
       "title": "以太网",
@@ -6185,16 +5034,7 @@
       "chooseMode": "Choose DHCP or Static. The ground station does not report its current setting, so nothing is preselected."
     },
     "priority": {
-      "title": "上行链路优先级",
-      "active": "活动",
-      "reorderHint": "拖动以重新排序。第一个健康的上行链路承担流量。",
-      "lastFailover": "最近 5 次故障切换",
-      "hoursAgo": "小时前"
-    },
-    "shareUplink": {
-      "title": "与 AP 客户端共享上行链路",
-      "description": "将活动上行链路的流量从地面站接入点路由。高级选项。",
-      "enabled": "已启用"
+      "title": "上行链路优先级"
     },
     "controllers": "控制器",
     "peripherals": {
@@ -6212,21 +5052,16 @@
       "controller": "Controller",
       "resolution": "Resolution",
       "rotation": "Rotation",
-      "framebuffer": "Framebuffer",
       "touchEnabled": "Touch enabled",
       "touchDisabled": "Touch disabled",
-      "notInstalled": "No local display",
       "spiLcd": "SPI LCD",
       "hdmi": "HDMI",
-      "pillLabel": "LCD",
       "calibrated": "Calibrated",
       "uncalibrated": "Not calibrated",
       "calibratedTooltip": "Touch panel matches the current rotation.",
       "uncalibratedTooltip": "Run calibration to align touches with the panel.",
-      "noTouch": "No touch",
       "themeDark": "Dark",
       "themeLight": "Light",
-      "themeLabel": "Theme",
       "lastTouch": "Last touch",
       "lastTouchAgo": "{value} ago",
       "activePage": "Active page",
@@ -6303,18 +5138,6 @@
       "switchFailed": "Could not switch page",
       "notConfirmed": "The display has not confirmed the switch to {page}."
     },
-    "lcdCalibration": {
-      "title": "Calibrate touch screen",
-      "instruction": "Tap step {current}/{total} on the LCD now.",
-      "skip": "Skip",
-      "cancel": "Cancel",
-      "close": "Close",
-      "skipped": "Calibration skipped",
-      "complete": "Calibration complete",
-      "completeBody": "Average residual: {residual} px",
-      "skipFailed": "Could not skip calibration",
-      "statusFailed": "Lost contact with the agent during calibration"
-    },
     "lcdTheme": {
       "title": "Theme",
       "description": "Mirrors the dark or light palette on the LCD.",
@@ -6357,47 +5180,11 @@
       "lastResult": "Last recording: {count, plural, one {# segment} other {# segments}}",
       "interrupted": "Interrupted {count, plural, one {# time} other {# times}}"
     },
-    "androidRc": {
-      "title": "ADOS 安卓 RC 控制器",
-      "stubHeading": "产品开发中",
-      "stubBody": "ADOS 安卓 RC 手持控制器正在积极开发中。产品发布后此面板将可用。",
-      "stubBadge": "Roadmap"
-    },
     "common": {
-      "loading": "Loading...",
-      "none": "None",
       "retry": "Retry",
       "rescan": "Rescan",
       "scanning": "Scanning...",
       "rescanFailed": "Rescan failed: {error}"
-    },
-    "profileLabels": {
-      "groundStation": "Ground Station",
-      "drone": "Drone",
-      "auto": "Auto",
-      "unconfigured": "Unconfigured"
-    },
-    "overviewPage": {
-      "title": "Overview",
-      "description": "At-a-glance status of your ground station: who is paired, where uplink is going, and how the radio link is performing.",
-      "dragHint": "Drag uplinks in Network to change priority",
-      "groundStationHeading": "Ground Station",
-      "pairWithDrone": "Pair with drone",
-      "loadFailed": "Could not load ground station: {error}",
-      "setupFetchFailed": "Setup status fetch failed: {error}",
-      "rowPairedDrone": "Paired drone",
-      "rowProfile": "Profile",
-      "rowRole": "Role",
-      "rowUplinkActive": "Uplink active",
-      "rowLinkRssi": "Link RSSI",
-      "rowBitrate": "Bitrate",
-      "rowChannel": "Channel",
-      "rowFecRecovered": "FEC recovered",
-      "rowFecLost": "FEC lost",
-      "noAgentTitle": "No ground station connected",
-      "noAgentBody": "Connect to an ADOS ground station agent to manage hardware, radios, and peripherals.",
-      "openSetup": "Open setup",
-      "connectGroundStation": "Connect ground station"
     },
     "radio": {
       "phoneReceivers": {
@@ -6453,7 +5240,6 @@
       "brownoutWarning": "USB host VBUS topology browns out above 18 dBm. Slider capped at 15 dBm.",
       "confirmHighPowerTitle": "Confirm TX power above safe floor",
       "confirmHighPowerBody": "Type the agent hostname to confirm setting TX power to {dbm} dBm.",
-      "regdomain": "Regulatory domain",
       "mcsIndex": "MCS index",
       "applyClampedToFloor": "Clamped to floor: {dbm} dBm",
       "linkState": {
@@ -6476,35 +5262,19 @@
         "pairedAtLabel": "Paired",
         "peerLabel": "Peer",
         "actionPairLocal": "Open local bind window",
-        "actionPairRemote": "Pair via cloud",
         "actionRepair": "Re-pair (local)",
         "actionUnpair": "Unpair",
-        "actionStopAutoPair": "Stop auto-pair",
-        "actionRearmAutoPair": "Re-arm auto-pair",
-        "pickPeerLocal": "Both rigs share the radio. One button.",
-        "pickPeerRemote": "Pick a {role} to pair this {selfRole} with:",
-        "pickPeerEmpty": "No compatible {role} found.",
-        "selectButton": "Pair selected {role}",
         "selfDevice": "this rig",
-        "confirmTitle": "Confirm pairing",
-        "confirmBody": "Type \"{phrase}\" to pair {selfRole} with {peer}.",
         "confirmUnpairTitle": "Unpair this rig?",
         "confirmUnpairBody": "Wipes both key files and clears pair state. Type \"unpair\" to confirm.",
-        "progressGenerating": "Generating key…",
         "progressOpening": "Opening tunnel…",
         "progressWaiting": "Waiting for peer…",
         "progressTransferring": "Transferring keys…",
         "progressApplying": "Applying keys…",
         "progressRestarting": "Restarting services…",
         "progressDone": "Paired ✓",
-        "errorTimeout": "Pairing timed out. Make sure the peer rig is powered on within radio range.",
-        "errorFingerprintMismatch": "Fingerprints did not match. The link was rolled back automatically.",
         "errorAgentError": "Agent reported an error: {message}",
-        "errorBindBusy": "A bind session is already in progress on this rig.",
-        "errorRearmBlocked": "Cannot re-arm auto-pair while paired. Unpair first.",
         "armedDescription": "Looking for an unpaired peer on the radio. Will pair on first contact, then disarm.",
-        "manualSubheading": "Or pair manually:",
-        "remoteSubheading": "Remote pairing (peer in the field)",
         "phase": {
           "opening_tunnel": "Opening tunnel…",
           "waiting_peer": "Waiting for peer…",
@@ -6752,7 +5522,6 @@
     },
     "videoLink": {
       "title": "Video Link",
-      "stale": "Stale",
       "acquiring": "Acquiring drone signal…",
       "acquiringDetail": "The radio is searching for the peer. Video starts once the link locks.",
       "txRate": "TX rate",
@@ -6760,36 +5529,12 @@
       "videoInbound": "Video in",
       "rxSilent": "RX silent"
     },
-    "setupAccess": {
-      "title": "Setup and access",
-      "openSetup": "Open setup",
-      "openTunnel": "Open tunnel",
-      "mavlinkPrefix": "MAVLink",
-      "videoPrefix": "Video",
-      "remotePrefix": "Remote",
-      "statusReady": "ready",
-      "statusNeedsSetup": "needs setup",
-      "statusUnknown": "—",
-      "completePercent": "{percent}% complete",
-      "profileHeading": "Profile",
-      "hardwareCheckHeading": "Hardware check",
-      "confirmed": "Confirmed",
-      "needsConfirmation": "Needs confirmation",
-      "groundStationRole": "Ground station ({role})",
-      "labelDrone": "Drone",
-      "labelAutoDetect": "Auto-detect",
-      "labelUnconfigured": "Unconfigured",
-      "autoDetectedAs": "Auto-detected as {label}",
-      "componentsOk": "{ok} of {total} required components OK",
-      "moreItems": " and {count} more"
-    },
     "physicalUiPage": {
-      "description": "实时预览地面站机箱上的 OLED 显示屏和四个前面板按键。也可在此配对 Bluetooth 外设。",
       "neutralDescription": "Live preview of the node's front-panel display and buttons. Pair Bluetooth peripherals here too."
     },
     "demoReadOnly": "Demo mode is read-only: this change is not sent to the sample fleet.",
     "wifiScan": {
-      "title": "WiFi networks",
+      "title": "Wi-Fi networks",
       "scan": "Scan",
       "scanning": "Scanning...",
       "join": "Join",
@@ -6805,7 +5550,7 @@
       "passphrasePlaceholder": "WPA/WPA2 passphrase",
       "selectedOpen": "Selected: {ssid} (open network)",
       "forceTitle": "Stop the Access Point?",
-      "forceMessage": "Joining {ssid} will stop the Access Point. Connected clients will lose the ground station WiFi. Continue?",
+      "forceMessage": "Joining {ssid} will stop the Access Point. Connected clients will lose the ground station Wi-Fi. Continue?",
       "forceConfirm": "Stop AP and join",
       "thisNetwork": "this network"
     },
@@ -6816,7 +5561,7 @@
       "modemDisableTitle": "Disable the cellular modem?",
       "modemDisableMessage": "If cellular is this ground station's only uplink, disabling the modem drops your remote connection to it until someone re-enables it on site.",
       "modemDisableConfirm": "Disable modem",
-      "shareTitle": "Share uplink with WiFi clients?",
+      "shareTitle": "Share uplink with Wi-Fi clients?",
       "shareMessage": "This installs a NAT rule and routes connected clients' traffic over the active uplink, which can use metered data and can drop your connection while the uplink is reconfigured.",
       "shareConfirm": "Share"
     },
@@ -6824,14 +5569,11 @@
       "accessPoint": "接入点",
       "n8Characters": "8 个以上字符",
       "channel": "信道",
-      "wifiClient": "WiFi 客户端",
-      "wifiClientNotAvailableOn": "此硬件不支持 WiFi 客户端。",
+      "wifiClient": "Wi-Fi 客户端",
+      "wifiClientNotAvailableOn": "此硬件不支持 Wi-Fi 客户端。",
       "signal": "信号",
       "gateway": "网关",
       "notConnectedToAnyNetwork": "未连接到任何网络。",
-      "ssid": "SSID",
-      "adosGS": "ADOS-GS",
-      "ip": "IP",
       "passphrase": "密码",
       "save": "保存",
       "scanNetworks": "扫描网络",
@@ -6844,9 +5586,7 @@
       "operator": "运营商",
       "interface": "接口",
       "dataCap": "流量上限",
-      "capsApplyTo4GOnly": "上限仅适用于 4G。WiFi 和以太网不受限制。",
-      "apn": "APN",
-      "ip": "IP",
+      "capsApplyTo4GOnly": "上限仅适用于 4G。Wi-Fi 和以太网不受限制。",
       "configure": "配置",
       "dataUsage": "流量使用"
     },
@@ -6881,7 +5621,6 @@
       "configure4GModem": "配置 4G 调制解调器",
       "internet": "互联网",
       "modemEnabled": "调制解调器已启用",
-      "apn": "APN",
       "cancel": "取消",
       "save": "保存"
     },
@@ -6894,7 +5633,7 @@
       "scanResults": "扫描结果"
     },
     "wifiPowersaveCard": {
-      "wifiPowerSave": "WiFi 省电模式",
+      "wifiPowerSave": "Wi-Fi 省电模式",
       "reAsserts": "重新声明次数",
       "signal": "信号",
       "link": "链路",
@@ -6916,17 +5655,17 @@
       "configError": "配置文件错误"
     },
     "networkPageModals": {
-      "leaveWiFiNetwork": "断开 WiFi 网络？",
+      "leaveWiFiNetwork": "断开 Wi-Fi 网络？",
       "theGroundNodeWillFall": "地面节点将回退到接入点模式。",
       "leave": "断开"
     },
     "roleChangeCard": {
-      "changeDeploymentRole": "更改部署角色",
       "transitioningServices": "正在切换服务..."
     },
     "uplinkPriorityList": {
       "noUplinksConfigured": "未配置上行链路。",
-      "active": "活动"
+      "active": "活动",
+      "ethernet": "Ethernet"
     }
   },
   "toast": {
@@ -6937,22 +5676,12 @@
       "relayRevoked": "Relay revoked: {id}",
       "relayDisconnected": "Relay disconnected: {id}"
     },
-    "radio": {
-      "paired": "Linked {gs} ↔ {drone} ({dbm} dBm)",
-      "unpaired": "Radio link unpaired",
-      "bindOpening": "Opening local bind window…",
-      "bindWaiting": "Waiting for peer on the radio…",
-      "bindTransferring": "Transferring keys…",
-      "pairFailed": "Pair failed: {message}"
-    },
     "dismiss": "关闭通知",
     "dismissWarning": "关闭警告通知",
     "dismissError": "关闭错误通知"
   },
   "plugins": {
     "updateAvailable": "Extension update available: {id} v{from} → v{to}",
-    "sectionNavLabel": "Extensions section navigation",
-    "sectionInstalled": "Installed",
     "detail": {
       "loading": "Loading…",
       "notFound": "Extension not found.",
@@ -6975,27 +5704,20 @@
       },
       "noPermissions": "No permissions declared.",
       "required": "Required",
-      "grant": "Grant",
-      "loadingEvents": "Loading events…",
-      "noEvents": "No events recorded yet."
+      "grant": "Grant"
     },
     "revokePermission": "Revoke permission",
     "revokeConfirmTitle": "Revoke this permission?",
     "revokeConfirmMessage": "The extension will lose access to {permission}. Continue?",
     "revokeSuccess": "Permission revoked",
-    "crashBannerTitle": "Extension crashed",
-    "crashBannerMessage": "{name} crashed. View logs.",
     "slotDroppedToast": "{name} cannot render in {slot} (missing permission)",
     "settingsSectionHeading": "Extensions",
     "hardwarePanelsHeading": "Extensions",
     "missionTemplatesHeading": "Extension templates",
-    "pageTitle": "Extensions",
     "pageBlurb": "扩展按节点安装，在该节点的 Agent → 扩展 标签页中进行。此页面是整个机队已安装内容的只读概览，以及注册表浏览器。",
     "developerModeLabel": "开发者模式",
     "developerModeDescription": "允许安装您正在开发的未签名扩展。在机队设备上请保持关闭。",
-    "loadingInstalls": "Loading…",
     "cancel": "Cancel",
-    "fetching": "Fetching…",
     "install": "Install",
     "scopeDrone": "Drone",
     "scopeGcs": "GCS",
@@ -7004,10 +5726,7 @@
     "badges": {
       "agent": "Agent",
       "gcs": "GCS",
-      "hybrid": "Agent + GCS",
-      "drone": "Drone",
-      "groundStation": "Ground station",
-      "workstation": "Workstation"
+      "hybrid": "Agent + GCS"
     },
     "needsNodeAgent": "Connect to this drone's agent to change the extension on it.",
     "removeConfirmTitle": "Remove extension?",
@@ -7019,12 +5738,6 @@
     "inlineNeedsNode": "Install this extension on a node to load it here",
     "inlineRetry": "Retry",
     "inlineCrashed": "This extension stopped responding.",
-    "pluginInstallProgress": {
-      "dismissInstallProgress": "关闭安装进度"
-    },
-    "pluginCrashBanner": {
-      "dismiss": "关闭"
-    },
     "parameters": {
       "unconfirmedDefault": "默认值 — 未从无人机读取",
       "agentManaged": "由代理管理 — 此处只读",
@@ -7059,8 +5772,7 @@
       "card": {
         "tierBadge": {
           "first_party": "Altnautica",
-          "verified": "Verified",
-          "community": "Community"
+          "verified": "Verified"
         },
         "install": "Install",
         "installing": "Fetching...",
@@ -7089,32 +5801,20 @@
       },
       "error": {
         "unavailable": "Registry unavailable. Check your connection."
-      },
-      "back": "Back",
-      "cancel": "Cancel"
+      }
     },
     "autoUpdate": {
       "badge": "Update available",
-      "tooltipReason": {
-        "major_bump": "Major version bump (v{current} to v{latest}) requires review",
-        "permission_delta": "New permissions required",
-        "board_mismatch": "Not compatible with this drone's board",
-        "pinned": "Pinned to v{current}"
-      },
       "settings": {
         "title": "Update settings: {pluginName}",
         "currentVersion": "Current version",
         "latestAvailable": "Latest available",
         "autoUpdateLabel": "Auto-update this extension",
         "autoUpdateHint": "Edit via the ados plugin auto-update CLI on the drone.",
-        "pinnedVersionLabel": "Pin to version",
-        "pinnedVersionAuto": "Auto (latest)",
         "close": "Close",
         "unknown": "Unknown",
         "on": "On",
         "off": "Off",
-        "pinned": "Pinned",
-        "lastCheckedLabel": "Last registry check",
         "turnOn": "Turn on",
         "turnOff": "Turn off",
         "setFailed": "Could not change auto-update: {error}",
@@ -7128,24 +5828,9 @@
       "byAuthorVersion": "by {author} · v{version}",
       "installingTo": "Installing to: {drone} · {board}",
       "cancel": "Cancel",
-      "installWithPermissions": "Install with {n} permissions",
       "installDisabledNotCompatible": "Not compatible with this drone.",
-      "trust": {
-        "firstParty": "First-party",
-        "verifiedPublisher": "Verified publisher",
-        "signedBy": "Signed by {signerId}",
-        "compatible": "Compatible",
-        "notCompatible": "Not compatible"
-      },
       "compatibility": {
-        "title": "Compatibility",
-        "boardOk": "Compatible with this drone ({board})",
-        "boardFail": "Not compatible with this drone ({board})",
-        "ramOk": "Memory looks sufficient",
-        "cpuOk": "CPU peak within budget"
-      },
-      "whatItDoes": {
-        "title": "What it does"
+        "title": "Compatibility"
       },
       "permissions": {
         "title": "Permissions ({count} required)",
@@ -7162,26 +5847,13 @@
         "sensitive": "Sensitive",
         "unknown": "Unknown"
       },
-      "whatsIncluded": {
-        "title": "What's included",
-        "pluginSource": "Extension source: {license}",
-        "vendorBinary": "Bundled vendor binary: {name} ({license})"
-      },
       "fcParams": {
         "title": "Required FC parameters"
       },
       "telemetry": {
         "title": "Telemetry emitted"
       },
-      "publisher": {
-        "title": "Publisher and signature",
-        "author": "Author",
-        "signer": "Signer",
-        "unsignedNote": "Not signed in this build"
-      },
       "sourceLicense": {
-        "title": "Source and license",
-        "license": "License",
         "docs": "Documentation"
       },
       "close": "Close",
@@ -7205,11 +5877,6 @@
           "hz": "Hz"
         }
       },
-      "permissionsSummary": {
-        "title": "Permissions summary",
-        "sensitive": "{count} sensitive",
-        "expand": "Expand {category} in sidebar"
-      },
       "fcParamsTable": {
         "title": "FC parameters required"
       },
@@ -7227,7 +5894,6 @@
         "copyHashCopied": "Copied",
         "documentation": "Documentation",
         "source": "Source",
-        "releaseNotes": "Release notes",
         "boardOk": "Board {soc}",
         "boardFail": "Board {soc}",
         "ramOk": "RAM {ram}",
@@ -7238,15 +5904,9 @@
         "repository": "Repository"
       },
       "tree": {
-        "permissions": "Permissions ({count})",
         "fcParameters": "FC Parameters ({count})",
         "telemetryTopics": "Telemetry Topics ({count})",
-        "vendorBinaries": "Vendor Binaries ({count})",
-        "categoryHardware": "Hardware ({count})",
-        "categoryFlightControl": "Flight Control ({count})",
-        "categoryDataNetwork": "Data & Network ({count})",
-        "categoryComputeProcess": "Compute & Process ({count})",
-        "categoryUiSlot": "UI Slots ({count})"
+        "vendorBinaries": "Vendor Binaries ({count})"
       },
       "installGrants": "Install — grants {n} permissions",
       "install": "Install",
@@ -7333,7 +5993,6 @@
     "live": "Live",
     "stale": "Stale",
     "offline": "Offline",
-    "videoLive": "Video",
     "fc": "FC",
     "filter": {
       "all": "All",
@@ -7352,7 +6011,6 @@
     "queued": "QUEUED",
     "paused": "PAUSED",
     "noVideo": "NO VIDEO",
-    "fcOn": "FC ON",
     "fcOff": "FC OFF",
     "armed": "ARMED",
     "disarmed": "DISARMED",
@@ -7389,8 +6047,7 @@
     "heartbeat": "心跳",
     "uplink": "上行链路",
     "mesh": "网状网络",
-    "disk": "磁盘",
-    "gpuNodes": "GPU 节点"
+    "disk": "磁盘"
   },
   "flashTool": {
     "ados": {
@@ -7455,8 +6112,6 @@
         "imageSizeLabel": "Image size:",
         "sha256": "SHA256:",
         "noImage": "No image URL published yet for this board. Check the agent repo's releases.",
-        "devTitle": "Browser flash is in active development",
-        "devBody": "The in-browser Rockchip bootrom flasher is being built into Mission Control. Once it lands, plug your board into USB-C in bootrom mode and click Flash to write the eMMC from this page directly.",
         "flashing": "Flashing...",
         "checklistHint": "Confirm the safety checklist above to enable the Flash button."
       },
@@ -7550,11 +6205,6 @@
           "sameVersion": "已为此版本",
           "newerAvailable": "节点上为 {current},可用 {next}"
         }
-      },
-      "checklist": {
-        "props": "已移除任何驱动桨的节点上的桨叶",
-        "disarmed": "无人机已解除武装",
-        "rebootUnderstood": "我理解节点会在刷写过程中重启"
       },
       "flashButton": "刷写节点",
       "postFlash": {
@@ -7705,8 +6355,7 @@
       "partitioned": "Partitioned",
       "connected": "Connected",
       "meshId": "Mesh ID",
-      "notCapable": "Mesh not enabled on this node.",
-      "unknown": "Unknown"
+      "notCapable": "Mesh not enabled on this node."
     },
     "link": {
       "title": "Link",
@@ -7723,9 +6372,7 @@
       "reacquires": "Reacquires",
       "rxRestarts": "RX restarts",
       "usbLink": "USB link",
-      "adapter": "Adapter",
-      "stale": "已过期",
-      "notRead": "未读取"
+      "adapter": "Adapter"
     },
     "uplink": {
       "title": "Uplink",
@@ -7749,11 +6396,7 @@
       "unknown": "Not read from this node"
     },
     "video": {
-      "title": "Downlink video",
-      "live": "Live",
-      "connecting": "Connecting",
-      "noSignal": "No downlink",
-      "ready": "Ready"
+      "title": "Downlink video"
     },
     "carriedDrones": {
       "title": "Carried drones",
@@ -7774,52 +6417,13 @@
   "navigation": {
     "tabTitle": "Vision Nav",
     "panel": {
-      "title": "视觉导航",
-      "subtitle": "GPS-denied flight via optical flow and visual inertial odometry"
+      "title": "视觉导航"
     },
     "sourceSet": {
-      "label": "EKF Source Set",
-      "gpsPrimary": "GPS primary",
-      "vioPrimary": "Vision (VIO) primary",
-      "ofPrimary": "Optical flow primary",
-      "switchConfirm": "Switch to {name}? This will replan the EKF source for in-flight navigation.",
-      "switchButton": "Use this set",
-      "px4NotSupported": "PX4 does not support runtime source switching. Update parameters and restart the EKF."
-    },
-    "health": {
-      "flowQuality": "Flow quality",
-      "flowRate": "Flow rate",
-      "flowDistance": "Flow distance",
-      "vioState": "VIO state",
-      "vioQuality": "VIO quality",
-      "vioResetCount": "VIO resets",
-      "companionState": "Companion state"
-    },
-    "vioState": {
-      "active": "Active",
-      "degraded": "Degraded",
-      "lost": "Lost tracking",
-      "absent": "Not running"
-    },
-    "companionState": {
-      "active": "Active",
-      "critical": "Critical",
-      "terminating": "Flight termination",
-      "absent": "Not running"
-    },
-    "preArm": {
-      "ready": "Vision navigation: ready",
-      "companionBlocker": "Vision companion process is {state}. Vision navigation cannot arm.",
-      "originBlocker": "EKF origin not set. The extension will auto-set it via SET_GPS_GLOBAL_ORIGIN; retry in a few seconds.",
-      "pending": "Vision navigation: status pending",
-      "waitingHeartbeat": "Vision navigation: waiting for companion heartbeat"
+      "label": "EKF Source Set"
     },
     "calibration": {
       "title": "Camera + IMU Calibration",
-      "uploadCamchain": "Upload camchain-imucam.yaml",
-      "uploadImu": "Upload imu.yaml",
-      "preview": "Preview parameters",
-      "applyToAgent": "Apply to agent",
       "noFiles": "No calibration files yet — upload Kalibr output."
     }
   },
@@ -7917,7 +6521,6 @@
     },
     "banner": {
       "drone": "无人机",
-      "canPort": "CAN",
       "bitrate": "比特率",
       "nodes": "节点",
       "fps": "fps",
@@ -7926,100 +6529,13 @@
       "slcanRoute": "route: CAN{port}"
     },
     "busSetup": {
-      "title": "总线设置",
-      "can1Title": "CAN1",
-      "can2Title": "CAN2",
-      "slcanTitle": "SLCAN直通",
-      "enterSlcan": "进入SLCAN模式",
-      "enterSlcanConfirm": "进入SLCAN会暂停所选串口上的MAVLink,改为转发原始CAN流量。保存后请重启飞控以应用。",
-      "saveToRam": "保存到飞控",
-      "commitToFlash": "写入Flash",
-      "reloadFromFc": "从飞控重新加载",
-      "dirty": "存在未保存更改",
-      "rebootRequired": "需要重启",
-      "rebootFc": "重启飞控",
-      "rebootFailed": "FC did not accept the reboot",
-      "notConnected": "请连接无人机以读写CAN参数。",
-      "loading": "正在从飞控加载参数...",
-      "param": {
-        "CAN_P1_DRIVER": {
-          "label": "驱动索引",
-          "description": "此端口绑定的逻辑CAN驱动。0禁用端口。需重启。"
-        },
-        "CAN_P1_BITRATE": {
-          "label": "比特率",
-          "description": "经典CAN比特率(bit/s)。典型DroneCAN网络运行在1 Mbit/s。"
-        },
-        "CAN_P1_FDBITRATE": {
-          "label": "CAN-FD比特率",
-          "description": "使用CAN-FD时的Fast-Data相比特率。CAN 2.0忽略。"
-        },
-        "CAN_P1_OPTIONS": {
-          "label": "总线选项",
-          "description": "高级CAN驱动选项的位掩码。0=默认。"
-        },
-        "CAN_D1_PROTOCOL": {
-          "label": "协议",
-          "description": "绑定到CAN1的驱动侧协议。UAVCAN节点请选择DroneCAN。"
-        },
-        "CAN_D1_UC_NODE": {
-          "label": "DroneCAN节点ID",
-          "description": "飞控在此总线上使用的本地节点ID。范围1到125。"
-        },
-        "CAN_D1_UC_OPTION": {
-          "label": "DroneCAN选项",
-          "description": "DroneCAN驱动选项的位掩码(例如启用内部过滤)。"
-        },
-        "CAN_P2_DRIVER": {
-          "label": "驱动索引",
-          "description": "此端口绑定的逻辑CAN驱动。0禁用端口。需重启。"
-        },
-        "CAN_P2_BITRATE": {
-          "label": "比特率",
-          "description": "经典CAN比特率(bit/s)。"
-        },
-        "CAN_P2_FDBITRATE": {
-          "label": "CAN-FD比特率",
-          "description": "使用CAN-FD时的Fast-Data相比特率。"
-        },
-        "CAN_D2_PROTOCOL": {
-          "label": "协议",
-          "description": "绑定到CAN2的驱动侧协议。"
-        },
-        "CAN_D2_UC_NODE": {
-          "label": "DroneCAN节点ID",
-          "description": "飞控在此总线上使用的本地节点ID。范围1到125。"
-        },
-        "CAN_D2_UC_OPTION": {
-          "label": "DroneCAN选项",
-          "description": "DroneCAN驱动选项的位掩码。"
-        },
-        "CAN_SLCAN_CPORT": {
-          "label": "SLCAN的CAN端口",
-          "description": "哪条CAN总线通过SLCAN转发。0=禁用。需重启。"
-        },
-        "CAN_SLCAN_SERNUM": {
-          "label": "SLCAN串口",
-          "description": "承载SLCAN流的串口。Serial0=USB为常用选择。"
-        },
-        "CAN_SLCAN_TIMOUT": {
-          "label": "SLCAN超时",
-          "description": "Seconds of SLCAN inactivity before the FC reverts the port to MAVLink (0 to 127). 0 = never."
-        },
-        "CAN_SLCAN_SDELAY": {
-          "label": "SLCAN start delay",
-          "description": "Seconds to wait after boot before SLCAN starts on the selected serial port."
-        }
-      },
-      "rebootAccepted": "FC accepted the reboot, reconnecting",
-      "slcanNeedsUsb": "SLCAN needs a direct USB (WebSerial) connection to the FC."
+      "can1": "CAN1",
+      "can2": "CAN2",
+      "loading": "正在从飞控加载参数..."
     },
     "nodeBrowser": {
       "title": "已检测的DroneCAN节点",
       "autoRefresh": "自动刷新",
-      "anonymousDiscovery": "匿名发现",
-      "rescan": "重新扫描",
-      "idConflicts": "ID冲突",
       "noNodes": "尚未检测到DroneCAN节点。",
       "detailTitle": "节点",
       "recentStatus": "最近的NodeStatus",
@@ -8059,7 +6575,7 @@
         "eraseTitle": "Erase node {nodeId} parameters?",
         "eraseMessage": "Reset every parameter on CAN node {nodeId} ({name}) to its default value.",
         "changeIdTitle": "Change node {nodeId} to ID {newId}?",
-        "changeIdMessage": "Set UAVCAN_NODE_ID={newId} on CAN node {nodeId} ({name}). Anything configured for ID {nodeId} stops reaching it."
+        "changeIdMessage": "Set {param}={newId} on CAN node {nodeId} ({name}). Anything configured for ID {nodeId} stops reaching it."
       },
       "quickActions": {
         "restart": "重启节点",
@@ -8168,7 +6684,6 @@
         "timeOnly": "仅时间",
         "noFix": "无定位",
         "sats": "卫星",
-        "latLonAlt": "纬度/经度/高度",
         "pdop": "PDOP",
         "hdop": "HDOP"
       },
@@ -8183,7 +6698,6 @@
     },
     "session": {
       "title": "DroneCAN session",
-      "none": "No DroneCAN session. Open one to talk to the nodes on a bus: node parameters, diagnostics and test utilities need it.",
       "bus": "Bus",
       "open": "Open session",
       "opening": "Opening…",
@@ -8275,7 +6789,6 @@
     "storeHealthy": "Store healthy",
     "storeDegraded": "Store degraded",
     "storeHealthHint": "Durable log + telemetry store status",
-    "rowsPerSec": "rows/s",
     "noAnswer": "此节点的 Black Box 存储没有响应",
     "cloudUnavailable": "请在本地网络上连接以读取 Black Box 存储",
     "storeOff": "此节点上的 Black Box 存储未运行",
@@ -8318,49 +6831,15 @@
     "pip": {
       "reconnecting": "正在重新连接"
     },
-    "noDrone": "No drone",
-    "exit": "Exit",
-    "enter": "Enter cockpit",
-    "enterTitle": "Open the immersive Fly cockpit",
-    "mode": "Mode {mode}",
     "armed": "Armed",
     "disarmed": "Disarmed",
-    "rssi": "RSSI {value}",
     "sats": "Sats {value}",
-    "alt": "Alt {value} m",
-    "spd": "Spd {value} m/s",
-    "bat": "Bat {value}%",
-    "timer": "{value}",
     "strip": {
-      "hdg": "HDG",
-      "alt": "ALT",
-      "spd": "SPD",
-      "vspd": "VSPD",
-      "home": "HOME",
-      "gps": "GPS",
-      "link": "LINK",
-      "gps3d": "3D / {sats}",
-      "gps2d": "2D / {sats}",
-      "gpsNoFix": "NO FIX",
-      "gpsRtk": "RTK / {sats}",
-      "dist": "DIST",
-      "thr": "THR"
+      "gps2d": "2D / {sats}"
     },
-    "rec": "REC",
-    "recStop": "Stop",
-    "recTitle": "Record flight (video + telemetry)",
-    "immersive": "Immersive",
-    "immersiveTitle": "Expand to full screen",
-    "exitImmersiveTitle": "Exit immersive",
-    "mapLayer": "Map layer",
     "command": {
-      "label": "CMD",
-      "receiveOnly": "RECEIVE ONLY",
-      "provisioning": "AUTHORISING",
-      "expiring": "ENDING SOON"
+      "label": "CMD"
     },
-    "openFlight": "打开飞行",
-    "mapToggle": "显示或隐藏小地图",
     "video": {
       "connecting": "连接中...",
       "cameraRecovering": "相机恢复中...",
@@ -8406,19 +6885,12 @@
       "label": "Resume",
       "effect": "Resumes the paused mission",
       "confirm": {
-        "title": "恢复任务",
-        "message": "从暂停处继续执行任务。",
-        "button": "恢复"
+        "title": "恢复任务"
       }
     },
     "takeControl": {
       "label": "Take control",
-      "effect": "ADOS Pilot takes control back from the flight controller",
-      "confirm": {
-        "title": "Take control of {drone}",
-        "message": "ADOS Pilot takes control and holds position. Centre the sticks to fly.",
-        "button": "Take control"
-      }
+      "effect": "ADOS Pilot takes control back from the flight controller"
     },
     "kill": {
       "label": "Kill Motors",
@@ -8452,33 +6924,12 @@
       "ready": "Ready",
       "active": "Active",
       "cooldown": "Cooling down",
-      "disabled": "Unavailable",
-      "cooldownRemaining": "Cooling down, {seconds}s",
-      "withCharges": "{state}, {charges} charges"
+      "disabled": "Unavailable"
     },
     "bar": {
       "label": "Skill bar",
-      "empty": "Empty slot {index}",
-      "slotName": "{label}, hotkey {hotkey}, {state}",
-      "slotNameNoKey": "{label}, {state}",
-      "noHotkey": "no hotkey",
-      "toggleOn": "on",
-      "toggleOff": "off",
-      "danger": "danger",
-      "announceActive": "{label} active",
-      "announceIdle": "{label} ready",
-      "announceDisabled": "{label} unavailable: {reason}",
-      "announceCooldown": "{label} cooling down",
-      "announceCharges": "{label}, {charges} charges",
-      "announceChargesEmpty": "{label} out of charges",
       "more": "更多技能"
     },
-    "tooltip": {
-      "hotkey": "Hotkey",
-      "gamepad": "Button {button}",
-      "none": "Unbound"
-    },
-    "flyModeFlag": "Cockpit",
     "confirmPadHint": "手柄：按住叉键。键盘：按住 Enter。",
     "plugin": {
       "confirm": {
@@ -8494,10 +6945,7 @@
       }
     },
     "radial": {
-      "label": "Skill quick-select",
-      "aimPrompt": "Aim to select a skill",
-      "releaseToFire": "Release to fire",
-      "highlighted": "{label} selected"
+      "label": "Skill quick-select"
     },
     "flyHere": {
       "label": "Fly Here",
@@ -8510,9 +6958,6 @@
     "editorTitle": "Edit Skill Bar",
     "editorHint": "Drag a skill onto a slot to bind it. Click a slot, then press a key or a gamepad button to bind it. Drag a slot onto the clear zone to empty it. The dispatcher is paused while editing.",
     "doneEditing": "Done",
-    "editBar": "Edit skill bar bindings",
-    "editBanner": "Editing — dispatch paused",
-    "openQuickSettings": "Open quick settings",
     "slotsLabel": "Hotbar slots",
     "dropToClear": "Drop a slot here to clear it",
     "drawerLabel": "Available skills",
@@ -8563,14 +7008,7 @@
     "announceButtonBound": "{label} bound to button {button}.",
     "announceKeyCleared": "Key cleared from slot {slot}.",
     "announceButtonCleared": "Button cleared from slot {slot}.",
-    "layoutSectionTitle": "Cockpit layout",
-    "layoutSectionLabel": "Cockpit chrome cards",
     "layoutHint": "Show or hide each cockpit card for this preset. The Skill Bar always stays visible.",
-    "layoutTopBar": "Top bar",
-    "layoutMinimap": "Minimap",
-    "layoutTelemetryStrip": "Telemetry strip",
-    "layoutProximityRadar": "Proximity radar",
-    "layoutToggle": "{card}, {state}",
     "layoutOn": "On",
     "layoutOff": "Off",
     "widgetsSectionTitle": "Cockpit widgets",
@@ -8609,8 +7047,6 @@
     "streaming": "Streaming",
     "tier": "Tier {tier}",
     "tracks": "{count} trk",
-    "utilization": "{pct}% utilization",
-    "utilizationNotReported": "Utilization not reported",
     "waitingForCapabilities": "Waiting for agent capabilities…",
     "capabilitiesNotReported": "未报告能力",
     "visionOff": "Off",
@@ -8619,11 +7055,6 @@
     "visionActive": "Active",
     "visionDegraded": "Degraded",
     "visionError": "Error"
-  },
-  "flyCockpit": {
-    "enableTitle": "Cockpit is off",
-    "enableBody": "Enable Cockpit to arm the Skill Bar, hotkeys, and gamepad controls in this cockpit.",
-    "enableButton": "Enable Cockpit"
   },
   "survey": {
     "coverage": {
@@ -8635,14 +7066,6 @@
       "lineSpacing": "航线间距",
       "gapWarning": "覆盖间隙：航线间距超出目标旁向重叠率"
     },
-    "warning": {
-      "fixedWingTurnaround": "航线间距小于固定翼转弯直径。在 {speed} m/s / {bank}° 倾斜角下无法完成相邻航线的 U 形掉头（最小转弯半径 {radius}）。请加大间距、降低速度或增大倾斜角。",
-      "fixedWingTurnaroundTitle": "固定翼掉头",
-      "turnRadius": "最小转弯半径",
-      "turnaroundExtension": "掉头引入/引出段"
-    },
-    "alignToWind": "对准风向",
-    "alignToWindHint": "旋转测绘网格，使航段沿逆风和顺风方向飞行",
     "targetGsd": "目标 GSD",
     "exposureTime": "曝光时间",
     "maxSafeSpeed": "最大安全速度",
@@ -8650,8 +7073,7 @@
   },
   "simulation": {
     "roundedTurns": {
-      "label": "圆弧转弯",
-      "hint": "以平滑转弯绘制模拟路径。仅用于显示；除非航点使用样条曲线指令，否则无人机仍按直线航段飞行。"
+      "label": "圆弧转弯"
     }
   },
   "poi": {
@@ -9024,13 +7446,8 @@
     "armed": "Armed",
     "disarmed": "Disarmed",
     "reach": {
-      "lan": "Direct · LAN",
-      "direct-fc": "Direct FC",
-      "relay-proxy": "WFB relay",
-      "none": "Unreachable",
       "acknowledged": "Commands travel over the LAN and return the vehicle's own acknowledgement",
-      "directFcLive": "Driven directly through its live flight-controller link, returning the vehicle's own acknowledgement",
-      "tailnet": "Tailscale"
+      "directFcLive": "Driven directly through its live flight-controller link, returning the vehicle's own acknowledgement"
     },
     "bearer": {
       "lan": "Direct · LAN",
@@ -9198,7 +7615,6 @@
       "txPower": "TX power",
       "txFrames": "TX frames",
       "rxFrames": "RX frames",
-      "mode": "Control mode",
       "channelSource": "Channel source",
       "pic": "Pilot in command",
       "relayRole": "Relay role"
@@ -9280,7 +7696,6 @@
     "checkForUpdates": "Check for updates",
     "checking": "Checking…",
     "upToDate": "You are on the latest version.",
-    "version": "版本 {version}",
     "thirdPartyNotices": "第三方许可"
   },
   "batteryHealth": {
@@ -9361,21 +7776,12 @@
       "peerApi": "The relay works, but the drone's own API failed: {detail}"
     }
   },
-  "diagnosticsExport": {
-    "exportJson": "Export JSON",
-    "copyToClipboard": "Copy to Clipboard",
-    "copied": "Copied",
-    "copyFailed": "Copy failed"
-  },
   "offlineMapManager": {
     "offlineWarning": "You are offline. Cached tiles will be used for maps.",
     "customSourceTitle": "Custom Map Source",
     "cacheTitle": "Offline Map Cache",
-    "browsingTiles": "{count} tiles kept from browsing",
-    "downloadedTiles": "{count} tiles in downloaded areas",
     "storageUsage": "{used} of {quota} browser storage used",
     "unavailable": "Tile cache unavailable: {error}",
-    "clearing": "Clearing...",
     "clearRuntime": "Clear browsing cache",
     "clearPinned": "Clear downloaded areas",
     "clearRuntimeConfirm": "Clear the map tiles kept from browsing? Downloaded areas stay.",
@@ -9442,7 +7848,6 @@
       "receivers": {
         "title": "Receivers",
         "none": "No receiver is reporting.",
-        "fix": "Fix",
         "sats": "Satellites",
         "hdop": "HDOP",
         "position": "Position",
@@ -9541,8 +7946,7 @@
       "module": {
         "label": "Module",
         "ok": "OK",
-        "mismatch": "Band mismatch",
-        "transport": "Transport"
+        "mismatch": "Band mismatch"
       },
       "channel": {
         "freq": "ch {freq} MHz",
@@ -9574,7 +7978,6 @@
           "max_power": "Maximum power"
         },
         "unknownKind": "Rule {kind}",
-        "subBand": "Sub-band {band}",
         "dutyAirtime": "{airtime} / {budget} s per {window} s",
         "dutyUsed": "{used} % of {limit} %",
         "dwell": "{last} / {limit} ms per {per} s",
@@ -9737,8 +8140,6 @@
       "noFix": "no fix"
     },
     "overview": {
-      "fallbackTitle": "Visor",
-      "waitingForStatus": "Waiting for agent status…",
       "notRead": "Not read yet.",
       "battery": "Battery",
       "batteryNone": "No battery gauge on this node.",
@@ -9788,29 +8189,16 @@
   "basemap": {
     "fieldPackActive": "Field pack: {name}",
     "fieldPackUnreachable": "No field pack reachable. Showing STREETS until the ground station serves one.",
-    "fieldPackSelect": "Field pack"
+    "fieldPackSelect": "Field pack",
+    "name": {
+      "osm": "OSM"
+    }
   },
   "hud": {
     "range": {
       "label": "Follow range",
-      "following": "FOLLOWING",
-      "acquiring": "ACQUIRING",
-      "coasting": "COASTING",
       "searching": "SEARCHING",
-      "holding": "HOLD",
-      "lost": "LOST",
-      "idle": "IDLE",
-      "stale": "STALE",
-      "agl": "AGL",
-      "dep": "DEP",
       "brg": "BRG",
-      "rng": "RNG",
-      "baro": "BARO",
-      "lidar": "LIDAR",
-      "gnd": "GND",
-      "box": "BOX",
-      "lat": "LAT",
-      "strict": "STRICT",
       "smart": "SMART"
     },
     "nav": {
@@ -9844,14 +8232,6 @@
       "streamConnecting": "{node} · 连接中",
       "streamUnreachable": "{node} · 无法从此浏览器访问"
     },
-    "followSkill": {
-      "title": "Follow",
-      "reacquire": "Re-acquire after occlusion",
-      "strictHint": "Strict: stop and hold when the lock is lost.",
-      "smartHint": "Smart: coast on the prediction and re-acquire a matching person.",
-      "phase": "Phase",
-      "notInstalled": "Follow-me is not installed on this node."
-    },
     "detector": {
       "idle": "DETECTOR IDLE",
       "rejected": "NO DETECTOR ON THIS CAMERA",
@@ -9863,14 +8243,12 @@
   "aircraftSetup": {
     "title": "Aircraft setup",
     "description": "Calibration, initial tune and the ADOS Pilot hand-over, run by the drone's agent. Each step can be run again on its own.",
-    "noDrone": "请在上方选择要设置的无人机。",
     "noAgent": "This drone has no reachable ADOS agent on this network. Use the flight controller pages for direct setup.",
     "loading": "Reading the aircraft setup…",
     "loadError": "Could not read the aircraft setup: {error}",
     "retry": "Retry",
     "noFc": "No flight controller identified yet. Check the flight controller link.",
     "steps": "Steps",
-    "rerun": "Run this step again",
     "live": "Live",
     "result": "Result",
     "holdTo": "Hold to {action}",
@@ -9927,8 +8305,7 @@
       "d": "Distance from home",
       "h": "Height above home",
       "hs": "Horizontal speed",
-      "vs": "Vertical speed",
-      "agl": "Height above the ground"
+      "vs": "Vertical speed"
     },
     "fly": "Fly",
     "flyTitle": "Open the flight screen",
@@ -9951,7 +8328,6 @@
       "licenseClass": "执照等级",
       "licenseExpiry": "执照有效期至",
       "priorPicHours": "既往机长飞行小时数",
-      "casaArn": "CASA ARN",
       "faaTrustId": "FAA TRUST ID",
       "organisation": "机构",
       "operatorName": "运营人名称",
@@ -10105,7 +8481,6 @@
         "rc_tx": "遥控器"
       }
     },
-    "pageTitle": "运营人与航空器",
     "pageBlurb": "飞手、组织、保险、航空器、电池和设备登记。用于合规导出以及每次飞行的飞手、航空器和载荷快照。"
   },
   "fcCalibration": {
@@ -10131,229 +8506,13 @@
     }
   },
   "fcGimbal": {
-    "title": "云台",
-    "subtitle": "挂载类型、轴限位、RC 速率和手动控制",
-    "px4Note": "PX4 使用 MNT_MODE_IN 作为云台输入，使用 MNT_MAN_* 作为 AUX 控制输入。",
-    "configTitle": "云台配置",
-    "configDesc": "挂载类型和默认行为",
-    "inputMode": "输入模式",
-    "mountType": "挂载类型",
-    "defaultMode": "默认模式",
-    "axisTitle": "轴限位",
-    "axisDesc": "各轴的最小/最大角度",
-    "axis": {
-      "Pitch": "俯仰",
-      "Roll": "横滚",
-      "Yaw": "偏航"
-    },
-    "min": "最小",
-    "max": "最大",
-    "rcRate": "RC 速率",
-    "rcTitle": "RC 输入",
-    "rcDesc": "将 RC 通道映射到云台轴控制",
-    "rcTilt": "俯仰（Tilt）输入",
-    "rcRoll": "横滚输入",
-    "rcPan": "偏航（Pan）输入",
-    "rcAssignHint": "在接收机面板中将云台轴分配给 RC 通道：RCx_OPTION 212（Mount1 横滚）、213（Mount1 俯仰）、214（Mount1 偏航）。",
-    "liveTitle": "实时状态",
-    "liveDesc": "当前云台姿态",
-    "mountModeTitle": "挂载模式",
-    "mountModeDesc": "发送 DO_MOUNT_CONFIGURE 命令以更改当前模式",
-    "activeMode": "当前模式",
     "setMode": "设置模式",
-    "manualTitle": "手动控制",
-    "manualDesc": "调整云台指向；松开滑块时发送角度",
-    "pitchAria": "云台俯仰",
-    "yawAria": "云台偏航",
     "center": "回中",
-    "roiTitle": "设置 ROI",
-    "roiDesc": "将云台指向某个 GPS 位置",
     "latitude": "纬度",
     "longitude": "经度",
-    "altitude": "高度",
-    "setRoi": "设置 ROI"
-  },
-  "fcFailsafe": {
-    "failsafeConfiguration": "失控保护配置",
-    "configureFailsafeActionsForLoss": "配置失去遥控、电池电量不足及 GCS 链路丢失时的失控保护动作",
-    "radioFailsafe": "遥控失控保护",
-    "triggeredWhenTheRCThrottle": "当 RC 油门通道低于阈值或接收机丢失时触发",
-    "shortFailsafe": "短时失控保护",
-    "triggeredOnBriefSignalLoss": "信号短暂丢失时触发",
-    "longFailsafe": "长时失控保护",
-    "triggeredOnExtendedSignalLoss": "信号长时间丢失时触发",
-    "throttleFailsafe": "油门失控保护",
-    "triggeredOnRCThrottleLoss": "RC 油门信号丢失时触发",
-    "batteryFailsafe": "电池失控保护",
-    "triggeredOnLowBatteryVoltage": "电池电压过低时触发",
-    "batteryFailsafePX4": "电池失控保护（PX4）",
-    "actionOnLowAndCritical": "电池低电量和严重低电量时的动作",
-    "gcsFailsafe": "GCS 失控保护",
-    "triggeredOnGCSLinkLoss": "GCS 链路丢失时触发",
-    "ekfCrashFailsafe": "EKF 与坠机失控保护",
-    "triggeredOnNavigationVarianceOr": "导航方差异常或检测到坠机时触发",
-    "terrainFailsafe": "地形失控保护",
-    "triggeredWhenTerrainDataIs": "地形跟随期间地形数据不可用时触发",
-    "failsafeOptions": "失控保护选项",
-    "fsOPTIONSBitmaskAdditionalFailsafe": "FS_OPTIONS 位掩码 — 附加失控保护行为",
-    "rcChannelOptions": "RC 通道选项",
-    "perChannelRCSwitchFunctions": "各通道 RC 开关功能（RCn_OPTION）",
-    "geofence": "地理围栏",
-    "geographicalBoundaryEnforcement": "地理边界限制",
-    "geofencePX4": "地理围栏（PX4）",
-    "px4GeofenceActionAndLimits": "PX4 地理围栏动作与限制",
-    "throttlePWMThreshold": "油门 PWM 阈值",
-    "timeoutS": "超时（秒）",
-    "rcFailsafeTimeoutS": "RC 失控保护超时（秒）",
-    "throttlePWMValue": "油门 PWM 值",
-    "lowVoltageThreshold": "低电压阈值",
-    "lowThreshold": "低阈值",
-    "timeout": "超时",
-    "maxAltitude": "最大高度",
-    "maxRadius": "最大半径",
-    "minAltitude": "最小高度",
-    "radioFailsafeAction": "遥控失控保护动作",
-    "action": "动作",
-    "voltageSource": "电压来源",
-    "lowVoltageAction": "低电压动作",
-    "batteryFailsafeAction": "电池失控保护动作",
-    "gcsFailsafeAction": "GCS 失控保护动作",
-    "ekfFailsafeAction": "EKF 失控保护动作",
-    "crashCheck": "坠机检测",
-    "terrainFollowing": "地形跟随",
-    "breachAction": "越界动作",
-    "ekfPosTitle": "EKF 位置失控保护（PX4）",
-    "maxEph": "最大 EPH（m）",
-    "maxEvh": "最大 EVH（m/s）",
-    "throttleHint": "当油门 PWM 低于此值时，将触发遥控失控保护动作。请将其设置为比遥控发射机最低油门输出低约 10μs。",
-    "px4BattFractionHint": "剩余电量比例（0.15 = 剩余 15%），而非电压。"
-  },
-  "fcPower": {
-    "powerBattery": "电源 / 电池",
-    "batteryCapacityCurrentSensorCalibration": "电池容量、电流传感器校准、实时电芯监测",
-    "batterySettings": "电池设置",
-    "minCellVoltageV": "最低单芯电压 (V)",
-    "maxCellVoltageV": "最高单芯电压 (V)",
-    "warningCellVoltageV": "警告单芯电压 (V)",
-    "capacityMAh": "容量 (mAh)",
-    "currentSensorCalibration": "电流传感器校准",
-    "battery1Failsafe": "电池 1 失控保护",
-    "battery2Settings": "电池 2 设置",
-    "battery2Failsafe": "电池 2 失控保护",
-    "batteryMonitorType": "电池监测类型",
-    "batteryCapacity": "电池容量",
-    "ampsPerVolt": "每伏安培数",
-    "currentSensorZeroOffset": "电流传感器零点偏移",
-    "lowVoltage": "低电压",
-    "criticalVoltage": "临界电压",
-    "lowMAhRemaining": "低剩余容量 (mAh)",
-    "criticalMAhRemaining": "临界剩余容量 (mAh)",
-    "battery2MonitorType": "电池 2 监测类型",
-    "battery2Capacity": "电池 2 容量",
-    "battery2AmpsPerVolt": "电池 2 每伏安培数",
-    "battery2CurrentSensorZero": "电池 2 电流传感器零点偏移",
-    "cellVoltageBelowWhichFailsafe": "单芯电压低于此值时触发失控保护。默认：3.30V",
-    "fullChargeVoltagePerCell": "单芯满电电压，用于自动检测电芯数。默认：4.30V",
-    "cellVoltageWarningThresholdDefault": "单芯电压警告阈值。默认：3.50V",
-    "batteryCapacityInMAhSet": "电池容量 (mAh)。设为 0 则自动检测。"
+    "altitude": "高度"
   },
   "fcPanels": {
-    "bfMotorsPanel": {
-      "motorsESC": "电机与电调",
-      "motorConfigurationESCProtocolAnd": "电机配置、电调协议与电机测试",
-      "escProtocol": "电调协议",
-      "communicationProtocolBetweenFCAnd": "FC 与电调之间的通信协议",
-      "protocol": "协议",
-      "pwmRate": "PWM 频率",
-      "dshotIsADigitalProtocol": "DShot 为数字协议，PWM 频率设置不适用。",
-      "throttle": "油门",
-      "motorThrottleRangeAndIdle": "电机油门范围与怠速设置",
-      "minThrottle": "最小油门",
-      "maxThrottle": "最大油门",
-      "minCommand": "最小指令值",
-      "motorTest": "电机测试",
-      "testIndividualMotorsDISARMEDState": "单独测试各电机。需处于上锁（DISARMED）状态。",
-      "dshotCommands": "DShot 命令",
-      "beaconSpinDirectionAnd3D": "信标、旋转方向与 3D 模式。需处于上锁（DISARMED）状态。",
-      "timing": "时序",
-      "gyroAndPIDLoopRate": "陀螺仪与 PID 循环频率配置",
-      "gyroSyncDenom": "陀螺仪同步分频",
-      "pidProcessDenom": "PID 处理分频",
-      "gyroSampleRateFC": "陀螺仪采样率 (FC)",
-      "effectivePIDLoop": "实际 PID 循环频率",
-      "theFlightControllerDidNot": "飞控未报告其陀螺仪频率（需要 MSP API 1.43+）。"
-    },
-    "cameraPanel": {
-      "camera": "相机",
-      "cameraTriggerServoSettingsDistance": "相机触发、舵机设置、按距离拍摄",
-      "cameraConfiguration": "相机配置",
-      "cameraTypeAndTriggerMethod": "相机类型和触发方式",
-      "servoTrigger": "舵机触发",
-      "pwmValuesForServoBased": "舵机快门的 PWM 值",
-      "servoOffPWM": "舵机关闭 PWM",
-      "servoOnPWM": "舵机开启 PWM",
-      "pulseDuration": "脉冲时长",
-      "distanceTrigger": "距离触发",
-      "automaticCaptureAtDistanceIntervals": "按距离间隔自动拍摄",
-      "triggerDistance": "触发距离",
-      "setTo0ToDisable": "设为 0 以禁用按距离触发",
-      "surveyHelper": "测绘助手",
-      "calculateTriggerDistanceFromSurvey": "根据测绘参数计算触发距离",
-      "altitude": "高度",
-      "cameraFOV": "相机视场角",
-      "overlap": "重叠率",
-      "calculatedDistance": "计算距离：",
-      "manualTrigger": "手动触发",
-      "triggerCameraManually": "手动触发相机",
-      "intervalTrigger": "定时触发",
-      "triggerCameraAtAFixed": "按固定时间间隔触发相机",
-      "interval": "间隔",
-      "apply": "应用",
-      "triggerCamera": "触发相机"
-    },
-    "gpsPanel": {
-      "gpsProtocolAndGPSRescue": "GPS 协议和 GPS Rescue（返航）配置",
-      "gpsProtocol": "GPS 协议",
-      "provider": "提供方",
-      "sbasMode": "SBAS 模式",
-      "autoConfig": "自动配置",
-      "autoBaud": "自动波特率",
-      "galileoSupport": "Galileo 支持",
-      "gpsRescue": "GPS 救援",
-      "betaflightReturnToHome": "Betaflight 返航",
-      "maxRescueAngle": "最大救援角度",
-      "initialAltitude": "初始高度",
-      "descentDistance": "下降距离",
-      "groundSpeed": "地速",
-      "throttleMin": "最小油门",
-      "throttleMax": "最大油门",
-      "throttleHover": "悬停油门",
-      "sanityChecks": "合理性检查",
-      "minSatellites": "最少卫星数",
-      "gps": "GPS",
-      "gpsRescueMustAlsoBe": "GPS 救援还必须在“模式”页中作为模式启用（分配到 AUX 通道）才能生效。"
-    },
-    "arduPilotGpsPanel": {
-      "gpsReceiverTypeGNSSConstellations": "GPS 接收机类型、GNSS 星座、融合及 GPS 航向",
-      "receivers": "接收机",
-      "gps1Type": "GPS 1 类型",
-      "gps2Type": "GPS 2 类型",
-      "autoSwitch": "自动切换",
-      "primaryGPS": "主 GPS",
-      "blendMask": "融合掩码",
-      "constellationsRate": "星座与速率",
-      "updateRate": "更新频率",
-      "sbasMode": "SBAS 模式",
-      "autoConfig": "自动配置",
-      "navFilter": "导航滤波器",
-      "minElevation": "最小仰角",
-      "gnssConstellations": "GNSS 星座",
-      "gpsForYawAntennaOffsets": "GPS 航向与天线偏移",
-      "movingBaselineType": "移动基线类型",
-      "driverOptions": "驱动选项",
-      "gps": "GPS",
-      "gpsForYawNeedsA": "GPS 航向需要一对移动基线接收机（GPS 类型 17/18 或 22/23）。天线偏移为主天线在机体坐标系中的位置。"
-    },
     "rcCalibrationWizard": {
       "calibrateRCTransmitterStickEndpoints": "校准遥控器摇杆端点和微调。请将所有摇杆和开关拨到极限位置。",
       "beforeYouStart": "开始之前",
@@ -10397,7 +8556,6 @@
       "exportSigningKey": "导出签名密钥",
       "exportingRotatesTheKeyA": "导出会轮换密钥：系统将生成新的 32 字节密钥，写入飞控并复制到剪贴板。旧密钥将立即失效。",
       "theNewKeyNeverAppears": "新密钥不会显示在屏幕上。请在 60 秒内将其粘贴到目标位置，之后剪贴板将自动清空。",
-      "type": "类型",
       "cancel": "取消",
       "rotateAndCopy": "轮换并复制",
       "rotatingKey": "正在轮换密钥…",
@@ -10409,135 +8567,6 @@
       "typeToContinue": "输入 <word>EXPORT</word> 以继续。",
       "pasteWithin": "请在 {seconds} s 内粘贴到另一个浏览器或备份存储中。",
       "autoClearsIn": "剪贴板将在 {seconds} s 后自动清除"
-    },
-    "framePanel": {
-      "frameConfiguration": "机架配置",
-      "vehicleFrameClassTypeAnd": "载具机架类别、类型和电机布局",
-      "notApplicableForThisVehicle": "不适用于此载具类型",
-      "frameConfigurationIsNotApplicable": "机架配置不适用于固定翼飞机。",
-      "frameSelection": "机架选择",
-      "roverFrameClassAndMotor": "车辆机架类别和电机布置",
-      "thrusterConfiguration": "推进器配置",
-      "selectAirframeClassAndConfiguration": "选择机架类别和配置类型",
-      "motorLayout": "电机布局",
-      "loadingParameters": "正在加载参数...",
-      "motors": "电机：",
-      "class": "类别：",
-      "type": "类型：",
-      "frameCLASS": "FRAME_CLASS",
-      "frameTYPE": "FRAME_TYPE",
-      "frameCONFIG": "FRAME_CONFIG",
-      "frameTypeNotUsed": "此机架类别不使用",
-      "unknown": "未知",
-      "typeUnrecognised": "无法识别（本机的值）",
-      "typeUnknownNote": "该飞行器报告 {param} = {value}，本版本没有对应的电机布局。数值按原样显示且不会被更改；仅在需要重新配置机架时才选择列表中的类型。",
-      "selectClassForLayout": "选择机架类别以查看电机布局。",
-      "noLayoutForType": "{cls} 机架类型 {type} 无电机布局。",
-      "noLayoutForClass": "{cls} 无电机布局图。",
-      "classStillSent": "{description}。{param} 仍会发送到飞控。"
-    },
-    "sensorsPanel": {
-      "flowSetup": {
-        "yawPresets": "预设",
-        "yawDegrees": "{deg}°（正值：传感器 X 轴在机头右侧）",
-        "yawCaution": "数值错误会使光流反馈反向，可能导致飞机失控飞走。",
-        "yawNotNumber": "请输入以厘度为单位的数字",
-        "yawOutOfRange": "超出范围：ArduPilot 接受 {min} 到 {max} 厘度",
-        "yawNotStep": "必须是 {step} 厘度的整数倍",
-        "yawLegacy": "{value} 看起来是旧的 45° 步进设置。ArduPilot 会将其读作 {deg}°。如需 {angle}°，请输入 {cdeg}。",
-        "yawSaveBlocked": "FLOW_ORIENT_YAW 无效：保存前请修正"
-      },
-      "sensors": "传感器",
-      "rangefinderOpticalFlowAirspeedBarometer": "测距仪、光流、空速计、气压计配置",
-      "rangefinder": "测距仪",
-      "rangefinderSensors": "测距传感器",
-      "ekfRangeConfig": "EKF 测距配置",
-      "rangeAidEnable": "启用测距辅助",
-      "maxHeightM": "最大高度 (m)",
-      "noiseM": "噪声 (m)",
-      "minRangeM": "最小量程 (m)",
-      "liveDistance": "实时距离",
-      "sensorType": "传感器类型",
-      "analogPin": "模拟引脚",
-      "minDistance": "最小距离",
-      "maxDistance": "最大距离",
-      "opticalFlow": "光流",
-      "xScaler": "X 缩放系数",
-      "yScaler": "Y 缩放系数",
-      "yawOrientation": "偏航方向",
-      "airspeed": "空速",
-      "pressureOffset": "压力偏移",
-      "speedRatio": "速度比",
-      "liveAirspeed": "实时空速",
-      "barometer": "气压计",
-      "absolutePressure": "绝对气压",
-      "groundTemperature": "地面温度",
-      "primaryBarometer": "主气压计"
-    },
-    "preArmPanel": {
-      "healthCheck": "健康检查",
-      "sensorStatus": "传感器状态",
-      "ekfStatus": "EKF 状态",
-      "extendedKalmanFilterVariance": "扩展卡尔曼滤波器方差",
-      "vibration": "振动",
-      "accelerometerVibrationLevelsMS": "加速度计振动水平 (m/s/s)",
-      "positionFixAndSatelliteInfo": "定位状态与卫星信息",
-      "preArmChecks": "解锁前检查",
-      "flightReadinessVerification": "飞行就绪验证",
-      "blockers": "阻碍项",
-      "notes": "备注",
-      "noActiveFlags": "无活动标志。",
-      "gps": "GPS",
-      "sensorStatusEKFVibrationGPS": "传感器状态、EKF、振动、GPS 及解锁前检查",
-      "sensorsHealthy": "{healthy}/{total} 个传感器正常"
-    },
-    "ledPanel": {
-      "ledConfiguration": "LED 配置",
-      "notificationLEDTypesBrightnessAnd": "通知 LED 类型、亮度和颜色来源",
-      "betaflightLEDStrip": "Betaflight LED 灯带",
-      "ledStripConfigurationForBetaflight": "Betaflight LED 灯带配置",
-      "ledTypes": "LED 类型",
-      "selectEnabledLEDHardwareBitmask": "选择启用的 LED 硬件（位掩码）",
-      "stripSettings": "灯带设置",
-      "ledCountAndBrightnessLevel": "LED 数量和亮度级别",
-      "stripLength": "灯带长度",
-      "colourSource": "颜色来源",
-      "whereTheNotificationLEDTakes": "通知 LED 的颜色来源",
-      "patternPreview": "模式预览",
-      "visualRepresentationOfLEDStrip": "LED 灯带可视化",
-      "betaflightLEDStripUsesPacked": "Betaflight LED 灯带使用打包的位置/功能/颜色位掩码，最好通过 CLI 进行配置。",
-      "useThe": "使用",
-      "useLedCommand": "在 FC 控制台面板中使用 <cmd>led</cmd> 命令配置 LED 灯带分配。",
-      "ledCmdShow": "显示当前 LED 灯带配置",
-      "ledCmdExample": "示例：设置 LED 0",
-      "colorCmd": "显示/设置 LED 颜色",
-      "brightness": "亮度",
-      "brightnessOff": "关",
-      "brightnessLow": "低",
-      "brightnessMedium": "中",
-      "brightnessHigh": "高",
-      "bitmaskValue": "位掩码：{value} (0x{hex})",
-      "unitLeds": "个 LED",
-      "moreLeds": "另外 +{n} 个"
-    },
-    "mixerProfilePanel": {
-      "mixerProfiles": "混控配置文件",
-      "platformTypeMotorAndServo": "平台类型、电机和舵机数量",
-      "activeMixerProfile": "当前混控配置文件",
-      "notReportedByTheFC": "FC 未报告",
-      "platform": "平台",
-      "motorSlotsFCMax": "电机槽位（FC 最大值）",
-      "servoSlotsFCMax": "舵机槽位（FC 最大值）",
-      "motorDirectionInverted": "电机方向反转",
-      "motorStopOnLow": "低油门时停止电机",
-      "hasFlaps": "带襟翼",
-      "appliedPreset": "已应用预设",
-      "mixerTables": "混控表",
-      "motorAndServoMixerRules": "电机和舵机混控规则",
-      "activeMixerInfo": "当前混控信息",
-      "writeToFC": "写入 FC",
-      "theMixerProfileChangedAnd": "混控配置文件已更改，下方表格读取自之前的配置文件。写入前请重新读取。",
-      "unsavedChangesUseWriteTo": "有未保存的更改：使用“写入 FC”进行保存。"
     },
     "arduPilotCalibrations": {
       "setTheReferenceLevelHorizon": "为飞控设置水平基准。",
@@ -10566,30 +8595,6 @@
       "compassmotTip3": "已装桨：测试中电机会转动",
       "compassmotTip4": "干扰低于 30% 可接受，低于 15% 为良好"
     },
-    "telRadioPanel": {
-      "telemetryRadio": "数传电台",
-      "radioLinkStatusAndSerial": "电台链路状态和串口配置",
-      "linkStatus": "链路状态",
-      "liveRADIOSTATUSTelemetry": "实时 RADIO_STATUS 遥测",
-      "localRSSI": "本地 RSSI",
-      "remoteRSSI": "远端 RSSI",
-      "txBuffer": "TX 缓冲区",
-      "noiseDeviceScale": "噪声（设备刻度）",
-      "rxErrors": "RX 错误",
-      "fixed": "已纠正",
-      "serialPortConfiguration": "串口配置",
-      "protocolAndBaudRateFor": "遥测端口的协议和波特率",
-      "protocol": "协议",
-      "baudRate": "波特率",
-      "systemIdentification": "系统标识",
-      "mavlinkSystemAndGCSIDs": "用于多机配置的 MAVLink 系统 ID 和地面站 ID",
-      "notPresent": "不存在",
-      "noRadioTelemetry": "无实时电台遥测：最近未收到 RADIO_STATUS",
-      "px4BaudUnderPorts": "PX4 在“端口”中设置数传端口波特率（SER_TEL1_BAUD、SER_TEL2_BAUD）。此页面不会向飞控写入任何内容。",
-      "vehicleSystemId": "飞行器系统 ID",
-      "gcsSystemId": "地面站系统 ID",
-      "uniqueSysidHint": "同一链路上的每架飞行器需要唯一的 SYSID_THISMAV。默认地面站 ID 为 255。"
-    },
     "signingEnabledSection": {
       "signingEnabled": "已启用签名",
       "keyFingerprint": "密钥指纹",
@@ -10606,101 +8611,14 @@
       "exportKey": "导出密钥",
       "disableSigning": "禁用签名"
     },
-    "geozoneZoneEditor": {
-      "removeZone": "删除区域",
-      "type": "类型",
-      "shape": "形状",
-      "minAltitudeM": "最低高度 (m)",
-      "maxAltitudeM": "最高高度 (m)",
-      "fenceAction": "围栏动作",
-      "lat": "纬度",
-      "lon": "经度",
-      "removeVertex": "删除顶点",
-      "polygonZonesNeedAtLeast": "多边形区域上传前至少需要 3 个顶点。",
-      "altitudesRelativeToSeaLevel": "高度相对于海平面",
-      "addVertex": "添加顶点"
-    },
-    "portsPanel": {
-      "serialPorts": "串口",
-      "connectToADroneTo": "请连接无人机以配置串口。",
-      "protocolAndBaudRateFor": "各串口的协议和波特率",
-      "loadingSerialParameters": "正在加载串口参数...",
-      "saveChanges": "保存更改",
-      "serialPortChangesRequireA": "串口更改需重启后生效。",
-      "clickQuotReadFromFC": "点击\"从飞控读取\"以加载串口参数。",
-      "px4AutoDetectsPortProtocols": "PX4 会自动检测端口协议。请在下方配置波特率。",
-      "port": "端口",
-      "label": "标签",
-      "protocol": "协议",
-      "baudRate": "波特率"
-    },
-    "auxModesPanel": {
-      "auxiliaryModes": "辅助模式",
-      "configureModeActivationViaAUX": "通过 AUX 通道 PWM 范围配置模式激活",
-      "liveRCChannels": "实时 RC 通道",
-      "currentAUXChannelPWMValues": "当前 AUX 通道 PWM 值",
-      "channel": "通道",
-      "addRange": "添加范围",
-      "addMode": "添加模式",
-      "assignANewModeTo": "为 AUX 通道分配新模式",
-      "mode": "模式",
-      "add": "添加",
-      "noModeRangesConfiguredAdd": "尚未配置模式范围。请在上方添加模式以开始。",
-      "thisConnectionCannotWriteMode": "此连接无法写入模式范围"
-    },
-    "debugPanel": {
-      "debugValues": "调试值",
-      "table": "表格",
-      "graph": "图表",
-      "exportCSV": "导出 CSV",
-      "clear": "清除",
-      "noDebugValuesReceived": "未收到调试值",
-      "name": "名称",
-      "value": "值",
-      "type": "类型",
-      "lastUpdate": "最后更新",
-      "selectValuesAboveToView": "在上方选择值以查看图表"
-    },
-    "batteryProfilePanel": {
-      "batteryProfiles": "电池配置文件",
-      "voltageThresholdsCapacityAndCurrent": "电压阈值、容量和电流传感器设置",
-      "activeProfile": "当前配置文件",
-      "cellVoltages001V": "单节电压 (0.01 V)",
-      "capacity": "容量",
-      "capacityUnit": "容量单位",
-      "currentSensor": "电流传感器",
-      "scaleMVAX10": "比例 (mV/A x10)",
-      "offsetMA": "偏移 (mA)",
-      "voltageSource": "电压来源",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "actuatorPanel": {
-      "actuatorConfiguration": "执行器配置",
-      "px4ControlAllocationMotorGeometry": "PX4 控制分配 — 电机几何布局与输出映射",
-      "motorGeometry": "电机几何布局",
-      "rotorCount": "旋翼数量",
-      "motor": "电机",
-      "xFwd": "X（前）",
-      "yRight": "Y（右）",
-      "zDown": "Z（下）",
-      "pwmOutputFunctions": "PWM 输出功能",
-      "controlSurfaces": "控制舵面",
-      "surfaceCount": "舵面数量",
-      "actuatorTest": "执行器测试"
-    },
     "pX4CalibrationsSection": {
-      "px4OnlyCalibrations": "PX4 专用校准",
       "quickLevelPX4": "快速水平校准（PX4）",
       "setLevelReferenceFromCurrent": "以当前姿态设置水平基准。开始前请将飞行器水平放置。",
       "quickLevelCalibrationSaved": "快速水平校准已保存",
       "vehicleHeadingTrueDegrees": "飞行器航向（真北，度）",
       "knownHeadingCompassCalibration": "已知航向罗盘校准",
       "calibrateTheCompassFromThe": "根据世界磁场模型和飞行器机头所指航向校准罗盘。需要定位锁定，无需旋转飞行器。",
-      "compassCalibrationSaved": "罗盘校准已保存",
-      "thermalCalibration": "温度校准",
-      "additionalCalibrationOptionsAvailableOn": "PX4 固件提供的其他校准选项",
-      "configureAndTriggerThermalCalibration": "请在“传感器”部分的“温度校准”面板中配置并触发温度校准。校准将在下次冷启动时运行。"
+      "compassCalibrationSaved": "罗盘校准已保存"
     },
     "importKeyModal": {
       "close": "关闭",
@@ -10715,97 +8633,13 @@
       "tryAgain": "重试"
     },
     "blackboxPanel": {
-      "blackbox": "黑匣子",
-      "flightDataRecordingDeviceAnd": "飞行数据记录设备和记录速率",
-      "loggingDevice": "记录设备",
-      "device": "设备",
-      "logRate": "记录速率",
-      "numerator": "分子",
-      "denominator": "分母",
       "readingStorageInfo": "正在读取存储信息...",
       "downloadLogs": "下载日志",
       "erase": "擦除",
       "downloadingBlackboxLog": "正在下载黑匣子日志…"
     },
-    "adjustmentsPanel": {
-      "adjustments": "调整",
-      "inFlightParameterAdjustmentVia": "通过 RC 通道在飞行中调整参数",
-      "liveRCChannels": "实时 RC 通道",
-      "currentAUXChannelPWMValues": "当前 AUX 通道 PWM 值",
-      "noAdjustmentsConfigured": "未配置任何调整。",
-      "whenChannel": "当通道",
-      "applyFunction": "应用功能",
-      "viaChannel": "通过通道",
-      "activationRange": "激活范围",
-      "assignRCChannelRangesTo": "分配 RC 通道范围，以便在飞行中调整 PID、速率及其他参数。每项调整对应一个开关通道（激活范围）和一个调整通道（数值）。",
-      "addAdjustment": "添加调整"
-    },
-    "gpsConfigSection": {
-      "gpsConfiguration": "GPS 配置",
-      "antennaPositionOffsetRelativeTo": "天线位置偏移（相对于 IMU）",
-      "notOnThisFirmware": "此固件不支持",
-      "gnssConstellation": "GNSS 星座",
-      "antennaPositionOffsetsAndConstellation": "天线位置偏移与卫星系统选择",
-      "read": "读取",
-      "save": "保存"
-    },
-    "px4ControlAllocationPanel": {
-      "controlAllocation": "控制分配",
-      "px4AirframeAllocationMethodRotor": "PX4 机架、分配方法、旋翼系数、舵面和倾转舵机",
-      "airframe": "机架",
-      "reversibleMotors": "可反转电机",
-      "rotors": "旋翼",
-      "setARotorCountTo": "设置旋翼数量以配置旋翼系数。",
-      "controlSurfaces": "舵面",
-      "tiltServos": "倾转舵机",
-      "reversibleMotorsCARREV": "可反转电机 (CA_R_REV)",
-      "allocationMethod": "分配方法",
-      "reversibleNone": "无",
-      "reversibleBits": "{value} — 已置位…",
-      "rotorCount": "旋翼数量",
-      "surfaceCount": "舵面数量",
-      "tiltServoCount": "倾转舵机数量",
-      "rotorN": "旋翼 {n}",
-      "surfaceN": "舵面 {n}",
-      "tiltN": "倾转 {n}"
-    },
     "bfMotorTest": {
-      "iConfirmAllPropellersHave": "我确认已拆下所有螺旋桨",
-      "motorTestIsNotAvailable": "此链路不支持电机测试。",
-      "disarmToTestMotors": "上锁后才能测试电机",
-      "waitingForTheFlightController": "正在等待飞控的电机输出报告。",
-      "masterThrottle": "主油门",
-      "masterThrottle2": "主油门",
-      "motorsWillSpinWhenTested": "测试时电机将会转动。未拆除螺旋桨可能导致人身伤害或设备损坏。",
-      "enableMotorTest": "启用电机测试",
-      "stopAllMotors": "停止所有电机",
-      "removePropellers": "测试前请拆下所有螺旋桨",
-      "motorN": "电机 {n}",
-      "motorThrottleN": "电机 {n} 油门",
-      "setPct": "设定 {pct}%",
-      "mixed": "混合"
-    },
-    "iNavMissionPanel": {
-      "inavMission": "iNav 任务",
-      "summaryOfTheMissionIn": "规划页中或从 FC 读取的任务摘要。",
-      "totalWaypoints": "航点总数",
-      "breakdownByAction": "按动作分类",
-      "replaceTheCurrentPlan": "替换当前规划？",
-      "replacePlan": "替换规划",
-      "noMissionLoadedOpenThe": "未加载任务。请打开“规划”标签页创建任务。",
-      "openMissionPlanner": "打开任务规划器",
-      "waypointActionsTitle": "iNav 航点动作",
-      "waypointActionsBody": "iNav 支持八种航点动作。在 Plan 标签中选择 Waypoint、Poshold（无限或定时）、RTH 或 Land 作为航点动作，并从航点的动作列表中添加 Set POI、Jump 或 Set heading。"
-    },
-    "bfDshotCommands": {
-      "iConfirmAllPropellersHave": "我确认已拆下所有螺旋桨",
-      "disarmToSendESCCommands": "请先解除解锁以发送电调命令。",
-      "spinDirectionMotor": "旋转方向 — 电机",
-      "beepLocate": "蜂鸣（定位）",
-      "setNormal": "设为正向",
-      "setReversed": "设为反向",
-      "enable": "启用",
-      "disable": "禁用"
+      "iConfirmAllPropellersHave": "我确认已拆下所有螺旋桨"
     },
     "parameterGrid": {
       "name": "名称",
@@ -10825,35 +8659,6 @@
       "loadingManifest": "正在加载清单...",
       "firmwareVersion": "固件版本"
     },
-    "rateProfilePanel": {
-      "rateProfiles": "速率配置",
-      "betaflightRateCurveConfiguration": "Betaflight 速率曲线配置",
-      "ratesType": "速率类型",
-      "roll": "横滚",
-      "pitch": "俯仰",
-      "yaw": "偏航",
-      "throttle": "油门",
-      "rateCurvePreview": "速率曲线预览"
-    },
-    "betaflightConfigPanel": {
-      "configuration": "配置",
-      "featureTogglesArmingSettingsAnd": "功能开关、解锁设置和蜂鸣器配置",
-      "enableOrDisableFirmwareFeatures": "启用或禁用固件功能 (BF_FEATURE_MASK)",
-      "arming": "解锁",
-      "autoDisarmTimeoutAndSmall": "自动上锁超时和小角度限制",
-      "autoDisarmDelay": "自动上锁延迟",
-      "smallAngleLimit": "小角度限制",
-      "toggleIndividualBeeperConditionsBF": "切换各个蜂鸣器条件（BF_BEEPER_DISABLED_MASK 为反向：bit=1 表示禁用）"
-    },
-    "px4ThermalCalPanel": {
-      "thermalCalibration": "温度校准",
-      "temperatureCompensationForGyroAccel": "陀螺仪、加速度计和气压计温度补偿（TC_*）",
-      "compensation": "补偿",
-      "runCalibration": "运行校准",
-      "minTemp": "最低温度",
-      "refTemp": "参考温度",
-      "maxTemp": "最高温度"
-    },
     "pidAnalysisWizard": {
       "event": "事件：",
       "testTheseSettingsInSITL": "飞行前请先在 SITL 或安全环境中测试这些设置。",
@@ -10864,35 +8669,6 @@
       "back": "返回",
       "next": "下一步"
     },
-    "programmingPidPanel": {
-      "programmingPIDs": "可编程 PID",
-      "setpoint": "设定值",
-      "measurement": "测量值",
-      "gains": "增益",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "iNavFailsafePanel": {
-      "inavFailsafe": "iNav 失控保护",
-      "whatTheFCDoesWhen": "遥控链路丢失时 FC 的行为",
-      "failsafeProcedure": "失控保护程序",
-      "minDistanceCm": "最小距离 (cm)",
-      "procedureInsideMinDistance": "最小距离内的程序",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "airframePanel": {
-      "airframeSelection": "机架选择",
-      "px4AirframeConfigurationSYSAUTOSTART": "PX4 机架配置 (SYS_AUTOSTART)",
-      "currentAirframe": "当前机架",
-      "changingAirframeRequiresAReboot": "更改机架需要重启。所有参数将重置为机架默认值。",
-      "searchAirframes": "搜索机架...",
-      "noAirframesMatchYourSearch": "没有符合搜索条件的机架。",
-      "customAirframeID": "自定义机架 ID",
-      "custom": "自定义 ({id})",
-      "allCategories": "所有类别",
-      "idLine": "ID: {id} | {category}"
-    },
     "firmwarePx4Section": {
       "retry": "重试",
       "release": "版本发布",
@@ -10900,116 +8676,25 @@
       "px4Release": "PX4 版本",
       "targetBoard": "目标板"
     },
-    "mavlinkShellPanel": {
-      "mavlinkShell": "MAVLink Shell",
-      "px4NuttXConsole": "PX4 NuttX 控制台",
-      "copyOutput": "复制输出",
-      "downloadOutput": "下载输出",
-      "clearTerminal": "清空终端",
-      "enterNuttXCommand": "输入 NuttX 命令..."
-    },
     "signingDebugSection": {
       "debug": "调试",
-      "keyFingerprint": "密钥指纹",
       "hasBrowserKey": "浏览器密钥存在",
       "enrollmentState": "注册状态",
       "previousKeyKept": "已保留旧密钥"
     },
     "timerGroupDiagram": {
-      "selectBoard": "选择飞控板...",
-      "timerGroupLayout": "定时器组布局",
-      "dshotMotor": "DShot 电机",
-      "pwmServo": "PWM 舵机",
-      "disabledGPIO": "禁用/GPIO"
-    },
-    "servosPanel": {
-      "servoConfig": "舵机配置",
-      "travelLimitsCenterPositionAnd": "行程限制、中位和比率",
-      "rate": "速率 (%)",
-      "thisPanelAppliesToFixed": "此面板适用于固定翼和三旋翼平台。当前连接的飞控配置为多旋翼。",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：使用“写入 FC”进行保存。"
-    },
-    "safehomePanel": {
-      "safehomeSlots": "安全返航点槽位",
-      "latitude": "纬度",
-      "longitude": "经度",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "outputMappingPanel": {
-      "outputMapping": "输出映射",
-      "timerGroupsAndOutputType": "定时器组与输出类型分配",
-      "timerOutputModes": "定时器输出模式",
-      "outputAssignmentsReadOnly": "输出分配（只读）",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "geozonePanel": {
-      "geozones": "地理区域",
-      "inavPolygonAndCircularNo": "iNav 多边形和圆形禁飞区或限定区",
-      "addZone": "添加区域",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：使用“写入 FC”进行保存。",
-      "readFromFCToLoad": "从 FC 读取以加载现有区域，或在上方添加新区域。"
-    },
-    "controlProfilePanel": {
-      "controlProfiles": "控制配置文件",
-      "switchTheActiveRateAnd": "切换当前速率和控制配置文件",
-      "activeControlProfile": "当前控制配置文件",
-      "switchActiveControlProfile": "切换当前控制配置文件？",
-      "switchProfile": "切换配置文件"
-    },
-    "flightModeChannelControls": {
-      "modeSwitchChannel": "模式切换通道",
-      "rcChannelForFlightMode": "用于飞行模式切换的遥控通道",
-      "initialBootModeINITIALMODE": "初始启动模式 (INITIAL_MODE)",
-      "currentPWM": "当前 PWM：",
-      "noModeChannelAssignedSo": "未分配模式通道，六个模式槽位未启用。",
-      "px4SetsItsBootMode": "PX4 通过专用的启动模式参数设置启动模式，而非在此面板中设置。"
-    },
-    "cliPanel": {
-      "fcConsole": "FC 控制台",
-      "export": "导出",
-      "clear": "清除",
-      "send": "发送"
-    },
-    "bfSettingsPanel": {
-      "allSettings": "全部设置",
-      "everyBetaflightSettingReadAnd": "所有 Betaflight 设置，通过 CLI 读取和写入",
-      "searchSettings": "搜索设置...",
-      "apply": "应用",
-      "save": "保存",
-      "modifiedOnly": "仅显示已修改"
-    },
-    "bfLedStripPanel": {
-      "ledStrip": "LED 灯带",
-      "betaflightPerLEDPositionColor": "Betaflight 单个 LED 的位置、颜色、功能和效果",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”以应用。",
-      "noLEDsConfiguredOnThis": "此灯带上未配置 LED。",
-      "colourPalette": "调色板",
-      "the16HSVColoursThe": "单个 LED 的“颜色 N”索引所引用的 16 种 HSV 颜色。",
-      "writeToFC": "写入 FC"
+      "selectBoard": "选择飞控板..."
     },
     "signingDisabledSection": {
       "mavlinkSigningIsOff": "MAVLink 签名已关闭",
-      "letTheAgentSignIts": "允许代理为自身流量签名（密钥存储在节点上）",
       "withoutThisTheFlightController": "否则，在串口链路上启用签名后，飞控会丢弃代理自身发出的帧：数据流速率、参数扫描和集群命令。",
       "enableSigning": "启用签名",
       "importAnExistingKey": "导入现有密钥"
     },
     "signingPanel": {
-      "noDroneSelected": "未选择无人机。",
       "mavlinkSigning": "MAVLink 签名",
       "hmacSHA256AuthenticationOfEvery": "对发送到飞控的每条命令进行 HMAC-SHA256 认证。",
       "privateBrowsingDetectedSigningKeys": "检测到隐私浏览模式。在此窗口中注册的签名密钥仅限当前会话，窗口关闭后将丢失。"
-    },
-    "receiverBindingUI": {
-      "stickTrims": "摇杆微调",
-      "trimPreviewRollPitchYaw": "微调预览（横滚、俯仰、偏航）：",
-      "confirm": "确认",
-      "cancel": "取消",
-      "setTrimsToCurrent": "将中立点设为当前值"
     },
     "px4ActuatorTest": {
       "iConfirmAllPropellersHave": "我确认已拆除所有螺旋桨",
@@ -11022,39 +8707,6 @@
       "position": "位置",
       "runSeconds": "运行 {seconds} 秒"
     },
-    "px4PowerSections": {
-      "batterySettings": "电池设置",
-      "battery1Source": "电池 1 来源",
-      "capacity": "容量",
-      "cellCount": "电芯数",
-      "internalResistance": "内阻",
-      "capacity1MeansUnknownInternal": "容量为 -1 表示未知；内阻为 -1 时由 PX4 自动估算。",
-      "powerModuleCalibration": "电源模块校准",
-      "voltageDivider": "分压系数",
-      "ampsPerVolt": "每伏安培数",
-      "currentSensorZeroOffset": "电流传感器零点偏移",
-      "batteryFailsafe": "电池失控保护",
-      "batteryFailsafeAction": "电池失控保护动作"
-    },
-    "pidTuningPanel": {
-      "pidTuning": "PID 调参",
-      "presetProfiles": "预设配置",
-      "filterSettings": "滤波器设置",
-      "insGyroAccelLowPass": "INS 陀螺仪/加速度计低通滤波器及谐波陷波滤波器",
-      "subtitleCopter": "ArduCopter 角速率 PID — 横滚、俯仰、偏航",
-      "subtitleCopterPx4": "PX4 多旋翼角速率 PID (MC_*) — 横滚、俯仰、偏航。VTOL 的固定翼速率在固定翼调参中。",
-      "subtitleRover": "ArduRover 转向速率与速度/油门 PID",
-      "subtitleRoverPx4": "PX4 车辆转向速率与速度 PID",
-      "subtitlePlane": "ArduPlane 横滚、俯仰、偏航舵机 PID 增益",
-      "subtitlePlanePx4": "PX4 固定翼角速率 PID (FW_*) — 横滚、俯仰、偏航。姿态和速度调参在固定翼调参中。"
-    },
-    "outputsPanel": {
-      "servoMotorOutputs": "舵机 / 电机输出",
-      "connectToADroneTo": "请连接无人机以配置输出。",
-      "outputFunctionAssignmentPWMLimits": "输出功能分配、PWM 限值和电机测试",
-      "save": "保存",
-      "unsaved": "未保存"
-    },
     "motorTestSection": {
       "motorTest": "电机测试",
       "enableMotorTestSafetyMaster": "启用电机测试（安全总开关）",
@@ -11066,120 +8718,20 @@
       "motorN": "电机 {n}",
       "stop": "停止"
     },
-    "navConfigPanel": {
-      "navigationConfig": "导航配置",
-      "inavPositionHoldAndNavigation": "iNav 定点悬停与导航速度设置",
-      "posholdStickMode": "POSHOLD 摇杆模式",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "mcBrakingPanel": {
-      "mcBraking": "多旋翼制动",
-      "multicopterPositionHoldBrakingParameters": "多旋翼定点悬停制动参数",
-      "thisPanelAppliesToMultirotor": "此面板适用于多旋翼平台。当前连接的飞控配置为其他平台。",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：使用“写入 FC”进行保存。"
-    },
-    "geozoneCircleFields": {
-      "centreLat": "中心纬度",
-      "centreLon": "中心经度",
-      "radiusM": "半径 (m)",
-      "circularZonesNeedACentre": "圆形区域上传前需要设置中心点和半径。"
-    },
-    "ezTunePanel": {
-      "ezTune": "EZ Tune",
-      "simplifiedPIDAndFilterTuning": "通过统一滑块简化 PID 与滤波器调参。",
-      "enableEZTune": "启用 EZ Tune",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "modeSlotRow": {
-      "simpleModeEarthRelativeHeading": "简单模式 — 相对地球航向",
-      "superSimpleModeHomeRelative": "超级简单模式 — 相对返航点航向",
-      "resetToFCValues": "重置为 FC 值",
-      "active": "活动"
-    },
     "firmwareBoardInfo": {
       "connectedBoard": "已连接飞控板",
       "firmware": "固件",
       "vehicle": "载具",
       "systemID": "系统 ID"
     },
-    "bfPortsPanel": {
-      "ports": "端口",
-      "betaflightPerUARTFunctionAnd": "Betaflight 各 UART 功能与波特率配置",
-      "unsavedChangesUseWriteTo": "有未保存的更改：使用“写入 FC”将其保存到飞控。",
-      "savedTheFlightControllerApplies": "已保存。飞控将在下次重启时应用端口更改。",
-      "writeToFC": "写入 FC"
-    },
-    "bfOsdEditorPanel": {
-      "betaflightOSD": "Betaflight OSD",
-      "videoSystem": "视频制式",
-      "osdProfile": "OSD 配置文件：",
-      "save": "保存",
-      "uploadFontMcm": "上传字体 (.mcm)"
-    },
-    "subConfigPanel": {
-      "subConfiguration": "潜航器配置",
-      "depthHoldPositionControlFailsafes": "定深、位置控制、失控保护与手柄按键",
-      "joystickButtons": "手柄按键",
-      "shiftedFunctionsHeldWhileThe": "第二功能（按住 Shift 键时生效）。"
-    },
-    "streamRatesPanel": {
-      "telemetryStreamRates": "遥测数据流速率",
-      "perPortMAVLinkMessageGroup": "各端口 MAVLink 消息组速率（Hz）",
-      "mavlinkChannel": "MAVLink 通道",
-      "gcsManagesTelemetryRatesOn": "由 GCS 管理遥测速率。在连接、链路恢复和飞控重启时，此 GCS 会在其连接所用的通道上请求自己的速率。关闭此项可保持此处或代理路由器设置的速率不变。",
-      "notPresent": "不存在"
-    },
-    "rcChannelMapSection": {
-      "rcChannelAssignment": "遥控通道分配",
-      "read": "读取",
-      "save": "保存"
-    },
-    "px4GpsPanel": {
-      "gpsConfiguration": "GPS 配置",
-      "px4GNSSProtocolSystemsAnd": "PX4 GNSS 协议、卫星系统及 u-blox 设置",
-      "primaryGPS": "主 GPS",
-      "secondaryGPS": "副 GPS"
-    },
     "servoTestSection": {
       "servoTest": "舵机测试",
       "enableServoTestSafetyMaster": "启用舵机测试（安全总开关）",
       "servoTestSendsLivePWM": "舵机测试会发送实时 PWM 指令。请确保舵机可以安全转动。"
     },
-    "outputTimerGroupConfig": {
-      "timerGroupConflict": "定时器组冲突",
-      "duplicateFunctions": "功能重复",
-      "pwmWarnings": "PWM 警告"
-    },
-    "globalVariablesPanel": {
-      "globalVariables": "全局变量",
-      "armedOverridesDisabledLiveValues": "已解锁：覆盖已禁用。实时数值在下方更新。",
-      "set": "设置",
-      "settingAValueIsA": "设置数值是实时运行时覆盖；逻辑条件可能会再次更改它，且不会写入 EEPROM。解锁时禁止覆盖。"
-    },
-    "rateDynamicsPanel": {
-      "rateDynamics": "速率动态",
-      "stickResponseCurveShapingWithin": "在飞控报告的范围内调整摇杆响应曲线。",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "navPidPanel": {
-      "navPID": "导航 PID",
-      "inavNavigationControllerPIDGains": "iNav 导航控制器 PID 增益",
-      "writeToFC": "写入 FC",
-      "unsavedChangesUseWriteTo": "有未保存的更改：请使用“写入 FC”进行保存。"
-    },
-    "frameConfigLog": {
-      "configLog": "配置日志",
-      "clearLog": "清除日志",
-      "noEventsYetReadFrom": "暂无事件。请从 FC 读取以开始。"
-    },
     "calibrationLog": {
       "calibrationLog": "校准日志",
-      "clearLog": "清除日志",
-      "noCalibrationMessagesYet": "暂无校准消息"
+      "clearLog": "清除日志"
     },
     "columnVisibilityToggle": {
       "toggleColumns": "切换列",
@@ -11189,20 +8741,6 @@
       "signingNotAvailableOnThis": "此无人机不支持签名",
       "commandsSentToThisDrone": "发送到此无人机的指令在 MAVLink 层未经过加密认证。"
     },
-    "px4VtolPanel": {
-      "vtolTransition": "VTOL 过渡",
-      "px4VTOLTypeTransitionTiming": "PX4 VTOL 类型、过渡时序、Quad-chute 及机架专属倾转/推力",
-      "transition": "过渡"
-    },
-    "px4FlightBehaviorPanel": {
-      "flightBehavior": "飞行行为",
-      "px4MulticopterSpeedAccelerationAnd": "PX4 多旋翼速度、加速度和位置控制（MPC）",
-      "positionVelocityControllers": "位置与速度控制器"
-    },
-    "px4AutotunePanel": {
-      "autotune": "自动调参",
-      "autotuneSettings": "自动调参设置"
-    },
     "pidTrackingChart": {
       "rmsError": "均方根误差",
       "noTrackingData": "无跟踪数据"
@@ -11211,34 +8749,8 @@
       "oscillation": "振荡"
     },
     "pidAnalysisSection": {
-      "aiAnalysisAmpTuning": "AI 分析与调参",
       "prev": "上一页",
       "next": "下一页"
-    },
-    "displayPortOsdPanel": {
-      "osdPreview": "OSD 预览",
-      "liveReconstructionOfTheOSD": "实时重建飞控绘制的 OSD（MSP DisplayPort）。仅当 FC 配置为在此连接上通过 MSP DisplayPort 输出 OSD 时（HD 眼镜 / DJI 设置）才会收到画面。自定义字体字形显示为圆点；文本和数值字段按原样显示。",
-      "noFramesYet": "尚无 OSD 帧"
-    },
-    "tempSensorsPanel": {
-      "temperatureSensors": "温度传感器",
-      "n1WireAndI2CTemperature": "1-Wire 和 I2C 温度传感器配置",
-      "noTemperatureSensorsConfiguredOn": "此 FC 未配置温度传感器。"
-    },
-    "flightModesPanel": {
-      "flightModes": "飞行模式",
-      "connectToADroneTo": "连接无人机以配置飞行模式。",
-      "currentMode": "当前模式：",
-      "notRead": "尚未从飞行器读取飞行模式。",
-      "readingModes": "正在读取飞行模式…",
-      "readFailed": "无法读取飞行模式。编辑前请重新读取。"
-    },
-    "flightModesHeader": {
-      "flightModes": "飞行模式",
-      "read": "读取",
-      "unsavedCount": "{count} 项未保存",
-      "save": "保存",
-      "saveCount": "保存 ({count})"
     },
     "firmwarePanel": {
       "flashTool": "刷写工具",
@@ -11248,108 +8760,8 @@
       "rebootRequired": "需要重启",
       "applyHint": "{label}。重启飞控以生效。"
     },
-    "pwmRangeSlider": {
-      "rangeStart": "范围起点",
-      "rangeEnd": "范围终点"
-    },
-    "bfOsdElementList": {
-      "filterElements": "筛选元素...",
-      "resetAll": "全部重置"
-    },
-    "vtolPanel": {
-      "quadplaneVTOL": "QuadPlane / VTOL",
-      "frameTransitionAndTiltTailsitter": "垂直起降固定翼的机架、过渡及倾转/尾座式设置"
-    },
-    "tecsPanel": {
-      "tecsL1Tuning": "TECS / L1 调参",
-      "fixedWingTotalEnergyControl": "固定翼总能量控制与 L1 横向导航"
-    },
-    "waveform-chart": {
-      "waiting": "等待中..."
-    },
-    "sailboatPanel": {
-      "sailboat": "帆船",
-      "sailControlAndWindVane": "帆船载具的帆控制与风向标设置"
-    },
-    "px4FwTuningPanel": {
-      "fixedWingTuning": "固定翼调参",
-      "px4FixedWingRateControllers": "PX4 固定翼角速率控制器与 TECS 能量控制"
-    },
-    "payloadPanel": {
-      "gripperPayload": "抓取器 / 载荷",
-      "servoOrEPMGripperRelease": "用于抓取投放载荷的舵机或 EPM 抓取器释放"
-    },
     "paramTooltip": {
       "rebootRequiredAfterChange": "更改后需要重启"
-    },
-    "harmonicNotchPanel": {
-      "harmonicNotchFilter": "谐波陷波滤波器",
-      "dynamicNotchFilterInFlight": "动态陷波滤波器 + 飞行中 FFT，用于抑制电机频率振动"
-    },
-    "debug-helpers": {
-      "waitingForData": "正在等待数据..."
-    },
-    "settingNumberField": {
-      "notOnThisFirmware": "此固件不支持"
-    },
-    "alarmFieldsEditor": {
-      "noAlarmDataReturnedBy": "FC 未返回报警数据。"
-    },
-    "ekf3Panel": {
-      "ekf3Estimator": "EKF3 估计器",
-      "extendedKalmanFilterSourceSets": "扩展卡尔曼滤波器源集、IMU 选择和测量噪声",
-      "alternateSourceSetsAmpNoise": "备用源集 & 噪声"
-    },
-    "rate-curve-preview": {
-      "stick": "摇杆 %"
-    },
-    "bfOsdGrid": {
-      "visibleInOSDProfiles": "在 OSD 配置文件中可见"
-    },
-    "airspeedPanel": {
-      "airspeed": "空速",
-      "airspeedSensorCalibrationAndThe": "空速传感器校准及固定翼速度包线"
-    },
-    "adsbPanel": {
-      "adsBAvoidance": "ADS-B 与避让",
-      "trafficAwarenessADSBPlus": "交通态势感知 (ADS-B) 及障碍物与交通避让"
-    },
-    "receiverPanel": {
-      "rcReceiver": "遥控接收机",
-      "connectToADroneTo": "连接无人机以配置接收机。",
-      "channelMappingCalibrationAndPer": "通道映射、校准及各通道设置",
-      "liveRCChannels": "实时 RC 通道",
-      "channelMapping": "通道映射",
-      "roll": "横滚",
-      "pitch": "俯仰",
-      "throttle": "油门",
-      "yaw": "偏航",
-      "rcProtocolRSSI": "RC 协议与 RSSI",
-      "rssiTYPERSSISource": "RSSI_TYPE — RSSI 来源",
-      "channelSettings": "通道设置",
-      "min": "最小",
-      "max": "最大",
-      "trim": "微调",
-      "rev": "反向",
-      "rcPROTOCOLSAllowedRCProtocols": "RC_PROTOCOLS — 允许的 RC 协议",
-      "save": "保存",
-      "bitmaskOfAllowedRCInput": "允许的 RC 输入协议位掩码。位 0（“全部”）接受所有协议；否则请设置与您的接收机匹配的位。"
-    },
-    "mavlinkInspectorPanel": {
-      "messageRates": "消息速率",
-      "message": "消息",
-      "mavlinkInspector": "MAVLink 检查器",
-      "filterIDOrNameComma": "筛选：ID 或名称（逗号分隔）",
-      "export": "导出",
-      "clear": "清除",
-      "time": "时间",
-      "dir": "方向",
-      "name": "名称",
-      "sys": "系统",
-      "comp": "组件",
-      "seq": "序号",
-      "len": "长度",
-      "payload": "载荷"
     },
     "canMonitorPanel": {
       "canBusMonitor": "CAN 总线监视器",
@@ -11367,21 +8779,6 @@
       "clear": "清除",
       "detectedNodes": "检测到的节点",
       "mostActiveIDs": "最活跃的 ID"
-    },
-    "vtxPanel": {
-      "videoTransmitterBandChannelAnd": "图传频段、频道和功率配置",
-      "vtxType": "VTX 类型",
-      "detectedByTheFlightController": "由飞控从所连接设备检测得到。",
-      "bandChannel": "频段 / 频道",
-      "band": "频段",
-      "powerSettings": "功率设置",
-      "powerLevel": "功率等级",
-      "pitMode": "Pit 模式",
-      "lowPowerOnDisarm": "上锁时低功率",
-      "frequencyOverride": "频率覆盖",
-      "manualFrequencyMHz": "手动频率 (MHz)",
-      "vtx": "图传",
-      "setTo0ToUse": "设为 0 则使用上方的频段/频道选择。非零值将覆盖频段/频道设置。"
     },
     "paramCompare": {
       "filterParams": "筛选参数...",
@@ -11433,15 +8830,6 @@
       "cancel": "取消",
       "includesSafetyCriticalParametersFailsafe": "包含安全关键参数（失控保护、电池、电机、解锁）。"
     },
-    "servoMappingTable": {
-      "function": "功能",
-      "min": "最小值",
-      "max": "最大值",
-      "trim": "中立点",
-      "rev": "反向",
-      "current": "当前",
-      "disabledByTimerGroupConflict": "因定时器组冲突而禁用"
-    },
     "paramRestoreDialog": {
       "cancel": "取消",
       "connectTheFlightControllerTo": "连接飞控以进行比较和恢复。",
@@ -11464,14 +8852,6 @@
       "primary": "主",
       "requireSignedBody": "要求签名遥测。加载密钥期间，所有未签名或验证失败的帧都会被丢弃。不对回复签名的飞行器将无响应。"
     },
-    "servoMixerTable": {
-      "targetCh": "目标通道",
-      "inputSource": "输入源",
-      "rate": "速率",
-      "speed": "速度",
-      "condition": "条件",
-      "addServoRule": "添加舵机规则"
-    },
     "calibrationDiffTable": {
       "parameter": "参数",
       "before": "之前",
@@ -11486,59 +8866,6 @@
       "current": "当前",
       "default": "默认",
       "diff": "差异"
-    },
-    "motorMixerTable": {
-      "throttle": "油门",
-      "roll": "横滚",
-      "pitch": "俯仰",
-      "yaw": "偏航",
-      "addMotorRule": "添加电机规则"
-    },
-    "lcProgrammingPanel": {
-      "programmingJS": "编程 (JS)",
-      "writeExpressionsAndCompileThem": "编写表达式并将其编译为逻辑条件。加载时会将其放入飞控的空闲槽位，已在使用的条件保持不变；请在逻辑条件编辑器中检查，并从那里写入 FC。",
-      "compile": "编译",
-      "loadIntoLogicConditions": "加载到逻辑条件",
-      "compilesToLogicConditions": "编译为 Logic Conditions",
-      "operation": "操作"
-    },
-    "customOsdElementsPanel": {
-      "customOSD": "自定义 OSD",
-      "visible": "可见",
-      "text": "文本",
-      "reset": "重置"
-    },
-    "bfLedModeColors": {
-      "modeColours": "模式颜色",
-      "specialColours": "特殊颜色",
-      "colourAuxChannel": "颜色辅助通道",
-      "paletteColourUsedPerFlight": "每种飞行模式和朝向方向所用的调色板颜色。"
-    },
-    "bfReceiverPanel": {
-      "receiver": "接收机",
-      "betaflightRCInputReceiverConfig": "Betaflight 遥控输入、接收机配置和通道映射",
-      "liveChannels": "实时通道",
-      "noLiveRCDataCheck": "无实时遥控数据。请检查发射机和链路。",
-      "configuration": "配置",
-      "serialRXProvider": "串行接收协议",
-      "validPulseMinS": "有效脉宽最小值 (µs)",
-      "stickCenterS": "摇杆中位 (µs)",
-      "validPulseMaxS": "有效脉宽最大值 (µs)",
-      "minCheckS": "最小检测值 (µs)",
-      "maxCheckS": "最大检测值 (µs)",
-      "spektrumSatBind": "Spektrum 卫星接收机对频",
-      "fpvCamAngle": "FPV 摄像头角度 (°)",
-      "airModeThreshold": "Air 模式阈值 (%)",
-      "usbHIDType": "USB HID 类型",
-      "rcSmoothing": "遥控平滑",
-      "rcSmoothing2": "遥控平滑",
-      "setpointCutoffHz0Auto": "设定点截止频率 (Hz，0=自动)",
-      "throttleCutoffHz0Auto": "油门截止频率 (Hz，0=自动)",
-      "autoFactorRPY": "RPY 自动系数",
-      "autoFactorThrottle": "油门自动系数",
-      "channelMap": "通道映射",
-      "writeToFC": "写入 FC",
-      "savedTheFlightControllerSwitches": "已保存。飞控将在下次重启时切换到新的串行 RX 接收协议。"
     },
     "firmwareBetaflightSection": {
       "retry": "重试",
@@ -11557,54 +8884,6 @@
       "buildFirmwareWithSpecificFeatures": "构建启用特定功能（无线电协议、遥测等）的固件",
       "retryBuild": "重新构建",
       "checkAgain": "再次检查"
-    },
-    "pidComparisonSection": {
-      "autotune": "自动调参",
-      "liveAttitudeResponse": "实时姿态响应",
-      "roll": "横滚",
-      "pitch": "俯仰",
-      "yaw": "偏航",
-      "beforeAfter": "调整前 / 调整后",
-      "param": "参数",
-      "before": "调整前",
-      "current": "当前",
-      "delta": "差值",
-      "noChangesFromSnapshot": "与快照相比无更改",
-      "px4GainMultipliers": "PX4 增益倍率",
-      "overallRateControllerGainScaling": "速率控制器整体增益缩放。默认 1.0。减小可抑制响应。",
-      "snapshotCurrent": "快照当前"
-    },
-    "servoCalibrationSection": {
-      "minPWM": "最小 PWM",
-      "trimPWM": "中立 PWM",
-      "maxPWM": "最大 PWM",
-      "testPWM": "测试 PWM：",
-      "servoEndpointCalibration": "舵机行程端点校准",
-      "enableOutputTestPropsRemoved": "启用输出测试（已拆下螺旋桨）",
-      "output": "输出",
-      "function": "功能",
-      "range": "范围",
-      "travel": "行程",
-      "test": "测试",
-      "setMinMaxTrimPWM": "为每个舵机输出设置最小/最大/中立 PWM 及行程范围。点击行可展开。",
-      "read": "读取",
-      "save": "保存"
-    },
-    "iNavOsdPanel": {
-      "osdINav": "OSD（iNav）",
-      "osdLayoutSummaryAlarmsAnd": "OSD 布局概要、警报和显示偏好。",
-      "layouts": "布局",
-      "layoutCount": "布局数量",
-      "itemsPerLayout": "每个布局的项目数",
-      "noLayoutData": "无布局数据。",
-      "alarms": "警报",
-      "preferences": "偏好设置",
-      "font": "字体",
-      "saveAlarms": "保存警报",
-      "savePrefs": "保存偏好",
-      "unsavedChangesUseTheSave": "有未保存的更改：请使用上方的保存按钮进行保存。",
-      "osdFontToTheFlight": "将 OSD 字体上传到飞控（模拟 OSD）。",
-      "uploadFontMcm": "上传字体 (.mcm)"
     },
     "firmwareCommonSections": {
       "dfuDeviceConnected": "DFU 设备已连接",
@@ -11630,19 +8909,6 @@
       "issuesLowerBetter": "问题（越低越好）",
       "saveCurrentAnalysisAsBaseline": "将当前分析保存为基准，调参后再重新分析"
     },
-    "osdPreferencesEditor": {
-      "videoSystem": "视频制式",
-      "units": "单位",
-      "energyUnit": "能量单位",
-      "crosshairsStyle": "准星样式",
-      "leftSidebar": "左侧栏",
-      "rightSidebar": "右侧栏",
-      "adsBWarningStyle": "ADS-B 警告样式",
-      "voltageDecimals": "电压小数位",
-      "reverseAHIRoll": "反转 AHI 横滚",
-      "sidebarScrollArrows": "侧栏滚动箭头",
-      "noPreferenceDataReturnedBy": "FC 未返回偏好设置数据。"
-    },
     "pidLogUploader": {
       "logLoaded": "日志已加载",
       "duration": "时长",
@@ -11664,46 +8930,6 @@
       "noRecommendationsYet": "暂无建议",
       "clickQuotGetAISuggestions": "点击\"获取 AI 建议\"以分析您的调参",
       "apply": "应用"
-    },
-    "fwApproachPanel": {
-      "fwApproach": "固定翼进近",
-      "fixedWingLandingApproachConfiguration": "固定翼着陆进近配置，飞控中保存的每个进近各占一个槽位。",
-      "approachAltCm": "进近高度 (cm)",
-      "landAltCm": "着陆高度 (cm)",
-      "approachDirection": "进近方向",
-      "landHeading1Deg0": "着陆航向 1（度，0 = 关闭）",
-      "landHeading2Deg0": "着陆航向 2（度，0 = 关闭）",
-      "altitudeReference": "高度基准",
-      "thisPanelAppliesToFixed": "此面板适用于固定翼和三旋翼平台。当前连接的飞控配置为多旋翼。",
-      "unsaved": "未保存",
-      "approachN": "进近 {n}",
-      "save": "保存",
-      "saving": "正在保存…",
-      "seaLevel": "海平面",
-      "relativeToHome": "相对起飞点"
-    },
-    "sensorGraphPanel": {
-      "sensorGraphs": "传感器图表",
-      "connectADroneToView": "连接无人机以查看传感器数据",
-      "vibration": "振动",
-      "imuVibrationLevelsMS": "IMU 振动水平 (m/s/s)",
-      "ekfStatus": "EKF 状态",
-      "extendedKalmanFilterVariance": "扩展卡尔曼滤波器方差",
-      "gyroscope": "陀螺仪",
-      "angularRateDegS": "角速率 (deg/s)",
-      "accelerometer": "加速度计",
-      "linearAccelerationMSU00b2": "线加速度 (m/s\\u00b2)",
-      "magnetometer": "磁力计",
-      "magneticFieldMGauss": "磁场 (mGauss)"
-    },
-    "liveBatteryDisplay": {
-      "liveBattery": "实时电池",
-      "voltage": "电压",
-      "current": "电流",
-      "remaining": "剩余",
-      "consumed": "已消耗",
-      "cellVoltages": "电芯电压",
-      "noLiveBatteryDataFrom": "飞控无实时电池数据"
     },
     "compassPreflightChecks": {
       "compassPreFlightChecks": "罗盘飞行前检查",
@@ -11736,12 +8962,6 @@
       "issues": "问题",
       "allClear": "一切正常"
     },
-    "logicConditionsPanel": {
-      "logicConditions": "逻辑条件",
-      "writeToFC": "写入 FC",
-      "armedEditsDisabledLiveStatus": "已解锁：编辑已禁用。实时状态显示在下方。",
-      "unsavedChangesUseWriteTo": "有未保存的更改：使用“写入 FC”进行保存。"
-    },
     "compass-display": {
       "angularRateRadS": "角速率 (rad/s)",
       "hardIronOffsets": "硬铁偏移",
@@ -11754,41 +8974,8 @@
       "max": "最大值",
       "range": "范围"
     },
-    "arduPilotNonGpsPanel": {
-      "nonGPSPositioning": "非 GPS 定位",
-      "ekf3SourceSetsAndExternal": "EKF3 源集及外部导航/信标后端",
-      "externalNavigationVISO": "外部导航 (VISO)",
-      "beaconBCN": "信标 (BCN)",
-      "sourceSet": "源组 {n}"
-    },
-    "arduPilotHeliPanel": {
-      "helicopter": "直升机",
-      "swashplateRotorSpeedControlAnd": "斜盘、旋翼转速控制和自转"
-    },
-    "geozoneMapEditor": {
-      "circularZonesUseTheForm": "圆形区域请使用上方的表单编辑器。",
-      "startDraw": "开始绘制",
-      "undoVertex": "撤销顶点",
-      "finish": "完成",
-      "cancel": "取消",
-      "commitToZone": "应用到区域",
-      "noVerticesYetClickLdquo": "尚无顶点。点击“开始绘制”，然后点击地图添加顶点。",
-      "clickToAddVerticesDouble": "点击以添加顶点。双击、右键点击第一个顶点或按 Enter 闭合。按 Esc 取消绘制，按 Backspace 删除最后一个顶点。"
-    },
     "aiSuggestionsGate": {
       "getAISuggestions": "获取 AI 建议"
-    },
-    "osdElementGrid": {
-      "osdElements": "OSD 元素",
-      "copy": "复制",
-      "paste": "粘贴",
-      "resetToDefault": "恢复默认"
-    },
-    "osdScreenPreview": {
-      "grid": "网格",
-      "live": "实时",
-      "dragElementsToRepositionClick": "拖动元素以调整位置。点击侧栏中的元素以切换显示。",
-      "osdPreview": "OSD 预览"
     },
     "keyAgeNudge": {
       "rotateNow": "立即轮换",
@@ -11809,9 +8996,6 @@
       "flashFirmware": "刷写固件",
       "restored": "参数已恢复"
     },
-    "gnssConstellationEditor": {
-      "receiverDefault": "接收机默认"
-    },
     "pidStepResponseChart": {
       "noStepResponseData": "无阶跃响应数据"
     },
@@ -11829,81 +9013,6 @@
       "postFlashSaved": "{count, plural, one {刷写前已保存 # 个参数（{createdAt}）。} other {刷写前已保存 # 个参数（{createdAt}）。}} 请重新连接飞控，然后检查更改内容。",
       "postFlashRestore": "{count, plural, one {恢复 # 个参数} other {恢复 # 个参数}}",
       "postFlashSource": "{createdAt} 的备份"
-    },
-    "bfFailsafe": {
-      "title": "失控保护",
-      "subtitle": "遥控链路丢失时飞行器的动作",
-      "stage2": "第 2 阶段失控保护",
-      "procedure": "处理方式",
-      "delay": "保护时间（0.1 秒）",
-      "offDelay": "电机关闭延迟（0.1 秒）",
-      "throttle": "降落油门（µs）",
-      "throttleLowDelay": "低油门延迟（0.1 秒）",
-      "switchMode": "失控开关（0 第1阶段，1 断电，2 第2阶段）",
-      "procedureDrop": "坠落",
-      "procedureLand": "降落",
-      "procedureGpsRescue": "GPS 救援",
-      "switchStage1": "阶段 1",
-      "switchKill": "急停",
-      "switchStage2": "阶段 2"
-    },
-    "px4Safety": {
-      "title": "故障检测与返航",
-      "subtitle": "触发故障的姿态限制和返航路径。断路器参数仍在参数页中设置。",
-      "failureDetector": "故障检测",
-      "maxPitch": "最大俯仰 (°)",
-      "maxRoll": "最大横滚 (°)",
-      "pitchTrigger": "俯仰触发时间 (秒)",
-      "rollTrigger": "横滚触发时间 (秒)",
-      "returnToLaunch": "返航",
-      "rtlType": "返航方式",
-      "returnAlt": "返航高度 (m)",
-      "descendAlt": "下降至高度 (m)",
-      "landDelay": "降落前悬停 (秒，-1 = 不降落)",
-      "coneAngle": "返航锥半角"
-    }
-  },
-  "diagnostics": {
-    "ringBufferPanel": {
-      "ringBuffers": "环形缓冲区",
-      "noRingBuffersTracked": "未跟踪任何环形缓冲区",
-      "buffer": "缓冲区",
-      "count": "数量",
-      "cap": "容量",
-      "fill": "填充率",
-      "bar": "条形图"
-    },
-    "messageRatePanel": {
-      "messageRates": "消息速率",
-      "noMessageTraffic": "无消息流量",
-      "messageName": "消息名称",
-      "rateHz": "速率 (Hz)",
-      "bar": "条形图",
-      "connectADroneToSee": "连接无人机以查看各消息类型的速率"
-    },
-    "eventTimeline": {
-      "eventTimeline": "事件时间线",
-      "noEventsRecorded": "未记录任何事件",
-      "filter": "筛选",
-      "all": "全部",
-      "none": "无",
-      "eventsLikeArmDisarmMode": "解锁/上锁、模式切换、错误和参数写入等事件将显示在此处"
-    },
-    "frameInspector": {
-      "frameInspector": "帧检查器",
-      "noFramesCaptured": "未捕获任何帧",
-      "rawMAVLinkFrameHexDump": "原始 MAVLink 帧的十六进制转储将显示在此处"
-    },
-    "diagnosticsPanel": {
-      "diagnostics": "诊断",
-      "clearAll": "全部清除"
-    },
-    "commandQueuePanel": {
-      "commandQueue": "命令队列",
-      "noPendingCommands": "无待处理命令"
-    },
-    "performancePanel": {
-      "performance": "性能"
     }
   },
   "configUi": {
@@ -11911,9 +9020,7 @@
       "controller": "控制器",
       "action": "动作",
       "moveToControl": "移动摇杆以设置",
-      "stickMode": "摇杆模式",
       "none": "无",
-      "close": "关闭",
       "saved": "已保存",
       "imported": "已导入。保存后生效。",
       "resetPending": "已载入 ADOS 默认设置。保存以保留，取消以恢复。",
@@ -11935,42 +9042,25 @@
     },
     "operatorProfileEditor": {
       "smallPart107A2STS": "小型 / Part 107 / A2 / STS-01",
-      "reocOALUCPart107": "ReOC / OA / LUC / Part 107 豁免",
-      "dgcaFAAEASACAAUK": "DGCA / FAA / EASA / CAA UK",
-      "usd1000000": "USD 1,000,000"
+      "reocOALUCPart107": "ReOC / OA / LUC / Part 107 豁免"
     },
     "controlsSettingsCards": {
-      "doneSticksReleased": "完成（已松开摇杆）",
-      "start": "开始",
       "noControllerGranted": "未授权任何手柄"
-    },
-    "languageSection": {
-      "github": "GitHub"
     }
   },
   "appPages": {
     "configInput": {
-      "controllers": "控制器",
       "gameControllersJoysticksAndHOTAS": "连接到地面站代理或直接连接到浏览器的游戏手柄、摇杆和 HOTAS 设备。",
-      "devices": "设备",
       "setAPrimaryControllerTo": "设置主控制器以向无人机发送摇杆输入。",
-      "name": "名称",
-      "device": "设备",
-      "connection": "连接",
-      "status": "状态",
-      "action": "操作",
       "pairedBluetoothDevices": "已配对的蓝牙设备",
-      "browserInput": "浏览器输入",
       "browserControllersOnlyFeedSticks": "浏览器控制器仅在此标签页打开时发送摇杆输入。",
       "primaryControllerUpdated": "主控制器已更新。",
       "failedToUpdatePrimaryController": "更新主控制器失败。",
-      "forgot": "已忘记 ",
       "scanBluetooth": "扫描蓝牙",
       "primary": "主控制器",
       "setAsPrimary": "设为主控制器",
       "noPairedBluetoothDevices": "没有已配对的蓝牙设备。",
       "forget": "忘记",
-      "calibrateAndTuneControllersConnected": "通过 Web Gamepad API 校准和调整直接连接到此浏览器的控制器。",
       "typeUnknown": "未知",
       "kindJoystick": "摇杆",
       "kindWheel": "方向盘",
@@ -11979,12 +9069,6 @@
       "forgetMessage": "地面站将解除配对。再次使用需重新配对。",
       "forgotDevice": "已忘记 {name}",
       "forgetFailed": "无法忘记 {name}"
-    },
-    "community": {
-      "communityNavigation": "社区导航",
-      "communitylayout": "CommunityLayout",
-      "failedToLoadCommunityData": "加载社区数据失败",
-      "retry": "重试"
     },
     "error": {
       "somethingWentWrong": "出错了",
@@ -12005,11 +9089,8 @@
       "dismiss": "关闭",
       "resumeMAVLinkWhenTheFlash": "刷写完成后恢复 MAVLink。"
     },
-    "timeSeriesChart": {
-      "waitingForData": "等待数据..."
-    },
-    "multiSeriesChart": {
-      "waitingForData": "等待数据..."
+    "liveChart": {
+      "seconds": "{s} s"
     }
   },
   "ui": {
@@ -12030,16 +9111,8 @@
     }
   },
   "optionLabels": {
-    "accelLPFHz": "加速度计低通滤波 (Hz)",
-    "accelerometer": "加速度计",
-    "acroPitchRate": "ACRO 俯仰速率",
-    "acroRollPitchRate": "ACRO 横滚/俯仰速率",
-    "acroRollRate": "ACRO 横滚速率",
-    "acroYawRate": "ACRO 偏航速率",
     "adosDroneAgent": "ADOS 无人机代理",
     "adosGroundAgent": "ADOS 地面代理",
-    "adsB": "ADS-B",
-    "aggressiveness": "激进程度",
     "apPeriphCANNodes": "AP_Periph（CAN 节点）",
     "arducopterMultirotor": "ArduCopter（多旋翼）",
     "ardupilot": "ArduPilot",
@@ -12047,65 +9120,23 @@
     "arduroverGroundVehicle": "ArduRover（地面车辆）",
     "ardusubSubmarine": "ArduSub（潜航器）",
     "auto": "自动",
-    "axisRatio": "轴比",
     "back": "返回",
-    "barometer": "气压计",
     "beeper": "蜂鸣器",
     "betaflight": "Betaflight",
-    "bit0ContinueIfInAutoModeOnRCFailsafe": "Bit 0 — RC 失控保护时若处于自动模式则继续",
-    "bit1ContinueIfInAutoModeOnGCSFailsafe": "Bit 1 — GCS 失控保护时若处于自动模式则继续",
-    "bit2ContinueIfInGuidedModeOnRCFailsafe": "Bit 2 — RC 失控保护时若处于引导模式则继续",
-    "bit3ContinueIfLandingOnAnyFailsafe": "Bit 3 — 任何失控保护时若正在降落则继续",
-    "bit4ContinueIfInPilotControlledModeOnGCSFailsafe": "Bit 4 — GCS 失控保护时若处于飞手控制模式则继续",
-    "bit5ReleaseGripper": "Bit 5 — 释放夹爪",
     "blackbox": "黑匣子",
-    "brushed": "有刷",
-    "calibrateAtNextPowerUp": "下次上电时校准",
-    "cameraCapture": "相机拍摄",
-    "cameraTrigger": "相机触发",
-    "constantMax": "恒定最大值",
-    "constantMin": "恒定最小值",
     "coverPitot": "遮盖空速管",
     "coverThePitotTubeOpeningToSealItFromAirflow": "遮盖空速管开口，使其与气流隔绝",
-    "cruiseSpeedMS": "巡航速度 (m/s)",
-    "cruiseThrottle": "巡航油门 (%)",
     "customOSDText": "自定义 OSD 文本",
-    "damping": "阻尼",
-    "disabled": "已禁用",
-    "disabledNoMotorOutput": "已禁用（无电机输出）",
-    "dronecan": "DroneCAN",
-    "dshot150": "DShot150",
-    "dshot300": "DShot300",
-    "dshot600": "DShot600",
-    "enabled": "已启用",
     "escSensor": "电调传感器",
-    "expo": "Expo 曲线",
-    "extendedStatusSysBatteryGPS": "扩展状态（系统、电池、GPS）",
-    "extra1Attitude": "附加 1（姿态）",
-    "extra2VFRHUD": "附加 2（VFR HUD）",
-    "extra3AHRSWindStatus": "附加 3（AHRS、风、状态）",
-    "filterCutoff": "滤波截止频率",
     "frskyHubTelemetry": "FrSky Hub 遥测",
     "frskyOSD": "FrSky OSD",
     "gimbal": "云台",
-    "gimbalPitch": "云台俯仰",
-    "gimbalRoll": "云台横滚",
-    "gimbalYaw": "云台偏航",
     "gps": "GPS",
-    "gripper": "夹爪",
-    "gyroLPFHz": "陀螺仪低通滤波 (Hz)",
-    "gyroscope": "陀螺仪",
     "hottTelemetry": "HoTT 遥测",
     "ibusTelemetry": "IBUS 遥测",
-    "icEngineChoke": "内燃机阻风门",
-    "icEngineIgnition": "内燃机点火",
-    "icEngineStarter": "内燃机启动器",
-    "icEngineThrottle": "内燃机油门",
     "keepStill": "保持静止",
     "keepTheVehiclePerfectlyStillOnALevelSurface": "将飞行器放在水平面上并保持完全静止",
     "keepVehicleStillInCurrentEnvironmentDoNotCoverBarometer": "在当前环境中保持飞行器静止 — 请勿遮挡气压计",
-    "landingGear": "起落架",
-    "landingGearWheel": "起落架轮",
     "led": "LED",
     "leftSide": "左侧",
     "level": "水平",
@@ -12113,143 +9144,13 @@
     "lidar": "激光雷达",
     "ltmTelemetry": "LTM 遥测",
     "mavlinkTelemetry": "MAVLink 遥测",
-    "maxStartTemp": "最高启动温度",
     "maxThrottle": "最大油门",
-    "maxTurnAccelG": "最大转弯加速度 (g)",
-    "minStartTemp": "最低启动温度",
     "minThrottle": "最小油门",
     "motors": "电机",
     "motorsWillSpinStayClearInterferenceIsMeasuredAtVariousThrottleLevels": "电机将会转动 — 请远离。将在不同油门水平下测量干扰",
     "msp": "MSP",
-    "multishot": "MultiShot",
-    "n0Auto": "0 — 自动",
-    "n0BlueROV1": "0 — BlueROV1",
-    "n0Default": "0 — 默认",
-    "n0Disabled": "0 — 禁用",
-    "n0FirstGPS": "0 — 第一个 GPS",
-    "n0None": "0 — 无",
-    "n0Off": "0 — 关闭",
-    "n0Portable": "0 — 便携式",
-    "n0RelativeToAlternateGPS": "0 — 相对于备用 GPS",
-    "n0Retract": "0 — 收起",
-    "n0Undefined": "0 — 未定义",
-    "n0UsePrimary": "0 — 使用主设备",
-    "n100Ms10Hz": "100 ms — 10 Hz",
-    "n10SBFSeptentrio": "10 — SBF (Septentrio)",
-    "n10Xacti": "10 — Xacti",
-    "n115200": "115200",
-    "n11GSOFTrimble": "11 — GSOF (Trimble)",
-    "n11Viewpro": "11 — Viewpro",
-    "n125Ms8Hz": "125 ms — 8 Hz",
-    "n12Topotek": "12 — Topotek",
-    "n13CADDX": "13 — CADDX",
-    "n13ERB": "13 — ERB",
-    "n14MAV": "14 — MAV",
-    "n14XFRobot": "14 — XFRobot",
-    "n15NOVA": "15 — NOVA",
-    "n16HemisphereNMEA": "16 — Hemisphere NMEA",
-    "n17UBloxMovingBaselineBase": "17 — uBlox 移动基线基站",
-    "n18UBloxMovingBaselineRover": "18 — uBlox 移动基线流动站",
-    "n19200": "19200",
-    "n19MSP": "19 — MSP",
-    "n1AnalogPin": "1 — 模拟引脚",
-    "n1Auto": "1 — 自动",
-    "n1EGNOS": "1 — EGNOS",
-    "n1Enabled": "1 — 已启用",
-    "n1Neutral": "1 — 中立",
-    "n1Omni3": "1 — Omni3",
-    "n1On": "1 — 开启",
-    "n1OnInBand": "1 — 开启（带内）",
-    "n1OnboardFlash": "1 — 板载闪存",
-    "n1RelativeToCustomBase": "1 — 相对于自定义基站",
-    "n1Rover": "1 — 车辆",
-    "n1SecondGPS": "1 — 第二 GPS",
-    "n1SerialGPSesOnly": "1 — 仅串口 GPS",
-    "n1Servo": "1 — 舵机",
-    "n1UseBest": "1 — 使用最佳",
-    "n1Vectored": "1 — 矢量",
-    "n200Ms5Hz": "200 ms — 5 Hz",
-    "n20AllyStar": "20 — AllyStar",
-    "n21ExternalAHRS": "21 — 外部 AHRS",
-    "n22DroneCANMovingBaselineBase": "22 — DroneCAN 移动基线基站",
-    "n230400": "230400",
-    "n23DRSolo": "2 — 3DR Solo",
-    "n23DroneCANMovingBaselineRover": "23 — DroneCAN 移动基线流动站",
-    "n24UnicoreNMEA": "24 — Unicore NMEA",
-    "n25UnicoreMovingBaselineNMEA": "25 — Unicore 移动基线 NMEA",
-    "n26SBFDualAntenna": "26 — SBF 双天线",
-    "n2Blend": "2 — 融合",
-    "n2Boat": "2 — 船",
-    "n2FailsafeOnly": "2 — 仅失控保护",
-    "n2MAVLinkTargeting": "2 — MAVLink 指向",
-    "n2NoChange": "2 — 不变",
-    "n2OmniX": "2 — OmniX",
-    "n2OnOutBand": "2 — 开启（带外）",
-    "n2RCChannelPWM": "2 — RC 通道 PWM",
-    "n2SDCard": "2 — SD 卡",
-    "n2SerialDroneCAN": "2 — 串口 + DroneCAN",
-    "n2Stationary": "2 — 静止",
-    "n2UBlox": "2 — uBlox",
-    "n2UntilFirstArm": "2 — 直到首次解锁",
-    "n2Vectored6DOF": "2 — 矢量 6DOF",
-    "n2WAAS": "2 — WAAS",
-    "n38400": "38400",
-    "n3AlexmosSerial": "3 — Alexmos 串口",
-    "n3BalanceBot": "3 — BalanceBot",
-    "n3ClearConfigUBloxOnly": "3 — 清除配置（仅 uBlox）",
-    "n3MSAS": "3 — MSAS",
-    "n3OmniPlus": "3 — OmniPlus",
-    "n3Pedestrian": "3 — 步行",
-    "n3RCTargeting": "3 — RC 指向",
-    "n3ReceiverProtocolCRSFELRSSBUS": "3 — 接收机协议（CRSF/ELRS、SBUS 等）",
-    "n3SerialPort": "3 — 串口",
-    "n3Vectored6DOF90": "3 — 矢量 6DOF 90",
-    "n460800": "460800",
-    "n4Automotive": "4 — 汽车",
-    "n4GAGAN": "4 — GAGAN",
-    "n4GPSPoint": "4 — GPS 点",
-    "n4Omni3Mecanum": "4 — Omni3Mecanum",
-    "n4PWMInputPin": "4 — PWM 输入引脚",
-    "n4SToRM32MAVLink": "4 — SToRM32 MAVLink",
-    "n4SimpleROV3": "4 — SimpleROV-3",
-    "n4UsePrimaryIf3DFixOrBetter": "4 — 主 GPS 达到 3D 定位或更好时使用主 GPS",
-    "n57600": "57600",
-    "n5NMEA": "5 — NMEA",
-    "n5None": "5 — 无",
-    "n5SToRM32Serial": "5 — SToRM32 串口",
-    "n5Sea": "5 — 海上",
-    "n5SimpleROV4": "5 — SimpleROV-4",
-    "n5SysIDTarget": "5 — SysID 目标",
-    "n5TelemetryRadioRSSI": "5 — 数传电台 RSSI",
-    "n6Airborne1g": "6 — 空中 <1g",
-    "n6HomeLocation": "6 — 返航点位置",
-    "n6MAVLinkGremsyAVT": "6 — MAVLink（Gremsy/AVT）",
-    "n6SiRF": "6 — SiRF",
-    "n6SimpleROV5": "6 — SimpleROV-5",
-    "n7Airborne2g": "7 — 空中 <2g",
-    "n7BrushlessPWM": "7 — BrushlessPWM",
-    "n7Custom": "7 — 自定义",
-    "n7HIL": "7 — HIL",
-    "n8Airborne4g": "8 — 空中 <4g",
-    "n8Siyi": "8 — Siyi",
-    "n8SwiftNav": "8 — SwiftNav",
-    "n921600": "921600",
-    "n9600": "9600",
-    "n9DroneCAN": "9 — DroneCAN",
-    "n9Scripting": "9 — 脚本",
     "noseDown": "机头朝下",
     "noseUp": "机头朝上",
-    "notchAttenuationDB": "陷波衰减 (dB)",
-    "notchBWHz": "陷波带宽 (Hz)",
-    "notchEnable": "启用陷波",
-    "notchFreqHz": "陷波频率 (Hz)",
-    "notchMode": "陷波模式",
-    "notchReference": "陷波参考",
-    "off": "关闭",
-    "oneshot125": "OneShot125",
-    "oneshot42": "OneShot42",
-    "parachute": "降落伞",
-    "parameters": "参数",
     "pinio": "PINIO",
     "placeVehicleInOpenAreaEnsureGPSFixRemoveNearbyMetalObjects": "将飞行器置于开阔区域。确保 GPS 已定位。移开附近的金属物体",
     "placeVehicleLevelOnAFlatSurface": "将飞行器水平放置在平坦表面上",
@@ -12257,29 +9158,13 @@
     "placeVehicleUpsideDown": "将飞行器倒置",
     "pointTheNoseStraightDown": "使机头垂直朝下",
     "pointTheNoseStraightUp": "使机头垂直朝上",
-    "position": "位置",
-    "ppsInput": "PPS 输入",
-    "proshot1000": "ProShot1000",
-    "pwm": "PWM",
     "px4": "PX4",
-    "rate": "速率",
-    "rawController": "原始控制器",
-    "rawSensorsIMUPressure": "原始传感器（IMU、气压）",
-    "rcChannelsServoOutput": "RC 通道与舵机输出",
-    "rcFlaps": "RC 襟翼",
-    "rcPitch": "RC 俯仰",
-    "rcRoll": "RC 横滚",
-    "rcThrottle": "RC 油门",
-    "rcYaw": "RC 偏航",
     "rcdevice": "RCDevice",
     "removeALLPROPELLERSDisconnectBatteryEnsureESCsArePoweredOff": "拆下所有螺旋桨。断开电池。确保电调已断电",
-    "requiredRise": "所需上升量",
-    "response": "响应",
     "rightSide": "右侧",
     "rotate": "旋转",
     "rotateVehicleSoLeftSideFacesDown": "旋转飞行器使左侧朝下",
     "rotateVehicleSoRightSideFacesDown": "旋转飞行器使右侧朝下",
-    "rpmInput": "RPM 输入",
     "runTest": "运行测试",
     "safety": "安全",
     "serialRX": "串行接收机",
@@ -12289,29 +9174,17 @@
     "setup": "设置",
     "slowlyRotateTheVehicleInAllOrientationsRollPitchAndYaw": "缓慢地向各个方向旋转飞行器 — 横滚、俯仰和偏航",
     "smartportTelemetry": "SmartPort 遥测",
-    "snappiness": "灵敏度",
-    "stability": "稳定性",
     "stabilize": "自稳",
-    "steeringAngleP": "转向角 P",
     "vtxMSP": "图传 (MSP)",
     "vtxSmartAudio": "图传 (SmartAudio)",
     "vtxTramp": "图传 (Tramp)",
     "waitForBeep": "等待提示音",
     "waitForESCBeepSequenceHighLowTones": "等待电调提示音序列（高低音）",
-    "waypointSpeedMS": "航点速度 (m/s)"
+    "vtxFFPV": "VTX (FFPV)",
+    "djiHDOSD": "DJI HD OSD"
   },
   "agentErrors": {
-    "E_ARMED": "无人机已解锁，操作被拒绝。请上锁后重试。",
-    "E_PROFILE_MISMATCH": "此节点未运行该设置所属的配置文件。",
-    "E_BAD_REQUEST": "无人机拒绝了该值。请检查后重试。",
-    "E_WRITE_DISABLED": "无人机上已禁止更改此设置。",
-    "E_MISSING_SSID": "请输入网络名称。",
-    "E_WIFI_JOIN_FAILED": "无人机无法加入该网络。请检查名称和密码。",
-    "E_WIFI_LEAVE_FAILED": "无人机无法离开该网络。请重试。",
-    "E_WIFI_AUTOCONNECT_FAILED": "无人机无法更改该网络的自动连接设置。请重试。",
-    "E_WIFI_STATUS_UNAVAILABLE": "无人机当前无法读取其 Wi-Fi 状态。",
-    "E_AP_APPLY_FAILED": "无人机无法应用热点设置。请重试。",
-    "E_RECORDING_ACTIVE": "请先停止录制。"
+    "E_ARMED": "无人机已解锁，操作被拒绝。请上锁后重试。"
   },
   "remoteAccess": {
     "title": "Remote access",
@@ -12415,5 +9288,105 @@
     "error": "Can't load updates right now",
     "empty": "No updates yet",
     "openChangelog": "Open the full changelog"
+  },
+  "nodeHome": {
+    "flight": {
+      "armed": "ARMED",
+      "disarmed": "DISARMED"
+    },
+    "metrics": {
+      "hdop": "HDOP",
+      "cpu": "CPU"
+    }
+  },
+  "fcVisuals": {
+    "airframe": {
+      "shape": {
+        "vtol": "VTOL"
+      }
+    },
+    "sticks": {
+      "axes": "{across} {a} · {up} {b}"
+    },
+    "filter": {
+      "frequency": "Hz"
+    },
+    "gps": {
+      "fix": {
+        "dgps": "DGPS"
+      }
+    },
+    "ramp": {
+      "unit": "m/s"
+    },
+    "led": {
+      "led": "LED {n}"
+    },
+    "vtx": {
+      "pick": "{name}, {mhz} MHz"
+    }
+  },
+  "fcSetup": {
+    "facts": {
+      "gps": "GPS"
+    },
+    "values": {
+      "vtol": "VTOL"
+    }
+  },
+  "fcTables": {
+    "ledN": "LED {n}",
+    "blackbox": "Blackbox"
+  },
+  "fcLive": {
+    "id": "ID",
+    "seconds": "{s} s",
+    "imuN": "IMU {n}"
+  },
+  "fcScripts": {
+    "failed": "{name}: {reason}"
+  },
+  "fcPages": {
+    "blackbox": "Blackbox",
+    "gps": "GPS",
+    "vtol": "VTOL"
+  },
+  "fcGroups": {
+    "srxl2": "SRXL2",
+    "dshot": "DShot",
+    "fettec": "FETtec OneWire",
+    "runcam": "RunCam"
+  },
+  "fcFields": {
+    "gainP": "P",
+    "gainI": "I",
+    "gainD": "D",
+    "galileo": "Galileo",
+    "beidou": "BeiDou",
+    "glonass": "GLONASS",
+    "rateHud": "HUD",
+    "lidarLite": "Lidar Lite",
+    "lightWare": "LightWare",
+    "maxBotix": "MaxBotix",
+    "canId": "CAN ID",
+    "mavlink1": "MAVLink 1",
+    "mavlink2": "MAVLink 2",
+    "mavlink3": "MAVLink 3",
+    "gps1": "GPS 1",
+    "gps2": "GPS 2"
+  },
+  "flightMap": {
+    "waypoint": "WP",
+    "eta": "ETA",
+    "minutes": "{min} min {s} s",
+    "seconds": "{s} s"
+  },
+  "videoSource": {
+    "preset": {
+      "gazebo": "Gazebo SITL"
+    }
+  },
+  "fcHealth": {
+    "gps": "GPS"
   }
 }

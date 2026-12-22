@@ -54,17 +54,14 @@ export function useDroneVision(droneId: string): DroneVision {
   const agentUrl = nodeId ? resolveLanAgentUrl(nodeId) : null;
   const apiKey = nodeId ? resolvePairedApiKey(nodeId) : null;
   const client = useMemo(() => resolveVisionClient(agentUrl, apiKey), [agentUrl, apiKey]);
-  const [status, setStatus] = useState<EngineStatus>(UNKNOWN_ENGINE_STATUS);
-  const [read, setRead] = useState(false);
+  // Tagged with the client it was read from: one drone's engine state never
+  // shows under the next one's name.
+  const [answer, setAnswer] = useState<{ client: unknown; status: EngineStatus } | null>(null);
+  const read = answer !== null && answer.client === client;
+  const status = read ? answer.status : UNKNOWN_ENGINE_STATUS;
   // Until when the poll runs at the watch interval, and a bump to re-read now.
   const fastUntil = useRef(0);
   const [kick, setKick] = useState(0);
-  // One drone's engine state never shows under the next one's name.
-  useEffect(() => {
-    fastUntil.current = 0;
-    setStatus(UNKNOWN_ENGINE_STATUS);
-    setRead(false);
-  }, [client]);
   useEffect(() => {
     if (!client?.getEngineStatus) return;
     let live = true;
@@ -77,8 +74,7 @@ export function useDroneVision(droneId: string): DroneVision {
         // Unreachable or refused: the unknown status.
       }
       if (!live) return;
-      setStatus(next);
-      setRead(true);
+      setAnswer({ client, status: next });
       timer = setTimeout(poll, Date.now() < fastUntil.current ? VISION_WATCH_POLL_MS : ENGINE_MODELS_POLL_MS);
     };
     void poll();

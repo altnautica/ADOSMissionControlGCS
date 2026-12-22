@@ -135,9 +135,9 @@ describe("MacPinSection config switches", () => {
     const { setValue } = renderSection({
       network: { mac_pin: { enabled: true, apply_live_allowed: false } },
     });
-    fireEvent.click(screen.getByRole("switch", { name: "Allow live re-tag" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Change the address live" }));
     expect(setValue).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Allow re-tag" }));
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "network.mac_pin.apply_live_allowed",

@@ -114,7 +114,7 @@ describe("managementReading", () => {
   it("names the repair rung and interface while repairing", () => {
     const m = managementReading({ state: "down", repairing: true, lastRung: "renew_dhcp", iface: "eth0" } as never, t);
     expect(m.tone).toBe("error");
-    expect(m.note).toBe("Management link: Down. Now renewing DHCP (eth0).");
+    expect(m.note).toBe("Management link: Down. Now asking for a new IP address (eth0).");
   });
 });
 
@@ -123,12 +123,12 @@ describe("reachbackReading", () => {
     expect(reachbackReading("primary", null, t)).toEqual({ value: null, tone: "warning", note: null });
   });
 
-  it("warns on the WiFi heartbeat and errors with no reach-back", () => {
+  it("warns when only Wi-Fi answers and errors when nothing does", () => {
     expect(reachbackReading("wifi_heartbeat", "wlan1", t)).toMatchObject({
-      value: "Wi-Fi heartbeat (wlan1)",
+      value: "Wi-Fi only (wlan1)",
       tone: "warning",
     });
-    expect(reachbackReading("none", null, t)).toMatchObject({ value: "No reach-back", tone: "error" });
+    expect(reachbackReading("none", null, t)).toMatchObject({ value: "Not reachable", tone: "error" });
   });
 });
 
@@ -138,7 +138,7 @@ describe("rehomeReading", () => {
   });
 
   it("counts attempts while rehoming", () => {
-    expect(rehomeReading("rehoming", 2, t)).toMatchObject({ value: "Rehoming (attempt 2)", tone: "warning" });
-    expect(rehomeReading("rehoming", 0, t).value).toBe("Rehoming");
+    expect(rehomeReading("rehoming", 2, t)).toMatchObject({ value: "Resetting USB port (attempt 2)", tone: "warning" });
+    expect(rehomeReading("rehoming", 0, t).value).toBe("Resetting USB port");
   });
 });

@@ -46,7 +46,9 @@ export function useModelPicker(
   const boardSoc = useAgentSystemStore((s) => s.status?.board.soc);
   const boardArch = useAgentSystemStore((s) => s.status?.board.arch);
 
-  const [data, setData] = useState<VisionModelsResponse | null>(null);
+  // Tagged with the client it was read from: one agent's list never shows as
+  // another's.
+  const [read, setRead] = useState<{ client: VisionClient; data: VisionModelsResponse } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloads, setDownloads] = useState<Record<string, DownloadState>>({});
@@ -60,10 +62,10 @@ export function useModelPicker(
   );
 
   // A list read from the previous agent must not land on this one.
+  const data = read !== null && read.client === client ? read.data : null;
   const clientRef = useRef(client);
   useEffect(() => {
     clientRef.current = client;
-    setData(null);
   }, [client]);
 
   const refresh = useCallback(async () => {
@@ -75,7 +77,7 @@ export function useModelPicker(
     setError(null);
     try {
       const res = await client.listModels();
-      if (clientRef.current === client) setData(res);
+      if (clientRef.current === client) setRead({ client, data: res });
     } catch (err) {
       if (clientRef.current === client) setError(err instanceof Error ? err.message : t("listFailed"));
     } finally {
@@ -196,7 +198,7 @@ export function useModelPicker(
         toast(t("setActiveDone", { id: modelId }), "success");
         onActiveChange?.(modelId);
         // Optimistically reflect the new active model, then reconcile.
-        setData((d) => (d ? { ...d, active: modelId } : d));
+        setRead((r) => (r ? { ...r, data: { ...r.data, active: modelId } } : r));
         refresh();
       } catch (err) {
         toast(err instanceof Error ? err.message : t("setActiveFailed"), "error");

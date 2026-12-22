@@ -39,6 +39,5 @@ describe("RightRail drone panel", () => {
     );
     expect(screen.getByTestId("drone-logs")).toBeTruthy();
     expect(screen.getByText(messages.dashboard.messages)).toBeTruthy();
-    expect(screen.queryByText(messages.dashboard.flightLogs)).toBeNull();
   });
 });

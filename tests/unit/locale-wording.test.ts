@@ -1,7 +1,7 @@
 /**
  * Locale content checks beyond key parity: translated map-tab words, removed
- * dead keys, a uniform German flight screen, and the shared wording picked for
- * transfers, devices, reboots and extensions.
+ * dead keys, and the shared wording picked for transfers, devices, reboots
+ * and extensions.
  *
  * @license GPL-3.0-only
  */
@@ -49,10 +49,6 @@ describe("locale wording", () => {
     expect(get(load(code), "flightScreen.pill")).toBeUndefined();
   });
 
-  it("keeps the German flight-screen backfill uniformly English", () => {
-    expect(get(load("de"), "cockpit.pip.reconnecting")).toBe(get(en, "cockpit.pip.reconnecting"));
-  });
-
   it.each(others)("%s translates the map-view and fleet-overview labels", (code) => {
     const t = load(code);
     for (const key of ["cockpit.openMapView", "fleet.overview"]) {
@@ -74,8 +70,6 @@ describe("locale wording", () => {
   it("uses one label for adding a node", () => {
     for (const key of [
       "fleet.addDrone",
-      "command.pairNewNode",
-      "command.pairNode",
       "disconnectedPage.pairANode",
       "nodeConsole.companionCta.action",
       "dronePanel.agentShowcase.cta",

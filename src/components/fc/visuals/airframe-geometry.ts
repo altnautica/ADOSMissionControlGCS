@@ -18,8 +18,8 @@ export interface Rotor {
   y: number;
   spin: "CW" | "CCW" | null;
   isServo: boolean;
-  /** A submarine's thruster: it pushes up and down, or along the hull. */
-  thruster?: "vertical" | "horizontal";
+  /** Which way a submarine's thruster pushes; `along` covers the angled ones. */
+  thruster?: "vertical" | "sideways" | "along";
 }
 
 export type Silhouette = "multirotor" | "plane" | "vtol" | "tailsitter" | "heli" | "rover" | "boat" | "sub";
@@ -33,17 +33,29 @@ const BF_MIXERS: Partial<Record<number, readonly (readonly [x: number, y: number
   2: [[0, -1, "CW"], [1, 0, "CCW"], [-1, 0, "CCW"], [0, 1, "CW"]],
 };
 
-const thruster = (thrust: "vertical" | "horizontal") => (x: number, y: number, i: number): Rotor => ({
-  number: i, x, y, spin: null, isServo: false, thruster: thrust,
+const thruster = (thrust: NonNullable<Rotor["thruster"]>) => (x: number, y: number, number: number): Rotor => ({
+  number, x, y, spin: null, isServo: false, thruster: thrust,
 });
-const along = thruster("horizontal");
-const lift = thruster("vertical");
+const along = thruster("along");
+const vertical = thruster("vertical");
+const sideways = thruster("sideways");
 const CORNERS = [along(0.62, 0.86, 1), along(-0.62, 0.86, 2), along(0.62, -0.86, 3), along(-0.62, -0.86, 4)];
+const DRIVE = [along(0.74, -0.62, 1), along(-0.74, -0.62, 2)];
 
-/** ArduSub's two vectored frames, by FRAME_CONFIG; the others have no fixed drawing. */
+/**
+ * ArduSub's thrusters by FRAME_CONFIG. Sides and ends follow from the roll,
+ * pitch and yaw factors of its motor matrix (AP_Motors6DOF.cpp). A pair that
+ * only drives ahead has no lengthwise place there, so it is drawn aft. The
+ * 90-degree frame (3) is left out: the matrix does not tell its two sideways
+ * thrusters apart. A custom frame (7) has no matrix to read.
+ */
 const SUB_FRAMES: Partial<Record<number, readonly Rotor[]>> = {
-  1: [...CORNERS, lift(0.74, 0, 5), lift(-0.74, 0, 6)],
-  2: [...CORNERS, lift(0.74, 0.32, 5), lift(-0.74, 0.32, 6), lift(0.74, -0.32, 7), lift(-0.74, -0.32, 8)],
+  0: [...DRIVE, vertical(0.74, 0.32, 3), vertical(-0.74, 0.32, 4), vertical(0, -0.62, 5), sideways(0, 0, 6)],
+  1: [...CORNERS, vertical(0.74, 0, 5), vertical(-0.74, 0, 6)],
+  2: [...CORNERS, vertical(0.74, 0.32, 5), vertical(-0.74, 0.32, 6), vertical(0.74, -0.32, 7), vertical(-0.74, -0.32, 8)],
+  4: [...DRIVE, vertical(0, 0, 3)],
+  5: [...DRIVE, vertical(0.74, 0, 3), vertical(-0.74, 0, 4)],
+  6: [...DRIVE, vertical(0.74, 0, 3), vertical(-0.74, 0, 4), sideways(0, 0, 5)],
 };
 
 export const thrustersOf = (values: FcValues): readonly Rotor[] => SUB_FRAMES[values.get("FRAME_CONFIG") ?? -1] ?? [];

@@ -10,10 +10,10 @@ import {
 } from "lucide-react";
 
 const STATUS_CONFIG = {
-  healthy: { color: "text-status-success", bg: "bg-status-success/10", Icon: Check },
-  error: { color: "text-status-error", bg: "bg-status-error/10", Icon: X },
-  disabled: { color: "text-text-secondary", bg: "bg-bg-tertiary/50", Icon: Minus },
-  not_present: { color: "text-text-tertiary", bg: "bg-bg-tertiary/50", Icon: Minus },
+  healthy: { color: "text-status-success", text: "text-text-secondary", bg: "bg-bg-tertiary/50", Icon: Check },
+  error: { color: "text-status-error", text: "text-status-error", bg: "bg-status-error/10", Icon: X },
+  disabled: { color: "text-text-secondary", text: "text-text-secondary", bg: "bg-bg-tertiary/50", Icon: Minus },
+  not_present: { color: "text-text-tertiary", text: "text-text-tertiary", bg: "bg-bg-tertiary/50", Icon: Minus },
 } as const;
 
 /**
@@ -95,25 +95,25 @@ export function SensorHealthGrid({
   }
 
   return (
-    <div className={cn("grid grid-cols-4 gap-1", className)}>
+    <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1", className)}>
       {displayed.map((sensor) => {
         const cfg = STATUS_CONFIG[sensor.status];
         const Icon = cfg.Icon;
         const isExpanded = expandedBits.has(sensor.bit);
         return (
-          <div key={sensor.bit} className={cn(isExpanded && "col-span-4")}>
+          <div key={sensor.bit} className={cn(isExpanded && "col-span-full")}>
             <button
               onClick={() => toggleExpand(sensor.bit)}
               className={cn(
-                "flex items-center gap-1 px-1.5 py-1 rounded text-2xs w-full text-left cursor-pointer",
+                "flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs focus-ring",
                 cfg.bg,
-                "hover:brightness-125 transition",
+                "hover:bg-bg-hover",
               )}
             >
-              <Icon size={10} className={cfg.color} />
-              <span className={cn("truncate flex-1", cfg.color)}>{sensor.label}</span>
+              <Icon size={12} className={cfg.color} />
+              <span className={cn("truncate flex-1", cfg.text)}>{sensor.label}</span>
               <ChevronDown
-                size={8}
+                size={12}
                 className={cn(
                   "text-text-tertiary transition-transform duration-200",
                   isExpanded && "rotate-180",
@@ -121,7 +121,7 @@ export function SensorHealthGrid({
               />
             </button>
             {isExpanded && (
-              <div className="px-2 py-1.5 mt-0.5 rounded bg-bg-tertiary/30 border border-border-default/30 text-2xs font-mono text-text-secondary space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="px-2 py-1.5 mt-0.5 rounded-md bg-bg-tertiary/50 text-xs text-text-secondary space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
                 <div className="flex justify-between">
                   <span className="text-text-tertiary">{t("status")}</span>
                   <span className={cfg.color}>{sensor.status}</span>

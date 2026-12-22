@@ -62,7 +62,7 @@ export function ParachuteVisual({ values }: FcVisualProps) {
       <Label x={320} y={140}>{t("sinking")}</Label>
       <Label x={320} y={162} tone="ink" size={20} bold textRef={sink} />
       <Label x={320} y={188}>{sinkLimit === null ? t("noSinkLimit") : t("sinkLimit", { v: shown(sinkLimit, "m/s", 1) })}</Label>
-      {off && <Label x={130} y={20} tone="warn">{t("off")}</Label>}
+      {off && <Label x={320} y={30} tone="warn">{t("off")}</Label>}
     </VisualFrame>
   );
 }

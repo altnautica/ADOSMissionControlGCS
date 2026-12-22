@@ -35,18 +35,14 @@ function GpsRow({ label, data }: { label: string; data: GpsData }) {
     : "text-status-error";
 
   return (
-    <div className="flex items-center gap-2">
-      <Satellite size={12} className={fix.color} />
-      <span className="text-2xs font-mono text-text-tertiary w-6">{label}</span>
-      <span className={cn("text-2xs font-mono font-medium", fix.color)}>
-        {t(fix.key)}
+    <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-4 text-xs">
+      <span className="flex items-center gap-1.5 text-text-secondary">
+        <Satellite size={14} className={fix.color} aria-hidden />
+        {label}
       </span>
-      <span className="text-2xs font-mono text-text-secondary">
-        {data.satellites ?? "—"} {tUnits("sats")}
-      </span>
-      <span className={cn("text-2xs font-mono", hdopColor)}>
-        {tUnits("hdop")} {data.hdop === undefined ? "—" : data.hdop.toFixed(1)}
-      </span>
+      <span className={cn("font-medium", fix.color)}>{t(fix.key)}</span>
+      <span className="tabular-nums text-text-secondary">{data.satellites ?? "—"} {tUnits("sats")}</span>
+      <span className={cn("tabular-nums", hdopColor)}>{tUnits("hdop")} {data.hdop === undefined ? "—" : data.hdop.toFixed(1)}</span>
     </div>
   );
 }
@@ -75,7 +71,7 @@ export function GpsSkyView({ className }: { className?: string }) {
         data-telemetry-stale={heard || undefined}
       >
         <Satellite size={12} />
-        <span className="text-2xs font-mono">
+        <span className="text-xs">
           {heard ? `GPS · ${tInd("telemetryNone")}` : t("noGps")}
         </span>
       </div>
@@ -93,7 +89,7 @@ export function GpsSkyView({ className }: { className?: string }) {
 
   // Dual GPS: stacked layout
   return (
-    <div className={cn("space-y-0.5", className)}>
+    <div className={cn("flex flex-col gap-1.5", className)}>
       <GpsRow label="GPS1" data={latest} />
       <GpsRow label="GPS2" data={latest2} />
     </div>

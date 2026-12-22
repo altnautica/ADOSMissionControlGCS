@@ -229,7 +229,7 @@ describe("SwarmSection mode precedence", () => {
       li.textContent?.replace(/^\d/, "").trim(),
     );
     expect(items).toEqual([
-      "Hard separation — a neighbour inside the hard floor",
+      "Hard separation — a neighbor inside the hard floor",
       "Operator direct command",
       "Formation",
       "Flocking",

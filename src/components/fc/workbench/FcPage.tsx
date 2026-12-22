@@ -31,6 +31,8 @@ interface FcPageProps {
   /** The drawing. Without one the controls take the full width. */
   visual?: ReactNode;
   children: ReactNode;
+  /** What needs the whole page width: a table with many columns, under the drawing and the controls. */
+  below?: ReactNode;
   loading?: boolean;
   /** Why the last read did not finish; the page stays, with a way to retry. */
   error?: string | null;
@@ -38,7 +40,7 @@ interface FcPageProps {
   changes?: PageChanges;
 }
 
-export function FcPage({ id, title, help, actions, visual, children, loading = false, error, onRefresh, changes }: FcPageProps) {
+export function FcPage({ id, title, help, actions, visual, children, below, loading = false, error, onRefresh, changes }: FcPageProps) {
   const t = useTranslations("fcWorkbench");
   const scrollRef = usePanelScroll(id);
   const { isArmed, lockMessage } = useArmedLock();
@@ -71,7 +73,7 @@ export function FcPage({ id, title, help, actions, visual, children, loading = f
           </div>
         )}
         {visual ? (
-          <div className="grid flex-1 content-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className={cn("grid content-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]", !below && "flex-1")}>
             <div className="min-w-0">
               <Card
                 className="h-[260px]! @min-[980px]:sticky @min-[980px]:top-4 @min-[980px]:aspect-[4/3] @min-[980px]:h-auto! @min-[980px]:max-h-[70dvh] @min-[980px]:w-full"
@@ -85,6 +87,7 @@ export function FcPage({ id, title, help, actions, visual, children, loading = f
         ) : (
           <div className="@container flex min-w-0 flex-1 flex-col">{children}</div>
         )}
+        {below && <div className="flex flex-col gap-3">{below}</div>}
       </div>
       <ChangeBar changes={changes} />
     </div>

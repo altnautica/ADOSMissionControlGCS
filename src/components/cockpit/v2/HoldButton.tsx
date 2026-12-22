@@ -85,10 +85,11 @@ export function HoldButton({
   // A control that goes unavailable under the finger never fires, and what
   // fires is the action as it stands when the hold completes.
   const fire = useRef(onFire);
+  const blocked = useRef(disabled);
   useEffect(() => {
     fire.current = onFire;
-    if (disabled && started.current !== null) stop();
-  }, [onFire, disabled, stop]);
+    blocked.current = disabled;
+  }, [onFire, disabled]);
 
   /** Let go: a hold still running ended early, so say to keep holding. */
   const release = useCallback(() => {
@@ -106,6 +107,10 @@ export function HoldButton({
     started.current = performance.now();
     const step = () => {
       if (started.current === null) return;
+      if (blocked.current) {
+        stop();
+        return;
+      }
       const p = Math.min(1, (performance.now() - started.current) / holdMs);
       setProgress(p);
       if (p >= 1) {

@@ -130,7 +130,11 @@ export function AirframeVisual({ values }: FcVisualProps) {
               )}
               <Label x={0} y={3} tone="ink" size={15} bold>{r.number}</Label>
               {r.spin && <Label x={0} y={17} size={8}>{r.spin}</Label>}
-              {r.thruster === "vertical" && <Label x={x > 0 ? 40 : -40} y={3} anchor={x > 0 ? "start" : "end"} size={16}>{t("verticalThruster")}</Label>}
+              {(r.thruster === "vertical" || r.thruster === "sideways") && (
+                <Label x={x === 0 ? 0 : x > 0 ? 40 : -40} y={x === 0 ? 44 : 3} anchor={x === 0 ? "middle" : x > 0 ? "start" : "end"} size={16}>
+                  {t(`thruster.${r.thruster}`)}
+                </Label>
+              )}
             </g>
           );
         })}

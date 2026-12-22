@@ -22,6 +22,7 @@ import {
 } from "@/lib/agent/local-pair-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { connectLocalNode } from "@/lib/agent/node-click-handler";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
@@ -96,12 +97,11 @@ export function ProbeResultCard({
   const t = useTranslations("command.addNode");
   const [pairing, setPairing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Surfaces the "Wipe pair state" recovery action when the agent
-  // reports it is already claimed by another browser. Tracked
-  // separately from `error` so we don't pattern-match on translated
-  // strings to decide whether to show the button.
-  const [showWipe, setShowWipe] = useState(false);
-  const [wiping, setWiping] = useState(false);
+  // Offers to remove this browser's saved entry when the agent reports it is
+  // already claimed by another browser. Tracked separately from `error` so
+  // no translated string decides whether the button shows.
+  const [showRemove, setShowRemove] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const addNode = useLocalNodesStore((s) => s.addNode);
   const mountedRef = useRef(true);
 
@@ -112,34 +112,18 @@ export function ProbeResultCard({
     };
   }, []);
 
-  async function handleWipePairState() {
-    if (wiping) return;
-    if (typeof window !== "undefined") {
-      const confirmed = window.confirm(t("wipePairStateConfirm"));
-      if (!confirmed) return;
-    }
-    setWiping(true);
-    setError(null);
-    try {
-      // Drop any leftover local entry for this device so the next
-      // probe + pair cycle starts from a clean slate.
-      useLocalNodesStore.getState().removeNode(probe.deviceId);
-      if (!mountedRef.current) return;
-      setShowWipe(false);
-      setError(t("wipePairStateSuccess"));
-    } catch (e) {
-      if (!mountedRef.current) return;
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      if (mountedRef.current) setWiping(false);
-    }
+  function handleRemoveEntry() {
+    setConfirmRemove(false);
+    useLocalNodesStore.getState().removeNode(probe.deviceId);
+    setShowRemove(false);
+    setError(t("removeEntryDone"));
   }
 
   async function handlePair() {
     if (pairing) return;
     setPairing(true);
     setError(null);
-    setShowWipe(false);
+    setShowRemove(false);
     try {
       // Never aborted: the node may already have accepted the claim, and its
       // answer holds the only copy of the key. It is stored even when the
@@ -195,7 +179,7 @@ export function ProbeResultCard({
       if (!mountedRef.current) return;
       if (e instanceof AgentAlreadyPairedError) {
         setError(t("alreadyPairedToOtherBrowser"));
-        setShowWipe(true);
+        setShowRemove(true);
       } else if (e instanceof PairClientError) {
         try {
           setError(t(e.code, e.details));
@@ -264,15 +248,9 @@ export function ProbeResultCard({
         </div>
       )}
 
-      {showWipe && (
-        <Button
-          variant="secondary"
-          icon={<Eraser size={14} />}
-          loading={wiping}
-          disabled={wiping || pairing}
-          onClick={handleWipePairState}
-        >
-          {t("wipePairState")}
+      {showRemove && (
+        <Button variant="secondary" icon={<Eraser size={14} />} disabled={pairing} onClick={() => setConfirmRemove(true)}>
+          {t("removeEntry")}
         </Button>
       )}
 
@@ -284,6 +262,16 @@ export function ProbeResultCard({
           {t("cancelButton")}
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={confirmRemove}
+        onConfirm={handleRemoveEntry}
+        onCancel={() => setConfirmRemove(false)}
+        title={t("removeEntryTitle", { name: probe.name })}
+        message={t("removeEntryMessage")}
+        confirmLabel={t("removeEntry")}
+        variant="danger"
+      />
     </Card>
   );
 }

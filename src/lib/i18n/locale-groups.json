@@ -123,9 +123,7 @@
   ],
   "cockpit": [
     "cockpit",
-    "flyCockpit",
     "hud",
-    "missionProgress",
     "videoSource"
   ],
   "agent": [

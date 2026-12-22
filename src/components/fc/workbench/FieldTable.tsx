@@ -69,7 +69,7 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
   );
 }
 
-const WIDTH = { number: "w-24 min-w-14", slider: "w-24 min-w-14", toggle: "w-14", enum: "min-w-28", bitmask: "min-w-28" } as const;
+const WIDTH = { number: "w-24 min-w-14", slider: "w-24 min-w-14", toggle: "w-14", enum: "min-w-24", bitmask: "min-w-24" } as const;
 
 function Cell({ field, model }: { field: PageField; model: PageModel }) {
   const t = useTranslations("fcWorkbench");
@@ -80,7 +80,7 @@ function Cell({ field, model }: { field: PageField; model: PageModel }) {
     <div
       data-param={field.param}
       title={reason ?? (before === undefined ? undefined : t("was", { value: field.format(before) }))}
-      className={cn("flex items-center rounded-md", changed && "ring-1 ring-accent-primary")}
+      className={cn("flex items-center rounded-md", (field.kind === "enum" || field.kind === "bitmask") && "min-w-24 [contain:inline-size]", changed && "ring-1 ring-accent-primary")}
     >
       <FieldControl field={field.kind === "slider" ? { ...field, kind: "number" } : field} model={model} locked={locked} />
     </div>

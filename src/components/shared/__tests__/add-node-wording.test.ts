@@ -18,9 +18,7 @@ const get = (m: Messages, path: string): unknown =>
 const ADD_SURFACE = [
   "commandPalette.connectDrone",
   "connect.title",
-  "command.pairing.tab.addDrone",
   "dashboard.quickActionsBar.connectDrone",
-  "fleet.addDrone",
 ];
 
 describe("add surface and palette wording", () => {
@@ -28,7 +26,8 @@ describe("add surface and palette wording", () => {
 
   it.each(locales)("%s: every add entry uses the add-node title", (f) => {
     const m = JSON.parse(readFileSync(join(dir, f), "utf8")) as Messages;
-    const title = get(m, "command.pairNode");
+    const title = get(m, "fleet.addDrone");
+    expect(typeof title).toBe("string");
     for (const path of ADD_SURFACE) expect(get(m, path), path).toBe(title);
   });
 

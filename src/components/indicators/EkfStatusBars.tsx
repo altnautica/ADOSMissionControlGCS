@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { cn } from "@/lib/utils";
-import { Tooltip } from "@/components/ui/tooltip";
 
 interface EkfBar {
   labelKey: string;
@@ -29,39 +28,40 @@ type FlagKind = "health" | "caution" | "fault";
 interface FlagDef {
   mask: number;
   label: string;
-  short: string;
+  /** `indicators.ekfFlag.*` key. */
+  name: string;
   kind: FlagKind;
 }
 
 /** The position/velocity bits shared by ESTIMATOR_STATUS and EKF_STATUS_REPORT. */
 function solutionFlags(prefix: string): FlagDef[] {
   return [
-    { mask: 0x0001, label: `${prefix}_ATTITUDE`, short: "ATT", kind: "health" },
-    { mask: 0x0002, label: `${prefix}_VELOCITY_HORIZ`, short: "VH", kind: "health" },
-    { mask: 0x0004, label: `${prefix}_VELOCITY_VERT`, short: "VV", kind: "health" },
-    { mask: 0x0008, label: `${prefix}_POS_HORIZ_REL`, short: "PHR", kind: "health" },
-    { mask: 0x0010, label: `${prefix}_POS_HORIZ_ABS`, short: "PHA", kind: "health" },
-    { mask: 0x0020, label: `${prefix}_POS_VERT_ABS`, short: "PVA", kind: "health" },
-    { mask: 0x0040, label: `${prefix}_POS_VERT_AGL`, short: "AGL", kind: "health" },
+    { mask: 0x0001, label: `${prefix}_ATTITUDE`, name: "attitude", kind: "health" },
+    { mask: 0x0002, label: `${prefix}_VELOCITY_HORIZ`, name: "velocityHorizontal", kind: "health" },
+    { mask: 0x0004, label: `${prefix}_VELOCITY_VERT`, name: "velocityVertical", kind: "health" },
+    { mask: 0x0008, label: `${prefix}_POS_HORIZ_REL`, name: "positionRelative", kind: "health" },
+    { mask: 0x0010, label: `${prefix}_POS_HORIZ_ABS`, name: "positionAbsolute", kind: "health" },
+    { mask: 0x0020, label: `${prefix}_POS_VERT_ABS`, name: "altitude", kind: "health" },
+    { mask: 0x0040, label: `${prefix}_POS_VERT_AGL`, name: "heightAboveGround", kind: "health" },
     // Constant-position mode: the estimator is not using external measurements.
-    { mask: 0x0080, label: `${prefix}_CONST_POS_MODE`, short: "CPS", kind: "caution" },
-    { mask: 0x0100, label: `${prefix}_PRED_POS_HORIZ_REL`, short: "PPR", kind: "health" },
-    { mask: 0x0200, label: `${prefix}_PRED_POS_HORIZ_ABS`, short: "PPA", kind: "health" },
+    { mask: 0x0080, label: `${prefix}_CONST_POS_MODE`, name: "constantPosition", kind: "caution" },
+    { mask: 0x0100, label: `${prefix}_PRED_POS_HORIZ_REL`, name: "predictedRelative", kind: "health" },
+    { mask: 0x0200, label: `${prefix}_PRED_POS_HORIZ_ABS`, name: "predictedAbsolute", kind: "health" },
   ];
 }
 
 /** ESTIMATOR_STATUS_FLAGS. */
 export const ESTIMATOR_FLAGS: FlagDef[] = [
   ...solutionFlags("ESTIMATOR"),
-  { mask: 0x0400, label: "ESTIMATOR_GPS_GLITCH", short: "GLT", kind: "fault" },
-  { mask: 0x0800, label: "ESTIMATOR_ACCEL_ERROR", short: "ACE", kind: "fault" },
+  { mask: 0x0400, label: "ESTIMATOR_GPS_GLITCH", name: "satelliteGlitch", kind: "fault" },
+  { mask: 0x0800, label: "ESTIMATOR_ACCEL_ERROR", name: "accelerometerError", kind: "fault" },
 ];
 
 /** EKF_STATUS_FLAGS, carried by EKF_STATUS_REPORT.flags. */
 export const EKF_REPORT_FLAGS: FlagDef[] = [
   ...solutionFlags("EKF"),
-  { mask: 0x0400, label: "EKF_UNINITIALIZED", short: "UNI", kind: "fault" },
-  { mask: 0x8000, label: "EKF_GPS_GLITCHING", short: "GLT", kind: "fault" },
+  { mask: 0x0400, label: "EKF_UNINITIALIZED", name: "notInitialized", kind: "fault" },
+  { mask: 0x8000, label: "EKF_GPS_GLITCHING", name: "satelliteGlitch", kind: "fault" },
 ];
 
 export function flagDotClass(kind: FlagKind, isSet: boolean): string {
@@ -76,29 +76,21 @@ export function flagDotClass(kind: FlagKind, isSet: boolean): string {
 }
 
 function FlagDots({ title, flags, defs }: { title: string; flags: number; defs: FlagDef[] }) {
+  const t = useTranslations("indicators.ekfFlag");
   return (
-    <div className="pt-1 border-t border-border-default/30">
-      <div className="text-2xs font-mono text-text-tertiary mb-1">
-        {title} (0x{flags.toString(16).toUpperCase().padStart(4, "0")})
-      </div>
-      <div className="flex flex-wrap gap-x-2 gap-y-0.5">
-        {defs.map(({ mask, label, short, kind }) => {
+    <div className="mt-2">
+      <p className="mb-1 text-2xs text-text-tertiary">{title}</p>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-3 gap-y-1 text-xs">
+        {defs.map(({ mask, label, name, kind }) => {
           const isSet = (flags & mask) !== 0;
           return (
-            <Tooltip key={mask} content={label}>
-              <div className="flex items-center gap-0.5" data-flag={label} data-flag-set={isSet}>
-                <div className={cn("w-1.5 h-1.5 rounded-full", flagDotClass(kind, isSet))} />
-                <span className={cn(
-                  "text-2xs font-mono",
-                  isSet ? "text-text-secondary" : "text-text-tertiary/50",
-                )}>
-                  {short}
-                </span>
-              </div>
-            </Tooltip>
+            <li key={mask} title={label} className="flex min-w-0 items-center gap-1.5" data-flag={label} data-flag-set={isSet}>
+              <span className={cn("size-1.5 shrink-0 rounded-full", flagDotClass(kind, isSet))} />
+              <span className={cn("truncate", isSet ? "text-text-secondary" : "text-text-tertiary")}>{t(name)}</span>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }
@@ -125,7 +117,7 @@ export function EkfStatusBars({ className }: { className?: string }) {
     const heard = useTelemetryStore.getState().ekf.latest() !== undefined;
     return (
       <div
-        className={cn("text-2xs", heard ? "text-status-error" : "text-text-tertiary", className)}
+        className={cn("text-xs", heard ? "text-status-error" : "text-text-tertiary", className)}
         data-telemetry-stale={heard || undefined}
       >
         {heard ? `EKF · ${t("telemetryNone")}` : t("noEkfData")}
@@ -134,28 +126,20 @@ export function EkfStatusBars({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("space-y-1", className)}>
+    <div className={cn("flex flex-col gap-1.5", className)}>
       {EKF_BARS.map(({ labelKey, key }) => {
         const value = latest[key];
-        const label = t(labelKey);
-        const pct = Math.min(value * 100, 100);
         return (
-          <Tooltip key={key} content={`${label}: ${value.toFixed(3)}`}>
-            <div className="flex items-center gap-1.5">
-              <span className="text-2xs font-mono text-text-tertiary w-12 text-right truncate">
-                {label.substring(0, 6)}
-              </span>
-              <div className="flex-1 h-1.5 bg-bg-tertiary/50 rounded-full overflow-hidden">
-                <div
-                  className={cn("h-full rounded-full transition-[width]", getBarColor(value))}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              <span className="text-2xs font-mono text-text-tertiary w-8 tabular-nums">
-                {value.toFixed(2)}
-              </span>
-            </div>
-          </Tooltip>
+          <div key={key} className="flex items-center gap-3 text-xs">
+            <span className="w-28 shrink-0 truncate text-text-secondary">{t(labelKey)}</span>
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-tertiary">
+              <span
+                className={cn("block h-full origin-left rounded-full", getBarColor(value))}
+                style={{ transform: `scaleX(${Math.min(Math.max(value, 0), 1)})` }}
+              />
+            </span>
+            <span className="w-9 text-right font-mono tabular-nums text-text-primary">{value.toFixed(2)}</span>
+          </div>
         );
       })}
 

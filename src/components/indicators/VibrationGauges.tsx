@@ -5,25 +5,25 @@ import { useTranslations } from "next-intl";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { cn } from "@/lib/utils";
-import { Tooltip } from "@/components/ui/tooltip";
 import type { VibrationData } from "@/lib/types";
 
 const THRESHOLD_WARNING = 30; // m/s/s
 const THRESHOLD_CRITICAL = 60; // m/s/s
 const MAX_DISPLAY = 90; // m/s/s
-const SPARKLINE_W = 80;
-const SPARKLINE_H = 16;
+/** Drawing units; the chart stretches to its card. */
+const SPARKLINE_W = 300;
+const SPARKLINE_H = 48;
 
 interface Axis {
   label: string;
   key: "vibrationX" | "vibrationY" | "vibrationZ";
-  strokeColor: string;
+  stroke: string;
 }
 
 const AXES: Axis[] = [
-  { label: "X", key: "vibrationX", strokeColor: "#ef4444" },
-  { label: "Y", key: "vibrationY", strokeColor: "#22c55e" },
-  { label: "Z", key: "vibrationZ", strokeColor: "#3b82f6" },
+  { label: "X", key: "vibrationX", stroke: "stroke-accent-primary" },
+  { label: "Y", key: "vibrationY", stroke: "stroke-status-success" },
+  { label: "Z", key: "vibrationZ", stroke: "stroke-text-primary" },
 ];
 
 function getColor(value: number): string {
@@ -74,7 +74,7 @@ export function VibrationGauges({ className }: { className?: string }) {
     const heard = vibration.latest() !== undefined;
     return (
       <div
-        className={cn("text-2xs", heard ? "text-status-error" : "text-text-tertiary", className)}
+        className={cn("text-xs", heard ? "text-status-error" : "text-text-tertiary", className)}
         data-telemetry-stale={heard || undefined}
       >
         {heard ? t("noCurrentData") : t("noData")}
@@ -83,98 +83,65 @@ export function VibrationGauges({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("space-y-1.5", className)}>
-      {AXES.map(({ label, key, strokeColor }) => {
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      {AXES.map(({ label, key }) => {
         const value = latest[key];
-        const pct = Math.min((value / MAX_DISPLAY) * 100, 100);
-        const warnPct = (THRESHOLD_WARNING / MAX_DISPLAY) * 100;
-        const critPct = (THRESHOLD_CRITICAL / MAX_DISPLAY) * 100;
-
         return (
-          <Tooltip
+          <div
             key={key}
-            content={t("axisTooltip", {
-              axis: label,
-              value: value.toFixed(1),
-              warn: THRESHOLD_WARNING,
-              crit: THRESHOLD_CRITICAL,
-            })}
+            title={t("axisTooltip", { axis: label, value: value.toFixed(1), warn: THRESHOLD_WARNING, crit: THRESHOLD_CRITICAL })}
+            className="flex items-center gap-3 text-xs"
           >
-            <div className="flex items-center gap-1.5">
-              <span className="text-2xs font-mono text-text-tertiary w-3">{label}</span>
-              <div className="flex-1 h-2 bg-bg-tertiary/50 rounded-full overflow-hidden relative">
-                {/* Threshold markers */}
-                <div
-                  className="absolute top-0 bottom-0 w-px bg-status-warning/40"
-                  style={{ left: `${warnPct}%` }}
-                />
-                <div
-                  className="absolute top-0 bottom-0 w-px bg-status-error/40"
-                  style={{ left: `${critPct}%` }}
-                />
-                {/* Value bar */}
-                <div
-                  className={cn("h-full rounded-full transition-[width]", getColor(value))}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              <span className="text-2xs font-mono text-text-tertiary w-10 tabular-nums text-right">
-                {value.toFixed(1)}
-              </span>
-            </div>
-          </Tooltip>
+            <span className="w-3 text-text-secondary">{label}</span>
+            <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-bg-tertiary">
+              <span
+                className={cn("block h-full origin-left rounded-full", getColor(value))}
+                style={{ transform: `scaleX(${Math.min(value / MAX_DISPLAY, 1)})` }}
+              />
+              <span className="absolute inset-y-0 w-px bg-status-warning" style={{ left: `${(THRESHOLD_WARNING / MAX_DISPLAY) * 100}%` }} />
+              <span className="absolute inset-y-0 w-px bg-status-error" style={{ left: `${(THRESHOLD_CRITICAL / MAX_DISPLAY) * 100}%` }} />
+            </span>
+            <span className="w-10 text-right font-mono tabular-nums text-text-primary">{value.toFixed(1)}</span>
+          </div>
         );
       })}
 
-      {/* Vibration sparkline history */}
       {sparklines && (
-        <div className="pt-1 border-t border-border-default/30">
-          <div className="text-2xs font-mono text-text-tertiary mb-0.5">{t("trend")}</div>
-          <svg
-            width={SPARKLINE_W}
-            height={SPARKLINE_H}
-            viewBox={`0 0 ${SPARKLINE_W} ${SPARKLINE_H}`}
-            className="bg-bg-tertiary/30 rounded"
-          >
-            {/* Warning threshold line */}
-            <line
-              x1="0"
-              y1={SPARKLINE_H - (THRESHOLD_WARNING / MAX_DISPLAY) * SPARKLINE_H}
-              x2={SPARKLINE_W}
-              y2={SPARKLINE_H - (THRESHOLD_WARNING / MAX_DISPLAY) * SPARKLINE_H}
-              stroke="#eab308"
-              strokeWidth="0.5"
-              strokeDasharray="2,2"
-              opacity="0.4"
+        <div className="mt-1">
+          <p className="mb-1 flex justify-between text-2xs text-text-tertiary">
+            {t("trend")}
+            <span className="flex gap-3">
+              {AXES.map(({ label, stroke }) => (
+                <span key={label} className="flex items-center gap-1">
+                  <svg width={12} height={4} aria-hidden><path d="M0 2h12" className={stroke} strokeWidth={2} /></svg>
+                  {label}
+                </span>
+              ))}
+            </span>
+          </p>
+          <svg viewBox={`0 0 ${SPARKLINE_W} ${SPARKLINE_H}`} preserveAspectRatio="none" className="h-12 w-full rounded-md bg-bg-tertiary/50" aria-hidden>
+            <path
+              d={`M0 ${SPARKLINE_H - (THRESHOLD_WARNING / MAX_DISPLAY) * SPARKLINE_H}H${SPARKLINE_W}`}
+              className="stroke-status-warning/60"
+              strokeDasharray="4 4"
+              vectorEffect="non-scaling-stroke"
             />
-            {AXES.map(({ key, strokeColor: sc }) => {
-              const points = sparklines[key.replace("vibration", "").toLowerCase() as "x" | "y" | "z"];
-              if (!points) return null;
-              return (
-                <polyline
-                  key={key}
-                  points={points}
-                  fill="none"
-                  stroke={sc}
-                  strokeWidth="1"
-                  opacity="0.8"
-                />
-              );
-            })}
+            {AXES.map(({ key, stroke }) => (
+              <polyline
+                key={key}
+                points={sparklines[key.replace("vibration", "").toLowerCase() as "x" | "y" | "z"]}
+                className={cn("fill-none", stroke)}
+                strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
           </svg>
         </div>
       )}
 
-      {/* Clipping counters */}
-      <div className="flex gap-2 text-2xs font-mono text-text-tertiary">
-        <span>
-          {t("clip", {
-            c0: latest.clipping0,
-            c1: latest.clipping1,
-            c2: latest.clipping2,
-          })}
-        </span>
-      </div>
+      <p className="text-xs text-text-tertiary">
+        {t("clip", { c0: latest.clipping0, c1: latest.clipping1, c2: latest.clipping2 })}
+      </p>
     </div>
   );
 }

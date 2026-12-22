@@ -13,7 +13,8 @@ import { isFrameGeometryParam } from "@/components/fc/shared/frame-geometry-para
 import { cachePanelToIDB, getCachedPanelFromIDB } from "@/lib/param-cache-idb";
 import type { PanelParamOptions, PanelParamState, PanelParamActions, UndoEntry } from "./use-panel-params-types";
 import type { FlashCommitOutcome } from "./use-flash-commit-toast";
-import { MAX_UNDO_STACK, RETRY_DELAYS, DEFAULT_BATCH_SIZE, EMPTY_ARRAY } from "./use-panel-params-types";
+import { readPanelParams } from "./read-panel-params";
+import { MAX_UNDO_STACK, DEFAULT_BATCH_SIZE, EMPTY_ARRAY } from "./use-panel-params-types";
 
 export type { PanelParamOptions, PanelParamState, PanelParamActions, PanelParamEvent } from "./use-panel-params-types";
 
@@ -91,65 +92,24 @@ export function usePanelParams(
     setLoadProgress({ loaded: 0, total: loadNames.length });
     onEvent?.({ type: "info", message: `Loading ${loadNames.length} parameters...` });
 
-    const loaded = new Map<string, number>();
-    const failed: string[] = [];
-    let completedCount = 0;
-
-    const fetchOne = async (name: string): Promise<void> => {
-      if (stale()) return;
-      onEvent?.({ type: "read", message: `Reading ${name}...` });
-      let success = false;
-      for (let attempt = 0; attempt < maxRetries && !success; attempt++) {
-        if (stale()) return;
-        try {
-          const result = fresh
-            ? await protocol.getParameter(name, { fresh: true })
-            : await protocol.getParameter(name);
-          loaded.set(name, result.value);
-          success = true;
-          onEvent?.({ type: "read", message: `${name} = ${result.value}` });
-        } catch (err) {
-          // A param this board does not have will never answer. Once the full
-          // param list has been downloaded the protocol knows this and rejects
-          // immediately with code "param_absent" — don't burn the retry budget
-          // (5s × N) on it and don't record it as a failed read. It is simply
-          // absent: left out of both `loaded` and `failed`, so it neither
-          // blocks the panel nor shows as an error.
-          if ((err as { code?: string } | null)?.code === "param_absent") {
-            onEvent?.({ type: "read", message: `${name} not present on this board` });
-            return;
-          }
-          if (attempt < maxRetries - 1) {
-            const delay = RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)];
-            await new Promise((r) => setTimeout(r, delay));
-          }
-        }
-      }
-      if (!success) {
-        failed.push(name);
-        onEvent?.({ type: "error", message: `Failed to read ${name} after ${maxRetries} retries` });
-      }
-    };
-
     try {
-      for (let i = 0; i < loadNames.length; i += batchSize) {
-        if (stale()) return;
-        const batch = loadNames.slice(i, i + batchSize);
-        await Promise.allSettled(batch.map((name) => fetchOne(name)));
-        completedCount = Math.min(i + batchSize, loadNames.length);
-        if (stale()) return;
-        // Over what is already shown (cached values, edits), never instead of it.
-        setParams((prev) => {
-          const next = new Map(prev);
-          for (const [name, value] of loaded) {
-            if (!editedDuringLoad.current.has(name)) next.set(name, value);
-          }
-          return next;
-        });
-        setLoadProgress({ loaded: completedCount, total: loadNames.length });
-      }
-
-      if (stale()) return;
+      const read = await readPanelParams(protocol, loadNames, {
+        fresh, maxRetries, batchSize, onEvent,
+        isStale: stale,
+        onBatch: (sofar, done) => {
+          // Over what is already shown (cached values, edits), never instead of it.
+          setParams((prev) => {
+            const next = new Map(prev);
+            for (const [name, value] of sofar) {
+              if (!editedDuringLoad.current.has(name)) next.set(name, value);
+            }
+            return next;
+          });
+          setLoadProgress({ loaded: done, total: loadNames.length });
+        },
+      });
+      if (!read) return;
+      const { loaded, failed } = read;
 
       const originals = new Map(loaded);
       for (const name of editedDuringLoad.current) {

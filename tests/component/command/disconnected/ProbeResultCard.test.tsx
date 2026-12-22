@@ -216,6 +216,23 @@ describe("ProbeResultCard", () => {
     expect(alert.textContent).toMatch(/another browser/);
   });
 
+  it("asks before it removes the saved entry of a node another browser holds", async () => {
+    removeNodeMock.mockReset();
+    pairLocallyMock.mockRejectedValueOnce(new AgentAlreadyPairedError());
+    const { getByText, findByRole, getByRole, queryByRole } = renderWithIntl(
+      <ProbeResultCard probe={probe()} onPaired={vi.fn()} onCancel={vi.fn()} />,
+    );
+    fireEvent.click(getByText(/Pair locally/));
+    fireEvent.click(await findByRole("button", { name: "Remove saved entry" }));
+    expect(removeNodeMock).not.toHaveBeenCalled();
+
+    const dialog = getByRole("alertdialog");
+    const buttons = [...dialog.querySelectorAll("button")];
+    fireEvent.click(buttons.find((b) => b.textContent === "Remove saved entry")!);
+    expect(removeNodeMock).toHaveBeenCalledExactlyOnceWith("abc123");
+    expect(queryByRole("button", { name: "Remove saved entry" })).toBeNull();
+  });
+
   it("maps a PairClientError code to copy that names the fault and a next action", () => {
     // The agent's own fault sentence is the point of the 5xx branch: an
     // operator must be able to tell a full disk from a broken pairing service.

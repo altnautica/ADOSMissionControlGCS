@@ -131,7 +131,8 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
 
   const problem = model.dirty.size > 0 ? spec.problem?.(model.values) : null;
   const inColumns = visible.filter((g) => !g.spec.table && !g.spec.body);
-  const wide = visible.filter((g) => g.spec.table || g.spec.body);
+  const wide = visible.filter((g) => (g.spec.table || g.spec.body) && !isManyColumned(g.spec));
+  const widest = visible.filter((g) => isManyColumned(g.spec));
   const card = (g: (typeof visible)[number]) => (
     <GroupCard key={g.spec.id} page={spec.id} group={g.spec} fields={g.fields} waiting={g.waiting} model={model} />
   );
@@ -156,6 +157,7 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
         model.refresh();
       }}
       visual={Visual && visible.length > 0 ? <Visual values={model.values} dirty={model.dirty} set={model.set} /> : undefined}
+      below={widest.length > 0 ? widest.map(card) : undefined}
       changes={{ count: model.dirty.size, items, save: model.save, discard: model.discard, saving: model.saving, blocked: problem ? tPage(problem.key, problem.values) : undefined }}
     >
       <div ref={content} className="contents">
@@ -168,7 +170,7 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
           </>
         )}
         {Tools && visible.length > 0 && (
-          <div className="mt-3 flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             <Tools values={model.values} dirty={model.dirty} set={model.set} reload={model.refresh} />
           </div>
         )}
@@ -176,6 +178,9 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
     </FcPage>
   );
 }
+
+/** Beside a drawing there is room for a table of about five columns. */
+const isManyColumned = (group: PageGroup["spec"]) => (group.table?.columns.length ?? 0) > 5;
 
 function NothingHere() {
   const t = useTranslations("fcWorkbench");
@@ -257,7 +262,7 @@ function useFocusedField(page: string, ready: boolean) {
   const content = useRef<HTMLDivElement>(null);
   const focus = useFcNavStore((s) => (s.focus?.page === page ? s.focus : null));
   const bring = useCallback((param: string) => {
-    const row = content.current?.querySelector<HTMLElement>(`[data-param="${CSS.escape(param)}"]`);
+    const row = content.current?.closest("[data-fc-page]")?.querySelector<HTMLElement>(`[data-param="${CSS.escape(param)}"]`);
     if (!row) return;
     row.scrollIntoView({ block: "center" });
     row.querySelector<HTMLElement>("input, [role=switch], [role=combobox]")?.focus({ preventScroll: true });
