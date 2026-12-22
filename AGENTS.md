@@ -51,8 +51,9 @@ format: `CONTRIBUTING.md` § Recipes. Fixed points:
   Interactive App Router components need `"use client"`.
 - Flight-controller operations go through `DroneProtocol`; components never
   call MAVLink or MSP helpers directly.
-- FC panels that read or write parameters use `usePanelParams`, shared panel UI,
-  armed-state locking and unsaved-change guards. Save to RAM and commit to
+- A configuration page is a specification in `src/components/fc/pages/`, listed
+  in `pages/index.ts` and drawn by `src/components/fc/workbench/`, which owns
+  reading, range checks, the armed lock, the save bar and the leave guard. Save to RAM and commit to
   flash through `useParamPanelActions` (`src/hooks/use-param-panel-actions.ts`).
   An ESLint `no-restricted-syntax` rule under `src/components/fc/**` rejects a
   raw `await saveAllToRam()` or `await commitToFlash()`; only

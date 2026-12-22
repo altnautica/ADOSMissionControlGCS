@@ -36,8 +36,11 @@ Open [http://localhost:4000](http://localhost:4000) in Chrome.
 ## Project Structure
 
 - App routes `src/app/`; shared UI `src/components/ui/`; Electron wrapper `electron/`.
-- FC panels `src/components/fc/<domain>/*Panel.tsx` (shared panel UI in
-  `src/components/fc/shared/`, param loading `src/hooks/use-panel-params.ts`);
+- FC configuration pages `src/components/fc/pages/` (one specification each,
+  listed in `index.ts`), the shell that draws them
+  `src/components/fc/workbench/`, the drawings `src/components/fc/visuals/`,
+  param loading `src/hooks/use-panel-params.ts`; node home page
+  `src/components/command/home/` (`modules.tsx`, `profiles.ts`);
   indicators `src/components/indicators/*Indicator.tsx`.
 - Protocol: abstraction `src/lib/protocol/types/core.ts`, other types
   `src/lib/protocol/types/`, parser `mavlink-parser.ts`, adapter
@@ -95,24 +98,29 @@ Open [http://localhost:4000](http://localhost:4000) in Chrome.
 - All panel writes go through `protocol.setParameter()`.
 - ArduPilot auto-saves parameters to EEPROM on `PARAM_SET` (confirmed from `GCS_Param.cpp`). You do not need to call `commitParamsToFlash()` for ArduPilot, but the call is retained as a belt-and-suspenders measure for non-ArduPilot firmware.
 
-### FC Panels
-- Every FC panel uses the **`usePanelParams` hook** with a stable module-level `paramNames` constant (an inline array re-renders forever) and an `optionalParams` list for params only some firmware builds have; optional params fail silently.
-- Use `PanelHeader`, save and flash through `useParamPanelActions`, and guard unsaved changes.
+### FC configuration pages
+- A page is an `FcPageSpec`: groups of parameters and a drawing beside them. The workbench reads, checks ranges, saves, and asks before unsaved edits are left.
+- Name parameters by their current name; renames per firmware go in `src/lib/fc/param-renames.ts`. `tests/unit/fc-page-params.test.ts` fails on a name the bundled metadata does not have.
+- A value the vehicle has not reported shows as a dash, never 0.
+- A tool that does not fit a specification is a component in the page list; it uses `FcPage` and saves through `useParamPanelActions`.
 - Wrap write operations in `DisconnectGuard` (prevents writes when connection is lost) and `useArmedLock` (prevents writes when vehicle is armed) where appropriate.
 
 ---
 
 ## Recipes
 
-**New FC panel.** Create `src/components/fc/<domain>/MyNewPanel.tsx` with
-`"use client"`. Every panel lives in a domain subdirectory, none at the top
-level of `src/components/fc/`.
-Define module-level `paramNames` (and optional `optionalParams`) constants, call
-`usePanelParams({ paramNames, optionalParams, panelId, autoLoad: false })`,
-render through `PanelHeader`, edit with `setLocalValue()`, save and flash
-through `useParamPanelActions(params)`. Add one `{ name, value, type: 9 }` mock
-param per parameter, wire the panel into the configuration tab navigation, add
-`useArmedLock()`, and smoke it in `npm run demo`.
+**New FC configuration page.** Write a specification in
+`src/components/fc/pages/my-page.ts` (`ap-esc.ts` is a short example): an `id`,
+`fcPages.*` title and help keys, a `visual`, and `groups` of `fields(...)` or a
+`match` pattern. List it in `pages/index.ts` with its section, icon, `fcNav.*`
+label and a `when` gate (firmware, capability, vehicle class). Add the strings to
+`locales/en.json`, add mock values for new parameters in
+`src/mock/mock-params.ts`, run `tests/unit/fc-page-params.test.ts`, and open the
+page in `npm run demo`.
+
+**New node home tab or view.** Register it in
+`src/components/command/home/modules.tsx` and place it per profile in
+`profiles.ts`.
 
 **New MAVLink decoder.** List the message in the agent's
 `crates/ados-protocol/mavlink-wire.toml` and run its codegen (it regenerates
