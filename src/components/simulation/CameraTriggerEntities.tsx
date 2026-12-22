@@ -8,17 +8,15 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { Cartesian2, Cartesian3, Color } from "@cesium/core";
 import {
-  Cartesian2,
-  Cartesian3,
-  Color,
   HeightReference,
   VerticalOrigin,
   HorizontalOrigin,
   LabelStyle,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type Entity,
-} from "cesium";
+} from "@cesium/engine";
 import type { Waypoint } from "@/lib/types";
 import { computeTriggerPoints } from "@/lib/simulation/mission-action-state";
 

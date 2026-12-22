@@ -73,7 +73,7 @@ export function EnergyRouteBar({ plan, packs }: EnergyRouteBarProps) {
           />
         ))}
       </div>
-      <div className="relative h-4 w-full text-[11px] font-mono text-text-tertiary">
+      <div className="relative h-4 w-full text-2xs font-mono text-text-tertiary">
         <span className="absolute left-0">{t("routeStart")}</span>
         {packs.slice(1).map((pack, i) => (
           <span

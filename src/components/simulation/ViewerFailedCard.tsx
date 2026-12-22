@@ -29,7 +29,7 @@ export function ViewerFailedCard({ message, onRetry, fallback }: ViewerFailedCar
         className="pointer-events-auto bg-bg-primary/80 backdrop-blur-md rounded-lg px-6 py-4 border border-status-error/30 text-center max-w-sm"
       >
         <p className="text-sm text-status-error">{t("viewUnavailable")}</p>
-        <p className="mt-1 text-[11px] font-mono text-text-tertiary break-words">{message}</p>
+        <p className="mt-1 text-2xs font-mono text-text-tertiary break-words">{message}</p>
         <div className="mt-3 flex justify-center gap-2">
           <Button variant="secondary" size="sm" onClick={onRetry}>
             {tCommon("retry")}

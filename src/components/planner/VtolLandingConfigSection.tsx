@@ -27,7 +27,7 @@ export function VtolLandingConfig() {
         value={config.approachHeading} onCommit={(approachHeading) => update({ approachHeading })}
         onClear={() => update({ approachHeading: undefined })} />
       {landingApproachHeading(config.approachHeading) === null && (
-        <p className="py-0.5 text-[11px] text-status-warning">{t("approachHeadingRequired")}</p>
+        <p className="py-0.5 text-2xs text-status-warning">{t("approachHeadingRequired")}</p>
       )}
       <PatternNumberRow label={t("transitionDistance")} unit="m" step={5} min={1}
         value={config.transitionDistance ?? 150} onCommit={(transitionDistance) => update({ transitionDistance })} />

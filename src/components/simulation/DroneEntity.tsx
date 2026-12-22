@@ -12,11 +12,11 @@ import { useEffect, useRef } from "react";
 import {
   CallbackProperty,
   HeightReference,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type Entity,
   type SampledPositionProperty,
   type SampledProperty,
-} from "cesium";
+} from "@cesium/engine";
 
 interface DroneEntityProps {
   viewer: CesiumViewer | null;

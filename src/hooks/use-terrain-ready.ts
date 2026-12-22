@@ -11,7 +11,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { EllipsoidTerrainProvider, type Viewer as CesiumViewer } from "cesium";
+import { EllipsoidTerrainProvider, type CesiumWidget as CesiumViewer } from "@cesium/engine";
 
 interface TerrainReadyState {
   /** True when the terrain provider is NOT the default flat ellipsoid. */

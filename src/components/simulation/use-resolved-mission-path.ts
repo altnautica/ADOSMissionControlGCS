@@ -10,7 +10,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Cartesian3, Viewer as CesiumViewer } from "cesium";
+import type { Cartesian3 } from "@cesium/core";
+import type { CesiumWidget as CesiumViewer } from "@cesium/engine";
 import type { AltitudeFrame, Waypoint } from "@/lib/types";
 import { createSimulationMissionSignature } from "@/lib/simulation-utils";
 import { resolveAGLToAbsolute, type ResolvedPath } from "@/lib/terrain-utils";

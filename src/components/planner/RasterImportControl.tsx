@@ -40,7 +40,7 @@ export function RasterImportControl() {
     <div className="border-t border-border-default">
       {/* Header + controls (controls only once a raster is loaded) */}
       <div className="flex items-center justify-between px-3 py-2">
-        <span className="text-[11px] font-mono font-semibold text-text-primary">
+        <span className="text-2xs font-mono font-semibold text-text-primary">
           {t("raster.label")}
         </span>
         {raster && (
@@ -66,7 +66,7 @@ export function RasterImportControl() {
       {/* Loaded file name */}
       {raster && raster.name && (
         <div className="px-3 pb-1">
-          <span className="block truncate text-[10px] text-text-tertiary" title={raster.name}>
+          <span className="block truncate text-2xs text-text-tertiary" title={raster.name}>
             {raster.name}
           </span>
         </div>
@@ -75,14 +75,14 @@ export function RasterImportControl() {
       {/* Error hint (a file that could not be placed) */}
       {error && (
         <div className="px-3 pb-1.5">
-          <span className="text-[10px] text-status-error">{t("raster.errorHint")}</span>
+          <span className="text-2xs text-status-error">{t("raster.errorHint")}</span>
         </div>
       )}
 
       {/* Empty hint */}
       {!raster && !error && (
         <div className="px-3 pb-1.5">
-          <span className="text-[10px] text-text-tertiary">{t("raster.emptyHint")}</span>
+          <span className="text-2xs text-text-tertiary">{t("raster.emptyHint")}</span>
         </div>
       )}
 

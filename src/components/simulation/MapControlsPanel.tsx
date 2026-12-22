@@ -58,7 +58,7 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex min-h-6 items-center justify-center gap-1 text-[9px] font-mono text-text-tertiary hover:text-text-primary cursor-pointer"
+        className="flex min-h-6 items-center justify-center gap-1 text-2xs font-mono text-text-tertiary hover:text-text-primary cursor-pointer"
       >
         {t("map")}
         <ChevronDown size={10} className={cn("transition-transform", open ? "rotate-180" : "")} />
@@ -80,12 +80,12 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
 
       {/* Quality toggle */}
       <div className="flex flex-col gap-0.5">
-        <span className="text-[10px] font-mono text-text-secondary">{t("quality")}</span>
+        <span className="text-2xs font-mono text-text-secondary">{t("quality")}</span>
         <div className="flex gap-1">
           <button
             onClick={() => setQuality("balanced")}
             className={cn(
-              "h-7 rounded text-[10px] font-mono font-bold flex-1 transition-colors cursor-pointer",
+              "h-7 rounded text-2xs font-mono font-bold flex-1 transition-colors cursor-pointer",
               quality === "balanced"
                 ? "bg-accent-primary text-bg-primary"
                 : "text-text-secondary hover:text-text-primary border border-border-default"
@@ -96,7 +96,7 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
           <button
             onClick={() => setQuality("high")}
             className={cn(
-              "h-7 rounded text-[10px] font-mono font-bold flex-1 transition-colors cursor-pointer",
+              "h-7 rounded text-2xs font-mono font-bold flex-1 transition-colors cursor-pointer",
               quality === "high"
                 ? "bg-accent-primary text-bg-primary"
                 : "text-text-secondary hover:text-text-primary border border-border-default"
@@ -110,7 +110,7 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
       {/* Buildings checkbox */}
       <label
         className={cn(
-          "flex items-center gap-1.5 text-[10px] font-mono text-text-secondary",
+          "flex items-center gap-1.5 text-2xs font-mono text-text-secondary",
           buildingsDisabled && "opacity-50"
         )}
         title={
@@ -132,8 +132,8 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
       {/* Terrain exaggeration slider */}
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-mono text-text-secondary">{t("terrain")}</span>
-          <span className="text-[10px] font-mono text-text-tertiary">{terrainExaggeration}x</span>
+          <span className="text-2xs font-mono text-text-secondary">{t("terrain")}</span>
+          <span className="text-2xs font-mono text-text-tertiary">{terrainExaggeration}x</span>
         </div>
         <input
           type="range"
@@ -147,7 +147,7 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
       </div>
 
       {/* Path labels checkbox */}
-      <label className="flex items-center gap-1.5 text-[10px] font-mono text-text-secondary">
+      <label className="flex items-center gap-1.5 text-2xs font-mono text-text-secondary">
         <input
           type="checkbox"
           checked={showLabels}
@@ -158,7 +158,7 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
       </label>
 
       {/* Camera trigger markers checkbox */}
-      <label className="flex items-center gap-1.5 text-[10px] font-mono text-text-secondary">
+      <label className="flex items-center gap-1.5 text-2xs font-mono text-text-secondary">
         <input
           type="checkbox"
           checked={showCameraTriggers}
@@ -171,7 +171,7 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
       {/* Rounded-turns display preview (cosmetic smoothing, default off) */}
       <div className="flex flex-col gap-0.5">
         <label
-          className="flex items-center gap-1.5 text-[10px] font-mono text-text-secondary"
+          className="flex items-center gap-1.5 text-2xs font-mono text-text-secondary"
           title={t("roundedTurns.hint")}
         >
           <input
@@ -182,7 +182,7 @@ export function MapControlsPanel({ hasIonToken, placement = "top-4 left-4" }: Ma
           />
           {t("roundedTurns.label")}
         </label>
-        <span className="pl-[18px] text-[9px] font-mono text-text-tertiary leading-tight">
+        <span className="pl-[18px] text-2xs font-mono text-text-tertiary leading-tight">
           {t("roundedTurns.subtitle")}
         </span>
       </div>

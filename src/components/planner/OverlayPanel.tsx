@@ -79,7 +79,7 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
     <FloatingPanel layer="popover" padded={false} className="top-24 left-14 w-64 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border-default">
-        <span className="text-[11px] font-body font-semibold text-text-primary">
+        <span className="text-2xs font-body font-semibold text-text-primary">
           {t("title")}
         </span>
         <button
@@ -95,7 +95,7 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
       <div className="max-h-[280px] overflow-y-auto">
         {overlays.length === 0 ? (
           <div className="px-3 py-4 text-center">
-            <p className="text-[11px] text-text-tertiary">
+            <p className="text-2xs text-text-tertiary">
               {t("empty")}
             </p>
           </div>
@@ -117,7 +117,7 @@ export function OverlayPanel({ onClose }: OverlayPanelProps) {
       {/* Error */}
       {parseError && (
         <div className="px-3 py-1.5 bg-status-error/10 border-t border-status-error/30">
-          <span className="text-[11px] text-status-error">{t(parseError)}</span>
+          <span className="text-2xs text-status-error">{t(parseError)}</span>
         </div>
       )}
 
@@ -180,7 +180,7 @@ function OverlayItem({
         />
 
         {/* Name */}
-        <span className="text-[11px] text-text-primary truncate flex-1">
+        <span className="text-2xs text-text-primary truncate flex-1">
           {overlay.name}
         </span>
 
@@ -205,7 +205,7 @@ function OverlayItem({
 
       {/* Feature count + opacity slider */}
       <div className="flex items-center gap-2 mt-1">
-        <span className="text-[11px] text-text-tertiary font-mono shrink-0">
+        <span className="text-2xs text-text-tertiary font-mono shrink-0">
           {t("features", { count: featureCount })}
         </span>
         <input
@@ -220,7 +220,7 @@ function OverlayItem({
           onBlur={commit}
           className="flex-1 h-1 accent-accent-primary"
         />
-        <span className="text-[11px] text-text-tertiary font-mono w-8 text-right">
+        <span className="text-2xs text-text-tertiary font-mono w-8 text-right">
           {percent}%
         </span>
       </div>

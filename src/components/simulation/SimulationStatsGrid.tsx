@@ -45,11 +45,11 @@ export function SimulationStatsGrid({
       {/* Mission overview stats grid (2x3) */}
       <div className="px-3 py-2 border-b border-border-default grid grid-cols-3 gap-2">
         <div>
-          <span className="text-[10px] font-mono text-text-tertiary">{t("duration")}</span>
+          <span className="text-2xs font-mono text-text-tertiary">{t("duration")}</span>
           <p className="text-xs font-mono text-text-primary">{formatEta(totalDuration)}</p>
         </div>
         <div>
-          <span className="text-[10px] font-mono text-text-tertiary">{t("distance")}</span>
+          <span className="text-2xs font-mono text-text-tertiary">{t("distance")}</span>
           <p className="text-xs font-mono text-text-primary">
             {flightPlan.totalDistance >= 1000
               ? `${(flightPlan.totalDistance / 1000).toFixed(2)} km`
@@ -57,34 +57,34 @@ export function SimulationStatsGrid({
           </p>
         </div>
         <div>
-          <span className="text-[10px] font-mono text-text-tertiary">{t("speed")}</span>
+          <span className="text-2xs font-mono text-text-tertiary">{t("speed")}</span>
           <p className="text-xs font-mono text-text-primary">{speed.toFixed(1)} m/s</p>
         </div>
         <div>
-          <span className="text-[10px] font-mono text-text-tertiary">{t("heading")}</span>
+          <span className="text-2xs font-mono text-text-tertiary">{t("heading")}</span>
           <p className="text-xs font-mono text-text-primary">{Math.round(heading)}&deg;</p>
         </div>
         <div>
-          <span className="text-[10px] font-mono text-text-tertiary">{t("waypoints")}</span>
+          <span className="text-2xs font-mono text-text-tertiary">{t("waypoints")}</span>
           <p className="text-xs font-mono text-text-primary">{waypoints.length}</p>
         </div>
         <div>
-          <span className="text-[10px] font-mono text-text-tertiary">{t("progress")}</span>
+          <span className="text-2xs font-mono text-text-tertiary">{t("progress")}</span>
           <div className="flex items-center gap-1.5">
             <div className="flex-1 h-1.5 bg-bg-tertiary rounded-full overflow-hidden">
               <div
-                className="h-full bg-accent-primary rounded-full transition-all"
+                className="h-full bg-accent-primary rounded-full transition-[width]"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <span className="text-[10px] font-mono text-text-primary">{Math.round(progressPct)}%</span>
+            <span className="text-2xs font-mono text-text-primary">{Math.round(progressPct)}%</span>
           </div>
         </div>
       </div>
 
       {/* Altitude profile */}
       <div className="px-3 py-2 border-b border-border-default">
-        <h3 className="text-[10px] font-mono text-text-tertiary uppercase tracking-wider mb-1">
+        <h3 className="text-2xs font-mono text-text-tertiary mb-1">
           {t("altitudeProfile")}
         </h3>
         <AltitudeProfile waypoints={waypoints} flightPlan={flightPlan} />
@@ -98,7 +98,7 @@ export function SimulationStatsGrid({
             className="w-full flex items-center gap-1.5 px-3 py-2 cursor-pointer hover:bg-bg-tertiary transition-colors"
           >
             <Mountain size={12} className="text-text-tertiary" />
-            <span className="text-[10px] font-mono text-text-tertiary uppercase tracking-wider flex-1 text-left">
+            <span className="text-2xs font-mono text-text-tertiary flex-1 text-left">
               {t("terrainProfile")}
             </span>
             <ChevronDown

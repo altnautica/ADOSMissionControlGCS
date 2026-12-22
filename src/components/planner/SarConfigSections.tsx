@@ -46,7 +46,7 @@ function SetDatumButton({ pattern }: { pattern: DatumPattern }) {
 
 /** The search datum (or start point) as a row, or the hint to place one. */
 function PointRow({ label, point, emptyHint }: { label: string; point: [number, number] | undefined; emptyHint: string }) {
-  if (!point) return <p className="py-1 text-[11px] text-text-tertiary">{emptyHint}</p>;
+  if (!point) return <p className="py-1 text-2xs text-text-tertiary">{emptyHint}</p>;
   return (
     <PropertyRow label={label}>
       <span className="block truncate font-mono text-xs text-text-primary">

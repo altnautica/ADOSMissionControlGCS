@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import type { Viewer } from "cesium";
+import type { CesiumWidget } from "@cesium/engine";
 import {
   MAX_SETTLE_FRAMES,
   entityGraphicsReady,
@@ -38,7 +38,7 @@ function fakeViewer(clusterReady: () => boolean) {
         },
       },
     },
-  } as unknown as Viewer;
+  } as unknown as CesiumWidget;
   const frame = () => listeners.forEach((fn) => fn());
   return { viewer, requestRender, frame, listeners };
 }
@@ -81,6 +81,6 @@ describe("keepRenderingUntilGraphicsReady", () => {
   });
 
   it("treats a viewer without a data source display as ready", () => {
-    expect(entityGraphicsReady({ dataSourceDisplay: undefined } as unknown as Viewer)).toBe(true);
+    expect(entityGraphicsReady({ dataSourceDisplay: undefined } as unknown as CesiumWidget)).toBe(true);
   });
 });

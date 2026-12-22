@@ -64,7 +64,7 @@ export function HomeLaunchSection() {
             <span className="truncate font-mono text-xs text-text-primary">
               {formatCursorCoord(plannedHome.lat, plannedHome.lon, coordFormat)}
             </span>
-            <span className="text-[11px] text-text-tertiary">
+            <span className="text-2xs text-text-tertiary">
               {plannedHome.groundAmsl !== undefined
                 ? t("groundMsl", { alt: formatAltitude(plannedHome.groundAmsl, units) })
                 : t("groundUnknown")}
@@ -83,7 +83,7 @@ export function HomeLaunchSection() {
               lon: vehicleHome.lon,
               ...(Number.isFinite(vehicleHome.alt) ? { groundAmsl: vehicleHome.alt } : {}),
             })}
-            className="flex h-7 items-center rounded border border-border-default px-2 text-[11px] text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors cursor-pointer focus-ring">
+            className="flex h-7 items-center rounded border border-border-default px-2 text-2xs text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors cursor-pointer focus-ring">
             {t("useVehicleHome")}
           </button>
         </div>
@@ -92,7 +92,7 @@ export function HomeLaunchSection() {
         <ScrubNumberField value={transitAltM} step={5} min={1} unit="m" placeholder={t("off")}
           ariaLabel={t("transitAlt")} onCommit={setTransitAlt} onClear={() => setTransitAlt(null)} />
       </PropertyRow>
-      <p className="mt-1 text-[11px] text-text-tertiary">{t("transitHint")}</p>
+      <p className="mt-1 text-2xs text-text-tertiary">{t("transitHint")}</p>
       <div className="mt-3">
         <PlaceClassPicker value={placeClass} onChange={setPlaceClass} />
       </div>

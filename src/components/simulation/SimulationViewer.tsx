@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import type { Viewer as CesiumViewer } from "cesium";
+import type { CesiumWidget as CesiumViewer } from "@cesium/engine";
 import type { AltitudeFrame, Waypoint } from "@/lib/types";
 import { computeFlightPlan } from "@/lib/flight-plan";
 import { buildSampledProperties } from "@/lib/build-sampled-properties";

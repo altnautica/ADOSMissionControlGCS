@@ -31,7 +31,7 @@ export function FixedWingLandingConfig() {
         value={config.approachHeading} onCommit={(approachHeading) => update({ approachHeading })}
         onClear={() => update({ approachHeading: undefined })} />
       {landingApproachHeading(config.approachHeading) === null && (
-        <p className="py-0.5 text-[11px] text-status-warning">{t("approachHeadingRequired")}</p>
+        <p className="py-0.5 text-2xs text-status-warning">{t("approachHeadingRequired")}</p>
       )}
       <PatternNumberRow label={t("glideSlopeAngle")} unit="deg" step={0.5} min={0.5} max={45}
         value={config.glideSlopeAngle ?? 5} onCommit={(glideSlopeAngle) => update({ glideSlopeAngle })} />

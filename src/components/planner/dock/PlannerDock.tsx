@@ -126,7 +126,7 @@ export function PlannerDock({ p }: PlannerDockProps) {
                   <span
                     title={t("issueBadge", issues)}
                     className={cn(
-                      "font-mono text-[11px] tabular-nums",
+                      "font-mono text-2xs tabular-nums",
                       issues.errors > 0 ? "text-status-error" : "text-status-warning",
                     )}
                   >
@@ -136,7 +136,7 @@ export function PlannerDock({ p }: PlannerDockProps) {
                 {tab === "checklist" && (
                   <span
                     title={t("checklistBadge", { checked: checkedCount, total: PREFLIGHT_ITEM_IDS.length })}
-                    className="font-mono text-[11px] tabular-nums text-text-tertiary"
+                    className="font-mono text-2xs tabular-nums text-text-tertiary"
                   >
                     {checkedCount}/{PREFLIGHT_ITEM_IDS.length}
                   </span>

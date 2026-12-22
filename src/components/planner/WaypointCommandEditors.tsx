@@ -78,7 +78,7 @@ function ParamChoiceRow({ label, value, options, onChange }: ChoiceRowProps) {
 }
 
 function Hint({ children }: { children: React.ReactNode }) {
-  return <p className="py-1 text-[11px] text-text-tertiary">{children}</p>;
+  return <p className="py-1 text-2xs text-text-tertiary">{children}</p>;
 }
 
 export function CommandSpecificEditors({ cmd, params, onUpdate, onHoldTime }: CmdEditorProps) {

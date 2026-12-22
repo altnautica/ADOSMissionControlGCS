@@ -9,15 +9,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Cartesian3, Color, JulianDate } from "@cesium/core";
 import {
   CallbackProperty,
-  Cartesian3,
-  Color,
-  JulianDate,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type Entity,
   type SampledPositionProperty,
-} from "cesium";
+} from "@cesium/engine";
 
 interface DroneTrailEntityProps {
   viewer: CesiumViewer | null;

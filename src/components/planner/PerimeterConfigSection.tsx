@@ -19,7 +19,7 @@ export function PerimeterConfig() {
   const hasArea = (perimeterConfig.polygon?.length ?? 0) >= 3 || polygonCount > 0;
   return (
     <div className="flex flex-col">
-      <p className="py-1 text-[11px] text-text-tertiary">
+      <p className="py-1 text-2xs text-text-tertiary">
         {hasArea ? t("perimeterAreaSet") : t("drawPolygonFirst")}
       </p>
       <PatternNumberRow label={t("perimeterOffset")} unit="m" step={0.5} min={0}

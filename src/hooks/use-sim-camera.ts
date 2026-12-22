@@ -14,9 +14,9 @@ import {
   HeadingPitchRange,
   Math as CesiumMath,
   Matrix4,
-  Transforms,
-  type Viewer as CesiumViewer,
-} from "cesium";
+  FixedFrameTransforms,
+} from "@cesium/core";
+import type { CesiumWidget as CesiumViewer } from "@cesium/engine";
 import type { Waypoint } from "@/lib/types";
 import type { FlightPlan } from "@/lib/simulation-utils";
 import { interpolatePosition } from "@/lib/simulation-utils";
@@ -85,7 +85,7 @@ export function useSimCamera(
         target = Cartesian3.fromDegrees(pos.lon, pos.lat, pos.alt + terrainH);
         heading = pos.heading;
       }
-      const transform = Transforms.eastNorthUpToFixedFrame(target);
+      const transform = FixedFrameTransforms.eastNorthUpToFixedFrame(target);
       viewer.camera.lookAtTransform(
         transform,
         new HeadingPitchRange(

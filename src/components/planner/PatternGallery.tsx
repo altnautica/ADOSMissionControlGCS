@@ -79,7 +79,7 @@ export function PatternGallery({ onPicked }: { onPicked: () => void }) {
                   onPicked();
                 }}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-1 rounded-md px-1 text-[11px] font-body transition-colors cursor-pointer",
+                  "flex h-14 flex-col items-center justify-center gap-1 rounded-md px-1 text-2xs font-body transition-colors cursor-pointer",
                   active
                     ? "bg-accent-primary/15 text-accent-primary"
                     : "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary",

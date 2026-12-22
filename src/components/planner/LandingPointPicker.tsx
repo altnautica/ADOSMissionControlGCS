@@ -40,7 +40,7 @@ export function LandingPointPicker({ landingPoint, onChange }: LandingPointPicke
 
   return (
     <div className="flex flex-col gap-1 pb-1">
-      {!landingPoint && <p className="text-[11px] text-text-tertiary">{t("setLandingPoint")}</p>}
+      {!landingPoint && <p className="text-2xs text-text-tertiary">{t("setLandingPoint")}</p>}
       <div className="flex flex-col">
         <PatternNumberRow label={t("lat")} value={lat} min={-90} max={90} step={0.00001} precision={7}
           placeholder="—" onCommit={setLat} />

@@ -42,7 +42,7 @@ export function SimulationWaypointList({
       {/* Active waypoint card */}
       {currentWp && (
         <div className="px-3 py-2 border-b border-border-default">
-          <h3 className="text-[10px] font-mono text-text-tertiary uppercase tracking-wider mb-1.5">
+          <h3 className="text-2xs font-mono text-text-tertiary mb-1.5">
             {t("activeWaypoint")}
           </h3>
           <div className="bg-accent-primary/10 border border-accent-primary/30 rounded p-2">
@@ -51,26 +51,26 @@ export function SimulationWaypointList({
               <span className="text-xs font-mono font-semibold text-text-primary">
                 WP {pos.currentWaypointIndex + 1} / {waypoints.length}
               </span>
-              <span className="text-[9px] font-mono text-accent-primary ml-auto uppercase">
+              <span className="text-2xs font-mono text-accent-primary ml-auto">
                 {playbackState === "playing" ? t("active") : playbackState}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-1">
               <div>
-                <span className="text-[9px] text-text-tertiary">{t("alt")}</span>
-                <p className="text-[10px] font-mono text-text-primary">{formatAlt(currentWp.alt)}</p>
+                <span className="text-2xs text-text-tertiary">{t("alt")}</span>
+                <p className="text-2xs font-mono text-text-primary">{formatAlt(currentWp.alt)}</p>
               </div>
               <div>
-                <span className="text-[9px] text-text-tertiary">{t("elapsed")}</span>
-                <p className="text-[10px] font-mono text-text-primary">{formatEta(elapsed)}</p>
+                <span className="text-2xs text-text-tertiary">{t("elapsed")}</span>
+                <p className="text-2xs font-mono text-text-primary">{formatEta(elapsed)}</p>
               </div>
               <div>
-                <span className="text-[9px] text-text-tertiary">{t("speedLabel")}</span>
-                <p className="text-[10px] font-mono text-text-primary">{pos.speed.toFixed(1)} m/s</p>
+                <span className="text-2xs text-text-tertiary">{t("speedLabel")}</span>
+                <p className="text-2xs font-mono text-text-primary">{pos.speed.toFixed(1)} m/s</p>
               </div>
               <div>
-                <span className="text-[9px] text-text-tertiary">{t("headingLabel")}</span>
-                <p className="text-[10px] font-mono text-text-primary">{Math.round(pos.heading)}&deg;</p>
+                <span className="text-2xs text-text-tertiary">{t("headingLabel")}</span>
+                <p className="text-2xs font-mono text-text-primary">{Math.round(pos.heading)}&deg;</p>
               </div>
             </div>
           </div>
@@ -79,7 +79,7 @@ export function SimulationWaypointList({
 
       {/* Waypoint progress list with ETAs */}
       <div className="px-3 py-2 border-b border-border-default">
-        <h3 className="text-[10px] font-mono text-text-tertiary uppercase tracking-wider mb-2">
+        <h3 className="text-2xs font-mono text-text-tertiary mb-2">
           {t("waypointProgress")}
         </h3>
         <div className="space-y-1">
@@ -116,22 +116,22 @@ export function SimulationWaypointList({
                 <span className="text-xs font-mono text-text-primary flex-1">
                   WP {i + 1}
                 </span>
-                <span className="text-[10px] font-mono text-text-tertiary">
+                <span className="text-2xs font-mono text-text-tertiary">
                   {formatAlt(wp.alt)}
                 </span>
                 {eta !== null && (
-                  <span className="text-[10px] font-mono text-text-tertiary">
+                  <span className="text-2xs font-mono text-text-tertiary">
                     ETA {formatEta(eta)}
                   </span>
                 )}
                 {isCompleted && (
-                  <span className="text-[9px] font-mono text-status-success">&check;</span>
+                  <span className="text-2xs font-mono text-status-success">&check;</span>
                 )}
                 {isCurrent && (
-                  <span className="text-[9px] font-mono text-accent-primary">&bull;</span>
+                  <span className="text-2xs font-mono text-accent-primary">&bull;</span>
                 )}
                 {(wp.holdTime ?? 0) > 0 && (
-                  <span className="text-[9px] font-mono text-status-warning px-1 py-0.5 bg-status-warning/10 rounded">
+                  <span className="text-2xs font-mono text-status-warning px-1 py-0.5 bg-status-warning/10 rounded">
                     {wp.holdTime}s
                   </span>
                 )}

@@ -19,14 +19,16 @@ import {
   Cartesian3,
   Cartographic,
   Color,
+  DistanceDisplayCondition,
+} from "@cesium/core";
+import {
   PolylineDashMaterialProperty,
   LabelStyle,
   VerticalOrigin,
   HorizontalOrigin,
-  DistanceDisplayCondition,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type Entity,
-} from "cesium";
+} from "@cesium/engine";
 import type { AltitudeFrame, Waypoint, WaypointCommand } from "@/lib/types";
 import { MAP_COLORS } from "@/lib/map-constants";
 import { useSettingsStore } from "@/stores/settings-store";

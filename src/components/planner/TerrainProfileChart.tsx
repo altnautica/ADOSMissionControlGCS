@@ -202,13 +202,13 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-1.5">
           <Mountain size={12} className="text-text-tertiary" />
-          <span className="text-[10px] font-mono text-text-tertiary">
+          <span className="text-2xs font-mono text-text-tertiary">
             {frameLabel(displayFrame)}
           </span>
         </div>
         <button
           onClick={cycleFrame}
-          className="flex items-center gap-1 text-[10px] font-mono text-accent-primary hover:text-accent-primary/80 cursor-pointer"
+          className="flex items-center gap-1 text-2xs font-mono text-accent-primary hover:text-accent-primary/80 cursor-pointer"
           title={t("cycleFrame")}
         >
           <RefreshCw size={10} />
@@ -220,7 +220,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
       {status === "loading" && (
         <div className="flex items-center justify-center h-[80px]">
           <Loader2 size={14} className="text-text-tertiary animate-spin" />
-          <span className="text-[10px] text-text-tertiary ml-2">{t("loadingTerrain")}</span>
+          <span className="text-2xs text-text-tertiary ml-2">{t("loadingTerrain")}</span>
         </div>
       )}
 
@@ -228,7 +228,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
           renders no chart at all (fewer than two waypoints). */}
       {status === "unavailable" && (
         <div className="flex items-center justify-center h-[80px]">
-          <span className="text-[10px] text-text-tertiary font-mono text-center px-2">
+          <span className="text-2xs text-text-tertiary font-mono text-center px-2">
             {t("unavailableOffline")}
           </span>
         </div>
@@ -238,7 +238,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
           path cannot be placed against the terrain, so no chart is drawn. */}
       {status === "ready" && homeUnknown && (
         <div className="flex items-center justify-center h-[80px]">
-          <span className="text-[10px] text-status-warning font-mono text-center px-2">
+          <span className="text-2xs text-status-warning font-mono text-center px-2">
             {t("groundDatumUnknown")}
           </span>
         </div>
@@ -249,16 +249,16 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
         <div className="flex items-center gap-3 mb-0.5">
           <div className="flex items-center gap-1">
             <div className="w-3 h-1.5 rounded-sm" style={{ background: MAP_COLORS.terrainFill, opacity: 0.5 }} />
-            <span className="text-[9px] font-mono text-text-tertiary">{t("terrain")}</span>
+            <span className="text-2xs font-mono text-text-tertiary">{t("terrain")}</span>
           </div>
           <div className="flex items-center gap-1">
             <div className="w-3 h-0.5 rounded-sm" style={{ background: MAP_COLORS.accentPrimary }} />
-            <span className="text-[9px] font-mono text-text-tertiary">{t("flightPath")}</span>
+            <span className="text-2xs font-mono text-text-tertiary">{t("flightPath")}</span>
           </div>
           {collisionSegments.length > 0 && (
             <div className="flex items-center gap-1">
               <div className="w-3 h-1.5 rounded-sm bg-status-error/60" />
-              <span className="text-[9px] font-mono text-status-error">
+              <span className="text-2xs font-mono text-status-error">
                 {t("terrainConflict", { count: collisionSegments.length })}
               </span>
             </div>
@@ -266,7 +266,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
           {gapCount > 0 && (
             <div className="flex items-center gap-1">
               <div className="w-3 h-1.5 rounded-sm border border-dashed border-status-warning" />
-              <span className="text-[9px] font-mono text-status-warning">
+              <span className="text-2xs font-mono text-status-warning">
                 {t("gapsUnchecked", { count: gapCount })}
               </span>
             </div>
@@ -364,7 +364,7 @@ export function TerrainProfileChart({ waypoints }: TerrainProfileChartProps) {
           href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[10px] text-text-tertiary hover:underline"
+          className="text-2xs text-text-tertiary hover:underline"
         >
           {t("dataAttribution")}
         </a>

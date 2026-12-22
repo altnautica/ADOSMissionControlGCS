@@ -59,7 +59,7 @@ export function CustomCameraEditor({ initial, takenNames, onSave, onCancel }: Cu
 
   return (
     <div className="my-1 flex flex-col rounded-sm border border-border-default p-2" role="group" aria-label={t("title")}>
-      <span className="pb-1 text-[11px] font-semibold text-text-tertiary">{t("title")}</span>
+      <span className="pb-1 text-2xs font-semibold text-text-tertiary">{t("title")}</span>
       <PropertyRow label={t("name")}>
         <input id={nameId} type="text" value={draft.name} aria-label={t("name")}
           onChange={(e) => set({ name: e.target.value })}
@@ -79,7 +79,7 @@ export function CustomCameraEditor({ initial, takenNames, onSave, onCancel }: Cu
         value={draft.minTriggerIntervalS} onCommit={(minTriggerIntervalS) => set({ minTriggerIntervalS })}
         onClear={() => set({ minTriggerIntervalS: undefined })} />
       {problems.length > 0 && (
-        <ul className="py-1 text-[11px] text-status-error" role="alert">
+        <ul className="py-1 text-2xs text-status-error" role="alert">
           {problems.map((p) => <li key={p}>{t(PROBLEM_KEYS[p])}</li>)}
         </ul>
       )}

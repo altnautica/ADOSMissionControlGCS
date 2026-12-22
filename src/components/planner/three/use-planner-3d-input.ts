@@ -15,17 +15,19 @@ import {
   Cartesian2,
   Cartesian3,
   Cartographic,
+  Math as CesiumMath,
+  PerspectiveFrustum,
+  defined,
+} from "@cesium/core";
+import {
   ConstantPositionProperty,
   HeightReference,
   KeyboardEventModifier,
-  Math as CesiumMath,
-  PerspectiveFrustum,
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
-  defined,
   type Entity,
-  type Viewer as CesiumViewer,
-} from "cesium";
+  type CesiumWidget as CesiumViewer,
+} from "@cesium/engine";
 import type { AltitudeFrame, Waypoint } from "@/lib/types";
 import { useMissionStore } from "@/stores/mission-store";
 import type { PlannerMapProps } from "../PlannerMap";

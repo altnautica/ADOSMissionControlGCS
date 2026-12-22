@@ -128,7 +128,7 @@ export function PlaybackControls({ waypoints, totalDuration }: PlaybackControlsP
       </TransportButton>
 
       {/* Time display */}
-      <span className="text-[10px] font-mono text-text-secondary w-20 text-center">
+      <span className="text-2xs font-mono text-text-secondary w-20 text-center">
         {formatEta(elapsed)} / {formatEta(totalDuration)}
       </span>
 
@@ -153,7 +153,7 @@ export function PlaybackControls({ waypoints, totalDuration }: PlaybackControlsP
         onChange={(v) => setSpeed(Number(v))}
         disabled={disabled}
         options={SPEED_OPTIONS}
-        className="text-[10px] font-mono"
+        className="text-2xs font-mono"
       />
     </FloatingPanel>
   );

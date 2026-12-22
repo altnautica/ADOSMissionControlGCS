@@ -59,14 +59,14 @@ export function CoverageStats({ camera, altitude, minSideOverlap = 0.6, lineSpac
 
   return (
     <div className="flex flex-col">
-      <span className="py-1 text-[11px] font-semibold text-text-tertiary">{t("coverage.title")}</span>
+      <span className="py-1 text-2xs font-semibold text-text-tertiary">{t("coverage.title")}</span>
       {rows.map(([label, value]) => (
         <PropertyRow key={label} label={label}>
           <span className="block truncate font-mono text-xs text-text-primary">{value}</span>
         </PropertyRow>
       ))}
       {gaps.hasGap && (
-        <div className="flex items-start gap-1.5 py-1 text-[11px] text-status-warning">
+        <div className="flex items-start gap-1.5 py-1 text-2xs text-status-warning">
           <AlertTriangle size={12} className="shrink-0 mt-0.5" />
           <span>{t("coverage.gapWarning")}</span>
         </div>

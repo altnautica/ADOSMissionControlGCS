@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { Color, HeightReference } from "cesium";
+import { Color } from "@cesium/core";
+import { HeightReference } from "@cesium/engine";
 import { sceneLabel } from "../scene-label";
 
 describe("sceneLabel", () => {

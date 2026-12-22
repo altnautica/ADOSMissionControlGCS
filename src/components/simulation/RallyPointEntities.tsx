@@ -11,14 +11,8 @@
 "use client";
 
 import { useEffect } from "react";
-import {
-  Cartesian3,
-  Cartographic,
-  Color,
-  HeightReference,
-  type Viewer as CesiumViewer,
-  type Entity,
-} from "cesium";
+import { Cartesian3, Cartographic, Color } from "@cesium/core";
+import { HeightReference, type CesiumWidget as CesiumViewer, type Entity } from "@cesium/engine";
 import { useRallyStore } from "@/stores/rally-store";
 import { sceneLabel } from "./scene-label";
 

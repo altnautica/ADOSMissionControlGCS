@@ -12,15 +12,14 @@
  * @license GPL-3.0-only
  */
 
+import { Cartesian2, Color } from "@cesium/core";
 import {
-  Cartesian2,
-  Color,
   HeightReference,
   HorizontalOrigin,
   LabelStyle,
   VerticalOrigin,
   type LabelGraphics,
-} from "cesium";
+} from "@cesium/engine";
 
 /** The tag for a marker at `heightReference`, or undefined when the marker is
  * not at an absolute position (see the module note). */

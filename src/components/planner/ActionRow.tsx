@@ -172,8 +172,8 @@ function RawActionRow({
           onClick={onToggleExpand}
           className="flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer"
         >
-          <span className="text-[11px] font-mono text-text-primary truncate">{label}</span>
-          <span className="text-[11px] text-text-tertiary truncate">{t("actions.readOnly")}</span>
+          <span className="text-2xs font-mono text-text-primary truncate">{label}</span>
+          <span className="text-2xs text-text-tertiary truncate">{t("actions.readOnly")}</span>
         </button>
         <button onClick={onToggleExpand}
           aria-label={t(expanded ? "inspector.waypoint.collapseAction" : "inspector.waypoint.expandAction")}
@@ -190,7 +190,7 @@ function RawActionRow({
         </button>
       </div>
       {expanded && (
-        <div className="px-2 pb-2 pt-0.5 text-[11px] font-mono text-text-tertiary break-words">
+        <div className="px-2 pb-2 pt-0.5 text-2xs font-mono text-text-tertiary break-words">
           p1–4: {action.param1}, {action.param2}, {action.param3}, {action.param4} · x/y/z: {action.x}, {action.y}, {action.z} · frame {action.frame}
         </div>
       )}
@@ -222,8 +222,8 @@ function CommandActionRow({
           onClick={onToggleExpand}
           className="flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer"
         >
-          <span className="text-[11px] text-text-primary truncate">{label}</span>
-          {summary && <span className="text-[11px] font-mono text-text-tertiary truncate">{summary}</span>}
+          <span className="text-2xs text-text-primary truncate">{label}</span>
+          {summary && <span className="text-2xs font-mono text-text-tertiary truncate">{summary}</span>}
         </button>
         <button onClick={onToggleExpand}
           aria-label={t(expanded ? "inspector.waypoint.collapseAction" : "inspector.waypoint.expandAction")}
@@ -255,10 +255,10 @@ function CommandActionRow({
                   onCommit={(n) => onUpdate({ param2: n })} onClear={() => onUpdate({ param2: undefined })} />
               </PropertyRow>
               {!action.jumpTargetId && (
-                <span className="py-1 text-[11px] text-status-error">{t("actions.jumpNoTarget")}</span>
+                <span className="py-1 text-2xs text-status-error">{t("actions.jumpNoTarget")}</span>
               )}
               {(action.param2 ?? 0) < 0 && (
-                <span className="py-1 text-[11px] text-status-warning">{t("actions.jumpForever")}</span>
+                <span className="py-1 text-2xs text-status-warning">{t("actions.jumpForever")}</span>
               )}
             </>
           ) : POSITION_BEARING_ACTIONS.has(action.command) ? (

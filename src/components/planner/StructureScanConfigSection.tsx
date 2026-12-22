@@ -35,7 +35,7 @@ export function StructureScanConfig() {
 
   return (
     <div className="flex flex-col">
-      <p className="py-1 text-[11px] text-text-tertiary">
+      <p className="py-1 text-2xs text-text-tertiary">
         {config.structurePolygon
           ? t("verticesCount", { count: config.structurePolygon.length })
           : drawnPolygons.length > 0

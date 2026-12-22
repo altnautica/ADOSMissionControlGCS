@@ -41,7 +41,7 @@ export function PlannerGpsBadge() {
     ? "text-text-tertiary"
     : fixType >= 3 ? "text-status-success" : fixType >= 2 ? "text-status-warning" : "text-status-error";
   return (
-    <span className={`absolute top-2 left-2 z-[1000] text-[10px] font-mono bg-bg-primary/80 backdrop-blur-md rounded px-1.5 py-0.5 border border-border-strong shadow-lg ${tone}`}>
+    <span className={`absolute top-2 left-2 z-[1000] text-2xs font-mono bg-bg-primary/80 backdrop-blur-md rounded px-1.5 py-0.5 border border-border-strong shadow-lg ${tone}`}>
       {fixLabel} | {gps?.satellites ?? "--"} SAT
     </span>
   );

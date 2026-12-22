@@ -43,7 +43,7 @@ export function OutlineItemRow({ icon, label, detail, active, onSelect, onRemove
           </span>
         )}
         <span className="min-w-0 flex-1 truncate text-[12px] text-text-primary">{label}</span>
-        {detail && <span className="shrink-0 font-mono text-[11px] text-text-tertiary">{detail}</span>}
+        {detail && <span className="shrink-0 font-mono text-2xs text-text-tertiary">{detail}</span>}
       </button>
       {onRemove && (
         <button
@@ -62,5 +62,5 @@ export function OutlineItemRow({ icon, label, detail, active, onSelect, onRemove
 
 /** Muted one-line note for an empty group. */
 export function OutlineEmpty({ children }: { children: ReactNode }) {
-  return <p className="py-1 pl-7 pr-3 text-[11px] text-text-tertiary">{children}</p>;
+  return <p className="py-1 pl-7 pr-3 text-2xs text-text-tertiary">{children}</p>;
 }

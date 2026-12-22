@@ -74,12 +74,12 @@ export function SimulationHUD() {
       <div className="bg-bg-primary/70 backdrop-blur-md border border-border-default rounded-lg p-3 shadow-lg">
         <div className="flex justify-end pb-1 mb-1 border-b border-border-default">
           <Tooltip content={t("previewSource")} position="left">
-            <span className="text-[8px] font-mono tracking-wider text-accent-primary/80">PREVIEW</span>
+            <span className="text-2xs font-mono tracking-wider text-accent-primary/80">PREVIEW</span>
           </Tooltip>
         </div>
         {items.map((item) => (
           <div key={item.label} className="flex justify-between items-center gap-4 py-0.5">
-            <span className="text-[10px] font-mono text-text-tertiary">{item.label}</span>
+            <span className="text-2xs font-mono text-text-tertiary">{item.label}</span>
             <span className="text-xs font-mono text-text-primary">{item.value}</span>
           </div>
         ))}
@@ -87,7 +87,7 @@ export function SimulationHUD() {
         <div className="mt-1 pt-1 border-t border-border-default">
           {unmodeled.map((item) => (
             <div key={item.label} className="flex justify-between items-center gap-4 py-0.5">
-              <span className="text-[10px] font-mono text-text-tertiary/60">{item.label}</span>
+              <span className="text-2xs font-mono text-text-tertiary/60">{item.label}</span>
               <Tooltip content={t("notModeled")} position="left">
                 <span className="text-xs font-mono text-text-tertiary/60">&mdash;</span>
               </Tooltip>
@@ -96,7 +96,7 @@ export function SimulationHUD() {
         </div>
         {isHolding && (
           <div className="mt-1 pt-1 border-t border-border-default text-center">
-            <span className="text-[10px] font-mono text-status-warning animate-pulse">HOLD</span>
+            <span className="text-2xs font-mono text-status-warning animate-pulse">HOLD</span>
           </div>
         )}
       </div>
@@ -107,7 +107,7 @@ export function SimulationHUD() {
             <polygon points="10,2 13,10 10,8 7,10" fill="#5b9aff" opacity="0.9" />
             <polygon points="10,18 13,10 10,12 7,10" fill="#666" opacity="0.5" />
           </svg>
-          <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 text-[7px] font-mono text-text-tertiary">N</span>
+          <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 text-2xs font-mono text-text-tertiary">N</span>
         </div>
       </div>
     </div>

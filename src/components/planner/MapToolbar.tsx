@@ -196,7 +196,7 @@ function SplitTool({
                   <tool.icon size={14} />
                   <span className="flex-1 truncate">{t(tool.labelKey)}</span>
                   {key && (
-                    <kbd className="font-mono text-[11px] text-text-tertiary">{key.toUpperCase()}</kbd>
+                    <kbd className="font-mono text-2xs text-text-tertiary">{key.toUpperCase()}</kbd>
                   )}
                 </button>
               </li>

@@ -64,14 +64,14 @@ export function OutlineGroup({ id, title, meta, active, onSelect, onAdd, addLabe
         >
           <span
             className={cn(
-              "truncate font-body text-[11px] font-semibold",
+              "truncate font-body text-2xs font-semibold",
               active ? "text-accent-primary" : "text-text-tertiary",
             )}
           >
             {title}
           </span>
           {meta !== undefined && (
-            <span className="shrink-0 font-mono text-[11px] text-text-tertiary">{meta}</span>
+            <span className="shrink-0 font-mono text-2xs text-text-tertiary">{meta}</span>
           )}
         </button>
         {onAdd && (

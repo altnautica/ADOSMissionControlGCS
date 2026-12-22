@@ -11,15 +11,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { Cartesian3, Color, PolygonHierarchy } from "@cesium/core";
 import {
-  Cartesian3,
-  Color,
   HeightReference,
-  PolygonHierarchy,
   PolylineDashMaterialProperty,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type Entity,
-} from "cesium";
+} from "@cesium/engine";
 import { useGeofenceStore } from "@/stores/geofence-store";
 
 interface GeofenceEntitiesProps {

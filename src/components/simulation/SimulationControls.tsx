@@ -139,13 +139,13 @@ export function SimulationControls({
     <>
       {/* Quick Actions */}
       <div className="px-3 py-2 border-b border-border-default">
-        <h3 className="text-[10px] font-mono text-text-tertiary uppercase tracking-wider mb-2">
+        <h3 className="text-2xs font-mono text-text-tertiary mb-2">
           {t("quickActions")}
         </h3>
         <div className="flex gap-1.5">
           <button
             onClick={onEditInPlanner}
-            className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-[10px] font-mono bg-bg-tertiary/50 text-text-secondary hover:text-text-primary border border-border-default transition-colors cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-2xs font-mono bg-bg-tertiary/50 text-text-secondary hover:text-text-primary border border-border-default transition-colors cursor-pointer"
           >
             <Pencil size={10} />
             {t("editInPlanner")}
@@ -153,7 +153,7 @@ export function SimulationControls({
           <button
             onClick={onExport}
             disabled={exportDisabled}
-            className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-[10px] font-mono bg-bg-tertiary/50 text-text-secondary hover:text-text-primary border border-border-default transition-colors cursor-pointer disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-2xs font-mono bg-bg-tertiary/50 text-text-secondary hover:text-text-primary border border-border-default transition-colors cursor-pointer disabled:opacity-50"
           >
             <FileDown size={10} />
             {t("export")}
@@ -173,7 +173,7 @@ export function SimulationControls({
             ) : (
               <ChevronRight size={10} className="text-text-tertiary" />
             )}
-            <h3 className="text-[10px] font-mono text-text-tertiary uppercase tracking-wider">
+            <h3 className="text-2xs font-mono text-text-tertiary">
               {t("history", { count: historyEntries.length })}
             </h3>
           </button>
@@ -190,16 +190,16 @@ export function SimulationControls({
                   >
                     <Clock size={10} className="text-text-tertiary shrink-0 group-hover:hidden" />
                     <Play size={10} className="text-accent-primary shrink-0 hidden group-hover:block" />
-                    <span className="text-[10px] font-mono text-text-primary truncate flex-1">
+                    <span className="text-2xs font-mono text-text-primary truncate flex-1">
                       {entry.planName}
                     </span>
-                    <span className="text-[10px] font-mono text-text-tertiary">
+                    <span className="text-2xs font-mono text-text-tertiary">
                       {entry.waypointCount} wp
                     </span>
-                    <span className="text-[10px] font-mono text-text-tertiary">
+                    <span className="text-2xs font-mono text-text-tertiary">
                       {formatDuration(entry.duration)}
                     </span>
-                    <span className="text-[10px] font-mono text-text-tertiary">
+                    <span className="text-2xs font-mono text-text-tertiary">
                       {timeAgo(entry.timestamp)}
                     </span>
                   </button>
@@ -207,7 +207,7 @@ export function SimulationControls({
               </div>
               <button
                 onClick={onClearHistory}
-                className="flex items-center gap-1 mt-2 text-[10px] text-text-tertiary hover:text-status-error transition-colors cursor-pointer"
+                className="flex items-center gap-1 mt-2 text-2xs text-text-tertiary hover:text-status-error transition-colors cursor-pointer"
               >
                 <Trash2 size={10} />
                 {t("clearHistory")}
@@ -221,7 +221,7 @@ export function SimulationControls({
       <div className="px-3 py-2">
         <button
           onClick={onToggleShortcuts}
-          className="w-full flex items-center gap-2 text-[10px] font-mono text-text-tertiary uppercase tracking-wider hover:text-text-secondary cursor-pointer"
+          className="w-full flex items-center gap-2 text-2xs font-mono text-text-tertiary hover:text-text-secondary cursor-pointer"
         >
           <Keyboard size={12} />
           {t("keyboardShortcuts")}
@@ -231,7 +231,7 @@ export function SimulationControls({
           <div className="mt-2 space-y-1">
             {shortcuts.map((s) => (
               <div key={s.key} className="flex items-center gap-2">
-                <kbd className="inline-block min-w-[28px] text-center px-1.5 py-0.5 bg-bg-tertiary rounded text-[10px] font-mono text-text-secondary">
+                <kbd className="inline-block min-w-[28px] text-center px-1.5 py-0.5 bg-bg-tertiary rounded text-2xs font-mono text-text-secondary">
                   {s.key}
                 </kbd>
                 <span className="text-xs text-text-tertiary">{s.action}</span>

@@ -21,7 +21,7 @@ import { usePlannerStore } from "@/stores/planner-store";
 import { cn } from "@/lib/utils";
 
 const SECONDARY_BUTTON =
-  "flex h-7 items-center justify-center gap-1.5 rounded border border-border-default px-2 text-[11px] " +
+  "flex h-7 items-center justify-center gap-1.5 rounded border border-border-default px-2 text-2xs " +
   "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors cursor-pointer " +
   "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
@@ -96,7 +96,7 @@ export function PoiEditor({ focusId = null }: PoiEditorProps = {}) {
       </div>
 
       {points.length === 0 ? (
-        <p className="text-[11px] text-text-tertiary">{t("empty")}</p>
+        <p className="text-2xs text-text-tertiary">{t("empty")}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {points.map((point, idx) => (
@@ -114,7 +114,7 @@ export function PoiEditor({ focusId = null }: PoiEditorProps = {}) {
         </div>
       )}
 
-      {addingPoi && <p className="text-[11px] text-accent-primary animate-pulse">{t("placeHint")}</p>}
+      {addingPoi && <p className="text-2xs text-accent-primary animate-pulse">{t("placeHint")}</p>}
 
       <ConfirmDialog
         open={confirmClear}
@@ -175,7 +175,7 @@ function PoiRow({ point, index, selected, rowRef, onSelect, onUpdate, onRemove }
       <div className="flex min-h-7 items-center gap-2">
         <span
           className={cn(
-            "flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-1 font-mono text-[11px]",
+            "flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-1 font-mono text-2xs",
             selected ? "bg-accent-primary text-accent-foreground" : "bg-bg-tertiary text-text-secondary",
           )}
         >
@@ -184,7 +184,7 @@ function PoiRow({ point, index, selected, rowRef, onSelect, onUpdate, onRemove }
         <span className="max-w-[45%] shrink-0 truncate text-xs text-text-primary">
           {point.label ?? `P${index + 1}`}
         </span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-text-tertiary">
+        <span className="min-w-0 flex-1 truncate font-mono text-2xs text-text-tertiary">
           {point.lat.toFixed(5)}, {point.lon.toFixed(5)}
         </span>
         <button

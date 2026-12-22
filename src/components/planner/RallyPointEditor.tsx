@@ -21,7 +21,7 @@ import { checkFenceUpload, currentFenceUploadPlan } from "@/lib/planner/fence-up
 import { cn } from "@/lib/utils";
 
 const SECONDARY_BUTTON =
-  "flex h-7 items-center justify-center gap-1.5 rounded border border-border-default px-2 text-[11px] " +
+  "flex h-7 items-center justify-center gap-1.5 rounded border border-border-default px-2 text-2xs " +
   "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors cursor-pointer " +
   "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
@@ -159,7 +159,7 @@ export function RallyPointEditor({ focusId = null }: RallyPointEditorProps = {})
       </div>
 
       {points.length === 0 ? (
-        <p className="text-[11px] text-text-tertiary">{t("noRallyPoints")}</p>
+        <p className="text-2xs text-text-tertiary">{t("noRallyPoints")}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {points.map((point, idx) => (
@@ -178,15 +178,15 @@ export function RallyPointEditor({ focusId = null }: RallyPointEditorProps = {})
       )}
 
       {uploadStatus === "on-aircraft" && (
-        <p className="text-[11px] text-status-success">{t("rallyUploaded")}</p>
+        <p className="text-2xs text-status-success">{t("rallyUploaded")}</p>
       )}
       {uploadStatus === "older-on-aircraft" && (
-        <p className="text-[11px] text-status-warning">{t("olderRallyOnAircraft")}</p>
+        <p className="text-2xs text-status-warning">{t("olderRallyOnAircraft")}</p>
       )}
-      {transferError && <p className="text-[11px] text-status-error">{transferError}</p>}
+      {transferError && <p className="text-2xs text-status-error">{transferError}</p>}
 
       {addingRallyPoint && (
-        <p className="text-[11px] text-accent-primary animate-pulse">{t("clickToAdd")}</p>
+        <p className="text-2xs text-accent-primary animate-pulse">{t("clickToAdd")}</p>
       )}
 
       <ConfirmDialog
@@ -241,14 +241,14 @@ function RallyPointRow({ point, index, selected, rowRef, onSelect, onUpdate, onR
       <div className="flex min-h-7 items-center gap-2">
         <span
           className={cn(
-            "flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-1 font-mono text-[11px]",
+            "flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-1 font-mono text-2xs",
             selected ? "bg-accent-primary text-accent-foreground" : "bg-bg-tertiary text-text-secondary",
           )}
         >
           {index + 1}
         </span>
         <span className="shrink-0 text-xs text-text-primary">{t("rallyNum", { num: index + 1 })}</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-text-tertiary">
+        <span className="min-w-0 flex-1 truncate font-mono text-2xs text-text-tertiary">
           {point.lat.toFixed(5)}, {point.lon.toFixed(5)}
         </span>
         <button

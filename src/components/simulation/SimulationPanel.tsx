@@ -123,7 +123,7 @@ export function SimulationPanel({
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="text-sm font-display font-semibold text-text-primary">{t("title")}</h2>
           {activePlan && (
-            <span className="text-[10px] font-mono text-text-tertiary truncate">
+            <span className="text-2xs font-mono text-text-tertiary truncate">
               {activePlan.name}
             </span>
           )}

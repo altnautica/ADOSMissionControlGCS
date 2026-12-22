@@ -32,7 +32,7 @@ export function PlannerShortcutsHelp() {
 
   return (
     <div className="flex w-64 flex-col p-3">
-      <span className="mb-1 text-[11px] font-body font-semibold text-text-tertiary">
+      <span className="mb-1 text-2xs font-body font-semibold text-text-tertiary">
         {t("rail.help.title")}
       </span>
       {GROUP_ORDER.map((group, gi) => {
@@ -43,14 +43,14 @@ export function PlannerShortcutsHelp() {
             key={group}
             className={gi > 0 ? "mt-2 border-t border-border-default pt-2" : undefined}
           >
-            <h3 className="mb-1 text-[11px] font-body font-semibold text-text-tertiary">
+            <h3 className="mb-1 text-2xs font-body font-semibold text-text-tertiary">
               {t(`rail.help.groups.${group}`)}
             </h3>
             <ul className="flex flex-col gap-1">
               {rows.map((s, i) => (
                 <li key={`${s.key}-${i}`} className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[11px] text-text-secondary">{t(s.labelKey)}</span>
-                  <kbd className="shrink-0 rounded border border-border-default bg-bg-tertiary px-1 py-0.5 font-mono text-[11px] text-text-tertiary">
+                  <span className="truncate text-2xs text-text-secondary">{t(s.labelKey)}</span>
+                  <kbd className="shrink-0 rounded border border-border-default bg-bg-tertiary px-1 py-0.5 font-mono text-2xs text-text-tertiary">
                     {formatShortcutKey(s)}
                   </kbd>
                 </li>

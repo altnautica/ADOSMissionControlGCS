@@ -29,7 +29,7 @@ import { checkFenceUpload, currentFenceUploadPlan } from "@/lib/planner/fence-up
 import { cn } from "@/lib/utils";
 
 const SECONDARY_BUTTON =
-  "flex h-7 items-center justify-center gap-1.5 rounded border border-border-default px-2 text-[11px] " +
+  "flex h-7 items-center justify-center gap-1.5 rounded border border-border-default px-2 text-2xs " +
   "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors cursor-pointer " +
   "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
@@ -208,7 +208,7 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
               onClick={() => onDrawOnMap(fenceType === "polygon" ? "polygon" : "circle")}
               aria-pressed={drawingFence}
               className={cn(
-                "mt-1 flex h-7 items-center justify-center gap-1.5 rounded-sm border text-[11px] transition-colors cursor-pointer",
+                "mt-1 flex h-7 items-center justify-center gap-1.5 rounded-sm border text-2xs transition-colors cursor-pointer",
                 drawingFence
                   ? "border-accent-primary/40 text-accent-primary bg-accent-primary/10"
                   : "border-border-default text-text-secondary hover:bg-bg-tertiary hover:text-text-primary",
@@ -219,7 +219,7 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
             </button>
           )}
 
-          <p className="text-[11px] text-text-tertiary">
+          <p className="text-2xs text-text-tertiary">
             {fenceType === "polygon" && polygonPoints.length > 0 && (
               <span>{t("fencePointsDefined", { count: polygonPoints.length })}</span>
             )}
@@ -260,13 +260,13 @@ export function GeofenceEditor({ onDrawOnMap }: GeofenceEditorProps) {
           </div>
 
           {fenceStatus === "on-aircraft" && (
-            <p className="text-[11px] text-status-success">{t("fenceUploaded")}</p>
+            <p className="text-2xs text-status-success">{t("fenceUploaded")}</p>
           )}
           {fenceStatus === "older-on-aircraft" && uploadState !== "error" && (
-            <p className="text-[11px] text-status-warning">{t("olderFenceOnAircraft")}</p>
+            <p className="text-2xs text-status-warning">{t("olderFenceOnAircraft")}</p>
           )}
           {uploadState === "error" && (
-            <p className="text-[11px] text-status-error">{t("uploadFailed")}</p>
+            <p className="text-2xs text-status-error">{t("uploadFailed")}</p>
           )}
         </>
       )}

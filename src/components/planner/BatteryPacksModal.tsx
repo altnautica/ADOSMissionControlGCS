@@ -64,7 +64,7 @@ export function BatteryPacksModal({ open, onClose }: BatteryPacksModalProps) {
       }
     >
       <div className="flex flex-col gap-1 text-xs">
-        <div className={cn(GRID, "text-[11px] font-semibold text-text-tertiary")}>
+        <div className={cn(GRID, "text-2xs font-semibold text-text-tertiary")}>
           <span>{t("name")}</span>
           <span>{t("capacity")}</span>
           <span>{t("cruise")}</span>
@@ -75,7 +75,7 @@ export function BatteryPacksModal({ open, onClose }: BatteryPacksModalProps) {
         {packs.map((pack) => (
           <PackRow key={pack.id} pack={pack} />
         ))}
-        <p className="mt-2 text-[11px] leading-snug text-text-tertiary">{t("hint")}</p>
+        <p className="mt-2 text-2xs leading-snug text-text-tertiary">{t("hint")}</p>
       </div>
     </Modal>
   );

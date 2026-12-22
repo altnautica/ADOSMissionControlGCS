@@ -6,12 +6,8 @@
  * @license GPL-3.0-only
  */
 
-import {
-  Cartographic,
-  Cartesian3,
-  sampleTerrainMostDetailed,
-  type TerrainProvider,
-} from "cesium";
+import { Cartographic, Cartesian3 } from "@cesium/core";
+import { sampleTerrainMostDetailed, type TerrainProvider } from "@cesium/engine";
 import type { AltitudeFrame, Waypoint } from "@/lib/types";
 import { loadGeoidGrid, mslToEllipsoidal } from "@/lib/terrain/geoid";
 import { altitudeDatumFor } from "@/lib/mission/altitude-frame";

@@ -79,7 +79,7 @@ export function DefaultsSection({
           size="sm" stretch ariaLabel={t("frame")} />
       </PropertyRow>
       {defaultFrame === "terrain" && (
-        <p className="mt-1 text-[11px] text-text-tertiary">{t("terrainHint")}</p>
+        <p className="mt-1 text-2xs text-text-tertiary">{t("terrainHint")}</p>
       )}
     </div>
   );

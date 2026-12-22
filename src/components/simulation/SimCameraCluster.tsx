@@ -11,7 +11,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import type { Viewer as CesiumViewer } from "cesium";
+import type { CesiumWidget as CesiumViewer } from "@cesium/engine";
 import { Plus, Minus, Frame, HelpCircle, X, Lock, Unlock, LocateFixed } from "lucide-react";
 import { useSimulationStore } from "@/stores/simulation-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -144,7 +144,7 @@ export function SimCameraCluster({ viewer }: SimCameraClusterProps) {
               style={{ zIndex: MAP_OVERLAY_Z.popover }}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-mono font-semibold text-text-primary">
+                <span className="text-2xs font-mono font-semibold text-text-primary">
                   {t("navHelpTitle")}
                 </span>
                 <button
@@ -158,17 +158,17 @@ export function SimCameraCluster({ viewer }: SimCameraClusterProps) {
               <div className="flex flex-col gap-1">
                 {legend.map(([gesture, action]) => (
                   <div key={gesture} className="flex items-center justify-between gap-2">
-                    <kbd className="text-[9px] font-mono px-1 py-0.5 bg-bg-tertiary border border-border-default text-text-secondary rounded shrink-0">
+                    <kbd className="text-2xs font-mono px-1 py-0.5 bg-bg-tertiary border border-border-default text-text-secondary rounded shrink-0">
                       {gesture}
                     </kbd>
-                    <span className="text-[10px] font-mono text-text-tertiary">{action}</span>
+                    <span className="text-2xs font-mono text-text-tertiary">{action}</span>
                   </div>
                 ))}
               </div>
               <div className="h-px bg-border-default my-2" />
               <div className="flex flex-wrap gap-x-2 gap-y-1">
                 {CAMERA_MODES.map((m) => (
-                  <span key={m.id} className="text-[9px] font-mono text-text-tertiary">
+                  <span key={m.id} className="text-2xs font-mono text-text-tertiary">
                     <kbd className="px-1 py-0.5 bg-bg-tertiary border border-border-default rounded text-text-secondary">
                       {m.key}
                     </kbd>{" "}
@@ -188,7 +188,7 @@ export function SimCameraCluster({ viewer }: SimCameraClusterProps) {
         onClick={() => setAutoFollowOnPlay(!autoFollowOnPlay)}
         aria-pressed={autoFollowOnPlay}
         className={cn(
-          "flex items-center gap-1.5 px-1.5 py-1 rounded-md text-[10px] font-mono transition-colors cursor-pointer",
+          "flex items-center gap-1.5 px-1.5 py-1 rounded-md text-2xs font-mono transition-colors cursor-pointer",
           autoFollowOnPlay
             ? "bg-accent-primary/20 text-accent-primary"
             : "text-text-tertiary hover:text-text-secondary hover:bg-bg-tertiary",
@@ -204,7 +204,7 @@ export function SimCameraCluster({ viewer }: SimCameraClusterProps) {
         >
           <span
             className={cn(
-              "absolute top-0.5 w-2 h-2 rounded-full bg-text-primary transition-all",
+              "absolute top-0.5 w-2 h-2 rounded-full bg-text-primary transition",
               autoFollowOnPlay ? "left-3.5" : "left-0.5",
             )}
           />

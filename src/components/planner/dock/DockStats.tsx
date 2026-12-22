@@ -52,7 +52,7 @@ export function DockStats() {
 
 function Stat({ title, children }: { title: string; children: string }) {
   return (
-    <span title={title} className="text-[11px] leading-4 font-mono tabular-nums text-text-secondary">
+    <span title={title} className="text-2xs leading-4 font-mono tabular-nums text-text-secondary">
       {children}
     </span>
   );

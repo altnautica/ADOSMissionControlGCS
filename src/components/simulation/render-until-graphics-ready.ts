@@ -11,7 +11,7 @@
  * @license GPL-3.0-only
  */
 
-import type { Viewer as CesiumViewer } from "cesium";
+import type { CesiumWidget as CesiumViewer } from "@cesium/engine";
 
 /** Upper bound on back-to-back frames requested while graphics never settle
  *  (an image that failed to load): about five seconds at 60 fps. */

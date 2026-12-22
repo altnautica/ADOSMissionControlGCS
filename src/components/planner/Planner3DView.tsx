@@ -11,7 +11,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Cartesian3, Cartographic, type Viewer as CesiumViewer } from "cesium";
+import { Cartesian3, Cartographic } from "@cesium/core";
+import { type CesiumWidget as CesiumViewer } from "@cesium/engine";
 import { useSettingsStore } from "@/stores/settings-store";
 import { usePlannerStore } from "@/stores/planner-store";
 import CesiumScene from "@/components/simulation/CesiumScene";
@@ -113,7 +114,7 @@ export function Planner3DView({
 
       <MapControlsPanel hasIonToken={!!effectiveCesiumToken} placement="top-3 right-3" />
 
-      <div className="absolute bottom-3 left-3 z-10 pointer-events-none rounded-md border border-border-default bg-bg-primary/80 px-2.5 py-1 text-[11px] text-text-secondary backdrop-blur-md">
+      <div className="absolute bottom-3 left-3 z-10 pointer-events-none rounded-md border border-border-default bg-bg-primary/80 px-2.5 py-1 text-2xs text-text-secondary backdrop-blur-md">
         {tPlanner("hint")}
       </div>
 

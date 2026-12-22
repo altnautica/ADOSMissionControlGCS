@@ -42,7 +42,7 @@ export function CoordinateWidget({ bottomOffset }: { bottomOffset?: number }) {
       style={bottomOffset !== undefined ? { bottom: bottomOffset } : undefined}
     >
       {coord && (
-        <div className="text-[10px] font-mono text-text-secondary whitespace-nowrap">
+        <div className="text-2xs font-mono text-text-secondary whitespace-nowrap">
           <span className="text-text-primary">
             {formatCursorCoord(coord.lat, coord.lon, coordFormat)}
           </span>

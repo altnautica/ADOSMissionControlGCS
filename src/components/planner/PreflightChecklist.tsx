@@ -44,12 +44,12 @@ export function PreflightChecklist() {
           />
         </div>
         {progress.complete ? (
-          <span className="flex items-center gap-1 text-[11px] text-status-success">
+          <span className="flex items-center gap-1 text-2xs text-status-success">
             <CheckCircle2 size={11} />
             {t("ready")}
           </span>
         ) : (
-          <span className="text-[11px] font-mono text-text-secondary tabular-nums">
+          <span className="text-2xs font-mono text-text-secondary tabular-nums">
             {t("progress", { checked: progress.checked, total: progress.total })}
           </span>
         )}
@@ -57,7 +57,7 @@ export function PreflightChecklist() {
           type="button"
           onClick={clear}
           disabled={progress.checked === 0}
-          className="text-[11px] text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-default cursor-pointer transition-colors"
+          className="text-2xs text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-default cursor-pointer transition-colors"
         >
           {t("clear")}
         </button>
@@ -67,7 +67,7 @@ export function PreflightChecklist() {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-4 gap-y-2">
         {groups.map((group) => (
           <div key={group.category} className="flex flex-col gap-0.5">
-            <span className="font-body text-[11px] font-semibold text-text-tertiary px-0.5">
+            <span className="font-body text-2xs font-semibold text-text-tertiary px-0.5">
               {t(`category.${group.category}`)}
             </span>
             {group.items.map((item) => {

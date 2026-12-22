@@ -16,8 +16,8 @@ import {
   Cartographic,
   HeadingPitchRange,
   Math as CesiumMath,
-  type Viewer as CesiumViewer,
-} from "cesium";
+} from "@cesium/core";
+import { type CesiumWidget as CesiumViewer } from "@cesium/engine";
 import { usePlannerStore } from "@/stores/planner-store";
 
 /** Smallest framed radius, so a one-waypoint plan is not viewed from inside it. */

@@ -104,7 +104,7 @@ export function SurveyConfig() {
   );
 
   const polygonRow = (poly: { id: string; vertices: unknown[] }, i: number, checked: boolean, onToggle: () => void) => (
-    <label key={poly.id} className="flex min-h-6 items-center gap-1.5 text-[11px] text-text-secondary cursor-pointer hover:text-text-primary">
+    <label key={poly.id} className="flex min-h-6 items-center gap-1.5 text-2xs text-text-secondary cursor-pointer hover:text-text-primary">
       <input type="checkbox" checked={checked} onChange={onToggle} className="accent-accent-primary w-3 h-3" />
       {te("polygonItem", { index: i + 1, count: poly.vertices.length })}
     </label>
@@ -112,7 +112,7 @@ export function SurveyConfig() {
 
   return (
     <div className="flex flex-col">
-      <div className="flex min-h-7 items-center gap-2 text-[11px] text-text-tertiary">
+      <div className="flex min-h-7 items-center gap-2 text-2xs text-text-tertiary">
         <span className="min-w-0 flex-1 truncate">
           {surveyConfig.polygon
             ? te("polygonVertices", { count: surveyConfig.polygon.length })
@@ -122,7 +122,7 @@ export function SurveyConfig() {
         </span>
         {!surveyConfig.polygon && drawnPolygons.length === 0 && (
           <button type="button" onClick={handleQuickRect} title={te("quickRectHint")}
-            className="flex h-6 shrink-0 items-center gap-1 rounded-sm border border-border-default px-2 text-[11px] text-text-secondary hover:bg-bg-tertiary transition-colors cursor-pointer">
+            className="flex h-6 shrink-0 items-center gap-1 rounded-sm border border-border-default px-2 text-2xs text-text-secondary hover:bg-bg-tertiary transition-colors cursor-pointer">
             <SquareDashed size={12} /> {te("quickRect")}
           </button>
         )}
@@ -137,7 +137,7 @@ export function SurveyConfig() {
       {/* Exclusion (keep-out) zones: mark drawn polygons the survey lines must skip. */}
       {drawnPolygons.length > 1 && (
         <div className="flex flex-col pb-1">
-          <div className="flex min-h-7 items-center gap-2 text-[11px] text-text-tertiary">
+          <div className="flex min-h-7 items-center gap-2 text-2xs text-text-tertiary">
             <span>{t("survey.exclusions.label")}</span>
             {exclusionPolygonIds.length > 0 && (
               <span className="text-text-secondary">
@@ -147,7 +147,7 @@ export function SurveyConfig() {
           </div>
           {drawnPolygons.map((poly, i) =>
             polygonRow(poly, i, exclusionPolygonIds.includes(poly.id), () => toggleExclusionPolygonId(poly.id)))}
-          <span className="text-[11px] text-text-tertiary">
+          <span className="text-2xs text-text-tertiary">
             {exclusionPolygonIds.length > 0 ? t("survey.exclusions.hint") : t("survey.exclusions.empty")}
           </span>
         </div>
@@ -246,7 +246,7 @@ export function SurveyConfig() {
         </PropertyRow>
       )}
       {camera && showCoverageOverlay && coverage.total > coverage.points.length && (
-        <p className="py-0.5 text-[11px] text-status-warning">
+        <p className="py-0.5 text-2xs text-status-warning">
           {t("survey.coverage.truncated", { shown: coverage.points.length, total: coverage.total })}
         </p>
       )}

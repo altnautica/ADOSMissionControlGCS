@@ -9,14 +9,8 @@
 "use client";
 
 import { useEffect } from "react";
-import {
-  Cartesian3,
-  Color,
-  HeightReference,
-  PolygonHierarchy,
-  type Viewer as CesiumViewer,
-  type Entity,
-} from "cesium";
+import { Cartesian3, Color, PolygonHierarchy } from "@cesium/core";
+import { HeightReference, type CesiumWidget as CesiumViewer, type Entity } from "@cesium/engine";
 import { usePatternStore } from "@/stores/pattern-store";
 
 interface PatternBoundaryEntitiesProps {

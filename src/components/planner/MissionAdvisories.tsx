@@ -166,7 +166,7 @@ export function MissionAdvisories({
 
   return (
     <div className="flex flex-col gap-0.5 border-t border-border-default pt-1.5 mt-0.5">
-      <span className="px-1.5 font-body text-[11px] font-semibold text-text-tertiary">
+      <span className="px-1.5 font-body text-2xs font-semibold text-text-tertiary">
         {t("validation.advisories")}
       </span>
       <div className="flex flex-col gap-0.5">
@@ -217,7 +217,7 @@ function AdvisoryRow({
       ) : (
         <Info size={10} className="text-text-tertiary shrink-0 mt-0.5" />
       )}
-      <span className={`text-[11px] ${textColor}`}>{row.message}</span>
+      <span className={`text-2xs ${textColor}`}>{row.message}</span>
     </button>
   );
 }

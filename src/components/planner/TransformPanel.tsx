@@ -32,13 +32,13 @@ type MirrorAxis = "lat" | "lon";
 type PendingAction = "move" | "rotate" | "scale" | "mirror" | null;
 
 const APPLY_BUTTON =
-  "flex h-7 items-center justify-center rounded border border-border-default px-2 text-[11px] " +
+  "flex h-7 items-center justify-center rounded border border-border-default px-2 text-2xs " +
   "text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors cursor-pointer " +
   "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
 function GroupHeading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-6 items-center gap-1.5 text-[11px] font-semibold text-text-tertiary">
+    <div className="flex min-h-6 items-center gap-1.5 text-2xs font-semibold text-text-tertiary">
       {icon}
       <span>{children}</span>
     </div>
@@ -211,7 +211,7 @@ export function TransformPanel() {
               <ScrubNumberField value={centerLon} onCommit={setCenterLon} min={-180} max={180}
                 step={0.0001} precision={6} ariaLabel={t("pivotLon")} />
             </PropertyRow>
-            <p className="pt-1 text-[11px] text-text-tertiary">{t("pivotHint")}</p>
+            <p className="pt-1 text-2xs text-text-tertiary">{t("pivotHint")}</p>
           </>
         )}
       </div>
@@ -242,7 +242,7 @@ export function TransformPanel() {
         </PropertyRow>
       </div>
 
-      {disabled && <p className="text-[11px] text-text-tertiary">{t("minWaypointsHint")}</p>}
+      {disabled && <p className="text-2xs text-text-tertiary">{t("minWaypointsHint")}</p>}
 
       <ConfirmDialog
         open={pendingAction !== null}

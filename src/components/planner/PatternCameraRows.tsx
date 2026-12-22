@@ -133,7 +133,7 @@ export function PatternCameraRows({
             </>
           )}
           {tooFast && (
-            <p className="py-0.5 text-[11px] text-status-warning" role="status">
+            <p className="py-0.5 text-2xs text-status-warning" role="status">
               {tc("tooFast", { speed: (Math.floor(maxSpeed * 10) / 10).toFixed(1) })}
             </p>
           )}

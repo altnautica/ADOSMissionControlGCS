@@ -81,11 +81,11 @@ export function GsdSpeedControls({ camera, sidelapPct, frontlapPct, orientation 
         value={exposure} onCommit={setExposure} />
       {blur && (
         <div className="flex flex-col gap-0.5 py-1">
-          <span className="text-[11px] text-text-tertiary">
+          <span className="text-2xs text-text-tertiary">
             {t("maxSafeSpeed")}: <span className="font-mono">{blur.maxSpeed.toFixed(1)} m/s</span>
           </span>
           {blur.unsafe && (
-            <span className="text-[11px] text-status-warning">
+            <span className="text-2xs text-status-warning">
               {t("motionBlur", { blur: blur.px.toFixed(1), max: blur.maxSpeed.toFixed(1) })}
             </span>
           )}

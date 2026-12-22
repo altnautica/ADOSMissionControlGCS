@@ -97,11 +97,11 @@ function SiteConditions({ first }: { first: Waypoint | undefined }) {
     <Scroll>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-6 gap-y-3">
         <section className="flex flex-col gap-2">
-          <h3 className="font-body text-[11px] font-semibold text-text-tertiary">{t("sunTimes")}</h3>
+          <h3 className="font-body text-2xs font-semibold text-text-tertiary">{t("sunTimes")}</h3>
           <SunTimesCard lat={coords.lat} lon={coords.lon} />
         </section>
         <section className="flex flex-col gap-2">
-          <h3 className="font-body text-[11px] font-semibold text-text-tertiary">{t("weather.title")}</h3>
+          <h3 className="font-body text-2xs font-semibold text-text-tertiary">{t("weather.title")}</h3>
           <WeatherCard lat={coords.lat} lon={coords.lon} />
         </section>
       </div>

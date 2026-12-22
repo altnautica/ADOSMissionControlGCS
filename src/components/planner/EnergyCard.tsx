@@ -30,7 +30,7 @@ import { BatteryPacksModal } from "./BatteryPacksModal";
 import { EnergyRouteBar } from "./EnergyRouteBar";
 
 const PLACEHOLDER = "—";
-const SECTION_LABEL = "font-body text-[11px] font-semibold text-text-tertiary";
+const SECTION_LABEL = "font-body text-2xs font-semibold text-text-tertiary";
 
 /** "42m" under an hour, "1h 12m" at or above it. */
 function fmtMinutes(minutes: number): string {
@@ -147,9 +147,9 @@ export function EnergyCard() {
         {energy && energy.packs.length > 0 ? (
           <EnergyRouteBar plan={plan} packs={energy.packs} />
         ) : (
-          <p className="text-[11px] text-text-tertiary">{t("noFlight")}</p>
+          <p className="text-2xs text-text-tertiary">{t("noFlight")}</p>
         )}
-        <p className="text-[11px] leading-snug text-text-tertiary">
+        <p className="text-2xs leading-snug text-text-tertiary">
           {t("profileNote", { pack: pack.name, capacity: Math.round(pack.capacityWh), reserve: Math.round(pack.reservePct) })}
           {forecastApplied ? ` ${t("forecastNote")}` : ""}
         </p>

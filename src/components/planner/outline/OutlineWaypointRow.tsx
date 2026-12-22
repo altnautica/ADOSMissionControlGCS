@@ -101,7 +101,7 @@ export const OutlineWaypointRow = memo(function OutlineWaypointRow({
       >
         <span
           className={cn(
-            "flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 font-mono text-[11px] font-semibold",
+            "flex h-5 min-w-5 shrink-0 items-center justify-center rounded px-1 font-mono text-2xs font-semibold",
             highlighted ? "bg-accent-primary text-bg-primary" : "bg-bg-tertiary text-text-secondary",
           )}
         >
@@ -109,20 +109,20 @@ export const OutlineWaypointRow = memo(function OutlineWaypointRow({
         </span>
         <span className="min-w-0 flex-1 truncate text-[12px] text-text-primary" title={label}>{label}</span>
         {isRtl ? (
-          <span className="shrink-0 font-mono text-[11px] text-text-tertiary" title={t("outline.rtlAltitude")}>
+          <span className="shrink-0 font-mono text-2xs text-text-tertiary" title={t("outline.rtlAltitude")}>
             —
           </span>
         ) : (
           <>
-            <span className="shrink-0 font-mono text-[11px] text-text-secondary">{waypoint.alt}m</span>
-            <span className="shrink-0 rounded bg-bg-tertiary px-1 text-[11px] text-text-tertiary">{frameLabel}</span>
+            <span className="shrink-0 font-mono text-2xs text-text-secondary">{waypoint.alt}m</span>
+            <span className="shrink-0 rounded bg-bg-tertiary px-1 text-2xs text-text-tertiary">{frameLabel}</span>
           </>
         )}
         {showClearance && clearance !== null && waypoint.groundElevation !== undefined && (
           <span
             title={t("aboveGround", { alt: Math.round(clearance), elev: Math.round(waypoint.groundElevation) })}
             className={cn(
-              "shrink-0 font-mono text-[11px]",
+              "shrink-0 font-mono text-2xs",
               !clearanceHazard ? "text-text-tertiary"
                 : clearance < 0 ? "text-status-error"
                 : clearance < DEFAULT_MIN_TERRAIN_CLEARANCE ? "text-status-warning"
@@ -135,7 +135,7 @@ export const OutlineWaypointRow = memo(function OutlineWaypointRow({
         {actionCount > 0 && (
           <span
             title={t("actions.chipTitle", { count: actionCount })}
-            className="flex shrink-0 items-center gap-0.5 font-mono text-[11px] text-text-tertiary"
+            className="flex shrink-0 items-center gap-0.5 font-mono text-2xs text-text-tertiary"
           >
             <Zap size={10} aria-hidden />{actionCount}
           </span>

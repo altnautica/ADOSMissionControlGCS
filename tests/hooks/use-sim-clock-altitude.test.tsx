@@ -9,7 +9,8 @@
 
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { renderHook, cleanup } from "@testing-library/react";
-import { Cartesian3, JulianDate, type Clock, type Viewer } from "cesium";
+import { Cartesian3, JulianDate, type Clock } from "@cesium/core";
+import { type CesiumWidget } from "@cesium/engine";
 import { useSimClock } from "@/hooks/use-sim-clock";
 import { buildSampledProperties } from "@/lib/build-sampled-properties";
 import { computeFlightPlan } from "@/lib/flight-plan";
@@ -41,7 +42,7 @@ function makeViewer() {
       requestRender: () => undefined,
       globe: { getHeight: () => COARSE_TILE_HEIGHT },
     },
-  } as unknown as Viewer;
+  } as unknown as CesiumWidget;
   return { viewer, tick: () => listeners.forEach((fn) => fn(clock)) };
 }
 

@@ -9,7 +9,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 
 // Minimal cesium mock. Terrain rises from 100 m at the launch point to 300 m at
 // the second waypoint, so each frame puts that waypoint at a different height.
-vi.mock("cesium", () => {
+vi.mock("@cesium/core", () => {
   class Cartographic {
     longitude: number;
     latitude: number;
@@ -32,17 +32,20 @@ vi.mock("cesium", () => {
       return new Cartesian3(height);
     }
   }
-  const sampleTerrainMostDetailed = vi.fn(async (_p: unknown, cartos: Cartographic[]) =>
+  return { Cartographic, Cartesian3 };
+});
+vi.mock("@cesium/engine", () => ({
+  sampleTerrainMostDetailed: vi.fn(async (_p: unknown, cartos: { latitude: number; height: number }[]) =>
     cartos.map((c) => {
       c.height = c.latitude > 12.0005 ? 300 : 100;
       return c;
     }),
-  );
-  return { Cartographic, Cartesian3, sampleTerrainMostDetailed };
-});
+  ),
+}));
 
-import type { TerrainProvider, Cartesian3 } from "cesium";
-import { sampleTerrainMostDetailed } from "cesium";
+import type { Cartesian3 } from "@cesium/core";
+import type { TerrainProvider } from "@cesium/engine";
+import { sampleTerrainMostDetailed } from "@cesium/engine";
 import type { Waypoint } from "@/lib/types";
 import { resolveAGLToAbsolute } from "@/lib/terrain-utils";
 import { mslToEllipsoidal, loadGeoidGrid } from "@/lib/terrain/geoid";

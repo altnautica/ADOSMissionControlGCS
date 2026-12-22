@@ -15,15 +15,17 @@ import {
   Cartesian2,
   Cartesian3,
   Color,
+  DistanceDisplayCondition,
+  NearFarScalar,
+} from "@cesium/core";
+import {
   PolylineDashMaterialProperty,
   LabelStyle,
   VerticalOrigin,
   HorizontalOrigin,
-  DistanceDisplayCondition,
-  NearFarScalar,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type Entity,
-} from "cesium";
+} from "@cesium/engine";
 import { useSimReplayStore } from "@/stores/sim-replay-store";
 import { MAP_COLORS } from "@/lib/map-constants";
 import { loadGeoidGrid, mslToEllipsoidal } from "@/lib/terrain/geoid";

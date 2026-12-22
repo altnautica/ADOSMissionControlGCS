@@ -49,7 +49,7 @@ const RESULT_TONE = {
   error: "text-status-error",
 } as const;
 
-const SECTION_LABEL = "text-[11px] font-body font-semibold text-text-tertiary";
+const SECTION_LABEL = "text-2xs font-body font-semibold text-text-tertiary";
 
 interface DownloadAreaPanelProps {
   /** The current map view. */
@@ -179,7 +179,7 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
       <div className="flex items-center justify-between px-3 py-2 border-b border-border-default">
         <div className="flex items-center gap-2">
           <CloudDownload size={12} className="text-accent-primary" />
-          <span className="text-[11px] font-body font-semibold text-text-primary">
+          <span className="text-2xs font-body font-semibold text-text-primary">
             {t("areaTitle")}
           </span>
         </div>
@@ -212,7 +212,7 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
               },
             ]}
           />
-          <p className="text-[11px] text-text-tertiary leading-snug">
+          <p className="text-2xs text-text-tertiary leading-snug">
             {area === "plan" && planBounds ? t("scopePlan") : t("scope")}
           </p>
         </div>
@@ -271,7 +271,7 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
         </div>
 
         {/* Estimates */}
-        <div className="flex justify-between text-[11px] font-mono">
+        <div className="flex justify-between text-2xs font-mono">
           <span className="text-text-secondary">{t("tiles", { count: tileCount.toLocaleString() })}</span>
           <span className="text-text-secondary">~{formatBytes(estSize)}</span>
         </div>
@@ -285,19 +285,19 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
 
         {/* Warnings */}
         {isLarge && !busy && (
-          <p className="flex items-start gap-1.5 text-[11px] text-status-warning">
+          <p className="flex items-start gap-1.5 text-2xs text-status-warning">
             <AlertTriangle size={12} className="shrink-0 mt-0.5" />
             {t("large", { count: tileCount.toLocaleString() })}
           </p>
         )}
         {tooMany && !busy && (
-          <p className="flex items-start gap-1.5 text-[11px] text-status-error">
+          <p className="flex items-start gap-1.5 text-2xs text-status-error">
             <AlertTriangle size={12} className="shrink-0 mt-0.5" />
             {t("tooMany", { count: tileCount.toLocaleString(), limit: MAX_DOWNLOAD_TILES.toLocaleString() })}
           </p>
         )}
         {wouldExceedStorage && !tooMany && !busy && (
-          <p className="flex items-start gap-1.5 text-[11px] text-status-warning">
+          <p className="flex items-start gap-1.5 text-2xs text-status-warning">
             <AlertTriangle size={12} className="shrink-0 mt-0.5" />
             {t("exceedStorage", { free: formatBytes(freeBytes ?? 0) })}
           </p>
@@ -308,18 +308,18 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
           <div className="flex flex-col gap-1">
             <div className="w-full h-1.5 bg-bg-tertiary rounded overflow-hidden">
               <div
-                className="h-full bg-accent-primary transition-all duration-200"
+                className="h-full bg-accent-primary transition-[width] duration-200"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <div className="flex justify-between text-[11px] font-mono text-text-tertiary">
+            <div className="flex justify-between text-2xs font-mono text-text-tertiary">
               <span>
                 {t("progressTiles", { done: progress.completed.toLocaleString(), total: progress.total.toLocaleString() })}
               </span>
               <span>{formatBytes(progress.bytes)}</span>
             </div>
             {progress.skipped > 0 && (
-              <span className="text-[11px] text-text-tertiary">
+              <span className="text-2xs text-text-tertiary">
                 {t("alreadyCached", { count: progress.skipped.toLocaleString() })}
               </span>
             )}
@@ -329,11 +329,11 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
           <div className="flex flex-col gap-1">
             <div className="w-full h-1.5 bg-bg-tertiary rounded overflow-hidden">
               <div
-                className="h-full bg-status-success transition-all duration-200"
+                className="h-full bg-status-success transition-[width] duration-200"
                 style={{ width: `${terrainPct}%` }}
               />
             </div>
-            <span className="text-[11px] font-mono text-text-tertiary">
+            <span className="text-2xs font-mono text-text-tertiary">
               {terrain.progress
                 ? t("progressElevation", {
                     done: terrain.progress.done.toLocaleString(),
@@ -346,7 +346,7 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
 
         {/* Result */}
         {result && !isDownloading && (
-          <p className={cn("text-[11px]", RESULT_TONE[resultTone(result)])}>
+          <p className={cn("text-2xs", RESULT_TONE[resultTone(result)])}>
             {t("downloaded", { count: result.completed.toLocaleString(), size: formatBytes(result.totalBytes) })}
             {result.skipped > 0 && t("downloadedSkipped", { count: result.skipped.toLocaleString() })}
             {result.failed > 0 && t("downloadedFailed", { count: result.failed.toLocaleString() })}
@@ -355,18 +355,18 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
 
         {/* Error */}
         {error && !isDownloading && (
-          <p className="text-[11px] text-status-error">{error}</p>
+          <p className="text-2xs text-status-error">{error}</p>
         )}
 
         {/* Elevation result and error */}
         {terrain.result && !terrain.running && (
-          <p className={cn("text-[11px]", terrain.result.failed > 0 ? "text-status-warning" : "text-status-success")}>
+          <p className={cn("text-2xs", terrain.result.failed > 0 ? "text-status-warning" : "text-status-success")}>
             {t("elevationDone", { count: terrain.result.fetched.toLocaleString() })}
             {terrain.result.failed > 0 && t("downloadedFailed", { count: terrain.result.failed.toLocaleString() })}
           </p>
         )}
         {terrain.error && !terrain.running && (
-          <p role="alert" className="flex items-start gap-1.5 text-[11px] text-status-error">
+          <p role="alert" className="flex items-start gap-1.5 text-2xs text-status-error">
             <AlertTriangle size={12} className="shrink-0 mt-0.5" />
             {terrain.error.kind === "tooLarge"
               ? t("elevationTooLarge")
@@ -377,7 +377,7 @@ export function DownloadAreaPanel({ bounds, currentZoom, currentProvider, onClos
         {/* Belt-and-braces: the select filters this option out, but a stale
             `currentProvider` can still seed it. */}
         {customSelectedButUnusable && !busy && (
-          <p className="text-[11px] text-status-error">{t("customUnusable")}</p>
+          <p className="text-2xs text-status-error">{t("customUnusable")}</p>
         )}
       </div>
 

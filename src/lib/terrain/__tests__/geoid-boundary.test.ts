@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 
 // Minimal cesium mock: enough surface for terrain-utils. Cartesian3.fromRadians
 // stores the absolute height so the resolved placement can be read back.
-vi.mock("cesium", () => {
+vi.mock("@cesium/core", () => {
   class Cartographic {
     longitude: number;
     latitude: number;
@@ -49,17 +49,20 @@ vi.mock("cesium", () => {
       return new Cartesian3(lon, lat, height);
     }
   }
-  // Fake terrain: every sampled point sits on 200 m of ground.
-  const sampleTerrainMostDetailed = vi.fn(async (_p: unknown, cartos: Cartographic[]) =>
+  return { Cartographic, Cartesian3 };
+});
+// Fake terrain: every sampled point sits on 200 m of ground.
+vi.mock("@cesium/engine", () => ({
+  sampleTerrainMostDetailed: vi.fn(async (_p: unknown, cartos: { latitude: number; height: number }[]) =>
     cartos.map((c) => {
       c.height = 200;
       return c;
     }),
-  );
-  return { Cartographic, Cartesian3, sampleTerrainMostDetailed };
-});
+  ),
+}));
 
-import type { TerrainProvider, Cartesian3 } from "cesium";
+import type { Cartesian3 } from "@cesium/core";
+import type { TerrainProvider } from "@cesium/engine";
 import type { Waypoint } from "@/lib/types";
 import type { TelemetryFrame } from "@/lib/telemetry-recorder";
 import { resolveAGLToAbsolute } from "@/lib/terrain-utils";

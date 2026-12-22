@@ -8,6 +8,14 @@ import { fileURLToPath } from "node:url";
 // and electron-builder (they expect server.js at the standalone root).
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
+/** Origin of the optional analytics script, or null when none is configured. */
+function analyticsOrigin(): string | null {
+  const url = process.env.NEXT_PUBLIC_ANALYTICS_SCRIPT_URL;
+  if (!url || !URL.canParse(url)) return null;
+  const { origin } = new URL(url);
+  return origin === "null" ? null : origin;
+}
+
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: projectRoot,
@@ -56,6 +64,7 @@ const nextConfig: NextConfig = {
     // WebAssembly decoders (basis, draco, zip, splats) compile modules at
     // runtime, which `'wasm-unsafe-eval'` allows without allowing JS eval.
     const scriptEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+    const analytics = analyticsOrigin();
     const securityHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -68,7 +77,7 @@ const nextConfig: NextConfig = {
         key: "Content-Security-Policy",
         value: [
           "default-src 'self'",
-          `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${scriptEval} blob:`,
+          `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${scriptEval} blob:${analytics ? ` ${analytics}` : ""}`,
           "style-src 'self' 'unsafe-inline'",
           // Basemap tiles load as <img>, so a self-hosted tile server on this
           // laptop or on the LAN is governed by img-src, not connect-src.

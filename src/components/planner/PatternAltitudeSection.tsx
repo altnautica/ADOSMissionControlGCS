@@ -67,7 +67,7 @@ export function PatternAltitudeSection({ settings, onChange }: PatternAltitudeSe
         </>
       )}
       {mode !== "relative" && (
-        <p className="py-0.5 text-[11px] text-text-tertiary">
+        <p className="py-0.5 text-2xs text-text-tertiary">
           {mode === "terrain" ? t("terrainHint") : t("followHint")}
         </p>
       )}

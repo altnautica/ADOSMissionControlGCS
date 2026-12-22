@@ -119,7 +119,7 @@ export function PlaceSearchBox() {
                 panTo(r.lat, r.lon);
                 setQuery(r.name);
               }}
-              className="w-full text-left px-2 py-1.5 text-[11px] text-text-secondary hover:bg-bg-tertiary hover:text-text-primary cursor-pointer truncate"
+              className="w-full text-left px-2 py-1.5 text-2xs text-text-secondary hover:bg-bg-tertiary hover:text-text-primary cursor-pointer truncate"
             >
               {r.name}
             </button>

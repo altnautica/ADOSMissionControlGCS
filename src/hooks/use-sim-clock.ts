@@ -10,14 +10,14 @@ import { useEffect, useRef } from "react";
 import {
   JulianDate,
   ClockRange,
-  Transforms,
   HeadingPitchRange,
   Cartesian3,
   Cartographic,
   Math as CesiumMath,
-  type Viewer as CesiumViewer,
   type Clock,
-} from "cesium";
+  FixedFrameTransforms,
+} from "@cesium/core";
+import type { CesiumWidget as CesiumViewer } from "@cesium/engine";
 import {
   useSimulationStore,
   bindSimViewer,
@@ -228,7 +228,7 @@ export function useSimClock(
             );
           }
 
-          const transform = Transforms.eastNorthUpToFixedFrame(adjustedPos);
+          const transform = FixedFrameTransforms.eastNorthUpToFixedFrame(adjustedPos);
           const rawRange = Cartesian3.magnitude(viewer.camera.position);
           const range = Math.max(20, Math.min(10000, rawRange > 0 ? rawRange : 200));
 

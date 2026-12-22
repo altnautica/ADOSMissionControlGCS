@@ -34,7 +34,7 @@ export function OrbitConfig() {
           </span>
         </PropertyRow>
       ) : (
-        <p className="py-1 text-[11px] text-text-tertiary">
+        <p className="py-1 text-2xs text-text-tertiary">
           {drawnCircles.length > 0 ? t("usingLastDrawnCircle") : t("drawCircleFirst")}
         </p>
       )}

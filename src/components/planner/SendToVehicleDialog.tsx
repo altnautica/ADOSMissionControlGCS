@@ -241,7 +241,7 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
             <p className="text-xs text-text-secondary">{t("intro")}</p>
             {targetName && <p className="text-xs text-text-primary">{t("target", { name: targetName })}</p>}
             {mismatch && targetName && (
-              <div className="flex items-center gap-2 text-[11px] text-status-warning" data-testid="send-target-mismatch">
+              <div className="flex items-center gap-2 text-2xs text-status-warning" data-testid="send-target-mismatch">
                 <span className="flex-1">{t("targetMismatch", { plan: nameOf(planDroneId), target: targetName })}</span>
                 <button
                   type="button"
@@ -254,7 +254,7 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
               </div>
             )}
             {profileMismatch && planProfile && targetProfile && (
-              <p className="text-[11px] text-status-warning" data-testid="send-profile-mismatch">
+              <p className="text-2xs text-status-warning" data-testid="send-profile-mismatch">
                 {t("profileMismatch", { plan: describeProfile(planProfile), target: describeProfile(targetProfile) })}
               </p>
             )}
@@ -279,7 +279,7 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
                         <span
                           data-status={row.status}
                           className={cn(
-                            "inline-flex items-center gap-1 text-[11px]",
+                            "inline-flex items-center gap-1 text-2xs",
                             row.status === "running" && "text-text-tertiary",
                             row.status === "ok" && "text-status-success",
                             row.status === "failed" && "text-status-error",
@@ -292,7 +292,7 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
                     </div>
                     {item === "mission" && row?.status === "running" && uploadProgress && uploadProgress.total > 0 && (
                       <div className="flex flex-col gap-1 pl-6" data-testid="send-mission-progress">
-                        <span className="text-[11px] text-text-secondary tabular-nums">
+                        <span className="text-2xs text-text-secondary tabular-nums">
                           {t("progress", { sent: uploadProgress.sent, total: uploadProgress.total })}
                         </span>
                         <div
@@ -311,22 +311,22 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
                       </div>
                     )}
                     {flyingMission && (
-                      <p className="pl-6 text-[11px] text-status-error" data-testid={`send-${item}-flying`}>
+                      <p className="pl-6 text-2xs text-status-error" data-testid={`send-${item}-flying`}>
                         {t("missionInFlight")}
                       </p>
                     )}
                     {item === "geofence" && crossesFence && (
-                      <p className="pl-6 text-[11px] text-status-error" data-testid="send-geofence-crossed">
+                      <p className="pl-6 text-2xs text-status-error" data-testid="send-geofence-crossed">
                         {t("fenceCrossed")}
                       </p>
                     )}
                     {item === "rally" && rallyOutsideFence && (
-                      <p className="pl-6 text-[11px] text-status-error" data-testid="send-rally-outside-fence">
+                      <p className="pl-6 text-2xs text-status-error" data-testid="send-rally-outside-fence">
                         {t("rallyOutsideFence")}
                       </p>
                     )}
                     {item === "mission" && errorCount > 0 && (
-                      <div className="flex items-center gap-2 pl-6 text-[11px] text-status-error">
+                      <div className="flex items-center gap-2 pl-6 text-2xs text-status-error">
                         <span>{t("blocked", { count: errorCount })}</span>
                         <button type="button" onClick={() => openDock("issues")} className="underline cursor-pointer hover:text-text-primary focus-ring">
                           {t("reviewIssues")}
@@ -334,7 +334,7 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
                       </div>
                     )}
                     {row && row.status !== "running" && row.message && (
-                      <p className={cn("pl-6 text-[11px]", row.status === "failed" ? "text-status-error" : "text-text-tertiary")}>{row.message}</p>
+                      <p className={cn("pl-6 text-2xs", row.status === "failed" ? "text-status-error" : "text-text-tertiary")}>{row.message}</p>
                     )}
                   </li>
                 );

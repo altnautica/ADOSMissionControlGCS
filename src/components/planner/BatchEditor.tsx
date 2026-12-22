@@ -99,7 +99,7 @@ export function BatchEditor({ selectedIds, onClearSelection }: BatchEditorProps)
   }, [waypoints, selectedIds, setWaypoints, onClearSelection]);
 
   if (count < 2) {
-    return <p className="text-[11px] text-text-tertiary">{t("hint")}</p>;
+    return <p className="text-2xs text-text-tertiary">{t("hint")}</p>;
   }
 
   return (

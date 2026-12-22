@@ -39,6 +39,14 @@ describe("content security policy", () => {
     expect(scriptSrc).toContain("'wasm-unsafe-eval'");
   });
 
+  it("names the configured analytics origin and no other host", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_ANALYTICS_SCRIPT_URL", "https://stats.example.com/js/script.js");
+    expect(await directive("script-src")).toContain("https://stats.example.com");
+    vi.stubEnv("NEXT_PUBLIC_ANALYTICS_SCRIPT_URL", "");
+    expect((await directive("script-src")).filter((v) => v.startsWith("http"))).toEqual([]);
+  });
+
   it("keeps eval only for the development server", async () => {
     vi.stubEnv("NODE_ENV", "development");
     expect(await directive("script-src")).toContain("'unsafe-eval'");

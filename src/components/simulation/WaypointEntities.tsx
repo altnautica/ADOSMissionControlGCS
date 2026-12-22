@@ -13,18 +13,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Cartesian2, Cartesian3, Color, defined } from "@cesium/core";
 import {
-  Cartesian2,
-  Cartesian3,
-  Color,
   ConstantProperty,
   HeightReference,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type Entity,
   ScreenSpaceEventType,
   ScreenSpaceEventHandler,
-  defined,
-} from "cesium";
+} from "@cesium/engine";
 import type { Waypoint } from "@/lib/types";
 import { MAP_COLORS } from "@/lib/map-constants";
 import { usePlannerStore } from "@/stores/planner-store";

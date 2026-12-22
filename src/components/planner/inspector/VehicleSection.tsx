@@ -69,7 +69,7 @@ export function VehicleSection({ droneId }: VehicleSectionProps) {
           }} />
       </PropertyRow>
       {mismatch && reported && (
-        <div className="mt-1 flex items-center gap-2 text-[11px] text-status-warning" data-testid="vehicle-profile-mismatch">
+        <div className="mt-1 flex items-center gap-2 text-2xs text-status-warning" data-testid="vehicle-profile-mismatch">
           <span className="flex-1">
             {t("reports", {
               drone: target?.name ?? targetId ?? "",

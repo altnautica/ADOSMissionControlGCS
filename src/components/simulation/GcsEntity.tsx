@@ -8,16 +8,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Cartesian2, Cartesian3, Color } from "@cesium/core";
 import {
-  Cartesian2,
-  Cartesian3,
-  Color,
   ConstantPositionProperty,
   ConstantProperty,
   HeightReference,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type Entity,
-} from "cesium";
+} from "@cesium/engine";
 import { useGcsLocationStore } from "@/stores/gcs-location-store";
 import { useSettingsStore } from "@/stores/settings-store";
 

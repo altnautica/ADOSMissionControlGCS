@@ -185,7 +185,7 @@ export function PatternEditor({ onApply }: PatternEditorProps) {
     return (
       <div className="flex flex-col">
         {typeRow}
-        <p className="mt-1 text-[11px] text-text-tertiary">{tIns("hint")}</p>
+        <p className="mt-1 text-2xs text-text-tertiary">{tIns("hint")}</p>
         <PluginMissionTemplates />
       </div>
     );
@@ -241,7 +241,7 @@ export function PatternEditor({ onApply }: PatternEditorProps) {
           busy ? "bg-text-secondary animate-pulse" : hasGeometry ? "bg-status-success" : "bg-status-warning",
         )} />
         <span className={cn(
-          "text-[11px]",
+          "text-2xs",
           busy ? "text-text-secondary" : hasGeometry ? "text-status-success" : "text-status-warning",
         )}>
           {readiness}
@@ -251,7 +251,7 @@ export function PatternEditor({ onApply }: PatternEditorProps) {
       {(error || terrainFailed) && (
         <div className="flex items-start gap-1.5" role="alert">
           <AlertTriangle size={12} className="mt-0.5 shrink-0 text-status-error" />
-          <span className="text-[11px] text-status-error">{error ?? tAlt("unavailable")}</span>
+          <span className="text-2xs text-status-error">{error ?? tAlt("unavailable")}</span>
         </div>
       )}
 
@@ -308,7 +308,7 @@ function PatternStatsPanel({ result, legs }: { result: PatternResult; legs: bool
   const navCount = result.waypoints.filter(isNavRow).length;
   return (
     <div className="flex flex-col border-t border-border-default pt-2">
-      <span className="mb-1 font-body text-[11px] font-semibold text-text-tertiary">{tIns("stats")}</span>
+      <span className="mb-1 font-body text-2xs font-semibold text-text-tertiary">{tIns("stats")}</span>
       <StatRow label={tIns("distance")} value={formatDistance(stats.totalDistance, units)} />
       <StatRow label={tIns("time")} value={formatPatternTime(stats.estimatedTime)} />
       <StatRow label={tIns("waypoints")} value={String(navCount)} />
@@ -357,7 +357,7 @@ export function SurveyDeliverablePresets() {
       <div className="flex gap-1">
         {SURVEY_DELIVERABLE_PRESETS.map((p) => (
           <button key={p.key} type="button" onClick={() => apply(p.sideOverlap, p.frontOverlap)}
-            className="min-h-7 min-w-0 flex-1 rounded-sm border border-border-default px-1 py-0.5 text-[11px] leading-tight text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary cursor-pointer focus-ring">
+            className="min-h-7 min-w-0 flex-1 rounded-sm border border-border-default px-1 py-0.5 text-2xs leading-tight text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary cursor-pointer focus-ring">
             {t(p.labelKey)}
           </button>
         ))}
@@ -385,7 +385,7 @@ function PluginMissionTemplatesBody() {
     <div className="flex flex-col gap-1.5 border-t border-border-default pt-2">
       <div className="flex items-center gap-1.5">
         <Puzzle size={12} className="text-text-tertiary" />
-        <span className="font-body text-[11px] font-semibold text-text-tertiary">
+        <span className="font-body text-2xs font-semibold text-text-tertiary">
           {t("missionTemplatesHeading")}
         </span>
       </div>

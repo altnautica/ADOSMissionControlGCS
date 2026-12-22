@@ -63,13 +63,13 @@ export function ValidationPanel({
 
   if (waypoints.length === 0) {
     return (
-      <p className="text-[11px] text-text-tertiary">{t("addWaypointsToValidate")}</p>
+      <p className="text-2xs text-text-tertiary">{t("addWaypointsToValidate")}</p>
     );
   }
 
   // Waiting for debounce
   if (!result) {
-    return <span className="text-[11px] text-text-tertiary">{t("validating")}</span>;
+    return <span className="text-2xs text-text-tertiary">{t("validating")}</span>;
   }
 
   const totalIssues = result.errors.length + result.warnings.length;
@@ -81,19 +81,19 @@ export function ValidationPanel({
         {result.valid && result.warnings.length === 0 ? (
           <>
             <CheckCircle size={12} className="text-status-success" />
-            <span className="text-[11px] text-status-success">{t("missionValid")}</span>
+            <span className="text-2xs text-status-success">{t("missionValid")}</span>
           </>
         ) : result.valid ? (
           <>
             <AlertTriangle size={12} className="text-status-warning" />
-            <span className="text-[11px] text-text-secondary">
+            <span className="text-2xs text-text-secondary">
               {tDock("warningCount", { count: result.warnings.length })}
             </span>
           </>
         ) : (
           <>
             <XCircle size={12} className="text-status-error" />
-            <span className="text-[11px] text-text-secondary">
+            <span className="text-2xs text-text-secondary">
               {result.warnings.length > 0
                 ? tDock("errorWarningCount", { errors: result.errors.length, warnings: result.warnings.length })
                 : tDock("errorCount", { count: result.errors.length })}
@@ -149,7 +149,7 @@ function IssueRow({
         <AlertTriangle size={10} className="text-status-warning shrink-0 mt-0.5" />
       )}
       <span
-        className={`text-[11px] ${
+        className={`text-2xs ${
           isError ? "text-status-error" : "text-status-warning"
         }`}
       >

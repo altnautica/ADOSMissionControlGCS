@@ -36,7 +36,7 @@ export function FacadeConfig() {
 
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-[11px] text-text-tertiary">
+      <p className="text-2xs text-text-tertiary">
         {lengthM !== null ? tf("lineSet", { length: Math.round(lengthM) }) : tf("drawHint")}
       </p>
       <button

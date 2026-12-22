@@ -7,13 +7,12 @@
 
 import {
   JulianDate,
-  SampledPositionProperty,
-  SampledProperty,
   LinearApproximation,
   Cartographic,
   Cartesian3,
   Math as CesiumMath,
-} from "cesium";
+} from "@cesium/core";
+import { SampledPositionProperty, SampledProperty } from "@cesium/engine";
 import type { Waypoint } from "@/lib/types";
 import type { FlightPlan, SimPoint } from "@/lib/simulation-utils";
 

@@ -1,7 +1,10 @@
 /**
  * @module CesiumScene
- * @description CesiumJS Viewer wrapper with terrain, imagery, and dark theme configuration.
- * Sets CESIUM_BASE_URL before import, creates viewer with dark basemap tiles.
+ * @description CesiumJS globe with terrain, imagery, and dark theme configuration.
+ * Built on `CesiumWidget` from `@cesium/engine`: the `Viewer` widget pulls in
+ * Knockout, which evaluates strings as code and so cannot run under the page's
+ * content security policy.
+ * Sets CESIUM_BASE_URL before import, creates the widget with dark basemap tiles.
  * Split into multiple effects: mount-only viewer creation, token update,
  * imagery switching, buildings toggle, terrain exaggeration.
  * @license GPL-3.0-only
@@ -20,8 +23,9 @@ if (typeof window !== "undefined") {
     process.env.CESIUM_BASE_URL || "/cesium/";
 }
 
+import { Color } from "@cesium/core";
 import {
-  Viewer,
+  CesiumWidget,
   Ion,
   Terrain,
   ArcGISTiledElevationTerrainProvider,
@@ -29,15 +33,14 @@ import {
   ImageryLayer,
   UrlTemplateImageryProvider,
   Credit,
-  Color,
   Cesium3DTileset,
   Cesium3DTileStyle,
   CameraEventType,
   KeyboardEventModifier,
-  type Viewer as CesiumViewer,
+  type CesiumWidget as CesiumViewer,
   type TileProviderError,
-} from "cesium";
-import "cesium/Build/Cesium/Widgets/widgets.css";
+} from "@cesium/engine";
+import "@cesium/engine/Source/Widget/CesiumWidget.css";
 import { keepRenderingUntilGraphicsReady } from "./render-until-graphics-ready";
 import type { TileProvider } from "@/lib/tile-math";
 import { useBasemap, rasterBasemap } from "@/hooks/use-basemap";
@@ -166,25 +169,14 @@ export default function CesiumScene({
   useEffect(() => {
     if (!containerRef.current) return;
 
-    let viewer: InstanceType<typeof Viewer> | null = null;
+    let viewer: CesiumViewer | null = null;
     let stopSettleRender: (() => void) | null = null;
 
     try {
-      viewer = new Viewer(containerRef.current, {
+      viewer = new CesiumWidget(containerRef.current, {
         sceneMode: SceneMode.SCENE3D,
         scene3DOnly: true,
         baseLayer: false,
-        animation: false,
-        timeline: false,
-        baseLayerPicker: false,
-        fullscreenButton: false,
-        geocoder: false,
-        homeButton: false,
-        infoBox: false,
-        navigationHelpButton: false,
-        sceneModePicker: false,
-        selectionIndicator: false,
-        vrButton: false,
         orderIndependentTranslucency: false,
         // Idle CPU reclamation: with `requestRenderMode` the scene only paints
         // when something asks it to. `maximumRenderTimeChange: 0` deliberately
