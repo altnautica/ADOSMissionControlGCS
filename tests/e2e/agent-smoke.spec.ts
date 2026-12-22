@@ -24,12 +24,8 @@ test("add the agent by IP, then read its live vehicle state", async ({ page }) =
   const fcMode = env("ADOS_E2E_FC_MODE");
   const prearm = env("ADOS_E2E_PREARM");
 
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  // The first-run wizard renders only after the settings store hydrated, so a
-  // seed written now is not overwritten by the store's own first write.
-  await page.getByText("Before You Fly").waitFor({ state: "attached", timeout: 120_000 });
   await seedSettings(page, { demoMode: false });
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
   // Add a node by IP. Served from this computer, the form first probes the
   // local agent on its own; dismiss that card and use the typed address, which

@@ -26,7 +26,7 @@ command says so, and nothing from one node stays on screen under the next.
 ### Added
 
 - **Node home page.** Drones, flight controllers, ground stations, visors and compute nodes each open on a page laid out for what they do. The flight display draws over the live video, or over an artificial horizon when there is none. You can swap or expand the views and choose the quick values, and the choice is kept per kind of node. Tabs hold actions, messages, preflight checks, outputs, the link, services and logs.
-- **Extension tabs on the home page.** An extension can add its own tab there (`node_home_tabs`); it needs Drone Agent 0.127.0.
+- **Extension tabs on the home page.** An extension can add its own tab there (`node_home_tabs`); it needs Drone Agent 0.127.2.
 - **Configuration workbench.** Airframe, outputs, receiver, flight modes, battery, failsafe, fence, return, estimator, tuning, filters and the rest each show a drawing driven by the vehicle's own settings and live readings. Search finds a setting by name or by parameter, and the Setup overview lists what still needs work.
 - **New configuration pages.** ArduPilot: speeds, position control, motors, arming checks, proximity, precision landing, soaring, rover drive, speed controllers, sub pilot controls, relays, winch, network and logging. PX4: attitude, estimator, arming and telemetry links. Betaflight and iNav: PID, filters, receiver, GPS, ports, LED strip and every named setting.
 - **Remote access with Tailscale.** A node's Remote access page installs Tailscale on the node, logs it in (open, copy or scan the login link, or use an auth key) and publishes it over HTTPS on your tailnet with one click. The page shows each step's state, including when HTTPS certificates are off in the tailnet or an admin still has to approve the node. The Cloudflare tunnel section stays below it.
@@ -79,7 +79,7 @@ command says so, and nothing from one node stays on screen under the next.
 
 ### Notes
 
-- Output bars from the agent's own telemetry, extension home tabs, and the refusal to launch without a mission need Drone Agent 0.127.0. Everything else works with 0.126.4.
+- Output bars from the agent's own telemetry, extension home tabs, and the refusal to launch without a mission need Drone Agent 0.127.2. Everything else works with 0.126.4.
 - Flash, serial, CAN and Wi-Fi changes in this release were tested against simulators and test doubles, not on hardware.
 
 ## [0.68.0] - 2026-12-09

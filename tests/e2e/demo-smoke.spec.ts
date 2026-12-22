@@ -18,19 +18,21 @@ declare global {
   }
 }
 
-/** Policy violations and uncaught errors seen since the page opened. */
+/** Policy violations, uncaught errors and missing build files seen since the page opened. */
 const problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
   problems.length = 0;
   page.on("pageerror", (err) => problems.push(`uncaught: ${err.message}`));
+  page.on("response", (res) => {
+    if (res.status() >= 400 && res.url().includes("/_next/static/")) problems.push(`missing: ${res.url()} (${res.status()})`);
+  });
   await page.exposeFunction("__reportPolicyViolation", (text: string) => problems.push(`policy: ${text}`));
   await page.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (e) => {
       window.__reportPolicyViolation(`${e.violatedDirective} blocked ${e.blockedURI} (${e.sourceFile}:${e.lineNumber})`);
     });
   });
-  await page.goto("/?demo=true", { waitUntil: "domcontentloaded" });
   await seedSettings(page, { demoMode: true });
 });
 

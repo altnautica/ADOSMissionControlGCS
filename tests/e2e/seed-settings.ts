@@ -16,8 +16,12 @@ function settingsStore(): { key: string; version: number } {
   return { key: m[1], version: Number(m[2]) };
 }
 
-/** Accept the disclaimer and finish onboarding; the page must already have opened the app once. */
+/**
+ * Accept the disclaimer and finish onboarding. Written from a static file of the
+ * same origin: a running app would write its own settings over the seed.
+ */
 export async function seedSettings(page: Page, { demoMode }: { demoMode: boolean }): Promise<void> {
+  await page.goto("/favicon.svg");
   await page.evaluate(async ({ key, version, demoMode }) => {
     const opened = Promise.withResolvers<IDBDatabase>();
     const open = indexedDB.open("keyval-store");
