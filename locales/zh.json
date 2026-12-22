@@ -8820,7 +8820,7 @@
     }
   },
   "droneLinks": {
-    "title": "链接",
+    "title": "链路",
     "primary": "主要",
     "noData": "暂无数据",
     "age": "{seconds} 秒前",
@@ -10624,7 +10624,7 @@
       "messages": "消息",
       "preflight": "飞行前",
       "outputs": "输出",
-      "links": "链接",
+      "links": "链路",
       "vehicle": "载具",
       "drones": "无人机",
       "groundLink": "无线电",
@@ -12335,7 +12335,7 @@
     "logFiles": "文件",
     "logEncryption": "加密",
     "logEncryptionHelp": "仅适用于构建时包含密钥存储的固件。",
-    "mavlinkLinks": "链接",
+    "mavlinkLinks": "链路",
     "mavlinkLinksRestartHelp": "新的端口或模式在重启后生效。",
     "linkTuning": "低速链路",
     "linkNetwork": "通过 Ethernet",

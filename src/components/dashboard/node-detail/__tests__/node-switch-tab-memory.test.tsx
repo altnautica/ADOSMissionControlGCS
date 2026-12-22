@@ -64,6 +64,9 @@ vi.mock("@/hooks/use-node-plugin-pages", () => ({
   useNodePluginPages: () => ({ agentPages: [], surfaces: [] }),
 }));
 
+// The header's setup chip reads the demo engine through the same kind of import.
+vi.mock("@/lib/fc-setup/use-fc-setup", () => ({ useAgentFcSetup: () => null }));
+
 vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   isDemoMode: () => true,

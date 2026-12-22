@@ -8820,7 +8820,7 @@
     }
   },
   "droneLinks": {
-    "title": "Tautan",
+    "title": "Link",
     "primary": "Utama",
     "noData": "Belum ada data",
     "age": "{seconds} dtk lalu",
@@ -10624,7 +10624,7 @@
       "messages": "Pesan",
       "preflight": "Pra-penerbangan",
       "outputs": "Output",
-      "links": "Tautan",
+      "links": "Link",
       "vehicle": "Wahana",
       "drones": "Drone",
       "groundLink": "Radio",
@@ -12335,7 +12335,7 @@
     "logFiles": "File",
     "logEncryption": "Enkripsi",
     "logEncryptionHelp": "Hanya di firmware yang dibuat dengan penyimpanan kunci.",
-    "mavlinkLinks": "Tautan",
+    "mavlinkLinks": "Link",
     "mavlinkLinksRestartHelp": "Port atau mode baru aktif setelah boot ulang.",
     "linkTuning": "Tautan lambat",
     "linkNetwork": "Lewat Ethernet",

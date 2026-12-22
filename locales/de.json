@@ -8820,7 +8820,7 @@
     }
   },
   "droneLinks": {
-    "title": "Links",
+    "title": "Verbindungen",
     "primary": "Primär",
     "noData": "Noch keine Daten",
     "age": "vor {seconds} s",
@@ -10624,7 +10624,7 @@
       "messages": "Nachrichten",
       "preflight": "Vorflug",
       "outputs": "Ausgänge",
-      "links": "Links",
+      "links": "Verbindungen",
       "vehicle": "Fahrzeug",
       "drones": "Drohne",
       "groundLink": "Funk",
@@ -12335,7 +12335,7 @@
     "logFiles": "Dateien",
     "logEncryption": "Verschlüsselung",
     "logEncryptionHelp": "Nur in Firmware mit Schlüsselspeicher.",
-    "mavlinkLinks": "Links",
+    "mavlinkLinks": "Verbindungen",
     "mavlinkLinksRestartHelp": "Ein neuer Port oder Modus startet nach einem Reboot.",
     "linkTuning": "Langsame Verbindungen",
     "linkNetwork": "Über Ethernet",
