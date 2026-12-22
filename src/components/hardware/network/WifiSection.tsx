@@ -18,7 +18,7 @@ import { Select } from "@/components/ui/select";
 import { StatRow } from "@/components/ui/stat";
 import { Toggle } from "@/components/ui/toggle";
 import type { ApStatus, WifiClientStatus } from "@/lib/api/ground-station/types";
-import { wpaPassphraseProblem } from "@/components/command/settings/HotspotApFields";
+import { wpaPassphraseProblem } from "@/lib/agent/wifi-passphrase";
 
 /** The AP runs hostapd with hw_mode=g, so only 2.4 GHz channels are valid. */
 const CHANNEL_OPTIONS: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
@@ -86,6 +86,11 @@ export function WifiSection({
       >
         {ap && (
           <div className="flex flex-col gap-3">
+            {ap.standing_down && (
+              <p role="status" className="rounded-md bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
+                {tk("standingDown")}
+              </p>
+            )}
             <Input
               label="SSID"
               value={form.ssid}

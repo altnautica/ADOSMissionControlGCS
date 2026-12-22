@@ -12,7 +12,9 @@
  * Restart, FLASH_BOOTLOADER, node-ID change and erase can take out whatever
  * the node drives, so they are refused while the vehicle is armed and each
  * one asks for a confirmation naming the action and the node; the
- * destructive three also need the node typed in.
+ * destructive three also need the node typed in. Editing and sending
+ * parameters is locked the same way, and leaving with edits that were not
+ * sent asks what to do with them.
  *
  * Renders in the shared Modal, so Escape, the focus trap and the labelled
  * close control match every other dialog, and a confirmation stacked on top
@@ -30,6 +32,8 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useArmedLock } from "@/hooks/use-armed-lock";
+import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
+import { guardLeave } from "@/stores/dirty-panels-store";
 import { useDroneCanNodeStore } from "@/stores/dronecan/node-store";
 import {
   useDroneCanNodeParams,
@@ -106,6 +110,18 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
 
   const rows = useMemo(() => Array.from(params.values()), [params]);
   const dirtyCount = dirty.size;
+
+  useUnsavedGuard({
+    panelId: `can-node-${nodeId}`,
+    count: dirtyCount,
+    save: async () => {
+      if (isHardBlocked) return { ok: false, message: hardBlockMessage };
+      const { saved, failed } = await saveAllDirty();
+      return { ok: failed === 0, message: failed === 0 ? undefined : tStatus("savedWithFailures", { saved, failed }) };
+    },
+    // Reading the node again is what puts its own values back.
+    discard: () => void refresh(),
+  });
 
   const wrap = async (fn: () => Promise<void>) => {
     if (busy) return;
@@ -193,7 +209,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
   };
 
   const onUpdateFirmware = () => {
-    router.push(`/config/firmware?stack=ap-periph&target=${nodeId}`);
+    guardLeave(() => router.push(`/config/firmware?stack=ap-periph&target=${nodeId}`));
   };
 
   const nodeName = node?.nodeInfo?.name ?? "—";
@@ -202,7 +218,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
   return (
     <Modal
       open
-      onClose={onClose}
+      onClose={() => guardLeave(onClose)}
       title={t("title", { nodeId, name: nodeName })}
       size="xl"
       noBodyPadding
@@ -221,7 +237,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
               variant="secondary"
               size="sm"
               icon={<RefreshCw size={12} />}
-              onClick={onReload}
+              onClick={() => guardLeave(() => void onReload())}
               disabled={!client || busy}
             >
               {tFoot("reload")}
@@ -241,7 +257,8 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
               size="sm"
               icon={<Save size={12} />}
               onClick={onSaveToNode}
-              disabled={!client || busy}
+              disabled={!client || busy || isHardBlocked}
+              title={blockedTitle}
             >
               {tFoot("saveToNode")}
             </Button>
@@ -250,7 +267,8 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
               size="sm"
               icon={<Upload size={12} />}
               onClick={onSendAll}
-              disabled={!client || busy || dirtyCount === 0}
+              disabled={!client || busy || dirtyCount === 0 || isHardBlocked}
+              title={blockedTitle}
               data-testid="node-param-editor-send-all"
             >
               {tFoot("sendAll")}
@@ -261,6 +279,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
     >
       <div className="flex h-full min-h-0 flex-col" data-testid="node-param-editor">
         <p className="px-4 pt-2 text-2xs text-text-tertiary font-mono">{modeLabel}</p>
+        {isHardBlocked && <p className="px-4 pt-1 text-xs text-status-warning">{hardBlockMessage}</p>}
         {/* Quick actions row */}
         <div className="flex flex-wrap gap-2 px-4 py-2 border-b border-border-default">
           <Button variant="ghost" size="sm" icon={<RotateCcw size={12} />} onClick={() => setPending({ action: "restart" })} disabled={!client || busy || isHardBlocked} title={blockedTitle}>
@@ -325,6 +344,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
                   <NodeParamRow
                     key={entry.name}
                     entry={entry}
+                    disabled={isHardBlocked}
                     onChange={(v) => setLocal(entry.name, v)}
                   />
                 ))}

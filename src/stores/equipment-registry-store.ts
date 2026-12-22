@@ -1,10 +1,7 @@
 /**
  * Equipment registry — props / motors / ESCs / cameras / gimbals / payloads
- * / frames / RC transmitters.
- *
- * Data model + IDB persistence + edit API. The `recordFlight` mutation is
- * exported and ready, but no caller wires it yet (the loadout linkage on the
- * Command tab does that downstream).
+ * / frames / RC transmitters, with the operator-entered hours and flights.
+ * Data model, IDB persistence and edit API.
  *
  * @module stores/equipment-registry-store
  * @license GPL-3.0-only
@@ -35,11 +32,6 @@ interface Actions {
   listByType: (type: EquipmentType) => EquipmentItem[];
   /** True once the item has flown its inspection interval since the last inspection. */
   isInspectionDue: (id: string) => boolean;
-  /**
-   * Increment usage stats. Called by the loadout linkage after a flight finalizes
-   * with this item in its loadout.
-   */
-  recordFlight: (id: string, flightSeconds: number) => void;
   /** Mark inspected: records the date and restarts the interval from the current hours. */
   markInspected: (id: string, isoDate?: string) => void;
   /** Mark retired with the given ISO date (defaults to today). */
@@ -98,26 +90,6 @@ export const useEquipmentRegistryStore = create<State & Actions>((set, getState)
   isInspectionDue: (id) => {
     const item = getState().items[id];
     return item ? isInspectionDue(item) : false;
-  },
-
-  recordFlight: (id, flightSeconds) => {
-    set((s) => {
-      const existing = s.items[id];
-      if (!existing) return s;
-      const hours = (existing.totalFlightHours ?? 0) + flightSeconds / 3600;
-      const flights = (existing.totalFlights ?? 0) + 1;
-      return {
-        items: {
-          ...s.items,
-          [id]: {
-            ...existing,
-            totalFlightHours: Math.round(hours * 100) / 100,
-            totalFlights: flights,
-          },
-        },
-      };
-    });
-    void getState().persistToIDB();
   },
 
   markInspected: (id, isoDate) => {

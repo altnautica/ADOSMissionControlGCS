@@ -29,6 +29,29 @@ interface Entry {
 const entries = new Map<string, Entry>();
 let nextGeneration = 1;
 
+const listeners = new Set<() => void>();
+
+/** Hear about every change to a cached list. */
+export function subscribeParamLists(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+function changed(): void {
+  for (const listener of listeners) listener();
+}
+
+/**
+ * The last complete list read over this link, however old: which parameters a
+ * vehicle has does not change while it is connected, and written values are
+ * kept in it. Null until a download finished.
+ */
+export function getListedParams(protocol: object | null): readonly ParameterValue[] | null {
+  if (!protocol) return null;
+  for (const entry of entries.values()) if (entry.protocol === protocol) return entry.params;
+  return null;
+}
+
 function entryFor(droneId: string): Entry {
   let entry = entries.get(droneId);
   if (!entry) {
@@ -73,7 +96,27 @@ export function commitParamDownload(
   entry.protocol = protocol;
   entry.params = params;
   entry.storedAt = now;
+  changed();
   return true;
+}
+
+const downloads = new WeakMap<DroneProtocol, Promise<boolean>>();
+
+/**
+ * Have the vehicle's full list, from the cache or by one download however many
+ * callers ask. Resolves false when the download did not complete; asking again
+ * then starts a new one.
+ */
+export function ensureParamList(droneId: string, protocol: DroneProtocol): Promise<boolean> {
+  if (getListedParams(protocol)) return Promise.resolve(true);
+  const running = downloads.get(protocol);
+  if (running) return running;
+  const generation = beginParamDownload(droneId);
+  const run = protocol.getAllParameters()
+    .then((params) => commitParamDownload(droneId, protocol, generation, params), () => false)
+    .finally(() => downloads.delete(protocol));
+  downloads.set(protocol, run);
+  return run;
 }
 
 /** Replace the cached list after a write landed, only while it still belongs
@@ -88,6 +131,7 @@ export function updateCachedParamList(
   if (!entry || entry.protocol !== protocol) return;
   entry.params = params;
   entry.storedAt = now;
+  changed();
 }
 
 /** Record one written value in the list read over the same link. */
@@ -95,6 +139,7 @@ export function noteParamWritten(protocol: object, name: string, value: number):
   for (const entry of entries.values()) {
     if (entry.protocol !== protocol || !entry.params) continue;
     entry.params = entry.params.map((p) => (p.name === name ? { ...p, value } : p));
+    changed();
   }
 }
 
@@ -103,7 +148,9 @@ export function noteParamWritten(protocol: object, name: string, value: number):
 export function invalidateParamList(droneId?: string): void {
   if (droneId === undefined) {
     entries.clear();
+    changed();
     return;
   }
   entries.delete(droneId);
+  changed();
 }

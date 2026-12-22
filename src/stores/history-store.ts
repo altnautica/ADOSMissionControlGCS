@@ -95,7 +95,9 @@ function deleteMediaBlobs(records: FlightRecord[]): void {
   }
 }
 
-export const useHistoryStore = create<HistoryState & HistoryActions>((set, get) => ({
+export type HistoryStore = HistoryState & HistoryActions;
+
+export const useHistoryStore = create<HistoryStore>((set, get) => ({
   records: [],
   logEntries: new Map(),
   logDownload: null,

@@ -15,6 +15,7 @@ import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import type { AgentClient } from "@/lib/agent/client";
 import { FcSourcePicker } from "../../shared/FcSourcePicker";
+import { inSettingsForm } from "../../../../../tests/helpers/settings-form";
 import { MavlinkRoutingSection } from "../MavlinkRoutingSection";
 
 // Keys echo back; no agent error code has a localized text, so a refusal
@@ -147,13 +148,10 @@ describe("MavlinkRoutingSection armed override", () => {
       if (!opts?.force) throw new AgentArmedRefusal(ARMED);
     });
     render(
-      <MavlinkRoutingSection
-        nodeDeviceId={DEVICE}
-        profile="drone"
-        config={{ mavlink: { system_id: 1, component_id: 191 } }}
-        readOnly={false}
-        setValue={setValue}
-      />,
+      inSettingsForm(<MavlinkRoutingSection nodeDeviceId={DEVICE} />, {
+        config: { mavlink: { system_id: 1, component_id: 191 } },
+        setValue,
+      }),
     );
     fireEvent.change(screen.getByLabelText("systemIdLabel"), { target: { value: "7" } });
     return setValue;
@@ -162,7 +160,7 @@ describe("MavlinkRoutingSection armed override", () => {
   it("retries the identity write with force after the operator confirms", async () => {
     const setValue = renderSection();
     await act(async () => {
-      fireEvent.click(screen.getAllByText("apply")[0]);
+      fireEvent.click(screen.getByText("save"));
     });
     await act(async () => {
       fireEvent.click(screen.getByText("confirm"));
@@ -177,12 +175,14 @@ describe("MavlinkRoutingSection armed override", () => {
   it("does not retry on cancel and reports the agent's reason", async () => {
     const setValue = renderSection();
     await act(async () => {
-      fireEvent.click(screen.getAllByText("apply")[0]);
+      fireEvent.click(screen.getByText("save"));
     });
     await act(async () => {
       fireEvent.click(screen.getByText("cancel"));
     });
     expect(setValue).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith("Vehicle is armed", "error");
+    expect(toast).toHaveBeenCalledWith("systemIdLabel: Vehicle is armed", "error");
+    // The typed value stays for another try.
+    expect((screen.getByLabelText("systemIdLabel") as HTMLInputElement).value).toBe("7");
   });
 });

@@ -58,7 +58,7 @@ function settingsCtxFor(profile: NodeProfile): SettingsPageContext {
     hostKind: "appliance",
     config: {},
     readOnly: false,
-    setValue: async () => {},
+    setValue: async () => true,
     demoMode: false,
   };
 }

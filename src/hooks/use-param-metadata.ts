@@ -19,13 +19,12 @@ export function useParamMetadataMap(): Map<string, ParamMetadata> {
     const info = drone?.vehicleInfo;
     if (!info) return;
     let cancelled = false;
+    const show = (map: Map<string, ParamMetadata>) => { if (!cancelled) setMetadata(map); };
     loadParamMetadata({
       firmwareType: info.firmwareType,
       vehicleClass: info.vehicleClass,
       protocol: drone?.protocol,
-    }).then((map) => {
-      if (!cancelled) setMetadata(map);
-    });
+    }, show).then(show);
     return () => { cancelled = true; };
   }, [drone?.vehicleInfo, drone?.protocol]);
 

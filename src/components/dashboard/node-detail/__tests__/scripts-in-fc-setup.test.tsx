@@ -10,36 +10,14 @@
 import { describe, expect, it } from "vitest";
 
 import { DRONE_SURFACES } from "@/components/dashboard/node-detail/surfaces/drone";
-import { FC_NAV_ITEMS } from "@/components/drone-detail/fc-nav-items";
-import { FcPanelRouter } from "@/components/drone-detail/FcPanelRouter";
+import { FC_PAGES } from "@/components/fc/pages";
 
-describe("Scripts moved from a top-level surface into Setup", () => {
-  it("DRONE_SURFACES no longer exposes a standalone scripts surface", () => {
+describe("Scripts live in Setup", () => {
+  it("has no standalone scripts surface", () => {
     expect(DRONE_SURFACES.some((s) => s.id === "scripts")).toBe(false);
   });
 
-  it("FC_NAV_ITEMS has a scripts item excluded for px4/betaflight/inav, in Programming", () => {
-    const scripts = FC_NAV_ITEMS.find((i) => i.id === "scripts");
-    expect(scripts).toBeDefined();
-    expect(scripts!.section).toBe("Programming");
-    // Excluded on the non-ArduPilot firmwares (no Lua VM); shown for ArduPilot.
-    expect(scripts!.excludeFirmware).toEqual(
-      expect.arrayContaining(["px4", "betaflight", "inav"]),
-    );
-    // Matches the prevailing convention: no item excludes `unknown`, and it must
-    // not exclude any ArduPilot variant.
-    expect(scripts!.excludeFirmware).not.toContain("unknown");
-    expect(
-      (scripts!.excludeFirmware ?? []).some((fw) => fw.startsWith("ardupilot")),
-    ).toBe(false);
-  });
-
-  it("FcPanelRouter dispatches the scripts panel (and null for an unknown id)", () => {
-    expect(
-      FcPanelRouter({ activePanel: "scripts", firmwareType: "ardupilot-copter", droneId: "d1", droneName: "Alpha" }),
-    ).not.toBeNull();
-    expect(
-      FcPanelRouter({ activePanel: "not-a-real-panel", firmwareType: "ardupilot-copter", droneId: "d1", droneName: "Alpha" }),
-    ).toBeNull();
+  it("is a page of the Programming section", () => {
+    expect(FC_PAGES.find((p) => p.id === "scripts")?.section).toBe("programming");
   });
 });

@@ -33,7 +33,7 @@ function ctxFor(profile: NodeProfile): SettingsPageContext {
     hostKind: "appliance",
     config: { swarm: {}, video: { wfb: {} } },
     readOnly: false,
-    setValue: async () => {},
+    setValue: async () => true,
     demoMode: false,
   };
 }

@@ -71,6 +71,14 @@ export function readConfigPath(
   return cursor;
 }
 
+/** Write one dot-path key. Resolves true when the node's config was read back
+ * after the write, false when the write landed but the read-back failed. */
+export type SetConfigValue = (
+  key: string,
+  value: string,
+  opts?: ArmedOverrideOptions,
+) => Promise<boolean>;
+
 export interface NodeConfig {
   /** The redacted config object from the agent, or null before it loads /
    * when no transport reaches the node. A failed background re-read keeps the
@@ -93,12 +101,12 @@ export interface NodeConfig {
    * `config`: a failed re-read over a loaded document sets this and leaves
    * the document in place. */
   error: string | null;
-  refresh: () => Promise<void>;
+  /** Re-read the document; false when the read failed. */
+  refresh: () => Promise<boolean>;
   /** Write a single dot-path key. Throws with the agent's error message when
    * the agent rejects the value, and when it could not write its config file
-   * (`persisted: false`), naming the node's reason. Re-reads the config on
-   * success. */
-  setValue: (key: string, value: string, opts?: ArmedOverrideOptions) => Promise<void>;
+   * (`persisted: false`), naming the node's reason. */
+  setValue: SetConfigValue;
 }
 
 /**
@@ -183,14 +191,14 @@ export function useNodeConfig(
     // A read for a transport this surface no longer uses (a write's read-back
     // finishing after the node changed) must neither run nor supersede the
     // current node's read.
-    if (accessRef.current !== access) return;
+    if (accessRef.current !== access) return true;
     const seq = ++readSeq.current;
     const isCurrent = () =>
       seq === readSeq.current && accessRef.current === access;
     if (access.mode === "none") {
       setConfig(null);
       setLoading(false);
-      return;
+      return false;
     }
     setLoading(true);
     try {
@@ -199,12 +207,14 @@ export function useNodeConfig(
         setConfig(cfg);
         setError(null);
       }
+      return true;
     } catch (err) {
       // The document on screen is still this node's last good read (a node
       // switch cleared it above), so keep it and report the failure beside
       // it rather than blanking every field over one transient miss.
       if (isCurrent())
         setError(err instanceof Error ? err.message : "Failed to load config");
+      return false;
     } finally {
       if (isCurrent()) setLoading(false);
     }
@@ -216,8 +226,8 @@ export function useNodeConfig(
     void refresh();
   }, [refresh, nodeDeviceId]);
 
-  const setValue = useCallback(
-    async (key: string, value: string, opts?: ArmedOverrideOptions) => {
+  const setValue = useCallback<SetConfigValue>(
+    async (key, value, opts) => {
       const res = await setConfigValueViaAccess(access, key, value, opts);
       // Covers both failure answers of the write route: a rejected value
       // (`{error}`) and a config file the node could not write (`persisted:
@@ -231,7 +241,7 @@ export function useNodeConfig(
       // proxy exactly as over the direct client. `refresh` skips the read-back
       // when the surface has moved to another node while the write was in
       // flight, so this node's answer can never land on the next node's page.
-      await refresh();
+      return refresh();
     },
     [access, refresh],
   );

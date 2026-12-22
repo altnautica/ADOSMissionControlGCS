@@ -9,9 +9,10 @@
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
+import { SettingRow } from "@/components/ui/setting-row";
 import { useSettingsStore } from "@/stores/settings-store";
 
 const WARNING_RANGE = { min: 10, max: 50 } as const;
@@ -26,6 +27,7 @@ function parseClamped(draft: string, range: { min: number; max: number }): numbe
 
 export function BatteryThresholdFields() {
   const t = useTranslations("notifications");
+  const id = useId();
   const warningPct = useSettingsStore((s) => s.batteryWarningPct);
   const criticalPct = useSettingsStore((s) => s.batteryCriticalPct);
   const setWarningPct = useSettingsStore((s) => s.setBatteryWarningPct);
@@ -70,28 +72,42 @@ export function BatteryThresholdFields() {
 
   return (
     <>
-      <Input
+      <SettingRow
         label={t("batteryWarning")}
-        type="number"
-        min={WARNING_RANGE.min}
-        max={WARNING_RANGE.max}
-        value={warningDraft ?? String(warningPct)}
-        onChange={(e) => setWarningDraft(e.target.value)}
-        onBlur={commitWarning}
-        error={error === "warning" ? t("criticalBelowWarning") : undefined}
-        unit="%"
-      />
-      <Input
+        htmlFor={`${id}-warning`}
+        error={error === "warning" ? t("criticalBelowWarning") : null}
+      >
+        <Input
+          id={`${id}-warning`}
+          type="number"
+          min={WARNING_RANGE.min}
+          max={WARNING_RANGE.max}
+          value={warningDraft ?? String(warningPct)}
+          onChange={(e) => setWarningDraft(e.target.value)}
+          onBlur={commitWarning}
+          onKeyDown={(e) => e.key === "Enter" && commitWarning()}
+          aria-invalid={error === "warning" || undefined}
+          unit="%"
+        />
+      </SettingRow>
+      <SettingRow
         label={t("batteryCritical")}
-        type="number"
-        min={CRITICAL_RANGE.min}
-        max={CRITICAL_RANGE.max}
-        value={criticalDraft ?? String(criticalPct)}
-        onChange={(e) => setCriticalDraft(e.target.value)}
-        onBlur={commitCritical}
-        error={error === "critical" ? t("criticalBelowWarning") : undefined}
-        unit="%"
-      />
+        htmlFor={`${id}-critical`}
+        error={error === "critical" ? t("criticalBelowWarning") : null}
+      >
+        <Input
+          id={`${id}-critical`}
+          type="number"
+          min={CRITICAL_RANGE.min}
+          max={CRITICAL_RANGE.max}
+          value={criticalDraft ?? String(criticalPct)}
+          onChange={(e) => setCriticalDraft(e.target.value)}
+          onBlur={commitCritical}
+          onKeyDown={(e) => e.key === "Enter" && commitCritical()}
+          aria-invalid={error === "critical" || undefined}
+          unit="%"
+        />
+      </SettingRow>
     </>
   );
 }

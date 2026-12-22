@@ -17,6 +17,7 @@
 
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { guardLeave } from "@/stores/dirty-panels-store";
 
 export interface PaneSegment {
   id: string;
@@ -60,7 +61,7 @@ export function SegmentedPane({
               aria-selected={selected}
               aria-controls={`pane-seg-panel-${segment.id}`}
               tabIndex={selected ? 0 : -1}
-              onClick={() => setActiveId(segment.id)}
+              onClick={() => guardLeave(() => setActiveId(segment.id))}
               onKeyDown={(e) => {
                 const idx = segments.findIndex((s) => s.id === active.id);
                 let next = idx;
@@ -72,9 +73,11 @@ export function SegmentedPane({
                 else return;
                 e.preventDefault();
                 const nextId = segments[next].id;
-                setActiveId(nextId);
-                requestAnimationFrame(() => {
-                  document.getElementById(`pane-seg-${nextId}`)?.focus();
+                guardLeave(() => {
+                  setActiveId(nextId);
+                  requestAnimationFrame(() => {
+                    document.getElementById(`pane-seg-${nextId}`)?.focus();
+                  });
                 });
               }}
               className={cn(

@@ -18,7 +18,7 @@
  * directly in the Agent sidebar and no `settings` host page exists. */
 export const AGENT_SUBPAGE_IDS: Record<string, string> = {
   system: "system",
-  settings: "profile",
+  settings: "about",
   plugins: "plugins",
   radio: "radio",
   vision: "vision",

@@ -14,7 +14,11 @@ export interface ApStatus {
   ssid: string;
   passphrase: string;
   channel: number;
-  connected_clients?: number | null;
+  /** MAC addresses of the devices joined to the access point. */
+  connected_clients?: string[];
+  /** True while the node keeps the access point down so its only Wi-Fi radio
+   * can carry the network connection. */
+  standing_down?: boolean;
   /** Set by the AP write route: whether the SSID/channel also reached the
    * node's config, so they survive a restart. Absent on reads. */
   persisted?: boolean;

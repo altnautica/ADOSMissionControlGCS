@@ -2,42 +2,30 @@
 
 /**
  * @module command/settings/CellularSection
- * @description The node Settings "Cellular" page, offered on a ground station
- * only: it is the one profile whose agent runs a modem manager. It binds to
- * the agent's modem surface: presence read-only from the node's own
- * modem-status snapshot, the modem view's config + usage legs, and writes
- * (enable, APN, data cap) whose response IS the read-back — the agent replies
- * with the modem view over the freshly-persisted config. Connectivity legs
- * that carry the manager's no-modem sentinels (`signal_quality: -1`,
- * `technology: "unknown"`, empty operator) and usage the tracker has not
- * reported yet (null) render as unknown, never as facts.
+ * @description The ground station's cellular uplink: the modem it found, the
+ * connection and data use, and the APN, data cap and on/off. Every write
+ * answers with the modem view over the saved config, so showing that answer is
+ * the read-back. The manager's "no modem" sentinels and usage the tracker has
+ * not reported read as unknown, never as facts.
  * @license GPL-3.0-only
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Signal } from "lucide-react";
-
-import type { NodeProfile } from "@/lib/nodes/node-profile";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { ModemDetailStatus, ModemView } from "@/lib/api/ground-station/types";
-import { Toggle } from "@/components/ui/toggle";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useToast } from "@/components/ui/toast";
-import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
-import { ApplyTextField } from "./ApplyTextField";
+import { Meter } from "@/components/ui/meter";
+import { SettingSwitch } from "@/components/ui/setting-row";
+import { StatRow } from "@/components/ui/stat";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
+import { DraftInput } from "./ConfigFields";
+import { InfoNote, PollFailureNote } from "./Section";
+import { useSettingsForm } from "./SettingsForm";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
-import { InfoNote, PollFailureNote, ReadRow, Section } from "./Section";
 
 const POLL_MS = 10000;
-
-interface SectionProps {
-  /** The node this page is rendered for; live reads and writes go only to a
-   * connection attached to it. */
-  nodeDeviceId: string | null;
-  profile: NodeProfile;
-  readOnly: boolean;
-}
 
 /** Format the configured data cap (MB) as a GB input string. */
 export function capMbToGbString(capMb: number | null | undefined): string {
@@ -56,25 +44,20 @@ export function parseCapGb(raw: string): number | null {
   return n;
 }
 
-export function CellularSection({
-  nodeDeviceId,
-  profile,
-  readOnly,
-}: SectionProps) {
+export function CellularSection({ nodeDeviceId }: {
+  /** The node this page is rendered for; live reads and writes go only to a
+   * connection attached to it. */
+  nodeDeviceId: string | null;
+}) {
   const t = useTranslations("nodeSettings");
-  const { toast } = useToast();
-  const describeAgentError = useDescribeAgentError();
   const tRisk = useTranslations("hardware.connectionRisk");
+  const { readOnly, apply } = useSettingsForm();
   const [confirmDisableOpen, setConfirmDisableOpen] = useState(false);
   const agent = useNodeDirectAgent(nodeDeviceId);
 
-  const isGroundStation = profile === "ground-station";
   const api = useMemo(
-    () =>
-      isGroundStation && agent
-        ? groundStationApiFromAgent(agent.agentUrl, agent.apiKey)
-        : null,
-    [isGroundStation, agent],
+    () => (agent ? groundStationApiFromAgent(agent.agentUrl, agent.apiKey) : null),
+    [agent],
   );
   // Answers belong to the client they were requested on; a poll or write
   // reply from the previously attached node that lands after a switch is
@@ -146,38 +129,11 @@ export function CellularSection({
     [api, t],
   );
 
-  const onToggleEnabled = useCallback(
-    async (enabled: boolean) => {
-      if (togglePending) return;
-      setTogglePending(true);
-      try {
-        await writeModem({ enabled });
-        toast(t("applied"), "success");
-      } catch (err) {
-        toast(describeAgentError(err, t("applyFailed")), "error");
-      } finally {
-        setTogglePending(false);
-      }
-    },
-    [togglePending, writeModem, toast, t, describeAgentError],
-  );
-
-  const applyText = useCallback(
-    async (update: { apn?: string; cap_gb?: number }) => {
-      try {
-        await writeModem(update);
-        toast(t("applied"), "success");
-      } catch (err) {
-        toast(describeAgentError(err, t("applyFailed")), "error");
-        throw err;
-      }
-    },
-    [writeModem, toast, t, describeAgentError],
-  );
-
-  // Only a ground station runs a modem manager; the page is not offered
-  // elsewhere, and renders nothing if reached anyway.
-  if (!isGroundStation) return null;
+  const setEnabled = async (enabled: boolean) => {
+    setTogglePending(true);
+    await apply(() => writeModem({ enabled }));
+    setTogglePending(false);
+  };
 
   // ---- presence + facts (unknown renders unknown, sentinels excluded) -----
 
@@ -197,9 +153,7 @@ export function CellularSection({
   })();
 
   const stateText =
-    typeof modem?.state === "string" && modem.state.length > 0
-      ? modem.state
-      : t("cellular.stateUnknown");
+    typeof modem?.state === "string" && modem.state.length > 0 ? modem.state : null;
   const operator =
     typeof modem?.operator === "string" && modem.operator.length > 0
       ? modem.operator
@@ -219,133 +173,77 @@ export function CellularSection({
     typeof modem?.data_used_mb === "number" ? modem.data_used_mb : null;
   const percent = typeof modem?.percent === "number" ? modem.percent : null;
 
-  // The tracker reports usage as null until its first event: that is "not
-  // reported", never 0 MB — a modem near its cap would otherwise read empty.
-  const usageText =
-    capMb === null || capMb <= 0
-      ? null
-      : usedMb === null
-        ? t("cellular.usageNotReported")
-        : t("cellular.usedOfCap", {
-            used: usedMb,
-            cap: capMb,
-            percent: (percent ?? (usedMb / capMb) * 100).toFixed(0),
-          });
+  const hasCap = capMb !== null && capMb > 0;
+
+  if (!api) return <InfoNote>{t("network.liveRequiresLan")}</InfoNote>;
 
   return (
-    <Section
-      title={t("cellular.title")}
-      icon={Signal}
-      blurb={t("cellular.blurb")}
-    >
-      {!api ? (
-        <InfoNote>{t("network.liveRequiresLan")}</InfoNote>
-      ) : (
-        <>
-          <PollFailureNote
-            failed={loadFailed}
-            fetchedAt={modem ? fetchedAt : null}
-            message={t("cellular.loadFailed")}
-          />
-
-          {/* Presence + reported connection facts — read-only. */}
-          <div className="space-y-2">
-            <ReadRow label={t("cellular.presenceLabel")} value={presence} />
-            {modem ? (
-              <>
-                <ReadRow label={t("cellular.stateLabel")} value={stateText} />
-                {operator ? (
-                  <ReadRow label={t("cellular.operatorLabel")} value={operator} />
-                ) : null}
-                {technology ? (
-                  <ReadRow
-                    label={t("cellular.technologyLabel")}
-                    value={technology}
-                  />
-                ) : null}
-                {signalQuality !== null ? (
-                  <ReadRow
-                    label={t("cellular.signalLabel")}
-                    value={`${signalQuality}%`}
-                  />
-                ) : null}
-                {typeof modem.ip === "string" && modem.ip.length > 0 ? (
-                  <ReadRow label={t("cellular.ipLabel")} value={modem.ip} />
-                ) : null}
-              </>
-            ) : null}
+    <>
+      <PollFailureNote failed={loadFailed} fetchedAt={modem ? fetchedAt : null} message={t("cellular.loadFailed")} />
+      <CardPairs>
+        <Card title={t("cellular.connectionTitle")} state={modem || loadFailed ? "ready" : "loading"} bodyClassName="gap-2">
+          <div>
+            <StatRow text label={t("cellular.presenceLabel")} value={presence} />
+            <StatRow text label={t("cellular.stateLabel")} value={stateText} />
+            <StatRow text label={t("cellular.operatorLabel")} value={operator} />
+            <StatRow text label={t("cellular.technologyLabel")} value={technology} />
+            <StatRow label={t("cellular.signalLabel")} value={signalQuality} unit="%" />
+            <StatRow label={t("cellular.ipLabel")} value={modem?.ip} />
           </div>
-
-          {modem ? (
-            <>
-              {/* Data usage against the configured cap. */}
-              <div className="space-y-2 border-t border-border-default pt-3">
-                <div className="text-xs text-text-secondary">
-                  {t("cellular.usageTitle")}
-                </div>
-                {usageText !== null ? (
-                  <ReadRow label={t("cellular.usedLabel")} value={usageText} />
-                ) : (
-                  <p className="text-2xs text-text-tertiary">
-                    {t("cellular.noCap")}
-                  </p>
-                )}
-              </div>
-
-              {/* Writes — each response is the persisted modem view. */}
-              <div className="space-y-4 border-t border-border-default pt-3">
-                <Toggle
-                  label={t("cellular.enabledLabel")}
-                  checked={modem.enabled === true}
-                  onChange={(v) => (v ? void onToggleEnabled(true) : setConfirmDisableOpen(true))}
-                  disabled={readOnly || togglePending}
-                />
-                <p className="-mt-3 text-2xs text-text-tertiary">
-                  {t("cellular.enabledHint")}
-                </p>
-                <ConfirmDialog
-                  open={confirmDisableOpen}
-                  variant="danger"
-                  title={tRisk("modemDisableTitle")}
-                  message={tRisk("modemDisableMessage")}
-                  confirmLabel={tRisk("modemDisableConfirm")}
-                  onCancel={() => setConfirmDisableOpen(false)}
-                  onConfirm={() => {
-                    setConfirmDisableOpen(false);
-                    void onToggleEnabled(false);
-                  }}
-                />
-
-                <ApplyTextField
-                  label={t("cellular.apnLabel")}
-                  hint={t("cellular.apnHint")}
-                  placeholder={t("cellular.apnPlaceholder")}
-                  current={typeof modem.apn === "string" ? modem.apn : ""}
-                  disabled={readOnly}
-                  onApply={(v) => applyText({ apn: v })}
-                />
-
-                <ApplyTextField
-                  label={t("cellular.capLabel")}
-                  hint={t("cellular.capHint")}
-                  placeholder="0"
-                  current={capMbToGbString(capMb)}
-                  disabled={readOnly}
-                  validate={(v) =>
-                    parseCapGb(v) === null ? t("cellular.capInvalid") : null
-                  }
-                  onApply={(v) => {
-                    const gb = parseCapGb(v);
-                    if (gb === null)
-                      return Promise.reject(new Error(t("cellular.capInvalid")));
-                    return applyText({ cap_gb: gb });
-                  }}
-                />
-              </div>
-            </>
-          ) : null}
-        </>
-      )}
-    </Section>
+          {/* Usage the tracker has not published is unknown: a modem near its
+              cap would otherwise read empty. */}
+          {hasCap ? (
+            <Meter
+              label={t("cellular.usageTitle")}
+              value={usedMb === null ? null : (percent ?? (usedMb / capMb) * 100)}
+              detail={usedMb === null ? t("cellular.usageNotReported") : t("cellular.usedMbOfCap", { used: usedMb, cap: capMb })}
+            />
+          ) : modem && (
+            <p className="text-2xs text-text-tertiary">{t("cellular.noCap")}</p>
+          )}
+        </Card>
+        {modem && (
+          <Card title={t("cellular.settingsTitle")}>
+            <SettingSwitch
+              label={t("cellular.enabledLabel")}
+              help={t("cellular.enabledHint")}
+              checked={modem.enabled === true}
+              onChange={(on) => (on ? void setEnabled(true) : setConfirmDisableOpen(true))}
+              disabled={readOnly || togglePending}
+            />
+            <DraftInput
+              id="modem.apn"
+              label={t("cellular.apnLabel")}
+              help={t("cellular.apnHint")}
+              placeholder={t("cellular.apnPlaceholder")}
+              current={typeof modem.apn === "string" ? modem.apn : ""}
+              write={(apn) => writeModem({ apn })}
+            />
+            <DraftInput
+              numeric
+              id="modem.cap"
+              label={t("cellular.capLabel")}
+              help={t("cellular.capHint")}
+              placeholder="0"
+              current={capMbToGbString(capMb)}
+              validate={(v) => (parseCapGb(v) === null ? t("cellular.capInvalid") : null)}
+              write={(v) => writeModem({ cap_gb: parseCapGb(v) ?? 0 })}
+            />
+          </Card>
+        )}
+      </CardPairs>
+      <ConfirmDialog
+        open={confirmDisableOpen}
+        variant="danger"
+        title={tRisk("modemDisableTitle")}
+        message={tRisk("modemDisableMessage")}
+        confirmLabel={tRisk("modemDisableConfirm")}
+        onCancel={() => setConfirmDisableOpen(false)}
+        onConfirm={() => {
+          setConfirmDisableOpen(false);
+          void setEnabled(false);
+        }}
+      />
+    </>
   );
 }

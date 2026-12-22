@@ -83,7 +83,7 @@ interface NodeDetailPanelProps {
 
 export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPanelProps) {
   const t = useTranslations("dronePanel");
-  const tLoad = useTranslations("droneDetail.droneConfigureTab");
+  const tLoad = useTranslations("fcNav");
   // The panel is deliberately not remounted per node (no `key` at the call
   // site: the Agent page's sub-page memory depends on the instance
   // surviving), so the tab is reseeded per node.

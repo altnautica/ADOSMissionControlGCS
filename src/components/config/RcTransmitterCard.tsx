@@ -12,7 +12,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Select } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { specString } from "@/lib/cockpit/spec-strings";
@@ -65,75 +67,80 @@ function RcEditor({ rc, onChange, channels, armBlock, status }: EditorProps) {
   const on = (n: number | null) => n !== null && (channels?.[n - 1] ?? -1) > RC_SPEC.conditioning.switch_on_above;
 
   return (
-    <section className="flex flex-col gap-3 rounded border border-border-default p-4 text-xs" data-testid="rc-transmitter-card">
-      <h3 className="text-sm font-semibold">{specString("controls.rc.title")}</h3>
-      <p className="text-text-secondary">{specString("controls.rc.hint")}</p>
-      {armBlock && (
-        <p role="status" className="text-status-warning" data-testid="rc-arm-block">
-          {specString(`controls.rc.blocked.${armBlock}`)}
-        </p>
-      )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Select
-          label={specString("controls.rc.channel_order")}
-          options={ORDER_OPTIONS}
-          value={rc.channel_order}
-          onChange={(v) => onChange({ ...rc, channel_order: v })}
-        />
-        {SWITCHES.map((field) => (
-          <Select
-            key={field}
-            label={specString(`controls.rc.${field}`)}
-            options={SWITCH_OPTIONS}
-            value={rc[field] === null ? OFF : String(rc[field])}
-            onChange={(v) => setSwitch(field, v)}
+    <Card title={specString("controls.rc.title")} help={specString("controls.rc.hint")} bodyClassName="gap-3">
+      <div data-testid="rc-transmitter-card" className="flex flex-col gap-3">
+        {armBlock && (
+          <p role="status" className="text-xs text-status-warning" data-testid="rc-arm-block">
+            {specString(`controls.rc.blocked.${armBlock}`)}
+          </p>
+        )}
+        <div className="grid gap-x-10 @min-[900px]:grid-cols-2">
+          <SettingSelect
+            label={specString("controls.rc.channel_order")}
+            options={ORDER_OPTIONS}
+            value={rc.channel_order}
+            onChange={(v) => onChange({ ...rc, channel_order: v })}
           />
-        ))}
-      </div>
-      <fieldset className="flex flex-wrap gap-4">
-        <legend className="mb-1 text-text-secondary">{specString("controls.rc.reverse")}</legend>
-        {FUNCTIONS.map((f) => (
-          <label key={f} className="flex min-h-12 items-center gap-2">
-            <input type="checkbox" checked={rc.reverse.includes(f)} onChange={(e) => toggleReverse(f, e.target.checked)} />
-            {specString(`controls.rc.fn.${f}`)}
-          </label>
-        ))}
-      </fieldset>
-      {channels && (
-        <div className="flex flex-col gap-1" data-testid="rc-monitor">
-          <span className="text-text-secondary">{specString("controls.rc.monitor")}</span>
-          {channels.slice(0, 8).map((v, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <span className="w-10 font-mono">{specString("controls.rc.channel", { n: i + 1 })}</span>
-              <div className="relative h-2 flex-1 rounded bg-white/5">
-                <div
-                  className="absolute top-0 h-2 rounded bg-accent-primary"
-                  style={{ left: `${Math.min(50, 50 + v * 50)}%`, width: `${Math.abs(v) * 50}%` }}
-                />
-              </div>
-            </div>
+          {SWITCHES.map((field) => (
+            <SettingSelect
+              key={field}
+              label={specString(`controls.rc.${field}`)}
+              options={SWITCH_OPTIONS}
+              value={rc[field] === null ? OFF : String(rc[field])}
+              onChange={(v) => setSwitch(field, v)}
+            />
           ))}
-          <div className="flex flex-wrap gap-3">
-            {SWITCHES.filter((f) => rc[f] !== null).map((f) => (
-              <span key={f} data-on={on(rc[f])} className={on(rc[f]) ? "text-accent-primary" : "text-text-tertiary"}>
-                {specString(`controls.rc.${f}`)}
-              </span>
+        </div>
+        <fieldset>
+          <legend className="text-xs text-text-tertiary">{specString("controls.rc.reverse")}</legend>
+          <div className="grid gap-x-10 @min-[900px]:grid-cols-2">
+            {FUNCTIONS.map((f) => (
+              <SettingSwitch
+                key={f}
+                label={specString(`controls.rc.fn.${f}`)}
+                checked={rc.reverse.includes(f)}
+                onChange={(on) => toggleReverse(f, on)}
+              />
             ))}
           </div>
+        </fieldset>
+        {channels && (
+          <div className="flex flex-col gap-1 text-xs" data-testid="rc-monitor">
+            <span className="text-text-tertiary">{specString("controls.rc.monitor")}</span>
+            {channels.slice(0, 8).map((v, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <span className="w-10 font-mono text-text-secondary">{specString("controls.rc.channel", { n: i + 1 })}</span>
+                <div className="relative h-2 flex-1 rounded-sm bg-bg-tertiary">
+                  <div
+                    className="absolute top-0 h-2 rounded-sm bg-accent-primary"
+                    style={{ left: `${Math.min(50, 50 + v * 50)}%`, width: `${Math.abs(v) * 50}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-3">
+              {SWITCHES.filter((f) => rc[f] !== null).map((f) => (
+                <span key={f} data-on={on(rc[f])} className={on(rc[f]) ? "text-accent-primary" : "text-text-tertiary"}>
+                  {specString(`controls.rc.${f}`)}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="pointer-coarse:min-h-12"
+            onClick={() => onChange({ ...RC_DEFAULTS, reverse: [...RC_DEFAULTS.reverse] })}
+            data-testid="rc-reset"
+          >
+            {specString("controls.rc.reset")}
+          </Button>
+          {status && <span role="status" className="text-xs text-text-secondary" data-testid="rc-status">{status}</span>}
         </div>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onChange({ ...RC_DEFAULTS, reverse: [...RC_DEFAULTS.reverse] })}
-          data-testid="rc-reset"
-          className="min-h-12 rounded border px-3 text-xs"
-        >
-          {specString("controls.rc.reset")}
-        </button>
-        {status && <span className="text-text-secondary" data-testid="rc-status">{status}</span>}
       </div>
-    </section>
+    </Card>
   );
 }
 

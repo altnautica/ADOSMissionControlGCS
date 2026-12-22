@@ -19,8 +19,8 @@ vi.mock("@/components/fc/shared/FlashCommitBanner", () => ({ FlashCommitBanner: 
 vi.mock("@/components/indicators/RebootRequiredBanner", () => ({ RebootRequiredBanner: () => null }));
 vi.mock("@/components/command/shared/FcSourcePicker", () => ({ FcSourcePicker: () => null }));
 vi.mock("../FcPanelRouter", () => ({
-  FcPanelRouter: ({ activePanel }: { activePanel: string }) => (
-    <div data-testid="active-panel">{activePanel}</div>
+  FcPanelRouter: ({ entry }: { entry?: { id: string } }) => (
+    <div data-testid="active-panel">{entry?.id}</div>
   ),
 }));
 
@@ -57,7 +57,7 @@ describe("DroneConfigureTab below md", () => {
   it("switches the panel from the picker", () => {
     renderTab();
     expect(screen.getByTestId("active-panel").textContent).toBe("outputs");
-    fireEvent.click(screen.getByRole("combobox", { name: messages.droneDetail.droneConfigureTab.flightController }));
+    fireEvent.click(screen.getByRole("combobox", { name: messages.fcNav.flightController }));
     // The first Failsafe entry is the ArduPilot panel.
     fireEvent.click(screen.getAllByRole("option", { name: messages.fcNav.failsafe })[0]);
     expect(screen.getByTestId("active-panel").textContent).toBe("failsafe");

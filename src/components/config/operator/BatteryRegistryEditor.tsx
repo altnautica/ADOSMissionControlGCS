@@ -4,9 +4,8 @@
  * Battery registry editor — table of battery packs + per-row edit form.
  *
  * Mirrors the {@link AircraftRegistryEditor} shape so the Settings page
- * stays visually consistent. Cycle count auto-updates from the recordCycle()
- * hook and health is projected from it unless the operator enters an
- * override.
+ * stays visually consistent. Health is projected from the entered cycle count
+ * unless the operator enters an override.
  *
  * @license GPL-3.0-only
  */
@@ -17,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Plus, Trash2, Archive } from "lucide-react";
 import { useBatteryRegistryStore } from "@/stores/battery-registry-store";
@@ -81,7 +81,7 @@ export function BatteryRegistryEditor() {
   };
 
   return (
-    <Card title={t("title")} padding={true}>
+    <Card title={t("title")}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="text-2xs text-text-secondary">
@@ -94,14 +94,7 @@ export function BatteryRegistryEditor() {
             )}
           </span>
           <div className="flex items-center gap-2">
-            <label className="flex items-center gap-1 text-2xs text-text-tertiary">
-              <input
-                type="checkbox"
-                checked={showRetired}
-                onChange={(e) => setShowRetired(e.target.checked)}
-              />
-              {t("showRetired")}
-            </label>
+            <Toggle label={t("showRetired")} checked={showRetired} onChange={setShowRetired} />
             <Button variant="secondary" size="sm" icon={<Plus size={12} />} onClick={handleAdd}>
               {t("add")}
             </Button>
@@ -111,16 +104,16 @@ export function BatteryRegistryEditor() {
         {visible.length === 0 ? (
           <p className="text-2xs text-text-tertiary">{t("empty")}</p>
         ) : (
-          <div className="border border-border-default rounded">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border-default">
-                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colLabel")}</th>
-                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colChem")}</th>
-                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colCells")}</th>
-                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colMah")}</th>
-                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colCycles")}</th>
-                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colHealth")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs font-medium text-text-tertiary">{t("colLabel")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs font-medium text-text-tertiary">{t("colChem")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs font-medium text-text-tertiary">{t("colCells")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs font-medium text-text-tertiary">{t("colMah")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs font-medium text-text-tertiary">{t("colCycles")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs font-medium text-text-tertiary">{t("colHealth")}</th>
                   <th className="px-2 py-1.5" />
                 </tr>
               </thead>
@@ -158,11 +151,11 @@ export function BatteryRegistryEditor() {
                               e.stopPropagation();
                               setPending({ kind: "retire", id: p.id });
                             }}
-                            className="text-text-tertiary hover:text-status-warning transition-colors"
+                            className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-warning transition-colors focus-ring pointer-coarse:size-12"
                             aria-label={t("retire")}
                             title={t("retirePack")}
                           >
-                            <Archive size={12} />
+                            <Archive size={14} />
                           </button>
                         )}
                         <button
@@ -170,11 +163,11 @@ export function BatteryRegistryEditor() {
                             e.stopPropagation();
                             setPending({ kind: "delete", id: p.id });
                           }}
-                          className="text-text-tertiary hover:text-status-error transition-colors"
+                          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error transition-colors focus-ring pointer-coarse:size-12"
                           aria-label={t("delete")}
                           title={t("deletePack")}
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </td>
@@ -186,9 +179,9 @@ export function BatteryRegistryEditor() {
         )}
 
         {selected && (
-          <div className="border-t border-border-default pt-3">
-            <h4 className="text-2xs text-text-secondary mb-2">{selected.label}</h4>
-            <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-md bg-bg-tertiary/50 p-3">
+            <h4 className="mb-2 text-xs font-medium text-text-primary">{selected.label}</h4>
+            <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]">
               <Input
                 label={t("label")}
                 value={selected.label}

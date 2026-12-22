@@ -21,6 +21,7 @@ export type ParamValue = ParamValueRaw;
 
 interface NodeParamRowProps {
   entry: ParamEntry;
+  disabled?: boolean;
   onChange: (value: ParamValue) => void;
 }
 
@@ -47,7 +48,7 @@ function asNumeric(v: ParamValue | undefined): number | undefined {
   return undefined;
 }
 
-export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
+export function NodeParamRow({ entry, disabled, onChange }: NodeParamRowProps) {
   const v = entry.value;
   const minNum = useMemo(() => asNumeric(entry.min), [entry.min]);
   const maxNum = useMemo(() => asNumeric(entry.max), [entry.max]);
@@ -69,6 +70,7 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
             }
           }}
           className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
+          disabled={disabled}
           aria-label={`${entry.name} value`}
         />
       );
@@ -89,6 +91,7 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
             }
           }}
           className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
+          disabled={disabled}
           aria-label={`${entry.name} value`}
         />
       );
@@ -103,7 +106,8 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
             onChange={(e) =>
               onChange({ tag: ValueTag.Boolean, value: e.target.checked })
             }
-            aria-label={`${entry.name} value`}
+            disabled={disabled}
+          aria-label={`${entry.name} value`}
           />
           <span className="font-mono">{v.value ? "true" : "false"}</span>
         </label>
@@ -119,6 +123,7 @@ export function NodeParamRow({ entry, onChange }: NodeParamRowProps) {
             onChange({ tag: ValueTag.String, value: e.target.value })
           }
           className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
+          disabled={disabled}
           aria-label={`${entry.name} value`}
         />
       );

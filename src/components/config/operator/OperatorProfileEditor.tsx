@@ -12,6 +12,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -43,9 +44,10 @@ export function OperatorProfileEditor() {
   };
 
   return (
-    <div className="flex flex-col gap-3" onBlur={commit}>
-      <Card title={t("pilot")} padding={true}>
-        <div className="grid grid-cols-2 gap-3">
+    <div onBlur={commit}>
+      <CardPairs>
+      <Card title={t("pilot")}>
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]">
           <Input
             label={t("firstName")}
             value={draft.pilotFirstName ?? ""}
@@ -106,8 +108,8 @@ export function OperatorProfileEditor() {
         </div>
       </Card>
 
-      <Card title={t("organisation")} padding={true}>
-        <div className="grid grid-cols-2 gap-3">
+      <Card title={t("organisation")}>
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]">
           <Input
             label={t("operatorName")}
             value={draft.operatorName ?? ""}
@@ -134,13 +136,12 @@ export function OperatorProfileEditor() {
             label={t("address")}
             value={draft.operatorAddress ?? ""}
             onChange={(e) => set("operatorAddress", e.target.value)}
-            className="col-span-2"
           />
         </div>
       </Card>
 
-      <Card title={t("insurance")} padding={true}>
-        <div className="grid grid-cols-2 gap-3">
+      <Card title={t("insurance")}>
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]">
           <Input
             label={t("insurer")}
             value={draft.insurerName ?? ""}
@@ -166,8 +167,8 @@ export function OperatorProfileEditor() {
         </div>
       </Card>
 
-      <Card title={t("defaults")} padding={true}>
-        <div className="grid grid-cols-2 gap-3">
+      <Card title={t("defaults")}>
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]">
           <Select
             label={t("defaultJurisdiction")}
             value={draft.defaultJurisdiction ?? ""}
@@ -180,6 +181,7 @@ export function OperatorProfileEditor() {
           />
         </div>
       </Card>
+      </CardPairs>
     </div>
   );
 }

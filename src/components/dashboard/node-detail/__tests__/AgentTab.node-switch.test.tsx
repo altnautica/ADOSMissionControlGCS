@@ -3,7 +3,7 @@
  * @description The Agent page renders the same field instances in place when the
  * focused node changes (the detail panel does not remount per node), so a config
  * field's unsaved local draft could otherwise survive a switch and be written to
- * the wrong node on Apply. The page keys the active configuration body by node id
+ * the wrong node on Save. The page keys the active configuration body by node id
  * so the draft resets on a switch while the open sub-page stays put — this pins
  * that. It moved here with the config pages when the Agent page's third sidebar
  * was flattened away.
@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 
 // The persisted ui-prefs store captures its storage at import, and happy-dom's
 // localStorage.setItem is not a function here — install a working one first.
@@ -67,8 +67,8 @@ const cfg = vi.hoisted(() => ({
     readOnly: false,
     accessMode: "direct",
     error: null as string | null,
-    refresh: async () => {},
-    setValue: (async () => {}) as (k: string, v: string) => Promise<void>,
+    refresh: async () => true,
+    setValue: (async () => true) as NodeConfig["setValue"],
   },
 }));
 
@@ -96,23 +96,11 @@ vi.mock("@/components/command/settings/settings-nav", async () => {
   return {
     SETTINGS_NAV_ITEMS: [
       {
-        id: "advanced",
+        id: "about",
         labelKey: "adv.label",
         icon: null,
         readsConfig: true,
-        render: (ctx: {
-          config: Record<string, unknown> | null;
-          readOnly: boolean;
-          setValue: (k: string, v: string) => Promise<void>;
-        }) => (
-          <ConfigTextField
-            configKey="agent.board_override"
-            label="Board"
-            config={ctx.config}
-            readOnly={ctx.readOnly}
-            setValue={ctx.setValue}
-          />
-        ),
+        render: () => <ConfigTextField configKey="agent.board_override" label="Board" />,
       },
     ],
   };
@@ -149,7 +137,7 @@ function ctxFor(droneId: string): SurfaceContext {
 
 describe("AgentTab — a config draft does not leak across a node switch", () => {
   it("resets the field draft and never applies node A's value to node B", () => {
-    const setValue = vi.fn(async () => {});
+    const setValue = vi.fn(async () => true);
     cfg.state.setValue = setValue;
     cfg.state.config = { agent: { board_override: "node-A-value" } };
 
@@ -159,7 +147,7 @@ describe("AgentTab — a config draft does not leak across a node switch", () =>
 
     expect(input().value).toBe("node-A-value");
 
-    // Operator types an unsaved draft for node A (does NOT press Apply).
+    // Operator types an unsaved draft for node A (does NOT press Save).
     fireEvent.change(input(), { target: { value: "typed-for-A" } });
     expect(input().value).toBe("typed-for-A");
 
@@ -170,10 +158,8 @@ describe("AgentTab — a config draft does not leak across a node switch", () =>
     // The field shows node B's value, NOT node A's stale draft.
     expect(input().value).toBe("node-B-value");
 
-    // Apply is disabled (not dirty), and node A's value was never written.
-    const applyBtn = container.querySelector("button") as HTMLButtonElement;
-    expect(applyBtn.disabled).toBe(true);
-    fireEvent.click(applyBtn);
+    // Nothing is left to save, and node A's value was never written.
+    expect(screen.queryByText("save")).toBeNull();
     expect(setValue).not.toHaveBeenCalled();
   });
 });

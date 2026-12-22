@@ -1,48 +1,69 @@
 /**
  * Betaflight and iNav configure flight modes, sensors and the frame over MSP
- * (Aux Modes, their own setup panels); the MAVLink parameter panels for them
+ * (Aux Modes, their own setup pages); the MAVLink parameter pages for them
  * read ArduPilot parameters the board does not have. iNav's receiver and rate
- * panels are likewise Betaflight's or ArduPilot's, so they stay off iNav.
+ * pages are likewise Betaflight's or ArduPilot's, so they stay off iNav.
  *
  * @license GPL-3.0-only
  */
 
 import { describe, expect, it } from "vitest";
-import { FC_NAV_ITEMS } from "@/components/drone-detail/fc-nav-items";
-import type { FirmwareType } from "@/lib/protocol/types";
+import { FC_PAGES, FC_SECTIONS, visiblePages } from "@/components/fc/pages";
+import type { FirmwareType, VehicleClass } from "@/lib/protocol/types";
 
-function excluded(id: string, fw: FirmwareType): boolean {
-  const item = FC_NAV_ITEMS.find((i) => i.id === id);
-  expect(item, id).toBeDefined();
-  return item!.excludeFirmware?.includes(fw) ?? false;
+/** The pages of a vehicle that supports everything, so only firmware decides. */
+function pagesOf(firmwareType: FirmwareType | null, vehicleClass: VehicleClass = "copter"): string[] {
+  return visiblePages({
+    supports: () => true, hasFacet: (facet) => facet === "inav" && firmwareType === "inav", firmwareType, vehicleClass, vehicleType: 2,
+  }).map((p) => p.id);
 }
 
-describe("MAVLink-only setup panels on MSP firmwares", () => {
-  it.each(["modes", "sensors", "frame"])("%s is hidden on Betaflight and iNav", (id) => {
-    expect(excluded(id, "betaflight")).toBe(true);
-    expect(excluded(id, "inav")).toBe(true);
-    expect(excluded(id, "ardupilot-copter")).toBe(false);
+describe("configuration pages by firmware", () => {
+  it.each(["modes", "sensors", "frame", "outputs"])("%s is hidden on Betaflight and iNav", (id) => {
+    expect(pagesOf("betaflight")).not.toContain(id);
+    expect(pagesOf("inav")).not.toContain(id);
+    expect(pagesOf("ardupilot-copter")).toContain(id);
+    expect(pagesOf("px4")).toContain(id);
   });
 
-  it.each(["receiver", "rate-profiles"])("%s is hidden on iNav and kept on Betaflight", (id) => {
-    expect(excluded(id, "inav")).toBe(true);
-    expect(excluded(id, "betaflight")).toBe(false);
+  it("rate profiles are Betaflight's; iNav keeps its rates in the control profile", () => {
+    expect(pagesOf("inav")).not.toContain("rate-profiles");
+    expect(pagesOf("betaflight")).toContain("rate-profiles");
   });
 
-  it("Betaflight and iNav keep their MSP flight-mode panel", () => {
-    expect(excluded("aux-modes", "betaflight")).toBe(false);
-    expect(excluded("aux-modes", "inav")).toBe(false);
+  it.each(["receiver", "ports"])("%s is there on both", (id) => {
+    expect(pagesOf("inav")).toContain(id);
+    expect(pagesOf("betaflight")).toContain(id);
   });
 
-  it("ArduPilot Outputs is hidden on MSP firmwares, which have Motors & ESC / Output Mapping", () => {
-    expect(excluded("outputs", "betaflight")).toBe(true);
-    expect(excluded("outputs", "inav")).toBe(true);
-    expect(excluded("outputs", "px4")).toBe(false);
+  it.each([["inav-fw-approach", "plane"], ["inav-mc-braking", "copter"]] as const)("%s is for a %s only", (id, vehicleClass) => {
+    expect(pagesOf("inav", vehicleClass)).toContain(id);
+    expect(pagesOf("inav", vehicleClass === "plane" ? "copter" : "plane")).not.toContain(id);
   });
 
-  it("Betaflight has its own failsafe panel", () => {
-    const item = FC_NAV_ITEMS.find((i) => i.id === "bf-failsafe");
-    expect(item?.requiredCapability).toBe("supportsBetaflightConfig");
-    expect(item?.section).toBe("Safety");
+  it("Betaflight and iNav keep their MSP flight-mode page", () => {
+    expect(pagesOf("betaflight")).toContain("aux-modes");
+    expect(pagesOf("inav")).toContain("aux-modes");
+  });
+
+  it("the onboard scripts page is for ArduPilot only, and waits for the firmware to be known", () => {
+    expect(pagesOf("ardupilot-plane")).toContain("scripts");
+    for (const firmware of ["px4", "betaflight", "inav", null] as const) expect(pagesOf(firmware)).not.toContain("scripts");
+  });
+
+  it("PX4 planes and rovers have no multicopter rate gains", () => {
+    expect(pagesOf("px4", "copter")).toContain("pid");
+    expect(pagesOf("px4", "plane")).not.toContain("pid");
+    expect(pagesOf("ardupilot-plane", "plane")).toContain("pid");
+  });
+
+  it.each(["ardupilot-copter", "px4", "betaflight", "inav", "unknown"] as const)("%s gets each page once", (firmware) => {
+    const ids = pagesOf(firmware);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
+
+  it("lists the pages in section order", () => {
+    const order = FC_PAGES.map((p) => FC_SECTIONS.indexOf(p.section));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 });

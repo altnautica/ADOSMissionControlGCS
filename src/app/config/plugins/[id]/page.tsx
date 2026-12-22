@@ -12,27 +12,24 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
+import { CardPairs } from "@/components/command/nodes/CardPairs";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Page } from "@/components/ui/page";
+import { StatRow } from "@/components/ui/stat";
 import { useToast } from "@/components/ui/toast";
 import { PluginAgentClient } from "@/lib/agent/plugin-client";
 import type { PluginAgentManifestDetail } from "@/lib/agent/plugin-client-types";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
-import { cn } from "@/lib/utils";
 import { PluginSettingsSections } from "@/components/plugins/PluginSettingsSections";
-
-type Tab = "overview" | "permissions";
 
 export default function PluginDetailPage() {
   const params = useParams<{ id: string }>();
   const pluginId = params?.id ? decodeURIComponent(params.id) : undefined;
   const search = useSearchParams();
   const deviceId = search?.get("device") ?? null;
-  // `?tab=permissions` opens a tab directly (the plugin card's "View
-  // permissions" links here).
-  const [tab, setTab] = useState<Tab>(
-    search?.get("tab") === "permissions" ? "permissions" : "overview",
-  );
   const [pendingRevoke, setPendingRevoke] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const t = useTranslations("plugins");
@@ -78,132 +75,95 @@ export default function PluginDetailPage() {
     }
   };
 
-  if (state === "loading") {
-    return <p className="p-4 text-sm text-text-tertiary">{t("detail.loading")}</p>;
-  }
-  if (!detail || !pluginId) {
+  const back = (
+    <Link
+      href="/config/plugins"
+      className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-ui text-text-secondary hover:bg-bg-hover hover:text-text-primary"
+    >
+      <ArrowLeft size={14} aria-hidden /> {t("detail.back")}
+    </Link>
+  );
+
+  if (state === "loading" || !detail || !pluginId) {
     return (
-      <div className="p-4 text-sm text-text-tertiary">
-        <p>{t("detail.notFound")}</p>
-        <Link href="/config/plugins" className="text-accent-primary underline">
-          {t("detail.back")}
-        </Link>
-      </div>
+      <Page variant="wide" title={pluginId} actions={back}>
+        <p className="text-ui text-text-secondary">{t(state === "loading" ? "detail.loading" : "detail.notFound")}</p>
+      </Page>
     );
   }
 
   const { install, manifest } = detail;
+  const when = (at: number) => new Date(at).toLocaleString();
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-4">
-      <Link
-        href="/config/plugins"
-        className="inline-flex items-center gap-1 text-xs text-text-tertiary hover:text-text-primary"
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <Page
+        variant="wide"
+        title={manifest.name}
+        actions={
+          <>
+            {back}
+            <Button variant="danger" size="sm" icon={<Trash2 size={14} />} onClick={() => setConfirmRemove(true)}>
+              {t("removeConfirmAction")}
+            </Button>
+          </>
+        }
       >
-        <ArrowLeft className="h-3 w-3" /> {t("detail.back")}
-      </Link>
-
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate text-lg font-semibold text-text-primary">{manifest.name}</h1>
-            <span className="text-xs text-text-tertiary">v{install.version}</span>
-          </div>
-          <code className="text-xs text-text-tertiary">{install.plugin_id}</code>
-        </div>
-        <Button
-          variant="danger"
-          size="sm"
-          icon={<Trash2 className="h-3 w-3" />}
-          onClick={() => setConfirmRemove(true)}
-        >
-          {t("removeConfirmAction")}
-        </Button>
-      </header>
-
-      <nav className="flex gap-1 border-b border-border-default" aria-label={t("detail.tabsLabel")}>
-        {(["overview", "permissions"] as const).map((id) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            className={cn(
-              "border-b-2 px-3 py-2 text-sm",
-              tab === id
-                ? "border-accent-primary text-text-primary"
-                : "border-transparent text-text-tertiary hover:text-text-primary",
-            )}
-          >
-            {t(`detail.tab.${id}`)}
-          </button>
-        ))}
-      </nav>
-
-      {tab === "overview" && (
-        <>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-            <Field label={t("detail.field.status")} value={install.status} capitalize />
+        <CardPairs>
+          <Card title={t("detail.tab.overview")}>
+            <StatRow label={t("detail.field.status")} value={install.status} text className="capitalize" />
             {install.failure_reason && (
-              <Field label={t("detail.field.failureReason")} value={install.failure_reason} mono />
+              <StatRow label={t("detail.field.failureReason")} value={install.failure_reason} tone="error" />
             )}
-            <Field label={t("detail.field.source")} value={install.source} capitalize />
-            {install.signer_id && <Field label={t("detail.field.signer")} value={install.signer_id} mono />}
-            <Field label={t("detail.field.halves")} value={manifest.halves.join(", ")} capitalize />
-            <Field
-              label={t("detail.field.installed")}
-              value={new Date(install.installed_at).toLocaleString()}
-            />
-            {install.enabled_at && (
-              <Field
-                label={t("detail.field.enabled")}
-                value={new Date(install.enabled_at).toLocaleString()}
-              />
-            )}
-            <Field
-              label={t("detail.field.manifestHash")}
-              value={install.manifest_hash.slice(0, 16) + "..."}
-              mono
-            />
-          </dl>
-          <PluginSettingsSections deviceId={deviceId} pluginId={install.plugin_id} />
-        </>
-      )}
+            <StatRow label={t("detail.field.version")} value={install.version} />
+            <StatRow label={t("detail.field.id")} value={install.plugin_id} />
+            <StatRow label={t("detail.field.source")} value={install.source} text className="capitalize" />
+            {install.signer_id && <StatRow label={t("detail.field.signer")} value={install.signer_id} />}
+            <StatRow label={t("detail.field.halves")} value={manifest.halves.join(", ")} text className="capitalize" />
+            <StatRow label={t("detail.field.installed")} value={when(install.installed_at)} text />
+            {install.enabled_at && <StatRow label={t("detail.field.enabled")} value={when(install.enabled_at)} text />}
+            <StatRow label={t("detail.field.manifestHash")} value={`${install.manifest_hash.slice(0, 16)}…`} />
+          </Card>
 
-      {tab === "permissions" && (
-        <ul className="divide-y divide-border-default rounded-md border border-border-default">
-          {manifest.permissions.length === 0 ? (
-            <li className="px-3 py-3 text-xs text-text-tertiary">{t("detail.noPermissions")}</li>
-          ) : (
-            manifest.permissions.map((perm) => {
-              const granted = install.permissions[perm.id]?.granted ?? false;
-              return (
-                <li key={perm.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <div className="min-w-0">
-                    <code className="font-mono text-sm text-text-primary">{perm.id}</code>
-                    {perm.required && (
-                      <span className="ml-2 rounded bg-bg-tertiary px-1.5 py-0.5 text-2xs text-text-tertiary">
-                        {t("detail.required")}
-                      </span>
-                    )}
-                  </div>
-                  <Button
-                    variant={granted ? "secondary" : "primary"}
-                    size="sm"
-                    onClick={async () => {
-                      if (granted) {
-                        setPendingRevoke(perm.id);
-                      } else if (await apply((c) => c.grant(install.plugin_id, perm.id))) {
-                        await load();
-                      }
-                    }}
+          <Card
+            title={t("detail.tab.permissions")}
+            state={manifest.permissions.length === 0 ? "empty" : "ready"}
+            emptyText={t("detail.noPermissions")}
+          >
+            <ul className="flex flex-col gap-1.5">
+              {manifest.permissions.map((perm) => {
+                const granted = install.permissions[perm.id]?.granted ?? false;
+                return (
+                  <li
+                    key={perm.id}
+                    className="flex items-center justify-between gap-3 rounded-md bg-bg-tertiary/50 px-2.5 py-1.5"
                   >
-                    {granted ? t("revokePermission") : t("detail.grant")}
-                  </Button>
-                </li>
-              );
-            })
-          )}
-        </ul>
-      )}
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <code className="font-mono text-xs break-all text-text-primary">{perm.id}</code>
+                      {perm.required && <Badge>{t("detail.required")}</Badge>}
+                    </div>
+                    <Button
+                      variant={granted ? "secondary" : "primary"}
+                      size="sm"
+                      onClick={async () => {
+                        if (granted) {
+                          setPendingRevoke(perm.id);
+                        } else if (await apply((c) => c.grant(install.plugin_id, perm.id))) {
+                          await load();
+                        }
+                      }}
+                    >
+                      {granted ? t("revokePermission") : t("detail.grant")}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        </CardPairs>
+
+        <PluginSettingsSections deviceId={deviceId} pluginId={install.plugin_id} />
+      </Page>
 
       <ConfirmDialog
         open={!!pendingRevoke}
@@ -235,27 +195,6 @@ export default function PluginDetailPage() {
         }}
         onCancel={() => setConfirmRemove(false)}
       />
-    </div>
-  );
-}
-
-function Field({
-  label,
-  value,
-  mono,
-  capitalize,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-  capitalize?: boolean;
-}) {
-  return (
-    <div>
-      <dt className="text-text-tertiary">{label}</dt>
-      <dd className={cn("text-text-primary", mono && "font-mono", capitalize && "capitalize")}>
-        {value}
-      </dd>
     </div>
   );
 }

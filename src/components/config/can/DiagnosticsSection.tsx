@@ -31,10 +31,10 @@ interface DiagnosticsSectionProps {
 
 interface NodeStatsEntry {
   fetchedAt: number;
-  transfers: bigint;
-  messages: bigint;
-  errors: bigint;
-  lastErr: string | null;
+  /** Null when the node did not answer: its counters are unknown, not zero. */
+  transfers: bigint | null;
+  errors: bigint | null;
+  failure: string | null;
 }
 
 const STATS_TTL_MS = 5_000;
@@ -80,9 +80,8 @@ export function DiagnosticsSection({ client = null }: DiagnosticsSectionProps) {
           next.set(nodeId, {
             fetchedAt: Date.now(),
             transfers: res.transfer_count,
-            messages: res.message_count,
             errors: res.error_count,
-            lastErr: null,
+            failure: null,
           });
           return next;
         });
@@ -92,10 +91,9 @@ export function DiagnosticsSection({ client = null }: DiagnosticsSectionProps) {
           const next = new Map(prev);
           next.set(nodeId, {
             fetchedAt: Date.now(),
-            transfers: BigInt(0),
-            messages: BigInt(0),
-            errors: BigInt(0),
-            lastErr: msg,
+            transfers: null,
+            errors: null,
+            failure: msg,
           });
           return next;
         });
@@ -185,13 +183,13 @@ export function DiagnosticsSection({ client = null }: DiagnosticsSectionProps) {
                       </span>
                     </td>
                     <td className="py-1.5 pr-3 font-mono text-text-secondary">
-                      {isOpen ? (s ? String(s.transfers) : inflight ? "…" : "—") : "—"}
+                      {count(s?.transfers, isOpen, inflight)}
                     </td>
                     <td className="py-1.5 pr-3 font-mono text-text-secondary">
-                      {isOpen ? (s ? String(s.errors) : inflight ? "…" : "—") : "—"}
+                      {count(s?.errors, isOpen, inflight)}
                     </td>
                     <td className="py-1.5 pr-3 text-status-warning">
-                      {isOpen && s?.lastErr ? s.lastErr : ""}
+                      {isOpen && s?.failure}
                     </td>
                     <td className="py-1.5 pr-3 font-mono text-text-tertiary">
                       {Math.round((Date.now() - entry.lastSeen) / 1000)}s
@@ -217,10 +215,16 @@ export function DiagnosticsSection({ client = null }: DiagnosticsSectionProps) {
   );
 }
 
+/** A counter as text: a dash while nothing is known of it. */
+function count(value: bigint | null | undefined, asked: boolean, waiting: boolean): string {
+  if (!asked) return "—";
+  return value?.toString() ?? (waiting ? "…" : "—");
+}
+
 function Gauge({ label, value, testId }: { label: string; value: string; testId: string }) {
   return (
     <div
-      className="bg-bg-primary border border-border-default rounded p-2"
+      className="rounded-md bg-bg-tertiary/50 p-2"
       data-testid={testId}
     >
       <div className="text-2xs text-text-tertiary">

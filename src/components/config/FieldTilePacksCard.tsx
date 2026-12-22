@@ -9,6 +9,7 @@
 
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
+import { StatRow } from "@/components/ui/stat";
 import { formatBytes } from "@/lib/tile-math";
 import { useFieldTilePacks } from "@/hooks/use-field-tile-packs";
 
@@ -18,31 +19,23 @@ export function FieldTilePacksCard() {
   if (!source) return null;
 
   return (
-    <Card title={t("title")} padding={true}>
-      <div className="flex flex-col gap-2">
-        <p className="text-2xs text-text-tertiary">{t("help", { host: source.baseUrl })}</p>
-        {source.packs.length === 0 ? (
-          <p className="text-2xs text-text-secondary">{t("empty")}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {source.packs.map((pack) => (
-              <li key={pack.name} className="flex items-center justify-between gap-2 text-2xs">
-                <span className="truncate text-text-primary">{pack.name}</span>
-                <span className="shrink-0 font-mono text-text-secondary">
-                  {t("detail", {
-                    min: pack.minzoom,
-                    max: pack.maxzoom,
-                    size: formatBytes(pack.size_bytes),
-                  })}
-                </span>
-                {!pack.usable && (
-                  <span className="shrink-0 text-status-warning">{t("notVector", { type: pack.tile_type })}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+    <Card
+      title={t("title")}
+      help={t("help", { host: source.baseUrl })}
+      state={source.packs.length === 0 ? "empty" : "ready"}
+      emptyText={t("empty")}
+    >
+      <ul>
+        {source.packs.map((pack) => (
+          <li key={pack.name}>
+            <StatRow
+              label={pack.name}
+              value={t("detail", { min: pack.minzoom, max: pack.maxzoom, size: formatBytes(pack.size_bytes) })}
+              hint={pack.usable ? undefined : <span className="text-status-warning">{t("notVector", { type: pack.tile_type })}</span>}
+            />
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

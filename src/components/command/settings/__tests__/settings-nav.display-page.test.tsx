@@ -31,7 +31,7 @@ function ctxFor(profile: NodeProfile): SettingsPageContext {
     hostKind: "appliance",
     config: { ground_station: { display: { type: "auto" }, kiosk: {} } },
     readOnly: false,
-    setValue: async () => {},
+    setValue: async () => true,
     demoMode: false,
   };
 }

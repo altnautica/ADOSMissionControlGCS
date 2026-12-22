@@ -2,29 +2,19 @@
 
 /**
  * @module command/settings/RadioSection
- * @description The node Settings "Radio" page: everything that configures the
- * WFB-ng radio itself — fleet addressing, the link preset / band / hopping
- * switches, and the modulation rung — split out of the Video page, which now
- * owns cameras and encoding alone.
- *
- * Three of the values here are deliberately NOT writable:
- *   - `fleet_slot` is issued by the ground station's fleet registry at pair
- *     time. Two transmitters sharing a slot share a wfb-ng `channel_id`, and
- *     each one then re-initialises the other's FEC decoder about once a second
- *     — which presents as unexplained link loss, not as a config error. So the
- *     surface reports the assigned slot and never offers to change it.
- *   - `channel` is owned by pairing and automatic hopping.
- *   - `tx_power_dbm` is owned live by the Link tab's power slider.
- *
- * There is no channel-width control: the transmitter is pinned to 20 MHz
- * (10 MHz needs a driver rebuild, 40 MHz has open defects on this chipset),
- * so offering a width selector would imply a capability the driver lacks.
+ * @description The WFB radio's configuration: fleet addressing, the link
+ * preset, band and hopping switches, and the modulation rung. Three values are
+ * shown and never writable: the fleet slot (the ground station issues it; two
+ * transmitters on one slot reset each other's decoder about once a second), the
+ * channel (pairing and hopping own it) and the transmit power (the Link tab's
+ * slider owns it live). A channel width is offered only on the userspace
+ * driver, and only the widths the paired radio advertises.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
-import { RadioTower } from "lucide-react";
-
+import { Card } from "@/components/ui/card";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 import type { NodeProfile } from "@/lib/nodes/node-profile";
 import {
   selectDeviceCapabilities,
@@ -35,18 +25,15 @@ import {
   ConfigReadonlyRow,
   ConfigSelectField,
   ConfigToggleField,
+  ReadoutRow,
 } from "./ConfigFields";
+import { useSettingsForm } from "./SettingsForm";
 import { readConfigPath } from "./use-node-config";
-import { InfoNote, Section } from "./Section";
 
 interface SectionProps {
-  /** The node this page is rendered for; the live rung comes from its own
-   * capability slice, never the focused node's. */
+  /** The live rung comes from this node's own capability slice. */
   nodeDeviceId: string | null;
   profile: NodeProfile;
-  config: Record<string, unknown> | null;
-  readOnly: boolean;
-  setValue: (key: string, value: string) => Promise<void>;
 }
 
 /** The top rung the adaptive ladder is built to reach. A cap AT the ceiling
@@ -61,62 +48,14 @@ const PRESET_FORCED_MCS: Record<string, number> = {
   aggressive: 5,
 };
 
-/** A labeled live reading that is NOT a config key — the running modulation
- * rung and the SNR it was chosen against. Mirrors `ConfigReadonlyRow`'s
- * markup so a live row and a stored row read as one list. */
-function LiveRow({
-  label,
-  hint,
-  value,
-}: {
-  label: string;
-  hint?: string;
-  value: string | null;
-}) {
+export function RadioSection({ nodeDeviceId, profile }: SectionProps) {
   const t = useTranslations("nodeSettings.radio");
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <div className="min-w-0">
-        <div className="text-xs text-text-secondary">{label}</div>
-        {hint ? (
-          <p className="mt-0.5 text-2xs text-text-tertiary">{hint}</p>
-        ) : null}
-      </div>
-      <div className="shrink-0 font-mono text-sm text-text-primary">
-        {value ?? <span className="text-text-tertiary">{t("noReading")}</span>}
-      </div>
-    </div>
-  );
-}
-
-export function RadioSection({
-  nodeDeviceId,
-  profile,
-  config,
-  readOnly,
-  setValue,
-}: SectionProps) {
-  const t = useTranslations("nodeSettings.radio");
-  // The running rung, not the configured one: an adaptive ladder step or a
-  // manual change lands here first, so the operator always sees what the
-  // transmitter is actually doing (the same active-vs-commanded rule the
-  // Swarm table's mode column follows).
+  const { config } = useSettingsForm();
+  // The running rung, not the configured one, so the operator sees what the
+  // transmitter is actually doing.
   const radio = useAgentCapabilitiesStore(
     (s) => selectDeviceCapabilities(s, nodeDeviceId)?.radio ?? null,
   );
-
-  // A workstation carries no WFB radio.
-  if (profile !== "drone" && profile !== "ground-station") return null;
-
-  // No document yet (loading, failed, or no path): whether the node has a
-  // radio block is unknown, and the config banner above the page says why.
-  if (config === null) {
-    return (
-      <Section title={t("title")} icon={RadioTower} blurb={t("blurb")}>
-        {null}
-      </Section>
-    );
-  }
 
   const presetOptions = [
     { value: "conservative", label: t("presetConservative") },
@@ -180,21 +119,22 @@ export function RadioSection({
           .filter(([, bit]) => (peerWidths & (1 << bit)) !== 0)
           .map(([mhz, , label]) => ({ value: String(mhz), label }));
 
+  const linkConfirm = {
+    title: t("linkConfirmTitle"),
+    message: t("linkConfirmMessage"),
+    confirmLabel: t("linkConfirmAction"),
+  };
+  const reading = (value: string | null) => value ?? t("noReading");
+
   return (
-    <Section title={t("title")} icon={RadioTower} blurb={t("blurb")}>
-      {/* Fleet addressing — which fleet this node belongs to, and which slot
-          within it the ground station assigned. */}
-      <div className="space-y-4">
-        <div className="text-xs text-text-secondary">{t("fleetTitle")}</div>
+    <CardPairs>
+      <Card title={t("fleetTitle")}>
         <ConfigIntField
           configKey="video.wfb.fleet_id"
           label={t("fleetIdLabel")}
-          hint={t("fleetIdHint")}
+          help={t("fleetIdHint")}
           min={1}
           max={65535}
-          config={config}
-          readOnly={readOnly}
-          setValue={setValue}
           confirm={{
             title: t("fleetIdConfirmTitle"),
             message: t("fleetIdConfirmMessage"),
@@ -205,10 +145,10 @@ export function RadioSection({
             ground station never issued one, and the radio refuses to start
             a drone without a slot. */}
         <ConfigReadonlyRow
+          text
           configKey="video.wfb.fleet_slot"
           label={t("fleetSlotLabel")}
-          hint={t("fleetSlotHint")}
-          config={config}
+          help={t("fleetSlotHint")}
           format={(raw) =>
             typeof raw !== "number" || !Number.isFinite(raw)
               ? null
@@ -220,134 +160,72 @@ export function RadioSection({
           }
           warn={(raw) => isDrone && raw === 0}
         />
-      </div>
+        <ConfigReadonlyRow configKey="video.wfb.channel" label={t("channelLabel")} help={t("channelHint")} />
+        <ConfigReadonlyRow configKey="video.wfb.tx_power_dbm" label={t("txPowerLabel")} help={t("txPowerHint")} />
+      </Card>
 
-      {/* Link — the writable radio behaviour switches. */}
-      <div className="space-y-4 border-t border-border-default pt-3">
-        <div className="text-xs text-text-secondary">{t("linkTitle")}</div>
+      <Card title={t("linkTitle")}>
         <ConfigSelectField
           configKey="video.wfb.wfb_link_preset"
           label={t("presetLabel")}
-          hint={t("presetHint")}
+          help={t("presetHint")}
           options={presetOptions}
-          config={config}
-          readOnly={readOnly}
-          setValue={setValue}
+          confirm={() => linkConfirm}
         />
         <ConfigSelectField
           configKey="video.wfb.band"
           label={t("bandLabel")}
-          hint={t("bandHint")}
+          help={t("bandHint")}
           options={bandOptions}
-          config={config}
-          readOnly={readOnly}
-          setValue={setValue}
+          confirm={() => linkConfirm}
         />
-        <ConfigToggleField
-          configKey="video.wfb.auto_hop_enabled"
-          label={t("autoHopLabel")}
-          hint={t("autoHopHint")}
-          config={config}
-          readOnly={readOnly}
-          setValue={setValue}
-        />
-        <ConfigToggleField
-          configKey="video.wfb.adaptive_bitrate_enabled"
-          label={t("adaptiveLabel")}
-          hint={t("adaptiveHint")}
-          config={config}
-          readOnly={readOnly}
-          setValue={setValue}
-        />
+        <ConfigToggleField configKey="video.wfb.auto_hop_enabled" label={t("autoHopLabel")} help={t("autoHopHint")} />
+        <ConfigToggleField configKey="video.wfb.adaptive_bitrate_enabled" label={t("adaptiveLabel")} help={t("adaptiveHint")} />
         {widthOptions.length > 0 && (
           <ConfigSelectField
             configKey="video.wfb.width_mhz"
             label={t("widthLabel")}
-            hint={t("widthHint")}
+            help={t("widthHint")}
             options={widthOptions}
-            config={config}
-            readOnly={readOnly}
-            setValue={setValue}
+            confirm={() => linkConfirm}
           />
         )}
-      </div>
+      </Card>
 
-      {/* Modulation — the manual rung disappears while the ladder owns it, so
-          there is never a writable field the controller silently overrides. */}
-      <div className="space-y-4 border-t border-border-default pt-3">
-        <div className="text-xs text-text-secondary">
-          {t("modulationTitle")}
-        </div>
-        {!adaptiveKnown ? null : adaptiveOn ? (
+      {/* The manual rung goes away while the ladder owns it, so there is never
+          a field the controller silently overrides. */}
+      <Card title={t("modulationTitle")}>
+        <div className="grid gap-x-10 @min-[900px]:grid-cols-2">
+        {!adaptiveKnown ? (
+          <ReadoutRow label={t("mcsLabel")} value={null} />
+        ) : adaptiveOn ? (
           <>
-            <LiveRow
+            <ReadoutRow
               label={t("mcsAutoLabel")}
-              hint={t("mcsAutoHint")}
-              value={
-                liveRung === null ? null : t("mcsAutoValue", { rung: liveRung })
-              }
+              help={t("mcsAutoHint")}
+              value={reading(liveRung === null ? null : t("mcsAutoValue", { rung: liveRung }))}
             />
-            {/* The cap is why a healthy 35 dB link can sit at MCS 3: policy,
-                not a degraded link. Writable, because it is the only rung
-                decision left to the operator once the ladder owns the rest. */}
-            <ConfigIntField
-              configKey="video.wfb.adaptive_mcs_max"
-              label={t("mcsCapLabel")}
-              hint={t("mcsCapHint")}
-              min={1}
-              max={5}
-              config={config}
-              readOnly={readOnly}
-              setValue={setValue}
-            />
+            {/* The cap is why a strong link can sit at a low rung: policy, not
+                a degraded link. It is the one rung decision left to the
+                operator once the ladder owns the rest. */}
+            <ConfigIntField configKey="video.wfb.adaptive_mcs_max" label={t("mcsCapLabel")} help={t("mcsCapHint")} min={1} max={5} />
           </>
         ) : (
           <>
             {presetMcs !== null ? (
-              <LiveRow
+              <ReadoutRow
                 label={t("mcsLabel")}
-                hint={t("mcsPresetHint")}
+                help={t("mcsPresetHint")}
                 value={t("mcsPresetValue", { mcs: presetMcs, preset: presetName })}
               />
             ) : (
-              <ConfigIntField
-                configKey="video.wfb.mcs_index"
-                label={t("mcsLabel")}
-                hint={t("mcsHint")}
-                min={0}
-                max={7}
-                config={config}
-                readOnly={readOnly}
-                setValue={setValue}
-              />
+              <ConfigIntField configKey="video.wfb.mcs_index" label={t("mcsLabel")} help={t("mcsHint")} min={0} max={7} />
             )}
-            <LiveRow
-              label={t("mcsLiveLabel")}
-              hint={t("mcsLiveHint")}
-              value={liveRung}
-            />
+            <ReadoutRow label={t("mcsLiveLabel")} help={t("mcsLiveHint")} value={reading(liveRung)} />
           </>
         )}
-      </div>
-
-      {/* Owned elsewhere — read-only so this page never runs a second writer:
-          the pairing/auto-hop machinery owns the channel, the Link tab's
-          slider owns live TX power. */}
-      <div className="space-y-2 border-t border-border-default pt-3">
-        <div className="text-xs text-text-secondary">{t("ownedTitle")}</div>
-        <ConfigReadonlyRow
-          configKey="video.wfb.channel"
-          label={t("channelLabel")}
-          hint={t("channelHint")}
-          config={config}
-        />
-        <ConfigReadonlyRow
-          configKey="video.wfb.tx_power_dbm"
-          label={t("txPowerLabel")}
-          hint={t("txPowerHint")}
-          config={config}
-        />
-      </div>
-    </Section>
+        </div>
+      </Card>
+    </CardPairs>
   );
 }

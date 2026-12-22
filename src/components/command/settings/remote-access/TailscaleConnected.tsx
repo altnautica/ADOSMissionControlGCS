@@ -16,8 +16,8 @@ import type { TailscaleStatus } from "@/lib/agent/agent-api.generated";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LinkPanel } from "@/components/ui/link-panel";
+import { StatRow } from "@/components/ui/stat";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { ReadRow } from "../Section";
 import type { TailscaleController } from "./use-tailscale";
 
 const DNS_ADMIN_URL = "https://login.tailscale.com/admin/dns";
@@ -45,15 +45,15 @@ export function TailscaleConnected({
 
   return (
     <div className="space-y-3">
-      <div className="space-y-1.5">
-        <ReadRow label={t("nodeName")} value={status.dns_name} />
-        <ReadRow label={t("tailnet")} value={status.tailnet} />
-        <ReadRow label={t("address")} value={ipv4} />
+      <div>
+        <StatRow label={t("nodeName")} value={status.dns_name} />
+        <StatRow label={t("tailnet")} value={status.tailnet} />
+        <StatRow label={t("address")} value={ipv4} />
       </div>
 
       {!status.https_available ? (
         <div className="space-y-2">
-          <p className="text-sm text-text-primary">{t("httpsOff")}</p>
+          <p className="text-ui text-text-primary">{t("httpsOff")}</p>
           <div className="flex flex-wrap items-center gap-3">
             <a
               href={DNS_ADMIN_URL}
@@ -74,7 +74,7 @@ export function TailscaleConnected({
           <LinkPanel url={url} />
           {localNode ? (
             localNode.tailnetUrl === url.replace(/\/+$/, "") ? (
-              <p className="text-xs text-status-success">{t("addressSaved")}</p>
+              <p className="text-xs text-text-secondary">{t("addressSaved")}</p>
             ) : (
               <Button
                 variant="secondary"
@@ -98,7 +98,7 @@ export function TailscaleConnected({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 border-t border-border-default pt-3">
+      <div className="flex flex-wrap gap-2">
         {url ? (
           <Button
             variant="secondary"

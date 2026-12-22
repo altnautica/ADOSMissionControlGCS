@@ -1,19 +1,22 @@
-import { GeneralSection } from "@/components/config/GeneralSection";
-import { LanguageSection } from "@/components/config/LanguageSection";
-import { PluginSettingsSection } from "@/components/config/PluginSettingsSection";
 import { AboutSection } from "@/components/config/AboutSection";
+import { ConfigPage } from "@/components/config/ConfigPage";
+import { GuidesCard, LocationCard, RegionalCard, StartupCard } from "@/components/config/GeneralSection";
+import { PluginSettingsSection } from "@/components/config/PluginSettingsSection";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 
 export default function ConfigurationPage() {
   return (
-    <div className="flex-1 overflow-y-auto p-6">
-      <div className="max-w-xl space-y-6">
-        <GeneralSection />
-        <LanguageSection />
-        {/* Fleet settings.section slot — a GCS-level plugin's settings iframe
-            renders here. Inert until a plugin contributes. */}
-        <PluginSettingsSection />
+    <ConfigPage titleKey="general">
+      <CardPairs>
+        <RegionalCard />
+        <StartupCard />
+        <LocationCard />
+        <GuidesCard />
         <AboutSection />
-      </div>
-    </div>
+      </CardPairs>
+      {/* Fleet settings.section slot: a GCS-level plugin's settings iframe
+          renders here. Empty until a plugin contributes. */}
+      <PluginSettingsSection />
+    </ConfigPage>
   );
 }

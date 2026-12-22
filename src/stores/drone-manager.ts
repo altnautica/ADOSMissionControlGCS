@@ -16,7 +16,6 @@ import { bridgeTelemetry } from "./drone-manager-bridge";
 import { bindSigning } from "@/lib/fc/signing-binding";
 import { useNodeRegistryStore } from "./node-registry";
 import { guardFlightActions } from "@/lib/nodes/flight-guard";
-import { bindInavConfigStores } from "./inav-config-binding";
 import { bindDroneSelection } from "./drone-selection";
 import {
   resetAllDroneState,
@@ -26,7 +25,7 @@ import {
 } from "./drone-selection-reset";
 import { useReconnectStore } from "./reconnect-store";
 import { guardLeave } from "./dirty-panels-store";
-import { beginParamDownload, commitParamDownload } from "./param-list-cache";
+import { ensureParamList } from "./param-list-cache";
 import { confirmPilotLeave } from "@/lib/input/pilot-stream";
 
 export interface ManagedDrone {
@@ -268,11 +267,7 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     // Background bulk param download: seeds the adapter's cache for instant
     // panel reads, and the Parameters page's list, so opening that page does
     // not download everything a second time.
-    const generation = beginParamDownload(id);
-    protocol.getAllParameters().then(
-      (params) => { commitParamDownload(id, protocol, generation, params); },
-      () => {},
-    );
+    void ensureParamList(id, protocol);
 
     // Auto-select if this is the first drone, unless a background session
     // opted out: the selection is the operator's, not the bridge's.
@@ -505,9 +500,3 @@ export function onUnexpectedDisconnect(listener: DisconnectListener): () => void
   unexpectedDisconnectListeners.add(listener);
   return () => unexpectedDisconnectListeners.delete(listener);
 }
-
-// The iNav config stores always show the selected drone's tables, whichever
-// path changes the selection.
-useDroneManager.subscribe((state, prev) => {
-  if (state.selectedDroneId !== prev.selectedDroneId) bindInavConfigStores(state.selectedDroneId);
-});

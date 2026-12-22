@@ -13,8 +13,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import type { ElectronUpdateStatus } from "@/types/electron";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { SettingRow } from "@/components/ui/setting-row";
 import { usePlatform } from "@/hooks/use-platform";
 import { APP_VERSION } from "@/lib/app-version";
 
@@ -26,7 +29,7 @@ type CheckResult =
   | { kind: "done"; status: ElectronUpdateStatus }
   | { kind: "failed"; message: string };
 
-export function AboutSection(): React.ReactElement {
+export function AboutSection() {
   const t = useTranslations("desktopUpdate");
   const { isElectron } = usePlatform();
   const [result, setResult] = useState<CheckResult>({ kind: "idle" });
@@ -56,41 +59,26 @@ export function AboutSection(): React.ReactElement {
   }
 
   return (
-    <div>
-      <div className="mb-4">
-        <h3 className="text-sm font-medium text-text-primary">{t("aboutTitle")}</h3>
-      </div>
-      <div className="flex items-center justify-between gap-3 p-3 mb-2 border border-border-default bg-bg-secondary rounded-sm">
-        <span className="text-2xs text-text-secondary">{t("version", { version: APP_VERSION })}</span>
-        <a
-          href={THIRD_PARTY_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-2xs text-accent-primary hover:underline"
-        >
-          {t("thirdPartyNotices")}
+    <Card title={t("aboutTitle")}>
+      <SettingRow label={t("versionLabel")}>
+        <span className="font-mono text-xs text-text-primary">{APP_VERSION}</span>
+      </SettingRow>
+      <SettingRow label={t("thirdPartyNotices")}>
+        <a href={THIRD_PARTY_URL} target="_blank" rel="noopener noreferrer" className="text-xs text-accent-primary hover:underline">
+          {t("openNotices")}
         </a>
-      </div>
+      </SettingRow>
       {isElectron && (
-      <div className="flex items-center justify-between gap-3 p-3 border border-border-default bg-bg-secondary rounded-sm">
-        <span className="text-2xs text-text-secondary" role="status">
-          {line ?? t("checkDescription")}
-        </span>
-        <button
-          type="button"
-          onClick={check}
-          disabled={result.kind === "checking"}
-          className="px-2 py-1 text-2xs border border-accent-primary/40 hover:bg-accent-primary/20 cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+        <SettingRow
+          label={t("updatesLabel")}
+          help={t("checkDescription")}
+          note={line && <span role="status">{line}</span>}
         >
-          {result.kind === "checking" ? (
-            <Loader2 size={10} className="animate-spin" />
-          ) : (
-            <RefreshCw size={10} />
-          )}
-          {result.kind === "checking" ? t("checking") : t("checkForUpdates")}
-        </button>
-      </div>
+          <Button variant="secondary" size="sm" icon={<RefreshCw size={12} />} loading={result.kind === "checking"} onClick={check}>
+            {result.kind === "checking" ? t("checking") : t("checkForUpdates")}
+          </Button>
+        </SettingRow>
       )}
-    </div>
+    </Card>
   );
 }

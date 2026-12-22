@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import {
   DronePluginStatusPill,
   type DronePluginStatusLabel,
@@ -57,10 +58,10 @@ export function InstalledItem({ install }: { install: InstalledRow }) {
   );
   const scopeLabel = install.deviceId ? t("scopeDrone") : t("scopeGcs");
   const body = (
-    <div className="flex items-center justify-between gap-3 px-4 py-3">
+    <div className="flex items-center justify-between gap-3 rounded-md bg-bg-tertiary/50 px-3 py-2">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-text-primary">
+          <span className="truncate text-ui font-medium text-text-primary">
             {install.name}
           </span>
           <span className="text-xs text-text-tertiary">v{install.version}</span>
@@ -70,9 +71,7 @@ export function InstalledItem({ install }: { install: InstalledRow }) {
         </code>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <span className="rounded-md border border-border-default bg-bg-tertiary px-2 py-0.5 text-2xs text-text-tertiary">
-          {scopeLabel}
-        </span>
+        <Badge size="sm">{scopeLabel}</Badge>
         <DronePluginStatusPill label={pillLabelFor(install.status)} />
       </div>
     </div>
@@ -93,7 +92,7 @@ export function InstalledItem({ install }: { install: InstalledRow }) {
     <button
       type="button"
       onClick={openOnNode}
-      className="block w-full text-left transition-colors hover:bg-bg-tertiary"
+      className="block w-full cursor-pointer rounded-md text-left transition-colors duration-press hover:bg-bg-tertiary focus-ring"
     >
       {body}
     </button>

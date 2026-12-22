@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { IntlWrapper, renderWithIntl } from "../../../../tests/helpers/intl-wrapper";
 import { ControlsSettings } from "../ControlsSettings";
 import { ReplayTourRow, TestRow } from "../ControlsSettingsCards";
-import { GeneralSection } from "../GeneralSection";
+import { GuidesCard } from "../GeneralSection";
 import { effectiveBindings, useControlsStore } from "@/stores/controls-store";
 import * as ds4Feedback from "@/lib/input/ds4-feedback";
 
@@ -61,7 +61,7 @@ describe("confirmation toasts", () => {
   });
 
   it("Reset tips confirms", () => {
-    renderWithIntl(<GeneralSection />);
+    renderWithIntl(<GuidesCard />);
     fireEvent.click(screen.getByTestId("reset-tips"));
     expect(toast).toHaveBeenCalledWith("Tips will show again.", "success");
   });

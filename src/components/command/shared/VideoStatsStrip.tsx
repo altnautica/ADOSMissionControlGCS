@@ -42,16 +42,16 @@ export function VideoStatsStrip() {
 
   return (
     <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-x-3 gap-y-0.5 bg-scrim/60 px-2 py-1 font-mono text-2xs text-text-secondary backdrop-blur-sm">
-      <span>{fps !== null && fps > 0 ? `${fps} FPS` : "-- FPS"}</span>
+      <span>{t("frameRate", { fps: fps !== null && fps > 0 ? fps : "--" })}</span>
       <VideoLatencyBreakdown
         className={cn(
           "-mx-1 inline-flex items-center gap-1.5 rounded-sm px-1 transition-colors hover:bg-on-media/5",
           colour,
         )}
       >
-        <span>{link !== null ? `LINK ${link}ms` : "LINK --"}</span>
-        {air !== null && <span>{`\u00B7 AIR ${air}ms`}</span>}
-        {glassToGlass !== null && <span>{`\u00B7 G2G ${glassToGlass}ms`}</span>}
+        <span>{link !== null ? t("latencyLink", { ms: link }) : t("latencyLinkUnknown")}</span>
+        {air !== null && <span>· {t("latencyAir", { ms: air })}</span>}
+        {glassToGlass !== null && <span>· {t("latencyGlass", { ms: glassToGlass })}</span>}
       </VideoLatencyBreakdown>
       <span>{resolution || "--\u00D7--"}</span>
       {codec && <span className="text-text-tertiary">{codec}</span>}

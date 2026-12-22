@@ -32,18 +32,18 @@ export function CanSessionCard({ state, canForward, onOpen, onClose }: CanSessio
   const [bus, setBus] = useState("1");
 
   return (
-    <Card>
+    <Card className="h-auto">
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-xs font-medium text-text-primary">{t("title")}</span>
+        <span className="text-ui font-medium text-text-primary">{t("title")}</span>
         {state.status === "open" ? (
           <>
-            <span className="text-2xs text-status-success flex-1">{t("active", { bus: state.bus })}</span>
+            <span className="text-xs text-status-success flex-1">{t("active", { bus: state.bus })}</span>
             <Button variant="ghost" size="sm" onClick={onClose}>{t("close")}</Button>
           </>
         ) : (
           <>
             <div className="w-28">
-              <Select label={t("bus")} options={BUS_OPTIONS} value={bus} onChange={setBus} disabled={state.status === "opening"} />
+              <Select compact ariaLabel={t("bus")} options={BUS_OPTIONS} value={bus} onChange={setBus} disabled={state.status === "opening"} />
             </div>
             <Button
               variant="primary"
@@ -53,14 +53,14 @@ export function CanSessionCard({ state, canForward, onOpen, onClose }: CanSessio
             >
               {state.status === "opening" ? t("opening") : t("open")}
             </Button>
-            <span className="text-2xs text-text-tertiary flex-1">
+            <span className="text-xs text-text-tertiary flex-1">
               {canForward ? t("none") : t("unsupported")}
             </span>
           </>
         )}
       </div>
       {state.status === "closed" && state.error && (
-        <p className="text-2xs text-status-error mt-2">{t("failed", { error: state.error })}</p>
+        <p className="text-xs text-status-error mt-2">{t("failed", { error: state.error })}</p>
       )}
     </Card>
   );

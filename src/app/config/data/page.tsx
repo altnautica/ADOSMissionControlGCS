@@ -1,11 +1,23 @@
-import { DataSection } from "@/components/config/DataSection";
+import { BackupCard } from "@/components/config/BackupCard";
+import { ConfigPage } from "@/components/config/ConfigPage";
+import { CustomMapCard, MapCacheCard, OfflineBanner } from "@/components/config/OfflineMapCards";
+import { FieldTilePacksCard } from "@/components/config/FieldTilePacksCard";
+import { VideoCard } from "@/components/config/VideoCard";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 
 export default function DataPage() {
   return (
-    <div className="flex-1 overflow-y-auto p-6">
-      <div className="max-w-xl">
-        <DataSection />
-      </div>
-    </div>
+    <ConfigPage titleKey="data">
+      <OfflineBanner />
+      <CardPairs>
+        <BackupCard />
+        <MapCacheCard />
+        {/* The one map setting outside the map: the map's own popover cannot be
+            reached on the planner before a plan exists. */}
+        <CustomMapCard />
+        <VideoCard />
+        <FieldTilePacksCard />
+      </CardPairs>
+    </ConfigPage>
   );
 }

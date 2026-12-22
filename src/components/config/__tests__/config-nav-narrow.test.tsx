@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlWrapper } from "../../../../tests/helpers/intl-wrapper";
 import { ConfigNav } from "../ConfigNav";
 import ConfigLayout from "@/app/config/layout";
@@ -26,5 +26,25 @@ describe("ConfigNav at narrow widths", () => {
   it("stacks the nav above the content below md", () => {
     const { container } = render(<ConfigLayout><p>body</p></ConfigLayout>, { wrapper: IntlWrapper });
     expect((container.firstChild as HTMLElement).className).toContain("flex-col md:flex-row");
+  });
+});
+
+describe("ConfigNav search", () => {
+  const find = (text: string) =>
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search settings" }), { target: { value: text } });
+
+  it("finds a page by a setting on it and names the setting", () => {
+    render(<ConfigNav />, { wrapper: IntlWrapper });
+    find("units");
+    const links = screen.getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/config"]);
+    expect(links[0].textContent).toContain("Units");
+  });
+
+  it("says when nothing matches", () => {
+    render(<ConfigNav />, { wrapper: IntlWrapper });
+    find("zzzz");
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.getByRole("status").textContent).toBe("No matching setting");
   });
 });

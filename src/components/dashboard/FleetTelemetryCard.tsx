@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { NO_VALUE } from "@/components/ui/stat";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { MODE_DESCRIPTIONS } from "@/components/fc/flight-modes/flight-mode-constants";
+import { MODE_DESCRIPTIONS } from "./flight-mode-descriptions";
 import type { UnifiedFlightMode } from "@/lib/protocol/types";
 
 export function FleetTelemetryCard() {

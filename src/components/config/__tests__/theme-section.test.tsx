@@ -9,7 +9,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { IntlWrapper } from "../../../../tests/helpers/intl-wrapper";
 import { ThemeSection } from "../ThemeSection";
-import { LanguageSection } from "../LanguageSection";
+import { RegionalCard } from "../GeneralSection";
 import { useSettingsStore } from "@/stores/settings-store";
 
 describe("ThemeSection", () => {
@@ -29,10 +29,13 @@ describe("ThemeSection", () => {
     expect(others.length).toBeGreaterThan(0);
   });
 
-  it("marks the selected language tile as pressed", () => {
+  it("changes the language from the list", () => {
     useSettingsStore.setState({ locale: "de" });
-    render(<LanguageSection />, { wrapper: IntlWrapper });
-    expect(screen.getByRole("button", { name: /Deutsch/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: /English/ }).getAttribute("aria-pressed")).toBe("false");
+    render(<RegionalCard />, { wrapper: IntlWrapper });
+    const picker = screen.getByRole("combobox", { name: "Language" });
+    expect(picker.textContent).toContain("Deutsch");
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByRole("option", { name: /English/ }));
+    expect(useSettingsStore.getState().locale).toBe("en");
   });
 });

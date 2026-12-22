@@ -9,7 +9,7 @@
 import type { SettingsSliceFactory, SettingsStoreState } from "./types";
 
 export const commandTabDefaults: Partial<SettingsStoreState> = {
-  lastActivePanel: "outputs",
+  lastActivePanel: "setup-overview",
   panelScrollPositions: {},
 };
 

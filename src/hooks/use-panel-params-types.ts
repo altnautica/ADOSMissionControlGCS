@@ -62,6 +62,8 @@ export interface PanelParamState {
 export interface PanelParamActions {
   /** Whether the vehicle answered for this parameter. */
   isPresent: (name: string) => boolean;
+  /** The value the vehicle holds, before any edit here. */
+  loadedValue: (name: string) => number | undefined;
   /** Why the last `saveAllToRam` returned false, naming the parameter. */
   lastSaveError: () => string | null;
   /** Re-read every param from the vehicle, bypassing the protocol's cache */

@@ -50,6 +50,8 @@ export function useWifiClient(nodeDeviceId: string | null) {
 
   const [status, setStatus] = useState<WifiClientLiveStatus | null>(null);
   const [statusFailed, setStatusFailed] = useState(false);
+  /** Wall-clock ms of the last status that landed. */
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [saved, setSaved] = useState<SavedWifiConnection[] | null>(null);
   const [networks, setNetworks] = useState<WifiScanNetwork[] | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -73,10 +75,10 @@ export function useWifiClient(nodeDeviceId: string | null) {
       const next = await getWifiStatus(ctx);
       if (ctxRef.current !== ctx) return;
       setStatus(next);
+      setFetchedAt(Date.now());
       setStatusFailed(false);
     } catch {
       if (ctxRef.current !== ctx) return;
-      setStatus(null);
       setStatusFailed(true);
     }
     try {
@@ -125,6 +127,7 @@ export function useWifiClient(nodeDeviceId: string | null) {
     setStatus(null);
     setSaved(null);
     setStatusFailed(false);
+    setFetchedAt(null);
     setForcePrompt(false);
     setLeavePrompt(false);
     setForgetPrompt(null);
@@ -253,6 +256,7 @@ export function useWifiClient(nodeDeviceId: string | null) {
     ctx,
     status,
     statusFailed,
+    fetchedAt,
     saved,
     networks,
     scanning,

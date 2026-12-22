@@ -86,7 +86,7 @@ describe("Configuration pages in the merged Agent sidebar", () => {
       hostKind: "appliance",
       config: { swarm: {} },
       readOnly: false,
-      setValue: async () => {},
+      setValue: async () => true,
       demoMode: false,
     };
     return resolveAgentNav(c, settingsCtx, [])
@@ -98,8 +98,7 @@ describe("Configuration pages in the merged Agent sidebar", () => {
     const ids = configPageIds(
       ctx({ agentDeviceId: "dev-1", showLockedTabs: false }),
     );
-    expect(ids).toContain("profile");
-    expect(ids).toContain("advanced");
+    expect(ids).toContain("about");
   });
 
   it("offers them to a workstation node", () => {
@@ -111,7 +110,7 @@ describe("Configuration pages in the merged Agent sidebar", () => {
           showLockedTabs: false,
         }),
       ),
-    ).toContain("profile");
+    ).toContain("about");
   });
 
   it("offers them to a ground-station node", () => {
@@ -123,7 +122,7 @@ describe("Configuration pages in the merged Agent sidebar", () => {
           showLockedTabs: false,
         }),
       ),
-    ).toContain("profile");
+    ).toContain("about");
   });
 
   it("offers none of them on an FC-only node (no companion agent)", () => {

@@ -22,7 +22,6 @@ import { useUploadReceiptsStore } from "./upload-receipts-store";
 import { useMissionStore } from "./mission-store";
 import { useChecklistStore } from "./checklist-store";
 import { invalidateParamList } from "./param-list-cache";
-import { forgetInavConfigStores } from "./inav-config-binding";
 
 /**
  * The selection moved to a different drone. Telemetry is kept per drone, so
@@ -79,7 +78,6 @@ export function resetForRemovedDrone(id: string, wasSelected: boolean): void {
   // After a disconnect the GCS no longer knows what the FC holds, so it stops
   // vouching for any mission, fence or rally upload to this drone.
   useUploadReceiptsStore.getState().clearForDrone(id);
-  forgetInavConfigStores(id);
 }
 
 /** The selected node has no session any more: decay its flight state. */
@@ -100,7 +98,6 @@ export function resetAllDroneState(droneIds: Iterable<string>): void {
   for (const id of droneIds) {
     telemetry.removeDrone(id);
     useUploadReceiptsStore.getState().clearForDrone(id);
-    forgetInavConfigStores(id);
   }
   telemetry.showDrone(droneSelection().selectedDroneId);
   invalidateParamList();

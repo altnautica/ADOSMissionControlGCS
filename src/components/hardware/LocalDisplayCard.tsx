@@ -123,17 +123,15 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
     }
   }, [displayType, pendingOverride]);
 
-  // Wait for at least one capability payload before rendering.
-  if (!loaded) return null;
+  if (!loaded) return <Card title={t("title")} icon={Monitor} state="loading" />;
 
-  // If neither the SPI LCD peripheral nor the displayType field is present,
-  // render nothing. No agent transport sends `displayType` today (the cloud
-  // heartbeat leaves it unset), so the card shows only for a bound display.
+  // No agent transport sends `displayType` today (the cloud heartbeat leaves
+  // it unset), so without a bound display there is nothing to pick from.
   const hasBoundDisplay =
     display !== undefined && display.type !== "none";
   const hasDisplayTypeField = displayType !== undefined && displayType !== null;
   if (!hasBoundDisplay && !hasDisplayTypeField) {
-    return null;
+    return <Card title={t("title")} icon={Monitor} state="empty" emptyText={t("notReported")} />;
   }
 
   // Resolve the picker's current value. Operator selection wins; if no

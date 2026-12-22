@@ -1,9 +1,6 @@
 /**
- * Battery registry — per-pack metadata + cycle tracking.
- *
- * Data model + IDB persistence + edit API. The `recordCycle` mutation is
- * exported and ready, but no caller wires it yet (the loadout linkage on
- * the Command tab does that downstream).
+ * Battery registry — per-pack metadata, the operator-entered cycle count
+ * included. Data model, IDB persistence and edit API.
  *
  * @module stores/battery-registry-store
  * @license GPL-3.0-only
@@ -34,11 +31,6 @@ interface Actions {
    * List every known pack including retired ones, sorted by label.
    */
   listAll: () => BatteryPack[];
-  /**
-   * Increment a pack's cycle count; the projected health follows from it.
-   * Called by the loadout linkage after a flight finalizes with this pack.
-   */
-  recordCycle: (id: string) => void;
   /** Mark a pack retired with the given ISO date (defaults to today). */
   retire: (id: string, isoDate?: string) => void;
   /** Async: read the persisted packs once and merge them into memory. Idempotent. */
@@ -82,16 +74,6 @@ export const useBatteryRegistryStore = create<State & Actions>((set, getState) =
 
   listAll: () =>
     Object.values(getState().packs).sort((a, b) => a.label.localeCompare(b.label)),
-
-  recordCycle: (id) => {
-    set((s) => {
-      const existing = s.packs[id];
-      if (!existing) return s;
-      const next: BatteryPack = { ...existing, cycleCount: (existing.cycleCount ?? 0) + 1 };
-      return { packs: { ...s.packs, [id]: next } };
-    });
-    void getState().persistToIDB();
-  },
 
   retire: (id, isoDate) => {
     const date = isoDate ?? new Date().toISOString().slice(0, 10);

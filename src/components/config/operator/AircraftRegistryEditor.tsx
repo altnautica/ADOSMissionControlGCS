@@ -61,7 +61,7 @@ export function AircraftRegistryEditor() {
   };
 
   return (
-    <Card title={t("title")} padding={true}>
+    <Card title={t("title")}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="text-2xs text-text-secondary">
@@ -75,15 +75,15 @@ export function AircraftRegistryEditor() {
         {aircraft.length === 0 ? (
           <p className="text-2xs text-text-tertiary">{t("empty")}</p>
         ) : (
-          <div className="border border-border-default rounded">
+          <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border-default">
-                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colName")}</th>
-                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colReg")}</th>
-                  <th className="px-2 py-1.5 text-left text-2xs text-text-secondary">{t("colType")}</th>
-                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colHours")}</th>
-                  <th className="px-2 py-1.5 text-right text-2xs text-text-secondary">{t("colFlights")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs font-medium text-text-tertiary">{t("colName")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs font-medium text-text-tertiary">{t("colReg")}</th>
+                  <th className="px-2 py-1.5 text-left text-2xs font-medium text-text-tertiary">{t("colType")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs font-medium text-text-tertiary">{t("colHours")}</th>
+                  <th className="px-2 py-1.5 text-right text-2xs font-medium text-text-tertiary">{t("colFlights")}</th>
                   <th className="px-2 py-1.5" />
                 </tr>
               </thead>
@@ -113,10 +113,10 @@ export function AircraftRegistryEditor() {
                           e.stopPropagation();
                           setPendingDeleteId(a.id);
                         }}
-                        className="text-text-tertiary hover:text-status-error transition-colors"
+                        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error transition-colors focus-ring pointer-coarse:size-12"
                         aria-label={t("delete")}
                       >
-                        <Trash2 size={12} />
+                        <Trash2 size={14} />
                       </button>
                     </td>
                   </tr>
@@ -127,11 +127,11 @@ export function AircraftRegistryEditor() {
         )}
 
         {selected && (
-          <div className="border-t border-border-default pt-3">
-            <h4 className="text-2xs text-text-secondary mb-2">
+          <div className="rounded-md bg-bg-tertiary/50 p-3">
+            <h4 className="mb-2 text-xs font-medium text-text-primary">
               {selected.name}
             </h4>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]">
               <Input
                 label={t("name")}
                 value={selected.name}

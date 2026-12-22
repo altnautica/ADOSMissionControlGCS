@@ -8,6 +8,7 @@
 import { useEffect } from "react";
 import { useSimulationStore } from "@/stores/simulation-store";
 import { usePlanLibraryStore } from "@/stores/plan-library-store";
+import { controlOwnsKey, shortcutBlocked } from "@/lib/keyboard-scope";
 import { PLAYBACK_SPEEDS } from "@/lib/sim-clock";
 
 const SPEED_OPTIONS: readonly number[] = PLAYBACK_SPEEDS;
@@ -17,14 +18,8 @@ export function useSimulationKeyboard(active: boolean) {
     if (!active) return;
 
     function handleKey(e: KeyboardEvent) {
-      // Don't capture when typing in inputs
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
-      ) {
-        return;
-      }
+      // A field, a dialog, a chord (Ctrl+F) or a focused control owns the key.
+      if (shortcutBlocked(e) || controlOwnsKey(e.target, e.key)) return;
 
       const store = useSimulationStore.getState();
 

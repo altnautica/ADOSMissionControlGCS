@@ -45,11 +45,11 @@ import {
   useAgentCapabilitiesStore,
 } from "@/stores/agent-capabilities";
 
-/** The hover-card label for each host-only profile. */
+/** The hover-card label key for each host-only profile. */
 const HOST_LABEL = {
-  workstation: "Compute node",
-  visor: "Visor",
-  unknown: "Agent node",
+  workstation: "computeNode",
+  visor: "visor",
+  unknown: "agentNode",
 } as const;
 
 function fmtPct(v?: number | null): string {
@@ -101,17 +101,14 @@ function HostMetrics({
 
 /** The FC link state for this card, from the per-node camelCase cloud fields.
  * The state itself comes from the canonical derivation (which takes the agent's
- * snake_case status), so this only maps that state onto a label and a dot:
- * alive → "FC Connected"; a reachable MSP FC → "<Firmware> (MSP)";
- * transport-open-no-heartbeat → "Port open · no MAVLink"; else "FC
- * Disconnected". */
+ * snake_case status), so this only maps it onto a label and a dot. */
 function fcLinkState(status: {
   fcVariant?: string;
   fcFirmware?: string;
   transportOpen?: boolean;
   mavlinkAlive?: boolean;
   fcConnected?: boolean;
-}): { label: string; level: StatusLevel } {
+}, tq: (key: string) => string): { label: string; level: StatusLevel; msp?: boolean } {
   const link = deriveMavlinkLink({
     transport_open: status.transportOpen,
     // An agent that does not split the link into layers still reports whether
@@ -121,16 +118,17 @@ function fcLinkState(status: {
   });
   switch (link.state) {
     case "alive":
-      return { label: "FC Connected", level: "good" };
+      return { label: tq("fcConnected"), level: "good" };
     case "msp":
       return {
-        label: mspFcLabel(link.state, status.fcFirmware) ?? "FC (MSP)",
+        label: mspFcLabel(link.state, status.fcFirmware) ?? tq("fcMsp"),
         level: "good",
+        msp: true,
       };
     case "silent":
-      return { label: "Port open · no MAVLink", level: "warning" };
+      return { label: tq("fcSilent"), level: "warning" };
     case "down":
-      return { label: "FC Disconnected", level: "offline" };
+      return { label: tq("fcDisconnected"), level: "offline" };
   }
 }
 
@@ -138,13 +136,15 @@ export function NodeStatusHoverCard({ node }: { node: FleetNodeEntry }) {
   const status = useCommandFleetStore((s) => s.nodeStatuses[node.deviceId]);
   const profile = agentEffProfile(node.profile);
   const live = droneLiveness(node);
+  const tq = useTranslations("command.nodeStatusHoverCard");
 
-  const typeLabel =
+  const typeLabel = tq(
     profile === "ground-station"
-      ? "Ground station"
+      ? "groundStation"
       : profile === "drone" || profile === "flight-controller"
-        ? "Drone"
-        : HOST_LABEL[profile];
+        ? "drone"
+        : HOST_LABEL[profile],
+  );
 
   // Offline: an honest single line, never a fabricated fresh reading (no fabricated reading).
   if (live === "offline") {
@@ -152,7 +152,7 @@ export function NodeStatusHoverCard({ node }: { node: FleetNodeEntry }) {
       <div className="w-56 space-y-1">
         <p className="text-xs font-medium text-text-primary">{node.name}</p>
         <p className="flex items-center gap-1.5 text-2xs text-text-tertiary">
-          <StatusDot status="offline" size="xs" /> {typeLabel} · Offline
+          <StatusDot status="offline" size="xs" /> {typeLabel} · {tq("offline")}
         </p>
       </div>
     );
@@ -171,7 +171,7 @@ export function NodeStatusHoverCard({ node }: { node: FleetNodeEntry }) {
     <div className={`w-64 space-y-2.5 text-left ${stale ? "opacity-70" : ""}`}>
       {stale && (
         <p className="flex items-center gap-1.5 text-2xs text-status-serious">
-          <StatusDot status="serious" size="xs" /> Stale · data unverified
+          <StatusDot status="serious" size="xs" /> {tq("stale")}
         </p>
       )}
 
@@ -191,7 +191,7 @@ export function NodeStatusHoverCard({ node }: { node: FleetNodeEntry }) {
 
       {(profile === "workstation" || profile === "visor" || profile === "unknown") && (
         <HostBody
-          label={HOST_LABEL[profile]}
+          label={typeLabel}
           node={node}
           status={status}
           running={running}
@@ -254,23 +254,23 @@ function DroneBody({
     fcFirmware: node.fcFirmware,
     transportOpen: node.transportOpen,
     mavlinkAlive: status?.mavlinkAlive,
-  });
+  }, tq);
   const flav = fcFlavorLabel(node.fcFirmware, node.frameType);
   const portBaud =
     status?.transportOpen !== false && status?.fcPort
       ? `${status.fcPort}${status.fcBaud ? ` @ ${status.fcBaud}` : ""}`
       : null;
   const hbGated = status?.transportOpen !== undefined || status?.mavlinkAlive !== undefined;
-  const showHeartbeat = hbGated && link.level !== "warning" && !link.label.includes("(MSP)");
+  const showHeartbeat = hbGated && link.level !== "warning" && !link.msp;
 
   const hasCompanion = !!node.board;
   // Capability chips come from what this node has described about itself; a
   // node never heard from shows none.
   const caps = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, node.deviceId));
   const chips = [
-    caps && caps.cameras.length > 0 ? "Video" : null,
-    caps?.visionAvailable === true ? "Vision" : null,
-    caps && (caps.compute.npu_available || caps.compute.gpu_available) ? "Compute" : null,
+    caps && caps.cameras.length > 0 ? tq("chipVideo") : null,
+    caps?.visionAvailable === true ? tq("chipVision") : null,
+    caps && (caps.compute.npu_available || caps.compute.gpu_available) ? tq("chipCompute") : null,
   ].filter((c): c is string => c !== null);
 
   return (
@@ -297,8 +297,8 @@ function DroneBody({
           <div>
             <SectionLabel>{tq("onboardComputer")}</SectionLabel>
             <p className="text-2xs text-text-tertiary">
-              {node.board ?? "Companion"}
-              {node.tier != null ? ` · Tier ${node.tier}` : ""}
+              {node.board ?? tq("companion")}
+              {node.tier != null ? ` · ${tq("tier", { tier: node.tier })}` : ""}
             </p>
           </div>
           <HostMetrics
@@ -309,8 +309,8 @@ function DroneBody({
           {(total > 0 || status?.videoState) && (
             <p className="text-2xs text-text-tertiary">
               {[
-                total > 0 ? `${running}/${total} services running` : null,
-                status?.videoState ? `video ${status.videoState}` : null,
+                total > 0 ? tq("services", { running, total }) : null,
+                status?.videoState ? tq("videoState", { state: status.videoState }) : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -326,7 +326,7 @@ function DroneBody({
         </section>
       ) : (
         <p className="border-t border-border-default pt-2 text-2xs text-text-tertiary">
-          No companion computer — pair one to add video and vision.
+          {tq("noCompanion")}
         </p>
       )}
     </>
@@ -362,7 +362,7 @@ function GroundStationBody({
         <p className="text-2xs text-text-primary">
           {roleLabel}
           {node.board ? ` · ${node.board}` : ""}
-          {node.tier != null ? ` · Tier ${node.tier}` : ""}
+          {node.tier != null ? ` · ${tq("tier", { tier: node.tier })}` : ""}
         </p>
       </div>
       {hasHostMetrics && (
@@ -374,7 +374,7 @@ function GroundStationBody({
       )}
       {total > 0 && (
         <p className="text-2xs text-text-tertiary">
-          {running}/{total} services running
+          {tq("services", { running, total })}
         </p>
       )}
       {peerDisplay && (
@@ -386,7 +386,7 @@ function GroundStationBody({
         </p>
       )}
       <p className="text-2xs text-text-tertiary">
-        Open the node {"→"} Radio / Mesh for link + distributed RX.
+        {tq("openRadio")}
       </p>
     </section>
   );
@@ -409,6 +409,7 @@ function HostBody({
   total: number;
   hasHostMetrics: boolean;
 }) {
+  const tq = useTranslations("command.nodeStatusHoverCard");
   const cores = status?.cpuCores;
   const ramGb = status?.boardRamMb != null ? Math.round(status.boardRamMb / 1024) : null;
 
@@ -418,7 +419,7 @@ function HostBody({
         <SectionLabel>{label}</SectionLabel>
         <p className="text-2xs text-text-primary">
           {node.board ?? label}
-          {node.tier != null ? ` · Tier ${node.tier}` : ""}
+          {node.tier != null ? ` · ${tq("tier", { tier: node.tier })}` : ""}
         </p>
       </div>
       {hasHostMetrics && (
@@ -430,18 +431,18 @@ function HostBody({
       )}
       {(cores != null || ramGb != null) && (
         <p className="font-mono text-2xs text-text-tertiary">
-          {cores != null ? `${cores} cores` : ""}
+          {cores != null ? tq("cores", { count: cores }) : ""}
           {cores != null && ramGb != null ? " · " : ""}
           {ramGb != null ? `${ramGb} GB RAM` : ""}
         </p>
       )}
       {total > 0 && (
         <p className="text-2xs text-text-tertiary">
-          {running}/{total} services running
+          {tq("services", { running, total })}
         </p>
       )}
       <p className="text-2xs text-text-tertiary">
-        Open the node {"→"} Agent for health and extensions.
+        {tq("openAgent")}
       </p>
     </section>
   );

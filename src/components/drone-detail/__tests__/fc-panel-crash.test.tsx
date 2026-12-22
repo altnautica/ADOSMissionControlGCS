@@ -2,7 +2,7 @@
  * @license GPL-3.0-only
  *
  * A Setup panel that throws stays inside the panel area, and the OSD editor
- * and PX4 GPS panels render without re-running their parameter load forever.
+ * renders without re-running its parameter load forever.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -10,7 +10,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { IntlWrapper } from "../../../../tests/helpers/intl-wrapper";
 import { FcPanelErrorBoundary } from "../FcPanelErrorBoundary";
 import { OsdEditorPanel } from "@/components/fc/osd/OsdEditorPanel";
-import { Px4GpsPanel } from "@/components/fc/px4/Px4GpsPanel";
 import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 
 function Boom(): never {
@@ -39,17 +38,14 @@ describe("FcPanelErrorBoundary", () => {
 });
 
 describe("panels with optional-only parameter lists", () => {
-  it.each([
-    ["OSD editor", OsdEditorPanel],
-    ["PX4 GPS", Px4GpsPanel],
-  ])("%s renders without an update loop", async (_name, Panel) => {
+  it("the OSD editor renders without an update loop", async () => {
     const errors: unknown[] = [];
     const spy = vi.spyOn(console, "error").mockImplementation((...a) => errors.push(a));
     // The Setup tab subscribes to the panel's registered actions, so a panel
     // that re-registers on every render re-renders itself through the tab.
     function Tab() {
       useFcPanelActionsStore((st) => st.saveToRam);
-      return <Panel />;
+      return <OsdEditorPanel />;
     }
     render(<Tab />, { wrapper: IntlWrapper });
     await vi.waitFor(() => undefined);

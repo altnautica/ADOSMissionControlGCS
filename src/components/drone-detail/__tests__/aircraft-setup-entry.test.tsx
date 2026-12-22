@@ -23,6 +23,7 @@ vi.mock("@/stores/node-registry/use-fleet-drones", () => ({
     sel([
       { id: "d-agent", name: "Hangar Quad", directDeviceId: "dev-1", reachedVia: null },
       { id: "d-bare", name: "Bare FC", directDeviceId: null, reachedVia: null },
+      { id: "gs", name: "Field Station", profile: "ground-station", directDeviceId: "dev-2", reachedVia: null },
     ]),
 }));
 const nav = { drone: null as string | null, replace: vi.fn() };
@@ -38,7 +39,7 @@ vi.mock("@/lib/fc-setup/use-fc-setup", () => ({
 vi.mock("@/components/aircraft-setup/AircraftSetupView", () => ({ AircraftSetupView: () => null }));
 
 import AircraftSetupPage from "@/app/config/aircraft-setup/page";
-import { FC_NAV_ITEMS } from "@/components/drone-detail/fc-nav-items";
+import { FC_PAGES } from "@/components/fc/pages";
 
 function renderPage() {
   return render(
@@ -75,6 +76,7 @@ describe("Aircraft setup names its drone", () => {
     const names = screen.getAllByRole("option").map((o) => o.textContent);
     expect(names).toContain("Hangar Quad");
     expect(names).not.toContain("Bare FC");
+    expect(names).not.toContain("Field Station");
     fireEvent.click(screen.getByRole("option", { name: "Hangar Quad" }));
     expect(dm.selectDrone).toHaveBeenCalledWith("d-agent");
   });
@@ -87,9 +89,9 @@ describe("Aircraft setup names its drone", () => {
     ).toBeTruthy();
   });
 
-  it("puts Aircraft setup first in the drone's Setup nav, reachable without the FC link", () => {
-    const first = FC_NAV_ITEMS[0];
-    expect(first.id).toBe("aircraft-setup");
-    expect(first.agentSide).toBe(true);
+  it("puts Aircraft setup beside the overview in the drone's Setup nav, reachable without the FC link", () => {
+    const entry = FC_PAGES.find((p) => p.id === "aircraft-setup");
+    expect(entry).toMatchObject({ section: "overview", agentSide: true });
+    expect(entry?.when).toBeUndefined();
   });
 });

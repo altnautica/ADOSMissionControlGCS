@@ -2,40 +2,29 @@
 
 /**
  * @module command/settings/MavlinkRoutingSection
- * @description The node Settings "MAVLink" page. Read-only where the agent
- * only reads: the FC transport (source / port / baud, managed from the node
- * Overview's FC connection picker so this page never runs a second writer for
- * the same keys) and the configured MAVLink endpoints list. Writable where the
- * agent genuinely accepts the write: the router's own system / component id,
- * each an integer-validated field over the shared config writer.
- *
- * The signing block (drone profile) reads the agent's own signing surface —
- * capability with the agent's reason and the passive signed-frame counters.
- * No firmware exposes a require-signing parameter, so there is no toggle:
- * ArduPilot rejects unsigned commands on every non-USB link once a key is
- * set. It needs the LAN client
- * (the config proxy does not forward these routes); a cloud session says so,
- * never a fabricated state. Key enrollment stays in the FC Setup Security
- * panel.
+ * @description The node's MAVLink page. Read-only where the agent only reads:
+ * the flight controller transport (the Overview's connection picker owns it)
+ * and the endpoint list. The router's own ids are editable. Signing shows the
+ * agent's capability and signed-frame counters, which only a direct connection
+ * serves; keys are enrolled in the flight controller's Setup. There is no
+ * require-signing switch because no firmware exposes one.
  * @license GPL-3.0-only
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Route } from "lucide-react";
-
-import type { NodeProfile } from "@/lib/nodes/node-profile";
 import type {
   SigningCapability,
   SigningCounters,
 } from "@/lib/agent/agent-api.generated";
-import { formatLogTime } from "../shared/LogViewer";
+import { Card } from "@/components/ui/card";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
-import type { ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
-import { ConfigIntField, ConfigReadonlyRow } from "./ConfigFields";
+import { formatLogTime } from "../shared/LogViewer";
+import { ConfigIntField, ConfigReadonlyRow, ReadoutRow } from "./ConfigFields";
+import { useSettingsForm } from "./SettingsForm";
 import { readConfigPath } from "./use-node-config";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
-import { InfoNote, ReadRow, Section } from "./Section";
 
 /** MAV_COMP_ID_AUTOPILOT1. The router shares the flight controller's system
  * id, so speaking as component 1 would make its heartbeats indistinguishable
@@ -43,13 +32,8 @@ import { InfoNote, ReadRow, Section } from "./Section";
 const AUTOPILOT_COMPONENT_ID = 1;
 
 interface SectionProps {
-  /** The node this page is rendered for. The signing reads go only to a
-   * connection attached to this node. */
+  /** The signing reads go only to a connection attached to this node. */
   nodeDeviceId: string | null;
-  profile: NodeProfile;
-  config: Record<string, unknown> | null;
-  readOnly: boolean;
-  setValue: (key: string, value: string, opts?: ArmedOverrideOptions) => Promise<void>;
 }
 
 /** One configured MAVLink endpoint, as the agent's config carries it. Reads
@@ -112,40 +96,29 @@ function reasonLabel(t: (key: string) => string, reason: string): string {
   }
 }
 
-export function MavlinkRoutingSection({
-  nodeDeviceId,
-  profile,
-  config,
-  readOnly,
-  setValue,
-}: SectionProps) {
+export function MavlinkRoutingSection({ nodeDeviceId }: SectionProps) {
   const t = useTranslations("nodeSettings.mavlinkRouting");
+  const { config, loading, setValue } = useSettingsForm();
   const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
 
-  // The router identity keys are refused while armed. Ask once and resend the
-  // same write with the override; a declined prompt writes nothing and the
-  // field reports the refusal (its E_ARMED text, else the agent's reason).
-  const armedSetValue = useCallback(
-    async (key: string, value: string) => {
-      await withArmedOverride((force) =>
-        force ? setValue(key, value, { force: true }) : setValue(key, value),
-      );
-    },
-    [withArmedOverride, setValue],
-  );
-
-  const isDrone = profile === "drone";
+  // The router's ids are refused while armed. Ask once and resend the same
+  // write with the override; a declined prompt writes nothing.
+  const armedWrite = (key: string) => (value: string) =>
+    withArmedOverride((force) =>
+      force ? setValue(key, value, { force: true }) : setValue(key, value),
+    );
 
   const [signing, setSigning] = useState<SigningLoad>({ state: "loading" });
 
-  // Every load belongs to the client it started on. A newer load, or a switch to another node's client, supersedes it, so
-  // a slow answer from the previous node never lands on this node's page.
+  // Every load belongs to the client it started on. A newer load, or a switch
+  // to another node's client, supersedes it, so a slow answer from the previous
+  // node never lands on this node's page.
   const signingSeq = useRef(0);
 
   const loadSigning = useCallback(async () => {
     const seq = ++signingSeq.current;
-    if (!isDrone || !client) return;
+    if (!client) return;
     setSigning({ state: "loading" });
     try {
       const capability = await client.getSigningCapability();
@@ -156,7 +129,7 @@ export function MavlinkRoutingSection({
       if (seq !== signingSeq.current) return;
       setSigning({ state: "failed" });
     }
-  }, [isDrone, client]);
+  }, [client]);
 
   useEffect(() => {
     void loadSigning();
@@ -171,174 +144,108 @@ export function MavlinkRoutingSection({
 
   const endpoints = parseEndpoints(config);
 
+  const signed = signing.state === "loaded" ? signing : null;
+  const counters = signed?.counters?.observed === true ? signed.counters : null;
+  const unread = !client
+    ? t("signingRequiresLan")
+    : signing.state === "failed"
+      ? t("signingLoadFailed")
+      : undefined;
+  const count = (n: number | null) => (n === null ? null : String(n));
+
   return (
-    <Section title={t("title")} icon={Route} blurb={t("blurb")}>
-      {/* FC transport — read-only; the Overview's FC connection picker owns
-          these writes, so this page never runs a second writer. */}
-      {isDrone ? (
-        <div className="space-y-2">
-          <div className="text-xs text-text-secondary">
-            {t("transportTitle")}
-          </div>
+    <>
+      <CardPairs>
+        <Card title={t("transportTitle")} help={t("transportHint")}>
           <ConfigReadonlyRow
+            text
             configKey="mavlink.source"
             label={t("sourceLabel")}
-            config={config}
             format={(raw) =>
-              typeof raw === "string" && raw.length > 0
-                ? (sourceOptions[raw] ?? raw)
-                : null
+              typeof raw === "string" && raw.length > 0 ? (sourceOptions[raw] ?? raw) : null
             }
           />
-          <ConfigReadonlyRow
-            configKey="mavlink.serial_port"
-            label={t("portLabel")}
-            config={config}
+          <ConfigReadonlyRow configKey="mavlink.serial_port" label={t("portLabel")} />
+          <ConfigReadonlyRow configKey="mavlink.baud_rate" label={t("baudLabel")} />
+        </Card>
+        <Card title={t("identityTitle")}>
+          <ConfigIntField
+            configKey="mavlink.system_id"
+            label={t("systemIdLabel")}
+            help={t("systemIdHint")}
+            min={1}
+            max={255}
+            write={armedWrite("mavlink.system_id")}
           />
-          <ConfigReadonlyRow
-            configKey="mavlink.baud_rate"
-            label={t("baudLabel")}
-            config={config}
+          <ConfigIntField
+            configKey="mavlink.component_id"
+            label={t("componentIdLabel")}
+            help={t("componentIdHint")}
+            min={AUTOPILOT_COMPONENT_ID + 1}
+            max={255}
+            write={armedWrite("mavlink.component_id")}
           />
-          <p className="text-2xs text-text-tertiary">{t("transportHint")}</p>
-        </div>
-      ) : null}
-
-      {/* Configured endpoints — read-only, the agent's own config list. */}
-      <div
-        className={
-          isDrone
-            ? "space-y-2 border-t border-border-default pt-3"
-            : "space-y-2"
-        }
-      >
-        <div className="text-xs text-text-secondary">{t("endpointsTitle")}</div>
-        {endpoints === null ? (
-          <p className="text-2xs text-text-tertiary">
-            {t("endpointsNotReported")}
-          </p>
-        ) : endpoints.length === 0 ? (
-          <p className="text-2xs text-text-tertiary">{t("endpointsEmpty")}</p>
-        ) : (
-          endpoints.map((e, idx) => (
-            <ReadRow
+        </Card>
+        <Card
+          title={t("endpointsTitle")}
+          state={endpoints?.length ? "ready" : loading ? "loading" : "empty"}
+          emptyText={endpoints ? t("endpointsEmpty") : t("endpointsNotReported")}
+        >
+          {endpoints?.map((e, idx) => (
+            <ReadoutRow
               key={`${e.type ?? "endpoint"}-${e.port ?? idx}`}
               label={e.type ?? t("endpointFallbackType")}
               value={`${e.host ?? "?"}:${e.port ?? "?"} · ${
                 e.enabled ? t("endpointEnabled") : t("endpointDisabled")
               }`}
             />
-          ))
-        )}
-      </div>
-
-      {/* Router identity — writable integers over the shared config writer. */}
-      <div className="space-y-4 border-t border-border-default pt-3">
-        <div className="text-xs text-text-secondary">{t("identityTitle")}</div>
-        <ConfigIntField
-          configKey="mavlink.system_id"
-          label={t("systemIdLabel")}
-          hint={t("systemIdHint")}
-          min={1}
-          max={255}
-          config={config}
-          readOnly={readOnly}
-          setValue={armedSetValue}
-        />
-        <ConfigIntField
-          configKey="mavlink.component_id"
-          label={t("componentIdLabel")}
-          hint={t("componentIdHint")}
-          min={AUTOPILOT_COMPONENT_ID + 1}
-          max={255}
-          config={config}
-          readOnly={readOnly}
-          setValue={armedSetValue}
-        />
-      </div>
-
-      {/* Signing — drone only; needs the LAN client (the config proxy does
-          not forward these routes). */}
-      {isDrone ? (
-        <div className="space-y-3 border-t border-border-default pt-3">
-          <div className="text-xs text-text-secondary">{t("signingTitle")}</div>
-          {!client ? (
-            <InfoNote>{t("signingRequiresLan")}</InfoNote>
-          ) : signing.state === "loading" ? (
-            <p className="text-2xs text-text-tertiary">
-              {t("signingLoading")}
-            </p>
-          ) : signing.state === "failed" ? (
-            <p className="text-2xs text-status-error">
-              {t("signingLoadFailed")}
-            </p>
-          ) : (
+          ))}
+        </Card>
+        <Card
+          title={t("signingTitle")}
+          help={t("signingEnrollHint")}
+          state={unread ? "empty" : signed ? "ready" : "loading"}
+          emptyText={unread}
+        >
+          {signed && (
             <>
-              <ReadRow
+              <ReadoutRow
+                text
                 label={t("signingCapabilityLabel")}
                 value={
-                  signing.capability.supported
+                  signed.capability.supported
                     ? t("signingSupported")
-                    : reasonLabel(t, signing.capability.reason)
+                    : reasonLabel(t, signed.capability.reason)
                 }
               />
-              {signing.capability.firmware_name ? (
-                <ReadRow
+              {signed.capability.firmware_name && (
+                <ReadoutRow
                   label={t("signingFirmwareLabel")}
-                  value={`${signing.capability.firmware_name}${
-                    signing.capability.firmware_version
-                      ? ` ${signing.capability.firmware_version}`
-                      : ""
-                  }`}
+                  value={[signed.capability.firmware_name, signed.capability.firmware_version].filter(Boolean).join(" ")}
                 />
-              ) : null}
-              {signing.counters?.observed !== true ? (
+              )}
+              {counters === null ? (
                 // No signing observer on the agent: nothing was measured.
-                <ReadRow
-                  label={t("signingCountersLabel")}
-                  value={t("signingNotMeasured")}
-                />
+                <ReadoutRow text label={t("signingCountersLabel")} value={t("signingNotMeasured")} />
               ) : (
                 <>
-                  <ReadRow
-                    label={t("signingTxLabel")}
-                    value={
-                      signing.counters.tx_signed_count === null
-                        ? t("signingNotMeasured")
-                        : String(signing.counters.tx_signed_count)
-                    }
-                  />
-                  <ReadRow
-                    label={t("signingRxLabel")}
-                    value={
-                      signing.counters.rx_signed_count === null
-                        ? t("signingNotMeasured")
-                        : String(signing.counters.rx_signed_count)
-                    }
-                  />
-                  <ReadRow
+                  <ReadoutRow label={t("signingTxLabel")} value={count(counters.tx_signed_count) ?? t("signingNotMeasured")} />
+                  <ReadoutRow label={t("signingRxLabel")} value={count(counters.rx_signed_count) ?? t("signingNotMeasured")} />
+                  <ReadoutRow
                     label={t("signingLastRxLabel")}
                     value={
-                      signing.counters.last_signed_rx_at != null
-                        ? formatLogTime(
-                            new Date(
-                              signing.counters.last_signed_rx_at * 1000,
-                            ).toISOString(),
-                          )
+                      counters.last_signed_rx_at != null
+                        ? formatLogTime(new Date(counters.last_signed_rx_at * 1000).toISOString())
                         : t("signingNoneSeen")
                     }
                   />
                 </>
               )}
-              <p className="text-2xs text-text-tertiary">
-                {t("signingEnrollHint")}
-              </p>
             </>
           )}
-        </div>
-      ) : null}
-
+        </Card>
+      </CardPairs>
       {armedOverrideDialog}
-    </Section>
+    </>
   );
 }

@@ -24,6 +24,11 @@ export const AGENT_SERVICE_RESTART_TIMEOUT_MS = 40_000;
  * margin for the Mission Control proxy hop in front of it. */
 export const AGENT_SERVICE_RESTART_CLIENT_TIMEOUT_MS = AGENT_SERVICE_RESTART_TIMEOUT_MS + 5_000;
 
+/** Deadline for the calls that wait on the node's Wi-Fi manager (join, scan,
+ * leave): the agent holds one up to 45 s and then answers for itself, so
+ * Mission Control waits past that instead of calling a slow join a failure. */
+export const WIFI_COMMAND_TIMEOUT_MS = 50_000;
+
 /** Combine a caller-supplied signal with a fresh timeout signal. The
  * result aborts when either fires. Falls back to manual fan-in when the
  * runtime lacks `AbortSignal.any`. */

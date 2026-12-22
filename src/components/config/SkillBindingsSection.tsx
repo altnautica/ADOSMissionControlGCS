@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { Keyboard, Gamepad2, X, RotateCcw } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -162,21 +163,16 @@ export function SkillBindingsSection() {
   const isDefault = activeLoadoutId === DEFAULT_LOADOUT_ID;
 
   return (
-    <section className="rounded border border-border-default bg-bg-secondary p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-medium text-text-primary">{t("title")}</h2>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<RotateCcw size={12} />}
-            onClick={() => setConfirmReset(true)}
-          >
-            {t("resetToDefaults")}
-          </Button>
-        </div>
-      </div>
-
+    <Card
+      title={t("title")}
+      help={t("configHint")}
+      bodyClassName="gap-3"
+      trailing={
+        <Button variant="ghost" size="sm" className="pointer-coarse:min-h-12" icon={<RotateCcw size={12} />} onClick={() => setConfirmReset(true)}>
+          {t("resetToDefaults")}
+        </Button>
+      }
+    >
       <ConfirmDialog
         open={confirmReset}
         title={t("resetConfirmTitle")}
@@ -187,25 +183,21 @@ export function SkillBindingsSection() {
         onCancel={() => setConfirmReset(false)}
       />
 
-      <p className="mb-4 text-xs text-text-secondary">{t("configHint")}</p>
-
-      <div className="mb-4">
-        <LoadoutPresetBar />
-      </div>
+      <LoadoutPresetBar />
 
       {boundSlots.length === 0 ? (
-        <p className="py-4 text-center text-sm text-text-secondary">
+        <p className="py-4 text-center text-xs text-text-tertiary">
           {isDefault ? t("noBindings") : t("noBindingsPreset")}
         </p>
       ) : (
-        <div className="overflow-hidden rounded border border-border-default">
+        <div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-bg-tertiary text-xs text-text-secondary">
+            <table className="w-full text-ui">
+              <thead className="text-2xs text-text-tertiary">
                 <tr>
-                  <th className="px-3 py-2 text-left">{t("colSkill")}</th>
-                  <th className="px-3 py-2 text-left">{t("colKey")}</th>
-                  <th className="px-3 py-2 text-left">{t("colButton")}</th>
+                  <th className="py-1.5 pr-3 text-left font-medium">{t("colSkill")}</th>
+                  <th className="px-3 py-1.5 text-left font-medium">{t("colKey")}</th>
+                  <th className="px-3 py-1.5 text-left font-medium">{t("colButton")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -222,10 +214,10 @@ export function SkillBindingsSection() {
                       key={slot.index}
                       className="border-t border-border-default"
                     >
-                      <td className="px-3 py-2 text-text-primary">
+                      <td className="py-1.5 pr-3 text-text-primary">
                         {labelForSlot(slot)}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-1.5">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
@@ -236,8 +228,8 @@ export function SkillBindingsSection() {
                                 : t("captureKey")
                             }
                             className={cn(
-                              "flex items-center gap-1 border px-2 py-0.5 text-xs font-mono",
-                              "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                              "flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 font-mono text-xs pointer-coarse:min-h-12",
+                              "focus-ring",
                               capKey
                                 ? "border-accent-primary text-accent-primary motion-safe:animate-pulse"
                                 : "border-border-default text-text-secondary hover:border-accent-primary",
@@ -258,14 +250,14 @@ export function SkillBindingsSection() {
                                 setSlotKey(loadout.id, slot.index, null)
                               }
                               aria-label={t("clearKey")}
-                              className="text-text-tertiary hover:text-status-error focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                              className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error focus-ring pointer-coarse:size-12"
                             >
                               <X size={12} aria-hidden="true" />
                             </button>
                           ) : null}
                         </div>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-1.5">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
@@ -278,8 +270,8 @@ export function SkillBindingsSection() {
                                 : t("captureButton")
                             }
                             className={cn(
-                              "flex items-center gap-1 border px-2 py-0.5 text-xs font-mono",
-                              "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                              "flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 font-mono text-xs pointer-coarse:min-h-12",
+                              "focus-ring",
                               capBtn
                                 ? "border-accent-primary text-accent-primary motion-safe:animate-pulse"
                                 : "border-border-default text-text-secondary hover:border-accent-primary",
@@ -306,7 +298,7 @@ export function SkillBindingsSection() {
                                 )
                               }
                               aria-label={t("clearButton")}
-                              className="text-text-tertiary hover:text-status-error focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                              className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error focus-ring pointer-coarse:size-12"
                             >
                               <X size={12} aria-hidden="true" />
                             </button>
@@ -325,6 +317,6 @@ export function SkillBindingsSection() {
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}
       </span>
-    </section>
+    </Card>
   );
 }

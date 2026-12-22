@@ -10,19 +10,19 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Cloud } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import type { SetupStatus } from "@/lib/agent/agent-api.generated";
 import {
-  ConfigReadonlyRow,
   ConfigSelectField,
   ConfigToggleField,
-  type ToggleConfirm,
+  ReadoutRow,
 } from "../ConfigFields";
+import { PollFailureNote } from "../Section";
+import { useSettingsForm } from "../SettingsForm";
 import { readConfigPath } from "../use-node-config";
 import { useNodeDirectAgent } from "../use-node-direct-agent";
-import { Section } from "../Section";
 
 type TunnelStatus = SetupStatus["remote_access"]["status"];
 
@@ -41,18 +41,22 @@ const TUNNEL_URL_KEYS = [
 
 /** The node's own report of its tunnel service, read from its setup status
  * over a connection attached to this node. Null while unread or when there
- * is no direct connection. */
+ * is no direct connection; `failed` when the newest read did not answer. */
 function useTunnelStatus(nodeDeviceId: string | null): {
   status: TunnelStatus | null;
   error: string | null;
   reachable: boolean;
+  failed: boolean;
+  fetchedAt: number | null;
 } {
   const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const [read, setRead] = useState<{
     client: unknown;
     status: TunnelStatus;
     error: string;
+    fetchedAt: number;
   } | null>(null);
+  const [failedClient, setFailedClient] = useState<unknown>(null);
   useEffect(() => {
     if (!client) return;
     let current = true;
@@ -65,10 +69,14 @@ function useTunnelStatus(nodeDeviceId: string | null): {
               client,
               status: s.remote_access.status,
               error: s.remote_access.error,
+              fetchedAt: Date.now(),
             });
+            setFailedClient(null);
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (current) setFailedClient(client);
+        });
     };
     load();
     const timer = setInterval(load, TUNNEL_POLL_MS);
@@ -83,80 +91,62 @@ function useTunnelStatus(nodeDeviceId: string | null): {
     status: mine?.status ?? null,
     error: mine?.error ? mine.error : null,
     reachable: client !== null,
+    failed: client !== null && failedClient === client,
+    fetchedAt: mine?.fetchedAt ?? null,
   };
 }
 
-export function CloudflareTunnelSection({
-  nodeDeviceId,
-  config,
-  readOnly,
-  setValue,
-}: {
-  nodeDeviceId: string | null;
-  config: Record<string, unknown> | null;
-  readOnly: boolean;
-  setValue: (key: string, value: string) => Promise<void>;
-}) {
-  const tunnel = useTunnelStatus(nodeDeviceId);
+export function CloudflareTunnelSection({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   const t = useTranslations("remoteAccess.cloudflare");
-  const providerOptions = [
-    { value: "none", label: t("optionNone") },
-    { value: "cloudflare", label: t("optionCloudflare") },
-  ];
-  // Turning the tunnel off takes the node off the internet, which also cuts
-  // an operator who is reaching it through that tunnel.
-  const tunnelOffConfirm = useMemo<ToggleConfirm>(
-    () => ({
-      when: (next) => !next,
-      title: t("offConfirmTitle"),
-      message: t("offConfirmMessage"),
-      confirmLabel: t("offConfirmAction"),
-    }),
-    [t],
-  );
+  const { config } = useSettingsForm();
+  const tunnel = useTunnelStatus(nodeDeviceId);
 
   return (
-    <Section title={t("title")} icon={Cloud} blurb={t("blurb")}>
+    <Card title={t("title")} help={t("blurb")}>
       <ConfigSelectField
         configKey="remote_access.provider"
         label={t("providerLabel")}
-        hint={t("providerHint")}
-        options={providerOptions}
-        config={config}
-        readOnly={readOnly}
-        setValue={setValue}
+        help={t("providerHint")}
+        options={[
+          { value: "none", label: t("optionNone") },
+          { value: "cloudflare", label: t("optionCloudflare") },
+        ]}
       />
+      {/* Turning the tunnel off takes the node off the internet, which also
+          cuts an operator who is reaching it through that tunnel. */}
       <ConfigToggleField
         configKey="remote_access.cloudflare.enabled"
         label={t("enabledLabel")}
-        hint={t("activeHint")}
-        config={config}
-        readOnly={readOnly}
-        setValue={setValue}
-        confirm={tunnelOffConfirm}
+        help={t("activeHint")}
+        confirm={(on) => on ? null : {
+          title: t("offConfirmTitle"),
+          message: t("offConfirmMessage"),
+          confirmLabel: t("offConfirmAction"),
+        }}
       />
-      <div className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-xs text-text-secondary">{t("statusLabel")}</span>
-          <span className="font-mono text-xs text-text-primary">
-            {!tunnel.reachable
-              ? t("statusNotMeasured")
-              : tunnel.status === null
-                ? t("statusUnknown")
-                : t(`status_${tunnel.status}`)}
-          </span>
-        </div>
-        {tunnel.error ? (
-          <p className="text-2xs text-status-error">{tunnel.error}</p>
-        ) : null}
-        <p className="text-2xs text-text-tertiary">{t("statusHint")}</p>
-      </div>
+      <ReadoutRow
+        text
+        label={t("statusLabel")}
+        help={t("statusHint")}
+        value={
+          !tunnel.reachable
+            ? t("statusNotMeasured")
+            : tunnel.status === null
+              ? t("statusUnknown")
+              : t(`status_${tunnel.status}`)
+        }
+      />
+      <PollFailureNote failed={tunnel.failed} fetchedAt={tunnel.fetchedAt} message={t("statusReadFailed")} />
+      {tunnel.error && <p className="text-xs text-status-error">{tunnel.error}</p>}
       {TUNNEL_URL_KEYS.map(([key, labelKey]) => {
-        const v = readConfigPath(config, key);
-        return typeof v === "string" && v.length > 0 ? (
-          <ConfigReadonlyRow key={key} configKey={key} label={t(labelKey)} config={config} />
+        const url = readConfigPath(config, key);
+        return typeof url === "string" && url.length > 0 ? (
+          <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5">
+            <span className="text-ui text-text-secondary">{t(labelKey)}</span>
+            <span className="min-w-0 font-mono text-xs break-all text-text-primary">{url}</span>
+          </div>
         ) : null;
       })}
-    </Section>
+    </Card>
   );
 }

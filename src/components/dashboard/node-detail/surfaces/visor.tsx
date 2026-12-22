@@ -38,7 +38,7 @@ export const VISOR_SURFACES: SurfaceSpec[] = [
     render: (ctx) => (
       <>
         <DashboardPinUnlockCard nodeDeviceId={surfaceNodeDeviceId(ctx)} />
-        <VisorOverview name={ctx.displayName} nodeDeviceId={surfaceNodeDeviceId(ctx)} />
+        <NodeHome ctx={ctx} />
       </>
     ),
   },

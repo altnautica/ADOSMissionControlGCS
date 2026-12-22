@@ -2,61 +2,71 @@
 
 /**
  * @module command/settings/DisplaySection
- * @description The node Settings "Display" page: the ground station's
- * boot-critical local-display renderer plus the HDMI kiosk it feeds.
- *
- * `ground_station.display.type` had no home in the node-configuration IA at
- * all — no settings page covered `ground_station.*` — so the only way to
- * change it was a bespoke picker on a hardware card. That matters because the
- * key is boot-critical: the display service gates its early startup on it, and
- * choosing a renderer that is not wired takes the on-box UI dark at the next
- * start, which is exactly the UI an operator uses to recover a node whose
- * network is down.
- *
- * Neither picker is re-implemented here. The page renders
- * {@link LocalDisplayCard}, which owns the presence detection (offer a renderer
- * only when the node reports it) and the danger confirmation, and
- * {@link HdmiKioskCard}, which already owns the kiosk target-URL write. One
- * key, one write path: a second picker is how the two drift and one of them
- * loses the guard.
- *
- * There is no kiosk on/off switch: the node starts the kiosk on every ground
- * station with an HDMI display and does not read `ground_station.kiosk.enabled`,
- * so a switch would report a state the node never applies. The page says how
- * the kiosk actually behaves instead.
+ * @description The ground station's local screen: which renderer it brings up
+ * at boot, and the HDMI kiosk. The renderer picker is the shared card, which
+ * offers only renderers the node reports and confirms the change, because the
+ * wrong one leaves the box with no local screen. The running kiosk applies a
+ * new resolution and turns itself off; turning it on again needs its service
+ * started, which the node's display route does.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
-import { Monitor } from "lucide-react";
-
-import { HdmiKioskCard } from "@/components/hardware/HdmiKioskCard";
 import { LocalDisplayCard } from "@/components/hardware/LocalDisplayCard";
+import { Card } from "@/components/ui/card";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
+import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
-import { Section } from "./Section";
+import { ConfigSelectField, ConfigTextField, ConfigToggleField } from "./ConfigFields";
+import { useSettingsForm } from "./SettingsForm";
+import { useNodeDirectAgent } from "./use-node-direct-agent";
+import { webAddressProblem } from "./web-address";
 
-export interface DisplaySectionProps {
+const KIOSK_ENABLED = "ground_station.kiosk.enabled";
+
+export function DisplaySection({ nodeDeviceId, relayReach }: {
   nodeDeviceId: string | null;
   relayReach: RelayReach | null;
-}
-
-export function DisplaySection({ nodeDeviceId, relayReach }: DisplaySectionProps) {
+}) {
   const t = useTranslations("nodeSettings.display");
+  const tNode = useTranslations("nodeSettings");
+  const { setValue } = useSettingsForm();
+  const direct = useNodeDirectAgent(nodeDeviceId);
 
   return (
-    <div className="space-y-4">
-      <Section title={t("rendererTitle")} icon={Monitor} blurb={t("rendererBlurb")}>
-        {/* The presence-gated, confirmation-guarded picker. */}
-        <LocalDisplayCard nodeDeviceId={nodeDeviceId} relayReach={relayReach} />
-      </Section>
-
-      <Section title={t("kioskTitle")} blurb={t("kioskBlurb")}>
-        <p className="text-2xs text-text-tertiary">
-          {t("kioskAlwaysOn")}
-        </p>
-        {/* The kiosk target URL's existing owner — reused, not re-implemented. */}
-        <HdmiKioskCard nodeDeviceId={nodeDeviceId} relayReach={relayReach} />
-      </Section>
-    </div>
+    <CardPairs>
+      <LocalDisplayCard nodeDeviceId={nodeDeviceId} relayReach={relayReach} />
+      <Card title={t("kioskTitle")} help={t("kioskBlurb")}>
+        <ConfigToggleField
+          configKey={KIOSK_ENABLED}
+          label={t("kioskEnabledLabel")}
+          help={t("kioskEnabledHint")}
+          write={async (value) => {
+            if (value === "true" && direct) {
+              await groundStationApiFromAgent(direct.agentUrl, direct.apiKey)?.setDisplay({ kiosk_enabled: true });
+            }
+            return setValue(KIOSK_ENABLED, value);
+          }}
+        />
+        <ConfigSelectField
+          configKey="ground_station.kiosk.resolution"
+          label={t("kioskResolutionLabel")}
+          help={t("kioskResolutionHint")}
+          options={[
+            { value: "auto", label: t("kioskResolutionAuto") },
+            { value: "720p", label: "720p" },
+            { value: "1080p", label: "1080p" },
+          ]}
+        />
+        <ConfigTextField
+          stacked
+          configKey="ground_station.kiosk.target_url"
+          label={t("kioskTargetUrl")}
+          help={t("kioskTargetUrlHint")}
+          placeholder={t("kioskTargetUrlDefault")}
+          validate={(url) => (webAddressProblem(url) ? tNode("webAddressInvalid") : null)}
+        />
+      </Card>
+    </CardPairs>
   );
 }

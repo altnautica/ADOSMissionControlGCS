@@ -39,8 +39,8 @@ import {
   adapterUsbLabel,
 } from "@/components/hardware/radio/adapter-health";
 import {
-  DIAG_LABEL,
   channelReading,
+  linkDiagLabel,
   managementReading,
   reachbackReading,
   regionReading,
@@ -94,6 +94,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
   const tq = useTranslations("command.radioNetworkHealthPanel");
   const t = useTranslations("hardware.radio");
   const tStore = useTranslations("blackbox");
+  const tr = useTranslations("command.radioHealthReading");
   const hasRadioSurface = useHasRadioSurface();
   const radio = useAgentCapabilitiesStore((s) => s.radio);
   const radioStackState = useAgentCapabilitiesStore((s) => s.radioStackState);
@@ -132,14 +133,14 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
 
   if (!hasRadioSurface) return null;
 
-  const region = regionReading(radio);
-  const channel = channelReading(radio);
-  const rfLink = rfLinkReading(radio, recentEvents);
+  const region = regionReading(radio, tr);
+  const channel = channelReading(radio, tr);
+  const rfLink = rfLinkReading(radio, recentEvents, tr);
   const txActive = radio?.txActive === true;
-  const stack = stackReading(radioStackState);
-  const mgmt = managementReading(managementLink);
-  const reachback = reachbackReading(mgmtLinkMode, mgmtFailoverIface);
-  const rehome = rehomeReading(usbRehomeState, usbRehomeAttempts);
+  const stack = stackReading(radioStackState, tr);
+  const mgmt = managementReading(managementLink, tr);
+  const reachback = reachbackReading(mgmtLinkMode, mgmtFailoverIface, tr);
+  const rehome = rehomeReading(usbRehomeState, usbRehomeAttempts, tr);
 
   // PHY muted: the adapter is at the muted txpower floor, injecting frames
   // yet radiating nothing. The agent advances tx_bytes so the link reads
@@ -214,7 +215,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
         {linkDiag != null ? (
           <Indicator
             label={tq("linkDiagnosis")}
-            value={DIAG_LABEL[linkDiag] ?? linkDiag}
+            value={linkDiagLabel(linkDiag, tr)}
             tone={linkDiagTone(linkDiag)}
           />
         ) : null}

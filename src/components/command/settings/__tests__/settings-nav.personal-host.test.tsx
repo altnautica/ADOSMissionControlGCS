@@ -1,11 +1,9 @@
 /**
- * @module command/settings/__tests__/settings-nav.this-computer
+ * @module command/settings/__tests__/settings-nav.personal-host
  * @description A ground station on somebody's own computer runs a smaller
  * service set than one on a dedicated box: no access point, no HDMI kiosk, no
- * status panel, no uplink router. Those pages must not be offered there (they
- * would present settings the node never applies), and the "This computer" page
- * must appear in their place — only on a personal ground station, never on an
- * appliance and never on another profile.
+ * status panel, no uplink router. Those pages must not be offered there: they
+ * would present settings the node never applies.
  * @license GPL-3.0-only
  */
 
@@ -29,7 +27,7 @@ function ctx(
     hostKind,
     config: { ground_station: { display: { type: "auto" } } },
     readOnly: false,
-    setValue: async () => {},
+    setValue: async () => true,
     demoMode: false,
   };
 }
@@ -45,29 +43,23 @@ describe("settings pages on a personal ground station", () => {
     expect(ids).not.toContain("display");
   });
 
-  it("offers This computer instead", () => {
-    expect(visibleIds(ctx("ground-station", "personal"))).toContain(
-      "this-computer",
-    );
-  });
-
-  it("keeps every page on an appliance", () => {
-    const ids = visibleIds(ctx("ground-station", "appliance"));
+  it.each(["appliance", null] as const)("keeps every page while the host kind is %s", (hostKind) => {
+    const ids = visibleIds(ctx("ground-station", hostKind));
     expect(ids).toContain("network");
     expect(ids).toContain("display");
-    expect(ids).not.toContain("this-computer");
+  });
+});
+
+describe("the network row", () => {
+  it("opens the ground station's Network tab instead of a second page", () => {
+    const row = SETTINGS_NAV_ITEMS.find((i) => i.id === "network");
+    expect(row?.opensTab).toBe("network");
+    expect(row?.render).toBeUndefined();
   });
 
-  it("shows This computer on no other profile", () => {
-    for (const profile of [
-      "drone",
-      "workstation",
-      "compute",
-      "visor",
-    ] as NodeProfile[]) {
-      expect(visibleIds(ctx(profile, "personal"))).not.toContain(
-        "this-computer",
-      );
+  it("is not offered where no uplink router runs", () => {
+    for (const profile of ["drone", "workstation", "compute", "visor"] as NodeProfile[]) {
+      expect(visibleIds(ctx(profile, "appliance"))).not.toContain("network");
     }
   });
 });

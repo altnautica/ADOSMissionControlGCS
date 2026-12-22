@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/select";
+import { SettingSelect } from "@/components/ui/setting-row";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 import type { SelectOptionGroup } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useSettingsStore, type ThemeMode } from "@/stores/settings-store";
@@ -67,25 +68,27 @@ export function ThemeSection(): React.ReactNode {
   ], [t]);
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-sm font-semibold text-text-primary">{t("title")}</h2>
-
-      <Card>
-        <div className="space-y-4">
-          <Select
-            label={t("theme")}
-            value={themeMode}
-            onChange={(value) => setThemeMode(value as ThemeMode)}
-            options={themeOptions}
-            placeholder={t("selectTheme")}
-            searchable
-            maxHeight={480}
-          />
-        </div>
+    <CardPairs>
+      <Card title={t("theme")}>
+        <SettingSelect
+          label={t("colours")}
+          value={themeMode}
+          onChange={(value) => setThemeMode(value as ThemeMode)}
+          options={themeOptions}
+          placeholder={t("selectTheme")}
+          searchable
+          maxHeight={480}
+        />
       </Card>
-
-      <Card title={t("accentColor")}>
-        <div className="flex flex-wrap gap-3">
+      <Card
+        title={t("accentColor")}
+        trailing={
+          <span className="text-2xs text-text-tertiary">
+            {t(ACCENT_COLORS.find((c) => c.value === accentColor)?.value ?? "blue")}
+          </span>
+        }
+      >
+        <div className="flex flex-wrap gap-2">
           {ACCENT_COLORS.map((color) => (
             <button
               key={color.value}
@@ -94,10 +97,8 @@ export function ThemeSection(): React.ReactNode {
               aria-label={t(color.value)}
               aria-pressed={accentColor === color.value}
               className={cn(
-                "w-12 h-12 border-2 transition cursor-pointer",
-                accentColor === color.value
-                  ? "border-text-primary scale-110"
-                  : "border-transparent hover:border-border-default",
+                "h-12 w-12 cursor-pointer rounded-md border-2 transition-colors duration-press focus-ring",
+                accentColor === color.value ? "border-text-primary" : "border-transparent hover:border-border-strong",
               )}
               // The swatch previews the accent itself, so it is the preset
               // hue, not the current theme's accent token.
@@ -106,14 +107,7 @@ export function ThemeSection(): React.ReactNode {
             />
           ))}
         </div>
-        <p className="text-2xs text-text-tertiary mt-2">
-          {t("selected", {
-            name: t(
-              ACCENT_COLORS.find((c) => c.value === accentColor)?.value ?? "blue",
-            ),
-          })}
-        </p>
       </Card>
-    </div>
+    </CardPairs>
   );
 }

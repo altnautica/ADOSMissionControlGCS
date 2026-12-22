@@ -14,7 +14,7 @@
  * @license GPL-3.0-only
  */
 
-import { timedFetch } from "@/lib/agent/agent-client/timeout";
+import { timedFetch, WIFI_COMMAND_TIMEOUT_MS } from "@/lib/agent/agent-client/timeout";
 import { isDemoMode } from "@/lib/utils";
 
 export interface AgentRequestContext {
@@ -97,6 +97,7 @@ async function send(
   ctx: AgentRequestContext,
   path: string,
   init?: RequestInit,
+  timeoutMs?: number,
 ): Promise<{ status: number; text: string }> {
   // DEMO-MODE BRANCH (gated on isDemoMode, real fleets unaffected): the demo
   // agent URL `mock://demo` is not an HTTP endpoint, so the in-memory demo
@@ -113,7 +114,7 @@ async function send(
     ...(init?.headers as Record<string, string>),
   };
   if (ctx.apiKey) headers["X-ADOS-Key"] = ctx.apiKey;
-  const res = await timedFetch(`${ctx.baseUrl}${path}`, { ...init, headers });
+  const res = await timedFetch(`${ctx.baseUrl}${path}`, { ...init, headers }, timeoutMs);
   return { status: res.status, text: await res.text().catch(() => "") };
 }
 
@@ -121,8 +122,9 @@ async function request<T>(
   ctx: AgentRequestContext,
   path: string,
   init?: RequestInit,
+  timeoutMs?: number,
 ): Promise<T> {
-  const { status, text } = await send(ctx, path, init);
+  const { status, text } = await send(ctx, path, init, timeoutMs);
   let json: unknown = null;
   try {
     json = text ? (JSON.parse(text) as unknown) : null;
@@ -246,6 +248,8 @@ export async function scanWifi(
   const raw = await request<{ networks?: unknown }>(
     ctx,
     "/api/v1/network/client/scan",
+    undefined,
+    WIFI_COMMAND_TIMEOUT_MS,
   );
   if (!Array.isArray(raw.networks)) return [];
   const out: WifiScanNetwork[] = [];
@@ -285,6 +289,7 @@ export async function joinWifi(
     ctx,
     "/api/v1/network/client/join",
     { method: "PUT", body: JSON.stringify(body) },
+    WIFI_COMMAND_TIMEOUT_MS,
   );
   return {
     joined: raw.joined === true,
@@ -302,6 +307,7 @@ export async function leaveWifi(
     ctx,
     "/api/v1/network/client",
     { method: "DELETE" },
+    WIFI_COMMAND_TIMEOUT_MS,
   );
   return {
     left: raw.left === true,

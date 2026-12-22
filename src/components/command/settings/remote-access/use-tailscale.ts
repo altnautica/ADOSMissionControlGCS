@@ -32,6 +32,10 @@ export interface TailscaleController {
   /** False when no connection serves this node; nothing else is meaningful. */
   reachable: boolean;
   status: TailscaleStatus | null;
+  /** The newest status read did not answer. */
+  failed: boolean;
+  /** Wall-clock ms of the status shown, or null before the first. */
+  fetchedAt: number | null;
   /** Login link returned by the last Connect, until the node reports Running. */
   authUrl: string | null;
   busy: TailscaleAction | null;
@@ -71,7 +75,8 @@ export function isTailnetUrl(agentUrl: string | null | undefined): boolean {
 export function useTailscale(nodeDeviceId: string | null): TailscaleController {
   const direct = useNodeDirectAgent(nodeDeviceId);
   const client = direct?.client ?? null;
-  const [read, setRead] = useState<{ client: unknown; status: TailscaleStatus } | null>(null);
+  const [read, setRead] = useState<{ client: unknown; status: TailscaleStatus; fetchedAt: number } | null>(null);
+  const [failedClient, setFailedClient] = useState<unknown>(null);
   const [authUrl, setAuthUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<TailscaleAction | null>(null);
   const [error, setError] = useState<TailscaleActionError | null>(null);
@@ -89,9 +94,13 @@ export function useTailscale(nodeDeviceId: string | null): TailscaleController {
       client
         .getTailscaleStatus()
         .then((status) => {
-          if (current) setRead({ client, status });
+          if (!current) return;
+          setRead({ client, status, fetchedAt: Date.now() });
+          setFailedClient(null);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (current) setFailedClient(client);
+        });
     };
     load();
     const timer = setInterval(load, pending ? POLL_BUSY_MS : POLL_IDLE_MS);
@@ -120,7 +129,8 @@ export function useTailscale(nodeDeviceId: string | null): TailscaleController {
           status = await client.logoutTailscale();
           setAuthUrl(null);
         }
-        setRead({ client, status });
+        setRead({ client, status, fetchedAt: Date.now() });
+        setFailedClient(null);
       } catch (err) {
         setError({ action, code: errorCode(err) });
       } finally {
@@ -138,6 +148,8 @@ export function useTailscale(nodeDeviceId: string | null): TailscaleController {
   return {
     reachable: client !== null,
     status: mine,
+    failed: client !== null && failedClient === client,
+    fetchedAt: mine === null ? null : (read?.fetchedAt ?? null),
     authUrl: liveAuthUrl,
     busy,
     error,

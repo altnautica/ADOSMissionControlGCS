@@ -19,7 +19,7 @@
  */
 
 import {
-  Fragment,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -29,45 +29,41 @@ import {
 import { useTranslations } from "next-intl";
 import { useUiStore } from "@/stores/ui-store";
 import { useUiPrefsStore } from "@/stores/ui-prefs-store";
+import { guardLeave } from "@/stores/dirty-panels-store";
+import { Page } from "@/components/ui/page";
+import { InfoNote } from "@/components/command/settings/Section";
+import { SettingsForm } from "@/components/command/settings/SettingsForm";
 import { useNodeConfig } from "@/components/command/settings/use-node-config";
-import { useNodeHost } from "@/components/command/settings/use-node-host";
+import { useNodeHostKind } from "@/components/command/settings/use-node-host";
 import { useStableRelayReach } from "@/hooks/use-stable-relay-reach";
 import type { SettingsPageContext } from "@/components/command/settings/settings-nav";
 import type { SurfaceContext } from "../surface-types";
 import { surfaceNodeDeviceId } from "../surface-types";
 import { NodeSubNav, type SubNavSection } from "./NodeSubNav";
 import { AgentShowcase } from "./AgentShowcase";
-import { resolveAgentNav, resolveSubpage } from "./agent-nav-sections";
+import { resolveAgentNav, resolveSubpage, subpageLabelKey } from "./agent-nav-sections";
 import { SurfaceErrorBoundary, SurfaceBody } from "../SurfaceErrorBoundary";
 import { SegmentedPane } from "../SegmentedPane";
 import { useDemoMode } from "@/hooks/use-demo-mode";
 
 const DEFAULT_PANEL = "system";
 
-const NOTE_MUTED =
-  "rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-2xs text-text-tertiary";
-const NOTE_ERROR =
-  "rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-2xs text-status-error";
-
 /**
- * The config-transport banner: no path to the node, a first read in flight, or
- * a read that failed. Rendered only above a page that reads the node config —
+ * The config-transport banner: no path to the node, or a read that failed (a
+ * first read in flight shows as placeholders in the fields). Rendered only above a page that reads the node config —
  * "Could not read the node configuration" over Health, Logs, Wi-Fi or Operating
  * region would be a false alarm about a document those pages never open.
  */
-function ConfigBanner({
-  readOnly,
-  firstLoad,
-  failed,
-}: {
-  readOnly: boolean;
-  firstLoad: boolean;
-  failed: boolean;
-}) {
+function ConfigBanner({ readOnly, failed }: { readOnly: boolean; failed: boolean }) {
   const t = useTranslations("nodeSettings");
-  if (readOnly) return <div className={NOTE_MUTED}>{t("readOnlyNoAgent")}</div>;
-  if (firstLoad) return <div className={NOTE_MUTED}>{t("loading")}</div>;
-  if (failed) return <div className={NOTE_ERROR}>{t("loadFailed")}</div>;
+  if (readOnly) return <InfoNote>{t("readOnlyNoAgent")}</InfoNote>;
+  if (failed) {
+    return (
+      <div role="alert" className="rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
+        {t("loadFailed")}
+      </div>
+    );
+  }
   return null;
 }
 
@@ -110,14 +106,14 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
 
   const profile = ctx.drone.profile ?? "drone";
   const demoMode = useDemoMode();
-  const host = useNodeHost(nodeDeviceId);
+  const hostKind = useNodeHostKind(nodeDeviceId);
   const settingsCtx: SettingsPageContext = useMemo(
     () => ({
       droneId: ctx.droneId,
       nodeDeviceId,
       relayReach,
       profile,
-      hostKind: host.hostKind,
+      hostKind,
       config,
       readOnly,
       setValue,
@@ -128,7 +124,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
       nodeDeviceId,
       relayReach,
       profile,
-      host.hostKind,
+      hostKind,
       config,
       readOnly,
       setValue,
@@ -157,13 +153,26 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
   // "you are reading the Health page".
   const requestedMissing = entries.length > 0 && activeId !== requested.id;
 
+  // Every way to another sub-page asks about unsaved edits first. A row that
+  // belongs to a top-level tab opens that tab.
+  const openPage = useCallback(
+    (id: string) => {
+      const tab = sections.flatMap((s) => s.items).find((e) => e.id === id)?.opensTab;
+      guardLeave(() => {
+        if (tab) useUiStore.getState().setPendingDetailTab(tab);
+        else setActive(id);
+      });
+    },
+    [sections],
+  );
+
   // Consume a deep-link handoff (a persisted or Cmd+K jump to a now-nested id).
   useEffect(() => {
     if (pendingAgentPanel) {
-      setActive(pendingAgentPanel);
+      openPage(pendingAgentPanel);
       setPendingAgentPanel(null);
     }
-  }, [pendingAgentPanel, setPendingAgentPanel]);
+  }, [pendingAgentPanel, setPendingAgentPanel, openPage]);
 
   // Remember the last sub-page per node so re-opening the Agent page returns
   // to it — but only when the node actually offered it. Writing the FALLBACK
@@ -184,6 +193,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
           id: entry.id,
           label: entry.label ?? tRoot(entry.labelKey),
           icon: entry.icon,
+          external: entry.opensTab !== undefined,
         })),
       })),
     [sections, tRoot],
@@ -208,41 +218,44 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
     );
   }
 
-  // The scrolling pane, subtitle and transport banners every configuration
-  // page renders inside. Shared by a standalone config row and by the Setup
-  // segment of a merged subsystem, so a merged page is not a second-class
-  // one that silently loses its banners.
+  // The scrolling pane, title, banners and change bar every configuration page
+  // renders inside. Shared by a standalone config row and by the Setup segment
+  // of a merged subsystem. Keyed by node and page, so an unsaved value typed
+  // for one node can never show over another or be written to it.
   const configChrome = (pane: {
+    labelKey: string;
+    label?: string;
+    helpKey?: string;
     readsConfig: boolean;
     render: () => ReactNode;
   }) => (
-    <div className="flex-1 min-w-0 overflow-y-auto">
-      <div className="space-y-4 p-4">
-        <p className="text-xs text-text-secondary">
-          {ctx.relayReach !== null ? t("subtitleRelayed") : t("subtitle")}
-        </p>
-
-        {pane.readsConfig ? (
-          <ConfigBanner
-            readOnly={readOnly}
-            firstLoad={loading && config === null}
-            failed={error !== null}
-          />
-        ) : null}
-
-        {/* Key the page body by node id so a field's local draft / pending
-            state (an unsaved value the operator typed) cannot survive a switch
-            from node A to B — the fields render the same instances in place,
-            so without a remount `draft ?? current` would show A's value over B
-            and Apply would write it to the wrong node. The active sub-page
-            lives outside this key, so the operator stays on the same page
-            across the switch. */}
-        <Fragment key={ctx.droneId}>
+    <div className="min-w-0 flex-1 overflow-y-auto">
+      <SettingsForm
+        key={`${ctx.droneId}:${activeId}`}
+        panelId={`node-settings:${ctx.droneId}`}
+        config={config}
+        loading={loading}
+        readOnly={readOnly}
+        setValue={setValue}
+      >
+        <Page
+          variant="wide"
+          title={pane.label ?? tRoot(pane.labelKey)}
+          help={
+            <>
+              {pane.helpKey && <p className="mb-1.5">{tRoot(pane.helpKey)}</p>}
+              <p>{ctx.relayReach !== null ? t("subtitleRelayed") : t("subtitle")}</p>
+            </>
+          }
+        >
+          {pane.readsConfig && <ConfigBanner readOnly={readOnly} failed={error !== null} />}
           <SurfaceBody render={pane.render} />
-        </Fragment>
-      </div>
+        </Page>
+      </SettingsForm>
     </div>
   );
+
+  const missingLabelKey = subpageLabelKey(active);
 
   return (
     <div className="flex-1 flex min-h-0 overflow-hidden">
@@ -250,7 +263,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
         title={tRoot("dronePanel.agent")}
         sections={subNavSections}
         activeId={activeId}
-        onSelect={setActive}
+        onSelect={openPage}
       />
       <div
         id="node-subnav-panel"
@@ -258,8 +271,12 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
         className="flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col"
       >
         {requestedMissing && (
-          <div className={`m-3 ${NOTE_MUTED}`} role="status">
-            {t("pageUnavailableHere", { page: active })}
+          <div className="m-3" role="status">
+            <InfoNote>
+              {missingLabelKey
+                ? t("pageUnavailableHere", { page: tRoot(missingLabelKey) })
+                : t("pageUnavailable")}
+            </InfoNote>
           </div>
         )}
         {/* One boundary per SUB-PAGE, keyed by its id — not one around the
@@ -297,10 +314,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
               ]}
             />
           ) : activeItem?.isConfigPage ? (
-            configChrome({
-              readsConfig: activeItem.readsConfig,
-              render: activeItem.render,
-            })
+            configChrome(activeItem)
           ) : activeItem ? (
             <SurfaceBody render={activeItem.render} />
           ) : null}

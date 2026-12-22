@@ -18,11 +18,10 @@
 import type { ReactNode } from "react";
 import {
   BatteryMedium,
-  CircleUser,
   Fingerprint,
   Globe,
   HeartPulse,
-  Laptop,
+  Info,
   Layers,
   Monitor,
   Network,
@@ -34,22 +33,20 @@ import {
   Video,
   Waypoints,
   Wifi,
-  Wrench,
 } from "lucide-react";
 
 import type { NodeProfile } from "@/lib/nodes/node-profile";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
+import type { SetConfigValue } from "./use-node-config";
 import type { HostKind } from "./use-node-host";
 import { RegulatoryRegionPanel } from "@/components/command/system/RegulatoryRegionPanel";
-import { ProfilePage, AdvancedPage } from "./CorePages";
+import { AboutSection } from "./AboutSection";
 import { RemoteAccessPage } from "./remote-access/RemoteAccessPage";
 import { VideoSection } from "./VideoSection";
 import { RadioSection } from "./RadioSection";
 import { VisionPerceptionSection } from "./VisionPerceptionSection";
 import { SwarmSection } from "./SwarmSection";
-import { NetworkUplinkSection } from "./NetworkUplinkSection";
 import { DisplaySection } from "./DisplaySection";
-import { ThisComputerCard } from "./ThisComputerCard";
 import { WifiClientSection } from "./WifiClientSection";
 import { CellularSection } from "./CellularSection";
 import { MacPinSection } from "./MacPinSection";
@@ -79,13 +76,12 @@ export interface SettingsPageContext {
   profile: NodeProfile;
   /** What kind of machine the node runs on. `"personal"` means somebody's own
    * laptop or desktop: it has no access point, HDMI kiosk, status panel or
-   * uplink router, so those pages are not offered and "This computer" takes
-   * their place. Absent on a node that has not answered yet, which reads as an
-   * appliance — the configuration every node had before the field existed. */
-  hostKind: HostKind;
+   * uplink router, so those pages are not offered. Null on a node that has not
+   * said, which the gates treat like a dedicated box. */
+  hostKind: HostKind | null;
   config: Record<string, unknown> | null;
   readOnly: boolean;
-  setValue: (key: string, value: string) => Promise<void>;
+  setValue: SetConfigValue;
   /** Demo mode is on (reactive; demo shows every capability-gated page). */
   demoMode: boolean;
 }
@@ -96,9 +92,13 @@ export interface SettingsNavItem {
   /** Full i18n path for the sidebar label. */
   labelKey: string;
   icon: ReactNode;
-  /** Whether the page's body reads the node configuration — every page whose
-   * render takes `config` / `readOnly` / `setValue`. The Agent page shows the
-   * config loading / read-only / read-failure banners only while such a page
+  /** Full i18n path for the explanation behind the page title's info icon. */
+  helpKey?: string;
+  /** The page lives on this top-level tab of the node: the row opens the tab
+   * instead of a body of its own, so one setting never has two pages. */
+  opensTab?: string;
+  /** Whether the page's body reads the node configuration. The Agent page shows
+   * the config loading / read-only / read-failure banners only while such a page
    * is open: Wi-Fi scans the radio and Operating region writes the regulatory
    * domain, each over its own endpoint, so a "could not read the node
    * configuration" banner over either would be a false alarm. */
@@ -117,7 +117,7 @@ export interface SettingsNavItem {
    * information architecture.
    */
   mergeInto?: string;
-  render: (ctx: SettingsPageContext) => ReactNode;
+  render?: (ctx: SettingsPageContext) => ReactNode;
 }
 
 const isRadioProfile = (ctx: SettingsPageContext) =>
@@ -126,52 +126,27 @@ const isDroneProfile = (ctx: SettingsPageContext) => ctx.profile === "drone";
 
 export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   {
-    id: "profile",
-    labelKey: "nodeSettings.profile.title",
-    icon: <CircleUser size={14} />,
+    id: "about",
+    labelKey: "nodeSettings.about.title",
+    icon: <Info size={14} />,
     readsConfig: true,
-    render: (ctx) => <ProfilePage config={ctx.config} />,
+    render: (ctx) => <AboutSection hostKind={ctx.hostKind} />,
   },
   {
     id: "network",
     labelKey: "nodeSettings.network.title",
     icon: <Network size={14} />,
-    readsConfig: true,
-    // Uplinks, failover, the access point's own settings: all of it belongs to
-    // the uplink router, which a personal computer does not run (its Wi-Fi and
-    // routes are its owner's). "This computer" carries the one reach setting it
-    // does have.
-    when: (ctx) => ctx.hostKind !== "personal",
-    render: (ctx) => (
-      <NetworkUplinkSection
-        nodeDeviceId={ctx.nodeDeviceId}
-        profile={ctx.profile}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
-  },
-  {
-    id: "this-computer",
-    labelKey: "nodeSettings.thisComputer.title",
-    icon: <Laptop size={14} />,
-    readsConfig: true,
-    // Only a ground station can land on a personal computer, and only there does
-    // this page exist: an appliance's reach is not a question.
-    when: (ctx) =>
-      ctx.profile === "ground-station" && ctx.hostKind === "personal",
-    render: (ctx) => (
-      <ThisComputerCard
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    readsConfig: false,
+    opensTab: "network",
+    // Uplinks, failover and the access point belong to the uplink router, which
+    // only a dedicated ground station runs: a personal computer's Wi-Fi and
+    // routes are its owner's.
+    when: (ctx) => ctx.profile === "ground-station" && ctx.hostKind !== "personal",
   },
   {
     id: "wifi",
     labelKey: "nodeSettings.wifi.title",
+    helpKey: "nodeSettings.wifi.blurb",
     icon: <Wifi size={14} />,
     // Scans and joins networks over the agent's own Wi-Fi endpoints; it never
     // reads the persisted config, so the config banners do not apply.
@@ -181,6 +156,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   {
     id: "cellular",
     labelKey: "nodeSettings.cellular.title",
+    helpKey: "nodeSettings.cellular.blurb",
     icon: <Signal size={14} />,
     // The modem view, usage and writes ride the ground station's own modem
     // route; the page never opens the config document.
@@ -188,60 +164,35 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // Only a ground station runs a modem manager. No drone or workstation
     // service reads a cellular setting, so the page is not offered there.
     when: (ctx) => ctx.profile === "ground-station",
-    render: (ctx) => (
-      <CellularSection
-        nodeDeviceId={ctx.nodeDeviceId}
-        profile={ctx.profile}
-        readOnly={ctx.readOnly}
-      />
-    ),
+    render: (ctx) => <CellularSection nodeDeviceId={ctx.nodeDeviceId} />,
   },
   {
     id: "mac-pin",
     labelKey: "nodeSettings.macPin.title",
+    helpKey: "nodeSettings.macPin.blurb",
     icon: <Fingerprint size={14} />,
     readsConfig: true,
-    render: (ctx) => (
-      <MacPinSection
-        nodeDeviceId={ctx.nodeDeviceId}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: (ctx) => <MacPinSection nodeDeviceId={ctx.nodeDeviceId} />,
   },
   {
     id: "discovery",
     labelKey: "nodeSettings.discovery.title",
+    helpKey: "nodeSettings.discovery.blurb",
     icon: <Radar size={14} />,
     readsConfig: true,
-    render: (ctx) => (
-      <DiscoverySection
-        nodeDeviceId={ctx.nodeDeviceId}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: (ctx) => <DiscoverySection nodeDeviceId={ctx.nodeDeviceId} />,
   },
   {
     id: "mavlink",
     labelKey: "nodeSettings.mavlinkRouting.title",
+    helpKey: "nodeSettings.mavlinkRouting.blurb",
     icon: <Route size={14} />,
     readsConfig: true,
     // MAVLink routing (FC transport, router identity, signing, relay rates) is
     // the FC-connected drone's surface — a ground station or workstation has no
     // MAVLink router to configure, so the page never appears there.
     when: isDroneProfile,
-    render: (ctx) => (
-      <MavlinkRoutingSection
-        nodeDeviceId={ctx.nodeDeviceId}
-        profile={ctx.profile}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: (ctx) => <MavlinkRoutingSection nodeDeviceId={ctx.nodeDeviceId} />,
   },
   {
     // `radio-config`, not `radio`: the live air-side Link page owns `radio`,
@@ -250,6 +201,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // can no longer collide.
     id: "radio-config",
     labelKey: "nodeSettings.radio.title",
+    helpKey: "nodeSettings.radio.blurb",
     mergeInto: "radio",
     icon: <RadioTower size={14} />,
     readsConfig: true,
@@ -257,33 +209,19 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // radio's own page. A workstation carries no radio, so it never appears
     // there; it sits directly under the live Link page it configures.
     when: isRadioProfile,
-    render: (ctx) => (
-      <RadioSection
-        nodeDeviceId={ctx.nodeDeviceId}
-        profile={ctx.profile}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: (ctx) => <RadioSection nodeDeviceId={ctx.nodeDeviceId} profile={ctx.profile} />,
   },
   {
     id: "swarm",
     labelKey: "nodeSettings.swarm.title",
+    helpKey: "nodeSettings.swarm.blurb",
     icon: <Waypoints size={14} />,
     readsConfig: true,
     // Swarm coordination is a drone-fleet surface — it does not apply to a
     // ground station or workstation even when their stored config carries the
     // block. Every agent config carries the `swarm` block (schema defaults).
     when: (ctx) => isDroneProfile(ctx),
-    render: (ctx) => (
-      <SwarmSection
-        droneId={ctx.droneId}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: (ctx) => <SwarmSection droneId={ctx.droneId} />,
   },
   {
     // `battery-config`, not `battery`: the live Battery page owns that id in
@@ -291,23 +229,19 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // renders as its Setup segment.
     id: "battery-config",
     labelKey: "nodeSettings.battery.title",
+    helpKey: "nodeSettings.battery.blurb",
     mergeInto: "battery",
     icon: <BatteryMedium size={14} />,
     readsConfig: true,
     // The battery engine reads the flight controller's battery reports, so
     // only a drone runs it, the same profile gate the swarm page uses.
     when: (ctx) => isDroneProfile(ctx),
-    render: (ctx) => (
-      <BatterySection
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: () => <BatterySection />,
   },
   {
     id: "video",
     labelKey: "nodeSettings.video.title",
+    helpKey: "nodeSettings.video.blurb",
     mergeInto: "cameras",
     icon: <Video size={14} />,
     readsConfig: true,
@@ -316,14 +250,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // pipeline, so neither is offered the page; the radio half that used to
     // live here moved to the Radio page above.
     when: isDroneProfile,
-    render: (ctx) => (
-      <VideoSection
-        profile={ctx.profile}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: () => <VideoSection />,
   },
   // `vision-perception`, not `vision`: the live Perception dashboard (engine
   // tier, session health, usage, detection overlay) owns that id in
@@ -333,31 +260,19 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   {
     id: "vision-perception",
     labelKey: "nodeSettings.perception.title",
+    helpKey: "nodeSettings.perception.blurb",
     mergeInto: "vision",
     icon: <Layers size={14} />,
     readsConfig: false,
     when: isDroneProfile,
-    render: (ctx) => (
-      <VisionPerceptionSection
-        droneId={ctx.droneId}
-        nodeDeviceId={ctx.nodeDeviceId}
-        profile={ctx.profile}
-      />
-    ),
+    render: (ctx) => <VisionPerceptionSection droneId={ctx.droneId} nodeDeviceId={ctx.nodeDeviceId} />,
   },
   {
     id: "remote-access",
     labelKey: "remoteAccess.title",
     icon: <Globe size={14} />,
     readsConfig: true,
-    render: (ctx) => (
-      <RemoteAccessPage
-        nodeDeviceId={ctx.nodeDeviceId}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: (ctx) => <RemoteAccessPage nodeDeviceId={ctx.nodeDeviceId} />,
   },
   {
     id: "region",
@@ -369,12 +284,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // Operating region governs the RF radio; a radio-less workstation has no
     // regulatory domain, so the (otherwise blank) page never appears there.
     when: isRadioProfile,
-    render: (ctx) => (
-      <RegulatoryRegionPanel
-        nodeDeviceId={ctx.nodeDeviceId}
-        relayReach={ctx.relayReach}
-      />
-    ),
+    render: (ctx) => <RegulatoryRegionPanel nodeDeviceId={ctx.nodeDeviceId} relayReach={ctx.relayReach} />,
   },
   {
     // The ground station's boot-critical local renderer + the HDMI kiosk it
@@ -382,58 +292,29 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // that can leave a box with no local UI lived only on a hardware card.
     id: "display",
     labelKey: "nodeSettings.display.title",
+    helpKey: "nodeSettings.display.rendererBlurb",
     icon: <Monitor size={14} />,
     readsConfig: true,
     // The local display renderer and the HDMI kiosk are the box's console. A
     // personal computer keeps its own, so the page is not offered there.
     when: (ctx) =>
       ctx.profile === "ground-station" && ctx.hostKind !== "personal",
-    render: (ctx) => (
-      <DisplaySection
-        nodeDeviceId={ctx.nodeDeviceId}
-        relayReach={ctx.relayReach}
-      />
-    ),
+    render: (ctx) => <DisplaySection nodeDeviceId={ctx.nodeDeviceId} relayReach={ctx.relayReach} />,
   },
   {
     id: "self-heal",
     labelKey: "nodeSettings.selfHeal.title",
+    helpKey: "nodeSettings.selfHeal.blurb",
     icon: <HeartPulse size={14} />,
     readsConfig: true,
-    render: (ctx) => (
-      <SelfHealSection
-        nodeDeviceId={ctx.nodeDeviceId}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: (ctx) => <SelfHealSection nodeDeviceId={ctx.nodeDeviceId} />,
   },
   {
     id: "security",
     labelKey: "nodeSettings.security.title",
+    helpKey: "nodeSettings.security.blurb",
     icon: <ShieldCheck size={14} />,
     readsConfig: true,
-    render: (ctx) => (
-      <SecuritySection
-        nodeDeviceId={ctx.nodeDeviceId}
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
-  },
-  {
-    id: "advanced",
-    labelKey: "nodeSettings.advanced.title",
-    icon: <Wrench size={14} />,
-    readsConfig: true,
-    render: (ctx) => (
-      <AdvancedPage
-        config={ctx.config}
-        readOnly={ctx.readOnly}
-        setValue={ctx.setValue}
-      />
-    ),
+    render: (ctx) => <SecuritySection nodeDeviceId={ctx.nodeDeviceId} hostKind={ctx.hostKind} />,
   },
 ];

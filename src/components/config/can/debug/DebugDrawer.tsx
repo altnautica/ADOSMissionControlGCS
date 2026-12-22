@@ -105,7 +105,7 @@ export function DebugDrawer({
       <header className="flex items-center justify-between px-3 py-2 border-b border-border-default">
         <div className="flex items-center gap-2">
           <Activity size={12} className="text-accent-primary" />
-          <span className="text-xs font-semibold text-text-primary">
+          <span className="text-ui font-medium text-text-primary">
             {t("title")}
           </span>
           {live && (

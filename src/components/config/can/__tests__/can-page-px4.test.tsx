@@ -50,7 +50,7 @@ describe("CanConfigPage · firmware routing", () => {
     state.firmwareType = "px4";
     panelParams.mockClear();
     renderPage();
-    expect(screen.queryByRole("button", { name: messages.canConfig.sections.busSetup })).toBeNull();
+    expect(screen.queryByRole("tab", { name: messages.canConfig.sections.busSetup })).toBeNull();
     expect(screen.queryByText("bus-setup-body")).toBeNull();
     expect(screen.getByText("node-browser-body")).toBeInTheDocument();
     expect(screen.getByText(messages.canConfig.px4BusSetup)).toBeInTheDocument();

@@ -16,6 +16,7 @@ import type {
   WifiLeaveResult,
   WifiScanResponse,
 } from "./types";
+import { WIFI_COMMAND_TIMEOUT_MS } from "@/lib/agent/agent-client/timeout";
 import { gsRequest, type RequestContext } from "./request";
 import { subscribeWebSocket } from "./ws";
 
@@ -69,16 +70,21 @@ export function joinWifiClient(
   const body: Record<string, unknown> = { ssid };
   if (passphrase !== undefined) body.passphrase = passphrase;
   if (force) body.force = true;
-  return gsRequest<WifiJoinResult>(ctx, "/api/v1/ground-station/network/client/join", {
-    method: "PUT",
-    body: JSON.stringify(body),
-  });
+  return gsRequest<WifiJoinResult>(
+    ctx,
+    "/api/v1/ground-station/network/client/join",
+    { method: "PUT", body: JSON.stringify(body) },
+    WIFI_COMMAND_TIMEOUT_MS,
+  );
 }
 
 export function leaveWifiClient(ctx: RequestContext): Promise<WifiLeaveResult> {
-  return gsRequest<WifiLeaveResult>(ctx, "/api/v1/ground-station/network/client", {
-    method: "DELETE",
-  });
+  return gsRequest<WifiLeaveResult>(
+    ctx,
+    "/api/v1/ground-station/network/client",
+    { method: "DELETE" },
+    WIFI_COMMAND_TIMEOUT_MS,
+  );
 }
 
 export function getModem(ctx: RequestContext): Promise<ModemView> {

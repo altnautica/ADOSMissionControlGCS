@@ -2,48 +2,30 @@
 
 /**
  * @module command/settings/SecuritySection
- * @description The node Settings "Security" page. Secret-free by
- * construction: the pairing API key renders only as set / not set (the
- * agent's config surface already redacts the value; this page maps even that
- * sentinel to a state label and never renders a secret's value), the two
- * exposed auth switches (raw-MAVLink WebSocket enforcement, setup-token
- * requirement) write through the shared config writer, and the
- * dashboard-access PIN renders as read-only posture pointing at the Health
- * tab's card that owns set / reset. The API surface block carries the
- * advertised Mission Control URL (editable) and the node's REST bind
- * (read-only — changing it needs a reinstall, so it is shown for reference,
- * not as a control that would sever the very connection editing it).
- *
- * Honest absences: in-place key rotation is not exposed by the agent (a
- * re-pair issues a new key), so no rotate control is fabricated; a node with
- * no LAN pairing record cannot answer the PIN posture and the page says so.
+ * @description Who can reach the node and what they need to do it. Where the
+ * control front answers: always the network on a dedicated box, and on a
+ * personal computer only when it is shared. The two connection checks are
+ * confirmed when turned off. The pairing key shows only as set or not set
+ * (re-pairing issues a new one), and the dashboard PIN is set on the Health
+ * tab.
  * @license GPL-3.0-only
  */
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ShieldCheck } from "lucide-react";
-
-import { useLocalNodesStore } from "@/stores/local-nodes-store";
+import { Card } from "@/components/ui/card";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { resolveConfigProxyTarget } from "@/lib/agent/config-access";
 import {
   getDashboardPinStatus,
   type DashboardPinStatus,
 } from "@/lib/agent/local-pair-client";
-import { ConfigTextField, ConfigToggleField } from "./ConfigFields";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
+import { ConfigTextField, ConfigToggleField, ReadoutRow } from "./ConfigFields";
+import { useSettingsForm } from "./SettingsForm";
 import { readConfigPath } from "./use-node-config";
-import { Section, StatusRow } from "./Section";
-
-interface SectionProps {
-  /** The node this page is rendered for. The PIN-posture read below resolves
-   * its LAN target from THIS id, never from the focused-node connection store:
-   * a lagging focus would answer with the previously connected node's posture
-   * under this node's name. */
-  nodeDeviceId: string | null;
-  config: Record<string, unknown> | null;
-  readOnly: boolean;
-  setValue: (key: string, value: string) => Promise<void>;
-}
+import type { HostKind } from "./use-node-host";
+import { webAddressProblem } from "./web-address";
 
 /** Map the redacted API-key config field to a state label key. The value is
  * NEVER rendered: any non-empty string (the agent serves the redaction
@@ -65,14 +47,16 @@ interface PinRead {
   failed: boolean;
 }
 
-export function SecuritySection({
-  nodeDeviceId,
-  config,
-  readOnly,
-  setValue,
-}: SectionProps) {
-  const tq = useTranslations("command.securitySection");
+export function SecuritySection({ nodeDeviceId, hostKind }: {
+  /** The node this page is rendered for. The PIN read resolves its LAN target
+   * from this id, never from the focused-node connection. */
+  nodeDeviceId: string | null;
+  /** Null until the node has said what it runs on. */
+  hostKind: HostKind | null;
+}) {
   const t = useTranslations("nodeSettings.security");
+  const tNode = useTranslations("nodeSettings");
+  const { config } = useSettingsForm();
   // Subscribed so a pair/unpair mid-session re-resolves the PIN target.
   const localNodes = useLocalNodesStore((s) => s.nodes);
 
@@ -101,61 +85,52 @@ export function SecuritySection({
     };
   }, [pinHost, pinApiKey]);
 
-  // ── REST bind (read-only reference — changing it needs a reinstall) ──────
-  const restHost = readConfigPath(config, "api.rest.host");
-  const restPort = readConfigPath(config, "api.rest.port");
-  const restBind =
-    typeof restHost === "string" && restHost.length > 0 && restPort != null
-      ? `${restHost}:${String(restPort)}`
-      : t("notReported");
-
-  // ── API key posture (state label only — the value never renders) ─────────
+  // The pairing key's state only; the value never renders.
   const keyState = apiKeyStateKey(config);
   const keyValue =
-    keyState === "set"
-      ? { text: t("apiKeySet"), cls: "text-status-success" }
-      : keyState === "notSet"
-        ? { text: t("apiKeyNotSet"), cls: "text-text-secondary" }
-        : { text: t("notReported"), cls: "text-text-tertiary" };
+    keyState === "set" ? t("apiKeySet") : keyState === "notSet" ? t("apiKeyNotSet") : null;
 
-  // ── Dashboard PIN posture (read-only; the Health tab card owns writes) ───
-  const pinValue = (() => {
+  // The PIN's posture; the Health tab's card owns the writes.
+  const pinValue = ((): { text: string; tone?: "warning" } | null => {
     if (pinHost === null) return null;
     if (pinRead === null || pinRead.target !== pinHost)
-      return { text: t("pinChecking"), cls: "text-text-tertiary" };
+      return { text: t("pinChecking") };
     if (pinRead.failed || pinRead.status === null)
-      return { text: t("pinReadFailed"), cls: "text-text-tertiary" };
+      return { text: t("pinReadFailed") };
     if (pinRead.status.locked)
-      return { text: t("pinLocked"), cls: "text-status-warning" };
+      return { text: t("pinLocked"), tone: "warning" };
     return pinRead.status.pinSet
-      ? { text: t("pinSet"), cls: "text-status-success" }
-      : { text: t("pinNotSet"), cls: "text-text-secondary" };
+      ? { text: t("pinSet") }
+      : { text: t("pinNotSet") };
   })();
 
   return (
-    <Section title={t("title")} icon={ShieldCheck} blurb={t("blurb")}>
-      {/* Pairing key — state only, never a value; no rotate control because
-          the agent exposes none (a re-pair issues a new key). */}
-      <StatusRow
-        label={t("apiKeyLabel")}
-        value={keyValue.text}
-        valueClass={keyValue.cls}
-        hint={t("apiKeyHint")}
-      />
-
-      {/* Exposed auth switches over the shared config writer. Turning either
-          OFF is a security downgrade, so that transition is gated behind a
-          danger confirm; turning it ON (the safe upgrade) writes immediately. */}
-      <div className="space-y-4 border-t border-border-default pt-3">
+    <CardPairs>
+      <Card title={t("accessTitle")}>
+        {hostKind === "personal" ? (
+          <ConfigToggleField
+            configKey="host.share_on_lan"
+            label={t("shareLabel")}
+            help={t("shareHint")}
+            confirm={(on) => on ? null : {
+              title: t("shareOffConfirmTitle"),
+              message: t("shareOffConfirmMessage"),
+              confirmLabel: t("shareOffConfirmAction"),
+            }}
+          />
+        ) : (
+          <ReadoutRow
+            text
+            label={t("reachLabel")}
+            help={t("reachHint")}
+            value={hostKind === "appliance" ? t("reachNetwork") : null}
+          />
+        )}
         <ConfigToggleField
           configKey="mavlink.ws_proxy_enforce_auth"
           label={t("wsEnforceLabel")}
-          hint={t("wsEnforceHint")}
-          config={config}
-          readOnly={readOnly}
-          setValue={setValue}
-          confirm={{
-            when: (next) => next === false,
+          help={t("wsEnforceHint")}
+          confirm={(on) => on ? null : {
             title: t("wsEnforceConfirmTitle"),
             message: t("wsEnforceConfirmMessage"),
             confirmLabel: t("wsEnforceConfirmAction"),
@@ -164,57 +139,32 @@ export function SecuritySection({
         <ConfigToggleField
           configKey="security.setup_token_required"
           label={t("setupTokenLabel")}
-          hint={t("setupTokenHint")}
-          config={config}
-          readOnly={readOnly}
-          setValue={setValue}
-          confirm={{
-            when: (next) => next === false,
+          help={t("setupTokenHint")}
+          confirm={(on) => on ? null : {
             title: t("setupTokenConfirmTitle"),
             message: t("setupTokenConfirmMessage"),
             confirmLabel: t("setupTokenConfirmAction"),
           }}
         />
-      </div>
-
-      {/* API surface — the advertised Mission Control URL (editable) and the
-          node's REST bind (read-only reference). */}
-      <div className="space-y-3 border-t border-border-default pt-3">
+      </Card>
+      <Card title={t("keysTitle")}>
+        <ReadoutRow text label={t("apiKeyLabel")} help={t("apiKeyHint")} value={keyValue} />
+        <ReadoutRow
+          text
+          label={t("pinLabel")}
+          help={pinValue ? t("pinHint") : t("pinNoPath")}
+          value={pinValue?.text ?? null}
+          tone={pinValue?.tone}
+        />
         <ConfigTextField
+          stacked
           configKey="api.mission_control_url"
           label={t("missionControlUrlLabel")}
-          hint={t("missionControlUrlHint")}
-          placeholder={tq("httpsGcsExampleCom")}
-          config={config}
-          readOnly={readOnly}
-          setValue={setValue}
+          help={t("missionControlUrlHint")}
+          placeholder="https://gcs.example.com"
+          validate={(url) => (webAddressProblem(url) ? tNode("webAddressInvalid") : null)}
         />
-        <StatusRow
-          label={t("restBindLabel")}
-          value={restBind}
-          hint={t("restBindHint")}
-        />
-      </div>
-
-      {/* Dashboard PIN — read-only posture; set / reset lives on the Health
-          tab's Dashboard access card. */}
-      <div className="space-y-2 border-t border-border-default pt-3">
-        {pinValue ? (
-          <StatusRow
-            label={t("pinLabel")}
-            value={pinValue.text}
-            valueClass={pinValue.cls}
-            hint={t("pinHint")}
-          />
-        ) : (
-          <div>
-            <div className="text-xs text-text-secondary">{t("pinLabel")}</div>
-            <p className="mt-0.5 text-2xs text-text-tertiary">
-              {t("pinNoPath")}
-            </p>
-          </div>
-        )}
-      </div>
-    </Section>
+      </Card>
+    </CardPairs>
   );
 }

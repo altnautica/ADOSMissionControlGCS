@@ -1,26 +1,33 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+/**
+ * @module drone-detail/DroneConfigureTab
+ * @description The Setup tab: the configuration pages this vehicle has,
+ * grouped and searchable, beside the open one.
+ * @license GPL-3.0-only
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
-import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
-import { useDroneManager, selectSelectedDrone } from "@/stores/drone-manager";
 import { useFcKeyboardShortcuts } from "@/hooks/use-fc-keyboard-shortcuts";
 import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { DEFAULT_FC_PAGE, FC_SECTIONS, visiblePages } from "@/components/fc/pages";
 import { FcDisconnectedPlaceholder } from "@/components/fc/shared/FcDisconnectedPlaceholder";
 import { FlashCommitBanner } from "@/components/fc/shared/FlashCommitBanner";
+import { ConfigNav, type PluginPage } from "@/components/fc/workbench/ConfigNav";
+import { ConfigSearch } from "@/components/fc/workbench/ConfigSearch";
+import { useFcNavStore } from "@/components/fc/workbench/nav-store";
+import { useGateVehicle } from "@/components/fc/workbench/use-vehicle-params";
+import { firmwareFamily, type FirmwareFamily } from "@/components/fc/workbench/vehicle-gate";
 import { RebootRequiredBanner } from "@/components/indicators/RebootRequiredBanner";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
-import { Puzzle } from "lucide-react";
 import { PluginSlot } from "@/components/plugins/PluginSlot";
 import { PluginHostProvider } from "@/components/plugins/PluginHostProvider";
 import { useFleetPluginContributions } from "@/hooks/use-fleet-plugin-contributions";
-import { FC_NAV_ITEMS, isNavItemVisible, type FcNavItem } from "./fc-nav-items";
 import { FcPanelRouter } from "./FcPanelRouter";
 import { FcPanelErrorBoundary } from "./FcPanelErrorBoundary";
-import { FcSourcePicker } from "@/components/command/shared/FcSourcePicker";
 import { Select, type SelectOptionGroup } from "@/components/ui/select";
 
 /** Prefix for a plugin-contributed FC tab's active-panel id, so the panel
@@ -45,6 +52,14 @@ interface DroneConfigureTabProps {
   nodeDeviceId?: string | null;
 }
 
+
+const FIRMWARE_NAMES: Record<Exclude<FirmwareFamily, "other">, string> = {
+  ardupilot: "ArduPilot",
+  px4: "PX4",
+  betaflight: "Betaflight",
+  inav: "iNav",
+};
+
 export function DroneConfigureTab({
   droneId,
   droneName,
@@ -53,37 +68,18 @@ export function DroneConfigureTab({
   agentBacked = false,
   nodeDeviceId = null,
 }: DroneConfigureTabProps) {
-  const tk = useTranslations("droneDetail.droneConfigureTab");
   const t = useTranslations("fcNav");
+  const tPanel = useTranslations("dronePanel");
   const lastActivePanel = useSettingsStore((s) => s.lastActivePanel);
   const setLastActivePanelSetting = useSettingsStore((s) => s.setLastActivePanel);
-  const [activePanel, setActivePanel] = useState(lastActivePanel || "outputs");
-  const tPanel = useTranslations("dronePanel");
+  const [activePanel, setActivePanel] = useState(lastActivePanel || DEFAULT_FC_PAGE);
   // A panel that threw is not remembered, so a reload opens Setup on the
-  // default panel instead of the crash.
+  // default page instead of the crash.
   const [crashedPanel, setCrashedPanel] = useState<string | null>(null);
-  const { supports, hasFacet, firmwareType } = useFirmwareCapabilities();
-  const vehicleInfo = useDroneManager(selectSelectedDrone)?.vehicleInfo;
-  const vehicleClass = vehicleInfo?.vehicleClass;
-  const vehicleType = vehicleInfo?.vehicleType;
 
-  const sectionLabels: Record<string, string> = {
-    Flight: t("flightSection"),
-    Safety: t("safetySection"),
-    Sensors: t("sensorsSection"),
-    Tuning: t("tuningSection"),
-    Display: t("displaySection"),
-    System: t("systemSection"),
-    Security: t("securitySection"),
-    Debug: t("debugSection"),
-    Programming: t("programmingSection"),
-  };
-
-  // Persist only while the FC link is up. `supports()` returns all-false the
+  // Persist only while the FC link is up. Every capability reads as absent the
   // moment the link drops, so the reset effect below would jump the selection
-  // to the first surviving item and an unconditional persist would write that
-  // jump into settings — the operator's place in EKF3 or Harmonic Notch lost
-  // on every link blip, with no indication.
+  // and an unconditional persist would lose the operator's place on every blip.
   useEffect(() => {
     if (!isConnected) return;
     setLastActivePanelSetting(crashedPanel === activePanel ? "" : activePanel);
@@ -96,98 +92,101 @@ export function DroneConfigureTab({
   const rebootRequiredParams = useParamSafetyStore((s) => s.rebootRequiredParams);
   const rebootParamsList = useMemo(() => Array.from(rebootRequiredParams), [rebootRequiredParams]);
 
-  const visibleItems = useMemo(
-    () => FC_NAV_ITEMS.filter((item) =>
-      isNavItemVisible(item, { supports, hasFacet, firmwareType, vehicleClass, vehicleType })),
-    [supports, hasFacet, vehicleClass, vehicleType, firmwareType],
-  );
+  const vehicle = useGateVehicle();
+  const pages = useMemo(() => visiblePages(vehicle), [vehicle]);
+  const entry = pages.find((p) => p.id === activePanel);
+
   // The operator's own page changes ask about unsaved edits first. The effect
   // that leaves a page the vehicle no longer has does not: it cannot wait.
-  const openPanel = (id: string) => {
-    if (id !== activePanel) guardLeave(() => setActivePanel(id));
-  };
+  const openPage = useCallback((id: string, param?: string) => {
+    const go = () => {
+      useFcNavStore.getState().open(id, param);
+    };
+    if (id === activePanel) go();
+    else guardLeave(go);
+  }, [activePanel]);
 
-  const sections = useMemo(() => {
-    const map = new Map<string, FcNavItem[]>();
-    for (const item of visibleItems) {
-      const s = item.section ?? "Other";
-      const list = map.get(s) ?? [];
-      list.push(item);
-      map.set(s, list);
-    }
-    return map;
-  }, [visibleItems]);
+  // A page asked for from the search, the overview or the command palette. It
+  // waits here while the vehicle is still coming up.
+  const pendingPage = useFcNavStore((s) => s.pendingPage);
+  const takePending = useFcNavStore((s) => s.takePending);
 
-  // Fleet `fc.tab` contributions: a GCS-level plugin can add a tab to the FC
-  // Configure nav for any drone. Each renders its sandboxed iframe in the
-  // panel area instead of a built-in FC panel. Inert when none contribute.
+  // Fleet `fc.tab` contributions: a GCS-level plugin can add a page for any
+  // drone. Each renders its sandboxed iframe in the panel area.
   const fcPluginTabs = useFleetPluginContributions("fc.tab");
+  const plugins = useMemo(
+    (): PluginPage[] => fcPluginTabs.map((c) => ({ id: `${FC_PLUGIN_PREFIX}${c.panelId}`, title: c.title ?? c.panelId })),
+    [fcPluginTabs],
+  );
   const isPluginPanel = activePanel.startsWith(FC_PLUGIN_PREFIX);
-  const activePluginPanelId = isPluginPanel
-    ? activePanel.slice(FC_PLUGIN_PREFIX.length)
-    : null;
-
-  const firmwareLabel = firmwareType
-    ? ({
-        "ardupilot-copter": "ArduCopter",
-        "ardupilot-plane": "ArduPlane",
-        "ardupilot-rover": "ArduRover",
-        "ardupilot-sub": "ArduSub",
-        px4: "PX4",
-        betaflight: "Betaflight",
-        inav: "iNav",
-        unknown: "Unknown",
-      } as Record<string, string>)[firmwareType] ?? firmwareType
-    : null;
 
   useEffect(() => {
-    // A disconnect must never re-select: `supports()` is all-false while the
-    // link is down, so every capability-gated item leaves `visibleItems` and
-    // this would jump the operator off the panel they were working in. The
-    // panel area already renders the disconnected placeholder, so the
-    // selection does not need to be valid meanwhile.
-    if (!isConnected) return;
-    // Reset to the first built-in only when the active panel is neither a
-    // visible built-in NOR a live plugin tab. A plugin tab's active id is
-    // `plugin:<panelId>` — it's never in the built-in nav (`visibleItems`), so
-    // without the plugin check this effect would instantly reset the selection
-    // and a plugin (e.g. the demo FC tab) would just flicker and never open.
-    // A *stale* plugin id (its contribution is gone) still falls through to the
-    // reset so the panel never renders an empty plugin slot.
-    const isBuiltinVisible = visibleItems.some((i) => i.id === activePanel);
-    const isLivePluginTab = fcPluginTabs.some(
-      (c) => `${FC_PLUGIN_PREFIX}${c.panelId}` === activePanel,
-    );
-    if (!isBuiltinVisible && !isLivePluginTab && visibleItems.length > 0) {
-      setActivePanel(visibleItems[0].id);
+    const exists = (id: string) => pages.some((p) => p.id === id) || plugins.some((p) => p.id === id);
+    if (pendingPage !== null && exists(pendingPage)) {
+      setActivePanel(pendingPage);
+      takePending();
+      return;
     }
-  }, [visibleItems, activePanel, fcPluginTabs, isConnected]);
+    // A disconnect must never re-select: every gated page is gone while the
+    // link is down, and the panel area shows the placeholder meanwhile. A page
+    // this vehicle does not have, or a plugin's that was removed, falls back.
+    if (isConnected && pages.length > 0 && !exists(activePanel)) setActivePanel(DEFAULT_FC_PAGE);
+  }, [pages, plugins, activePanel, isConnected, pendingPage, takePending]);
 
-  const itemLabel = (item: FcNavItem) =>
-    t((firmwareType && item.labelOverride?.[firmwareType]) ?? item.labelKey);
+  const family = vehicle.firmwareType && firmwareFamily(vehicle.firmwareType);
+  const firmwareName = family && family !== "other" ? FIRMWARE_NAMES[family] : null;
+  const title = (
+    <div className="flex min-h-6 items-center gap-2">
+      <h2 className="text-ui font-medium text-text-primary">{t("flightController")}</h2>
+      {firmwareName && <span className="text-2xs text-text-tertiary">{firmwareName}</span>}
+      {!isConnected && (
+        // Without this the column is greyed-out rows that ignore clicks, with
+        // the reason in a panel body the operator may have scrolled past.
+        <span className="ml-auto text-2xs text-status-warning">
+          {fcLinking ? t("linkingTitle") : t("fcDisconnectedShort")}
+        </span>
+      )}
+    </div>
+  );
+
   // The same choices as the side nav, for the picker that replaces it below md.
   const panelOptions: SelectOptionGroup[] = [
-    ...[...sections.entries()].map(([section, items]) => ({
-      label: sectionLabels[section] ?? section,
-      options: items.map((item) => ({
-        value: item.id,
-        label: itemLabel(item),
-        disabled: !(isConnected || item.agentSide === true),
+    ...FC_SECTIONS.map((section) => ({
+      label: t(`sections.${section}`),
+      options: pages.filter((p) => p.section === section).map((p) => ({
+        value: p.id,
+        label: t(p.labelKey),
+        disabled: !(isConnected || p.agentSide === true),
       })),
     })),
-    ...(fcPluginTabs.length > 0
-      ? [
-          {
-            label: t("extensionsSection"),
-            options: fcPluginTabs.map((c) => ({
-              value: `${FC_PLUGIN_PREFIX}${c.panelId}`,
-              label: c.title ?? c.panelId,
-              disabled: !isConnected,
-            })),
-          },
-        ]
-      : []),
-  ];
+    {
+      label: t("sections.extensions"),
+      options: plugins.map((p) => ({ value: p.id, label: p.title, disabled: !isConnected })),
+    },
+  ].filter((group) => group.options.length > 0);
+
+  const fcSourceLink = (
+    <button
+      type="button"
+      onClick={() => openPage("fc-source")}
+      className="cursor-pointer text-xs font-medium text-accent-primary hover:underline focus-ring"
+    >
+      {t("fcSourceCta")}
+    </button>
+  );
+  const panel = (
+    <FcPanelErrorBoundary
+      key={activePanel}
+      message={tPanel("surfaceError")}
+      retryLabel={tPanel("surfaceErrorRetry")}
+      onError={() => {
+        setCrashedPanel(activePanel);
+        setLastActivePanelSetting("");
+      }}
+    >
+      <FcPanelRouter entry={entry} droneId={droneId} droneName={droneName} nodeDeviceId={nodeDeviceId} />
+    </FcPanelErrorBoundary>
+  );
 
   return (
     // Below md the 200 px side nav would leave a phone almost no room for the
@@ -197,195 +196,58 @@ export function DroneConfigureTab({
         data-testid="fc-panel-picker"
         className="md:hidden flex-shrink-0 border-b border-border-default bg-bg-secondary px-3 py-2"
       >
-        <div className="mb-1.5 flex items-center gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            {tk("flightController")}
-          </h2>
-          {firmwareLabel && (
-            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent-primary/15 text-accent-primary">
-              {firmwareLabel}
-            </span>
-          )}
-          {!isConnected && (
-            <span className="text-[10px] text-status-warning">
-              {fcLinking ? t("linkingTitle") : t("fcDisconnectedShort")}
-            </span>
-          )}
-        </div>
+        <div className="mb-1.5">{title}</div>
         <Select
-          ariaLabel={tk("flightController")}
+          ariaLabel={t("flightController")}
           options={panelOptions}
           value={activePanel}
-          onChange={openPanel}
+          onChange={openPage}
           searchable
           maxHeight={420}
           className="h-11"
         />
       </div>
-      <nav className="hidden md:block md:w-[200px] border-r border-border-default bg-bg-secondary flex-shrink-0 overflow-y-auto">
-        <div className="px-3 py-3 border-b border-border-default">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            {tk("flightController")}
-          </h2>
-          {firmwareLabel && (
-            <span className="mt-1 inline-block text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent-primary/15 text-accent-primary">
-              {firmwareLabel}
-            </span>
-          )}
-          {firmwareType === "px4" && (
-            <span className="mt-1 block text-[10px] text-text-tertiary">
-              {tk("somePanelsOSDLEDAre")}
-            </span>
-          )}
-          {firmwareType === "betaflight" && (
-            <span className="mt-1 block text-[10px] text-text-tertiary">
-              {tk("betaflightFirmwareSomePanelsDiffer")}
-            </span>
-          )}
-          {!isConnected && (
-            // Without this the column is 200px of greyed-out rows that ignore
-            // clicks, with the reason pushed into the panel body the operator
-            // may have scrolled past — it reads as broken UI rather than as a
-            // disconnected vehicle.
-            <span className="mt-1 block text-[10px] text-status-warning">
-              {fcLinking ? t("linkingTitle") : t("fcDisconnectedShort")}
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col py-1">
-          {[...sections.entries()].map(([section, items]) => (
-            <div key={section}>
-              <div className="px-3 pt-3 pb-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
-                  {sectionLabels[section] ?? section}
-                </span>
-              </div>
-              {items.map((item) => {
-                // An agent-side panel configures the COMPANION, not the FC, so
-                // a down FC link is exactly when it is needed.
-                const selectable = isConnected || item.agentSide === true;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => selectable && openPanel(item.id)}
-                    disabled={!selectable}
-                    title={selectable ? undefined : t("navDisabledHint")}
-                    className={cn(
-                      "flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer w-full",
-                      !selectable && "opacity-40 cursor-not-allowed",
-                      selectable && activePanel === item.id
-                        ? "text-accent-primary bg-accent-primary/10 border-l-2 border-l-accent-primary"
-                        : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border-l-2 border-l-transparent",
-                      !selectable &&
-                        "hover:bg-transparent hover:text-text-secondary",
-                    )}
-                  >
-                    {item.icon}
-                    {itemLabel(item)}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-
-          {/* Plugin-contributed FC tabs (fleet fc.tab slot). Appended below the
-              built-in sections; one nav button per contribution. */}
-          {fcPluginTabs.length > 0 && (
-            <div>
-              <div className="px-3 pt-3 pb-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
-                  EXTENSIONS
-                </span>
-              </div>
-              {fcPluginTabs.map((c) => {
-                const panelId = `${FC_PLUGIN_PREFIX}${c.panelId}`;
-                return (
-                  <button
-                    key={panelId}
-                    onClick={() => isConnected && openPanel(panelId)}
-                    disabled={!isConnected}
-                    className={cn(
-                      "flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer w-full",
-                      !isConnected && "opacity-40 cursor-not-allowed",
-                      isConnected && activePanel === panelId
-                        ? "text-accent-primary bg-accent-primary/10 border-l-2 border-l-accent-primary"
-                        : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border-l-2 border-l-transparent",
-                      !isConnected && "hover:bg-transparent hover:text-text-secondary",
-                    )}
-                  >
-                    <Puzzle size={14} />
-                    {c.title ?? c.panelId}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+      <nav
+        aria-label={t("flightController")}
+        className="hidden md:block md:w-[200px] border-r border-border-default bg-bg-secondary flex-shrink-0 overflow-y-auto"
+      >
+        <div className="px-3 pt-3">{title}</div>
+        <ConfigSearch entries={pages} vehicle={vehicle} onOpen={openPage}>
+          <ConfigNav entries={pages} plugins={plugins} activePage={activePanel} isConnected={isConnected} onOpen={openPage} />
+        </ConfigSearch>
       </nav>
 
       <div className="flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col">
-        {activePanel === "fc-source" ? (
+        {entry?.agentSide ? (
           // Agent-side, not FC-side: rendered before the connection gate
           // because this is the control that fixes a down FC link.
-          <div className="flex-1 min-w-0 overflow-y-auto p-4">
-            <FcSourcePicker nodeDeviceId={nodeDeviceId} />
-          </div>
+          panel
         ) : !isConnected ? (
           fcLinking ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center px-6">
               <div className="h-6 w-6 rounded-full border-2 border-accent-primary/30 border-t-accent-primary animate-spin" />
               <p className="text-sm text-text-primary">{t("linkingTitle")}</p>
-              <p className="text-xs text-text-tertiary max-w-sm">
-                {t("linkingHint")}
-              </p>
-              <button
-                type="button"
-                onClick={() => openPanel("fc-source")}
-                className="text-xs font-medium text-accent-primary hover:underline cursor-pointer"
-              >
-                {t("fcSourceCta")}
-              </button>
+              <p className="text-xs text-text-tertiary max-w-sm">{t("linkingHint")}</p>
+              {fcSourceLink}
             </div>
           ) : (
             <>
-              <FcDisconnectedPlaceholder
-                droneName={droneName}
-                agentBacked={agentBacked}
-              />
-              {agentBacked && (
-                <div className="pb-6 text-center">
-                  <button
-                    type="button"
-                    onClick={() => openPanel("fc-source")}
-                    className="text-xs font-medium text-accent-primary hover:underline cursor-pointer"
-                  >
-                    {t("fcSourceCta")}
-                  </button>
-                </div>
-              )}
+              <FcDisconnectedPlaceholder droneName={droneName} agentBacked={agentBacked} />
+              {agentBacked && <div className="pb-6 text-center">{fcSourceLink}</div>}
             </>
           )
         ) : isPluginPanel ? (
           // Render the active plugin FC tab's sandboxed iframe. The slot host
           // mounts a fleet-scoped provider over the single active contribution.
           <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-            <FcPluginPanel activePanelId={activePluginPanelId} />
+            <FcPluginPanel activePanelId={activePanel.slice(FC_PLUGIN_PREFIX.length)} />
           </div>
         ) : (
           <>
-            <FlashCommitBanner />
+            {/* A page with the shared shell offers the flash write in its own bar. */}
+            <div className="shrink-0 [&:has(~[data-fc-page])]:hidden"><FlashCommitBanner /></div>
             <RebootRequiredBanner rebootParams={rebootParamsList} />
-            <FcPanelErrorBoundary
-              key={activePanel}
-              message={tPanel("surfaceError")}
-              retryLabel={tPanel("surfaceErrorRetry")}
-              onError={() => {
-                setCrashedPanel(activePanel);
-                setLastActivePanelSetting("");
-              }}
-            >
-              <FcPanelRouter activePanel={activePanel} firmwareType={firmwareType} droneId={droneId} droneName={droneName} />
-            </FcPanelErrorBoundary>
+            {panel}
           </>
         )}
       </div>

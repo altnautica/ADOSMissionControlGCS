@@ -2,402 +2,308 @@
 
 /**
  * @module command/settings/ConfigFields
- * @description Reusable, agent-config-bound field primitives for the node
- * Settings tab. Each field reads its current value from the loaded config by
- * dot-path and writes back through the shared `setValue`. A Select / Toggle
- * writes immediately on change; a text field writes on Apply. A read-only row
- * shows a value the operator manages elsewhere (a transactional setup flow) so
- * the surface never ships a partial, inconsistent write.
+ * @description The settings-page fields bound to one key of the node's config.
+ * A switch or a list writes at once, after its confirmation when it has one;
+ * text and numbers are drafts the page saves. A key the node did not report
+ * reads as such and cannot be written from a guessed start.
  * @license GPL-3.0-only
  */
-// Exempt from 300 LOC soft rule: one cohesive set of config-bound field
-// primitives. Splitting it would only add a re-export aggregator between
-// every settings page and the six fields they all import together.
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Select, type SelectOption } from "@/components/ui/select";
-import { Toggle } from "@/components/ui/toggle";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useToast } from "@/components/ui/toast";
-import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
+import type { SelectOption } from "@/components/ui/select";
+import { SettingRow, SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
+import { cn } from "@/lib/utils";
 import { readConfigPath } from "./use-node-config";
-import { ApplyTextField } from "./ApplyTextField";
+import {
+  configText, useDraftField, useSettingsForm,
+  type FieldWrite, type ReadDraft, type WriteConfirm,
+} from "./SettingsForm";
+
+const INPUT =
+  "h-7 w-full min-w-0 rounded-md border bg-bg-tertiary px-2 text-xs text-text-primary placeholder:text-text-tertiary focus:border-accent-primary focus-ring disabled:cursor-not-allowed disabled:opacity-50";
+
+/** The confirmation a change to `next` needs, or null when it needs none. */
+export type ConfirmFor<T> = (next: T) => WriteConfirm | null;
 
 interface BaseProps {
   configKey: string;
   label: string;
-  hint?: string;
-  config: Record<string, unknown> | null;
-  readOnly: boolean;
-  setValue: (key: string, value: string) => Promise<void>;
+  help?: ReactNode;
+  /** Locks this field alone, for a reason the page shows. */
+  locked?: boolean;
+  /** Replaces the plain config write. */
+  write?: FieldWrite;
 }
 
-/** A Select bound to a string config key; writes on change. `placeholder`
- * overrides the default "not set" shown when nothing is stored (e.g. an unset
- * tri-state whose effective default is "auto"). A stored value the option list
- * does not carry (a workstation pinned elsewhere, a model the list omits) is
- * added as an option showing its raw value, so it never reads as the
- * placeholder's default. */
-export function ConfigSelectField({
-  configKey,
-  label,
-  hint,
-  options,
-  placeholder,
-  config,
-  readOnly,
-  setValue,
-}: BaseProps & { options: SelectOption[]; placeholder?: string }) {
-  const t = useTranslations("nodeSettings");
-  const { toast } = useToast();
-  const describeAgentError = useDescribeAgentError();
-  const [pending, setPending] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+/** The row a field shows until the node's config first arrives. */
+function LoadingRow({ label, help }: { label: string; help?: ReactNode }) {
+  return (
+    <SettingRow label={label} help={help}>
+      <span className="h-7 w-full animate-pulse rounded-md bg-bg-tertiary" />
+    </SettingRow>
+  );
+}
 
-  const raw = readConfigPath(config, configKey);
-  const current = typeof raw === "string" ? raw : raw != null ? String(raw) : "";
+/** The write, pending value and confirmation a field that applies at once shares. */
+function useImmediateWrite<T>(write: (next: T) => Promise<boolean | void>, confirmFor?: ConfirmFor<T>) {
+  const { apply } = useSettingsForm();
+  const [pending, setPending] = useState<T | null>(null);
+  // A cancelled confirmation is a true no-op: nothing moved before it.
+  const [asking, setAsking] = useState<{ next: T; copy: WriteConfirm } | null>(null);
+  const run = async (next: T) => {
+    setPending(next);
+    await apply(() => write(next));
+    setPending(null);
+  };
+  return {
+    pending,
+    change: (next: T) => {
+      const copy = confirmFor?.(next) ?? null;
+      if (copy) setAsking({ next, copy });
+      else void run(next);
+    },
+    dialog: confirmFor && (
+      <ConfirmDialog
+        open={asking !== null}
+        variant="danger"
+        title={asking?.copy.title ?? ""}
+        message={asking?.copy.message ?? ""}
+        confirmLabel={asking?.copy.confirmLabel}
+        onCancel={() => setAsking(null)}
+        onConfirm={() => {
+          const next = asking?.next;
+          setAsking(null);
+          if (next !== undefined) void run(next);
+        }}
+      />
+    ),
+  };
+}
+
+/** A list bound to a config key. A stored value the list does not carry is
+ * added under its raw name, so it never reads as the placeholder. */
+export function ConfigSelectField({
+  configKey, label, help, options, placeholder, locked, write, confirm,
+}: BaseProps & { options: SelectOption[]; placeholder?: string; confirm?: ConfirmFor<string> }) {
+  const t = useTranslations("nodeSettings");
+  const { config, loading, readOnly, setValue } = useSettingsForm();
+  const { pending, change, dialog } = useImmediateWrite<string>(
+    (next) => (write ? write(next) : setValue(configKey, next)),
+    confirm,
+  );
+  const current = configText(config, configKey);
   const value = pending ?? current;
-  const shownOptions =
+  const choices =
     current !== "" && !options.some((o) => o.value === current)
       ? [...options, { value: current, label: current }]
       : options;
-
-  const onChange = async (next: string) => {
-    if (readOnly || saving || next === value) return;
-    setPending(next);
-    setSaving(true);
-    try {
-      await setValue(configKey, next);
-      toast(t("applied"), "success");
-      // `setValue` re-reads the config, so `current` now holds the persisted
-      // value. Drop the optimistic pending so the field tracks the confirmed
-      // read-back and returns to interactive.
-      setPending(null);
-    } catch (err) {
-      toast(describeAgentError(err, t("applyFailed")), "error");
-      setPending(null);
-    } finally {
-      setSaving(false);
-    }
-  };
-
+  if (loading) return <LoadingRow label={label} help={help} />;
   return (
-    <div className="flex flex-col gap-1.5">
-      <Select
+    <>
+      <SettingSelect
         label={label}
-        options={shownOptions}
+        help={help}
+        options={choices}
         value={value}
-        onChange={(v) => void onChange(v)}
-        disabled={readOnly || saving}
-        placeholder={placeholder ?? t("notSet")}
+        onChange={(next) => next !== value && change(next)}
+        disabled={readOnly || locked || pending !== null}
+        placeholder={placeholder ?? t("notReported")}
       />
-      {hint ? <p className="text-2xs text-text-tertiary">{hint}</p> : null}
-    </div>
+      {dialog}
+    </>
   );
 }
 
-/** The confirmation copy a gated config write shows. Any field that holds a
- * write behind the danger `ConfirmDialog` renders exactly this. */
-export interface WriteConfirm {
-  title: string;
-  message: string;
-  confirmLabel: string;
-}
-
-/** An optional confirmation gate for a toggle write. When `when(next)` is true
- * for the attempted transition, the write is held behind a danger ConfirmDialog
- * — used to gate a security downgrade (e.g. turning an auth requirement OFF) or
- * a link-affecting change so a single stray click can't apply it. A safe
- * transition (`when` returns false) writes immediately. */
-export interface ToggleConfirm extends WriteConfirm {
-  when: (next: boolean) => boolean;
-}
-
-/** A Toggle bound to a boolean config key; writes on change. When a `confirm`
- * gate is supplied and the attempted transition matches it, the write is held
- * behind a ConfirmDialog until the operator confirms. */
+/** A switch bound to a config key. */
 export function ConfigToggleField({
-  configKey,
-  label,
-  hint,
-  config,
-  readOnly,
-  setValue,
-  confirm,
-}: BaseProps & { confirm?: ToggleConfirm }) {
+  configKey, label, help, locked, write, confirm,
+}: BaseProps & { confirm?: ConfirmFor<boolean> }) {
   const t = useTranslations("nodeSettings");
-  const { toast } = useToast();
-  const describeAgentError = useDescribeAgentError();
-  const [pending, setPending] = useState<boolean | null>(null);
-  const [saving, setSaving] = useState(false);
-  // The value awaiting confirmation. Null while no dialog is open; the toggle
-  // stays at its current position (pending is not set) until confirmed, so a
-  // cancel is a true no-op.
-  const [confirmNext, setConfirmNext] = useState<boolean | null>(null);
-
+  const { config, loading, readOnly, setValue } = useSettingsForm();
+  const { pending, change, dialog } = useImmediateWrite<boolean>((next) => {
+    const text = next ? "true" : "false";
+    return write ? write(text) : setValue(configKey, text);
+  }, confirm);
+  // Several of these switches default to on at the node, so a key it did not
+  // report is unknown, not off.
   const raw = readConfigPath(config, configKey);
-  // An unloaded document or a missing key is unknown, not OFF: several of
-  // these switches default to ON on the agent, so drawing them OFF (and
-  // writable) would misstate the node and invite a write from a false start.
   const known = typeof raw === "boolean";
-  const checked = pending ?? raw === true;
-  const disabled = readOnly || saving || !known;
-
-  const applyChange = async (next: boolean) => {
-    setPending(next);
-    setSaving(true);
-    try {
-      await setValue(configKey, next ? "true" : "false");
-      toast(t("applied"), "success");
-      // `setValue` re-reads the config, so `current` now holds the persisted
-      // value. Drop the optimistic pending so the toggle tracks the confirmed
-      // read-back and returns to interactive.
-      setPending(null);
-    } catch (err) {
-      toast(describeAgentError(err, t("applyFailed")), "error");
-      setPending(null);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onChange = async (next: boolean) => {
-    if (disabled) return;
-    if (confirm && confirm.when(next)) {
-      setConfirmNext(next);
-      return;
-    }
-    await applyChange(next);
-  };
-
+  if (loading) return <LoadingRow label={label} help={help} />;
   return (
-    <div className="flex flex-col gap-1.5">
-      <Toggle
+    <>
+      <SettingSwitch
         label={label}
-        checked={checked}
-        onChange={(v) => void onChange(v)}
-        disabled={disabled}
+        help={help}
+        note={known ? undefined : t("notReported")}
+        checked={pending ?? raw === true}
+        onChange={change}
+        disabled={readOnly || locked || pending !== null || !known}
       />
-      {known ? null : (
-        <p className="text-2xs text-text-tertiary">{t("notReported")}</p>
-      )}
-      {hint ? <p className="text-2xs text-text-tertiary">{hint}</p> : null}
-      {confirm ? (
-        <ConfirmDialog
-          open={confirmNext !== null}
-          title={confirm.title}
-          message={confirm.message}
-          confirmLabel={confirm.confirmLabel}
-          variant="danger"
-          onCancel={() => setConfirmNext(null)}
-          onConfirm={() => {
-            const next = confirmNext;
-            setConfirmNext(null);
-            if (next !== null) void applyChange(next);
-          }}
-        />
-      ) : null}
-    </div>
+      {dialog}
+    </>
   );
 }
 
-/** A text field bound to a string config key; writes on Apply. Empty commits
- * an empty string (e.g. clearing a board override → auto-detect). */
-export function ConfigTextField({
-  configKey,
-  label,
-  hint,
-  placeholder,
-  config,
-  readOnly,
-  setValue,
-}: BaseProps & { placeholder?: string }) {
-  const t = useTranslations("nodeSettings");
-  const { toast } = useToast();
-  const describeAgentError = useDescribeAgentError();
-  const raw = readConfigPath(config, configKey);
-  const current = typeof raw === "string" ? raw : raw != null ? String(raw) : "";
-
+/** The input every text and number draft shares. */
+export function DraftInput({
+  id, label, help, current, unit, placeholder, mono, numeric, stacked, disabled, validate, confirm, write,
+}: {
+  id: string;
+  label: string;
+  help?: ReactNode;
+  current: string;
+  unit?: string;
+  placeholder?: string;
+  mono?: boolean;
+  numeric?: boolean;
+  stacked?: boolean;
+  disabled?: boolean;
+  validate?: (value: string, read: ReadDraft) => string | null;
+  confirm?: WriteConfirm;
+  write: FieldWrite;
+}) {
+  const t = useTranslations("ui.changeBar");
+  const inputId = useId();
+  const { readOnly, loading } = useSettingsForm();
+  const field = useDraftField({ id, label, current, unit, validate, confirm, write });
+  if (loading) return <LoadingRow label={label} help={help} />;
   return (
-    <ApplyTextField
+    <SettingRow
       label={label}
-      hint={hint}
+      help={help}
+      htmlFor={inputId}
+      changed={field.changed}
+      error={field.error}
+      note={field.changed ? t("was", { value: current || t("empty") }) : undefined}
+      stacked={stacked}
+    >
+        <div className="flex w-full items-center gap-2">
+          <input
+            id={inputId}
+            type="text"
+            inputMode={numeric ? "numeric" : undefined}
+            value={field.value}
+            placeholder={placeholder}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(e) => field.onChange(e.target.value)}
+            onKeyDown={field.onKeyDown}
+            disabled={disabled || readOnly || field.saving}
+            aria-invalid={field.error !== null || undefined}
+            className={cn(
+              INPUT,
+              (mono || numeric) && "font-mono tabular-nums",
+              numeric && "text-right",
+              field.error ? "border-status-error" : "border-border-default",
+            )}
+          />
+          {unit && <span className="w-10 shrink-0 text-2xs text-text-tertiary">{unit}</span>}
+        </div>
+    </SettingRow>
+  );
+}
+
+/** Text bound to a config key; an empty value clears it. */
+export function ConfigTextField({
+  configKey, label, help, placeholder, validate, stacked, locked, write,
+}: BaseProps & { placeholder?: string; stacked?: boolean; validate?: (value: string, read: ReadDraft) => string | null }) {
+  const { config, setValue } = useSettingsForm();
+  return (
+    <DraftInput
+      id={configKey}
+      label={label}
+      help={help}
+      current={configText(config, configKey)}
       placeholder={placeholder}
-      current={current}
-      disabled={readOnly}
-      onApply={async (value) => {
-        try {
-          await setValue(configKey, value);
-          toast(t("applied"), "success");
-        } catch (err) {
-          toast(describeAgentError(err, t("applyFailed")), "error");
-          throw err;
-        }
-      }}
+      stacked={stacked}
+      disabled={locked}
+      validate={validate}
+      write={write ?? ((value) => setValue(configKey, value))}
     />
   );
 }
 
 /** Parse an operator-typed integer within [min, max]. Null when invalid. */
-export function parseBoundedInt(
-  raw: string,
-  min: number,
-  max: number,
-): number | null {
+export function parseBoundedInt(raw: string, min: number, max: number): number | null {
   const trimmed = raw.trim();
   if (!/^\d+$/.test(trimmed)) return null;
   const n = Number(trimmed);
-  if (!Number.isInteger(n) || n < min || n > max) return null;
-  return n;
+  return n < min || n > max ? null : n;
 }
 
-/** An integer config field with range validation, writing on Apply through
- * the shared config writer and re-reading via the caller's config prop. When
- * a `confirm` gate is supplied, Apply opens the danger `ConfirmDialog` first
- * and the write lands only on confirmation — for a value whose blast radius is
- * a safety envelope rather than a preference. */
+/** An integer bound to a config key. `rule` adds a check against other keys. */
 export function ConfigIntField({
-  configKey,
-  label,
-  hint,
-  min,
-  max,
-  config,
-  readOnly,
-  setValue,
-  confirm,
-}: BaseProps & { min: number; max: number; confirm?: WriteConfirm }) {
-  const t = useTranslations("nodeSettings");
-  const { toast } = useToast();
-  const describeAgentError = useDescribeAgentError();
-  const raw = readConfigPath(config, configKey);
-  const current =
-    typeof raw === "number" && Number.isFinite(raw) ? String(raw) : "";
-  const [draft, setDraft] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  // Open only while a gated Apply awaits confirmation. Cancelling leaves the
-  // draft intact and writes nothing, so a cancel is a true no-op.
-  const [confirming, setConfirming] = useState(false);
-
-  const value = draft ?? current;
-  const dirty = draft !== null && draft !== current;
-  const invalid = dirty && parseBoundedInt(value, min, max) === null;
-
-  const applyChange = async () => {
-    setSaving(true);
-    try {
-      await setValue(configKey, value.trim());
-      toast(t("applied"), "success");
-      setDraft(null);
-    } catch (err) {
-      toast(describeAgentError(err, t("applyFailed")), "error");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const onApply = async () => {
-    if (readOnly || saving || !dirty || invalid) return;
-    if (confirm) {
-      setConfirming(true);
-      return;
-    }
-    await applyChange();
-  };
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-xs text-text-secondary">{label}</label>
-      <div className="flex items-end gap-2">
-        <input
-          type="text"
-          inputMode="numeric"
-          value={value}
-          onChange={(e) => setDraft(e.target.value)}
-          disabled={readOnly || saving}
-          aria-label={label}
-          aria-invalid={invalid || undefined}
-          className="h-9 w-28 rounded border border-border-default bg-bg-tertiary px-2 font-mono text-sm text-text-primary focus:border-accent-primary focus:outline-none disabled:opacity-50"
-        />
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => void onApply()}
-          disabled={readOnly || saving || !dirty || invalid}
-        >
-          {saving ? t("saving") : t("apply")}
-        </Button>
-      </div>
-      {invalid ? (
-        <p className="text-2xs text-status-error">
-          {t("intInvalid", { min, max })}
-        </p>
-      ) : null}
-      {hint ? <p className="text-2xs text-text-tertiary">{hint}</p> : null}
-      {confirm ? (
-        <ConfirmDialog
-          open={confirming}
-          title={confirm.title}
-          message={confirm.message}
-          confirmLabel={confirm.confirmLabel}
-          variant="danger"
-          onCancel={() => setConfirming(false)}
-          onConfirm={() => {
-            setConfirming(false);
-            void applyChange();
-          }}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-/** A labeled read-only value the operator manages in a transactional setup flow
- * (profile switch, cloud posture). Shows the real current value or "not set".
- * `warn` marks a value that needs attention (e.g. a drone with no fleet slot)
- * in the warning tone. */
-export function ConfigReadonlyRow({
-  configKey,
-  label,
-  hint,
-  config,
-  format,
-  warn,
-}: {
-  configKey: string;
-  label: string;
-  hint?: string;
-  config: Record<string, unknown> | null;
-  format?: (raw: unknown) => string | null;
-  warn?: (raw: unknown) => boolean;
+  configKey, label, help, unit, min, max, rule, confirm, locked, write,
+}: BaseProps & {
+  unit?: string;
+  min: number;
+  max: number;
+  rule?: (value: number, read: ReadDraft) => string | null;
+  confirm?: WriteConfirm;
 }) {
   const t = useTranslations("nodeSettings");
-  const raw = readConfigPath(config, configKey);
-  const shown = format
-    ? format(raw)
-    : typeof raw === "string" && raw.length > 0
-      ? raw
-      : raw != null
-        ? String(raw)
-        : null;
-
+  const { config, setValue } = useSettingsForm();
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <div className="min-w-0">
-        <div className="text-xs text-text-secondary">{label}</div>
-        {hint ? (
-          <p className="mt-0.5 text-2xs text-text-tertiary">{hint}</p>
-        ) : null}
-      </div>
-      <div
-        className={`shrink-0 font-mono text-sm ${
-          warn?.(raw) ? "text-status-warning" : "text-text-primary"
-        }`}
-      >
-        {shown ?? <span className="text-text-tertiary">{t("notSet")}</span>}
-      </div>
-    </div>
+    <DraftInput
+      numeric
+      id={configKey}
+      label={label}
+      help={help}
+      unit={unit}
+      current={configText(config, configKey)}
+      disabled={locked}
+      confirm={confirm}
+      validate={(text, read) => {
+        const n = parseBoundedInt(text, min, max);
+        return n === null ? t("intInvalid", { min, max }) : (rule?.(n, read) ?? null);
+      }}
+      write={write ?? ((value) => setValue(configKey, value))}
+    />
   );
+}
+
+/** A reported fact in a row of fields. Absent says so. */
+export function ReadoutRow({ label, help, value, text, tone }: {
+  label: string;
+  help?: ReactNode;
+  value: string | null;
+  /** The value is words, not a number or an identifier. */
+  text?: boolean;
+  tone?: "warning" | "error";
+}) {
+  const t = useTranslations("nodeSettings");
+  const { loading } = useSettingsForm();
+  if (loading) return <LoadingRow label={label} help={help} />;
+  return (
+    <SettingRow label={label} help={help}>
+        <span
+          className={cn(
+            "min-w-0 text-right text-xs break-words",
+            value === null
+              ? "text-text-tertiary"
+              : tone === "error" ? "text-status-error" : tone === "warning" ? "text-status-warning" : "text-text-primary",
+            value !== null && !text && "font-mono tabular-nums",
+          )}
+        >
+          {value ?? t("notReported")}
+        </span>
+    </SettingRow>
+  );
+}
+
+/** A config key this page shows but another surface owns. */
+export function ConfigReadonlyRow({ configKey, label, help, format, text, warn }: {
+  configKey: string;
+  label: string;
+  help?: ReactNode;
+  format?: (raw: unknown) => string | null;
+  text?: boolean;
+  warn?: (raw: unknown) => boolean;
+}) {
+  const { config } = useSettingsForm();
+  const raw = readConfigPath(config, configKey);
+  const value = format && config ? format(raw) : configText(config, configKey) || null;
+  return <ReadoutRow label={label} help={help} value={value} text={text} tone={warn?.(raw) ? "warning" : undefined} />;
 }

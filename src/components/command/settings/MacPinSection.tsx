@@ -2,48 +2,28 @@
 
 /**
  * @module command/settings/MacPinSection
- * @description The node Settings "MAC pinning" page. An adapter without a
- * hardware (efuse) MAC randomizes its address each boot, which churns the
- * node's DHCP lease and IP; the agent pins a stable MAC so the address stops
- * moving. This page surfaces the per-adapter verdicts the node itself reports
- * on its status feed (pinned / candidate / deferred / disabled) and binds the
- * two config switches — automatic pinning and the opt-in live re-tag — through
- * the shared config writer.
- *
- * Honesty posture: the adapter list is the node's own report. The agent omits
- * the `macStability` block while its pin state tracks no adapter
- * (`ados-macpin` `adapters_camel_from`), and no status may have arrived yet,
- * so an absent block reads "not reported", never "no adapters need pinning".
- * Pin / unpin
- * of individual adapters stays on the node (`ados network mac` CLI); this page
- * only surfaces the state and the enable switches.
+ * @description An adapter without a hardware MAC takes a new address each
+ * boot, which moves the node's IP; the agent pins a stable one. This page holds
+ * the two switches and shows the verdict the node reports per adapter. An
+ * absent report reads "not reported", never "nothing needs pinning". Pinning
+ * one adapter by hand stays on the node (`ados network mac`).
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
+import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
-import { Fingerprint } from "lucide-react";
-
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
 } from "@/stores/agent-capabilities";
 import type { MacStabilityAdapter } from "@/lib/agent/feature-types";
 import { ConfigToggleField } from "./ConfigFields";
-import { Section } from "./Section";
-
-interface SectionProps {
-  /** The node this page is rendered for; its adapter verdicts come from its
-   * own capability slice, never the focused node's. */
-  nodeDeviceId: string | null;
-  config: Record<string, unknown> | null;
-  readOnly: boolean;
-  setValue: (key: string, value: string) => Promise<void>;
-}
 
 const STATE_CLASS: Record<string, string> = {
   stable: "text-text-secondary",
-  pinned: "text-status-success",
+  pinned: "text-text-secondary",
   candidate: "text-status-warning",
   deferred: "text-status-warning",
   disabled: "text-text-secondary",
@@ -88,7 +68,7 @@ function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
   const title = adapter.name || adapter.vidpid || t("adapterFallbackName");
 
   return (
-    <div className="rounded border border-border-default/60 p-3">
+    <div className="rounded-md bg-bg-tertiary/50 p-3">
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <span className="font-mono text-sm text-text-primary">{title}</span>
         <span
@@ -133,64 +113,43 @@ function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
   );
 }
 
-export function MacPinSection({
-  nodeDeviceId,
-  config,
-  readOnly,
-  setValue,
-}: SectionProps) {
+export function MacPinSection({ nodeDeviceId }: {
+  /** Its adapter verdicts come from this node's own capability slice. */
+  nodeDeviceId: string | null;
+}) {
   const t = useTranslations("nodeSettings.macPin");
   // The per-adapter verdicts ride the node's status feed (LAN full-status or
   // the cloud heartbeat), so the list works over either transport.
-  const macStability = useAgentCapabilitiesStore(
-    (s) => selectDeviceCapabilities(s, nodeDeviceId)?.macStability,
+  const adapters = useAgentCapabilitiesStore(
+    (s) => selectDeviceCapabilities(s, nodeDeviceId)?.macStability?.adapters,
   );
 
-  const adapters = macStability?.adapters;
-
   return (
-    <Section title={t("title")} icon={Fingerprint} blurb={t("blurb")}>
-      {/* Config switches — the automatic pin service + the opt-in live re-tag. */}
-      <ConfigToggleField
-        configKey="network.mac_pin.enabled"
-        label={t("enabledLabel")}
-        hint={t("enabledHint")}
-        config={config}
-        readOnly={readOnly}
-        setValue={setValue}
-      />
-      <ConfigToggleField
-        configKey="network.mac_pin.apply_live_allowed"
-        label={t("applyLiveLabel")}
-        hint={t("applyLiveHint")}
-        config={config}
-        readOnly={readOnly}
-        setValue={setValue}
-      />
-
-      {/* Tracked adapters — the node's own report. An absent block (no status
-          yet, or the node tracks no adapter) reads "not reported", not as an
-          empty list. */}
-      <div className="space-y-2 border-t border-border-default pt-3">
-        <div className="text-xs text-text-secondary">{t("adaptersTitle")}</div>
-        {adapters === undefined ? (
-          <p className="text-2xs text-text-tertiary">{t("notReported")}</p>
-        ) : adapters.length === 0 ? (
-          <p className="text-2xs text-text-tertiary">{t("noneTracked")}</p>
-        ) : (
-          <>
-            {adapters.map((a, idx) => (
-              <AdapterCard
-                key={a.usbPath || a.name || a.vidpid || String(idx)}
-                adapter={a}
-              />
-            ))}
-            {adapters.some((a) => a.pinnedMac) ? (
-              <p className="text-2xs text-text-tertiary">{t("dhcpHint")}</p>
-            ) : null}
-          </>
-        )}
-      </div>
-    </Section>
+    <CardPairs>
+      <Card title={t("pinningTitle")}>
+        <ConfigToggleField configKey="network.mac_pin.enabled" label={t("enabledLabel")} help={t("enabledHint")} />
+        <ConfigToggleField
+          configKey="network.mac_pin.apply_live_allowed"
+          label={t("applyLiveLabel")}
+          help={t("applyLiveHint")}
+          confirm={(on) => on ? {
+            title: t("applyLiveConfirmTitle"),
+            message: t("applyLiveConfirmMessage"),
+            confirmLabel: t("applyLiveConfirmAction"),
+          } : null}
+        />
+      </Card>
+      <Card
+        title={t("adaptersTitle")}
+        help={adapters?.some((a) => a.pinnedMac) ? t("dhcpHint") : undefined}
+        state={adapters?.length ? "ready" : "empty"}
+        emptyText={adapters ? t("noneTracked") : t("notReported")}
+        bodyClassName="gap-2"
+      >
+        {adapters?.map((a, idx) => (
+          <AdapterCard key={a.usbPath || a.name || a.vidpid || String(idx)} adapter={a} />
+        ))}
+      </Card>
+    </CardPairs>
   );
 }

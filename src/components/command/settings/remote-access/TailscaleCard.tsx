@@ -11,11 +11,12 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Network } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { LinkPanel } from "@/components/ui/link-panel";
-import { InfoNote, Section } from "../Section";
+import { InfoNote, PollFailureNote } from "../Section";
 import { useTailscale, type TailscaleController } from "./use-tailscale";
 import { TailscaleConnected } from "./TailscaleConnected";
 
@@ -27,10 +28,11 @@ export function TailscaleCard({ nodeDeviceId }: { nodeDeviceId: string | null })
   const ts = useTailscale(nodeDeviceId);
 
   return (
-    <Section title={t("title")} icon={Network} blurb={t("blurb")}>
+    <Card title={t("title")} help={t("blurb")} bodyClassName="gap-3">
+      <PollFailureNote failed={ts.failed} fetchedAt={ts.fetchedAt} message={t("statusReadFailed")} />
       <TailscaleBody ts={ts} nodeDeviceId={nodeDeviceId} />
       {ts.error ? <ActionError code={ts.error.code} /> : null}
-    </Section>
+    </Card>
   );
 }
 
@@ -44,6 +46,8 @@ function TailscaleBody({
   const t = useTranslations("remoteAccess.tailscale");
   if (!ts.reachable) return <InfoNote>{t("needsDirect")}</InfoNote>;
   const status = ts.status;
+  // The note above says the read failed; a spinner beside it would promise one.
+  if (!status && ts.failed) return null;
   if (!status) {
     return (
       <p className="flex items-center gap-2 text-xs text-text-secondary">
@@ -57,7 +61,7 @@ function TailscaleBody({
   if (job?.state === "running") {
     return (
       <div className="space-y-2">
-        <p className="flex items-center gap-2 text-sm text-text-primary">
+        <p className="flex items-center gap-2 text-ui text-text-primary">
           <Loader2 size={14} className="animate-spin" aria-hidden="true" />
           {t("installing")}
         </p>
@@ -69,13 +73,13 @@ function TailscaleBody({
   if (!status.installed) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-text-primary">{t("notInstalled")}</p>
+        <p className="text-ui text-text-primary">{t("notInstalled")}</p>
         {job?.state === "failed" ? (
           <div className="space-y-2">
             <p className="text-xs text-status-error">{t("installFailed")}</p>
             <LogTail lines={job.log_tail} />
             <p className="text-xs text-text-secondary">{t("installManual")}</p>
-            <code className="block select-all rounded bg-bg-tertiary px-2 py-1.5 font-mono text-xs">
+            <code className="block select-all rounded-md bg-bg-tertiary px-2 py-1.5 font-mono text-xs">
               {MANUAL_INSTALL_COMMAND}
             </code>
           </div>
@@ -93,7 +97,7 @@ function TailscaleBody({
   if (status.backend_state === "NeedsMachineAuth") {
     return (
       <div className="space-y-2">
-        <p className="text-sm text-text-primary">{t("waitingApproval")}</p>
+        <p className="text-ui text-text-primary">{t("waitingApproval")}</p>
         <a
           href={MACHINES_ADMIN_URL}
           target="_blank"
@@ -120,7 +124,7 @@ function ConnectStep({ ts }: { ts: TailscaleController }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-text-primary">{t("notConnected")}</p>
+      <p className="text-ui text-text-primary">{t("notConnected")}</p>
       {ts.authUrl ? (
         <div className="space-y-2">
           <p className="text-xs text-text-secondary">{t("approveHint")}</p>
@@ -174,7 +178,7 @@ function ConnectStep({ ts }: { ts: TailscaleController }) {
 function LogTail({ lines }: { lines: string[] }) {
   if (lines.length === 0) return null;
   return (
-    <pre className="max-h-40 overflow-auto rounded bg-bg-tertiary p-2 font-mono text-2xs text-text-secondary">
+    <pre className="max-h-40 overflow-auto rounded-md bg-bg-tertiary p-2 font-mono text-2xs text-text-secondary">
       {lines.join("\n")}
     </pre>
   );

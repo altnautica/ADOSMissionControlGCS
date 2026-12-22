@@ -4,9 +4,8 @@
  * @module CanConfigPage
  * @description Top-level CAN configuration page composer.
  *
- * Layout: a sticky status banner at the top, a vertical tab strip on
- * the left listing the six sections, the active section on the right,
- * and a collapsible debug drawer pinned to the right edge.
+ * The bus status and the session on top, then one section at a time from a
+ * tab strip, and a collapsible debug drawer pinned to the right edge.
  *
  * Bus setup, Node browser and Bus monitor work from parameters and the
  * frames the FC forwards. Per-node params, Diagnostics and Test utilities
@@ -18,9 +17,11 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Cable, Cpu, Sliders, Activity, Stethoscope, Wrench } from "lucide-react";
+import { Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Tabs, tabButtonId } from "@/components/ui/tabs";
+import { FcPage } from "@/components/fc/workbench/FcPage";
 import { useDroneManager } from "@/stores/drone-manager";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
@@ -36,15 +37,6 @@ import { CanSessionCard } from "./CanSessionCard";
 import { useDroneCanSession } from "./use-dronecan-session";
 
 type SectionId = "busSetup" | "nodeBrowser" | "perNodeParams" | "busMonitor" | "diagnostics" | "testUtilities";
-
-const SECTION_ICONS: Record<SectionId, React.ReactNode> = {
-  busSetup: <Cable size={14} />,
-  nodeBrowser: <Cpu size={14} />,
-  perNodeParams: <Sliders size={14} />,
-  busMonitor: <Activity size={14} />,
-  diagnostics: <Stethoscope size={14} />,
-  testUtilities: <Wrench size={14} />,
-};
 
 // Shadow read of the CAN parameters so the status banner can render
 // bitrates without forcing every section to mount up-front. The
@@ -99,97 +91,62 @@ export function CanConfigPage() {
   ];
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="px-6 pt-6 pb-3">
-        <h1 className="text-sm font-display font-semibold text-text-primary">{t("title")}</h1>
-        <p className="text-2xs text-text-tertiary mt-1">{t("subtitle")}</p>
-        {isPx4 && <p className="text-2xs text-text-tertiary mt-1">{t("px4BusSetup")}</p>}
-      </div>
-
-      <div className="px-6 pb-3">
+    <FcPage id="can" title={t("title")} help={t("subtitle")}>
+      <div className="flex flex-col gap-3">
         <CanStatusBanner params={params} />
-      </div>
-
-      {!hasDrone && (
-        <div className="px-6 pb-3">
-          <Card>
-            <p className="text-xs text-text-tertiary text-center py-4">{t("noDrone")}</p>
-          </Card>
-        </div>
-      )}
-
-      {hasDrone && (
-        <div className="px-6 pb-3">
+        {isPx4 && (
+          <p className="flex items-center gap-2 rounded-md bg-bg-tertiary/50 px-3 py-2 text-xs text-text-secondary">
+            <Info size={14} className="shrink-0 text-text-tertiary" aria-hidden />
+            {t("px4BusSetup")}
+          </p>
+        )}
+        {hasDrone ? (
           <CanSessionCard
             state={sessionState}
             canForward={canForward}
             onOpen={(bus) => void openSession(bus)}
             onClose={() => void closeSession()}
           />
+        ) : (
+          <Card state="empty" emptyText={t("noDrone")} className="h-auto" />
+        )}
+
+        <Tabs
+          className="overflow-x-auto"
+          label={t("title")}
+          tabs={sections}
+          activeTab={activeSection}
+          onChange={(id) => setActiveSection(id as SectionId)}
+        />
+        <div role="tabpanel" aria-labelledby={tabButtonId(activeSection)}>
+          {activeSection === "busSetup" && <BusSetupSection />}
+          {activeSection === "nodeBrowser" && (
+            <NodeBrowserSection onSelectNode={(id) => {
+              setSelectedNodeIdForParams(id);
+              setActiveSection("perNodeParams");
+            }} />
+          )}
+          {activeSection === "perNodeParams" && (
+            selectedNodeIdForParams !== null ? (
+              <NodeParamEditor
+                nodeId={selectedNodeIdForParams}
+                client={client}
+                onClose={() => setSelectedNodeIdForParams(null)}
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-3 py-12 text-center">
+                <p className="text-ui text-text-secondary">{t("pickNode")}</p>
+                <Button variant="secondary" onClick={() => setActiveSection("nodeBrowser")}>{t("openNodeBrowser")}</Button>
+              </div>
+            )
+          )}
+          {activeSection === "busMonitor" && <BusMonitorSection />}
+          {activeSection === "diagnostics" && <DiagnosticsSection client={client} />}
+          {activeSection === "testUtilities" && <TestUtilitiesSection client={client} transport={transport} />}
         </div>
-      )}
-
-      <div className="flex-1 flex overflow-hidden border-t border-border-default">
-        {/* Vertical section tabs */}
-        <nav className="w-[200px] border-r border-border-default bg-bg-secondary flex-shrink-0 overflow-y-auto">
-          <div className="flex flex-col py-1">
-            {sections.map((section) => {
-              const isActive = activeSection === section.id;
-              return (
-                <button
-                  key={section.id}
-                  type="button"
-                  onClick={() => setActiveSection(section.id)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-2 text-xs text-left transition-colors border-l-2",
-                    isActive
-                      ? "text-accent-primary bg-accent-primary/10 border-l-accent-primary"
-                      : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border-l-transparent",
-                  )}
-                >
-                  {SECTION_ICONS[section.id]}
-                  {section.label}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        {/* Section body */}
-        <div className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-5xl">
-            {activeSection === "busSetup" && <BusSetupSection />}
-            {activeSection === "nodeBrowser" && (
-              <NodeBrowserSection onSelectNode={(id) => {
-                setSelectedNodeIdForParams(id);
-                setActiveSection("perNodeParams");
-              }} />
-            )}
-            {activeSection === "perNodeParams" && (
-              selectedNodeIdForParams !== null ? (
-                <NodeParamEditor
-                  nodeId={selectedNodeIdForParams}
-                  client={client}
-                  onClose={() => setSelectedNodeIdForParams(null)}
-                />
-              ) : (
-                <Card>
-                  <p className="text-xs text-text-tertiary text-center py-4">
-                    {tSection("perNodeParams")}
-                  </p>
-                </Card>
-              )
-            )}
-            {activeSection === "busMonitor" && <BusMonitorSection />}
-            {activeSection === "diagnostics" && <DiagnosticsSection client={client} />}
-            {activeSection === "testUtilities" && <TestUtilitiesSection client={client} transport={transport} />}
-          </div>
-        </div>
-
-        {/* Right-edge debug drawer — closed by default for the config page;
-            surfaces the state ribbon only when an OTA is mid-flight. */}
-        <DebugDrawer mode="config" />
       </div>
-    </div>
+      {/* Closed by default; the state ribbon only shows while an update is mid-flight. */}
+      <DebugDrawer mode="config" />
+    </FcPage>
   );
 }

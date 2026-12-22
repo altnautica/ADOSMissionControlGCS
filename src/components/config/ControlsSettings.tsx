@@ -6,11 +6,10 @@
  * cockpit spec's `ds4-art.json`, or the generic pad for any other standard
  * pad) with leader-line labels naming each control's action, live input
  * (pressed controls fill, stick dots move inside their rings with the
- * deadzone ring, trigger bars), and editing: pick a control (click it, or
- * "Press a control" and press it), choose an action per gesture, move a
- * locked safety binding, resolve conflicts before Save. Also the stick mode,
- * stick calibration with the deadzone, the rumble / lightbar test row,
- * reset, export and import, and "Replay controller tour".
+ * deadzone ring, trigger bars), and editing: pick a control (click it, choose it
+ * in the list, or "Press a control" and press it), choose an action per gesture, move a
+ * locked safety binding, resolve conflicts before Save. Also the rumble /
+ * lightbar test, reset, export and import, and "Replay controller tour".
  *
  * It reads the same input store the stick stream reads: no second poller.
  *
@@ -38,7 +37,11 @@ import {
 } from "@/lib/input/ds4-bindings";
 import { acquireGamepadPolling } from "@/lib/input/gamepad-poller";
 import { shortPadName, usePadStatusStore } from "@/lib/input/pad-status";
+import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import {
   bindingsSaveError,
@@ -47,8 +50,9 @@ import {
   importControls,
   useControlsStore,
 } from "@/stores/controls-store";
+import type { PanelSaveResult } from "@/stores/dirty-panels-store";
 import { useInputStore } from "@/stores/input-store";
-import { CalibrationCard, ClashedSkills, PrefsRow, ReplayTourRow, TestRow } from "./ControlsSettingsCards";
+import { ClashedSkills, PrefsRow, ReplayTourRow, TestRow, TOUCH } from "./ControlsSettingsCards";
 import { ActionPicker } from "./ActionPicker";
 import { RcTransmitterCard } from "./RcTransmitterCard";
 import { layoutLeaderLabels } from "./leader-labels";
@@ -226,12 +230,10 @@ function ControlSheet({
   control,
   draft,
   setDraft,
-  onClose,
 }: {
   control: string;
   draft: readonly Ds4Binding[];
   setDraft: (next: Ds4Binding[]) => void;
-  onClose: () => void;
 }) {
   const tq = useTranslations("configUi.controlsSettings");
   const rows = draft.map((b, i) => ({ b, i })).filter(({ b }) => b.control === control);
@@ -248,52 +250,44 @@ function ControlSheet({
     ]);
   };
   return (
-    <aside role="dialog" aria-label={`Control ${control}`} data-testid="control-sheet" className="glass-panel w-full max-w-sm p-4 text-sm">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-semibold">{control}</h3>
-        <button type="button" onClick={onClose} className="min-h-12 min-w-12 rounded px-2 text-xs hover:bg-white/10">
-          {tq("close")}
-        </button>
-      </div>
-      <div className="flex flex-col gap-3">
-        {rows.map(({ b, i }) => (
-          <div key={i} className="flex flex-col gap-1" data-testid={`binding-row-${b.action}`}>
-            <span className="flex items-center gap-1 text-2xs text-text-secondary">
-              {b.locked && <Lock size={11} aria-label={specString("controls.locked")} />}
-              {b.with.length > 0 ? `${b.with.join(" + ")} + ` : ""}
-              {specString(`controls.gesture.${b.gesture}`)}
-              {b.when ? ` · ${b.when.replace(/_/g, " ")}` : ""}
-            </span>
-            {b.locked ? (
-              <div className="flex items-center gap-2 text-xs" title={specString("controls.locked")}>
-                <span className="w-24 truncate">{actionLabel(b.action)}</span>
-                <div className="flex-1">
-                  <Select
-                    value={b.control}
-                    onChange={(control) => setRow(i, { control })}
-                    options={LOCKED_TARGETS}
-                    className="min-h-12 text-xs"
-                    ariaLabel={tq("moveToControl")}
-                  />
-                </div>
+    <div role="group" aria-label={tq("controlNamed", { control })} data-testid="control-sheet" className="flex flex-col gap-3">
+      {rows.map(({ b, i }) => (
+        <div key={i} className="flex flex-col gap-1" data-testid={`binding-row-${b.action}`}>
+          <span className="flex items-center gap-1 text-2xs text-text-tertiary">
+            {b.locked && <Lock size={11} aria-label={specString("controls.locked")} />}
+            {b.with.length > 0 ? `${b.with.join(" + ")} + ` : ""}
+            {specString(`controls.gesture.${b.gesture}`)}
+            {b.when ? ` · ${b.when.replace(/_/g, " ")}` : ""}
+          </span>
+          {b.locked ? (
+            <div className="flex items-center gap-2 text-xs" title={specString("controls.locked")}>
+              <span className="w-24 truncate">{actionLabel(b.action)}</span>
+              <div className="flex-1">
+                <Select
+                  value={b.control}
+                  onChange={(control) => setRow(i, { control })}
+                  options={LOCKED_TARGETS}
+                  className={TOUCH}
+                  ariaLabel={tq("moveToControl")}
+                />
               </div>
-            ) : (
-              <ActionPicker
-                value={b.action}
-                onChange={(v) => (v === "none" ? setDraft(draft.filter((_, j) => j !== i)) : setRow(i, { action: v }))}
-                disabled={b.gesture === "analog"}
-              />
-            )}
-          </div>
-        ))}
-        {GESTURES.filter((g) => !rows.some(({ b }) => b.gesture === g && b.with.length === 0)).map((g) => (
-          <div key={g} className="flex flex-col gap-1">
-            <span className="text-2xs text-text-secondary">{specString(`controls.gesture.${g}`)}</span>
-            <ActionPicker value="none" onChange={(v) => setGesture(g, v)} />
-          </div>
-        ))}
-      </div>
-    </aside>
+            </div>
+          ) : (
+            <ActionPicker
+              value={b.action}
+              onChange={(v) => (v === "none" ? setDraft(draft.filter((_, j) => j !== i)) : setRow(i, { action: v }))}
+              disabled={b.gesture === "analog"}
+            />
+          )}
+        </div>
+      ))}
+      {GESTURES.filter((g) => !rows.some(({ b }) => b.gesture === g && b.with.length === 0)).map((g) => (
+        <div key={g} className="flex flex-col gap-1">
+          <span className="text-2xs text-text-tertiary">{specString(`controls.gesture.${g}`)}</span>
+          <ActionPicker value="none" onChange={(v) => setGesture(g, v)} />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -304,8 +298,6 @@ export function ControlsSettings() {
   const resetBindings = useControlsStore((s) => s.reset);
   const pad = usePadStatusStore();
   const gamepadId = useInputStore((s) => s.gamepadId);
-  const txMode = useInputStore((s) => s.txMode);
-  const setTxMode = useInputStore((s) => s.setTxMode);
   // Unsaved edits; until the first edit the draft is the stored table, so a
   // store that hydrates after the first render still shows the saved bindings.
   const [edits, setDraft] = useState<Ds4Binding[] | null>(null);
@@ -337,15 +329,22 @@ export function ControlsSettings() {
   const saveError = bindingsSaveError(draft);
   const dirty = JSON.stringify(draft) !== JSON.stringify(effectiveBindings({ bindings: saved }));
 
-  const save = () => {
-    if (saveError) return;
+  const save = (): PanelSaveResult => {
+    if (saveError) return { ok: false, message: saveError };
     // A draft equal to the ADOS default stores no custom table, so the
     // profile reads "ADOS default" again.
     if (JSON.stringify(draft) === JSON.stringify(effectiveBindings({ bindings: null }))) resetBindings();
     else setBindings([...draft]);
     setDraft(null);
     setMessage(tq("saved"));
+    return { ok: true };
   };
+  useUnsavedGuard({
+    panelId: "controls-settings",
+    count: dirty ? 1 : 0,
+    save: async () => save(),
+    discard: () => setDraft(null),
+  });
   const download = () => {
     const blob = new Blob([JSON.stringify(exportControls(), null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -360,87 +359,85 @@ export function ControlsSettings() {
     if (!err) setDraft([...effectiveBindings()]);
   };
 
-  return (
-    <section className="flex flex-col gap-4" data-testid="controls-settings">
-      <header className="flex flex-wrap items-center gap-3">
-        <h2 className="text-sm font-semibold">{specString("controls.title")}</h2>
-        <span className="text-xs text-text-secondary" data-testid="controls-pad-name">
-          {pad.connected ? (shortPadName(pad.name) ?? tq("controller")) : specString("controls.press_any_button")}
-        </span>
-        {pad.needsCalibration && <span className="text-xs text-status-warning">{specString("controls.not_standard")}</span>}
-        <div className="ml-auto flex items-center gap-1" role="group" aria-label={tq("stickMode")}>
-          {([1, 2] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={txMode === m}
-              onClick={() => setTxMode(m)}
-              className={cn("min-h-12 rounded px-2 text-xs", txMode === m ? "bg-accent-primary/25 text-accent-primary" : "bg-white/5")}
-            >
-              {specString(`controls.mode${m}`)}
-            </button>
-          ))}
-        </div>
-        <span className="text-xs text-text-secondary">
-          {specString(saved ? "controls.profile.user" : "controls.profile.ados_default")}
-        </span>
-      </header>
+  const controlOptions = DS4_CONTROLS.map((control) => ({
+    value: control,
+    label: control,
+    description: controlLabel(draft, control) ?? undefined,
+  }));
 
+  return (
+    <Card
+      title={specString("controls.title")}
+      bodyClassName="gap-4"
+      trailing={
+        <>
+          <span className="text-2xs text-text-secondary" data-testid="controls-pad-name">
+            {pad.connected ? (shortPadName(pad.name) ?? tq("controller")) : specString("controls.press_any_button")}
+          </span>
+          <Badge>{specString(saved ? "controls.profile.user" : "controls.profile.ados_default")}</Badge>
+        </>
+      }
+    >
+      {pad.needsCalibration && <p className="text-xs text-status-warning">{specString("controls.not_standard")}</p>}
       <ClashedSkills />
 
-      {pad.rc ? <RcTransmitterCard target="browser" /> : <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="flex-1">
+      {pad.rc ? <RcTransmitterCard target="browser" /> : (
+        <div className="grid items-start gap-4 @min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
           <ControllerDrawing generic={generic} bindings={draft} conflicts={conflictControls} selected={selected} onSelect={setSelected} />
+          {/* The drawing is reached by pointer only; this list reaches every
+              control from the keyboard. */}
+          <div className="flex flex-col gap-3">
+            <Select
+              label={tq("control")}
+              value={selected ?? ""}
+              onChange={setSelected}
+              options={controlOptions}
+              placeholder={tq("pickControl")}
+              searchable
+            />
+            <Button variant="secondary" size="sm" className={TOUCH} onClick={() => setCapture((c) => !c)} aria-pressed={capture}>
+              {specString("controls.press_a_control")}
+            </Button>
+            {selected && <ControlSheet control={selected} draft={draft} setDraft={setDraft} />}
+          </div>
         </div>
-        {selected && <ControlSheet control={selected} draft={draft} setDraft={setDraft} onClose={() => setSelected(null)} />}
-      </div>}
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setCapture((c) => !c)}
-          aria-pressed={capture}
-          className="min-h-12 rounded border px-3 text-xs"
-        >
-          {specString("controls.press_a_control")}
-        </button>
-        <button type="button" onClick={save} disabled={!!saveError || !dirty} data-testid="controls-save" className="min-h-12 rounded bg-accent-primary px-3 text-xs font-semibold text-white disabled:opacity-40">
+        <Button className={TOUCH} onClick={() => save()} disabled={!!saveError || !dirty} data-testid="controls-save">
           {specString("controls.save")}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            // Only the draft: Save keeps the default, Cancel restores the saved table.
-            setDraft([...effectiveBindings({ bindings: null })]);
-            setMessage(tq("resetPending"));
-          }}
-          data-testid="controls-reset"
-          className="min-h-12 rounded border px-3 text-xs"
-        >
-          {specString("controls.reset")}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          className={TOUCH}
           onClick={() => {
             setDraft(null);
             setMessage(null);
           }}
           disabled={!dirty}
           data-testid="controls-cancel"
-          className="min-h-12 rounded border px-3 text-xs disabled:opacity-40"
         >
           {tq("cancel")}
-        </button>
-        <button type="button" onClick={download} className="min-h-12 rounded border px-3 text-xs">
-          {specString("controls.export")}
-        </button>
-        <button type="button" onClick={() => fileRef.current?.click()} className="min-h-12 rounded border px-3 text-xs">
-          {specString("controls.import")}
-        </button>
+        </Button>
+        <Button
+          variant="ghost"
+          className={TOUCH}
+          onClick={() => {
+            // Only the draft: Save keeps the default, Cancel restores the saved table.
+            setDraft([...effectiveBindings({ bindings: null })]);
+            setMessage(tq("resetPending"));
+          }}
+          data-testid="controls-reset"
+        >
+          {specString("controls.reset")}
+        </Button>
+        <Button variant="ghost" className={TOUCH} onClick={download}>{specString("controls.export")}</Button>
+        <Button variant="ghost" className={TOUCH} onClick={() => fileRef.current?.click()}>{specString("controls.import")}</Button>
         <input
           ref={fileRef}
           type="file"
           accept="application/json"
+          aria-label={specString("controls.import")}
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];
@@ -449,13 +446,16 @@ export function ControlsSettings() {
           }}
         />
         {saveError && <span role="alert" data-testid="controls-save-error" className="text-xs text-status-error">{saveError}</span>}
-        {message && !saveError && <span className="text-xs text-text-secondary">{message}</span>}
+        {message && !saveError && <span role="status" className="text-xs text-text-secondary">{message}</span>}
       </div>
 
-      <CalibrationCard />
-      <TestRow />
-      <PrefsRow />
-      <ReplayTourRow />
-    </section>
+      <div className="grid gap-x-10 @min-[900px]:grid-cols-2">
+        <PrefsRow />
+        <div>
+          <TestRow />
+          <ReplayTourRow />
+        </div>
+      </div>
+    </Card>
   );
 }

@@ -65,7 +65,7 @@ function settingsCtxFor(profile: NodeProfile): SettingsPageContext {
     hostKind: "appliance",
     config: { swarm: {}, battery: {}, video: { wfb: {} } },
     readOnly: false,
-    setValue: async () => {},
+    setValue: async () => true,
     demoMode: false,
   };
 }
@@ -113,14 +113,14 @@ describe("resolveAgentNav", () => {
     // `vision-perception` are the Setup segments of the live page above them,
     // not rows of their own.
     expect(sections.map((s) => s.items.map((i) => i.id))).toEqual([
-      ["system", "battery", "profile"],
+      ["system", "battery", "about"],
       ["radio"],
       // No cellular page: only a ground station runs a modem manager.
-      ["network", "wifi", "mac-pin", "discovery", "mavlink"],
+      ["wifi", "mac-pin", "discovery", "mavlink"],
       ["swarm"],
       ["cameras", "vision"],
       ["remote-access"],
-      ["region", "self-heal", "security", "advanced"],
+      ["region", "self-heal", "security"],
       ["plugins"],
     ]);
   });
@@ -191,6 +191,14 @@ describe("resolveAgentNav", () => {
     });
   });
 
+  it("lists a row that opens another tab without offering it as a page", () => {
+    // Landing on it (a remembered or deep-linked id) would render an empty pane.
+    const { sections, entries } = nav("ground-station");
+    const row = sections.flatMap((s) => s.items).find((i) => i.id === "network");
+    expect(row?.opensTab).toBe("network");
+    expect(entries.map((e) => e.id)).not.toContain("network");
+  });
+
   it("never offers two entries with the same id, on any profile", () => {
     for (const profile of [
       "drone",
@@ -211,8 +219,8 @@ describe("resolveAgentNav", () => {
     expect(byId("system")?.readsConfig).toBe(false);
 
     // A config page that reads the config document: banners apply.
-    expect(byId("advanced")?.isConfigPage).toBe(true);
-    expect(byId("advanced")?.readsConfig).toBe(true);
+    expect(byId("security")?.isConfigPage).toBe(true);
+    expect(byId("security")?.readsConfig).toBe(true);
 
     // A config page that talks to its own agent endpoint instead: chrome yes,
     // config banners no.

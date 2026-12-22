@@ -133,7 +133,7 @@ export function useDronePluginActions(install: DronePluginCardData) {
   const handleOverflow = useCallback(
     async (id: string) => {
       if (id === "permissions") {
-        router.push(`${pluginDetailHref(install)}&tab=permissions`);
+        router.push(pluginDetailHref(install));
         return;
       }
       if (id === "uninstall") {

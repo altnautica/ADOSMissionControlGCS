@@ -16,6 +16,7 @@ import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder
 import { Page } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Slider } from "@/components/ui/slider";
 import { StatRow } from "@/components/ui/stat";
 import { useToast } from "@/components/ui/toast";
@@ -85,9 +86,11 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
   const forgetBluetooth = useGroundStationStore((s) => s.forgetBluetooth);
 
   const t = useTranslations("hardware");
+  const tForget = useTranslations("appPages.configInput");
 
   const { toast } = useToast();
   const [btPairOpen, setBtPairOpen] = useState(false);
+  const [forgetTarget, setForgetTarget] = useState<{ mac: string; name: string } | null>(null);
 
   const [brightness, setBrightness] = useState<number>(128);
 
@@ -129,7 +132,7 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
     const current = writeClient();
     if (!current) return;
     const ok = await forgetBluetooth(current, mac);
-    if (ok) toast(tk("forgot") + name, "info");
+    toast(tForget(ok ? "forgotDevice" : "forgetFailed", { name }), ok ? "info" : "error");
   };
 
   const sendOled = async (update: { brightness?: number }) => {
@@ -227,7 +230,7 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
                   <span className="truncate text-ui text-text-primary">{dev.name || tk("unnamedDevice")}</span>
                   <span className="font-mono text-2xs text-text-tertiary">{dev.mac}</span>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => handleForgetBt(dev.mac, dev.name || dev.mac)}>
+                <Button variant="ghost" size="sm" onClick={() => setForgetTarget({ mac: dev.mac, name: dev.name || dev.mac })}>
                   {t("bluetooth.forget")}
                 </Button>
               </li>
@@ -236,6 +239,19 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
         </Card>
       </CardPairs>
 
+      <ConfirmDialog
+        open={forgetTarget !== null}
+        title={tForget("forgetTitle", { name: forgetTarget?.name ?? "" })}
+        message={tForget("forgetMessage")}
+        confirmLabel={tForget("forget")}
+        variant="danger"
+        onCancel={() => setForgetTarget(null)}
+        onConfirm={() => {
+          const target = forgetTarget;
+          setForgetTarget(null);
+          if (target) void handleForgetBt(target.mac, target.name);
+        }}
+      />
       <BluetoothPairModal open={btPairOpen} onClose={() => setBtPairOpen(false)} />
     </Page>
   );

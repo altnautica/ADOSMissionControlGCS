@@ -2,20 +2,11 @@
 
 /**
  * @module command/settings/SelfHealSection
- * @description The node Settings "Self-heal" page: the agent's always-on
- * connectivity + camera protections in one place. Two of them carry config
- * switches the agent's config surface exposes (the onboard-WiFi self-heal and
- * the camera USB recovery); the management-link guardian and the
- * regulatory-domain reconciler are always-on and tunable only in the node's
- * configuration file, so they render as live-status rows, never as toggles
- * that could not actually write.
- *
- * Live state (guardian link health, camera-recovery episode) comes from the
- * node's own status feed; "not reported" renders as exactly that. The recent
- * self-heal activity feed reads the node's durable on-device log store over
- * the LAN client — when no LAN client is attached (cloud session) or the
- * store is unreachable, the feed says so instead of showing an empty list as
- * if nothing happened.
+ * @description The node's own connectivity and camera repairs. Two carry a
+ * switch the agent's config exposes; the management-link guardian and the
+ * regulatory-domain reconciler always run, so they show state and never a
+ * switch that could not write. The activity list reads the node's on-device
+ * log store, and says so when that store cannot be reached.
  * @license GPL-3.0-only
  */
 
@@ -25,11 +16,12 @@ import {
   AlertOctagon,
   AlertTriangle,
   CheckCircle2,
-  HeartPulse,
   RefreshCw,
   type LucideIcon,
 } from "lucide-react";
-
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { cn } from "@/lib/utils";
 import {
   selectDeviceCapabilities,
@@ -44,8 +36,7 @@ import {
 } from "@/lib/agent/self-heal-events";
 import type { RadioEventSeverity } from "@/lib/agent/radio-network-events";
 import { formatLogTime } from "../shared/LogViewer";
-import { ConfigToggleField } from "./ConfigFields";
-import { Section, StatusRow } from "./Section";
+import { ConfigToggleField, ReadoutRow } from "./ConfigFields";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
 
 /** How many activity rows to keep + render. */
@@ -70,22 +61,16 @@ const SEVERITY_ICON: Record<RadioEventSeverity, LucideIcon> = {
   error: AlertOctagon,
 };
 
-interface SectionProps {
-  /** The node this page is rendered for. Live readings come from its own
-   * capability slice and the activity feed from its own connection, never
-   * from the focused node's. */
-  nodeDeviceId: string | null;
-  config: Record<string, unknown> | null;
-  readOnly: boolean;
-  setValue: (key: string, value: string) => Promise<void>;
+interface Reading {
+  text: string | null;
+  tone?: "warning" | "error";
 }
 
-export function SelfHealSection({
-  nodeDeviceId,
-  config,
-  readOnly,
-  setValue,
-}: SectionProps) {
+export function SelfHealSection({ nodeDeviceId }: {
+  /** Live readings come from this node's own capability slice and the
+   * activity feed from its own connection, never from the focused node's. */
+  nodeDeviceId: string | null;
+}) {
   const t = useTranslations("nodeSettings.selfHeal");
   const managementLink = useAgentCapabilitiesStore(
     (s) => selectDeviceCapabilities(s, nodeDeviceId)?.managementLink,
@@ -132,18 +117,18 @@ export function SelfHealSection({
   }, [loadEvents]);
 
   // ── Guardian live state (the node's own report; absent = "not reported") ──
-  const guardianValue = (() => {
+  const guardianValue = ((): Reading => {
     switch (managementLink?.state) {
       case "healthy":
-        return { text: t("guardianStateHealthy"), cls: "text-status-success" };
+        return { text: t("guardianStateHealthy") };
       case "degraded":
-        return { text: t("guardianStateDegraded"), cls: "text-status-warning" };
+        return { text: t("guardianStateDegraded"), tone: "warning" };
       case "down":
-        return { text: t("guardianStateDown"), cls: "text-status-error" };
+        return { text: t("guardianStateDown"), tone: "error" };
       case "unknown":
-        return { text: t("guardianStateUnknown"), cls: "text-text-tertiary" };
+        return { text: t("guardianStateUnknown") };
       default:
-        return { text: t("notReported"), cls: "text-text-tertiary" };
+        return { text: null };
     }
   })();
   const guardianRepairNote =
@@ -159,8 +144,8 @@ export function SelfHealSection({
   // The supervisor never gives up: it retries on a fixed cooldown with no
   // attempt budget, so the row shows the attempt count and the cooldown, not
   // an "N of M". "monitoring" means an expected camera is missing.
-  const cameraValue = (() => {
-    if (!cameraRecovery) return { text: t("notReported"), cls: "text-text-tertiary" };
+  const cameraValue = ((): Reading => {
+    if (!cameraRecovery) return { text: null };
     const attemptNote =
       cameraRecovery.attempts > 0
         ? ` · ${t("cameraAttemptNote", { attempts: cameraRecovery.attempts })}`
@@ -171,136 +156,71 @@ export function SelfHealSection({
         : "";
     switch (cameraRecovery.state) {
       case "idle":
-        return { text: t("cameraStateIdle"), cls: "text-text-secondary" };
+        return { text: t("cameraStateIdle") };
       case "monitoring":
-        return { text: t("cameraStateMonitoring"), cls: "text-status-warning" };
+        return { text: t("cameraStateMonitoring"), tone: "warning" };
       case "rebinding":
       case "port_cycling":
       case "hub_resetting":
         return {
           text: `${t("cameraStateRecovering")}${attemptNote}`,
-          cls: "text-status-warning",
+          tone: "warning",
         };
       case "retrying":
         return {
           text: `${t("cameraStateRetrying")}${attemptNote}${cooldownNote}`,
-          cls: "text-status-warning",
+          tone: "warning",
         };
       case "needs_hub_reset":
-        return { text: t("cameraStateNeedsReseat"), cls: "text-status-warning" };
+        return { text: t("cameraStateNeedsReseat"), tone: "warning" };
       case "guard_blocked":
-        return { text: t("cameraStateHeldBack"), cls: "text-status-warning" };
+        return { text: t("cameraStateHeldBack"), tone: "warning" };
       default:
         // Forward-versioned state: render the agent's own token raw.
-        return { text: cameraRecovery.state, cls: "text-status-warning" };
+        return { text: cameraRecovery.state, tone: "warning" };
     }
   })();
 
   return (
-    <Section title={t("title")} icon={HeartPulse} blurb={t("blurb")}>
-      {/* Config-backed switches — the two protections the agent's config
-          surface exposes. */}
-      <ConfigToggleField
-        configKey="network.wifi_selfheal.enabled"
-        label={t("wifiSelfHealLabel")}
-        hint={t("wifiSelfHealHint")}
-        config={config}
-        readOnly={readOnly}
-        setValue={setValue}
-      />
-      <ConfigToggleField
-        configKey="video.usb_recovery.enabled"
-        label={t("cameraRecoveryLabel")}
-        hint={t("cameraRecoveryHint")}
-        config={config}
-        readOnly={readOnly}
-        setValue={setValue}
-      />
-
-      {/* Always-on protections — live status, never a toggle the agent's
-          config surface could not actually write. */}
-      <div className="space-y-3 border-t border-border-default pt-3">
-        <StatusRow
-          label={t("guardianTitle")}
-          value={guardianValue.text}
-          valueClass={guardianValue.cls}
-          hint={t("guardianHint")}
-        />
-        {guardianRepairNote ? (
-          <p className="text-2xs text-status-warning">{guardianRepairNote}</p>
-        ) : null}
-        <StatusRow
-          label={t("cameraStateLabel")}
-          value={cameraValue.text}
-          valueClass={cameraValue.cls}
-        />
-        <StatusRow
-          label={t("reconcilerTitle")}
-          value={t("alwaysOn")}
-          valueClass="text-text-secondary"
-          hint={t("reconcilerHint")}
-        />
-      </div>
-
-      {/* Recent self-heal activity from the node's durable log store. */}
-      <div className="border-t border-border-default pt-3">
-        <div className="mb-1.5 flex items-baseline gap-2">
-          <span className="text-xs font-medium text-text-primary">
-            {t("eventsTitle")}
-          </span>
-          <span className="font-mono text-2xs text-text-tertiary">
-            {t("eventsCount", { count: events.length })}
-          </span>
-          <div className="flex-1" />
-          <button
-            onClick={() => void loadEvents()}
-            className="flex cursor-pointer items-center gap-1 text-2xs text-text-secondary hover:text-text-primary"
-          >
-            <RefreshCw
-              size={11}
-              className={loading ? "animate-spin" : undefined}
-            />
-            {t("refresh")}
-          </button>
+    <CardPairs>
+      <Card title={t("repairsTitle")}>
+        <ConfigToggleField configKey="network.wifi_selfheal.enabled" label={t("wifiSelfHealLabel")} help={t("wifiSelfHealHint")} />
+        <ConfigToggleField configKey="video.usb_recovery.enabled" label={t("cameraRecoveryLabel")} help={t("cameraRecoveryHint")} />
+        <ReadoutRow text label={t("reconcilerTitle")} help={t("reconcilerHint")} value={t("alwaysOn")} />
+      </Card>
+      <Card title={t("stateTitle")}>
+        <ReadoutRow text label={t("guardianTitle")} help={t("guardianHint")} value={guardianValue.text} tone={guardianValue.tone} />
+        {guardianRepairNote && <p className="text-xs text-status-warning">{guardianRepairNote}</p>}
+        <ReadoutRow text label={t("cameraStateLabel")} value={cameraValue.text} tone={cameraValue.tone} />
+      </Card>
+      <Card
+        title={t("eventsTitle")}
+        state={events.length > 0 ? "ready" : loading ? "loading" : "empty"}
+        emptyText={available ? t("eventsEmpty") : t("eventsUnavailable")}
+        trailing={
+          <>
+            <span className="text-2xs text-text-tertiary">{t("eventsCount", { count: events.length })}</span>
+            <Button variant="ghost" size="sm" icon={<RefreshCw size={12} />} disabled={loading} onClick={() => void loadEvents()}>
+              {t("refresh")}
+            </Button>
+          </>
+        }
+      >
+        <div className="max-h-64 overflow-y-auto">
+          {events.map((e) => {
+            const Icon = SEVERITY_ICON[e.severity];
+            return (
+              <div key={e.id} className="flex min-h-7 items-center gap-2 text-xs">
+                <span className="shrink-0 font-mono text-2xs text-text-tertiary">{formatLogTime(e.ts)}</span>
+                <span role="img" aria-label={t(`severityLabel.${e.severity}`)} className="flex shrink-0 items-center">
+                  <Icon size={12} aria-hidden className={SEVERITY_TEXT[e.severity]} />
+                </span>
+                <span className={cn("flex-1", e.severity === "success" ? "text-text-secondary" : SEVERITY_TEXT[e.severity])}>{e.summary}</span>
+              </div>
+            );
+          })}
         </div>
-        <div className="max-h-[200px] overflow-y-auto rounded border border-border-default/60">
-          {events.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-text-tertiary">
-              {available ? t("eventsEmpty") : t("eventsUnavailable")}
-            </p>
-          ) : (
-            events.map((e) => {
-              const Icon = SEVERITY_ICON[e.severity];
-              return (
-                <div
-                  key={e.id}
-                  className="flex items-center gap-2 px-3 py-1 hover:bg-bg-tertiary/40"
-                >
-                  <span className="shrink-0 font-mono text-2xs text-text-tertiary">
-                    {formatLogTime(e.ts)}
-                  </span>
-                  <span
-                    role="img"
-                    aria-label={t(`severityLabel.${e.severity}`)}
-                    className="flex shrink-0 items-center"
-                  >
-                    <Icon
-                      size={12}
-                      aria-hidden="true"
-                      className={SEVERITY_TEXT[e.severity]}
-                    />
-                  </span>
-                  <span
-                    className={cn("flex-1 text-xs", SEVERITY_TEXT[e.severity])}
-                  >
-                    {e.summary}
-                  </span>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
-    </Section>
+      </Card>
+    </CardPairs>
   );
 }

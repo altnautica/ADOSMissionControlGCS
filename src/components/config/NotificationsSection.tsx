@@ -1,14 +1,23 @@
 "use client";
 
+/**
+ * @module config/NotificationsSection
+ * @description Settings › Notifications: the alert sound, the battery levels
+ * that raise an alert, which events sound, and the pop-up notices.
+ * @license GPL-3.0-only
+ */
+
 import { useTranslations } from "next-intl";
-import { Card } from "@/components/ui/card";
-import { BatteryThresholdFields } from "./BatteryThresholdFields";
-import { Select } from "@/components/ui/select";
-import { Toggle } from "@/components/ui/toggle";
-import { Button } from "@/components/ui/button";
-import { useSettingsStore } from "@/stores/settings-store";
-import { audioEngine } from "@/lib/audio-engine";
 import { Volume2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { SettingRow, SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
+import { Slider } from "@/components/ui/slider";
+import { useToast } from "@/components/ui/toast";
+import { CardPairs } from "@/components/command/nodes/CardPairs";
+import { audioEngine } from "@/lib/audio-engine";
+import { useSettingsStore } from "@/stores/settings-store";
+import { BatteryThresholdFields } from "./BatteryThresholdFields";
 
 type AlertKey =
   | "alertLowBattery"
@@ -62,118 +71,95 @@ const ALERT_ROWS: {
   },
 ];
 
+/** Two columns of rows inside a card that spans the page. */
+const ROW_GRID = "grid gap-x-10 @min-[900px]:grid-cols-2";
+
+function AlertSoundRow({ row, disabled }: { row: (typeof ALERT_ROWS)[number]; disabled: boolean }) {
+  const t = useTranslations("notifications");
+  const on = useSettingsStore((s) => s[row.key]);
+  const setAlert = useSettingsStore((s) => s.setAlert);
+  const preview = t("preview", { name: t(row.labelKey) });
+  return (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <SettingSwitch
+          label={t(row.labelKey)}
+          help={t(row.descriptionKey)}
+          checked={on}
+          disabled={disabled}
+          onChange={(v) => setAlert(row.key, v)}
+        />
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="pointer-coarse:size-12"
+        icon={<Volume2 size={14} />}
+        disabled={disabled}
+        onClick={() => audioEngine.playForce(row.testSound)}
+        title={preview}
+        aria-label={preview}
+      />
+    </div>
+  );
+}
+
 export function NotificationsSection() {
   const t = useTranslations("notifications");
+  const { toast } = useToast();
   const audioEnabled = useSettingsStore((s) => s.audioEnabled);
   const audioVolume = useSettingsStore((s) => s.audioVolume);
   const setAudioEnabled = useSettingsStore((s) => s.setAudioEnabled);
   const setAudioVolume = useSettingsStore((s) => s.setAudioVolume);
-  const setAlert = useSettingsStore((s) => s.setAlert);
   const alertPopupDuration = useSettingsStore((s) => s.alertPopupDuration);
   const setAlertPopupDuration = useSettingsStore((s) => s.setAlertPopupDuration);
   const changelogNotificationsEnabled = useSettingsStore((s) => s.changelogNotificationsEnabled);
   const setChangelogNotificationsEnabled = useSettingsStore((s) => s.setChangelogNotificationsEnabled);
   const clearSeenChangelog = useSettingsStore((s) => s.clearSeenChangelog);
-
-  const alertLowBattery = useSettingsStore((s) => s.alertLowBattery);
-  const alertGpsLost = useSettingsStore((s) => s.alertGpsLost);
-  const alertRcLost = useSettingsStore((s) => s.alertRcLost);
-  const alertArmDisarm = useSettingsStore((s) => s.alertArmDisarm);
-  const alertWaypoint = useSettingsStore((s) => s.alertWaypoint);
-  const alertFailsafe = useSettingsStore((s) => s.alertFailsafe);
-
-  const alertStates: Record<AlertKey, boolean> = {
-    alertLowBattery, alertGpsLost, alertRcLost,
-    alertArmDisarm, alertWaypoint, alertFailsafe,
-  };
-
-  function handleVolumeChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const v = Number(e.target.value) / 100;
-    setAudioVolume(v);
-    audioEngine.setVolume(v);
-  }
-
-  function handleToggleMaster(enabled: boolean) {
-    setAudioEnabled(enabled);
-    audioEngine.setEnabled(enabled);
-  }
+  const percent = Math.round(audioVolume * 100);
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-sm font-semibold text-text-primary">{t("title")}</h2>
-
-      {/* Card 1: Sound */}
+    <CardPairs>
       <Card title={t("soundTitle")}>
-        <div className="space-y-4">
-          <Toggle
-            label={t("enableAudio")}
-            checked={audioEnabled}
-            onChange={handleToggleMaster}
+        <SettingSwitch
+          label={t("enableAudio")}
+          help={t("soundDescription")}
+          checked={audioEnabled}
+          onChange={(on) => {
+            setAudioEnabled(on);
+            audioEngine.setEnabled(on);
+          }}
+        />
+        <SettingRow label={t("volumeLabel")}>
+          <Slider
+            label={t("volume", { percent })}
+            value={percent}
+            min={0}
+            max={100}
+            disabled={!audioEnabled}
+            valueText={`${percent}%`}
+            onChange={(next) => {
+              setAudioVolume(next / 100);
+              audioEngine.setVolume(next / 100);
+            }}
           />
-          {audioEnabled && (
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-text-secondary">
-                {t("volume", { percent: Math.round(audioVolume * 100) })}
-              </label>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(audioVolume * 100)}
-                onChange={handleVolumeChange}
-                aria-label={t("volume", { percent: Math.round(audioVolume * 100) })}
-                className="w-full h-1.5 bg-bg-tertiary appearance-none cursor-pointer accent-accent-primary"
-              />
-            </div>
-          )}
-          <p className="text-2xs text-text-tertiary">
-            {t("soundDescription")}
-          </p>
-        </div>
+          <span className="flex w-12 shrink-0 items-center justify-end font-mono text-xs tabular-nums text-text-secondary">{percent}%</span>
+        </SettingRow>
       </Card>
 
-      {/* Card 2: Alert Sounds */}
-      <Card title={t("alertSoundsTitle")}>
-        <div
-          className={
-            !audioEnabled ? "opacity-50 pointer-events-none space-y-3" : "space-y-3"
-          }
-        >
-          {ALERT_ROWS.map((row) => (
-            <div
-              key={row.key}
-              className="flex items-center justify-between gap-2"
-            >
-              <div className="flex-1 min-w-0">
-                <Toggle
-                  label={t(row.labelKey)}
-                  checked={alertStates[row.key]}
-                  onChange={(v) => setAlert(row.key, v)}
-                  className="min-h-12 [&>span]:text-text-primary"
-                />
-                <div className="text-2xs text-text-tertiary truncate">
-                  {t(row.descriptionKey)}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => audioEngine.playForce(row.testSound)}
-                className="shrink-0 w-12 h-12 flex items-center justify-center text-text-tertiary hover:text-accent-primary transition-colors"
-                title={t("preview", { name: t(row.labelKey) })}
-                aria-label={t("preview", { name: t(row.labelKey) })}
-              >
-                <Volume2 size={14} />
-              </button>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      {/* Card 3: Alert Thresholds */}
       <Card title={t("thresholdsTitle")}>
-        <div className="space-y-4">
-          <BatteryThresholdFields />
-          <Select
+        <BatteryThresholdFields />
+      </Card>
+
+      <Card title={t("alertSoundsTitle")} className="@min-[900px]:col-span-2">
+        <div className={ROW_GRID}>
+          {ALERT_ROWS.map((row) => <AlertSoundRow key={row.key} row={row} disabled={!audioEnabled} />)}
+        </div>
+      </Card>
+
+      <Card title={t("popupsTitle")} className="@min-[900px]:col-span-2">
+        <div className={ROW_GRID}>
+          <SettingSelect
             label={t("alertDuration")}
             value={alertPopupDuration}
             onChange={setAlertPopupDuration}
@@ -184,31 +170,27 @@ export function NotificationsSection() {
               { value: "never", label: t("neverDismiss") },
             ]}
           />
-        </div>
-      </Card>
-
-      {/* Card 4: Changelog Notifications */}
-      <Card title={t("changelogTitle")}>
-        <div className="space-y-4">
-          <Toggle
+          <SettingSwitch
             label={t("showChangelog")}
+            help={t("changelogDescription")}
             checked={changelogNotificationsEnabled}
             onChange={setChangelogNotificationsEnabled}
           />
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              clearSeenChangelog();
-            }}
-          >
-            {t("resetSeen")}
-          </Button>
-          <p className="text-2xs text-text-tertiary">
-            {t("changelogDescription")}
-          </p>
+          <SettingRow label={t("seenLabel")}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="pointer-coarse:min-h-12"
+              onClick={() => {
+                clearSeenChangelog();
+                toast(t("resetSeenDone"), "success");
+              }}
+            >
+              {t("resetSeen")}
+            </Button>
+          </SettingRow>
         </div>
       </Card>
-    </div>
+    </CardPairs>
   );
 }

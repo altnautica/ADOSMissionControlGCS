@@ -56,7 +56,7 @@ export function CanStatusBanner({ params }: CanStatusBannerProps) {
   const slcanActive = slcanState === "SLCAN_ACTIVE";
 
   return (
-    <div className="flex flex-wrap items-center gap-4 px-4 py-2 border border-border-default bg-bg-secondary text-2xs">
+    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border-default bg-bg-secondary px-3 py-2 text-xs">
       <div className="flex items-center gap-2">
         <span className={`w-2 h-2 rounded-full ${selectedDrone ? "bg-status-success" : "bg-text-tertiary"}`} />
         <span className="text-text-tertiary">{t("drone")}</span>

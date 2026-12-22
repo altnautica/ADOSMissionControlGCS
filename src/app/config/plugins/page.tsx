@@ -3,8 +3,12 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
+import { CardPairs } from "@/components/command/nodes/CardPairs";
+import { ConfigPage } from "@/components/config/ConfigPage";
+import { Card } from "@/components/ui/card";
+import { SettingSwitch } from "@/components/ui/setting-row";
+import { useSettingsStore } from "@/stores/settings-store";
 import { RegistryPluginGrid } from "@/components/dashboard/drone-plugins/RegistryPluginGrid";
-import { PluginDeveloperModeToggle } from "@/components/plugins/PluginDeveloperModeToggle";
 import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
 import { useLanNodePluginLists } from "@/hooks/use-node-plugin-list";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";
@@ -32,6 +36,8 @@ interface NodeInstallGroup {
  */
 export default function PluginsIndexPage() {
   const t = useTranslations("plugins");
+  const developerMode = useSettingsStore((s) => s.pluginDeveloperMode);
+  const setDeveloperMode = useSettingsStore((s) => s.setPluginDeveloperMode);
   const localInstalls = useLocalPluginInstallsStore((s) => s.installs);
   const nodeLists = useLanNodePluginLists();
   const fleetNodes = useFleetNodes();
@@ -121,56 +127,32 @@ export default function PluginsIndexPage() {
   }, [installs, nodeNameByDeviceId, t]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4">
-      <header>
-        <h1 className="text-lg font-semibold text-text-primary">
-          {t("pageTitle")}
-        </h1>
-        <p className="max-w-2xl text-xs text-text-tertiary">
-          {t("pageBlurb")}
-        </p>
-      </header>
-
+    <ConfigPage titleKey="plugins" help={t("pageBlurb")}>
       {groups.length === 0 ? (
-        <EmptyState />
+        <Card state="empty" emptyText={`${t("emptyTitle")} ${t("emptyBlurb")}`} />
       ) : (
-        <div className="space-y-4">
+        <CardPairs>
           {groups.map((group) => (
-            <section
-              key={group.deviceId ?? "fleet"}
-              className="overflow-hidden rounded-md border border-border-default bg-bg-secondary"
-            >
-              <h2 className="border-b border-border-default px-4 py-2 text-sm font-semibold text-text-primary">
-                {group.nodeName}
-              </h2>
-              <ul className="divide-y divide-border-default">
-                {group.rows.map((install) => (
-                  <li key={install.key}>
-                    <InstalledItem install={install} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <Card key={group.deviceId ?? "fleet"} title={group.nodeName} bodyClassName="gap-1">
+              {group.rows.map((install) => <InstalledItem key={install.key} install={install} />)}
+            </Card>
           ))}
-        </div>
+        </CardPairs>
       )}
 
       {/* Discover extensions in the registry; each card routes the operator
-          to a node's own Extensions tab to install (plan step 10) — this
-          page never installs anything itself. */}
+          to a node's own Extensions tab to install. This page never installs
+          anything itself. */}
       <RegistryPluginGrid target={null} surface="settings" />
 
-      <PluginDeveloperModeToggle />
-    </div>
-  );
-}
-
-function EmptyState() {
-  const t = useTranslations("plugins");
-  return (
-    <div className="rounded-md border border-dashed border-border-default p-8 text-center">
-      <p className="text-sm text-text-primary">{t("emptyTitle")}</p>
-      <p className="mt-1 text-xs text-text-tertiary">{t("emptyBlurb")}</p>
-    </div>
+      <Card>
+        <SettingSwitch
+          label={t("developerModeLabel")}
+          help={t("developerModeDescription")}
+          checked={developerMode}
+          onChange={setDeveloperMode}
+        />
+      </Card>
+    </ConfigPage>
   );
 }

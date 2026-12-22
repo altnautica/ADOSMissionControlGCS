@@ -205,7 +205,7 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
   };
 
   const hasAgent = direct !== null;
-  const clients = network?.ap.connected_clients ?? null;
+  const clients = network?.ap.connected_clients?.length ?? null;
   const wifiClient = network?.wifi_client;
   const ethernet = network?.ethernet;
   const shareEnabled = Boolean(network?.share_uplink);

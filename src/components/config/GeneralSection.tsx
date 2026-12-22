@@ -1,226 +1,195 @@
 "use client";
 
+/**
+ * @module config/GeneralSection
+ * @description Settings › General: region, units and language, what happens at
+ * start-up, the operator's own position on the map, and the guides that can be
+ * shown again.
+ * @license GPL-3.0-only
+ */
+
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useToast } from "@/components/ui/toast";
 import { RotateCcw } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/select";
-import { Toggle } from "@/components/ui/toggle";
 import { Button } from "@/components/ui/button";
-import { useSettingsStore } from "@/stores/settings-store";
-import { useGcsLocationStore } from "@/stores/gcs-location-store";
+import { Card } from "@/components/ui/card";
+import { SettingRow, SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
+import { StatRow } from "@/components/ui/stat";
+import { useToast } from "@/components/ui/toast";
+import { locales, localeNames } from "@/i18n";
 import { JURISDICTIONS, type Jurisdiction } from "@/lib/jurisdiction";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { useCockpitTipsStore } from "@/stores/cockpit-tips-store";
+import { useGcsLocationStore } from "@/stores/gcs-location-store";
+import { useSettingsStore } from "@/stores/settings-store";
 
-export function GeneralSection() {
+const REPOSITORY_URL = "https://github.com/altnautica/ADOSMissionControlGCS";
+
+const JURISDICTION_OPTIONS = (Object.keys(JURISDICTIONS) as Jurisdiction[]).map((key) => ({
+  value: key,
+  label: `${JURISDICTIONS[key].flag}  ${JURISDICTIONS[key].name}`,
+}));
+const LANGUAGE_OPTIONS = locales.map((code) => ({
+  value: code,
+  label: `${localeNames[code].flag}  ${localeNames[code].native}`,
+  description: localeNames[code].english,
+}));
+
+export function RegionalCard() {
   const t = useTranslations("general");
+  const ts = useTranslations("settings");
   const jurisdiction = useSettingsStore((s) => s.jurisdiction);
   const units = useSettingsStore((s) => s.units);
+  const locale = useSettingsStore((s) => s.locale);
+  const setJurisdiction = useSettingsStore((s) => s.setJurisdiction);
+  const setUnits = useSettingsStore((s) => s.setUnits);
+  const setLocale = useSettingsStore((s) => s.setLocale);
+
+  return (
+    <Card title={t("regionalTitle")}>
+      <SettingSelect
+        label={t("jurisdiction")}
+        value={jurisdiction ?? ""}
+        onChange={(value) => {
+          const next = value as Jurisdiction;
+          setJurisdiction(next);
+          setUnits(JURISDICTIONS[next].defaultUnits);
+        }}
+        placeholder={t("notSet")}
+        options={JURISDICTION_OPTIONS}
+      />
+      <SettingSelect
+        label={t("units")}
+        help={t("unitsScope")}
+        value={units}
+        onChange={(v) => setUnits(v as "metric" | "imperial")}
+        options={[
+          { value: "metric", label: t("metric") },
+          { value: "imperial", label: t("imperial") },
+        ]}
+      />
+      <SettingSelect
+        label={ts("language")}
+        help={
+          <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" className="text-accent-primary hover:underline">
+            {ts("languageNote")}
+          </a>
+        }
+        value={locale}
+        onChange={setLocale}
+        options={LANGUAGE_OPTIONS}
+        searchable
+      />
+    </Card>
+  );
+}
+
+export function StartupCard() {
+  const t = useTranslations("general");
   const demoMode = useSettingsStore((s) => s.demoMode);
   const autoReconnect = useSettingsStore((s) => s.autoReconnect);
   const autoConnectOnLoad = useSettingsStore((s) => s.autoConnectOnLoad);
-  const locationEnabled = useSettingsStore((s) => s.locationEnabled);
-  const setJurisdiction = useSettingsStore((s) => s.setJurisdiction);
-  const setUnits = useSettingsStore((s) => s.setUnits);
   const setDemoMode = useSettingsStore((s) => s.setDemoMode);
   const setAutoReconnect = useSettingsStore((s) => s.setAutoReconnect);
   const setAutoConnectOnLoad = useSettingsStore((s) => s.setAutoConnectOnLoad);
-  const setLocationEnabled = useSettingsStore((s) => s.setLocationEnabled);
-  const setOnboarded = useSettingsStore((s) => s.setOnboarded);
-  const resetTips = useCockpitTipsStore((s) => s.reset);
-  const { toast } = useToast();
+  return (
+    <Card title={t("connectionTitle")}>
+      <SettingSwitch label={t("autoConnect")} checked={autoConnectOnLoad} onChange={setAutoConnectOnLoad} />
+      <SettingSwitch label={t("autoReconnect")} checked={autoReconnect} onChange={setAutoReconnect} />
+      <SettingSwitch label={t("demoMode")} help={t("demoDescription")} checked={demoMode} onChange={setDemoMode} />
+    </Card>
+  );
+}
 
+const PERMISSION_KEY = {
+  granted: "permGranted",
+  denied: "permDenied",
+  unavailable: "permUnavailable",
+  prompt: "permNotRequested",
+} as const;
+
+export function LocationCard() {
+  const t = useTranslations("general");
+  const locationEnabled = useSettingsStore((s) => s.locationEnabled);
+  const setLocationEnabled = useSettingsStore((s) => s.setLocationEnabled);
   const permission = useGcsLocationStore((s) => s.permission);
   const position = useGcsLocationStore((s) => s.position);
   const isSupported = useGcsLocationStore((s) => s.isSupported);
   const requestPermission = useGcsLocationStore((s) => s.requestPermission);
   const startWatching = useGcsLocationStore((s) => s.startWatching);
   const stopWatching = useGcsLocationStore((s) => s.stopWatching);
+  const [requesting, setRequesting] = useState(false);
 
-  const [locationRequesting, setLocationRequesting] = useState(false);
-
-  const handleJurisdictionChange = (value: string) => {
-    if (value === "") {
-      setJurisdiction(null);
-      return;
-    }
-    const j = value as Jurisdiction;
-    setJurisdiction(j);
-    setUnits(JURISDICTIONS[j].defaultUnits);
+  const ask = async () => {
+    setRequesting(true);
+    const answer = await requestPermission();
+    setRequesting(false);
+    return answer;
+  };
+  const show = async (enabled: boolean) => {
+    if (!enabled) stopWatching();
+    else if (permission === "granted" || (await ask()) === "granted") startWatching();
+    else return;
+    setLocationEnabled(enabled);
   };
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-sm font-semibold text-text-primary">{t("title")}</h2>
-
-      <Card>
-        <div className="space-y-4">
-          <Select
-            label={t("jurisdiction")}
-            value={jurisdiction ?? ""}
-            onChange={handleJurisdictionChange}
-            placeholder={t("notSet")}
-            options={(Object.entries(JURISDICTIONS) as [Jurisdiction, (typeof JURISDICTIONS)[Jurisdiction]][]).map(([key, cfg]) => ({
-              value: key,
-              label: `${cfg.flag}  ${cfg.name}`,
-            }))}
-          />
-
-          <Select
-            label={t("units")}
-            value={units}
-            onChange={(v) => setUnits(v as "metric" | "imperial")}
-            options={[
-              { value: "metric", label: t("metric") },
-              { value: "imperial", label: t("imperial") },
-            ]}
-          />
-          <p className="-mt-2 text-2xs text-text-tertiary">{t("unitsScope")}</p>
-
-          <Toggle
-            label={t("autoConnect")}
-            checked={autoConnectOnLoad}
-            onChange={setAutoConnectOnLoad}
-          />
-
-          <Toggle
-            label={t("autoReconnect")}
-            checked={autoReconnect}
-            onChange={setAutoReconnect}
-          />
-        </div>
-      </Card>
-
-      <Card>
-        <div className="space-y-1">
-          <Toggle
-            label={t("demoMode")}
-            checked={demoMode}
-            onChange={setDemoMode}
-          />
-          <p className="text-2xs text-text-tertiary pl-0.5">
-            {t("demoDescription")}
-          </p>
-        </div>
-      </Card>
-
-
-      {/* Location */}
-      <Card title={t("locationTitle")}>
-        <div className="space-y-3">
-          <Toggle
-            label={t("showPosition")}
-            checked={locationEnabled}
-            onChange={async (enabled) => {
-              if (enabled && permission !== "granted") {
-                setLocationRequesting(true);
-                const perm = await requestPermission();
-                setLocationRequesting(false);
-                if (perm !== "granted") return;
-                startWatching();
-              } else if (enabled) {
-                startWatching();
-              } else {
-                stopWatching();
-              }
-              setLocationEnabled(enabled);
-            }}
-          />
-          <p className="text-2xs text-text-tertiary pl-0.5">
-            {t("locationDescription")}
-          </p>
-
-          {/* Permission status */}
-          <div className="flex items-center gap-2 pl-0.5">
-            <span className={`w-2 h-2 rounded-full ${
-              permission === "granted" ? "bg-status-success" :
-              permission === "denied" ? "bg-status-error" :
-              "bg-text-tertiary"
-            }`} />
-            <span className="text-2xs text-text-tertiary">
-              {permission === "granted" ? t("permGranted") :
-               permission === "denied" ? t("permDenied") :
-               permission === "unavailable" ? t("permUnavailable") :
-               t("permNotRequested")}
-            </span>
-          </div>
-
-          {/* Current position readout */}
-          {permission === "granted" && position && (
-            <div className="bg-bg-primary px-2.5 py-2 font-mono text-2xs text-text-secondary space-y-0.5">
-              <div>{t("latAbbr")} {position.lat.toFixed(6)}</div>
-              <div>{t("lonAbbr")} {position.lon.toFixed(6)}</div>
-              <div>{t("accAbbr")} {Math.round(position.accuracy)}m</div>
-              {position.altitude !== null && <div>{t("altAbbr")} {position.altitude.toFixed(1)}m</div>}
-            </div>
-          )}
-
-          {/* Request permission button */}
-          {(permission === "prompt" || permission === "denied") && isSupported && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                setLocationRequesting(true);
-                await requestPermission();
-                setLocationRequesting(false);
-              }}
-              disabled={locationRequesting}
-            >
-              {locationRequesting ? t("requesting") : t("requestPermission")}
-            </Button>
-          )}
-
-          {!isSupported && (
-            <p className="text-2xs text-status-warning pl-0.5">
-              {t("geoUnavailable")}
-            </p>
-          )}
-        </div>
-      </Card>
-
-      {/* Re-run Setup Wizard */}
-      <Card>
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="text-xs text-text-secondary">{t("setupWizard")}</span>
-            <p className="text-2xs text-text-tertiary mt-0.5">
-              {t("setupWizardDesc")}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="min-h-12"
-            icon={<RotateCcw size={12} />}
-            onClick={() => setOnboarded(false)}
-          >
-            {t("rerun")}
+    <Card title={t("locationTitle")} help={t("locationDescription")}>
+      <SettingSwitch
+        label={t("showPosition")}
+        checked={locationEnabled}
+        disabled={!isSupported || requesting}
+        error={isSupported ? null : t("geoUnavailable")}
+        onChange={(on) => void show(on)}
+      />
+      <SettingRow label={t("permissionLabel")}>
+        {isSupported && permission !== "granted" && permission !== "unavailable" ? (
+          <Button variant="secondary" size="sm" loading={requesting} onClick={() => void ask()}>
+            {requesting ? t("requesting") : t("requestPermission")}
           </Button>
-        </div>
-      </Card>
+        ) : (
+          <span className="text-xs text-text-primary">{t(PERMISSION_KEY[permission])}</span>
+        )}
+      </SettingRow>
+      {permission === "denied" && <p className="text-2xs text-status-warning">{t("permDenied")}</p>}
+      {permission === "granted" && position && (
+        <StatRow
+          label={t("positionLabel")}
+          value={`${position.lat.toFixed(6)}, ${position.lon.toFixed(6)}`}
+          hint={t("positionAccuracy", { metres: Math.round(position.accuracy) })}
+        />
+      )}
+    </Card>
+  );
+}
 
+export function GuidesCard() {
+  const t = useTranslations("general");
+  const { toast } = useToast();
+  const setOnboarded = useSettingsStore((s) => s.setOnboarded);
+  const resetTips = useCockpitTipsStore((s) => s.reset);
+  return (
+    <Card title={t("guidesTitle")}>
+      <SettingRow label={t("setupWizard")} help={t("setupWizardDesc")}>
+        <Button variant="secondary" size="sm" icon={<RotateCcw size={12} />} onClick={() => setOnboarded(false)}>
+          {t("rerun")}
+        </Button>
+      </SettingRow>
       {/* Flight-screen tips show again from the first one. */}
-      <Card>
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-text-secondary">{specString("tips.reset")}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="min-h-12"
-            icon={<RotateCcw size={12} />}
-            onClick={() => {
-              resetTips();
-              toast(t("tipsResetDone"), "success");
-            }}
-            data-testid="reset-tips"
-          >
-            {specString("tips.reset")}
-          </Button>
-        </div>
-      </Card>
-    </div>
+      <SettingRow label={t("tips")}>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<RotateCcw size={12} />}
+          onClick={() => {
+            resetTips();
+            toast(t("tipsResetDone"), "success");
+          }}
+          data-testid="reset-tips"
+        >
+          {specString("tips.reset")}
+        </Button>
+      </SettingRow>
+    </Card>
   );
 }

@@ -54,7 +54,7 @@ export const NAV_SECTIONS: NavSectionSpec[] = [
     // anything the word predicts.
     key: "node",
     labelKey: "dronePanel.agentGroups.node",
-    items: ["system", "battery", "battery-config", "profile"],
+    items: ["system", "battery", "battery-config", "about"],
   },
   {
     // Radio physics. On a drone, `radio-config` merges into `radio` as its
@@ -91,18 +91,7 @@ export const NAV_SECTIONS: NavSectionSpec[] = [
   {
     key: "system",
     labelKey: "nodeSettings.groups.system",
-    // `this-computer` and `display` are the two halves of "the machine itself":
-    // a personal ground station shows the first (its reach, and what the install
-    // left alone) and an appliance the second (which renderer comes up at boot).
-    // Exactly one of them is ever present, because each is gated on the host.
-    items: [
-      "this-computer",
-      "display",
-      "region",
-      "self-heal",
-      "security",
-      "advanced",
-    ],
+    items: ["display", "region", "self-heal", "security"],
   },
   {
     // Logs are a top-level surface on every profile now — "what happened on
@@ -151,6 +140,8 @@ export function resolveSubpage(
 export interface AgentNavSetupPane {
   /** Full i18n path for the segment's own label, used in the page header. */
   labelKey: string;
+  /** Full i18n path for the explanation behind the page title. */
+  helpKey?: string;
   /** A literal label that wins over `labelKey` (a plugin's manifest title). */
   label?: string;
   readsConfig: boolean;
@@ -165,7 +156,10 @@ export interface AgentNavEntry {
   /** A literal label that wins over `labelKey`: a plugin page carries the
    * title its manifest declares, which is not an i18n key. */
   label?: string;
+  helpKey?: string;
   icon: ReactNode;
+  /** The row opens this top-level tab of the node and has no body here. */
+  opensTab?: string;
   /** A configuration page renders inside the config chrome (the scrolling
    * pane, the subtitle, the per-node draft reset); a live surface owns its own
    * full-height layout. */
@@ -184,7 +178,8 @@ export interface AgentNavEntry {
 export interface ResolvedAgentNav {
   /** Non-empty sections, in `NAV_SECTIONS` order. */
   sections: { key: string; labelKey: string; items: AgentNavEntry[] }[];
-  /** Every visible entry, flattened in sidebar order. */
+  /** Every page the Agent page can show, flattened in sidebar order. A row that
+   * opens another tab is in its section and not here. */
   entries: AgentNavEntry[];
 }
 
@@ -232,8 +227,9 @@ export function resolveAgentNav(
           ...host,
           setup: {
             labelKey: item.labelKey,
+            helpKey: item.helpKey,
             readsConfig: item.readsConfig,
-            render: () => item.render(settingsCtx),
+            render: () => item.render?.(settingsCtx),
           },
         });
         continue;
@@ -245,10 +241,12 @@ export function resolveAgentNav(
       byId.set(item.id, {
         id: item.id,
         labelKey: item.labelKey,
+        helpKey: item.helpKey,
         icon: item.icon,
+        opensTab: item.opensTab,
         isConfigPage: true,
         readsConfig: item.readsConfig,
-        render: () => item.render(settingsCtx),
+        render: () => item.render?.(settingsCtx),
       });
     }
   }
@@ -263,5 +261,10 @@ export function resolveAgentNav(
   placePluginPages(sections, plugins, ctx);
   const visible = sections.filter((section) => section.items.length > 0);
 
-  return { sections: visible, entries: visible.flatMap((section) => section.items) };
+  return { sections: visible, entries: visible.flatMap((section) => section.items).filter((e) => !e.opensTab) };
+}
+
+/** The label key of a sub-page id this build knows, offered here or not. */
+export function subpageLabelKey(id: string): string | null {
+  return [...AGENT_NAV_ITEMS, ...SETTINGS_NAV_ITEMS].find((item) => item.id === id)?.labelKey ?? null;
 }

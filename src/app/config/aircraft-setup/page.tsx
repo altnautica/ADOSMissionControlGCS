@@ -9,20 +9,29 @@
 import { useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ChevronRight } from "lucide-react";
 
+import { ConfigPage } from "@/components/config/ConfigPage";
 import { AircraftSetupForDrone } from "@/components/drone-detail/AircraftSetupForDrone";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { resolveRelayReach } from "@/lib/nodes/relay-reach";
 import { useDroneManager } from "@/stores/drone-manager";
 import { fleetFieldsEqual, selectFleet, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 
-const FLEET_EQUAL = fleetFieldsEqual(["name", "directDeviceId", "reachedVia"]);
+const FLEET_EQUAL = fleetFieldsEqual(["name", "profile", "directDeviceId", "reachedVia"]);
 
 export default function AircraftSetupPage() {
   const t = useTranslations("aircraftSetup");
   const droneId = useDroneManager((s) => s.selectedDroneId);
   const selectDrone = useDroneManager((s) => s.selectDrone);
-  const drones = useFleetDrones(selectFleet, FLEET_EQUAL);
+  const fleet = useFleetDrones(selectFleet, FLEET_EQUAL);
+  // The fleet also holds ground stations, visors and workstations. A node that
+  // has not said what it is stays on the list.
+  const drones = useMemo(
+    () => fleet.filter((d) => ["drone", "unknown"].includes(d.profile ?? "unknown")),
+    [fleet],
+  );
   const router = useRouter();
   // `?drone=<id>` names the drone, so a reload or a shared link opens the
   // same drone's setup instead of an empty page; `&step=<id>` opens that
@@ -46,34 +55,50 @@ export default function AircraftSetupPage() {
   );
   const selected = droneId ? drones.find((d) => d.id === droneId) : undefined;
 
+  const pick = (id: string) => {
+    selectDrone(id);
+    router.replace(`/config/aircraft-setup?drone=${encodeURIComponent(id)}`);
+  };
+
   return (
-    <div className="flex-1 overflow-y-auto p-6">
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
-        <div>
-          <h1 className="text-lg font-semibold text-text-primary">{t("title")}</h1>
-          <p className="mt-0.5 text-xs text-text-tertiary">{t("description")}</p>
-        </div>
-        <div className="max-w-sm">
+    <ConfigPage
+      titleKey="aircraftSetup"
+      help={t("description")}
+      actions={
+        <div className="w-56">
           <Select
-            label={t("pickDrone")}
+            ariaLabel={t("pickDrone")}
             value={selected ? selected.id : ""}
             options={withAgent.map((d) => ({ value: d.id, label: d.name }))}
             placeholder={withAgent.length === 0 ? t("noDronesWithAgent") : t("pickDronePlaceholder")}
             disabled={withAgent.length === 0}
-            onChange={(id) => {
-              selectDrone(id);
-              router.replace(`/config/aircraft-setup?drone=${encodeURIComponent(id)}`);
-            }}
+            onChange={pick}
           />
         </div>
-        {selected ? (
-          <AircraftSetupForDrone droneId={selected.id} droneName={selected.name} initialStep={urlStep} />
-        ) : (
-          <p className="rounded-md border border-border-default bg-bg-secondary px-4 py-3 text-sm text-text-secondary">
-            {t("noDrone")}
-          </p>
-        )}
-      </div>
-    </div>
+      }
+    >
+      {selected ? (
+        <AircraftSetupForDrone droneId={selected.id} droneName={selected.name} initialStep={urlStep} />
+      ) : (
+        <Card
+          title={t("pickDronePlaceholder")}
+          state={withAgent.length === 0 ? "empty" : "ready"}
+          emptyText={t("noDronesWithAgent")}
+          bodyClassName="grid gap-2 @min-[560px]:grid-cols-2 @min-[900px]:grid-cols-3"
+        >
+          {withAgent.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => pick(d.id)}
+              className="focus-ring flex items-center justify-between gap-2 rounded-md bg-bg-tertiary/50 px-3 py-2.5 text-left text-ui text-text-primary hover:bg-bg-hover pointer-coarse:min-h-12"
+            >
+              <span className="truncate">{d.name}</span>
+              <ChevronRight size={14} className="shrink-0 text-text-tertiary" aria-hidden />
+            </button>
+          ))}
+        </Card>
+      )}
+    </ConfigPage>
   );
 }

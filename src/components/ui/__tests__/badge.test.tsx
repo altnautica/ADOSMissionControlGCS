@@ -39,7 +39,7 @@ describe("Badge", () => {
       </>,
     );
     expect(classes(screen.getByText("Small"))).toEqual(
-      expect.arrayContaining(["h-5", "px-1.5", "text-[11px]"]),
+      expect.arrayContaining(["h-5", "px-1.5", "text-2xs"]),
     );
     expect(classes(screen.getByText("Medium"))).toEqual(
       expect.arrayContaining(["h-6", "px-2", "text-xs"]),

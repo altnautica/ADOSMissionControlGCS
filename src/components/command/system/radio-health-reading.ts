@@ -24,33 +24,17 @@ export interface OptionalPill {
   note: string | null;
 }
 
-const STACK_LABEL: Record<string, string> = {
-  ok: "OK",
-  no_injection: "No injection",
-  unpaired: "Unpaired",
-  no_bind_artifacts: "No bind artifacts",
-  stack_incomplete: "Stack incomplete",
-};
+/** Translator over `command.radioHealthReading`. */
+export type ReadingTranslator = (key: string, values?: Record<string, string | number>) => string;
 
-/** Operator-facing phrase for each WFB link-diagnosis verdict. */
-export const DIAG_LABEL: Record<string, string> = {
-  healthy: "Healthy",
-  searching: "Searching",
-  deaf: "Deaf (no RF seen)",
-  mis_keyed: "Mis-keyed",
-  jammed: "Jammed",
-};
+const STACK_STATES = new Set(["ok", "no_injection", "unpaired", "no_bind_artifacts", "stack_incomplete"]);
+const DIAG_STATES = new Set(["healthy", "searching", "deaf", "mis_keyed", "jammed"]);
+const REPAIR_RUNGS = new Set(["reassert_reg", "renew_dhcp", "reconnect_wifi", "bounce_iface", "restart_backend", "exhausted"]);
 
-// Operator-facing phrase for each management-link repair rung the guardian
-// reports. Keeps the on-screen copy plain; the agent ships the bland keys.
-const MGMT_RUNG_PHRASE: Record<string, string> = {
-  reassert_reg: "re-asserting regulatory domain",
-  renew_dhcp: "renewing DHCP",
-  reconnect_wifi: "reconnecting Wi-Fi",
-  bounce_iface: "bouncing interface",
-  restart_backend: "restarting network service",
-  exhausted: "software repair exhausted, hardware-level recovery may be needed",
-};
+/** The words for a WFB link-diagnosis verdict; an unknown one shows raw. */
+export function linkDiagLabel(verdict: string, t: ReadingTranslator): string {
+  return DIAG_STATES.has(verdict) ? t(`diag.${verdict}`) : verdict;
+}
 
 /**
  * Operating region and whether the link is pinned to its home channel. The
@@ -58,7 +42,7 @@ const MGMT_RUNG_PHRASE: Record<string, string> = {
  * strict regulatory gate. The explicit posture fields win, falling back to
  * the legacy `regDomain` for an agent that reports only that.
  */
-export function regionReading(radio: RadioState | null): { value: string; unrestricted: boolean } {
+export function regionReading(radio: RadioState | null, t: ReadingTranslator): { value: string; unrestricted: boolean } {
   const pinnedRegion = radio?.pinnedRegion ?? radio?.regDomain ?? null;
   const unrestricted =
     radio?.regPosture === "unrestricted" || (radio?.regPosture == null && !pinnedRegion);
@@ -66,26 +50,29 @@ export function regionReading(radio: RadioState | null): { value: string; unrest
   const channel = radio?.channel ?? null;
   const pinned = homeChannel != null && channel != null && homeChannel === channel;
   const value = unrestricted
-    ? "Unrestricted"
+    ? t("unrestricted")
     : pinned
-      ? `${pinnedRegion} (pinned)`
-      : (pinnedRegion ?? "Unrestricted");
+      ? t("regionPinned", { region: pinnedRegion ?? "" })
+      : (pinnedRegion ?? t("unrestricted"));
   return { value, unrestricted };
 }
 
 /** Channel number, frequency and the channel acquirer's lock state. */
-export function channelReading(radio: RadioState | null): {
+export function channelReading(radio: RadioState | null, t: ReadingTranslator): {
   value: string;
   tone: "success" | "warning" | "muted";
 } {
   const channel = radio?.channel ?? null;
   const freq = radio?.freqMhz ?? null;
   const acquire = radio?.acquireState ?? null;
-  const label = channel != null ? `Ch ${channel}${freq != null ? ` (${freq} MHz)` : ""}` : "n/a";
+  const label =
+    channel == null
+      ? t("notReported")
+      : freq == null ? t("channel", { channel }) : t("channelFreq", { channel, freq });
   const locked = radio?.channelLocked === true || acquire === "locked";
   const searching = acquire === "searching";
   return {
-    value: `${label} / ${locked ? "Lock OK" : searching ? "Searching" : "No lock"}`,
+    value: `${label} / ${t(locked ? "locked" : searching ? "searching" : "noLock")}`,
     tone: locked ? "success" : searching ? "warning" : "muted",
   };
 }
@@ -100,6 +87,7 @@ export function channelReading(radio: RadioState | null): {
 export function rfLinkReading(
   radio: RadioState | null,
   recentEvents: readonly RadioNetworkActivity[],
+  t: ReadingTranslator,
 ): { value: string; tone: PillTone; title: string } {
   const txActive = radio?.txActive === true;
   const lastRfEvent = recentEvents.find((e) => e.kind === "radio.rf_unverified");
@@ -111,23 +99,21 @@ export function rfLinkReading(
     eventUnverified: lastRfEvent != null && lastRfEvent.severity === "error",
   });
   const inferred = rf.source === "inferred";
-  const suffix = inferred ? " (inferred)" : "";
+  const value = rf.unverified ? t("rfUnverified") : txActive ? t("rfProven") : null;
   return {
-    value: rf.unverified ? `Unverified${suffix}` : txActive ? `TX + reception${suffix}` : "Idle",
+    value: value === null ? t("rfIdle") : inferred ? t("inferred", { reading: value }) : value,
     tone: rf.unverified ? "error" : txActive ? "success" : "muted",
-    title: inferred
-      ? "This node reports no transmit-proof verdict. Inferred from the transmit flag, the channel lock, and recent link events."
-      : "The radio's own verdict: it pairs the transmit counter with a confirmed return signal.",
+    title: t(inferred ? "rfInferredHelp" : "rfMeasuredHelp"),
   };
 }
 
 /** Radio stack state: "ok" is green, any other reported state warns. */
-export function stackReading(state: AgentCapabilities["radioStackState"]): {
+export function stackReading(state: AgentCapabilities["radioStackState"], t: ReadingTranslator): {
   value: string;
   tone: "success" | "warning";
 } {
   return {
-    value: state != null ? (STACK_LABEL[state] ?? state) : "n/a",
+    value: state == null ? t("notReported") : STACK_STATES.has(state) ? t(`stack.${state}`) : state,
     tone: state === "ok" ? "success" : "warning",
   };
 }
@@ -138,22 +124,18 @@ export function stackReading(state: AgentCapabilities["radioStackState"]): {
  * dead path never reads as green. The note names the repair rung the guardian
  * is on.
  */
-export function managementReading(link: AgentCapabilities["managementLink"]): OptionalPill {
+export function managementReading(link: AgentCapabilities["managementLink"], t: ReadingTranslator): OptionalPill {
   const state = link?.state;
   const value =
-    state === "healthy"
-      ? "Healthy"
-      : state === "degraded"
-        ? "Degraded (no data path)"
-        : state === "down"
-          ? "Down"
-          : null;
+    state === "healthy" || state === "degraded" || state === "down" ? t(`management.${state}`) : null;
   const tone = state === "healthy" ? "success" : state === "degraded" ? "warning" : "error";
   const note =
     link?.repairing && link.lastRung
-      ? `Management link ${state}: ${MGMT_RUNG_PHRASE[link.lastRung] ?? "repairing"}${
-          link.iface ? ` (${link.iface})` : ""
-        }.`
+      ? t("managementRepair", {
+          state: value ?? "",
+          step: t(`rung.${REPAIR_RUNGS.has(link.lastRung) ? link.lastRung : "other"}`),
+          iface: link.iface ? ` (${link.iface})` : "",
+        })
       : null;
   return { value, tone, note };
 }
@@ -166,19 +148,20 @@ export function managementReading(link: AgentCapabilities["managementLink"]): Op
 export function reachbackReading(
   mode: AgentCapabilities["mgmtLinkMode"],
   failoverIface: AgentCapabilities["mgmtFailoverIface"],
+  t: ReadingTranslator,
 ): OptionalPill {
   if (mode === "wifi_heartbeat") {
     return {
-      value: `WiFi heartbeat${failoverIface ? ` (${failoverIface})` : ""}`,
+      value: `${t("reachWifi")}${failoverIface ? ` (${failoverIface})` : ""}`,
       tone: "warning",
-      note: "Wired link down. Reachable over the onboard WiFi heartbeat only; video and full telemetry are unavailable until the wired link returns.",
+      note: t("reachWifiNote"),
     };
   }
   if (mode === "none") {
     return {
-      value: "No reach-back",
+      value: t("reachNone"),
       tone: "error",
-      note: "Wired link down and no WiFi reach-back. The box may be unreachable until the wired link returns.",
+      note: t("reachNoneNote"),
     };
   }
   return { value: null, tone: "warning", note: null };
@@ -191,16 +174,20 @@ export function reachbackReading(
 export function rehomeReading(
   state: AgentCapabilities["usbRehomeState"],
   attempts: AgentCapabilities["usbRehomeAttempts"],
+  t: ReadingTranslator,
 ): OptionalPill {
   if (state === "rehoming") {
-    const attempt = typeof attempts === "number" && attempts > 0 ? ` (attempt ${attempts})` : "";
-    return { value: `Rehoming${attempt}`, tone: "warning", note: null };
+    const value =
+      typeof attempts === "number" && attempts > 0
+        ? t("rehomingAttempt", { attempts })
+        : t("rehoming");
+    return { value, tone: "warning", note: null };
   }
   if (state === "guard_blocked") {
     return {
-      value: "Rehome held back",
+      value: t("rehomeHeld"),
       tone: "warning",
-      note: "A rehome was held back because it could disturb the management link.",
+      note: t("rehomeHeldNote"),
     };
   }
   return { value: null, tone: "warning", note: null };

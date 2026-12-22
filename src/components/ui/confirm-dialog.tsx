@@ -81,7 +81,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="text-sm text-text-secondary">{message}</p>
+      <p className="text-sm whitespace-pre-line text-text-secondary">{message}</p>
       {typedPhrase ? (
         <div className="mt-3 flex flex-col gap-1">
           <label htmlFor="confirm-typed-phrase" className="text-xs text-text-secondary">

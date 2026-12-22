@@ -17,12 +17,15 @@
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface SubNavItem {
   id: string;
   label: string;
   icon: ReactNode;
+  /** The row leaves this page for another tab of the node. */
+  external?: boolean;
 }
 
 export interface SubNavSection {
@@ -87,6 +90,7 @@ export function NodeSubNav({
               >
                 {item.icon}
                 {item.label}
+                {item.external && <ArrowUpRight size={12} className="ml-auto text-text-tertiary" aria-hidden />}
               </button>
             ))}
           </div>

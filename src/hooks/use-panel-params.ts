@@ -509,6 +509,7 @@ export function usePanelParams(
   }, [undo]);
 
   const isPresent = useCallback((name: string) => params.has(name), [params]);
+  const loadedValue = useCallback((name: string) => originalValues.current.get(name), []);
   const lastSaveError = useCallback(() => saveErrorRef.current, []);
 
   useUnsavedGuard({
@@ -524,7 +525,7 @@ export function usePanelParams(
   return {
     params, loading, error: saveError ?? error, dirtyParams, hasRamWrites, loadProgress, hasLoaded,
     missingOptional, undoCount, idbCacheTimestamp,
-    isPresent, lastSaveError, refresh, setLocalValue, saveToRam, saveAllToRam, commitToFlash,
+    isPresent, loadedValue, lastSaveError, refresh, setLocalValue, saveToRam, saveAllToRam, commitToFlash,
     revert, revertAll, undo,
   };
 }

@@ -40,11 +40,11 @@ export default function NodePaletteCommands({ ctx, surfaces }: { ctx: SurfaceCon
             nodeDeviceId: surfaceNodeDeviceId(ctx),
             relayReach: ctx.relayReach,
             profile: ctx.drone.profile ?? "drone",
-            hostKind: "appliance",
+            hostKind: null,
             config: null,
             readOnly: true,
             // The palette lists pages; it never renders one.
-            setValue: async () => {},
+            setValue: async () => true,
             demoMode,
           },
           ctx.pluginAgentPages,

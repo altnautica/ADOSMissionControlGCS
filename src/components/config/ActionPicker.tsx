@@ -41,7 +41,7 @@ export function ActionPicker({ value, onChange, disabled }: { value: string; onC
       disabled={disabled}
       onChange={onChange}
       options={options}
-      className="min-h-12 text-xs"
+      className="pointer-coarse:min-h-12"
       ariaLabel={tq("action")}
     />
   );

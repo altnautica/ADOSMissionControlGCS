@@ -2,10 +2,9 @@
 
 /**
  * @module UplinkPriorityList
- * @description Drag-reorderable list of uplink interfaces.
- * Uses native HTML5 drag-and-drop (no npm dep). The active interface gets a
- * highlight badge. Parent owns the array and mutation; this component fires
- * onChange with the new order after each drop.
+ * @description Reorderable list of uplink interfaces: drag a row, or use its
+ * up and down buttons from a keyboard or a touch screen. The active interface
+ * is marked. The parent owns the array; `onChange` carries the new order.
  * @license GPL-3.0-only
  */
 
@@ -13,7 +12,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { StatusDot } from "@/components/ui/status-dot";
-import { GripVertical } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
 
 interface UplinkPriorityListProps {
   priority: string[];
@@ -100,6 +99,12 @@ export function UplinkPriorityList({
     onChange(next);
   };
 
+  const move = (index: number, by: -1 | 1) => {
+    const next = [...priority];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+    onChange(next);
+  };
+
   const handleDragEnd = () => {
     setDragIndex(null);
     setHoverIndex(null);
@@ -155,6 +160,21 @@ export function UplinkPriorityList({
                 {tk("active")}
               </span>
             ) : null}
+            {([-1, 1] as const).map((by) => {
+              const Icon = by === -1 ? ChevronUp : ChevronDown;
+              return (
+                <button
+                  key={by}
+                  type="button"
+                  onClick={() => move(idx, by)}
+                  disabled={disabled || (by === -1 ? idx === 0 : idx === priority.length - 1)}
+                  aria-label={tk(by === -1 ? "moveUp" : "moveDown", { name: label(iface) })}
+                  className="focus-ring rounded-sm p-1 text-text-secondary hover:bg-bg-hover hover:text-text-primary disabled:pointer-events-none disabled:opacity-30 pointer-coarse:p-2.5"
+                >
+                  <Icon size={14} aria-hidden="true" />
+                </button>
+              );
+            })}
           </li>
         );
       })}
