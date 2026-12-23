@@ -69,7 +69,7 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
             <Pending value={COMPASS_ORIENT} />
           ) : (
             <span className="text-text-primary font-mono">
-              {COMPASS_ORIENT} {COMPASS_ORIENT === 0 ? `(${tm("none")})` : COMPASS_ORIENT === 6 ? "(Yaw270)" : ""}
+              {COMPASS_ORIENT} {COMPASS_ORIENT === 0 ? `(${tm("none")})` : COMPASS_ORIENT === 6 ? `(${tm("yaw270")})` : ""}
             </span>
           )}
         </div>

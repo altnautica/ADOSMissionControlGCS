@@ -41,11 +41,11 @@ function vibeLevel(vibe: VibrationData | undefined): VibeLevel {
   return "bad";
 }
 
-const VIBE_DISPLAY: Record<VibeLevel, { label: string; color: string }> = {
-  good: { label: "Good", color: "text-status-success" },
-  marginal: { label: "Marginal", color: "text-status-warning" },
-  bad: { label: "Bad", color: "text-status-error" },
-  unknown: { label: "\u2014", color: "text-text-tertiary" },
+const VIBE_DISPLAY: Record<VibeLevel, { key: "good" | "marginal" | "bad" | null; color: string }> = {
+  good: { key: "good", color: "text-status-success" },
+  marginal: { key: "marginal", color: "text-status-warning" },
+  bad: { key: "bad", color: "text-status-error" },
+  unknown: { key: null, color: "text-text-tertiary" },
 };
 
 export interface LivePidStats {
@@ -115,7 +115,7 @@ export function PidLiveAnalysis({ connected }: PidLiveAnalysisProps) {
       <div className="flex items-center gap-2 py-2 px-3 rounded-md bg-bg-tertiary/50">
         <Activity size={12} className="text-text-tertiary" />
         <span className="text-2xs text-text-tertiary">
-          {connected ? "Waiting for telemetry data..." : "No telemetry data"}
+          {tr(connected ? "waiting" : "noTelemetry")}
         </span>
       </div>
     );
@@ -124,13 +124,13 @@ export function PidLiveAnalysis({ connected }: PidLiveAnalysisProps) {
   return (
     <div className="flex items-center gap-3 py-2 px-3 rounded-md bg-bg-tertiary/50 overflow-x-auto">
       {([
-        ["Roll", stats.rollRms],
-        ["Pitch", stats.pitchRms],
-        ["Yaw", stats.yawRms],
+        ["roll", stats.rollRms],
+        ["pitch", stats.pitchRms],
+        ["yaw", stats.yawRms],
       ] as const).map(([label, rms]) => (
         <div key={label} className="flex items-center gap-3 shrink-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-2xs text-text-tertiary">{label}</span>
+            <span className="text-2xs text-text-tertiary">{tr(label)}</span>
             <span className="text-2xs font-mono text-text-primary">{rms.toFixed(1)}</span>
             <span className="text-2xs text-text-tertiary">deg/s</span>
           </div>
@@ -141,7 +141,7 @@ export function PidLiveAnalysis({ connected }: PidLiveAnalysisProps) {
       {/* Vibration */}
       <div className="flex items-center gap-1.5 shrink-0">
         <Waves size={10} className="text-text-tertiary" />
-        <span className={cn("text-2xs font-mono", vibe.color)}>{vibe.label}</span>
+        <span className={cn("text-2xs font-mono", vibe.color)}>{vibe.key ? tr(`vibration.${vibe.key}`) : "\u2014"}</span>
       </div>
 
       {stats.hasOscillation && (

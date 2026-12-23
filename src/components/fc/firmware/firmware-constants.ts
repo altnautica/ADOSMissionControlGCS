@@ -4,6 +4,7 @@
  */
 
 import type { FlashMethod, FirmwareStack } from "@/lib/protocol/firmware/types";
+import type { Words } from "@/lib/i18n/words";
 import type { ChecklistItem } from "./FirmwareCommonSections";
 import { Wifi, Usb, Radio } from "lucide-react";
 
@@ -53,43 +54,51 @@ export function isPeripheralStack(stack: FirmwareStack): boolean {
   return PERIPHERAL_STACKS.has(stack);
 }
 
-export const AP_FLASH_METHODS: { id: FlashMethod; label: string; icon: typeof Wifi; desc: string }[] = [
-  { id: "auto", label: "Auto", icon: Radio, desc: "ArduPilot bootloader over USB; USB DFU when a DFU device is present" },
-  { id: "px4-serial", label: "Bootloader (USB)", icon: Wifi, desc: "ArduPilot bootloader over USB (.apj)" },
-  { id: "dfu", label: "USB DFU", icon: Usb, desc: "STM32 USB DFU with the _with_bl.hex image" },
-  { id: "st-rom-serial", label: "ST ROM (UART)", icon: Wifi, desc: "ST ROM bootloader (UART, BOOT0)" },
+/** `labelKey` and `helpKey` are under `flashTool.method`. */
+export interface FlashMethodChoice {
+  id: FlashMethod;
+  labelKey: string;
+  helpKey: string;
+  icon: typeof Wifi;
+}
+
+export const AP_FLASH_METHODS: FlashMethodChoice[] = [
+  { id: "auto", labelKey: "auto", icon: Radio, helpKey: "apAutoHelp" },
+  { id: "px4-serial", labelKey: "bootloader", icon: Wifi, helpKey: "apBootloaderHelp" },
+  { id: "dfu", labelKey: "dfu", icon: Usb, helpKey: "apDfuHelp" },
+  { id: "st-rom-serial", labelKey: "rom", icon: Wifi, helpKey: "romHelp" },
 ];
 
-export const BF_FLASH_METHODS: { id: FlashMethod; label: string; icon: typeof Wifi; desc: string }[] = [
-  { id: "auto", label: "Auto", icon: Radio, desc: "USB DFU, then the ST ROM bootloader on the same port" },
-  { id: "dfu", label: "USB DFU", icon: Usb, desc: "Native USB DFU" },
-  { id: "st-rom-serial", label: "ST ROM (UART)", icon: Wifi, desc: "ST ROM bootloader (UART, BOOT0)" },
+export const BF_FLASH_METHODS: FlashMethodChoice[] = [
+  { id: "auto", labelKey: "auto", icon: Radio, helpKey: "bfAutoHelp" },
+  { id: "dfu", labelKey: "dfu", icon: Usb, helpKey: "bfDfuHelp" },
+  { id: "st-rom-serial", labelKey: "rom", icon: Wifi, helpKey: "romHelp" },
 ];
 
-export const PX4_FLASH_METHODS: { id: FlashMethod; label: string; icon: typeof Wifi; desc: string }[] = [
-  { id: "auto", label: "Auto", icon: Radio, desc: "PX4 bootloader over USB" },
-  { id: "px4-serial", label: "PX4 Bootloader", icon: Wifi, desc: "PX4 bootloader (px_uploader)" },
-  { id: "dfu", label: "USB DFU", icon: Usb, desc: "Native USB DFU (absolute .hex images only)" },
+export const PX4_FLASH_METHODS: FlashMethodChoice[] = [
+  { id: "auto", labelKey: "auto", icon: Radio, helpKey: "px4AutoHelp" },
+  { id: "px4-serial", labelKey: "px4Bootloader", icon: Wifi, helpKey: "px4BootloaderHelp" },
+  { id: "dfu", labelKey: "dfu", icon: Usb, helpKey: "px4DfuHelp" },
 ];
 
 // ── Pre-flash checklists per stack ─────────────────────────
 
 export const FC_CHECKLIST_ITEMS: readonly ChecklistItem[] = [
-  { key: "paramBackup", label: "I have backed up my parameters" },
-  { key: "propsRemoved", label: "All propellers are removed" },
-  { key: "batteryOff", label: "Flight battery is disconnected (USB power only)" },
+  { key: "paramBackup", labelKey: "checklist.paramBackup" },
+  { key: "propsRemoved", labelKey: "checklist.propsRemoved" },
+  { key: "batteryOff", labelKey: "checklist.batteryOff" },
 ];
 
 export const ADOS_CHECKLIST_ITEMS: readonly ChecklistItem[] = [
-  { key: "adosDataLoss", label: "Data on the board's storage will be erased", labelKey: "checklist.dataLoss" },
-  { key: "adosUsbPower", label: "Board is powered via USB only (no external supply)", labelKey: "checklist.usbPower" },
-  { key: "adosBackup", label: "I have backed up any user data on the board", labelKey: "checklist.backup" },
+  { key: "adosDataLoss", labelKey: "checklist.dataLoss" },
+  { key: "adosUsbPower", labelKey: "checklist.usbPower" },
+  { key: "adosBackup", labelKey: "checklist.backup" },
 ];
 
 export const AP_PERIPH_CHECKLIST_ITEMS: readonly ChecklistItem[] = [
-  { key: "apPeriphProps", label: "Props removed from any prop-driving nodes" },
-  { key: "apPeriphDisarmed", label: "Drone disarmed" },
-  { key: "apPeriphRebootUnderstood", label: "I understand the node will reboot mid-flash" },
+  { key: "apPeriphProps", labelKey: "checklist.nodeProps" },
+  { key: "apPeriphDisarmed", labelKey: "checklist.disarmed" },
+  { key: "apPeriphRebootUnderstood", labelKey: "checklist.nodeReboot" },
 ];
 
 export const CHECKLIST_ITEMS_BY_STACK: Record<FirmwareStack, readonly ChecklistItem[]> = {
@@ -101,11 +110,9 @@ export const CHECKLIST_ITEMS_BY_STACK: Record<FirmwareStack, readonly ChecklistI
   "ados-ground-agent": ADOS_CHECKLIST_ITEMS,
 };
 
-export function versionLabel(v: string): string {
+/** A listed ArduPilot version in the words of `flashTool.version`. */
+export function versionLabel(v: string, words: Words): string {
   const lower = v.toLowerCase();
-  if (lower.startsWith("stable") || lower === "official") return `Stable ${v.replace(/^stable-/i, "")} (Recommended)`;
-  if (lower === "beta") return "Latest Beta";
-  if (lower === "latest") return "Latest Build";
-  if (lower === "dev") return "Development (Unstable)";
-  return v;
+  if (lower.startsWith("stable") || lower === "official") return words("stable", { version: v.replace(/^stable-/i, "") });
+  return lower === "beta" || lower === "latest" || lower === "dev" ? words(lower) : v;
 }

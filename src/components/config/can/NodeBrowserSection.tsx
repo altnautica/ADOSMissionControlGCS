@@ -106,9 +106,9 @@ function NodeDetailDrawer({ node, onClose }: NodeDetailDrawerProps) {
                 <ul className="space-y-1 font-mono text-2xs text-text-secondary max-h-72 overflow-y-auto">
                   {node.statusHistory.slice(-30).reverse().map((status, i) => (
                     <li key={i} className="flex items-center justify-between gap-2 border-b border-border-default last:border-b-0 py-0.5">
-                      <span>uptime {status.uptime_sec ?? "—"}s</span>
-                      <span>health {status.health ?? "—"}</span>
-                      <span>mode {status.mode ?? "—"}</span>
+                      <span>{t("history.uptime", { seconds: status.uptime_sec ?? "—" })}</span>
+                      <span>{t("history.health", { health: status.health ?? "—" })}</span>
+                      <span>{t("history.mode", { mode: status.mode ?? "—" })}</span>
                     </li>
                   ))}
                 </ul>

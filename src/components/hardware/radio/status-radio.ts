@@ -96,7 +96,7 @@ export interface RadioSource {
  * carry (RSSI, bitrate, channel, FEC).
  *
  * The panel used to prefer the status row unconditionally and with no staleness
- * check at all, so an hour-old heartbeat beat a 2 Hz LAN poll from the agent
+ * check at all, so an hour-old heartbeat beat the live LAN poll from the agent
  * sitting on the same network. Local-first is the rule: the status row wins a
  * shared reading only when it carries a timestamp newer than the LAN snapshot,
  * and a row with no timestamp never wins. Status-only readings (SNR, MCS,

@@ -20,6 +20,8 @@ import type { CalibrationState } from "@/components/fc/calibration/calibration-t
 import type { SubsManager } from "@/components/fc/calibration/cal-sub-helpers";
 import { crc16Accumulate, CRC_EXTRA } from "@/lib/protocol/mavlink-parser";
 import type { DroneProtocol } from "@/lib/protocol/types";
+import { createTranslator } from "next-intl";
+import messages from "../../locales/en.json";
 
 // ── Fakes ──
 
@@ -50,10 +52,13 @@ function makeState(overrides: Partial<CalibrationState> = {}) {
   return { get: () => state, setter };
 }
 
+const words = createTranslator({ locale: "en", messages, namespace: "fcCalibration.progress" }) as SubsManager["words"];
+
 function makeManager(): SubsManager {
   return {
     subsRef: { current: new Map() },
     timeoutRef: { current: new Map() },
+    words,
   } as SubsManager;
 }
 

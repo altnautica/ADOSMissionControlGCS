@@ -26,6 +26,8 @@ export function FirmwarePanel() {
   const isPeripheral = isPeripheralStack(fw.firmwareStack);
   const t = useTranslations("flashTool.ados");
   const tToast = useTranslations("fcToasts.firmware");
+  const tRefused = useTranslations("flashTool.apPeriph.refused");
+  const tBridge = useTranslations("canConfig.bridgeError");
   const { toast } = useToast();
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
@@ -85,6 +87,8 @@ export function FirmwarePanel() {
           channel,
           manifest: apPeriphManifestRef.current,
           transport,
+          words: tRefused,
+          bridgeWords: tBridge,
         });
         flashDisposerRef.current = handle.dispose;
       } catch (err) {
@@ -94,7 +98,7 @@ export function FirmwarePanel() {
         );
       }
     },
-    [selectedProtocol, toast, tToast, isHardBlocked, hardBlockMessage],
+    [selectedProtocol, toast, tToast, tRefused, tBridge, isHardBlocked, hardBlockMessage],
   );
 
   return (

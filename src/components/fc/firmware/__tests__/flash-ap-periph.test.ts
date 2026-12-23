@@ -8,6 +8,9 @@
  */
 
 import { beforeEach, describe, it, expect, vi } from "vitest";
+import { createTranslator } from "next-intl";
+import messages from "../../../../../locales/en.json";
+import type { Words } from "@/lib/i18n/words";
 
 import { flashApPeriph } from "../flashApPeriph";
 import type { ApPeriphManifest } from "@/lib/protocol/firmware/ap-periph-manifest";
@@ -49,6 +52,8 @@ const baseParams = {
   board: "f303-GPS",
   channel: "stable",
   transport: "can-forward" as const,
+  words: createTranslator({ locale: "en", messages, namespace: "flashTool.apPeriph.refused" }) as Words,
+  bridgeWords: (key: string) => key,
 };
 
 beforeEach(() => {
@@ -86,7 +91,7 @@ describe("flashApPeriph", () => {
   it("refuses to flash an image whose version cannot be verified", async () => {
     await expect(
       flashApPeriph({ ...baseParams, manifest: makeManifest(null) }),
-    ).rejects.toThrow(/no version/);
+    ).rejects.toThrow(/has no version/);
     expect(start).not.toHaveBeenCalled();
   });
 });

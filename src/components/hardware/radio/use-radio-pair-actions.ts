@@ -37,9 +37,8 @@ export function useRadioPairActions(
   const [bindBusy, setBindBusy] = useState(false);
   const [unpairBusy, setUnpairBusy] = useState(false);
 
-  // Pair-state poller. Cheap (single GET against /api/wfb/pair); the
-  // 2 Hz cadence is fine and matches the link-health poll above. Same
-  // self-scheduling shape so a stalled request never stacks the next tick.
+  // Pair-state poller. The next request is armed once this one settles, so a
+  // stalled one never stacks. A retry starts it afresh.
   useEffect(() => {
     // Gate on the GS CLIENT as well as the URL: in demo `agentUrl` is the
     // truthy non-HTTP string `mock://demo`, so a URL-only gate produced a

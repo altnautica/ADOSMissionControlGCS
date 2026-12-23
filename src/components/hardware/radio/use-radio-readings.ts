@@ -41,7 +41,7 @@ export function useRadioReadings(
   );
 
   // Which source may speak: the LAN poll is this node's own agent answering at
-  // 2 Hz, and the fleet status row keeps its last value until the next poll.
+  // 1 Hz, and the fleet status row keeps its last value until the next poll.
   // A stale row is not a reading, and it overrides a shared value only when
   // its own timestamp proves it is newer.
   const source = resolveRadioSource({ statusUpdatedAt, lanFetchedAt, now });

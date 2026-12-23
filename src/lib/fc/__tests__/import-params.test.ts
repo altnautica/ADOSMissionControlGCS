@@ -6,7 +6,7 @@
  * the words a Betaflight or iNav command line writes.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseParamFile } from "@/lib/formats/param-file-parser";
 import { PX4Handler } from "@/lib/protocol/firmware/px4";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
@@ -18,6 +18,10 @@ const px4 = vehicle({ getFirmwareHandler: () => new PX4Handler() });
 const load = (text: string, names: string[], protocol = vehicle(), metadata = new Map<string, ParamMetadata>()) =>
   importParams(parseParamFile(text), protocol, new Set(names), metadata);
 const values = async (...args: Parameters<typeof load>) => Object.fromEntries((await load(...args)).params.map((p) => [p.name, p.value]));
+
+vi.mock("@/lib/protocol/param-metadata/bf-settings", () => ({
+  loadBfSettingsMetadata: async () => new Map([["pilot_name", {}], ["small_angle", {}]]),
+}));
 
 describe("a file from another release", () => {
   it("is scaled where the rename changed the unit, in both directions", async () => {
@@ -52,6 +56,22 @@ describe("a command-line dump", () => {
     const inav = vehicle({ facets: { inav: { settings: { getSettingInfo: async () => ({ min: 0, enumValues: ["UBLOX", "MSP"] }) } } } as unknown as DroneProtocol["facets"] });
     const bundled = new Map([["gps_provider", { values: new Map([[1, "UBLOX7"], [2, "MSP"]]) } as ParamMetadata]]);
     expect(await values("set gps_provider = msp", ["gps_provider"], inav, bundled)).toEqual({ gps_provider: 1 });
+  });
+  it("lists a text setting that holds digits as text, not as missing on the vehicle", async () => {
+    const getSettingInfo = async (name: string) => {
+      if (name !== "sim_pin") throw new Error("refused");
+      return { type: 6 };
+    };
+    const inav = vehicle({ facets: { inav: { settings: { getSettingInfo } } } as unknown as DroneProtocol["facets"] });
+    const { params, words } = await load("set sim_pin = 0000\nset old_setting = 3\nset gps_provider = 1", ["gps_provider"], inav);
+    expect(words).toEqual(["sim_pin"]);
+    expect(params).toEqual([{ name: "old_setting", value: 3 }, { name: "gps_provider", value: 1 }]);
+  });
+  it("does not call a Betaflight setting missing that only the command line reaches", async () => {
+    const board = vehicle({ getVehicleInfo: () => ({ firmwareType: "betaflight" }) } as unknown as Partial<DroneProtocol>);
+    const { params, words } = await load("set pilot_name = 1234\nset small_angle = 25\nset p_roll = 47\nset never_was = 1", ["BF_PID_ROLL_P"], board);
+    expect(words).toEqual(["pilot_name", "small_angle"]);
+    expect(params).toEqual([{ name: "BF_PID_ROLL_P", value: 47 }, { name: "never_was", value: 1 }]);
   });
   it("takes the settings of the profiles that were in use", async () => {
     const dump = "set gps_provider = 0\nbattery_profile 1\nset nav_mc_hover_thr = 1500\nbattery_profile 2\nset nav_mc_hover_thr = 1300\n# restore\nbattery_profile 1";

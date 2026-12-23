@@ -75,7 +75,9 @@ export function Stat({
   level?: StatusLevel;
   hint?: ReactNode;
   className?: string;
-  /** A word value (a state, not a number): sans text that wraps instead of truncating. */
+  /** A word value (a state, not a number): sans text that wraps, as its label
+   *  does. In a grid the tiles of a row share their label and value rows, so
+   *  the values line up whatever wraps beside them. */
   wrapValue?: boolean;
   /** `card` stands on its own; `inset` sits inside a card. */
   surface?: "card" | "inset";
@@ -85,16 +87,17 @@ export function Stat({
   return (
     <div
       className={cn(
-        "flex h-full min-w-0 flex-col justify-between gap-1",
+        "h-full min-w-0 gap-1",
+        wrapValue ? "row-span-2 grid grid-rows-subgrid" : "flex flex-col justify-between",
         surface === "card"
           ? "rounded-lg border border-border-default bg-bg-secondary p-3"
           : "rounded-md bg-bg-tertiary/50 px-2.5 py-2",
         className,
       )}
     >
-      <div className="flex items-center gap-1.5 text-2xs text-text-tertiary">
+      <div className={cn("flex gap-1.5 text-2xs text-text-tertiary", wrapValue ? "items-start" : "items-center")}>
         {Icon && <Icon size={12} className="shrink-0" aria-hidden />}
-        <span className="truncate">{label}</span>
+        <span className={wrapValue ? "min-w-0 break-words" : "truncate"}>{label}</span>
         {help && typeof label === "string" && <HelpTip subject={label}>{help}</HelpTip>}
         {level && <StatusDot status={level} size="xs" className="ml-auto" />}
       </div>

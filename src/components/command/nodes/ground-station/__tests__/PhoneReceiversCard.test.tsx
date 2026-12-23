@@ -140,7 +140,7 @@ describe("PhoneReceiversCard", () => {
       expect(screen.queryByText(M.unreachable)).toBeNull();
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(2100);
+        await vi.advanceTimersByTimeAsync(5100);
       });
       expect(polls).toBe(2);
       expect(screen.getByText(M.unreachable)).toBeTruthy();

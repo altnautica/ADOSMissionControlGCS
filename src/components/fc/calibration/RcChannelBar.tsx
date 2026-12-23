@@ -24,6 +24,7 @@ export function RcChannelBar({
   const maxPct = ((capturedMax - RC_PWM_MIN) / range) * 100;
   const trimPct = ((capturedTrim - RC_PWM_MIN) / range) * 100;
 
+  const tm = useTranslations("fcPanels.rcChannelBar");
   const barColor = value < 1000 || value > 2000 ? "bg-status-warning" : "bg-accent-primary";
 
   return (
@@ -36,15 +37,15 @@ export function RcChannelBar({
           style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
         {showCaptures && capturedMin < RC_PWM_MAX && (
           <div className="absolute top-0 h-full w-[2px] bg-status-error"
-            style={{ left: `${Math.min(100, Math.max(0, minPct))}%` }} title={`Min: ${capturedMin}`} />
+            style={{ left: `${Math.min(100, Math.max(0, minPct))}%` }} title={tm("minAt", { value: capturedMin })} />
         )}
         {showCaptures && capturedMax > RC_PWM_MIN && (
           <div className="absolute top-0 h-full w-[2px] bg-status-error"
-            style={{ left: `${Math.min(100, Math.max(0, maxPct))}%` }} title={`Max: ${capturedMax}`} />
+            style={{ left: `${Math.min(100, Math.max(0, maxPct))}%` }} title={tm("maxAt", { value: capturedMax })} />
         )}
         {showCaptures && (
           <div className="absolute top-0 h-full w-[2px] bg-status-success"
-            style={{ left: `${Math.min(100, Math.max(0, trimPct))}%` }} title={`Trim: ${capturedTrim}`} />
+            style={{ left: `${Math.min(100, Math.max(0, trimPct))}%` }} title={tm("trimAt", { value: capturedTrim })} />
         )}
       </div>
       <span className="text-2xs font-mono text-text-tertiary w-10 text-right shrink-0">{value}</span>

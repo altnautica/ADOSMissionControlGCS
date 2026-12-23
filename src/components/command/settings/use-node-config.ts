@@ -36,6 +36,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { isDemoMode } from "@/lib/utils";
@@ -152,6 +153,7 @@ export function useNodeConfig(
   nodeDeviceId: string | null,
   relayReach?: RelayReach | null,
 ): NodeConfig {
+  const t = useTranslations("nodeSettings");
   const storeClient = useAgentConnectionStore((s) => s.client);
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   // Subscribed (not read imperatively) so a pair/unpair mid-session
@@ -245,18 +247,17 @@ export function useNodeConfig(
       // switch cleared it above), so keep it and report the failure beside
       // it rather than blanking every field over one transient miss.
       if (isCurrent()) {
-        const fallback = "Failed to load config";
         setError(
           err instanceof Error && !(err instanceof AgentHttpError)
             ? err.message
-            : describeAgentError(err, fallback),
+            : describeAgentError(err, t("loadFailed")),
         );
       }
       return false;
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [access]);
+  }, [access, t]);
 
   // `nodeDeviceId` is listed so a node switch re-reads even when both nodes
   // resolve the same transport (the demo's one shared mock client).

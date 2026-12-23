@@ -18,6 +18,8 @@ import { useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, ChevronRight, CircleDashed, Gamepad2, Loader2, MinusCircle, Navigation, ShieldCheck, TriangleAlert, XCircle } from "lucide-react";
 
 import { HoldButton } from "@/components/cockpit/v2/HoldButton";
+import { usePageFields } from "@/components/fc/workbench/use-page-fields";
+import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { isCancelled, resultRows } from "@/lib/fc-setup/overview";
 import { inputArgs, liveRows, outputQuestion } from "@/lib/fc-setup/parse";
 import { formatValue, hasSetupText, motorOrderMarkup, paramNote, setupImageUrl, setupLabel, setupRefusalText, setupText } from "@/lib/fc-setup/strings";
@@ -325,11 +327,13 @@ export function StepDoneBanner({ step }: { step: SetupStep }) {
 }
 
 /** The parameters a step will write, closed under "What this changes", each
- *  with what it is for when the spec says (the obstacle backstop rows), and
- *  the FC's current value → the new one when the engine read it. A row the FC
- *  already holds reads dim. */
+ *  named and valued as the configuration pages do, with its parameter name in
+ *  small type, what it is for when the spec says (the obstacle backstop rows),
+ *  and the FC's current value → the new one when the engine read it. A row the
+ *  FC already holds reads dim. */
 function ParamTable({ step, rows }: { step: string; rows: ParamRow[] }) {
   const heading = `setup.${step}.params`;
+  const fieldOf = usePageFields(useParamMetadataMap());
   return (
     <details className="group rounded-md border border-border-default bg-bg-tertiary/40" data-testid="setup-params">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-text-primary">
@@ -339,20 +343,23 @@ function ParamTable({ step, rows }: { step: string; rows: ParamRow[] }) {
       </summary>
       <div className="px-3 pb-3">
         {hasSetupText(heading) && <h3 className="mb-1 text-2xs font-semibold text-text-tertiary">{setupText(heading)}</h3>}
-        <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
+        <dl className="grid grid-cols-[minmax(0,1fr)_minmax(auto,45%)] gap-x-4 gap-y-1 text-sm">
           {rows.map((r) => {
             const note = paramNote(step, r.name);
             const have = r.have ?? null;
             const same = have !== null && have === r.value;
+            const field = fieldOf({ param: r.name }, have ?? undefined);
+            const shown = (v: SetupValue) => (typeof v === "number" ? field.format(v) : formatValue(v));
             return (
               <div key={r.name} className={cn("contents", same && "[&>*]:opacity-50")} data-same={same || undefined}>
                 <dt className="min-w-0 text-text-secondary">
-                  <span className="font-mono text-text-primary">{r.name}</span>
+                  {field.label !== r.name && <span className="mr-2 text-text-primary">{field.label}</span>}
+                  <span className={cn("font-mono", field.label === r.name ? "text-text-primary" : "break-all text-2xs text-text-tertiary")}>{r.name}</span>
                   {note && <span className="block text-xs">{note}</span>}
                 </dt>
-                <dd className="text-right font-mono tabular-nums text-text-primary">
-                  {have !== null && !same && <span className="text-text-tertiary">{formatValue(have)} → </span>}
-                  {formatValue(r.value)}
+                <dd className="text-right tabular-nums text-text-primary">
+                  {have !== null && !same && <span className="text-text-tertiary">{shown(have)} → </span>}
+                  {shown(r.value)}
                 </dd>
               </div>
             );

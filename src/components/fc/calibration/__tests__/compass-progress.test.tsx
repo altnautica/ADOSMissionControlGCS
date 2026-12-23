@@ -20,12 +20,12 @@ describe("compass calibration angular rate", () => {
     for (const axis of ["x", "y", "z"]) {
       expect(screen.getByTestId(`compass-0-rate-${axis}`).textContent).toBe("\u2014");
     }
-    expect(screen.queryByText(/(Yaw|Roll) (LEFT|RIGHT)|Tilt nose/)).toBeNull();
+    expect(screen.queryByText(/(Yaw|Roll) (left|right)|Tilt the nose/)).toBeNull();
   });
 
   it("shows the reported rate and the rotation hint it implies", () => {
     render(<CompassProgressDisplay entries={compassProgressEntries(compass({ x: 0.1, y: 0, z: 1.2 }))} />);
     expect(screen.getByTestId("compass-0-rate-z").textContent).toBe("1.20");
-    expect(screen.getByText("Yaw RIGHT")).toBeTruthy();
+    expect(screen.getByText("Yaw right")).toBeTruthy();
   });
 });

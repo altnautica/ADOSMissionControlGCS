@@ -135,7 +135,7 @@ describe("summarizeSelfHealEvent", () => {
     expect(
       summarizeSelfHealEvent(t, "radio.reg_reasserted", { to_country: "US" }),
     ).toEqual({
-      summary: "Regulatory domain re-pinned to US",
+      summary: "Radio region set back to US",
       severity: "success",
     });
     expect(
@@ -145,7 +145,7 @@ describe("summarizeSelfHealEvent", () => {
         channel_permitted: false,
       }),
     ).toEqual({
-      summary: "Regulatory domain re-pinned IN to US",
+      summary: "Radio region changed back from IN to US",
       severity: "warning",
     });
     expect(
@@ -153,7 +153,7 @@ describe("summarizeSelfHealEvent", () => {
         consecutive_failures: 2,
       }),
     ).toEqual({
-      summary: "Onboard Wi-Fi re-associated (gateway unreachable x2)",
+      summary: "Onboard Wi-Fi reconnected (failed checks before: 2)",
       severity: "warning",
     });
   });

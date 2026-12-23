@@ -10,6 +10,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { IntlWrapper } from "../helpers/intl-wrapper";
 
 // happy-dom's localStorage.setItem is not a function in this config, so the
 // persist middleware in local-nodes-store (whose storage is captured at import)
@@ -120,7 +121,7 @@ describe("useNodeConfig in cloud mode with a stored LAN pairing", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const { result } = renderHook(() => useNodeConfig("dev-1"));
+    const { result } = renderHook(() => useNodeConfig("dev-1"), { wrapper: IntlWrapper });
 
     await waitFor(() => {
       expect(result.current.config).not.toBeNull();
@@ -135,8 +136,9 @@ describe("useNodeConfig in cloud mode with a stored LAN pairing", () => {
 
     // Write went through the proxy, then the read-back confirmed the
     // persisted value (initial GET, PUT, read-back GET).
-    expect(envelopes.map((e) => e.method)).toEqual(["GET", "PUT", "GET"]);
-    expect(envelopes[1].body).toEqual({ key: "logging.level", value: "debug" });
+    const configCalls = envelopes.filter((e) => e.method !== "SCHEMA");
+    expect(configCalls.map((e) => e.method)).toEqual(["GET", "PUT", "GET"]);
+    expect(configCalls[1].body).toEqual({ key: "logging.level", value: "debug" });
     expect(readConfigPath(result.current.config, "logging.level")).toBe(
       "debug",
     );
@@ -163,7 +165,7 @@ describe("useNodeConfig in cloud mode with a stored LAN pairing", () => {
       }),
     );
 
-    const { result } = renderHook(() => useNodeConfig("dev-1"));
+    const { result } = renderHook(() => useNodeConfig("dev-1"), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.readOnly).toBe(false));
     await expect(
       result.current.setValue("nope.key", "1"),
@@ -180,7 +182,7 @@ describe("useNodeConfig with no path to the node", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    const { result } = renderHook(() => useNodeConfig("dev-unpaired"));
+    const { result } = renderHook(() => useNodeConfig("dev-unpaired"), { wrapper: IntlWrapper });
 
     expect(result.current.readOnly).toBe(true);
     expect(result.current.accessMode).toBe("none");
@@ -229,7 +231,7 @@ describe("useNodeConfig honours the agent's persisted flag", () => {
 
   it("rejects a write the node could not put on disk, naming the consequence and the node's reason", async () => {
     wirePersistFailingAgent("[Errno 30] Read-only file system: '/etc/ados/config.yaml'");
-    const { result } = renderHook(() => useNodeConfig("dev-1"));
+    const { result } = renderHook(() => useNodeConfig("dev-1"), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     // A resolved promise here is what every field primitive turns into the
@@ -243,7 +245,7 @@ describe("useNodeConfig honours the agent's persisted flag", () => {
 
   it("still rejects when the agent reports no reason (a non-root agent)", async () => {
     wirePersistFailingAgent();
-    const { result } = renderHook(() => useNodeConfig("dev-1"));
+    const { result } = renderHook(() => useNodeConfig("dev-1"), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     await expect(
@@ -273,7 +275,7 @@ describe("useNodeConfig honours the agent's persisted flag", () => {
       ),
     );
 
-    const { result } = renderHook(() => useNodeConfig("dev-1"));
+    const { result } = renderHook(() => useNodeConfig("dev-1"), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
     await expect(
       result.current.setValue("logging.level", "debug"),
@@ -303,7 +305,7 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    const { result } = renderHook(() => useNodeConfig("node-b"));
+    const { result } = renderHook(() => useNodeConfig("node-b"), { wrapper: IntlWrapper });
 
     expect(result.current.accessMode).toBe("none");
     expect(result.current.readOnly).toBe(true);
@@ -328,7 +330,7 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
       nodeDeviceId: "node-a",
     });
 
-    const { result } = renderHook(() => useNodeConfig("node-a"));
+    const { result } = renderHook(() => useNodeConfig("node-a"), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.accessMode).toBe("direct"));
     await act(async () => {
       await result.current.setValue("logging.level", "debug");
@@ -349,7 +351,7 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
 
     const { result, rerender } = renderHook(
       ({ id }: { id: string }) => useNodeConfig(id),
-      { initialProps: { id: "node-a" } },
+      { wrapper: IntlWrapper, initialProps: { id: "node-a" } },
     );
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
@@ -397,7 +399,7 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
 
     const { result, rerender } = renderHook(
       ({ id }: { id: string }) => useNodeConfig(id),
-      { initialProps: { id: "node-a" } },
+      { wrapper: IntlWrapper, initialProps: { id: "node-a" } },
     );
     await waitFor(() => expect(pending.get("a")?.length).toBe(1));
 
@@ -450,6 +452,7 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
             held.write = () => resolve(reply);
           });
         }
+        if (method !== "GET") return Promise.resolve(reply);
         getsByNode[name] += 1;
         if (name === "b") {
           return new Promise<Response>((resolve) => {
@@ -462,7 +465,7 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
 
     const { result, rerender } = renderHook(
       ({ id }: { id: string }) => useNodeConfig(id),
-      { initialProps: { id: "node-a" } },
+      { wrapper: IntlWrapper, initialProps: { id: "node-a" } },
     );
     await waitFor(() =>
       expect(readConfigPath(result.current.config, "owner.name")).toBe("a"),
@@ -512,7 +515,7 @@ describe("useNodeConfig read-back", () => {
         );
       }),
     );
-    const { result } = renderHook(() => useNodeConfig("dev-1"));
+    const { result } = renderHook(() => useNodeConfig("dev-1"), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
     await expect(result.current.setValue("logging.level", "debug")).resolves.toBe(false);
   });

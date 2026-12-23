@@ -6,7 +6,7 @@
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
 import {
   type CalibrationState,
-  MAG_CAL_FAIL_MESSAGES,
+  magCalFailure,
 } from "./calibration-types";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { type SubsManager, addSub, cleanupSubs, resetTimeout } from "./cal-sub-helpers";
@@ -32,7 +32,7 @@ export function subscribeCompassCalibration(
 
   const finalizeStalled = (prev: CalibrationState): CalibrationState => {
     const results = Array.from(prev.compassResults.values());
-    const failResult = results.find((r) => r.calStatus >= 5);
+    const failed = [...prev.compassResults].find(([, r]) => r.calStatus >= 5);
     if (results.some((r) => r.calStatus === 4)) {
       // At least one compass produced good offsets — let the operator accept/save them.
       useDiagnosticsStore.getState().logCalibration(calType, "success");
@@ -41,25 +41,25 @@ export function subscribeCompassCalibration(
         status: "waiting_accept",
         waitingForConfirm: true,
         progress: 100,
-        message: "Calibration stopped advancing — review the offsets below and click Accept to save, or Retry.",
+        message: manager.words("stoppedReview"),
       };
     }
-    if (failResult) {
-      const failInfo = MAG_CAL_FAIL_MESSAGES[failResult.calStatus];
+    if (failed) {
+      const { message, fixes } = magCalFailure(manager.words, failed[0], failed[1].calStatus);
       useDiagnosticsStore.getState().logCalibration(calType, "failed");
       return {
         ...prev,
         status: "cal_warning",
         waitingForConfirm: true,
-        message: (failInfo?.message ?? `Compass calibration reported errors (status ${failResult.calStatus})`) + " — no compass produced a usable fit. Retry the calibration.",
-        failureFixes: failInfo?.fixes ?? [],
+        message: manager.words("stoppedFailed", { reason: message }),
+        failureFixes: fixes,
       };
     }
     useDiagnosticsStore.getState().logCalibration(calType, "failed");
     return {
       ...prev,
       status: "error",
-      message: "Compass calibration stalled — no result from the flight controller. Rotate slowly through all orientations (roll, pitch, yaw) and retry.",
+      message: manager.words("stoppedSilent"),
     };
   };
 
@@ -89,14 +89,13 @@ export function subscribeCompassCalibration(
           while (bits) { count += bits & 1; bits >>= 1; }
           return sum + count;
         }, 0);
-        const statusText = calStatus <= 2 ? "Collecting samples" : "Refining fit";
         return {
           ...prev,
           compassProgress: cp,
           compassStatus: cs,
           compassCompletionMask: cm,
           progress: avgProgress,
-          message: `Compass ${compassId}: ${statusText} — ${Math.round(completionPct)}% (${sectorCount}/80 sectors)`,
+          message: manager.words(calStatus <= 2 ? "collecting" : "refining", { id: compassId, percent: Math.round(completionPct), sectors: sectorCount }),
         };
       });
       // Only real forward progress defers the stall timer; a stuck compass repeating a
@@ -154,7 +153,7 @@ export function subscribeCompassCalibration(
               status: "success",
               progress: 100,
               needsReboot: true,
-              message: "All compasses calibrated successfully. Reboot required for new offsets to take effect.",
+              message: manager.words("allDone"),
             };
           }
         }
@@ -162,15 +161,8 @@ export function subscribeCompassCalibration(
         if (calStatus >= 5) {
           const passedIds = Array.from(cr.entries()).filter(([, r]) => r.calStatus === 4).map(([id]) => id);
           const failedIds = Array.from(cr.entries()).filter(([, r]) => r.calStatus >= 5).map(([id]) => id);
-          const failInfo = MAG_CAL_FAIL_MESSAGES[calStatus];
-          let msg: string;
-          let fixes: string[] = [];
-          if (passedIds.length > 0 && failedIds.length > 0) {
-            msg = `Compass ${passedIds.join(", ")} succeeded, Compass ${failedIds.join(", ")} failed. You can force-save the good offsets or retry all.`;
-          } else {
-            msg = failInfo?.message ?? `Compass ${compassId} calibration warning (status ${calStatus})`;
-            fixes = failInfo?.fixes ?? [];
-          }
+          const failure = magCalFailure(manager.words, compassId, calStatus);
+          const partly = passedIds.length > 0;
           cleanupSubs(manager, calType);
           useDiagnosticsStore.getState().logCalibration(calType, "failed", {
             offsets: { ofsX, ofsY, ofsZ },
@@ -183,8 +175,10 @@ export function subscribeCompassCalibration(
             compassStatus: cs,
             status: "cal_warning",
             waitingForConfirm: true,
-            message: msg + " — review offsets below and Force Save if acceptable, or Retry.",
-            failureFixes: fixes,
+            message: partly
+              ? manager.words("someFailed", { passed: passedIds.join(", "), failed: failedIds.join(", ") })
+              : manager.words("reviewFailed", { reason: failure.message }),
+            failureFixes: partly ? [] : failure.fixes,
           };
         }
 
@@ -198,7 +192,7 @@ export function subscribeCompassCalibration(
               status: "waiting_accept",
               waitingForConfirm: true,
               progress: 100,
-              message: "Calibration complete — review offsets and click Accept to save",
+              message: manager.words("review"),
             };
           }
         }

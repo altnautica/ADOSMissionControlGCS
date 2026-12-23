@@ -122,6 +122,8 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
     if (this._vehicleInfo.firmwareType === "betaflight") this.cliSettings = new MockBfCli();
     const msp = this._vehicleInfo.firmwareType === "betaflight" || this._vehicleInfo.firmwareType === "inav";
     this.facets = msp ? { msp: this } : { ftp: this, camera: this };
+    // CAN frames travel in MAVLink messages; an MSP board has no way to pass them on.
+    if (msp) this.enableCanForward = this.sendCanFrame = this.sendCanFdFrame = undefined;
   }
 
   // ── Emit methods (called by engine) ────────────────────
@@ -467,9 +469,9 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   onGimbalManagerInfo = this._on.onGimbalManagerInfo; onGimbalManagerStatus = this._on.onGimbalManagerStatus;
   onCanFrame = this._on.onCanFrame;
   onCanFdFrame: NonNullable<DroneProtocol["onCanFdFrame"]> = (_cb) => () => {};
-  enableCanForward: NonNullable<DroneProtocol["enableCanForward"]> = async () => ok("CAN forwarding enabled (mock)");
-  sendCanFrame: NonNullable<DroneProtocol["sendCanFrame"]> = () => {};
-  sendCanFdFrame: NonNullable<DroneProtocol["sendCanFdFrame"]> = () => {};
+  enableCanForward: DroneProtocol["enableCanForward"] = async () => ok("CAN forwarding enabled (mock)");
+  sendCanFrame: DroneProtocol["sendCanFrame"] = () => {};
+  sendCanFdFrame: DroneProtocol["sendCanFdFrame"] = () => {};
   onOpticalFlow = this._on.onOpticalFlow; onOpticalFlowRad = this._on.onOpticalFlowRad;
   onOdometry = this._on.onOdometry;
   onVisionPositionEstimate = this._on.onVisionPositionEstimate;

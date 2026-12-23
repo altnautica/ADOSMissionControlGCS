@@ -61,6 +61,7 @@ const CLIPBOARD_HOLD_MS = 60_000;
 
 export function ExportKeyModal({ client, droneId, linkId, open, onClose }: Props) {
   const tr = useTranslations("fcPanels.exportKeyModal");
+  const tProblem = useTranslations("fcSigning.enrollProblem");
   const [state, setState] = useState<ExportState>("confirm");
   const [phrase, setPhrase] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -132,7 +133,7 @@ export function ExportKeyModal({ client, droneId, linkId, open, onClose }: Props
     if (phrase !== "EXPORT") return;
     setState("rotating");
     setErrorMsg("");
-    const outcome = await enrollNewKey({ client, droneId, linkId });
+    const outcome = await enrollNewKey({ client, droneId, linkId, words: tProblem });
     if (outcome.kind === "failed") {
       setErrorMsg(outcome.error);
       setState("error");

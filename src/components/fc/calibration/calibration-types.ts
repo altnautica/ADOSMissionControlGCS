@@ -1,3 +1,4 @@
+import type { Words } from "@/lib/i18n/words";
 import type { CalibrationStatus, WizardStep } from "./CalibrationWizard";
 
 export interface CompassResult {
@@ -99,58 +100,22 @@ export const TYPE_KEYWORDS: Record<string, string[]> = {
   compassmot: ["compassmot", "interference", "compensation"],
 };
 
-/**
- * Human-readable compass calibration failure messages with actionable fixes,
- * keyed by MAG_CAL_STATUS (5 FAILED, 6 FAILED_ORIENTATION, 7 FAILED_RADIUS,
- * 8 FAILED_OFFSETS, 9 FAILED_DIAG_SCALING, 10 FAILED_RESIDUALS_HIGH).
- */
-export const MAG_CAL_FAIL_MESSAGES: Record<number, { message: string; fixes: string[] }> = {
-  5: {
-    message: "Calibration failed — the fit did not converge",
-    fixes: [
-      "Rotate through every orientation so the samples cover the whole sphere",
-      "Move away from metal objects, vehicles, buildings and power lines",
-      "If the fit is close but rejected, COMPASS_CAL_FIT sets the accepted fitness",
-    ],
-  },
-  6: {
-    message: "Calibration failed — detected orientation does not match COMPASS_ORIENT",
-    fixes: [
-      "Check how the compass is mounted and set COMPASS_ORIENT to match",
-      "Set COMPASS_AUTO_ROT to 2 so an external compass orientation is corrected automatically",
-      "Confirm the flight controller's own orientation (AHRS_ORIENTATION) is right before calibrating",
-    ],
-  },
-  7: {
-    message: "Calibration failed — magnetic field radius out of range (150-950 mGauss)",
-    fixes: [
-      "Severe magnetic interference — move compass further from motors/ESCs/battery",
-      "If external compass, mount on a mast at least 15cm above the frame",
-      "Check compass wiring — loose I2C connection can cause erratic readings",
-    ],
-  },
-  8: {
-    message: "Calibration failed — offsets larger than COMPASS_OFFS_MAX",
-    fixes: [
-      "Move the compass away from magnetised or ferrous parts",
-      "Raise COMPASS_OFFS_MAX only if the large offset is expected for this installation",
-    ],
-  },
-  9: {
-    message: "Calibration failed — scale factors out of range",
-    fixes: [
-      "Move the compass away from power wiring and motors",
-      "Repeat the calibration with slower, fuller rotations",
-    ],
-  },
-  10: {
-    message: "Calibration failed — fit residuals above COMPASS_CAL_FIT",
-    fixes: [
-      "Repeat away from interference, rotating through every orientation",
-      "Raise COMPASS_CAL_FIT only if a looser fit is acceptable for this vehicle",
-    ],
-  },
+/** The failures of MAG_CAL_STATUS: 5 FAILED, 6 FAILED_ORIENTATION, 7 FAILED_RADIUS, 8 FAILED_OFFSETS,
+ *  9 FAILED_DIAG_SCALING, 10 FAILED_RESIDUALS_HIGH; the key each has and how many fixes it names. */
+const MAG_CAL_FAILURES: Record<number, readonly [key: string, fixes: number]> = {
+  5: ["fit", 3], 6: ["orientation", 3], 7: ["radius", 3], 8: ["offsets", 2], 9: ["scaling", 2], 10: ["residuals", 2],
 };
+
+/** Why a compass failed to calibrate and what to do about it, in the words of `fcCalibration.progress`. */
+export function magCalFailure(words: Words, compassId: number, status: number): { message: string; fixes: string[] } {
+  const failure = MAG_CAL_FAILURES[status];
+  if (!failure) return { message: words("failure.unknown.message", { id: compassId, status }), fixes: [] };
+  const [key, fixes] = failure;
+  return {
+    message: words(`failure.${key}.message`),
+    fixes: Array.from({ length: fixes }, (_, i) => words(`failure.${key}.fix${i + 1}`)),
+  };
+}
 
 export const COMPASS_PARAM_NAMES = [
   "COMPASS_USE", "COMPASS_ORIENT", "COMPASS_AUTO_ROT", "COMPASS_OFFS_MAX", "COMPASS_LEARN", "COMPASS_EXTERNAL",

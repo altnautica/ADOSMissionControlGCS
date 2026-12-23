@@ -30,10 +30,13 @@ import {
 // when the agent has gone quiet for a meaningful stretch.
 const TELEMETRY_STALE_MS = 6000;
 const _POLL_INTERVAL_MS = 1000;
+/** A node with no latency probe has nothing new to say each second; ask it this often. */
+const NO_LATENCY_RETRY_MS = 5000;
 
 /**
  * Live operator surface for the closed-loop video bitrate / FEC
- * controller. Polls /api/video/config + /api/video/latency at 1 Hz
+ * controller. Polls /api/video/config, and /api/video/latency while it
+ * has a reading, at 1 Hz
  * and surfaces the controller's tier ladder, the current radio
  * config, and the SEI-probe PUBLISH-SIDE latency — stamp-to-readback
  * on the drone, which excludes capture, encode, the radio and the
@@ -69,14 +72,19 @@ export function VideoLinkPanel({ agent }: { agent: NodeDirectAgent }) {
   }, [agentUrl, apiKey, agentClient]);
 
   const pollRef = useRef<number | null>(null);
+  /** When to ask for the latency again; 0 while the node reports one. */
+  const latencyDue = useRef(0);
+  useEffect(() => { latencyDue.current = 0; }, [client]);
 
   const refresh = useCallback(async () => {
     if (!client) return;
     try {
+      const askLatency = performance.now() >= latencyDue.current;
       const [cfg, lat] = await Promise.all([
         client.getVideoConfig(),
-        client.getVideoLatency(),
+        askLatency ? client.getVideoLatency() : null,
       ]);
+      if (askLatency) latencyDue.current = lat?.latency_ms == null ? performance.now() + NO_LATENCY_RETRY_MS : 0;
       if (cfg) {
         setConfig(cfg);
         setLastUpdatedAt(Date.now());

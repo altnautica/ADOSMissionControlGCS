@@ -2,7 +2,7 @@
  * @module agent/radio-network-events
  * @description Pure mapping from the durable-store radio/network event
  * rows to a human-readable activity item the Radio / Network Health panel
- * renders. Keeps the summary + severity logic out of the store and the
+ * renders. Keeps the wording + severity logic out of the store and the
  * component so it can be unit-tested in isolation.
  *
  * The agent emits these discrete event kinds (kind=events) for the radio
@@ -43,6 +43,12 @@ export const RADIO_NETWORK_EVENT_KINDS = [
 
 export type RadioNetworkEventKind = (typeof RADIO_NETWORK_EVENT_KINDS)[number];
 
+/** A line under `command.radioNetworkHealthPanel.event`, with what it names. */
+export interface RadioEventText {
+  key: string;
+  values?: Record<string, string | number>;
+}
+
 /** One rendered activity row. */
 export interface RadioNetworkActivity {
   /** React key + dedupe key. */
@@ -53,33 +59,9 @@ export interface RadioNetworkActivity {
   ts: string;
   /** Microsecond sort key (newest first). */
   tsUs: number;
-  /** Human-readable one-line summary. */
-  summary: string;
+  /** What happened, in one line. */
+  text: RadioEventText;
   severity: RadioEventSeverity;
-}
-
-/** bind_failed reason enum → readable text. Unknown reasons fall through
- * to a generic line rather than leaking the raw token. */
-const BIND_FAIL_REASON: Record<string, string> = {
-  no_tx_key: "no transmit key",
-  reg_blocked: "regulatory domain blocked",
-  no_peer: "peer not found",
-  // The bind wire protocol ran to completion but no decoded peer frames ever
-  // crossed the bind link — a phantom pairing, not a real one.
-  no_peer_proof: "no verified peer (phantom pairing)",
-  // The upstream key was never refreshed this session, so nothing was actually
-  // transferred to the far side.
-  stale_key: "stale key, none transferred",
-  timeout: "bind timeout",
-  interrupted: "bind interrupted",
-  other: "unknown error",
-};
-
-function bindFailReasonLabel(reason: unknown): string {
-  if (typeof reason === "string" && reason in BIND_FAIL_REASON) {
-    return BIND_FAIL_REASON[reason];
-  }
-  return "unknown error";
 }
 
 function str(data: Record<string, unknown> | undefined, key: string): string | null {
@@ -92,100 +74,68 @@ function num(data: Record<string, unknown> | undefined, key: string): number | n
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-/** Build the human-readable summary + severity for one event kind. The
- * `data` block is whatever the agent attached; every read is defensive so
- * a sparse or forward-versioned payload still renders a sensible line. */
-export function summarizeRadioNetworkEvent(
+/** Name one event kind and say how serious it is. The `data` block is
+ * whatever the agent attached; every read is defensive so a sparse or
+ * forward-versioned payload still renders a sensible line. */
+export function describeRadioNetworkEvent(
   kind: string,
   data: Record<string, unknown> | undefined,
-): { summary: string; severity: RadioEventSeverity } {
+): { text: RadioEventText; severity: RadioEventSeverity } {
   switch (kind) {
     case "radio.reg_reasserted": {
       const from = str(data, "from_country");
       const to = str(data, "to_country");
-      const permitted = data?.["channel_permitted"];
       if (from && to) {
         return {
-          summary: `Regulatory domain re-pinned ${from} to ${to}`,
-          severity: permitted === false ? "warning" : "success",
+          text: { key: "regionResetFromTo", values: { from, to } },
+          severity: data?.["channel_permitted"] === false ? "warning" : "success",
         };
       }
-      if (to) {
-        return {
-          summary: `Regulatory domain re-pinned to ${to}`,
-          severity: "success",
-        };
-      }
-      return { summary: "Regulatory domain re-pinned", severity: "success" };
+      return { text: to ? { key: "regionResetTo", values: { to } } : { key: "regionReset" }, severity: "success" };
     }
 
     case "radio.reg_gate": {
       const result = str(data, "result");
-      const reason = str(data, "reason");
+      const reason = str(data, "reason") ?? "other";
       if (result === "ok") {
-        return { summary: "Reg-gate passed", severity: "success" };
+        return { text: { key: str(data, "stage") === "domain" ? "regionApplied" : "channelAllowed" }, severity: "success" };
       }
-      if (result === "blocked") {
-        return {
-          summary: reason
-            ? `Reg-gate blocked: ${reason}`
-            : "Reg-gate blocked the requested channel",
-          severity: "warning",
-        };
-      }
-      if (result === "failed") {
-        return {
-          summary: reason
-            ? `Reg-gate failed, bring-up continued: ${reason}`
-            : "Reg-gate failed, bring-up continued",
-          severity: "warning",
-        };
-      }
+      if (result === "blocked") return { text: { key: "transmitRefused", values: { reason } }, severity: "warning" };
+      if (result === "failed") return { text: { key: "transmitAnyway", values: { reason } }, severity: "warning" };
       // A verdict this build does not know: say what arrived, claim nothing.
-      return {
-        summary: result ? `Reg-gate ${result}` : "Reg-gate verdict",
-        severity: "warning",
-      };
+      return { text: { key: "regionCheck", values: { result: result ?? "?" } }, severity: "warning" };
     }
 
     // The agent emits `radio.bind` when a session OPENS; it is not evidence
     // the pairing succeeded. A failed session follows as `radio.bind_failed`.
     case "radio.bind":
-      return { summary: "Bind session started", severity: "success" };
+      return { text: { key: "pairingStarted" }, severity: "success" };
 
     case "radio.bind_failed":
-      return {
-        summary: `Bind failed: ${bindFailReasonLabel(data?.["reason"])}`,
-        severity: "error",
-      };
+      return { text: { key: "pairingFailed", values: { reason: str(data, "reason") ?? "other" } }, severity: "error" };
 
     case "radio.rf_unverified": {
-      const state = str(data, "state");
-      if (state === "clear") {
-        return { summary: "Link verified: reception confirmed", severity: "success" };
-      }
+      if (str(data, "state") === "clear") return { text: { key: "signalConfirmed" }, severity: "success" };
       // state=entry (or absent): TX advancing with no received-side signal.
       const speed = num(data, "usb_speed_mbps");
-      const speedNote = speed != null ? ` (USB ${speed} Mbps)` : "";
       return {
-        summary: `Link unverified: TX active, no reception${speedNote}`,
+        text: speed != null ? { key: "signalUnconfirmedUsb", values: { speed } } : { key: "signalUnconfirmed" },
         severity: "error",
       };
     }
 
     case "network.wifi_reassociated": {
       const failures = num(data, "consecutive_failures");
-      if (failures != null && failures > 0) {
-        return {
-          summary: `Onboard WiFi re-associated (gateway unreachable x${failures})`,
-          severity: "warning",
-        };
-      }
-      return { summary: "Onboard WiFi re-associated", severity: "warning" };
+      return {
+        text: failures != null && failures > 0
+          ? { key: "wifiReconnectedAfter", values: { failures } }
+          : { key: "wifiReconnected" },
+        severity: "warning",
+      };
     }
 
     default:
-      return { summary: kind, severity: "warning" };
+      return { text: { key: "other", values: { kind } }, severity: "warning" };
   }
 }
 
@@ -194,7 +144,7 @@ export function toRadioNetworkActivity(
   row: EventsRow,
   idx: number,
 ): RadioNetworkActivity {
-  const { summary, severity } = summarizeRadioNetworkEvent(row.kind, row.data);
+  const { text, severity } = describeRadioNetworkEvent(row.kind, row.data);
   // The store sorts on tsUs; a stable id keeps React keys steady within a
   // page even when two events share a microsecond stamp.
   const id = `${row.kind}-${row.ts_us}-${idx}`;
@@ -203,7 +153,7 @@ export function toRadioNetworkActivity(
     kind: row.kind,
     ts: row.ts,
     tsUs: typeof row.ts_us === "number" && Number.isFinite(row.ts_us) ? row.ts_us : 0,
-    summary,
+    text,
     severity,
   };
 }

@@ -33,6 +33,7 @@ export function FirmwareArduPilotSection({
 }: Props) {
   const ol = useOptionLabels();
   const tr = useTranslations("fcPanels.firmwareArduPilotSection");
+  const tVersion = useTranslations("flashTool.version");
   const boardGroups = useMemo((): SelectOptionGroup[] => {
     if (apBoards.length === 0) return []
 
@@ -98,7 +99,7 @@ export function FirmwareArduPilotSection({
           searchable
           options={boardGroups.length > 0 ? boardGroups : apBoards.map((b) => ({ value: b.name, label: b.name }))}
         />
-        <p className="text-2xs text-text-tertiary">{apBoards.length} boards available from ArduPilot manifest</p>
+        <p className="text-2xs text-text-tertiary">{tr("boardsAvailable", { count: apBoards.length })}</p>
       </div>
 
       <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
@@ -118,9 +119,9 @@ export function FirmwareArduPilotSection({
             value={selectedApVersion}
             onChange={setSelectedApVersion}
             disabled={apVersions.length === 0}
-            placeholder={apLoading ? "Loading..." : selectedApBoard ? "No versions found" : "Select board first"}
+            placeholder={tr(apLoading ? "loadingVersions" : selectedApBoard ? "noVersions" : "boardFirst")}
             searchable
-            options={apVersions.map((v) => ({ value: v, label: versionLabel(v) }))}
+            options={apVersions.map((v) => ({ value: v, label: versionLabel(v, tVersion) }))}
           />
         </div>
       </div>

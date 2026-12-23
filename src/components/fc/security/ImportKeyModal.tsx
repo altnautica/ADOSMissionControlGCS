@@ -113,7 +113,7 @@ export function ImportKeyModal({ droneId, open, onClose }: Props) {
               autoCapitalize="off"
             />
           </label>
-          {hex.length > 0 && <SigningError message={validation.reason ?? null} />}
+          {hex.length > 0 && <SigningError message={validation.problem ? tr(`invalid.${validation.problem.key}`, validation.problem.values) : null} />}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>{tr("cancel")}</Button>
             <Button disabled={!validation.valid} onClick={() => void handleImport()}>{tr("import")}</Button>
@@ -154,7 +154,8 @@ export function ImportKeyModal({ droneId, open, onClose }: Props) {
 
 export interface ValidationResult {
   valid: boolean;
-  reason?: string;
+  /** Under `fcPanels.importKeyModal.invalid`. */
+  problem?: { key: "length" | "notHex" | "weak"; values?: Record<string, number> };
 }
 
 /**
@@ -169,18 +170,15 @@ export function validateHex(hex: string): ValidationResult {
   if (hex.length !== REQUIRED_LEN) {
     return {
       valid: false,
-      reason: `Expected ${REQUIRED_LEN} hex chars, got ${hex.length}.`,
+      problem: { key: "length", values: { expected: REQUIRED_LEN, count: hex.length } },
     };
   }
   if (!HEX_RE.test(hex)) {
-    return { valid: false, reason: "Not a hex string." };
+    return { valid: false, problem: { key: "notHex" } };
   }
   const entropy = shannonBitsPerChar(hex.toLowerCase());
   if (entropy < MIN_SHANNON_BITS_PER_CHAR) {
-    return {
-      valid: false,
-      reason: `Key looks too weak (entropy ${entropy.toFixed(2)} bits/char, need ≥ ${MIN_SHANNON_BITS_PER_CHAR}). A real random key has ~4 bits of entropy per hex char.`,
-    };
+    return { valid: false, problem: { key: "weak" } };
   }
   return { valid: true };
 }

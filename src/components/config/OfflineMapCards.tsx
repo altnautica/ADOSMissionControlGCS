@@ -23,9 +23,9 @@ import { getTileStorageStats, clearTileCache, type TileStorageStats } from "@/li
 /** Cache Storage can stall (a busy disk, private mode); stop waiting after this. */
 const CACHE_STATS_TIMEOUT_MS = 5_000;
 
-function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+function withTimeout<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
   const { promise, resolve, reject } = Promise.withResolvers<T>();
-  const timer = setTimeout(() => reject(new Error("Tile cache did not respond")), ms);
+  const timer = setTimeout(() => reject(new Error(message)), ms);
   work.then(resolve, reject).finally(() => clearTimeout(timer));
   return promise;
 }
@@ -78,14 +78,14 @@ export function MapCacheCard() {
 
   const refreshStats = useCallback(async () => {
     try {
-      setStats(await withTimeout(getTileStorageStats(), CACHE_STATS_TIMEOUT_MS));
+      setStats(await withTimeout(getTileStorageStats(), CACHE_STATS_TIMEOUT_MS, t("cacheSilent")));
       setCacheError(null);
     } catch (err) {
       setCacheError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     refreshStats();

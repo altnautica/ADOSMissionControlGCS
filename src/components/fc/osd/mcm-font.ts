@@ -8,6 +8,8 @@
  * @module fc/osd/mcm-font
  */
 
+import type { Words } from "@/lib/i18n/words";
+
 /** Bytes per OSD glyph (padded character data). */
 export const OSD_GLYPH_BYTES = 64;
 const LINES_PER_GLYPH = 64; // one 8-bit line = one byte
@@ -16,15 +18,15 @@ export interface ParsedMcmFont {
   glyphs: Uint8Array[];
 }
 
-/** Parse a MAX7456 `.mcm` font file into 64-byte glyphs. Throws on a malformed file. */
-export function parseMcmFont(text: string): ParsedMcmFont {
+/** Parse a MAX7456 `.mcm` font file into 64-byte glyphs. Throws on a malformed file, in the words of `fcTables.fontFile`. */
+export function parseMcmFont(text: string, words: Words): ParsedMcmFont {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
   if (lines.length === 0 || !/^MAX7456/i.test(lines[0])) {
-    throw new Error("Not a MAX7456 .mcm font file (missing header)");
+    throw new Error(words("noHeader"));
   }
   const body = lines.slice(1);
   if (body.length === 0 || body.length % LINES_PER_GLYPH !== 0) {
-    throw new Error(`Malformed .mcm: ${body.length} data lines (expected a multiple of ${LINES_PER_GLYPH})`);
+    throw new Error(words("wrongLength", { count: body.length, step: LINES_PER_GLYPH }));
   }
   const count = body.length / LINES_PER_GLYPH;
   const glyphs: Uint8Array[] = [];
@@ -33,7 +35,7 @@ export function parseMcmFont(text: string): ParsedMcmFont {
     for (let b = 0; b < LINES_PER_GLYPH; b++) {
       const bits = body[g * LINES_PER_GLYPH + b];
       if (!/^[01]{8}$/.test(bits)) {
-        throw new Error(`Malformed glyph line ${g * LINES_PER_GLYPH + b}: "${bits}"`);
+        throw new Error(words("badLine", { line: g * LINES_PER_GLYPH + b + 1, text: bits }));
       }
       glyph[b] = parseInt(bits, 2);
     }

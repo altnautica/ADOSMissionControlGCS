@@ -26,6 +26,7 @@ import type { BusGroup, BusSetup } from "./use-bus-setup";
 
 export function BusSetupSection({ setup: { model, fields } }: { setup: BusSetup }) {
   const t = useTranslations("canConfig.busSetup");
+  const tBridge = useTranslations("canConfig.bridgeError");
   const [asking, setAsking] = useState(false);
   const drone = useDroneManager(selectSelectedDrone);
   const slcanState = useSlcanModeStore((s) => s.state);
@@ -39,7 +40,7 @@ export function BusSetupSection({ setup: { model, fields } }: { setup: BusSetup 
     // state may be airborne.
     if (!drone || useDroneStore.getState().armState !== "disarmed") return;
     try {
-      await enterSlcanMode({ protocol: drone.protocol, droneId: drone.id, bus: 1, bitrate: 1_000_000, timeoutSec: SLCAN_TIMEOUT_MAX_S });
+      await enterSlcanMode({ protocol: drone.protocol, droneId: drone.id, bus: 1, bitrate: 1_000_000, timeoutSec: SLCAN_TIMEOUT_MAX_S, words: tBridge });
     } catch {
       // The arbiter has put the reason in the store the banner reads.
     }

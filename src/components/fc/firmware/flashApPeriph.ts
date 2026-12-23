@@ -11,6 +11,7 @@
  * @license GPL-3.0-only
  */
 
+import type { Words } from "@/lib/i18n/words";
 import type { DroneProtocol } from "@/lib/protocol/types/protocol";
 import {
   MavlinkCanForwardTransport,
@@ -36,6 +37,10 @@ export interface FlashApPeriphParams {
    *     direct WebSerial connection; arbited via `enterSlcanMode()`.
    */
   transport?: "slcan" | "can-forward";
+  /** `flashTool.apPeriph.refused`. */
+  words: Words;
+  /** `canConfig.bridgeError`. */
+  bridgeWords: Words;
   /** SLCAN bitrate in bits/s (only used when `transport === "slcan"`). */
   slcanBitrate?: number;
   /** SLCAN auto-revert timeout in seconds, 1..127 (only used when `transport === "slcan"`). */
@@ -56,11 +61,11 @@ export function parseApPeriphVersion(text: string | null): { major: number; mino
  * that names itself `org.ardupilot.<board>` must name the selected board; a
  * node with another naming scheme cannot be compared by name.
  */
-export function apPeriphBoardMismatch(nodeName: string, board: string): string | null {
+function apPeriphBoardMismatch(nodeName: string, board: string, words: Words): string | null {
   if (!nodeName.toLowerCase().startsWith(AP_PERIPH_NODE_NAME_PREFIX)) return null;
   const nodeBoard = nodeName.slice(AP_PERIPH_NODE_NAME_PREFIX.length);
   if (nodeBoard.toLowerCase() === board.toLowerCase()) return null;
-  return `Node reports board ${nodeBoard}, but the selected firmware is for ${board}. Pick the firmware for this node's board.`;
+  return words("wrongBoard", { node: nodeBoard, board });
 }
 
 /**
@@ -77,6 +82,8 @@ export async function flashApPeriph(
     board,
     channel,
     manifest,
+    words,
+    bridgeWords,
     bus = 1,
     transport: transportKind = "can-forward",
     slcanBitrate = 1_000_000,
@@ -91,7 +98,7 @@ export async function flashApPeriph(
   const fileBytes = await manifest.downloadFirmware(channel, board);
   const expectedSwVersion = parseApPeriphVersion((await manifest.getBoardManifest(channel, board)).version);
   if (!expectedSwVersion) {
-    throw new Error(`The ${board} firmware listing publishes no version, so the update could not be verified. Not flashing.`);
+    throw new Error(words("noVersion", { board }));
   }
 
   // 2. Open the chosen CAN transport. The MAVLink CAN_FORWARD path leaves
@@ -109,6 +116,7 @@ export async function flashApPeriph(
       bus: bus === 2 ? 2 : 1,
       bitrate: slcanBitrate,
       timeoutSec: slcanTimeoutSec,
+      words: bridgeWords,
     });
     transport = session.slcanTransport;
     slcanExit = session.exitFn;
@@ -157,7 +165,7 @@ export async function flashApPeriph(
     //    BeginFirmwareUpdate; a wrong-board image only fails later as a
     //    node that never comes back.
     const info = await client.getNodeInfo(targetNodeId, { timeoutMs: 1000, retries: 2 });
-    const mismatch = apPeriphBoardMismatch(info.name, board);
+    const mismatch = apPeriphBoardMismatch(info.name, board, words);
     if (mismatch) throw new Error(mismatch);
     await orchestrator.start({ targetNodeId, fileBytes, expectedSwVersion });
   } catch (err) {

@@ -28,11 +28,11 @@ function fitnessColor(fitness: number): string {
   return "text-status-error";
 }
 
-function fitnessLabel(fitness: number): string {
-  if (fitness < 8) return "Excellent";
-  if (fitness < 16) return "Good";
-  if (fitness < 32) return "Acceptable";
-  return "Poor";
+function fitnessKey(fitness: number): string {
+  if (fitness < 8) return "fitness.excellent";
+  if (fitness < 16) return "fitness.good";
+  if (fitness < 32) return "fitness.acceptable";
+  return "fitness.poor";
 }
 
 function fitnessBgColor(fitness: number): string {
@@ -68,34 +68,16 @@ function offdiagColor(v: number): string {
   return "text-status-error";
 }
 
-// ── Rotation hint from the body angular rate (x roll, y pitch, z yaw) ──
+// ── Rotation hint (its message key) from the body angular rate (x roll, y pitch, z yaw) ──
 
 function getRotationHint(direction: { x: number; y: number; z: number }): string | null {
   const { x, y, z } = direction;
   const mag = Math.sqrt(x * x + y * y + z * z);
   if (mag < 0.3) return null;
   const ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z);
-  if (az >= ax && az >= ay) return z > 0 ? "Yaw RIGHT" : "Yaw LEFT";
-  if (ay >= ax && ay >= az) return y > 0 ? "Tilt nose UP" : "Tilt nose DOWN";
-  return x > 0 ? "Roll RIGHT" : "Roll LEFT";
-}
-
-// MAG_CAL_STATUS values.
-function calStatusText(status: number): string {
-  switch (status) {
-    case 0: return "Not started";
-    case 1: return "Waiting to start...";
-    case 2: return "Collecting samples...";
-    case 3: return "Refining fit...";
-    case 4: return "Calibration successful";
-    case 5: return "Failed — fit did not converge";
-    case 6: return "Failed — orientation mismatch";
-    case 7: return "Failed — field radius out of range";
-    case 8: return "Failed — offsets too large";
-    case 9: return "Failed — scaling out of range";
-    case 10: return "Failed — fit residuals too high";
-    default: return `Status ${status}`;
-  }
+  if (az >= ax && az >= ay) return z > 0 ? "hint.yawRight" : "hint.yawLeft";
+  if (ay >= ax && ay >= az) return y > 0 ? "hint.noseUp" : "hint.noseDown";
+  return x > 0 ? "hint.rollRight" : "hint.rollLeft";
 }
 
 function countSectors(mask: number[]): number {
@@ -107,6 +89,7 @@ function countSectors(mask: number[]): number {
 // ── Sphere Coverage Grid (10 rows x 8 cols = 80 sectors) ──
 
 function SphereGrid({ mask }: { mask: number[] }) {
+  const tm = useTranslations("fcPanels.compass-display");
   const sectors: boolean[] = [];
   for (let row = 0; row < 10; row++) {
     const byte = mask[row] ?? 0;
@@ -120,7 +103,7 @@ function SphereGrid({ mask }: { mask: number[] }) {
           <div key={i} className={cn("w-[10px] h-[10px] ", filled ? "bg-accent-primary" : "bg-bg-tertiary")} />
         ))}
       </div>
-      <span className="text-2xs font-mono text-text-tertiary mt-1 block">{covered}/80 sectors</span>
+      <span className="text-2xs font-mono text-text-tertiary mt-1 block">{tm("sectors", { covered })}</span>
     </div>
   );
 }
@@ -161,16 +144,16 @@ export function CompassProgressDisplay({ entries }: { entries: CompassProgressEn
         return (
           <div key={compassId}>
             <div className="flex items-center justify-between mb-0.5">
-              <span className="text-2xs font-mono text-text-secondary">Compass {compassId}</span>
-              <span className="text-2xs font-mono text-text-tertiary">{calStatusText(cs)} — {Math.round(completionPct)}%</span>
+              <span className="text-2xs font-mono text-text-secondary">{tm("compass", { id: compassId })}</span>
+              <span className="text-2xs font-mono text-text-tertiary">{tm("calStatus", { status: `s${cs}` })} · {Math.round(completionPct)}%</span>
             </div>
             <div className="h-1.5 bg-bg-tertiary w-full">
               <div className="h-full bg-accent-primary " style={{ width: `${Math.min(100, Math.max(0, completionPct))}%` }} />
             </div>
             <div className="flex items-start justify-between gap-3 mt-1.5">
               <div className="min-h-[16px]">
-                {hint && <span className="text-2xs font-medium text-accent-primary">{hint}</span>}
-                <span className="text-2xs font-mono text-text-tertiary ml-2">{sectors}/80 sectors</span>
+                {hint && <span className="text-2xs font-medium text-accent-primary">{tm(hint)}</span>}
+                <span className="text-2xs font-mono text-text-tertiary ml-2">{tm("sectors", { covered: sectors })}</span>
               </div>
               {completionMask.length > 0 && <SphereGrid mask={completionMask} />}
             </div>
@@ -180,7 +163,7 @@ export function CompassProgressDisplay({ entries }: { entries: CompassProgressEn
                 {(["x", "y", "z"] as const).map((axis) => {
                   const val = direction?.[axis];
                   const pct = val === undefined ? 0 : Math.min(100, (Math.abs(val) / 3.0) * 100);
-                  const axisLabel = axis === "x" ? "Roll" : axis === "y" ? "Pitch" : "Yaw";
+                  const axisLabel = tm(axis === "x" ? "roll" : axis === "y" ? "pitch" : "yaw");
                   return (
                     <div key={axis} className="flex items-center gap-1.5">
                       <span className="text-2xs font-mono text-text-tertiary w-7">{axisLabel}</span>
@@ -218,11 +201,11 @@ export function CompassResultsDisplay({ results }: { results: CompassResultEntry
           <div key={r.compassId} className="space-y-2 rounded-md bg-bg-tertiary/50 px-3 py-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-2xs font-mono text-text-primary font-medium">Compass {r.compassId}</span>
+                <span className="text-2xs font-mono text-text-primary font-medium">{tm("compass", { id: r.compassId })}</span>
                 {passed && <CheckCircle size={12} className="text-status-success" />}
                 {failed && <XCircle size={12} className="text-status-error" />}
               </div>
-              <span className={cn("text-2xs font-mono font-medium", fitnessColor(r.fitness))}>{fitnessLabel(r.fitness)} ({r.fitness.toFixed(1)})</span>
+              <span className={cn("text-2xs font-mono font-medium", fitnessColor(r.fitness))}>{tm(fitnessKey(r.fitness))} ({r.fitness.toFixed(1)})</span>
             </div>
             <FitnessGauge fitness={r.fitness} />
             <div>
@@ -249,7 +232,7 @@ export function CompassResultsDisplay({ results }: { results: CompassResultEntry
               </div>
             </div>
             {r.orientationConfidence > 0 && (
-              <div className="text-2xs font-mono text-text-tertiary">Orientation confidence: {(r.orientationConfidence * 100).toFixed(0)}%</div>
+              <div className="text-2xs font-mono text-text-tertiary">{tm("orientationConfidence", { percent: (r.orientationConfidence * 100).toFixed(0) })}</div>
             )}
           </div>
         );

@@ -94,6 +94,7 @@ describe("enrollNewKey", () => {
         droneId: "d1",
         linkId: 1,
         agentHoldsKey: true,
+        words: (key) => key,
       });
       expect(outcome.kind).toBe("enrolled");
       if (outcome.kind === "enrolled") expect(outcome.nodeHoldsKey).toBe(expected);

@@ -12,6 +12,9 @@ const OsdVisual = dynamic(() => import("@/components/fc/visuals/OsdVisual").then
 
 const alarm = (name: string, label: string, unit: string, scale?: number, step = 1): FcFieldSpec => ({ param: `osd_${name}`, label, unit, scale, step });
 
+/** Named in counting order; by name "one" and "three" would come before "zero". */
+const SWITCHES: FcFieldSpec[] = ["zero", "one", "two", "three"].map((n) => ({ param: `osd_switch_indicator_${n}_channel`, short: `switch_indicator_${n}_channel` }));
+
 export const inavOsdPage: FcPageSpec = {
   id: "inav-osd",
   title: "osd",
@@ -50,7 +53,7 @@ export const inavOsdPage: FcPageSpec = {
     },
     { id: "adsb", title: "osdTraffic", match: /^osd_adsb_/, strip: /^osd_adsb_/ },
     { id: "hud", title: "osdHud", match: /^osd_(hud|ahi|horizon|camera|sidebar)_/, strip: /^osd_/ },
-    { id: "switches", title: "osdSwitches", match: /^osd_(switch|joystick|pan_servo)_/, strip: /^osd_/ },
+    { id: "switches", title: "osdSwitches", fields: SWITCHES, match: /^osd_(switch|joystick|pan_servo)_/, strip: /^osd_/ },
     { id: "more", title: "osdMore", match: /^osd_/, strip: /^osd_/ },
   ],
 };

@@ -13,6 +13,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type {
   FlashProgress,
   FlashPhase,
@@ -28,6 +29,7 @@ import {
 } from "../firmware-constants";
 
 export function useFlashCore(firmwareStack: FirmwareStack) {
+  const t = useTranslations("flashTool.state");
   const [flashMethod, setFlashMethod] = useState<FlashMethod>("auto");
   const [dfuDevices, setDfuDevices] = useState<UsbDeviceInfo[]>([]);
   const [customFile, setCustomFile] = useState<File | null>(null);
@@ -107,12 +109,16 @@ export function useFlashCore(firmwareStack: FirmwareStack) {
   async function handleDetectDfu() {
     try {
       const device = await STM32DfuFlasher.requestDevice();
-      setFlashMessage(`DFU device detected: ${device.productName || "DFU Device"} (${device.vendorId.toString(16).padStart(4, "0")}:${device.productId.toString(16).padStart(4, "0")})`);
+      const hex = (id: number) => id.toString(16).padStart(4, "0");
+      setFlashMessage(t("dfuFound", { name: device.productName || t("dfuDevice"), id: `${hex(device.vendorId)}:${hex(device.productId)}` }));
       STM32DfuFlasher.getKnownDevices().then(setDfuDevices).catch(() => {});
     } catch (err) {
-      if (err instanceof DOMException && err.name === "NotFoundError") setFlashMessage("No DFU device selected. Ensure the FC is in DFU mode (hold BOOT button + plug USB), then try again.");
-      else if (err instanceof DOMException && err.name === "SecurityError") setFlashMessage("WebUSB blocked. Serve Command over HTTPS or localhost.");
-      else { const msg = err instanceof Error ? err.message : "Unknown error"; if (!msg.includes("cancelled") && !msg.includes("aborted")) setFlashMessage(`DFU detection failed: ${msg}`); }
+      if (err instanceof DOMException && err.name === "NotFoundError") setFlashMessage(t("noDfuDevice"));
+      else if (err instanceof DOMException && err.name === "SecurityError") setFlashMessage(t("usbBlocked"));
+      else {
+        const reason = err instanceof Error ? err.message : t("unknownError");
+        if (!reason.includes("cancelled") && !reason.includes("aborted")) setFlashMessage(t("dfuFailed", { reason }));
+      }
     }
   }
 

@@ -7,6 +7,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
 
 import { useArduPilotFirmware } from "../firmware-state/use-ardupilot-firmware";
 import type { ManagedDrone } from "@/stores/drone-manager";
@@ -33,7 +34,7 @@ function plane(): ManagedDrone {
 
 describe("useArduPilotFirmware", () => {
   it("preselects Plane firmware for a connected plane after the catalog loads", async () => {
-    const { result } = renderHook(() => useArduPilotFirmware("ardupilot", plane()));
+    const { result } = renderHook(() => useArduPilotFirmware("ardupilot", plane()), { wrapper: IntlWrapper });
     await act(async () => {
       await result.current.loadApManifest();
     });

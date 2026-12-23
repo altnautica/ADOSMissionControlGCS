@@ -54,6 +54,7 @@ export interface SigningActions {
 export function useSigningActions(droneId: string): SigningActions {
   const client = useAgentConnectionStore((s) => s.client);
   const t = useTranslations("fcSigning");
+  const tProblem = useTranslations("fcSigning.enrollProblem");
 
   const setCapability = useSigningStore((s) => s.setCapability);
   const setBrowserKey = useSigningStore((s) => s.setBrowserKey);
@@ -121,7 +122,7 @@ export function useSigningActions(droneId: string): SigningActions {
     try {
       // The outcome is honoured whenever it arrives: a late answer still
       // decides what this browser keeps.
-      const outcome = await enrollNewKey({ client, droneId, linkId, agentHoldsKey });
+      const outcome = await enrollNewKey({ client, droneId, linkId, agentHoldsKey, words: tProblem });
       if (outcome.kind !== "failed") setNodeHoldsKey(outcome.nodeHoldsKey);
       const nodeRefusedKey = agentHoldsKey && outcome.kind !== "failed" && !outcome.nodeHoldsKey;
       const nodeKeyWarning = t("nodeRefusedKey");
@@ -153,7 +154,7 @@ export function useSigningActions(droneId: string): SigningActions {
     } finally {
       setBusy(false);
     }
-  }, [client, droneId, setBrowserKey, t, agentHoldsKey]);
+  }, [client, droneId, setBrowserKey, t, tProblem, agentHoldsKey]);
 
   const handleDisable = useCallback(async () => {
     if (!client || !droneId) return;

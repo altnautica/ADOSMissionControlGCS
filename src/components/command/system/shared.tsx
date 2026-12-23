@@ -21,13 +21,23 @@ const KNOWN_CATEGORIES: Record<string, true> = {
   video: true,
   workstation: true,
   compute: true,
+  gimbal: true,
+  fc: true,
+  radio: true,
+  gps: true,
+  lora: true,
+  sensor_hub: true,
+  other: true,
 };
 
-/** Names a device category; one this build does not know keeps the agent's word. */
+/** Names a device category; one this build does not know keeps the agent's word, written as a label. */
 export function useCategoryLabel(): (category: string) => string {
   const t = useTranslations("command.shared");
-  return (category) =>
-    Object.hasOwn(KNOWN_CATEGORIES, category) ? t(`category.${category}`) : category || t("category.device");
+  return (category) => {
+    if (Object.hasOwn(KNOWN_CATEGORIES, category)) return t(`category.${category}`);
+    const words = category.replaceAll("_", " ").trim();
+    return words ? words.charAt(0).toUpperCase() + words.slice(1) : t("category.device");
+  };
 }
 
 export function DeviceCard({ device }: { device: PeripheralInfo }) {

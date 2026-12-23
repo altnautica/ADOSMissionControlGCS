@@ -8,11 +8,10 @@ import { useDiagnosticsStore } from "@/stores/diagnostics-store";
 import {
   type CalibrationState,
   INITIAL_STATE,
-  ACCEL_STEPS,
   TYPE_KEYWORDS,
 } from "./calibration-types";
 import type { DroneProtocol } from "@/lib/protocol/types";
-import { addSub, cleanupSubs, resetTimeout } from "./cal-sub-helpers";
+import { addSub, cleanupSubs, resetTimeout, type SubsManager } from "./cal-sub-helpers";
 import { subscribeAirspeedCalibration } from "./airspeed-cal-subscription";
 import { subscribeCompassCalibration } from "./compass-cal-subscriptions";
 
@@ -20,7 +19,7 @@ import { subscribeCompassCalibration } from "./compass-cal-subscriptions";
 export { addSub, cleanupSubs, resetTimeout } from "./cal-sub-helpers";
 
 export function subscribeToCalibrationStatus(
-  manager: { subsRef: React.MutableRefObject<Map<string, (() => void)[]>>; timeoutRef: React.MutableRefObject<Map<string, ReturnType<typeof setTimeout>>> },
+  manager: SubsManager,
   protocol: DroneProtocol,
   setter: React.Dispatch<React.SetStateAction<CalibrationState>>,
   stepCount: number,
@@ -106,7 +105,7 @@ export function subscribeToCalibrationStatus(
       // running cal (unless it names a different sensor).
       if (!(typeRelevant || terminalForThisCal)) return;
       if (calType === "compass") {
-        setter((prev) => ({ ...prev, message: `${text} — retrying automatically...` }));
+        setter((prev) => ({ ...prev, message: manager.words("retrying", { message: text }) }));
         return;
       }
       setter((prev) => ({ ...prev, status: "error", message: text, waitingForConfirm: false }));
@@ -160,7 +159,7 @@ export function subscribeToCalibrationStatus(
             status: "success",
             currentStep: stepCount,
             progress: 100,
-            message: prev.message || `${calType} calibration complete`,
+            message: prev.message || manager.words("complete", { type: calType }),
             needsReboot: rebootTypes.includes(calType),
           };
         });
@@ -182,7 +181,7 @@ export function subscribeToCalibrationStatus(
           status: "success",
           currentStep: stepCount,
           progress: 100,
-          message: `${calType} calibration complete (no status feedback from FC)`,
+          message: manager.words("completeUnreported", { type: calType }),
           needsReboot: rebootTypes.includes(calType),
         };
       });
@@ -204,7 +203,7 @@ export function subscribeToCalibrationStatus(
         progress: ((stepIndex + 1) / stepCount) * 100,
         waitingForConfirm: true,
         accelCalPosition: position,
-        message: `Place vehicle ${ACCEL_STEPS[stepIndex]?.label ?? `position ${position}`}, then press Space or Enter, or click Confirm Position`,
+        message: manager.words("placeVehicle", { position: `n${position}` }),
       }));
       resetTimeout(manager, calType, setter);
     });

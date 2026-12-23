@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import type { UsbDeviceInfo } from "@/lib/usb-device-manager";
 import type { FirmwareType } from "@/lib/protocol/types";
 import { FIRMWARE_NAMES, firmwareFamily } from "../workbench/vehicle-gate";
-import { FIRMWARE_STACKS } from "./firmware-constants";
+import { FIRMWARE_STACKS, type FlashMethodChoice } from "./firmware-constants";
 
 // ── DFU Status Banner ──────────────────────────────────
 
@@ -25,7 +25,7 @@ export function DfuStatusBanner({
     return (
       <div className="rounded-md bg-status-success/10 p-3 space-y-2">
         <p className="text-xs text-status-success font-semibold">{tm("dfuDeviceConnected")}</p>
-        <p className="text-2xs text-text-secondary">{dfuDevices.map((d) => d.label).join(", ")} — ready to flash.</p>
+        <p className="text-2xs text-text-secondary">{tm("readyToFlash", { names: dfuDevices.map((d) => d.label).join(", ") })}</p>
       </div>
     );
   }
@@ -113,17 +113,18 @@ export function FlashMethodSelector({
 }: {
   flashMethod: FlashMethod;
   setFlashMethod: (m: FlashMethod) => void;
-  currentFlashMethods: { id: FlashMethod; label: string; icon: typeof Usb; desc: string }[];
+  currentFlashMethods: FlashMethodChoice[];
   serialSupported: boolean;
   usbSupported: boolean;
   dfuDevices: UsbDeviceInfo[];
 }) {
   const tm = useTranslations("fcPanels.firmwareCommonSections");
+  const tMethod = useTranslations("flashTool.method");
   return (
     <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
       <h2 className="text-ui font-medium text-text-primary">{tm("flashMethod")}</h2>
       <div className="flex gap-3">
-        {currentFlashMethods.map(({ id, label, icon: Icon, desc }) => {
+        {currentFlashMethods.map(({ id, labelKey, icon: Icon, helpKey }) => {
           const disabled = ((id === "st-rom-serial" || id === "px4-serial") && !serialSupported) || (id === "dfu" && !usbSupported);
           return (
             <button key={id} onClick={() => !disabled && setFlashMethod(id)} disabled={disabled}
@@ -132,9 +133,9 @@ export function FlashMethodSelector({
               }`}>
               <div className="flex items-center gap-1.5">
                 <Icon size={12} />
-                <span className="text-xs font-semibold">{label}</span>
+                <span className="text-xs font-semibold">{tMethod(labelKey)}</span>
               </div>
-              <p className="text-2xs text-text-tertiary mt-0.5">{desc}</p>
+              <p className="text-2xs text-text-tertiary mt-0.5">{tMethod(helpKey)}</p>
             </button>
           );
         })}
@@ -142,7 +143,7 @@ export function FlashMethodSelector({
       {(flashMethod === "dfu" || flashMethod === "auto") && usbSupported && (
         <div className="mt-2">
           {dfuDevices.length > 0
-            ? <p className="text-2xs text-status-success">{dfuDevices.length} DFU device{dfuDevices.length > 1 ? "s" : ""} ready: {dfuDevices.map((d) => d.label).join(", ")}</p>
+            ? <p className="text-2xs text-status-success">{tm("dfuReady", { count: dfuDevices.length, names: dfuDevices.map((d) => d.label).join(", ") })}</p>
             : <p className="text-2xs text-text-tertiary">{tm("noDFUDevicesDetectedUse")}</p>
           }
         </div>
@@ -155,8 +156,8 @@ export function FlashMethodSelector({
 
 export interface ChecklistItem {
   key: string;
-  label: string;
-  labelKey?: string;
+  /** Under `flashTool.ados`. */
+  labelKey: string;
 }
 
 export function PreFlashChecklist({
@@ -172,13 +173,13 @@ export function PreFlashChecklist({
     <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
       <h2 className="text-xs font-semibold text-status-warning flex items-center gap-2">
         <AlertTriangle size={14} />
-        Pre-Flash Safety Checklist
+        {t("checklist.title")}
       </h2>
       <p className="text-2xs text-text-tertiary">
-        {intro ?? "Flashing new firmware will erase all current settings. Complete all checks before proceeding."}
+        {intro ?? t("checklist.fcIntro")}
       </p>
       <div className="space-y-2">
-        {items.map(({ key, label, labelKey }) => (
+        {items.map(({ key, labelKey }) => (
           <label key={key} className="flex items-center gap-2 text-xs text-text-secondary cursor-pointer">
             <input
               type="checkbox"
@@ -186,7 +187,7 @@ export function PreFlashChecklist({
               onChange={(e) => setChecked(key, e.target.checked)}
               className="accent-accent-primary"
             />
-            {labelKey ? t(labelKey) : label}
+            {t(labelKey)}
           </label>
         ))}
       </div>
@@ -206,26 +207,27 @@ export function FirmwareSourceToggle({
   customFile: File | null;
   onCustomFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
+  const tm = useTranslations("fcPanels.firmwareCommonSections");
   const label = firmwareStack === "ardupilot" ? "ArduPilot" : firmwareStack === "betaflight" ? "Betaflight" : "PX4";
   return (
     <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
       <h2 className="text-ui font-medium text-text-primary flex items-center gap-2">
         <Zap size={14} />
-        Firmware Source
+        {tm("source")}
       </h2>
       <div className="flex gap-3">
         <button onClick={() => setUseCustom(false)}
           className={`flex-1 rounded-md px-3 py-2 text-xs border cursor-pointer ${!useCustom ? "border-accent-primary text-accent-primary bg-accent-primary/10" : "border-border-default text-text-secondary"}`}>
-          {label} Official
+          {tm("official", { name: label })}
         </button>
         <button onClick={() => setUseCustom(true)}
           className={`flex-1 rounded-md px-3 py-2 text-xs border cursor-pointer ${useCustom ? "border-accent-primary text-accent-primary bg-accent-primary/10" : "border-border-default text-text-secondary"}`}>
-          Custom File
+          {tm("customFile")}
         </button>
       </div>
       {useCustom && (
         <div>
-          <label className="text-2xs text-text-tertiary block mb-1">Firmware File ({customFileAccept})</label>
+          <label className="text-2xs text-text-tertiary block mb-1">{tm("firmwareFile", { types: customFileAccept })}</label>
           <input type="file" accept={customFileAccept} onChange={onCustomFile}
             className="w-full text-xs text-text-secondary file:bg-bg-tertiary file:text-text-primary file:border file:border-border-default file:px-3 file:py-1.5 file:text-xs file:mr-3 file:cursor-pointer" />
           {customFile && <p className="text-2xs text-text-tertiary mt-1 font-mono">{customFile.name} ({(customFile.size / 1024).toFixed(1)} KB)</p>}

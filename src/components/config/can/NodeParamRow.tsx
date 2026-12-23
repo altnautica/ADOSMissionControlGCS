@@ -11,6 +11,7 @@
  */
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { ParamNumberInput } from "@/components/fc/shared/ParamNumberInput";
 import {
   ValueTag,
@@ -50,6 +51,7 @@ function asNumeric(v: ParamValue | undefined): number | undefined {
 }
 
 export function NodeParamRow({ entry, disabled, onChange }: NodeParamRowProps) {
+  const t = useTranslations("canConfig.nodeParamEditor");
   const v = entry.value;
   const minNum = useMemo(() => asNumeric(entry.min), [entry.min]);
   const maxNum = useMemo(() => asNumeric(entry.max), [entry.max]);
@@ -69,7 +71,7 @@ export function NodeParamRow({ entry, disabled, onChange }: NodeParamRowProps) {
           onStage={(n) => onChange(integer ? { tag: ValueTag.Integer, value: BigInt(n) } : { tag: ValueTag.Real, value: n })}
           className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
           disabled={disabled}
-          aria-label={`${entry.name} value`}
+          aria-label={t("valueOf", { name: entry.name })}
         />
       );
       break;
@@ -84,7 +86,7 @@ export function NodeParamRow({ entry, disabled, onChange }: NodeParamRowProps) {
               onChange({ tag: ValueTag.Boolean, value: e.target.checked })
             }
             disabled={disabled}
-          aria-label={`${entry.name} value`}
+          aria-label={t("valueOf", { name: entry.name })}
           />
           <span className="font-mono">{v.value ? "true" : "false"}</span>
         </label>
@@ -101,7 +103,7 @@ export function NodeParamRow({ entry, disabled, onChange }: NodeParamRowProps) {
           }
           className="w-full px-1.5 py-0.5 text-2xs font-mono bg-bg-tertiary border border-border-default rounded text-text-primary"
           disabled={disabled}
-          aria-label={`${entry.name} value`}
+          aria-label={t("valueOf", { name: entry.name })}
         />
       );
       break;

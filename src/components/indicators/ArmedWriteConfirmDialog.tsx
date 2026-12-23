@@ -83,7 +83,7 @@ export function ArmedWriteConfirmDialog() {
               ))}
               {overflow > 0 && (
                 <span className="text-2xs font-mono text-text-tertiary px-1.5 py-0.5">
-                  +{overflow} more
+                  {tk("more", { count: overflow })}
                 </span>
               )}
             </div>

@@ -57,14 +57,13 @@ function mockRadioNetworkEvents(): EventsRow[] {
       ...at(150_000),
       kind: "radio.reg_gate",
       data: {
-        stage: "bind",
+        stage: "channel",
         band: "u-nii-3",
         channel: 149,
         requested_country: "US",
         applied_country: "US",
         eeprom_override: false,
-        result: "allowed",
-        reason: "channel permitted",
+        result: "ok",
       },
     },
     {

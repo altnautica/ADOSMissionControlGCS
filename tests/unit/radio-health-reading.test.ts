@@ -86,7 +86,7 @@ describe("rfLinkReading", () => {
       kind: "radio.rf_unverified",
       ts: "2026-01-01T00:00:00Z",
       tsUs: 1,
-      summary: "RF unverified",
+      text: { key: "signalUnconfirmed" },
       severity: "error",
     };
     expect(rfLinkReading(radio({ txActive: false }), [entry], t).value).toBe("Unverified (inferred)");

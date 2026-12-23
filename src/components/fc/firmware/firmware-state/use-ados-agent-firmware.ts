@@ -10,6 +10,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   type AdosAgentBoard,
   type AdosAgentStack,
@@ -21,6 +22,7 @@ import { adosManifest } from "./manifests";
 import { DEMO_ADOS_BOARDS } from "./demo-catalog";
 
 export function useAdosAgentFirmware(firmwareStack: FirmwareStack) {
+  const t = useTranslations("flashTool.state");
   const [adosBoards, setAdosBoards] = useState<AdosAgentBoard[]>([]);
   const [adosLoading, setAdosLoading] = useState(false);
   const [adosError, setAdosError] = useState("");
@@ -46,7 +48,7 @@ export function useAdosAgentFirmware(firmwareStack: FirmwareStack) {
       const first = data.boards.find((b) => b.stacks.includes(stackKey));
       if (first) setSelectedAdosBoardId(first.id);
     } catch (err) {
-      setAdosError(err instanceof Error ? err.message : "Failed to load ADOS agent manifest");
+      setAdosError(err instanceof Error ? err.message : t("loadAgentFailed"));
     } finally { setAdosLoading(false); }
   }
 

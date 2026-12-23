@@ -10,6 +10,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type {
   FirmwareStack,
   BetaflightTarget,
@@ -22,6 +23,7 @@ import { bfManifest } from "./manifests";
 type Toast = (message: string, kind: "success" | "error" | "info" | "warning") => void;
 
 export function useBetaflightFirmware(firmwareStack: FirmwareStack, toast: Toast) {
+  const t = useTranslations("flashTool.state");
   const [bfTargets, setBfTargets] = useState<BetaflightTarget[]>([]);
   const [bfReleases, setBfReleases] = useState<BetaflightRelease[]>([]);
   const [bfLoading, setBfLoading] = useState(false);
@@ -56,7 +58,7 @@ export function useBetaflightFirmware(firmwareStack: FirmwareStack, toast: Toast
       const targets = await bfManifest.getTargets();
       setBfTargets(targets);
       if (targets.length > 0 && !selectedBfTarget) setSelectedBfTarget(targets[0].target);
-    } catch (err) { setBfError(err instanceof Error ? err.message : "Failed to load Betaflight targets"); }
+    } catch (err) { setBfError(err instanceof Error ? err.message : t("loadBetaflightFailed")); }
     finally { setBfLoading(false); }
   }
 
@@ -96,7 +98,7 @@ export function useBetaflightFirmware(firmwareStack: FirmwareStack, toast: Toast
     } catch (err) {
       if (disposedRef.current) return;
       setBfBuildPolling(false);
-      toast(err instanceof Error ? err.message : "Cloud build failed", "error");
+      toast(err instanceof Error ? err.message : t("buildFailed"), "error");
     }
   }
 

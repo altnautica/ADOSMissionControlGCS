@@ -197,7 +197,7 @@ export function CanMonitorPanel() {
                 value={bus}
                 onChange={setBus}
                 disabled={enabled || starting}
-                options={[{ value: "1", label: "Bus 1" }, { value: "2", label: "Bus 2" }]}
+                options={["1", "2"].map((n) => ({ value: n, label: tl("busN", { n }) }))}
               />
             </div>
           )}
@@ -212,7 +212,7 @@ export function CanMonitorPanel() {
             )}
           >
             <Power size={12} />
-            {enabled ? "Capturing (Stop)" : starting ? "Starting..." : "Start"}
+            {tl(enabled ? "stop" : starting ? "starting" : "start")}
           </button>
         </div>
       </div>
@@ -261,11 +261,11 @@ export function CanMonitorPanel() {
                     <div className="min-w-0">
                       <p className="text-xs text-text-primary truncate">{node.name}</p>
                       <p className="text-2xs text-text-tertiary font-mono">
-                        Node {node.nodeId} · {node.category}
+                        {tl("nodeLine", { id: node.nodeId, category: node.category })}
                       </p>
                     </div>
                     <span className="text-2xs font-mono text-accent-primary shrink-0">
-                      {node.framesPerSecond} fps
+                      {tl("fps", { count: node.framesPerSecond })}
                     </span>
                   </div>
                 ))}
@@ -303,7 +303,7 @@ export function CanMonitorPanel() {
         <div className="lg:col-span-3 border border-border-default rounded-lg bg-bg-secondary overflow-hidden">
           <div className="px-3 py-2 border-b border-border-default">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Recent Frames {recentFrames.length > 0 && `(${recentFrames.length})`}
+              {recentFrames.length > 0 ? tl("recentFramesCount", { count: recentFrames.length }) : tl("recentFrames")}
             </h3>
           </div>
           {!enabled ? (
@@ -314,7 +314,7 @@ export function CanMonitorPanel() {
             <div className="text-center py-12">
               <p className="text-xs text-text-tertiary">{tl("waitingForCANFrames")}</p>
               <p className="text-2xs text-text-tertiary mt-1">
-                Frames arrive only while forwarding is on. The selected bus needs a CAN driver enabled on the flight controller (CAN_P1_DRIVER / CAN_P2_DRIVER non-zero).
+                {tl("needsDriver")}
               </p>
             </div>
           ) : (
@@ -325,9 +325,9 @@ export function CanMonitorPanel() {
                     <th className="text-left py-1.5 px-3 font-medium">{tl("time")}</th>
                     <th className="text-left py-1.5 pr-3 font-medium">{tl("bus")}</th>
                     <th className="text-left py-1.5 pr-3 font-medium">{tl("node")}</th>
-                    <th className="text-left py-1.5 pr-3 font-medium">CAN ID</th>
+                    <th className="text-left py-1.5 pr-3 font-medium">{tl("canId")}</th>
                     <th className="text-left py-1.5 pr-3 font-medium">{tl("label")}</th>
-                    <th className="text-left py-1.5 pr-3 font-medium">DLC</th>
+                    <th className="text-left py-1.5 pr-3 font-medium">{tl("length")}</th>
                     <th className="text-left py-1.5 pr-3 font-medium">{tl("data")}</th>
                   </tr>
                 </thead>

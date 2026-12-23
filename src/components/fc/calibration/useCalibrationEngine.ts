@@ -41,6 +41,7 @@ export function useCalibrationEngine() {
   const { toast } = useToast();
   const t = useTranslations("fcToasts.calibration");
   const tBatch = useTranslations("panelCommit.batch");
+  const words = useTranslations("fcCalibration.progress");
   const notifyCalOutcome = useCallback(
     (type: string, ok: boolean) => toast(t(ok ? "calTypeComplete" : "calTypeFailedPlain", { type }), ok ? "success" : "error"),
     [toast, t],
@@ -92,7 +93,7 @@ export function useCalibrationEngine() {
 
   const subsRef = useRef<Map<string, (() => void)[]>>(new Map());
   const timeoutRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const manager = { subsRef, timeoutRef };
+  const manager = { subsRef, timeoutRef, words };
 
   // Global log subscription
   useEffect(() => {

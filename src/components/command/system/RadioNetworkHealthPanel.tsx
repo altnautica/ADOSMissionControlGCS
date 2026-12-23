@@ -308,7 +308,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
               <div key={e.id} className="flex items-center gap-2 px-2.5 py-1">
                 <span className="shrink-0 font-mono text-2xs text-text-tertiary">{formatLogTime(e.ts)}</span>
                 <span className={cn("size-1.5 shrink-0 rounded-full", SEVERITY_DOT[e.severity])} />
-                <span className={cn("flex-1 text-xs", SEVERITY_TEXT[e.severity])}>{e.summary}</span>
+                <span className={cn("flex-1 text-xs", SEVERITY_TEXT[e.severity])}>{tq(`event.${e.text.key}`, e.text.values)}</span>
               </div>
             ))
           )}

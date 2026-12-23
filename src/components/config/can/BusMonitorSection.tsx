@@ -76,8 +76,8 @@ function DecodedFramesView() {
     <div className="space-y-3 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-4 text-2xs text-text-tertiary">
-          <span>fps <span className="font-mono text-text-primary">{counters.fps}</span></span>
-          <span>err/s <span className="font-mono text-text-primary">{counters.errorsPs}</span></span>
+          <span>{t("framesPerSecond")} <span className="font-mono text-text-primary">{counters.fps}</span></span>
+          <span>{t("errorsPerSecond")} <span className="font-mono text-text-primary">{counters.errorsPs}</span></span>
           <span>↓ <span className="font-mono text-text-primary">{counters.bytesIn}</span></span>
           <span>↑ <span className="font-mono text-text-primary">{counters.bytesOut}</span></span>
         </div>
@@ -104,14 +104,14 @@ function DecodedFramesView() {
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-bg-tertiary border-b border-border-default text-text-tertiary">
                 <tr>
-                  <th className="text-left py-1.5 px-3 font-medium">t</th>
-                  <th className="text-left py-1.5 pr-3 font-medium">dir</th>
-                  <th className="text-left py-1.5 pr-3 font-medium">CAN ID</th>
-                  <th className="text-left py-1.5 pr-3 font-medium">kind</th>
-                  <th className="text-left py-1.5 pr-3 font-medium">DT</th>
-                  <th className="text-left py-1.5 pr-3 font-medium">src</th>
-                  <th className="text-left py-1.5 pr-3 font-medium">dst</th>
-                  <th className="text-left py-1.5 pr-3 font-medium">payload</th>
+                  <th className="text-left py-1.5 px-3 font-medium">{t("column.time")}</th>
+                  <th className="text-left py-1.5 pr-3 font-medium">{t("column.direction")}</th>
+                  <th className="text-left py-1.5 pr-3 font-medium">{t("column.canId")}</th>
+                  <th className="text-left py-1.5 pr-3 font-medium">{t("column.kind")}</th>
+                  <th className="text-left py-1.5 pr-3 font-medium">{t("column.dataType")}</th>
+                  <th className="text-left py-1.5 pr-3 font-medium">{t("column.from")}</th>
+                  <th className="text-left py-1.5 pr-3 font-medium">{t("column.to")}</th>
+                  <th className="text-left py-1.5 pr-3 font-medium">{t("column.payload")}</th>
                 </tr>
               </thead>
               <tbody>

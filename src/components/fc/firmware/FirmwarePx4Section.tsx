@@ -58,7 +58,7 @@ export function FirmwarePx4Section({
           placeholder={tr("loadingReleases")}
           options={px4Releases.map((r) => ({
             value: r.tag,
-            label: `${r.name || r.tag}${r.prerelease ? " (pre-release)" : ""}`,
+            label: r.prerelease ? tr("preRelease", { name: r.name || r.tag }) : r.name || r.tag,
           }))}
         />
       </div>
@@ -72,7 +72,7 @@ export function FirmwarePx4Section({
           value={selectedPx4Board}
           onChange={setSelectedPx4Board}
           disabled={px4Boards.length === 0}
-          placeholder={selectedPx4Release ? (px4Boards.length === 0 ? "No boards in this release" : "Select board...") : "Select release first"}
+          placeholder={tr(selectedPx4Release ? (px4Boards.length === 0 ? "noBoards" : "selectBoard") : "releaseFirst")}
           searchable
           options={boardGroups.length > 0 ? boardGroups : px4Boards.map((b) => ({
             value: b.name,
@@ -81,7 +81,7 @@ export function FirmwarePx4Section({
           }))}
         />
         {px4Boards.length > 0 && (
-          <p className="text-2xs text-text-tertiary">{px4Boards.length} boards in {selectedPx4Release}</p>
+          <p className="text-2xs text-text-tertiary">{tr("boardsIn", { count: px4Boards.length, release: selectedPx4Release })}</p>
         )}
       </div>
     </>

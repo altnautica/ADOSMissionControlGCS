@@ -16,7 +16,7 @@ const STANDARD = 2;
 
 export const px4VtolPage: FcPageSpec = {
   id: "px4-vtol",
-  title: "vtol",
+  title: "vtolTransition",
   help: "vtolHelp",
   visual: TransitionVisual,
   search: ["transition", "quadchute", "tiltrotor", "pusher"],

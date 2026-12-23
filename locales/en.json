@@ -1379,7 +1379,7 @@
     "inavNavPid": "Navigation tuning",
     "actuators": "Actuators",
     "airframe": "Airframe",
-    "shell": "Shell",
+    "shell": "PX4 shell",
     "flightController": "Flight controller",
     "outputs": "Outputs",
     "receiver": "Receiver",
@@ -1406,7 +1406,7 @@
     "radioConfig": "Telemetry radio",
     "configuration": "Configuration",
     "firmwarePanel": "Firmware",
-    "cli": "CLI",
+    "cli": "Command line",
     "fcMessages": "Messages",
     "mavlinkInspector": "MAVLink inspector",
     "blackbox": "Blackbox",
@@ -2116,11 +2116,11 @@
       "eventsUnavailable": "Event history needs the node's on-device log store, reachable over the LAN.",
       "refresh": "Refresh",
       "events": {
-        "regRepinnedFromTo": "Regulatory domain re-pinned {from} to {to}",
-        "regRepinnedTo": "Regulatory domain re-pinned to {to}",
-        "regRepinned": "Regulatory domain re-pinned",
-        "wifiReassociatedFailures": "Onboard Wi-Fi re-associated (gateway unreachable x{failures})",
-        "wifiReassociated": "Onboard Wi-Fi re-associated",
+        "regRepinnedFromTo": "Radio region changed back from {from} to {to}",
+        "regRepinnedTo": "Radio region set back to {to}",
+        "regRepinned": "Radio region set again",
+        "wifiReassociatedFailures": "Onboard Wi-Fi reconnected (failed checks before: {failures})",
+        "wifiReassociated": "Onboard Wi-Fi reconnected",
         "linkHealthy": "Management link healthy",
         "linkDegraded": "Management link degraded, no data path",
         "linkDown": "Management link down",
@@ -2681,7 +2681,25 @@
       "phyMuted": "Muted (no RF)",
       "phyTransmitting": "Transmitting",
       "wifiReassociating": "Reconnecting",
-      "wifiStable": "Stable"
+      "wifiStable": "Stable",
+      "event": {
+        "regionResetFromTo": "Radio region changed back from {from} to {to}",
+        "regionResetTo": "Radio region set back to {to}",
+        "regionReset": "Radio region set again",
+        "regionApplied": "Radio region in effect",
+        "channelAllowed": "The radio region allows this channel",
+        "transmitRefused": "Not transmitting: {reason, select, command_failed {the region could not be set} invalid_format {the region setting is not valid} verify_timeout {the region did not take effect} phy_override {the adapter keeps its own region} channel_not_enabled {the region does not allow this channel} channel_dfs {this channel needs a radar check first} other {the region check failed}}",
+        "transmitAnyway": "Transmitting anyway: {reason, select, command_failed {the region could not be set} invalid_format {the region setting is not valid} verify_timeout {the region did not take effect} phy_override {the adapter keeps its own region} channel_not_enabled {the region does not allow this channel} channel_dfs {this channel needs a radar check first} other {the region check failed}}",
+        "regionCheck": "Radio region check: {result}",
+        "pairingStarted": "Pairing started",
+        "pairingFailed": "Pairing failed: {reason, select, no_tx_key {this radio has no key to send} reg_blocked {the radio region does not allow transmitting} no_peer {no other radio was found} no_peer_proof {the other radio never answered with the new key} stale_key {no new key was sent} timeout {it took too long} interrupted {it was interrupted} other {unknown reason}}",
+        "signalConfirmed": "Signal confirmed: the other end answers",
+        "signalUnconfirmed": "Transmitting, but nothing comes back",
+        "signalUnconfirmedUsb": "Transmitting, but nothing comes back (USB at {speed} Mbps)",
+        "wifiReconnected": "Onboard Wi-Fi reconnected",
+        "wifiReconnectedAfter": "Onboard Wi-Fi reconnected after {failures, plural, one {# failed check} other {# failed checks}}",
+        "other": "{kind}"
+      }
     },
     "dashboardAccessPinCard": {
       "dashboardAccess": "Dashboard access",
@@ -2856,7 +2874,14 @@
         "decoder": "Decoder",
         "video": "Radio",
         "workstation": "Workstation",
-        "compute": "Compute"
+        "compute": "Compute",
+        "gimbal": "Gimbal",
+        "fc": "Flight controller",
+        "radio": "Radio",
+        "gps": "GPS",
+        "lora": "LoRa",
+        "sensor_hub": "Sensor hub",
+        "other": "Other"
       }
     },
     "memoryPanel": {
@@ -5538,6 +5563,28 @@
       "outsideDz": "{offset} (outside DZ)",
       "withinDz": "{offset} (within DZ)",
       "setTrimTo": "Set RC{channel} Trim to {value}"
+    },
+    "advice": {
+      "compass": "Open Setup → Calibration and calibrate the compass",
+      "accelerometer": "Open Setup → Calibration and calibrate the accelerometer",
+      "barometer": "Check the barometer's connection",
+      "gpsMissing": "Check the GPS module's connection and wiring",
+      "radio": "Check that the transmitter is on and bound",
+      "battery": "Check the battery voltage, or change the low battery voltage (BATT_LOW_VOLT)",
+      "logging": "Insert an SD card or check where logs are stored (LOG_BACKEND_TYPE)",
+      "fencePosition": "Wait for a 3D GPS fix before turning on the geofence",
+      "firmware": "The firmware may need an update",
+      "gyroscope": "Keep the vehicle still and calibrate the gyroscope",
+      "fix": "Wait for a 3D GPS fix",
+      "velocity": "Wait for the position estimate to settle",
+      "magnetic": "Move the vehicle away from metal objects",
+      "boardVoltage": "Check the power supply voltage",
+      "safetySwitch": "Press the safety switch on the vehicle",
+      "outputDisabled": "A servo function is on an output that its timer group has switched off. Outputs on one hardware timer must all use the same protocol (PWM or DShot). Open Setup → Outputs to see the timer groups and move the function to a group without DShot motors.",
+      "stickNotNeutral": "The stick rests outside its dead zone (RCx_TRIM ± RCx_DZ). Open Setup → Receiver, check the live value, then set RCx_TRIM to where the stick rests or raise RCx_DZ.",
+      "sensorUnhealthy": "Check the sensor's wiring and connections, or wait for it to start",
+      "gpsQuality": "Check the GPS module's connection, give the antenna a clear view of the sky and wait for a 3D fix",
+      "other": "Check the vehicle's hardware and settings"
     }
   },
   "indicators": {
@@ -5607,7 +5654,8 @@
       "cancel": "Cancel",
       "writeAnyway": "Write Anyway",
       "parameters": "Parameters",
-      "panel": "Panel:"
+      "panel": "Panel:",
+      "more": "+{count} more"
     },
     "ekfFlag": {
       "attitude": "Attitude",
@@ -5627,7 +5675,8 @@
       "satelliteGlitchClear": "No satellite glitch",
       "accelerometerErrorClear": "Accelerometer fine",
       "notInitializedClear": "Started"
-    }
+    },
+    "noSensors": "Sensors · No Data"
   },
   "flightInfo": {
     "vehicleInfo": "Vehicle info",
@@ -6565,7 +6614,9 @@
       "decryptErrorsHint": "Frames that reached the receiver but failed FEC decode or decryption. A climbing count usually points at a key or link-id mismatch between the two ends.",
       "gsRepairing": "Ground station is re-pairing: its drone is on the air with a different key.",
       "channelState": "Channel",
-      "txPowerUnknown": "not reported"
+      "txPowerUnknown": "not reported",
+      "pollFailed": "The ground station did not answer",
+      "noAgent": "Mission Control is not connected to this node"
     },
     "videoLink": {
       "title": "Video link",
@@ -6672,7 +6723,9 @@
       "redo": "Redo",
       "saveCalibration": "Save calibration",
       "releaseAllSticksAndLeave": "Release all sticks and leave them centered. Do not touch the controller.",
-      "moveAllSticksToTheir": "Move all sticks to their full range. Push each stick to all four corners, then return to center."
+      "moveAllSticksToTheir": "Move all sticks to their full range. Push each stick to all four corners, then return to center.",
+      "axis": "Axis {n}",
+      "verifyHelp": "Move the sticks to check the calibration. Gray is the raw input, blue the calibrated output. The center reads 0.000, the ends -1.000 and 1.000."
     },
     "controllersSection": {
       "stickControl": "Stick control",
@@ -7279,7 +7332,15 @@
         "intro": "Browser flash erases the board's storage. Install commands replace the agent binary on the existing OS.",
         "dataLoss": "Data on the board's storage will be erased",
         "usbPower": "Board is powered via USB only (no external supply)",
-        "backup": "I have backed up any user data on the board"
+        "backup": "I have backed up any user data on the board",
+        "title": "Before you flash",
+        "fcIntro": "New firmware erases all current settings. Tick every line before you go on.",
+        "paramBackup": "I have backed up my parameters",
+        "propsRemoved": "All propellers are removed",
+        "batteryOff": "The flight battery is disconnected (USB power only)",
+        "nodeProps": "Propellers are removed from every motor a node drives",
+        "disarmed": "The drone is disarmed",
+        "nodeReboot": "I understand that the node restarts during the update"
       },
       "webusbWarning": {
         "title": "WebUSB not available",
@@ -7437,6 +7498,10 @@
         "warning": "WARN",
         "error": "ERR",
         "critical": "CRIT"
+      },
+      "refused": {
+        "wrongBoard": "The node reports board {node}, but the selected firmware is for {board}. Pick the firmware for this node's board.",
+        "noVersion": "The {board} firmware listing has no version, so the update could not be checked. Nothing was flashed."
       }
     },
     "debug": {
@@ -7550,6 +7615,47 @@
         "confirm": "Confirm",
         "flash": "Flash"
       }
+    },
+    "state": {
+      "loadAgentFailed": "The list of agent boards could not be loaded",
+      "loadArduPilotFailed": "The list of ArduPilot firmware could not be loaded",
+      "loadBetaflightFailed": "The list of Betaflight targets could not be loaded",
+      "loadPx4Failed": "The list of PX4 releases could not be loaded",
+      "buildFailed": "The cloud build failed",
+      "buildNotReady": "The custom build is not ready. Build the firmware first, then flash it.",
+      "downloading": "Downloading firmware",
+      "notFound": "No firmware found for {name}",
+      "size": "Firmware: {size} KB",
+      "sizeForBoard": "Firmware: {size} KB, for board {board}",
+      "dfuFound": "DFU device found: {name} ({id})",
+      "dfuDevice": "DFU device",
+      "noDfuDevice": "No DFU device selected. Put the flight controller in DFU mode (hold its BOOT button while you plug in USB), then try again.",
+      "usbBlocked": "The browser blocks USB access. Open Mission Control over HTTPS or on localhost.",
+      "usbLost": "The USB device was disconnected. Connect it again and retry.",
+      "dfuFailed": "The DFU device could not be opened: {reason}",
+      "unknownError": "unknown error"
+    },
+    "method": {
+      "auto": "Automatic",
+      "bootloader": "Bootloader (USB)",
+      "px4Bootloader": "PX4 bootloader",
+      "dfu": "USB DFU",
+      "rom": "ST ROM (UART)",
+      "apAutoHelp": "ArduPilot bootloader over USB, or USB DFU when a DFU device is present",
+      "apBootloaderHelp": "ArduPilot bootloader over USB (.apj)",
+      "apDfuHelp": "STM32 USB DFU with the _with_bl.hex image",
+      "romHelp": "ST ROM bootloader (UART, BOOT0)",
+      "bfAutoHelp": "USB DFU, then the ST ROM bootloader on the same port",
+      "bfDfuHelp": "USB DFU of the chip itself",
+      "px4AutoHelp": "PX4 bootloader over USB",
+      "px4BootloaderHelp": "PX4 bootloader (px_uploader)",
+      "px4DfuHelp": "USB DFU of the chip itself (complete .hex images only)"
+    },
+    "version": {
+      "stable": "Stable {version} (recommended)",
+      "beta": "Latest beta",
+      "latest": "Latest build",
+      "dev": "Development (unstable)"
     }
   },
   "groundStationOverview": {
@@ -7775,7 +7881,12 @@
         "lastSeen": "Last seen"
       },
       "online": "online",
-      "secondsAgo": "{seconds}s ago"
+      "secondsAgo": "{seconds}s ago",
+      "history": {
+        "uptime": "Up {seconds} s",
+        "health": "Health {health}",
+        "mode": "Mode {mode}"
+      }
     },
     "busMonitor": {
       "title": "Bus monitor",
@@ -7787,7 +7898,19 @@
       "resume": "Resume",
       "clear": "Clear",
       "export": "Export CSV",
-      "noTransfers": "No DroneCAN transfers decoded yet."
+      "noTransfers": "No DroneCAN transfers decoded yet.",
+      "framesPerSecond": "Frames/s",
+      "errorsPerSecond": "Errors/s",
+      "column": {
+        "time": "Time",
+        "direction": "Direction",
+        "canId": "CAN ID",
+        "kind": "Kind",
+        "dataType": "Data type",
+        "from": "From",
+        "to": "To",
+        "payload": "Payload"
+      }
     },
     "nodeParamEditor": {
       "title": "Node {nodeId} · {name}",
@@ -7838,7 +7961,8 @@
         "reloaded": "Reloaded",
         "nodeIdRange": "Node ID must be 1..{max}",
         "loading": "Loading…"
-      }
+      },
+      "valueOf": "{name} value"
     },
     "diagnostics": {
       "title": "Bus diagnostics",
@@ -7937,7 +8061,24 @@
     },
     "px4BusSetup": "PX4 switches CAN devices on under Actuators, and its bitrate is UAVCAN_BITRATE in Parameters. The bus settings of this page are for ArduPilot.",
     "pickNode": "Pick a node to edit its parameters.",
-    "openNodeBrowser": "Node browser"
+    "openNodeBrowser": "Node browser",
+    "bridgeError": {
+      "noUsbId": "The flight controller's serial port has no USB id, so it cannot be found again after a restart",
+      "twoDevices": "More than one serial device matches the flight controller's USB id. Unplug the others and try again.",
+      "noWebSerial": "This browser cannot open serial ports",
+      "portGone": "The serial port did not come back within {seconds} s",
+      "noMavlink": "MAVLink did not come back within {seconds} s: {reason}",
+      "routingLeft": "{reason}. CAN_SLCAN_CPORT was not cleared ({left}): set it to 0, or the next start hands CAN to the USB port again.",
+      "refused": "the flight controller refused it",
+      "badTimeout": "The bridge timeout must be a whole number from 1 to {max} s (CAN_SLCAN_TIMOUT); 0 would never give the port back to MAVLink",
+      "needsUsb": "The CAN bridge needs the flight controller on this computer's USB port",
+      "notSet": "{name} could not be set to {value}: {reason}",
+      "restart": "The flight controller did not come back after its restart: {reason}",
+      "reopen": "The port could not be opened again for CAN: {reason}",
+      "handshake": "The CAN bridge did not answer: {reason}",
+      "mavlinkReopen": "MAVLink could not be opened again: {reason}",
+      "mavlinkBack": "MAVLink is back, but CAN_SLCAN_CPORT was not cleared ({left}): set it to 0, or the next start hands CAN to the USB port again."
+    }
   },
   "linkUp": {
     "no-fc-direct": {
@@ -9342,7 +9483,8 @@
     "tileCount": "{count, plural, one {# tile} other {# tiles}}",
     "storageLabel": "Browser storage",
     "clear": "Clear",
-    "storageNearlyFull": "Storage is almost full, so new flight recordings may not be saved. Clear map tiles, or back up and delete old flights."
+    "storageNearlyFull": "Storage is almost full, so new flight recordings may not be saved. Clear map tiles, or back up and delete old flights.",
+    "cacheSilent": "The saved map tiles did not answer"
   },
   "extensions": {
     "reach": {
@@ -9407,6 +9549,13 @@
       "stuck": "Still sending. Keep this page open.",
       "failed": "The key was not confirmed",
       "failedBody": "The flight controller did not answer within 30 seconds. The link may be slow or it dropped. Look here again when the drone is back."
+    },
+    "enrollProblem": {
+      "notSeen": "The flight controller was sent the new key but was not seen using it.",
+      "notStored": "{lead} The new key could not be stored in this browser: {reason}",
+      "repeatFailed": "The first part of the key reached the flight controller, but sending it again failed.",
+      "incomplete": "The request did not finish ({reason}); it may have reached the flight controller.",
+      "sentNotStored": "The flight controller was sent the new key, but it could not be stored in this browser: {reason}"
     }
   },
   "droneLinks": {
@@ -9860,6 +10009,64 @@
       "notAvailable": "Not Available",
       "recalibrate": "Re-calibrate",
       "start": "Start"
+    },
+    "progress": {
+      "timedOut": "Calibration timed out: the flight controller did not answer",
+      "retrying": "{message}. Trying again.",
+      "complete": "{type, select, accel {Accelerometer} gyro {Gyroscope} level {Level} airspeed {Airspeed} baro {Barometer} other {Sensor}} calibration complete",
+      "completeUnreported": "{type, select, accel {Accelerometer} gyro {Gyroscope} level {Level} airspeed {Airspeed} baro {Barometer} other {Sensor}} calibration complete. The flight controller sent no message about it.",
+      "placeVehicle": "Place the vehicle: {position, select, n1 {level} n2 {on its left side} n3 {on its right side} n4 {nose down} n5 {nose up} n6 {on its back} other {in the next position}}. Then press Space or Enter, or click Confirm Position.",
+      "stoppedReview": "The calibration stopped advancing. Check the offsets below, then accept them to save or try again.",
+      "stoppedFailed": "{reason}. No compass has a usable result: calibrate again.",
+      "stoppedSilent": "The compass calibration stopped: the flight controller sent no result. Turn the vehicle slowly through every orientation (roll, pitch and yaw) and try again.",
+      "collecting": "Compass {id}: collecting samples, {percent}% ({sectors} of 80 sectors)",
+      "refining": "Compass {id}: refining the fit, {percent}% ({sectors} of 80 sectors)",
+      "allDone": "All compasses are calibrated. The new offsets take effect after a restart.",
+      "someFailed": "Compass {passed} succeeded, compass {failed} failed. You can save the good offsets or calibrate again.",
+      "reviewFailed": "{reason}. Check the offsets below, then save them anyway if they are acceptable, or try again.",
+      "review": "Calibration complete. Check the offsets, then accept them to save.",
+      "px4Stopped": "The calibration stopped: the flight controller reports no more progress. Start it again.",
+      "px4Percent": "Calibrating: {percent}%",
+      "px4SideDone": "{side, select, back {Tail down} front {Nose down} left {Left side} right {Right side} up {Upside down} down {Level} other {This side}} is done. Turn the vehicle to another side.",
+      "px4SideSeen": "{side, select, back {Tail down} front {Nose down} left {Left side} right {Right side} up {Upside down} down {Level} other {A side}} detected. Hold still.",
+      "failure": {
+        "unknown": {
+          "message": "Compass {id} failed to calibrate (status {status})"
+        },
+        "fit": {
+          "message": "Calibration failed: the samples do not fit together",
+          "fix1": "Rotate through every orientation so the samples cover the whole sphere",
+          "fix2": "Move away from metal objects, vehicles, buildings and power lines",
+          "fix3": "If the fit is close but rejected, COMPASS_CAL_FIT sets the accepted fitness"
+        },
+        "orientation": {
+          "message": "Calibration failed: the detected orientation does not match COMPASS_ORIENT",
+          "fix1": "Check how the compass is mounted and set COMPASS_ORIENT to match",
+          "fix2": "Set COMPASS_AUTO_ROT to 2 so an external compass orientation is corrected automatically",
+          "fix3": "Confirm the flight controller's own orientation (AHRS_ORIENTATION) is right before calibrating"
+        },
+        "radius": {
+          "message": "Calibration failed: the magnetic field is out of range (150 to 950 mGauss)",
+          "fix1": "Strong magnetic interference: move the compass further from motors, speed controllers and the battery",
+          "fix2": "Mount an external compass on a mast at least 15 cm above the frame",
+          "fix3": "Check the compass wiring: a loose I2C connection gives erratic readings"
+        },
+        "offsets": {
+          "message": "Calibration failed: the offsets are larger than COMPASS_OFFS_MAX",
+          "fix1": "Move the compass away from magnetised or ferrous parts",
+          "fix2": "Raise COMPASS_OFFS_MAX only if the large offset is expected for this installation"
+        },
+        "scaling": {
+          "message": "Calibration failed: the scale factors are out of range",
+          "fix1": "Move the compass away from power wiring and motors",
+          "fix2": "Repeat the calibration with slower, fuller rotations"
+        },
+        "residuals": {
+          "message": "Calibration failed: the fit is looser than COMPASS_CAL_FIT allows",
+          "fix1": "Repeat away from interference, rotating through every orientation",
+          "fix2": "Raise COMPASS_CAL_FIT only if a looser fit is acceptable for this vehicle"
+        }
+      }
     }
   },
   "fcGimbal": {
@@ -10080,7 +10287,12 @@
       "cancel": "Cancel",
       "import": "Import",
       "importingKey": "Importing key…",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "invalid": {
+        "length": "A key has {expected} characters; this has {count}.",
+        "notHex": "Only the digits 0 to 9 and the letters a to f are allowed.",
+        "weak": "This key is too regular to be random, so it would be easy to guess."
+      }
     },
     "blackboxPanel": {
       "readingStorageInfo": "Reading storage info...",
@@ -10121,7 +10333,11 @@
       "version": "Version",
       "targetBoard": "Target Board",
       "loadingManifest": "Loading manifest...",
-      "firmwareVersion": "Firmware Version"
+      "firmwareVersion": "Firmware Version",
+      "boardsAvailable": "{count, plural, one {# board} other {# boards}} in the ArduPilot list",
+      "loadingVersions": "Loading versions...",
+      "noVersions": "No versions found",
+      "boardFirst": "Select a board first"
     },
     "pidAnalysisWizard": {
       "event": "Event:",
@@ -10138,7 +10354,12 @@
       "release": "Release",
       "loadingReleases": "Loading releases...",
       "px4Release": "PX4 Release",
-      "targetBoard": "Target Board"
+      "targetBoard": "Target Board",
+      "noBoards": "No boards in this release",
+      "selectBoard": "Select a board",
+      "releaseFirst": "Select a release first",
+      "boardsIn": "{count, plural, one {# board} other {# boards}} in {release}",
+      "preRelease": "{name} (pre-release)"
     },
     "signingDebugSection": {
       "debug": "Debug",
@@ -10252,7 +10473,17 @@
       "noTrackingData": "No tracking data"
     },
     "pidLiveAnalysis": {
-      "oscillation": "Oscillation"
+      "oscillation": "Oscillation",
+      "waiting": "Waiting for telemetry",
+      "noTelemetry": "No telemetry",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw",
+      "vibration": {
+        "good": "Low vibration",
+        "marginal": "Some vibration",
+        "bad": "High vibration"
+      }
     },
     "pidAnalysisSection": {
       "title": "Log analysis",
@@ -10316,7 +10547,18 @@
       "data": "Data",
       "clear": "Clear",
       "detectedNodes": "Detected Nodes",
-      "mostActiveIDs": "Most Active IDs"
+      "mostActiveIDs": "Most Active IDs",
+      "stop": "Stop",
+      "starting": "Starting...",
+      "start": "Start",
+      "busN": "Bus {n}",
+      "nodeLine": "Node {id} · {category}",
+      "fps": "{count} frames/s",
+      "recentFrames": "Recent frames",
+      "recentFramesCount": "Recent frames ({count})",
+      "needsDriver": "Frames arrive only while forwarding is on. The selected bus needs a CAN driver turned on in the flight controller (CAN_P1_DRIVER or CAN_P2_DRIVER above 0).",
+      "canId": "CAN ID",
+      "length": "Length"
     },
     "paramCompare": {
       "filterParams": "Filter parameters",
@@ -10348,7 +10590,7 @@
       "refused": "not possible",
       "chosen": "Chosen",
       "stop": "Stop",
-      "textNotApplied": "{count, plural, one {# setting of the file is text or an option this vehicle does not have} other {# settings of the file are text or options this vehicle does not have}}, and cannot be written from a file.",
+      "textNotApplied": "{count, plural, one {# setting of the file is} other {# settings of the file are}} not written from here: text, an option this vehicle does not have, or a setting only the All settings page can reach.",
       "notOnVehicleHint": "Some parameters are not on this vehicle. If they belong to a feature that is off, write the ones that turn it on first."
     },
     "writeConfirmDialog": {
@@ -10440,7 +10682,15 @@
       "customCloudBuild": "Custom Cloud Build",
       "buildFirmwareWithSpecificFeatures": "Build firmware with specific features enabled (radio protocol, telemetry, etc.)",
       "retryBuild": "Retry Build",
-      "checkAgain": "Check again"
+      "checkAgain": "Check again",
+      "targetsAvailable": "{count, plural, one {# target} other {# targets}} available",
+      "loadingReleases": "Loading releases...",
+      "targetFirst": "Select a target first",
+      "selected": "Selected: {names}",
+      "building": "Building...",
+      "build": "Build firmware",
+      "buildStatus": "Build: {status, select, success {done} error {failed} queued {queued} processing {running} building {running} other {{status}}}",
+      "buildProgress": "Progress: {percent}%"
     },
     "firmwareCommonSections": {
       "dfuDeviceConnected": "DFU device connected",
@@ -10452,7 +10702,13 @@
       "yourFCIsConnectedVia": "To flash over DFU, unplug it and plug it in again while you hold its BOOT button.",
       "scanForDFU": "Scan for DFU",
       "connectYourFCInDFU": "Connect your FC in DFU mode: hold BOOT while plugging in USB, then click Scan.",
-      "detected": "Connected now: {vehicle}"
+      "detected": "Connected now: {vehicle}",
+      "readyToFlash": "{names}: ready to flash",
+      "dfuReady": "{count, plural, one {# DFU device} other {# DFU devices}} ready: {names}",
+      "source": "Firmware source",
+      "official": "{name} official",
+      "customFile": "Your own file",
+      "firmwareFile": "Firmware file ({types})"
     },
     "pidComparisonView": {
       "noBaselineSavedYet": "No baseline saved yet",
@@ -10487,7 +10743,9 @@
       "analyzingTuneQuality": "Analyzing tune quality...",
       "noRecommendationsYet": "No recommendations yet",
       "clickQuotGetAISuggestions": "Click \"Get AI Suggestions\" to analyze your tune",
-      "apply": "Apply"
+      "apply": "Apply",
+      "rejected": "Refused",
+      "applyAllRecommended": "Apply all recommended ({count})"
     },
     "compassPreflightChecks": {
       "compassPreFlightChecks": "Compass Pre-flight Checks",
@@ -10512,26 +10770,61 @@
       "unknown": "Unknown",
       "notChanged": "{name} was not changed: {reason}",
       "noReply": "no reply from the flight controller",
-      "setTo": "{name} set to {value}"
+      "setTo": "{name} set to {value}",
+      "yaw270": "Yaw 270°"
     },
     "pidAnalysisSummary": {
       "tuneScore": "Tune Score",
       "noiseLevel": "Noise Level",
       "issues": "Issues",
-      "allClear": "All clear"
+      "allClear": "All clear",
+      "noImuData": "No IMU data",
+      "noiseAverage": "{db} dB on average",
+      "noRateData": "No rate data",
+      "rateError": "{rate} deg/s RMS",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw",
+      "good": "Good",
+      "moderate": "Moderate",
+      "high": "High"
     },
     "compass-display": {
       "angularRateRadS": "Angular rate (rad/s)",
       "hardIronOffsets": "Hard-iron offsets",
       "softIronDiagonal": "Soft-iron diagonal",
-      "softIronOffDiagonal": "Soft-iron off-diagonal"
+      "softIronOffDiagonal": "Soft-iron off-diagonal",
+      "compass": "Compass {id}",
+      "sectors": "{covered} of 80 sectors",
+      "orientationConfidence": "Orientation confidence: {percent}%",
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw",
+      "hint": {
+        "yawRight": "Yaw right",
+        "yawLeft": "Yaw left",
+        "noseUp": "Tilt the nose up",
+        "noseDown": "Tilt the nose down",
+        "rollRight": "Roll right",
+        "rollLeft": "Roll left"
+      },
+      "fitness": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "acceptable": "Acceptable",
+        "poor": "Poor"
+      },
+      "calStatus": "{status, select, s0 {Not started} s1 {Waiting to start} s2 {Collecting samples} s3 {Refining the fit} s4 {Calibrated} s5 {Failed: the samples do not fit together} s6 {Failed: orientation mismatch} s7 {Failed: magnetic field out of range} s8 {Failed: offsets too large} s9 {Failed: scale out of range} s10 {Failed: fit too loose} other {Unknown state}}"
     },
     "rcChannelBar": {
       "min": "Min",
       "trim": "Trim",
       "max": "Max",
       "range": "Range",
-      "unmovedKept": "A channel with less than 200 µs of travel keeps the end points it has."
+      "unmovedKept": "A channel with less than 200 µs of travel keeps the end points it has.",
+      "minAt": "Min: {value}",
+      "maxAt": "Max: {value}",
+      "trimAt": "Trim: {value}"
     },
     "aiSuggestionsGate": {
       "getAISuggestions": "Get AI Suggestions"
@@ -10556,7 +10849,11 @@
       "restored": "Parameters restored"
     },
     "pidStepResponseChart": {
-      "noStepResponseData": "No step response data"
+      "noStepResponseData": "No step response data",
+      "rise": "Rise: {ms} ms",
+      "overshoot": "Overshoot: {percent}%",
+      "undershoot": "Undershoot: {percent}%",
+      "settling": "Settling: {ms} ms"
     },
     "pidMotorChart": {
       "noMotorData": "No motor data"
@@ -12500,7 +12797,8 @@
     "loggingHelp": "What the flight controller writes to its own log and when. Read the logs on the Log analysis page.",
     "mavlinkLinks": "MAVLink links",
     "mavlinkLinksHelp": "The three links PX4 can run at once, and what each one sends.",
-    "apOsdHelp": "Text drawn over the pilot's video. Drag an element to move it, or select it and use the arrow keys."
+    "apOsdHelp": "Text drawn over the pilot's video. Drag an element to move it, or select it and use the arrow keys.",
+    "vtolTransition": "VTOL transition"
   },
   "fcGroups": {
     "bfVoltageHelp": "If the shown voltage is wrong, measure the battery with a meter and change the scale until both agree.",

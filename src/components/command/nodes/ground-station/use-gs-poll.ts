@@ -7,7 +7,9 @@
  * A fixed `setInterval` queues overlapping requests onto an agent that is
  * already slow, which is exactly the load that made it slow. This re-arms a
  * `setTimeout` once each request settles, so there is at most one request in
- * flight and later responses can never land out of order. The cadence is
+ * flight and later responses can never land out of order. The interval counts
+ * from the start of a request, so a reading keeps its rate whatever the answer
+ * takes; a slow node still gets half the interval to itself. The cadence is
  * fixed: a node that stops answering is retried at the same interval, so a
  * rebooted ground station is noticed on the next tick. A hidden document
  * costs nothing.
@@ -55,6 +57,7 @@ export function useAgentPoll<Api>(
 
     const tick = async () => {
       if (cancelled) return;
+      const startedAt = performance.now();
       if (!document.hidden) {
         try {
           await runRef.current(api, () => !cancelled);
@@ -62,7 +65,7 @@ export function useAgentPoll<Api>(
           // The store each loader writes owns the operator-visible error.
         }
       }
-      if (!cancelled) timer = setTimeout(tick, baseMs);
+      if (!cancelled) timer = setTimeout(tick, Math.max(baseMs / 2, baseMs - (performance.now() - startedAt)));
     };
 
     void tick();

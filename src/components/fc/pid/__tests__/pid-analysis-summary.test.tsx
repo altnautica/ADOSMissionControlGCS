@@ -32,8 +32,8 @@ describe("PidAnalysisSummary", () => {
 
     // Tune score, noise level and three tracking axes
     expect(getAllByText("-")).toHaveLength(5);
-    expect(getByText("no IMU data")).toBeTruthy();
-    expect(getAllByText("no RATE data")).toHaveLength(3);
+    expect(getByText("No IMU data")).toBeTruthy();
+    expect(getAllByText("No rate data")).toHaveLength(3);
     expect(container.textContent).not.toMatch(/deg\/s RMS|dB avg/);
   });
 });

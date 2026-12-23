@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { enterSlcanMode, matchReenumeratedPort } from "@/lib/fc/slcan-flash-arbiter";
+import { createTranslator } from "next-intl";
+import messages from "../../../../locales/en.json";
+import type { Words } from "@/lib/i18n/words";
 import { useSlcanModeStore } from "@/stores/slcan-mode-store";
 import type { DroneProtocol } from "@/lib/protocol/types";
 
@@ -114,6 +117,7 @@ function makeFakeProtocol(opts: { currentCport?: number } = {}) {
   const protocol = {
     isConnected: true,
     protocolName: "mavlink",
+    facets: {},
     transport,
     setParameter: setParam,
     getParameter: getParam,
@@ -144,10 +148,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const words = createTranslator({ locale: "en", messages, namespace: "canConfig.bridgeError" }) as Words;
+
 describe("enterSlcanMode", () => {
   it("applies a changed CPORT with a reboot and writes SERNUM last, after MAVLink is back", async () => {
     const { protocol, calls, enableCanForward } = makeFakeProtocol({ currentCport: 0 });
-    const promise = enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120 });
+    const promise = enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120, words });
     await vi.advanceTimersByTimeAsync(10_000);
     const session = await promise;
 
@@ -162,7 +168,7 @@ describe("enterSlcanMode", () => {
 
   it("skips the reboot when CPORT already routes the requested bus", async () => {
     const { protocol, calls, reboot } = makeFakeProtocol({ currentCport: 2 });
-    const promise = enterSlcanMode({ protocol, droneId: "d", bus: 2, bitrate: 500_000, timeoutSec: 30 });
+    const promise = enterSlcanMode({ protocol, droneId: "d", bus: 2, bitrate: 500_000, timeoutSec: 30, words });
     await vi.advanceTimersByTimeAsync(3_000);
     await promise;
 
@@ -174,8 +180,8 @@ describe("enterSlcanMode", () => {
   it("an SLCAN handshake failure rolls back CPORT and marks ERROR", async () => {
     const { protocol, setParam } = makeFakeProtocol({ currentCport: 1 });
     openShouldThrow = new Error("SLCAN adapter returned BEL");
-    const promise = enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120 });
-    const rejection = expect(promise).rejects.toThrow(/SLCAN handshake failed/);
+    const promise = enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120, words });
+    const rejection = expect(promise).rejects.toThrow(/CAN bridge did not answer/);
     await vi.advanceTimersByTimeAsync(3_000);
     await rejection;
 
@@ -187,8 +193,8 @@ describe("enterSlcanMode", () => {
     const { protocol, calls } = makeFakeProtocol({ currentCport: 1 });
     openShouldThrow = new Error("BEL");
     const rejection = expect(
-      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 5 }),
-    ).rejects.toThrow(/SLCAN handshake failed/);
+      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 5, words }),
+    ).rejects.toThrow(/CAN bridge did not answer/);
     await vi.advanceTimersByTimeAsync(3_000);
     await rejection;
     expect(calls.lastIndexOf("connect")).toBeGreaterThan(-1);
@@ -203,7 +209,7 @@ describe("enterSlcanMode", () => {
         : { success: true, resultCode: 0, message: "ok" },
     );
     await expect(
-      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120 }),
+      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120, words }),
     ).rejects.toThrow(/CAN_SLCAN_CPORT was not cleared/);
   });
 
@@ -211,8 +217,8 @@ describe("enterSlcanMode", () => {
     const { protocol } = makeFakeProtocol();
     (protocol as unknown as { transport: { type: string } }).transport = { type: "websocket" };
     await expect(
-      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120 }),
-    ).rejects.toThrow(/SLCAN requires direct USB/);
+      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120, words }),
+    ).rejects.toThrow(/on this computer's USB port/);
   });
 
   it("a param write the FC refuses aborts the entry before any reboot or port switch", async () => {
@@ -223,7 +229,7 @@ describe("enterSlcanMode", () => {
         : { success: true, resultCode: 0, message: "ok" },
     );
     await expect(
-      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120 }),
+      enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 120, words }),
     ).rejects.toThrow(/CAN_SLCAN_TIMOUT/);
     expect(reboot).not.toHaveBeenCalled();
     expect(setParam).not.toHaveBeenCalledWith("CAN_SLCAN_SERNUM", expect.anything());
@@ -235,8 +241,8 @@ describe("enterSlcanMode", () => {
     const { protocol, setParam } = makeFakeProtocol();
     for (const timeoutSec of [300, 0]) {
       await expect(
-        enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec }),
-      ).rejects.toThrow(/1\.\.127/);
+        enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec, words }),
+      ).rejects.toThrow(/from 1 to 127/);
     }
     expect(setParam).not.toHaveBeenCalled();
   });
@@ -245,7 +251,7 @@ describe("enterSlcanMode", () => {
 describe("SLCAN exit", () => {
   it("retries MAVLink until the FC's SLCAN timeout hands the port back, then clears CPORT", async () => {
     const { protocol, connect, setParam, commit } = makeFakeProtocol({ currentCport: 1 });
-    const promise = enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 5 });
+    const promise = enterSlcanMode({ protocol, droneId: "d", bus: 1, bitrate: 1_000_000, timeoutSec: 5, words });
     await vi.advanceTimersByTimeAsync(3_000);
     const session = await promise;
     setParam.mockClear();
@@ -272,21 +278,21 @@ describe("matchReenumeratedPort", () => {
   it("finds the FC by USB id, not by its position in the granted list", () => {
     const radio = makePort(0x0403, 0x6015);
     const reenumerated = makePort(0x1209, 0x5741);
-    expect(matchReenumeratedPort(fcPort, info, [radio, reenumerated])).toBe(reenumerated);
+    expect(matchReenumeratedPort(fcPort, info, [radio, reenumerated], words)).toBe(reenumerated);
   });
 
   it("prefers the same port object when it is still present", () => {
     const twin = makePort(0x1209, 0x5741);
-    expect(matchReenumeratedPort(fcPort, info, [twin, fcPort])).toBe(fcPort);
+    expect(matchReenumeratedPort(fcPort, info, [twin, fcPort], words)).toBe(fcPort);
   });
 
   it("returns null while the FC has not come back", () => {
-    expect(matchReenumeratedPort(fcPort, info, [makePort(0x0403, 0x6015)])).toBeNull();
+    expect(matchReenumeratedPort(fcPort, info, [makePort(0x0403, 0x6015)], words)).toBeNull();
   });
 
   it("refuses to guess between two matching devices", () => {
     expect(() =>
-      matchReenumeratedPort(fcPort, info, [makePort(0x1209, 0x5741), makePort(0x1209, 0x5741)]),
+      matchReenumeratedPort(fcPort, info, [makePort(0x1209, 0x5741), makePort(0x1209, 0x5741)], words),
     ).toThrow(/More than one/);
   });
 });

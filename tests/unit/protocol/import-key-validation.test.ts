@@ -7,34 +7,34 @@ import {
 } from "@/components/fc/security/ImportKeyModal";
 
 describe("ImportKeyModal validateHex", () => {
-  it("returns invalid with no reason on empty input", () => {
+  it("names no problem on empty input", () => {
     const r = validateHex("");
     expect(r.valid).toBe(false);
-    expect(r.reason).toBeUndefined();
+    expect(r.problem).toBeUndefined();
   });
 
   it("rejects wrong length", () => {
-    expect(validateHex("a".repeat(63)).reason).toMatch(/64 hex chars/);
-    expect(validateHex("a".repeat(65)).reason).toMatch(/64 hex chars/);
+    expect(validateHex("a".repeat(63)).problem).toEqual({ key: "length", values: { expected: 64, count: 63 } });
+    expect(validateHex("a".repeat(65)).problem?.key).toBe("length");
   });
 
   it("rejects non-hex characters", () => {
     const r = validateHex("z".repeat(64));
     expect(r.valid).toBe(false);
-    expect(r.reason).toMatch(/hex/i);
+    expect(r.problem?.key).toBe("notHex");
   });
 
   it("rejects all-zero keys as low-entropy", () => {
     const r = validateHex("0".repeat(64));
     expect(r.valid).toBe(false);
-    expect(r.reason).toMatch(/entropy/i);
+    expect(r.problem?.key).toBe("weak");
   });
 
   it("rejects repeated-pattern low-entropy keys", () => {
     // 64 chars of alternating "a0" has entropy 1 bit/char — well below 4.
     const r = validateHex("a0".repeat(32));
     expect(r.valid).toBe(false);
-    expect(r.reason).toMatch(/entropy/i);
+    expect(r.problem?.key).toBe("weak");
   });
 
   it("accepts a uniform-random 64-char hex string", () => {
@@ -42,7 +42,7 @@ describe("ImportKeyModal validateHex", () => {
     const random = "3c5e2bdf8a40219157f0d1b6afe43a0c7e58cb4d2f9a1e306b8cafdfe87c52d9";
     const r = validateHex(random);
     expect(r.valid).toBe(true);
-    expect(r.reason).toBeUndefined();
+    expect(r.problem).toBeUndefined();
   });
 
   it("accepts mixed-case hex (downcase before entropy check)", () => {

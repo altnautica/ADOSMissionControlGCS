@@ -9,13 +9,15 @@
 
 import type { ParsedParam, ParsedParamFile } from "@/lib/formats/param-file-parser";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import { loadBfSettingsMetadata } from "@/lib/protocol/param-metadata/bf-settings";
+import { SettingType } from "@/lib/protocol/msp/settings";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { documentedParam } from "./documented-param";
 import { currentParam, resolveParamName } from "./param-renames";
 
 export interface ImportedParams {
   params: ParsedParam[];
-  /** Settings whose value is text, or an option this vehicle does not name; they cannot be written from a file. */
+  /** Settings the vehicle has but a file cannot write here: text, an option it does not name, or one only its command line reaches. */
   words: string[];
 }
 
@@ -60,6 +62,20 @@ async function optionsOf(protocol: DroneProtocol, metadata: ReadonlyMap<string, 
   return info?.enumValues && new Map(info.enumValues.map((label, i) => [info.min + i, label]));
 }
 
+/**
+ * Whether a setting that is not among the vehicle's parameters exists there all
+ * the same. iNav says itself which ones hold text. Betaflight's other settings
+ * are reached over its command line, and opening that keeps the aircraft from
+ * arming, so they come from the firmware's catalog.
+ */
+async function isOtherSetting(protocol: DroneProtocol, name: string): Promise<boolean> {
+  const settings = protocol.facets?.inav?.settings;
+  if (settings) return (await settings.getSettingInfo(name).catch(() => null))?.type === SettingType.STRING;
+  const info = protocol.getVehicleInfo?.();
+  if (info?.firmwareType !== "betaflight") return false;
+  return (await loadBfSettingsMetadata(info.firmwareVersionString)).has(name);
+}
+
 export async function importParams(
   { params, words }: ParsedParamFile,
   protocol: DroneProtocol,
@@ -73,15 +89,21 @@ export async function importParams(
   const isOwn = params.filter(({ name }) => names.has(name)).length * 2 > params.length;
   const generic = handler && isOwn ? (name: string) => handler.mapParameterName(name) : null;
 
-  const found = params.map(({ name, value, type }): ParsedParam => {
+  const found: ParsedParam[] = [];
+  const unread: string[] = [];
+  for (const { name, value, type } of params) {
     const own = onVehicle(name, names, generic);
-    return {
+    // Text can be all digits ("set sim_pin = 0000"): the setting is there, but not as a number to write.
+    if (!names.has(own.name) && await isOtherSetting(protocol, own.name)) {
+      unread.push(name);
+      continue;
+    }
+    found.push({
       name: own.name,
       value: own.factor === 1 ? value : Number((value * own.factor).toPrecision(9)),
       ...(type !== undefined && { type }),
-    };
-  });
-  const unread: string[] = [];
+    });
+  }
   for (const { name, word } of words) {
     const own = onVehicle(name, names, null);
     const options = names.has(own.name) ? await optionsOf(protocol, metadata, own.name) : undefined;

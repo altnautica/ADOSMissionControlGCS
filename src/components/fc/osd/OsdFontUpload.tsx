@@ -18,6 +18,7 @@ import { parseMcmFont } from "./mcm-font";
 
 export function OsdFontUpload() {
   const t = useTranslations("fcTables");
+  const tFile = useTranslations("fcTables.fontFile");
   const { toast } = useToast();
   const { isArmed, lockMessage } = useArmedLock();
   const protocol = useDroneManager(selectSelectedProtocol);
@@ -28,7 +29,7 @@ export function OsdFontUpload() {
     const msp = protocol?.facets.msp;
     if (!msp) return;
     try {
-      const { glyphs } = parseMcmFont(await file.text());
+      const { glyphs } = parseMcmFont(await file.text(), tFile);
       setProgress({ done: 0, total: glyphs.length });
       const result = await msp.uploadOsdFont(glyphs, (done, total) => setProgress({ done, total }));
       toast(result.success ? t("fontSent", { count: glyphs.length }) : result.message, result.success ? "success" : "error");

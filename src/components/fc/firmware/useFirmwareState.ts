@@ -40,6 +40,7 @@ export function useFirmwareState() {
   const drone = useDroneManager(selectSelectedDrone);
   const { toast } = useToast();
   const t = useTranslations("fcToasts.firmware");
+  const tState = useTranslations("flashTool.state");
   // Flashing reboots the FC into its bootloader: never on an armed vehicle,
   // whatever the checklist says.
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
@@ -109,27 +110,28 @@ export function useFirmwareState() {
             : { blocks: [{ address: 0, data }], totalBytes: data.length, bootloaderApp: true };
         }
       } else if (firmwareStack === "ardupilot") {
-        core.setProgress({ phase: "idle", percent: 0, message: "Downloading firmware..." });
+        core.setProgress({ phase: "idle", percent: 0, message: tState("downloading") });
         const entry = await apManifest.getApjFirmware(ap.selectedApBoard, ap.selectedVehicleType, ap.selectedApVersion);
-        if (!entry) throw new Error(`No firmware found for ${ap.selectedApBoard} / ${ap.selectedVehicleType} / ${ap.selectedApVersion}`);
+        if (!entry) throw new Error(tState("notFound", { name: `${ap.selectedApBoard} / ${ap.selectedVehicleType} / ${ap.selectedApVersion}` }));
         const downloaded = await apManifest.downloadFirmware(entry.url, { withBootloader: needsAbsoluteImage });
         firmware = { ...downloaded, boardId: downloaded.boardId ?? entry.boardId };
       } else if (firmwareStack === "betaflight") {
-        core.setProgress({ phase: "idle", percent: 0, message: "Downloading firmware..." });
+        core.setProgress({ phase: "idle", percent: 0, message: tState("downloading") });
         if (bf.bfCustomBuild) {
-          if (!bf.bfBuildStatus || bf.bfBuildStatus.status !== "success" || !bf.bfBuildStatus.url) throw new Error("Custom build not ready. Build firmware first, then flash.");
+          if (!bf.bfBuildStatus || bf.bfBuildStatus.status !== "success" || !bf.bfBuildStatus.url) throw new Error(tState("buildNotReady"));
           firmware = await bfManifest.downloadFirmware(bf.bfBuildStatus.url);
         } else {
           const info = await bfManifest.getBuildInfo(bf.selectedBfTarget, bf.selectedBfRelease);
           firmware = await bfManifest.downloadFirmware(info.url);
         }
       } else {
-        core.setProgress({ phase: "idle", percent: 0, message: "Downloading firmware..." });
+        core.setProgress({ phase: "idle", percent: 0, message: tState("downloading") });
         const url = await px4Manifest.getFirmwareUrl(px4.selectedPx4Release, px4.selectedPx4Board);
-        if (!url) throw new Error(`No firmware found for ${px4.selectedPx4Release} / ${px4.selectedPx4Board}`);
+        if (!url) throw new Error(tState("notFound", { name: `${px4.selectedPx4Release} / ${px4.selectedPx4Board}` }));
         firmware = await px4Manifest.downloadFirmware(url);
       }
-      core.setFlashMessage(`Firmware: ${(firmware.totalBytes / 1024).toFixed(1)} KB` + (firmware.boardId ? ` (board ID: ${firmware.boardId})` : ""));
+      const size = (firmware.totalBytes / 1024).toFixed(1);
+      core.setFlashMessage(firmware.boardId ? tState("sizeForBoard", { size, board: String(firmware.boardId) }) : tState("size", { size }));
       const protocol = drone?.protocol ?? null;
       const transport = drone?.transport ?? null;
       const fm = new FlashManager(protocol, transport);
@@ -173,11 +175,11 @@ export function useFirmwareState() {
       }, onProgressCb, onLogCb);
       if (outcome.paramBackup) setParamBackup(outcome.paramBackup);
     } catch (err) {
-      let userMessage = err instanceof Error ? err.message : "Unknown error";
+      let userMessage = err instanceof Error ? err.message : tState("unknownError");
       if (err instanceof DOMException) {
-        if (err.name === "NotFoundError") userMessage = "No DFU device selected. Ensure the FC is in DFU mode (hold BOOT button + plug USB), then try again.";
-        else if (err.name === "SecurityError") userMessage = "WebUSB blocked. Serve Command over HTTPS or localhost.";
-        else if (err.name === "NetworkError") userMessage = "USB device disconnected during operation. Reconnect and retry.";
+        if (err.name === "NotFoundError") userMessage = tState("noDfuDevice");
+        else if (err.name === "SecurityError") userMessage = tState("usbBlocked");
+        else if (err.name === "NetworkError") userMessage = tState("usbLost");
       }
       const category = categorize(err);
       flashLog.log("error", "manager", userMessage, { category });
@@ -189,7 +191,7 @@ export function useFirmwareState() {
     } finally { core.setIsFlashing(false); core.flashManagerRef.current = null; }
   }, [core, ap.selectedApBoard, ap.selectedVehicleType, ap.selectedApVersion,
       bf.selectedBfTarget, bf.selectedBfRelease, bf.bfCustomBuild, bf.bfBuildStatus,
-      px4.selectedPx4Release, px4.selectedPx4Board, firmwareStack, drone, toast, t,
+      px4.selectedPx4Release, px4.selectedPx4Board, firmwareStack, drone, toast, t, tState,
       flashBlockedReason]);
 
   const currentFlashMethods = firmwareStack === "px4" ? PX4_FLASH_METHODS : firmwareStack === "betaflight" ? BF_FLASH_METHODS : AP_FLASH_METHODS;

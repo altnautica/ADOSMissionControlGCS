@@ -68,7 +68,7 @@ export function ParamRestoreDialog({
     setLoadError(null);
     protocol.getAllParameters()
       .then(async (fcParams) => {
-        const fc = new Map(fcParams.map((p) => [p.name, p.value]));
+        const fc = new Map(fcParams.filter((p) => p.text === undefined).map((p) => [p.name, p.value]));
         const { params } = await importParams({ params: [...entries], words: [...words] }, protocol, fc, metadata);
         if (cancelled) return;
         const rows = compareParams(params, fc)

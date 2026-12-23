@@ -23,12 +23,12 @@ function scoreStrokeColor(score: number): string {
   return CHART_ERROR;
 }
 
-function noiseLabel(noiseFloorDb: number | null): { label: string; color: string } {
+function noiseLabel(noiseFloorDb: number | null): { key: "good" | "moderate" | "high" | null; color: string } {
   // Average noise floor across the measured axes; lower is better
-  if (noiseFloorDb === null) return { label: "-", color: "text-text-tertiary" };
-  if (noiseFloorDb < -40) return { label: "Good", color: "text-status-success" };
-  if (noiseFloorDb < -25) return { label: "Moderate", color: "text-status-warning" };
-  return { label: "High", color: "text-status-error" };
+  if (noiseFloorDb === null) return { key: null, color: "text-text-tertiary" };
+  if (noiseFloorDb < -40) return { key: "good", color: "text-status-success" };
+  if (noiseFloorDb < -25) return { key: "moderate", color: "text-status-warning" };
+  return { key: "high", color: "text-status-error" };
 }
 
 /** SVG circular progress ring. */
@@ -93,9 +93,9 @@ export function PidAnalysisSummary({ result }: PidAnalysisSummaryProps) {
       {/* Noise Level */}
       <div className="rounded-md bg-bg-tertiary/50 p-3 flex flex-col items-center justify-center">
         <span className="text-2xs text-text-tertiary mb-1">{tm("noiseLevel")}</span>
-        <span className={cn("text-sm font-semibold", noise.color)}>{noise.label}</span>
+        <span className={cn("text-sm font-semibold", noise.color)}>{noise.key ? tm(noise.key) : "-"}</span>
         <span className="text-2xs font-mono text-text-tertiary mt-0.5">
-          {avgNoiseFloor === null ? "no IMU data" : `${avgNoiseFloor.toFixed(1)} dB avg`}
+          {avgNoiseFloor === null ? tm("noImuData") : tm("noiseAverage", { db: avgNoiseFloor.toFixed(1) })}
         </span>
       </div>
 
@@ -107,12 +107,12 @@ export function PidAnalysisSummary({ result }: PidAnalysisSummaryProps) {
             key={axis}
             className="rounded-md bg-bg-tertiary/50 p-3 flex flex-col items-center justify-center"
           >
-            <span className="text-2xs text-text-tertiary mb-1">{axis}</span>
+            <span className="text-2xs text-text-tertiary mb-1">{tm(axis)}</span>
             <span className={cn("text-lg font-bold font-mono", scoreColor(t.score))}>
               {t.score ?? "-"}
             </span>
             <span className="text-2xs font-mono text-text-tertiary mt-0.5">
-              {t.rmsError === null ? "no RATE data" : `${t.rmsError.toFixed(2)} deg/s RMS`}
+              {t.rmsError === null ? tm("noRateData") : tm("rateError", { rate: t.rmsError.toFixed(2) })}
             </span>
           </div>
         );

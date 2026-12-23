@@ -117,7 +117,7 @@ function SuggestionTable({
                       : "text-text-primary",
                 )}
               >
-                {check.status === "rejected" ? "rejected" : check.value.toFixed(4)}
+                {check.status === "rejected" ? tm("rejected") : check.value.toFixed(4)}
               </td>
               <td
                 className={cn(
@@ -212,7 +212,7 @@ export function PidAiRecommendations({
           icon={<Sparkles size={12} />}
           onClick={() => reportApply(applyAllRecommended(target))}
         >
-          Apply All Recommended ({highConfidenceCount})
+          {tm("applyAllRecommended", { count: highConfidenceCount })}
         </Button>
       )}
 

@@ -41,7 +41,7 @@ describe("CanMonitorPanel forwarding", () => {
     expect(h.enableCanForward).toHaveBeenCalledWith(1);
     expect(useCanMonitorStore.getState().enabled).toBe(true);
 
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Capturing/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stop" })); });
     expect(h.enableCanForward).toHaveBeenLastCalledWith(0);
     expect(useCanMonitorStore.getState().enabled).toBe(false);
   });
@@ -64,7 +64,7 @@ describe("CanMonitorPanel forwarding", () => {
     renderWithIntl(<CanMonitorPanel />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Start/ })); });
     expect(useCanMonitorStore.getState().enabled).toBe(false);
-    expect(screen.queryByText(/Capturing/)).toBeNull();
+    expect(screen.queryByText("Stop")).toBeNull();
     expect(h.toast).toHaveBeenCalledWith(expect.stringContaining("refused"), "error");
   });
 

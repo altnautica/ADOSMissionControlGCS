@@ -104,7 +104,7 @@ export function FirmwareBetaflightSection({
             description: `${t.manufacturer} / ${t.mcu}`,
           }))}
         />
-        <p className="text-2xs text-text-tertiary">{bfTargets.length} targets available</p>
+        <p className="text-2xs text-text-tertiary">{tm("targetsAvailable", { count: bfTargets.length })}</p>
       </div>
 
       <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
@@ -117,7 +117,7 @@ export function FirmwareBetaflightSection({
           value={selectedBfRelease}
           onChange={setSelectedBfRelease}
           disabled={bfReleases.length === 0}
-          placeholder={selectedBfTarget ? "Loading releases..." : "Select target first"}
+          placeholder={tm(selectedBfTarget ? "loadingReleases" : "targetFirst")}
           options={bfReleases.map((r) => ({ value: r.release, label: r.label || r.release }))}
         />
 
@@ -141,7 +141,7 @@ export function FirmwareBetaflightSection({
             <BuildOptionGroup label={tm("otherOptions")} options={bfBuildOptions.otherOptions} selected={bfSelectedOptions} onToggle={onToggleOption} />
 
             {bfSelectedOptions.length > 0 && (
-              <p className="text-2xs text-text-tertiary">Selected: {bfSelectedOptions.join(", ")}</p>
+              <p className="text-2xs text-text-tertiary">{tm("selected", { names: bfSelectedOptions.join(", ") })}</p>
             )}
 
             <button
@@ -150,7 +150,7 @@ export function FirmwareBetaflightSection({
               className="rounded-md flex items-center gap-1.5 px-3 py-1.5 text-2xs font-semibold border border-accent-primary text-accent-primary hover:bg-accent-primary/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               {bfBuildPolling ? <Loader2 size={12} className="animate-spin" /> : <Wrench size={12} />}
-              {bfBuildPolling ? "Building..." : "Build Firmware"}
+              {tm(bfBuildPolling ? "building" : "build")}
             </button>
 
             {bfBuildStatus && (
@@ -159,8 +159,8 @@ export function FirmwareBetaflightSection({
                 : bfBuildStatus.status === "error" ? "border-status-error/40 text-status-error"
                 : "border-border-default text-text-tertiary"
               }`}>
-                <p className="font-semibold">Build: {bfBuildStatus.status}</p>
-                {bfBuildStatus.progress !== undefined && <p>Progress: {bfBuildStatus.progress}%</p>}
+                <p className="font-semibold">{tm("buildStatus", { status: bfBuildStatus.status })}</p>
+                {bfBuildStatus.progress !== undefined && <p>{tm("buildProgress", { percent: bfBuildStatus.progress })}</p>}
                 {bfBuildRetrying && <p>{tm("statusCheckFailedRetrying")}</p>}
                 {bfBuildStatus.status === "success" && bfBuildStatus.file && (
                   <p className="font-mono mt-1">{bfBuildStatus.file}</p>

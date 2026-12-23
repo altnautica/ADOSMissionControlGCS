@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { ACCEL_STEPS, MAG_CAL_FAIL_MESSAGES } from "../calibration-types";
+import { createTranslator } from "next-intl";
+import messages from "../../../../../locales/en.json";
+import type { Words } from "@/lib/i18n/words";
+import { ACCEL_STEPS, magCalFailure } from "../calibration-types";
 import { PX4_ORIENTATION_STEP } from "../px4-cal-parser";
 import { inavAccelCaptureOutcome } from "../msp-calibration";
 
@@ -16,16 +19,18 @@ describe("PX4 accel orientation names map to the matching wizard step", () => {
   });
 });
 
+const words = createTranslator({ locale: "en", messages, namespace: "fcCalibration.progress" }) as Words;
+
 describe("MAG_CAL_STATUS failure diagnoses", () => {
   it("6 (FAILED_ORIENTATION) points at the compass orientation, not rotation technique", () => {
-    const info = MAG_CAL_FAIL_MESSAGES[6];
+    const info = magCalFailure(words, 0, 6);
     expect(info.message).toMatch(/orientation/i);
     expect(info.fixes.join(" ")).toMatch(/COMPASS_ORIENT/);
     expect(info.fixes.join(" ")).not.toMatch(/slowly/i);
   });
 
   it("5 (FAILED) is a generic fit failure, not interference", () => {
-    expect(MAG_CAL_FAIL_MESSAGES[5].message).not.toMatch(/interference/i);
+    expect(magCalFailure(words, 0, 5).message).not.toMatch(/interference/i);
   });
 });
 

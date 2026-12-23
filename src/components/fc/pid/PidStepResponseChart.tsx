@@ -110,18 +110,18 @@ export function PidStepResponseChart({ event, color = AXIS_COLORS.roll }: PidSte
       {/* Metric annotations */}
       <div className="absolute top-2 right-2 flex flex-col gap-0.5">
         <span className="text-2xs font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
-          Rise: {event.riseTimeMs.toFixed(1)}ms
+          {tk("rise", { ms: event.riseTimeMs.toFixed(1) })}
         </span>
         <span className="text-2xs font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
-          Overshoot: {event.overshootPercent.toFixed(1)}%
+          {tk("overshoot", { percent: event.overshootPercent.toFixed(1) })}
         </span>
         {event.undershootPercent > 0 && (
           <span className="text-2xs font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
-            Undershoot: {event.undershootPercent.toFixed(1)}%
+            {tk("undershoot", { percent: event.undershootPercent.toFixed(1) })}
           </span>
         )}
         <span className="text-2xs font-mono text-text-tertiary bg-bg-secondary/80 px-1.5 py-0.5">
-          Settling: {event.settlingTimeMs.toFixed(1)}ms
+          {tk("settling", { ms: event.settlingTimeMs.toFixed(1) })}
         </span>
       </div>
     </div>

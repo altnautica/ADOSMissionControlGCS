@@ -32,6 +32,7 @@ vi.hoisted(() => {
 });
 
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
 import { useNodeConfig } from "../use-node-config";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
@@ -70,7 +71,7 @@ beforeEach(() => {
 
 describe("useNodeConfig with a relay reach", () => {
   it("reports the relay lane and stays writable", async () => {
-    const { result } = renderHook(() => useNodeConfig(DRONE, REACH));
+    const { result } = renderHook(() => useNodeConfig(DRONE, REACH), { wrapper: IntlWrapper });
 
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
@@ -93,7 +94,7 @@ describe("useNodeConfig with a relay reach", () => {
   });
 
   it("writes through the relay and re-reads to confirm the round-trip", async () => {
-    const { result } = renderHook(() => useNodeConfig(DRONE, REACH));
+    const { result } = renderHook(() => useNodeConfig(DRONE, REACH), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
     calls = [];
 
@@ -111,7 +112,7 @@ describe("useNodeConfig with a relay reach", () => {
   });
 
   it("is read-only with no reach, which is the bug being fixed", async () => {
-    const { result } = renderHook(() => useNodeConfig(DRONE));
+    const { result } = renderHook(() => useNodeConfig(DRONE), { wrapper: IntlWrapper });
 
     await waitFor(() => expect(result.current.accessMode).toBe("none"));
     expect(result.current.readOnly).toBe(true);
@@ -124,6 +125,7 @@ describe("useNodeConfig with a relay reach", () => {
     // every render and spin the effect forever.
     const { result, rerender } = renderHook(() =>
       useNodeConfig(DRONE, { ...REACH }),
+      { wrapper: IntlWrapper },
     );
     await waitFor(() => expect(result.current.config).not.toBeNull());
     const afterFirstLoad = calls.length;
@@ -152,7 +154,7 @@ describe("useNodeConfig with a relay reach", () => {
       ],
     });
 
-    const { result } = renderHook(() => useNodeConfig(DRONE, REACH));
+    const { result } = renderHook(() => useNodeConfig(DRONE, REACH), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
 
     expect(result.current.accessMode).toBe("proxy");
@@ -189,7 +191,7 @@ describe("useNodeConfig across node switches and store churn", () => {
     const { result, rerender } = renderHook(
       ({ id, reach }: { id: string; reach: RelayReach }) =>
         useNodeConfig(id, reach),
-      { initialProps: { id: DRONE, reach: REACH } },
+      { wrapper: IntlWrapper, initialProps: { id: DRONE, reach: REACH } },
     );
     await waitFor(() => expect(calls).toHaveLength(1));
 
@@ -203,7 +205,7 @@ describe("useNodeConfig across node switches and store churn", () => {
   });
 
   it("does not re-read the config when the pairing arrays are replaced", async () => {
-    const { result } = renderHook(() => useNodeConfig(DRONE, REACH));
+    const { result } = renderHook(() => useNodeConfig(DRONE, REACH), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
     const afterLoad = calls.length;
 
@@ -220,7 +222,7 @@ describe("useNodeConfig across node switches and store churn", () => {
   });
 
   it("keeps the last good document when a later read fails, and reports the error", async () => {
-    const { result } = renderHook(() => useNodeConfig(DRONE, REACH));
+    const { result } = renderHook(() => useNodeConfig(DRONE, REACH), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.config).not.toBeNull());
     const loaded = result.current.config;
 

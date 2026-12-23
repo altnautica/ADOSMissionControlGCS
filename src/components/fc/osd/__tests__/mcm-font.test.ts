@@ -4,8 +4,13 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { createTranslator } from "next-intl";
+import messages from "../../../../../locales/en.json";
+import type { Words } from "@/lib/i18n/words";
 import { parseMcmFont, OSD_GLYPH_BYTES } from "../mcm-font";
 import { encodeMspOsdCharWrite } from "@/lib/protocol/msp/encoders/osd-led";
+
+const words = createTranslator({ locale: "en", messages, namespace: "fcTables.fontFile" }) as Words;
 
 /** Build a valid .mcm with `n` glyphs, each byte b = its line index mod 256. */
 function makeMcm(n: number): string {
@@ -18,7 +23,7 @@ function makeMcm(n: number): string {
 
 describe("parseMcmFont", () => {
   it("parses each 64-line block into a 64-byte glyph", () => {
-    const { glyphs } = parseMcmFont(makeMcm(3));
+    const { glyphs } = parseMcmFont(makeMcm(3), words);
     expect(glyphs).toHaveLength(3);
     expect(glyphs[0]).toHaveLength(OSD_GLYPH_BYTES);
     expect(glyphs[0][0]).toBe(0b10101010);
@@ -26,15 +31,15 @@ describe("parseMcmFont", () => {
   });
 
   it("rejects a file without the MAX7456 header", () => {
-    expect(() => parseMcmFont("00000000\n".repeat(64))).toThrow(/MAX7456/);
+    expect(() => parseMcmFont("00000000\n".repeat(64), words)).toThrow(/MAX7456/);
   });
 
   it("rejects a data length that is not a multiple of 64 lines", () => {
-    expect(() => parseMcmFont("MAX7456\n" + "00000000\n".repeat(63))).toThrow(/multiple/);
+    expect(() => parseMcmFont("MAX7456\n" + "00000000\n".repeat(63), words)).toThrow(/multiple/);
   });
 
   it("rejects a non-binary glyph line", () => {
-    expect(() => parseMcmFont("MAX7456\n" + "0000000x\n".repeat(64))).toThrow(/glyph line/);
+    expect(() => parseMcmFont("MAX7456\n" + "0000000x\n".repeat(64), words)).toThrow(/damaged at data line 1/);
   });
 });
 

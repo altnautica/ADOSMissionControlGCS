@@ -14,6 +14,7 @@ import { searchItems } from "@/lib/search-items";
 import { withDistinctLabels, type PageField } from "@/components/fc/workbench/use-page-fields";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { visiblePages } from "@/components/fc/pages";
+import { inavOsdPage } from "@/components/fc/pages/inav-osd";
 import type { GateVehicle } from "@/components/fc/workbench/vehicle-gate";
 
 const meta = (name: string, humanName = name): [string, ParamMetadata] => [name, { name, humanName, description: "" }];
@@ -41,6 +42,12 @@ describe("resolvePage", () => {
 
   it("finds an older release's parameters under today's names", () => {
     expect(shape(vehicle(["RTL_ALT", "WPNAV_SPEED"]))).toEqual({ rest: ["WP_SPD"], return: ["RTL_ALT_M"] });
+  });
+
+  it("lists iNav's display switches in counting order, zero first", () => {
+    const names = ["one", "three", "two", "zero"].map((n) => `osd_switch_indicator_${n}_channel`);
+    const switches = resolvePage(inavOsdPage, vehicle(names, { family: "inav" })).find((g) => g.spec.id === "switches")!;
+    expect(switches.fields.map((f) => f.param.split("_")[3])).toEqual(["zero", "one", "two", "three"]);
   });
 
   it("keeps the named fields while the vehicle's list is not known", () => {

@@ -4,6 +4,7 @@
  */
 
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
+import type { Words } from "@/lib/i18n/words";
 import {
   type CalibrationState,
   CAL_TIMEOUTS,
@@ -12,6 +13,8 @@ import {
 export interface SubsManager {
   subsRef: React.MutableRefObject<Map<string, (() => void)[]>>;
   timeoutRef: React.MutableRefObject<Map<string, ReturnType<typeof setTimeout>>>;
+  /** `fcCalibration.progress`. */
+  words: Words;
 }
 
 export function addSub(manager: SubsManager, type: string, unsub: () => void) {
@@ -45,7 +48,7 @@ export function resetTimeout(
       cleanupSubs(manager, type);
       if (onTimeout) return onTimeout(prev);
       useDiagnosticsStore.getState().logCalibration(type, "failed");
-      return { ...prev, status: "error", message: "Calibration timed out — no response from flight controller" };
+      return { ...prev, status: "error", message: manager.words("timedOut") };
     });
   }, ms);
   manager.timeoutRef.current.set(type, newTimeout);

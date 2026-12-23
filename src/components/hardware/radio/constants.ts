@@ -8,8 +8,12 @@
 
 import type { StatTone } from "@/components/ui/stat";
 
-export const POLL_INTERVAL_MS = 500;
-export const PAIR_POLL_INTERVAL_MS = 2000;
+/** Signal strength, bitrate and error counts: live readings, once a second. */
+export const LINK_POLL_MS = 1000;
+/** Transmit power, radio backend and driver version change only when someone sets them. */
+export const RADIO_CONFIG_POLL_MS = 5000;
+/** The bind and unpair actions read the pair state themselves; this finds a change made elsewhere. */
+export const PAIR_POLL_INTERVAL_MS = 5000;
 
 // Threshold: RSSI green when at or above this many dBm.
 export const RSSI_GREEN_DBM = -55;

@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useMemo, type RefObject } from "react";
+import { useTranslations } from "next-intl";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { CalMeasurement, CalTrio } from "@/lib/api/ground-station/calibration";
 import type { PickedStatusRadio } from "./status-radio";
@@ -19,6 +20,7 @@ export function useRadioCalibration(
   fecK: number | null,
   fecN: number | null,
 ) {
+  const t = useTranslations("hardware.radio");
   // Calibration callbacks are memoized: the wizard holds a run across parent
   // renders, and every heartbeat re-renders the page.
   // Sweep the drone's own trio; setFec + setMcs are applied
@@ -27,11 +29,11 @@ export function useRadioCalibration(
   const calibrationSweep = useCallback(
     async (trio: CalTrio): Promise<void> => {
       const api = groundStationApiFromAgent(agentUrl, apiKey);
-      if (!api) throw new Error("agent not connected");
+      if (!api) throw new Error(t("noAgent"));
       await api.setFec(trio.fecK, trio.fecN);
       await api.setMcs(trio.mcs);
     },
-    [agentUrl, apiKey],
+    [agentUrl, apiKey, t],
   );
   const calibrationMeasure = useCallback((): CalMeasurement => {
     const { radio: r, updatedAt } = receiverRef.current;

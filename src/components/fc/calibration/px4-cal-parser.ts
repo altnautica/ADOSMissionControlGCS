@@ -62,7 +62,7 @@ export function subscribePx4CalStatus(
   const bumpTimeout = () => {
     const s = activeSetter();
     if (s) resetTimeout(manager, timeoutKey(px4CalActiveTypeRef.current), s, PX4_STALL_MS,
-      (prev) => ({ ...prev, status: "error", waitingForConfirm: false, message: "PX4 calibration stalled — no further progress from the flight controller. Restart the calibration." }));
+      (prev) => ({ ...prev, status: "error", waitingForConfirm: false, message: manager.words("px4Stopped") }));
   };
   const clearActiveTimeout = () => {
     const key = timeoutKey(px4CalActiveTypeRef.current);
@@ -81,7 +81,7 @@ export function subscribePx4CalStatus(
         "quick-level": setPx4QuickLevel,
       };
       const s = calSetters[px4CalActiveTypeRef.current ?? ""];
-      if (s) { s((prev) => prev.status === "in_progress" ? { ...prev, progress: pct, message: `PX4 calibration: ${pct}%` } : prev); bumpTimeout(); }
+      if (s) { s((prev) => prev.status === "in_progress" ? { ...prev, progress: pct, message: manager.words("px4Percent", { percent: pct }) } : prev); bumpTimeout(); }
       return;
     }
 
@@ -95,7 +95,7 @@ export function subscribePx4CalStatus(
         setAccel((prev) => prev.status !== "in_progress" ? prev : {
           ...prev, currentStep: completedCount,
           progress: (completedCount / ACCEL_STEPS.length) * 100,
-          message: `${sideMatch[1]} side done. Rotate to a different side.`,
+          message: manager.words("px4SideDone", { side: sideMatch[1].toLowerCase() }),
           waitingForConfirm: false,
         });
         bumpTimeout();
@@ -106,7 +106,7 @@ export function subscribePx4CalStatus(
     const orientMatch = text.match(/\[cal\] orientation detected: (\w+)/);
     if (orientMatch && px4CalActiveTypeRef.current === "accel") {
       const stepIdx = PX4_ORIENTATION_STEP[orientMatch[1].toLowerCase()];
-      if (stepIdx !== undefined) { setAccel((prev) => prev.status === "in_progress" ? { ...prev, currentStep: stepIdx, message: `Detected: ${orientMatch[1]}. Hold still...` } : prev); bumpTimeout(); }
+      if (stepIdx !== undefined) { setAccel((prev) => prev.status === "in_progress" ? { ...prev, currentStep: stepIdx, message: manager.words("px4SideSeen", { side: orientMatch[1].toLowerCase() }) } : prev); bumpTimeout(); }
       return;
     }
 

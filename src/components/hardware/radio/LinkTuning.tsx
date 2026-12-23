@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { groundStationApiFromAgent, type GroundStationApi } from "@/lib/api/ground-station-api";
 import type { RadioState } from "@/lib/api/ground-station/types";
 import { useClockTick } from "@/lib/agent/freshness";
@@ -31,6 +32,7 @@ interface LinkTuningProps {
 }
 
 export function LinkTuning({ nodeDeviceId, agentUrl, apiKey, radio }: LinkTuningProps) {
+  const t = useTranslations("hardware.radio");
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
   const [calibrateOpen, setCalibrateOpen] = useState(false);
 
@@ -57,7 +59,7 @@ export function LinkTuning({ nodeDeviceId, agentUrl, apiKey, radio }: LinkTuning
   const guarded = <T,>(attempt: (api: GroundStationApi, force: boolean) => Promise<T>): Promise<T> =>
     withArmedOverride(async (force) => {
       const api = groundStationApiFromAgent(agentUrl, apiKey);
-      if (!api) throw new Error("agent not connected");
+      if (!api) throw new Error(t("noAgent"));
       return attempt(api, force);
     });
 

@@ -19,6 +19,7 @@
 import { generateRandomKey, keyBytesToHex, zeroize } from "@/lib/protocol/mavlink-signer";
 import { importAndStore } from "@/lib/protocol/signing-keystore";
 import { SigningPartialEnrollError, type AgentClient } from "@/lib/agent/client";
+import type { Words } from "@/lib/i18n/words";
 import type { EnrollAnswer } from "@/lib/agent/agent-api.generated";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 
@@ -60,8 +61,10 @@ export async function enrollNewKey(opts: {
   linkId: number;
   /** Also store the key on the node so the agent signs its own traffic. */
   agentHoldsKey?: boolean;
+  /** `fcSigning.enrollProblem`. */
+  words: Words;
 }): Promise<EnrollOutcome> {
-  const { client, droneId, linkId, agentHoldsKey = false } = opts;
+  const { client, droneId, linkId, agentHoldsKey = false, words } = opts;
   const rawBytes = generateRandomKey();
   const keyHex = keyBytesToHex(rawBytes);
 
@@ -82,8 +85,7 @@ export async function enrollNewKey(opts: {
       };
     } catch (storeErr) {
       zeroize(rawBytes);
-      const lead = reason ?? "The flight controller was sent the new key but was not seen using it.";
-      return { kind: "failed", error: `${lead} The new key could not be stored in this browser: ${message(storeErr)}` };
+      return { kind: "failed", error: words("notStored", { lead: reason ?? words("notSeen"), reason: message(storeErr) }) };
     }
   }
 
@@ -98,8 +100,8 @@ export async function enrollNewKey(opts: {
     }
     // A partial send, or a request that may have landed before it failed.
     const reason = e instanceof SigningPartialEnrollError
-      ? "The first key frame reached the flight controller but the repeat failed."
-      : `The enrollment request did not complete (${message(e)}); it may have reached the flight controller.`;
+      ? words("repeatFailed")
+      : words("incomplete", { reason: message(e) });
     return storeUnconfirmed(reason, false);
   }
 
@@ -114,7 +116,7 @@ export async function enrollNewKey(opts: {
     zeroize(rawBytes);
     return {
       kind: "failed",
-      error: `The flight controller was sent the new key, but it could not be stored in this browser: ${message(storeErr)}`,
+      error: words("sentNotStored", { reason: message(storeErr) }),
     };
   }
   return {

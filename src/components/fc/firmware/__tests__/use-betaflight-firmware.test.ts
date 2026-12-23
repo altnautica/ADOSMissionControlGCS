@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
 
 const requestBuild = vi.fn();
 const pollBuildStatus = vi.fn();
@@ -17,7 +18,7 @@ vi.mock("../firmware-state/manifests", () => ({
 import { useBetaflightFirmware } from "../firmware-state/use-betaflight-firmware";
 
 async function startBuild() {
-  const hook = renderHook(() => useBetaflightFirmware("ardupilot", vi.fn()));
+  const hook = renderHook(() => useBetaflightFirmware("ardupilot", vi.fn()), { wrapper: IntlWrapper });
   act(() => {
     hook.result.current.setSelectedBfTarget("STM32F405");
     hook.result.current.setSelectedBfRelease("4.5.0");

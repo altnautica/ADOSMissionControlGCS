@@ -9,10 +9,12 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { PX4Release } from "@/lib/protocol/firmware/types";
 import { px4Manifest } from "./manifests";
 
 export function usePx4Firmware() {
+  const t = useTranslations("flashTool.state");
   const [px4Releases, setPx4Releases] = useState<PX4Release[]>([]);
   const [px4Loading, setPx4Loading] = useState(false);
   const [px4Error, setPx4Error] = useState("");
@@ -27,7 +29,7 @@ export function usePx4Firmware() {
       const stable = releases.find((r) => !r.prerelease);
       if (stable) setSelectedPx4Release(stable.tag);
       else if (releases.length > 0) setSelectedPx4Release(releases[0].tag);
-    } catch (err) { setPx4Error(err instanceof Error ? err.message : "Failed to load PX4 releases"); }
+    } catch (err) { setPx4Error(err instanceof Error ? err.message : t("loadPx4Failed")); }
     finally { setPx4Loading(false); }
   }
 

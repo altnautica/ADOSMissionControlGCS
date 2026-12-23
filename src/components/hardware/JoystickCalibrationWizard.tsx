@@ -256,7 +256,7 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
             )}
             <div className="space-y-2">
               {padAxes.map((v, i) => (
-                <AxisBar key={i} label={`Axis ${i}`} raw={v} />
+                <AxisBar key={i} label={tq("axis", { n: i })} raw={v} />
               ))}
             </div>
           </>
@@ -280,7 +280,7 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
             )}
             <div className="space-y-2">
               {padAxes.map((v, i) => (
-                <AxisBar key={i} label={`Axis ${i}`} raw={v} />
+                <AxisBar key={i} label={tq("axis", { n: i })} raw={v} />
               ))}
             </div>
           </>
@@ -289,13 +289,13 @@ export function JoystickCalibrationWizard({ onClose }: Props) {
         {step === "verify" && (
           <>
             <p className="text-xs text-text-secondary">
-              Move sticks to verify calibration. Gray = raw input, blue = calibrated output. Center should read 0.000, extremes should reach -1.000 / 1.000.
+              {tq("verifyHelp")}
             </p>
             <div className="space-y-2">
               {padAxes.map((v, i) => (
                 <AxisBar
                   key={i}
-                  label={`Axis ${i}`}
+                  label={tq("axis", { n: i })}
                   raw={v}
                   calibrated={
                     cal && i < cal.center.length

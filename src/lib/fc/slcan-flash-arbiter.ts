@@ -33,6 +33,7 @@
 import type { DroneProtocol, Transport } from "@/lib/protocol/types";
 import { WebSerialTransport } from "@/lib/protocol/transport/webserial";
 import { SlcanTransport } from "@/lib/protocol/transport/slcan";
+import type { Words } from "@/lib/i18n/words";
 import { useSlcanModeStore } from "@/stores/slcan-mode-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { rebootVehicle } from "./vehicle-restart";
@@ -45,6 +46,8 @@ export interface EnterSlcanOpts {
   bitrate: number;
   /** CAN_SLCAN_TIMOUT: seconds of SLCAN silence before the FC returns the port to MAVLink. */
   timeoutSec: number;
+  /** `canConfig.bridgeError`. */
+  words: Words;
 }
 
 /** CAN_SLCAN_TIMOUT is stored as an INT8 on ArduPilot (range 0..127 s). */
@@ -108,17 +111,18 @@ export function matchReenumeratedPort(
   saved: SerialPort,
   savedInfo: SerialPortUsbInfo,
   ports: readonly SerialPort[],
+  words: Words,
 ): SerialPort | null {
   if (ports.includes(saved)) return saved;
   if (savedInfo.usbVendorId === undefined) {
-    throw new Error("The flight controller's serial port has no USB id, so it cannot be found again after a reboot");
+    throw new Error(words("noUsbId"));
   }
   const matches = ports.filter((p) => {
     const info = p.getInfo();
     return info.usbVendorId === savedInfo.usbVendorId && info.usbProductId === savedInfo.usbProductId;
   });
   if (matches.length > 1) {
-    throw new Error("More than one granted serial device matches the flight controller's USB id. Unplug the others and retry.");
+    throw new Error(words("twoDevices"));
   }
   return matches[0] ?? null;
 }
@@ -129,9 +133,9 @@ export function matchReenumeratedPort(
  * deadline), then polls `navigator.serial.getPorts()` for the matching port,
  * so no user gesture is required.
  */
-async function waitForPortReappear(saved: SerialPort): Promise<SerialPort> {
+async function waitForPortReappear(saved: SerialPort, words: Words): Promise<SerialPort> {
   if (typeof navigator === "undefined" || !("serial" in navigator)) {
-    throw new Error("Web Serial is not available");
+    throw new Error(words("noWebSerial"));
   }
   const savedInfo = saved.getInfo();
   const goneBy = Date.now() + PORT_DISAPPEAR_MAX_MS;
@@ -142,13 +146,11 @@ async function waitForPortReappear(saved: SerialPort): Promise<SerialPort> {
   }
   const deadline = Date.now() + PORT_POLL_MAX_MS;
   while (Date.now() < deadline) {
-    const port = matchReenumeratedPort(saved, savedInfo, await navigator.serial.getPorts());
+    const port = matchReenumeratedPort(saved, savedInfo, await navigator.serial.getPorts(), words);
     if (port) return port;
     await delay(PORT_POLL_INTERVAL_MS);
   }
-  throw new Error(
-    `Serial port did not reappear within ${PORT_POLL_MAX_MS / 1000}s`,
-  );
+  throw new Error(words("portGone", { seconds: PORT_POLL_MAX_MS / 1000 }));
 }
 
 /**
@@ -161,6 +163,7 @@ async function reconnectMavlink(
   port: SerialPort,
   droneId: string,
   budgetMs: number,
+  words: Words,
 ): Promise<void> {
   const deadline = Date.now() + budgetMs;
   let lastError: unknown = null;
@@ -179,12 +182,12 @@ async function reconnectMavlink(
       await delay(PORT_POLL_INTERVAL_MS);
     }
   } while (Date.now() < deadline);
-  throw new Error(`MAVLink did not come back within ${Math.round(budgetMs / 1000)} s: ${errorText(lastError)}`);
+  throw new Error(words("noMavlink", { seconds: Math.round(budgetMs / 1000), reason: errorText(lastError) }));
 }
 
 /** The CPORT write that keeps the next boot out of SLCAN, or why it failed. */
-async function clearRouting(protocol: DroneProtocol): Promise<string | null> {
-  const failure = await writeParam(protocol, "CAN_SLCAN_CPORT", 0);
+async function clearRouting(protocol: DroneProtocol, words: Words): Promise<string | null> {
+  const failure = await writeParam(protocol, "CAN_SLCAN_CPORT", 0, words);
   if (failure !== null) return failure;
   try {
     await protocol.commitParamsToFlash();
@@ -201,6 +204,7 @@ async function clearRouting(protocol: DroneProtocol): Promise<string | null> {
  */
 async function rollback(
   protocol: DroneProtocol,
+  words: Words,
   reason: string,
   handedOver?: { port: SerialPort; droneId: string; timeoutSec: number },
 ): Promise<never> {
@@ -210,25 +214,25 @@ async function rollback(
     store.markReconnecting();
     try {
       await reconnectMavlink(
-        protocol, handedOver.port, handedOver.droneId, handedOver.timeoutSec * 1000 + EXIT_REVERT_MARGIN_MS,
+        protocol, handedOver.port, handedOver.droneId, handedOver.timeoutSec * 1000 + EXIT_REVERT_MARGIN_MS, words,
       );
     } catch (err) {
       left = errorText(err);
     }
   }
-  if (left === null) left = await clearRouting(protocol);
+  if (left === null) left = await clearRouting(protocol, words);
   const text = left === null
     ? reason
-    : `${reason}. CAN_SLCAN_CPORT was not cleared (${left}): set it to 0, or the next boot routes CAN to SLCAN again.`;
+    : words("routingLeft", { reason, left });
   store.markError(text);
   throw new Error(text);
 }
 
 /** Write one param; a refused or failed write yields its reason, success yields null. */
-async function writeParam(protocol: DroneProtocol, name: string, value: number): Promise<string | null> {
+async function writeParam(protocol: DroneProtocol, name: string, value: number, words: Words): Promise<string | null> {
   try {
     const result = await protocol.setParameter(name, value);
-    return result.success ? null : result.message || "rejected by the FC";
+    return result.success ? null : result.message || words("refused");
   } catch (err) {
     return errorText(err);
   }
@@ -249,17 +253,15 @@ async function writeParam(protocol: DroneProtocol, name: string, value: number):
 export async function enterSlcanMode(
   opts: EnterSlcanOpts,
 ): Promise<SlcanSession> {
-  const { protocol, droneId, bus, bitrate, timeoutSec } = opts;
+  const { protocol, droneId, bus, bitrate, timeoutSec, words } = opts;
   if (!Number.isInteger(timeoutSec) || timeoutSec < 1 || timeoutSec > SLCAN_TIMEOUT_MAX_S) {
-    throw new Error(
-      `SLCAN timeout must be an integer 1..${SLCAN_TIMEOUT_MAX_S} s (CAN_SLCAN_TIMOUT is an INT8; 0 would never return the port to MAVLink)`,
-    );
+    throw new Error(words("badTimeout", { max: SLCAN_TIMEOUT_MAX_S }));
   }
 
   const transport = (protocol as unknown as { transport?: Transport }).transport;
   const savedPort = transport ? getSerialPort(transport) : null;
   if (!savedPort) {
-    throw new Error("SLCAN requires direct USB (WebSerial transport)");
+    throw new Error(words("needsUsb"));
   }
 
   const store = useSlcanModeStore.getState();
@@ -282,9 +284,9 @@ export async function enterSlcanMode(
     ["CAN_SLCAN_TIMOUT", timeoutSec],
   ];
   for (const [name, value] of writes) {
-    const failure = await writeParam(protocol, name, value);
+    const failure = await writeParam(protocol, name, value, words);
     if (failure !== null) {
-      return rollback(protocol, `Failed to set ${name}=${value}: ${failure}`);
+      return rollback(protocol, words, words("notSet", { name, value: String(value), reason: failure }));
     }
   }
   try {
@@ -312,10 +314,10 @@ export async function enterSlcanMode(
     }
     await delay(REBOOT_SETTLE_MS);
     try {
-      port = await waitForPortReappear(savedPort);
-      await reconnectMavlink(protocol, port, droneId, POST_REBOOT_MAVLINK_MS);
+      port = await waitForPortReappear(savedPort, words);
+      await reconnectMavlink(protocol, port, droneId, POST_REBOOT_MAVLINK_MS, words);
     } catch (err) {
-      return rollback(protocol, `Reboot path failed: ${errorText(err)}`);
+      return rollback(protocol, words, words("restart", { reason: errorText(err) }));
     }
   }
 
@@ -325,7 +327,7 @@ export async function enterSlcanMode(
   try {
     const result = await protocol.setParameter("CAN_SLCAN_SERNUM", 0);
     if (!result.success) {
-      return rollback(protocol, `Failed to set CAN_SLCAN_SERNUM=0: ${result.message || "rejected by the FC"}`);
+      return rollback(protocol, words, words("notSet", { name: "CAN_SLCAN_SERNUM", value: "0", reason: result.message || words("refused") }));
     }
   } catch {
     // The port may already be SLCAN.
@@ -343,7 +345,7 @@ export async function enterSlcanMode(
   try {
     await byteTransport.connectToPort(port, 115200);
   } catch (err) {
-    return rollback(protocol, `Failed to reopen port for SLCAN: ${errorText(err)}`, { port, droneId, timeoutSec });
+    return rollback(protocol, words, words("reopen", { reason: errorText(err) }), { port, droneId, timeoutSec });
   }
 
   const slcanTransport = new SlcanTransport(byteTransport, true);
@@ -351,13 +353,13 @@ export async function enterSlcanMode(
     await slcanTransport.open({ bitrate });
   } catch (err) {
     await byteTransport.disconnect().catch(() => {});
-    return rollback(protocol, `SLCAN handshake failed: ${errorText(err)}`, { port, droneId, timeoutSec });
+    return rollback(protocol, words, words("handshake", { reason: errorText(err) }), { port, droneId, timeoutSec });
   }
 
   useSlcanModeStore.getState().markActive();
 
   const exitFn = () =>
-    exitSlcanMode({ slcanTransport, port, timeoutSec, protocol, droneId });
+    exitSlcanMode({ slcanTransport, port, timeoutSec, protocol, droneId, words });
   // Register the closure on the store so the top-of-shell banner can
   // drive a "Resume MAVLink" button without needing a direct reference
   // back to the panel that triggered entry.
@@ -373,6 +375,7 @@ interface ExitOpts {
   timeoutSec: number;
   protocol: DroneProtocol;
   droneId: string;
+  words: Words;
 }
 
 /**
@@ -383,7 +386,7 @@ interface ExitOpts {
  * committed so a later boot does not route CAN to SLCAN.
  */
 async function exitSlcanMode(opts: ExitOpts): Promise<void> {
-  const { slcanTransport, port, timeoutSec, protocol, droneId } = opts;
+  const { slcanTransport, port, timeoutSec, protocol, droneId, words } = opts;
   const store = useSlcanModeStore.getState();
   store.beginExiting();
 
@@ -398,18 +401,18 @@ async function exitSlcanMode(opts: ExitOpts): Promise<void> {
   // 2. Reopen the port as MAVLink once the FC's idle watchdog reverts it.
   store.markReconnecting();
   try {
-    await reconnectMavlink(protocol, port, droneId, timeoutSec * 1000 + EXIT_REVERT_MARGIN_MS);
+    await reconnectMavlink(protocol, port, droneId, timeoutSec * 1000 + EXIT_REVERT_MARGIN_MS, words);
   } catch (err) {
-    store.markError(`Failed to reopen MAVLink: ${errorText(err)}`);
+    store.markError(words("mavlinkReopen", { reason: errorText(err) }));
     throw err;
   }
 
   // 3. Clear the routing so the next boot does not re-enter SLCAN.
-  const failure = await clearRouting(protocol);
+  const failure = await clearRouting(protocol, words);
   if (failure !== null) {
     // MAVLink works again, so the caller's own result stands; the banner says
     // what is left to do.
-    store.markError(`MAVLink is back, but CAN_SLCAN_CPORT was not cleared (${failure}): set it to 0, or the next boot routes CAN to SLCAN again.`);
+    store.markError(words("mavlinkBack", { left: failure }));
     return;
   }
 

@@ -56,7 +56,7 @@ export function SensorHealthGrid({
   if (!sensors && fcLive && health.heard) {
     return (
       <div className={cn("text-xs text-status-error", className)} data-telemetry-stale>
-        Sensors · {t("telemetryNone")}
+        {t("noSensors")}
       </div>
     );
   }

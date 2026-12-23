@@ -12,67 +12,51 @@ import { Check, X, AlertTriangle, RefreshCw, CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BulkTrimFix, RcNeutralQuickFix } from "./PreArmTrimFix";
 
-// ── Quick-fix types ─────────────────────────────────────────
-
 interface QuickFixAction {
-  type: string;
-  label: string;
-  context: Record<string, unknown>;
+  type: "rc-set-trim";
+  channelNumber: number;
 }
 
 interface PreArmMessage {
   text: string;
-  suggestion: string;
+  /** The `preArm.advice` key of what to do about it. */
+  advice: string;
   quickFix: QuickFixAction | null;
 }
 
-// ── Fix database ────────────────────────────────────────────
+/** What a failure text contains, and the `preArm.advice` key it leads to; the first match counts. */
+const ADVICE: readonly (readonly [pattern: string, advice: string])[] = [
+  ["compass not calibrated", "compass"],
+  ["accelerometers not calibrated", "accelerometer"],
+  ["barometer not healthy", "barometer"],
+  ["gps not found", "gpsMissing"],
+  ["radio failsafe", "radio"],
+  ["battery failsafe", "battery"],
+  ["logging not started", "logging"],
+  ["fence requires position", "fencePosition"],
+  ["check firmware", "firmware"],
+  ["gyros not calibrated", "gyroscope"],
+  ["need 3d fix", "fix"],
+  ["bad velocity", "velocity"],
+  ["high magnetic interference", "magnetic"],
+  ["check board voltage", "boardVoltage"],
+  ["hardware safety switch", "safetySwitch"],
+  ["on disabled channel", "outputDisabled"],
+  ["is not neutral", "stickNotNeutral"],
+  ["not healthy", "sensorUnhealthy"],
+  ["gps 1", "gpsQuality"],
+];
 
-/** Common pre-arm failure messages and their fix suggestions. */
-const FIX_DATABASE: Record<string, string> = {
-  "compass not calibrated": "Open Setup → Calibration and calibrate the compass",
-  "accelerometers not calibrated": "Open Setup → Calibration and calibrate the accelerometer",
-  "barometer not healthy": "Check barometer sensor connection",
-  "gps not found": "Check GPS module connection and wiring",
-  "radio failsafe": "Check RC transmitter is on and bound",
-  "battery failsafe": "Check battery voltage or adjust BATT_LOW_VOLT",
-  "logging not started": "Insert SD card or check LOG_BACKEND_TYPE",
-  "fence requires position": "Wait for GPS 3D fix before enabling geofence",
-  "check firmware": "Firmware may need updating",
-  "gyros not calibrated": "Keep vehicle still and run Gyro calibration",
-  "need 3d fix": "Wait for GPS to acquire 3D fix",
-  "bad velocity": "Wait for EKF to settle",
-  "high magnetic interference": "Move vehicle away from metal objects",
-  "check board voltage": "Check power supply voltage",
-  "hardware safety switch": "Press safety switch on vehicle",
-  "on disabled channel": "A servo function is on an output that its timer group has switched off. Outputs on one hardware timer must all use the same protocol (PWM or DShot). Open Setup → Outputs to see the timer groups and move the function to a group without DShot motors.",
-  "is not neutral": "The stick rests outside its dead zone (RCx_TRIM ± RCx_DZ). Open Setup → Receiver, check the live value, then set RCx_TRIM to where the stick rests or raise RCx_DZ.",
-  "not healthy": "Sensor reporting unhealthy — check wiring and connections, or wait for sensor to initialize",
-  "gps 1": "Check GPS module connection, ensure antenna has clear sky view, wait for 3D fix",
-};
-
-function findSuggestion(text: string): string {
+function findAdvice(text: string): string {
   const lower = text.toLowerCase();
-  for (const [pattern, suggestion] of Object.entries(FIX_DATABASE)) {
-    if (lower.includes(pattern)) return suggestion;
-  }
-  return "Check vehicle hardware and configuration";
+  return ADVICE.find(([pattern]) => lower.includes(pattern))?.[1] ?? "other";
 }
-
-// ── Quick-fix detection ─────────────────────────────────────
 
 const RC_NEUTRAL_REGEX = /\(RC(\d+)\)\s*is not neutral/i;
 
 function findQuickFix(text: string): QuickFixAction | null {
   const match = text.match(RC_NEUTRAL_REGEX);
-  if (match) {
-    return {
-      type: "rc-set-trim",
-      label: `Set RC${match[1]} Trim to Current`,
-      context: { channelNumber: parseInt(match[1], 10) },
-    };
-  }
-  return null;
+  return match ? { type: "rc-set-trim", channelNumber: parseInt(match[1], 10) } : null;
 }
 
 // ── Main component ──────────────────────────────────────────
@@ -89,7 +73,7 @@ const STATUSTEXT_WINDOW_MS = 3000;
 /** Append a failure row unless the same text is already listed. */
 function appendFailure(prev: PreArmMessage[], text: string): PreArmMessage[] {
   if (prev.some((f) => f.text === text)) return prev;
-  return [...prev, { text, suggestion: findSuggestion(text), quickFix: findQuickFix(text) }];
+  return [...prev, { text, advice: findAdvice(text), quickFix: findQuickFix(text) }];
 }
 
 /**
@@ -213,7 +197,7 @@ export function PreArmChecks({ className }: { className?: string }) {
             if (rcFailures.length >= 2) {
               return (
                 <BulkTrimFix
-                  channels={rcFailures.map(f => f.quickFix!.context.channelNumber as number)}
+                  channels={rcFailures.map(f => f.quickFix!.channelNumber)}
                   onFixed={runCheck}
                 />
               );
@@ -228,13 +212,13 @@ export function PreArmChecks({ className }: { className?: string }) {
                   <span className="text-text-primary font-medium">{failure.text}</span>
                   <p className="text-text-tertiary text-xs">
                     <AlertTriangle size={12} className="inline mr-0.5" />
-                    {failure.suggestion}
+                    {t(`advice.${failure.advice}`)}
                   </p>
                 </div>
               </div>
               {failure.quickFix?.type === "rc-set-trim" && (
                 <RcNeutralQuickFix
-                  channelNumber={failure.quickFix.context.channelNumber as number}
+                  channelNumber={failure.quickFix.channelNumber}
                   onTrimApplied={runCheck}
                 />
               )}

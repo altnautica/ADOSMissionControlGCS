@@ -24,7 +24,7 @@ import { useDemoModule } from "@/lib/demo/load";
 import { useGroundStationPoll } from "./use-gs-poll";
 
 /** How often the waiting list is re-read. Invites live for two minutes. */
-const POLL_MS = 2000;
+const POLL_MS = 5000;
 
 export interface PhoneReceiversCardProps {
   agentUrl: string;

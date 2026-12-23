@@ -10,6 +10,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { ManagedDrone } from "@/stores/drone-manager";
 import type { FirmwareStack, ManifestBoard } from "@/lib/protocol/firmware/types";
 import { apManifest } from "./manifests";
@@ -27,6 +28,7 @@ export function useArduPilotFirmware(
   firmwareStack: FirmwareStack,
   drone: ManagedDrone | null,
 ) {
+  const t = useTranslations("flashTool.state");
   const [apBoards, setApBoards] = useState<ManifestBoard[]>([]);
   const [apLoading, setApLoading] = useState(false);
   const [apError, setApError] = useState("");
@@ -42,7 +44,7 @@ export function useArduPilotFirmware(
       const boardList = await apManifest.getBoards();
       setApBoards(boardList);
       if (boardList.length > 0 && !selectedApBoard) setSelectedApBoard(boardList[0].name);
-    } catch (err) { setApError(err instanceof Error ? err.message : "Failed to load ArduPilot manifest"); }
+    } catch (err) { setApError(err instanceof Error ? err.message : t("loadArduPilotFailed")); }
     finally { setApLoading(false); }
   }
 
