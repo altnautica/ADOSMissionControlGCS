@@ -152,11 +152,11 @@ jobs:
         env:
           NEXT_PUBLIC_DEMO_MODE: 'true'
           NODE_OPTIONS: --max-old-space-size=6144
-      - name: Open every main surface
+      - name: Open every main surface and settings page
         run: |
           npm start > server.log 2>&1 &
           timeout 60 bash -c 'until curl -sf http://127.0.0.1:4000/ > /dev/null; do sleep 1; done'
-          npx playwright test demo-smoke
+          npx playwright test demo-smoke settings-walk
       - name: Upload traces and server log
         if: failure()
         uses: actions/upload-artifact@v7
