@@ -8,6 +8,7 @@
 
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { IntlWrapper } from "../../../tests/helpers/intl-wrapper";
 
 vi.mock("@/lib/param-cache-idb", () => ({
   cachePanelToIDB: () => Promise.resolve(),
@@ -45,8 +46,7 @@ function setup() {
 
 async function stage(yaw: number) {
   const hook = renderHook(() =>
-    usePanelParams({ paramNames: NAMES, panelId: "fixed-limits" }),
-  );
+    usePanelParams({ paramNames: NAMES, panelId: "fixed-limits" }), { wrapper: IntlWrapper });
   await waitFor(() => expect(hook.result.current.hasLoaded).toBe(true));
   act(() => {
     hook.result.current.setLocalValue("FLOW_FXSCALER", 20);

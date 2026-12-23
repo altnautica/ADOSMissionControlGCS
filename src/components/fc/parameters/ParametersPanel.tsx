@@ -26,11 +26,16 @@ import { ParamDefaultsDiff } from "./ParamDefaultsDiff";
 import { FavoritesQuickAccess } from "./FavoritesQuickAccess";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { useDroneManager } from "@/stores/drone-manager";
+import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
+import { isParamListStale } from "@/stores/param-list-cache";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
 import { resolveParamDocContext, type ParamDocContext } from "@/lib/protocol/param-docs";
 import { differsFromDefault } from "@/lib/protocol/param-defaults";
+import { RebootRequiredBanner } from "@/components/indicators/RebootRequiredBanner";
 import { useArmedLock } from "@/hooks/use-armed-lock";
+import { useFavouriteParams } from "@/hooks/use-favourite-params";
+import { useFcKeyboardShortcuts } from "@/hooks/use-fc-keyboard-shortcuts";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { FcPage } from "../workbench/FcPage";
 import { EmptyNote, FillPage } from "../workbench/full-page";
@@ -59,10 +64,10 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 export function ParametersPanel() {
   const t = useTranslations("parameters");
   const {
-    parameters, metadata, defaults, loading, progress, error, downloadParams, applyWritten,
+    parameters, metadata, metadataFailed, defaults, loading, partial, progress, error, downloadParams, applyWritten,
     modified, fcParamMap, saving, writeProgress, writeChanges,
     showRebootPrompt, setShowRebootPrompt,
-    stage: handleModify, revert: handleRevert, writeStaged, resetToDefaults, reboot: handleReboot,
+    stage: handleModify, unstage, revert: handleRevert, writeStaged, resetToDefaults, reboot: handleReboot,
     exportMissionPlanner: handleExport, exportQgc: handleExportQgc,
   } = useParameterEdits();
   const [filter, setFilter] = useState("");
@@ -76,7 +81,8 @@ export function ParametersPanel() {
   const [showCompare, setShowCompare] = useState(false);
   const [showDefaultsDiff, setShowDefaultsDiff] = useState(false);
   const columnVisibility = useSettingsStore((s) => s.paramColumns);
-  const favoriteParams = useSettingsStore((s) => s.favoriteParams);
+  const { any: hasFavourites, isFavourite } = useFavouriteParams();
+  const [applying, setApplying] = useState(false);
   const pendingParamSearch = useUiStore((s) => s.pendingParamSearch);
   const setPendingParamSearch = useUiStore((s) => s.setPendingParamSearch);
   // Subscribe to selected drone vehicleInfo so docs links update when connect/select changes.
@@ -93,6 +99,8 @@ export function ParametersPanel() {
     if (!id) return null;
     return s.drones.get(id)?.protocol ?? null;
   });
+
+  const firmware = vehicleInfo?.firmwareType ?? null;
 
   // Gates the one control here that is unsafe in flight, a factory reset of
   // every parameter; single writes stay allowed behind the armed confirmation.
@@ -145,9 +153,9 @@ export function ParametersPanel() {
         return defaultValue !== undefined && differsFromDefault(modified.get(p.name) ?? p.value, defaultValue);
       });
     }
-    if (showFavorites) result = result.filter((p) => favoriteParams.includes(p.name));
+    if (showFavorites) result = result.filter((p) => isFavourite(p.name));
     return result;
-  }, [parameters, category, showNonDefault, showFavorites, favoriteParams, modified, defaults]);
+  }, [parameters, category, showNonDefault, showFavorites, isFavourite, modified, defaults]);
 
   const handleSave = useCallback(() => {
     if (modified.size > 0) setShowWriteConfirm(true);
@@ -163,14 +171,21 @@ export function ParametersPanel() {
     await resetToDefaults();
   }, [resetToDefaults]);
 
+  const saveShortcut = useFcPanelActionsStore((s) => s.saveToRam);
+  const refreshShortcut = useFcPanelActionsStore((s) => s.refresh);
+  useFcKeyboardShortcuts(saveShortcut ?? undefined, refreshShortcut ?? undefined);
+  // Betaflight and iNav have no command for it.
+  const canReset = !selectedProtocol?.facets?.msp;
+
   // Close the compare view only when all of it landed, so the failures stay in
-  // front of the operator. What landed shows at once; reading the vehicle again
-  // drops staged edits, so it asks about them first.
+  // front of the operator. What landed shows at once; the list is read again
+  // only when the file switched something on or off that brings parameters with
+  // it, and that drops staged edits, so it asks about them first.
   const handleCompareApplied = useCallback(({ protocol, written, allLanded, rebootRequired }: ParamCompareApplied) => {
     if (allLanded) setShowCompare(false);
     if (rebootRequired) setShowRebootPrompt(true);
     applyWritten(protocol, written);
-    guardLeave(() => void downloadParams());
+    if (isParamListStale(protocol)) guardLeave(() => void downloadParams());
   }, [applyWritten, downloadParams, setShowRebootPrompt]);
 
   return (
@@ -189,16 +204,18 @@ export function ParametersPanel() {
           </span>
         }
       >
+        <RebootRequiredBanner className="mx-0" />
+        {metadataFailed && <p role="status" className="mb-2 text-xs text-status-warning">{t("metadataFailed")}</p>}
         <FillPage>
           <ParameterSearchFilter filter={filter} onFilterChange={changeFilter}
             showModifiedOnly={showModifiedOnly} onToggleModified={() => setShowModifiedOnly(!showModifiedOnly)}
             showNonDefault={showNonDefault && defaults !== null} onToggleNonDefault={() => setShowNonDefault(!showNonDefault)} defaultsKnown={defaults !== null}
             showFavorites={showFavorites} onToggleFavorites={() => setShowFavorites(!showFavorites)}
             paramCount={parameters.length} modifiedCount={modified.size}
-            loading={loading} saving={saving} progress={progress} writeProgress={writeProgress}
-            onExport={handleExport} onExportQgc={handleExportQgc} onCompare={() => setShowCompare(true)}
+            loading={loading} partial={partial} saving={saving} progress={progress} writeProgress={writeProgress}
+            onExport={handleExport} onExportQgc={selectedProtocol?.facets?.msp ? undefined : handleExportQgc} onCompare={() => setShowCompare(true)}
             onDefaultsDiff={() => setShowDefaultsDiff(true)}
-            onRevert={handleRevert} onResetDefaults={() => setShowResetConfirm(true)}
+            onRevert={handleRevert} onResetDefaults={canReset ? () => setShowResetConfirm(true) : undefined}
             resetBlocked={isHardBlocked} resetBlockedReason={hardBlockMessage}
             onSave={handleSave} />
           {!loading && parameters.length === 0 ? (
@@ -227,11 +244,11 @@ export function ParametersPanel() {
                 </nav>
               )}
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                {favoriteParams.length > 0 && !showFavorites && (
-                  <FavoritesQuickAccess parameters={parameters} favoriteParams={favoriteParams}
-                    modified={modified} onModify={handleModify} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility} />
+                {hasFavourites && !showFavorites && (
+                  <FavoritesQuickAccess parameters={parameters} firmware={firmware}
+                    modified={modified} onModify={handleModify} onUnstage={unstage} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility} />
                 )}
-                <ParameterGrid parameters={filteredParams} modified={modified} onModify={handleModify}
+                <ParameterGrid parameters={filteredParams} modified={modified} onModify={handleModify} onUnstage={unstage} firmware={firmware}
                   filter={debouncedFilter} showModifiedOnly={showModifiedOnly} metadata={metadata} defaults={defaults} columnVisibility={columnVisibility}
                   docContext={docContext} docsLinkLabel={t("docsLink")} focusParam={focusParam} focusRequest={focusRequest} />
               </div>
@@ -244,8 +261,8 @@ export function ParametersPanel() {
       <ConfirmDialog open={showResetConfirm} onCancel={() => setShowResetConfirm(false)} onConfirm={handleResetConfirm}
         title={t("resetTitle")} message={t("resetMessage")}
         confirmLabel={t("resetConfirmLabel")} variant="danger" />
-      <Modal open={showCompare} onClose={() => setShowCompare(false)} title={t("compareTitle")} className="max-w-3xl">
-        <ParamCompare fcParams={fcParamMap} metadata={metadata} onApplied={handleCompareApplied} />
+      <Modal open={showCompare} onClose={() => setShowCompare(false)} closeBlocked={applying} title={t("compareTitle")} className="max-w-3xl">
+        <ParamCompare fcParams={fcParamMap} partial={partial} metadata={metadata} onApplied={handleCompareApplied} onApplying={setApplying} />
       </Modal>
       <Modal open={showDefaultsDiff} onClose={() => setShowDefaultsDiff(false)} title={t("compareDefaults")} className="max-w-3xl">
         <ParamDefaultsDiff parameters={parameters} modified={modified} defaults={defaults} />

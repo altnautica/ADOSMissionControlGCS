@@ -17,8 +17,8 @@ import { cn } from "@/lib/utils";
 
 export interface BrowsedSetting {
   name: string;
-  /** Its value as text. */
-  value: string;
+  /** Its value as text. A function is called for the rows in view only. */
+  value: string | (() => string);
   /** Searched beside the name. */
   about?: string;
   changed: boolean;
@@ -72,7 +72,7 @@ export function SettingsBrowser({ settings, loading, detail }: {
                 >
                   {s.changed && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent-primary" />}
                   <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                  <span className="max-w-[45%] truncate text-text-primary">{s.value}</span>
+                  <span className="max-w-[45%] truncate text-text-primary">{typeof s.value === "function" ? s.value() : s.value}</span>
                 </button>
               );
             })}

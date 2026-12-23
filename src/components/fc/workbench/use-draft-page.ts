@@ -8,12 +8,13 @@
  * @license GPL-3.0-only
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
 import { useSettingsParams } from "@/hooks/use-settings-params";
 import { useSaveQuestionStore } from "@/stores/param-save-question-store";
 import type { DroneProtocol } from "@/lib/protocol/types";
+import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import type { PageChanges } from "./ChangeBar";
 
 export interface DraftPageOptions<T> {
@@ -64,6 +65,18 @@ export function useDraftPage<T>({ id, initial, read, write, count, problem, conf
   });
   const { values, saved, dirty, saving } = panel;
   const changed = useMemo(() => (dirty ? count(values, saved) : 0), [dirty, count, values, saved]);
+
+  const { write: writePage, read: readPage, isArmed, lockMessage } = panel;
+  useEffect(() => {
+    const { register, unregister } = useFcPanelActionsStore.getState();
+    const saveAll = async () => {
+      if (changed === 0) return { attempted: 0, ok: true };
+      // The shortcut is refused where the button is off.
+      return isArmed ? { attempted: changed, ok: false, message: lockMessage } : { attempted: changed, ...(await writePage()) };
+    };
+    register(saveAll, readPage);
+    return () => unregister(saveAll);
+  }, [changed, isArmed, lockMessage, writePage, readPage]);
 
   const save = async () => {
     const { ok, message } = await panel.write();

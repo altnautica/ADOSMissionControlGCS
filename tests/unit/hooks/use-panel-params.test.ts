@@ -9,6 +9,7 @@
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
+import { IntlWrapper } from "../../helpers/intl-wrapper";
 
 const { protocol } = vi.hoisted(() => ({
   protocol: {
@@ -46,8 +47,7 @@ beforeEach(() => {
 describe("usePanelParams", () => {
   it("reads optional-only names and exposes their values", async () => {
     const { result } = renderHook(() =>
-      usePanelParams({ paramNames: REQUIRED, optionalParams: OPTIONAL, panelId: "test-optional" }),
-    );
+      usePanelParams({ paramNames: REQUIRED, optionalParams: OPTIONAL, panelId: "test-optional" }), { wrapper: IntlWrapper });
 
     await waitFor(() => expect(result.current.hasLoaded).toBe(true));
 
@@ -62,8 +62,7 @@ describe("usePanelParams", () => {
 
   it("requests a name listed in both sets only once", async () => {
     const { result } = renderHook(() =>
-      usePanelParams({ paramNames: REQUIRED, optionalParams: REQUIRED, panelId: "test-dedupe" }),
-    );
+      usePanelParams({ paramNames: REQUIRED, optionalParams: REQUIRED, panelId: "test-dedupe" }), { wrapper: IntlWrapper });
     await waitFor(() => expect(result.current.hasLoaded).toBe(true));
     expect(protocol.getParameter).toHaveBeenCalledTimes(1);
   });

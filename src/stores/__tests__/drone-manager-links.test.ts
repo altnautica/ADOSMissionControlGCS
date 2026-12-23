@@ -197,7 +197,6 @@ describe("vehicle identity after connect (GC-16)", () => {
       osSwVersion: 0,
       boardVersion: 140 << 16,
       boardId: 140,
-      uid: 0,
     });
 
     const drone = useDroneManager.getState().drones.get("fc:a");

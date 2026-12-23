@@ -17,8 +17,8 @@ const HOVER: VehicleClass[] = ["copter", "sub"];
 /** The same controllers under the multicopter's prefixes and the quadplane's. */
 function controllers(id: string, vehicleClasses: VehicleClass[], attitude: string, position: string): FcGroupSpec[] {
   const angle = ["ANG_RLL_P", "ANG_PIT_P", "ANG_YAW_P", "ANGLE_MAX", "INPUT_TC", "ACC_R_MAX", "ACC_P_MAX", "ACC_Y_MAX"];
-  const across = ["NE_POS_P", "NE_VEL_P", "NE_VEL_I", "NE_VEL_D", "ANGLE_MAX", "JERK_NE"];
-  const up = ["D_POS_P", "D_VEL_P", "D_ACC_P", "D_ACC_I", "D_ACC_D", "JERK_D"];
+  const across = ["NE_POS_P", "NE_VEL_P", "NE_VEL_I", "NE_VEL_D", "ANGLE_MAX", "NE_JERK"];
+  const up = ["D_POS_P", "D_VEL_P", "D_ACC_P", "D_ACC_I", "D_ACC_D", "D_JERK"];
   const named = (prefix: string, stems: string[]) => fields(...stems.map((stem) => `${prefix}_${stem}`));
   return [
     { id: `${id}-angle`, title: "holdAngle", vehicleClasses, fields: named(attitude, angle) },

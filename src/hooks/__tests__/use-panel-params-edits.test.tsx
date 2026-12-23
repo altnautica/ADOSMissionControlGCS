@@ -7,6 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
+import { IntlWrapper } from "../../../tests/helpers/intl-wrapper";
 
 vi.mock("@/lib/param-cache-idb", () => ({
   cachePanelToIDB: () => Promise.resolve(),
@@ -46,7 +47,7 @@ afterEach(() => {
 });
 
 async function open() {
-  const { result } = renderHook(() => usePanelParams({ paramNames: NAMES, panelId: "edits" }));
+  const { result } = renderHook(() => usePanelParams({ paramNames: NAMES, panelId: "edits" }), { wrapper: IntlWrapper });
   await act(async () => {});
   return {
     page: () => result.current,

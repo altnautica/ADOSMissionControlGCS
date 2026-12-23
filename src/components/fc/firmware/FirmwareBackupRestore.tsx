@@ -6,9 +6,11 @@ import { Download, Upload, Zap } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { downloadBlob } from "@/lib/download";
-import { parseParamFile, serializeParamFile, type ParsedParam } from "@/lib/formats/param-file-parser";
+import { parseParamFile, serializeParamFile, type ParsedParamFile } from "@/lib/formats/param-file-parser";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { ParamRestoreDialog } from "./ParamRestoreDialog";
+
+const NOTHING: ParsedParamFile = { params: [], words: [] };
 
 interface FirmwareBackupRestoreProps {
   protocol: DroneProtocol | null;
@@ -43,18 +45,15 @@ export function FirmwareBackupRestore({
   const { toast } = useToast();
   const t = useTranslations("fcToasts.firmware");
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
-  const [restore, setRestore] = useState<{ fileName: string; entries: ParsedParam[] } | null>(null);
+  const [restore, setRestore] = useState<{ fileName: string; file: ParsedParamFile } | null>(null);
 
   const handleBackupParams = useCallback(async () => {
     if (!protocol) return;
 
     onMessage(tk("downloading"));
     try {
-      const params = (await protocol.getAllParameters()).filter((p) => p.text === undefined);
-      const text = serializeParamFile(
-        params.map((p) => ({ name: p.name, value: p.value, type: p.type })),
-        { format: "mp" },
-      );
+      const params = await protocol.getAllParameters();
+      const text = serializeParamFile(params, { format: "mp" });
       const blob = new Blob([text], { type: "text/plain" });
       downloadBlob(blob, `params-backup-${Date.now()}.param`);
       onMessage(tk("backedUp", { count: params.length }));
@@ -80,12 +79,12 @@ export function FirmwareBackupRestore({
       if (!file) return;
       // Mission Planner (NAME,VALUE / NAME VALUE) and QGC
       // (SYSID COMPID NAME VALUE TYPE) files both parse here.
-      const entries = parseParamFile(await file.text());
-      if (entries.length === 0) {
+      const parsed = parseParamFile(await file.text());
+      if (parsed.params.length + parsed.words.length === 0) {
         toast(t("restoreNoParams"), "error");
         return;
       }
-      setRestore({ fileName: file.name, entries });
+      setRestore({ fileName: file.name, file: parsed });
     };
     input.click();
   }, [isHardBlocked, hardBlockMessage, toast, t]);
@@ -125,7 +124,8 @@ export function FirmwareBackupRestore({
         open={restore !== null}
         sourceLabel={restore?.fileName ?? ""}
         targetLabel={targetLabel}
-        entries={restore?.entries ?? []}
+        entries={restore?.file.params ?? NOTHING.params}
+        words={restore?.file.words}
         protocol={protocol}
         onClose={() => setRestore(null)}
         onApplied={() => onMessage(tk("restored"))}

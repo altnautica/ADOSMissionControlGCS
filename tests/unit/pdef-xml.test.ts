@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { trimDescription } from "../../scripts/param-metadata/_shared.mjs";
 import { parsePdefXml } from "../../scripts/param-metadata/_pdef-xml.mjs";
 
 interface Meta {
@@ -16,6 +17,7 @@ interface Meta {
   range?: { min: number; max: number };
   units?: string;
   advanced?: boolean;
+  rebootRequired?: boolean;
 }
 
 const XML = `<paramfile><vehicles><parameters name="ArduCopter">
@@ -29,7 +31,7 @@ const XML = `<paramfile><vehicles><parameters name="ArduCopter">
     <bitmask><bit code="0">Max altitude</bit><bit code="1">Circle</bit></bitmask>
   </param>
   <param humanName="RTL Alt" name="ArduCopter:RTL_ALT" documentation="RTL altitude in &amp;quot;cm&amp;quot;." user="Standard">
-    <field name="Units">cm</field><field name="Range">200 300000</field>
+    <field name="Units">cm</field><field name="Range">200 300000</field><field name="RebootRequired">True</field>
   </param>
 </parameters></vehicles></paramfile>`;
 
@@ -58,6 +60,8 @@ describe("parsePdefXml", () => {
   it("parses range + units, strips the vehicle prefix, and decodes entities", () => {
     const p = m.get("RTL_ALT")!;
     expect(p.range).toEqual({ min: 200, max: 300000 });
+    expect(p.rebootRequired).toBe(true);
+    expect(m.get("FENCE_TYPE")!.rebootRequired).toBeUndefined();
     expect(p.units).toBe("cm");
     expect(p.name).toBe("RTL_ALT");
   });
@@ -65,5 +69,16 @@ describe("parsePdefXml", () => {
   it("maps user → advanced", () => {
     expect(m.get("ACRO_RP_EXPO")!.advanced).toBe(true);
     expect(m.get("FENCE_TYPE")!.advanced).toBe(false);
+  });
+});
+
+describe("trimDescription", () => {
+  it("keeps every sentence, with its warning at the end", () => {
+    expect(trimDescription("Sets the rate. WARNING: remove the propellers first. ")).toBe("Sets the rate. WARNING: remove the propellers first.");
+  });
+  it("ends a very long one at a word", () => {
+    const text = trimDescription("words ".repeat(200))!;
+    expect(text.length).toBeLessThanOrEqual(600);
+    expect(text).toMatch(/words…$/);
   });
 });

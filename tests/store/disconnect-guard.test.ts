@@ -116,7 +116,7 @@ describe("operator disconnect", () => {
   it("keeps the link up until the flash commit is answered", async () => {
     const reply = Promise.withResolvers<void>();
     const { events } = addWebSocketDrone("ws-2", () => reply.promise);
-    useParamSafetyStore.getState().trackWrite("ws-2", "ATC_RAT_RLL_P", 0.1, 0.2, "pid");
+    useParamSafetyStore.getState().trackWrites("ws-2", [{ paramName: "ATC_RAT_RLL_P", oldValue: 0.1, newValue: 0.2, panel: "pid" }]);
     const { result } = renderHook(() => useDisconnectGuard(), { wrapper: IntlWrapper });
 
     act(() => result.current.requestDisconnect("ws-2"));

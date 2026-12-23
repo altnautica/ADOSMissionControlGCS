@@ -52,26 +52,24 @@ export function firmwareTypeToVehicle(ft: FirmwareType): ArduPilotVehicle | null
 
 // ── Cache ─────────────────────────────────────────────────────
 
-/** Bundled metadata, keyed by firmwareType. */
-const memoryCache = new Map<FirmwareType, Map<string, ParamMetadata>>();
+/** Betaflight's bundled metadata with the adapter's own parameters over it, kept while the bundled map is the same one. */
+const withVirtual = new WeakMap<Map<string, ParamMetadata>, Map<string, ParamMetadata>>();
 
 /** Bundled metadata with the vehicle's own over it, for one connection. Every
  *  configuration page asks, and the vehicle serves the file over a slow link. */
 const liveCache = new WeakMap<DroneProtocol, Promise<Map<string, ParamMetadata>>>();
 
-async function loadCoreParamMetadata(
-  q: ParamMetadataQuery,
-): Promise<Map<string, ParamMetadata>> {
-  const mem = memoryCache.get(q.firmwareType);
-  if (mem) return mem;
-  let base = await loadBundled(q.firmwareType);
-  if (q.firmwareType === "betaflight") {
-    // MSP has no parameter names of its own; the adapter's are described here.
-    const { BF_VIRTUAL_METADATA } = await import("./bf-virtual");
-    base = new Map([...base, ...BF_VIRTUAL_METADATA]);
+async function loadCoreParamMetadata({ firmwareType }: ParamMetadataQuery): Promise<Map<string, ParamMetadata>> {
+  const base = await loadBundled(firmwareType);
+  if (firmwareType !== "betaflight") return base;
+  // MSP has no parameter names of its own; the adapter's are described here.
+  const { BF_VIRTUAL_METADATA } = await import("./bf-virtual");
+  let all = withVirtual.get(base);
+  if (!all) {
+    all = new Map([...base, ...BF_VIRTUAL_METADATA]);
+    withVirtual.set(base, all);
   }
-  memoryCache.set(q.firmwareType, base);
-  return base;
+  return all;
 }
 
 // ── Public API ────────────────────────────────────────────────
@@ -106,13 +104,4 @@ export async function loadParamMetadata(
     liveCache.set(protocol, pending);
   }
   return pending;
-}
-
-/** Drop the cached metadata for a firmware and load it again. */
-export async function refreshParamMetadata(
-  q: ParamMetadataQuery,
-): Promise<Map<string, ParamMetadata>> {
-  memoryCache.delete(q.firmwareType);
-  if (q.protocol) liveCache.delete(q.protocol);
-  return loadParamMetadata(q);
 }

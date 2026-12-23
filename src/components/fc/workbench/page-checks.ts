@@ -11,6 +11,7 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useSaveQuestionStore } from "@/stores/param-save-question-store";
+import type { ParamWords } from "@/lib/fc/param-judgement";
 import type { FcPageSpec, FcProblem, FcValues, FcVehicle } from "./page-spec";
 
 export interface PageChecks {
@@ -18,6 +19,8 @@ export interface PageChecks {
   problem: (values: FcValues, dirty: ReadonlySet<string>) => string | null;
   /** Asks the page's question, when it has one; false keeps the edits unsaved. */
   confirm: (values: FcValues, dirty: ReadonlySet<string>) => Promise<boolean>;
+  /** A parameter's label and its values as the page writes them. */
+  words: (param: string, values: FcValues) => ParamWords;
 }
 
 export function pageProblems(spec: FcPageSpec, values: FcValues, vehicle: FcVehicle): readonly FcProblem[] {
@@ -34,7 +37,7 @@ export function blockingProblem(problems: readonly FcProblem[], dirty: ReadonlyS
   return problems.find(({ params }) => !params || params.some((param) => dirty.has(param)));
 }
 
-export function usePageChecks(spec: FcPageSpec, vehicle: FcVehicle): PageChecks {
+export function usePageChecks(spec: FcPageSpec, vehicle: FcVehicle, words: PageChecks["words"]): PageChecks {
   const t = useTranslations("fcPages");
   return useMemo(() => ({
     problem: (values, dirty) => {
@@ -45,5 +48,6 @@ export function usePageChecks(spec: FcPageSpec, vehicle: FcVehicle): PageChecks 
       const question = spec.confirm?.(values, dirty, vehicle);
       return !question || useSaveQuestionStore.getState().ask(t(question.key, question.values));
     },
-  }), [spec, vehicle, t]);
+    words,
+  }), [spec, vehicle, words, t]);
 }

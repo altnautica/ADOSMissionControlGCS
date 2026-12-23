@@ -18,6 +18,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Meter } from "@/components/ui/meter";
 import { useToast } from "@/components/ui/toast";
 import { downloadBlob } from "@/lib/download";
+import { confirmArmedParamWrite, writeParamBatch } from "@/lib/fc/param-write";
 import { rebootVehicle } from "@/lib/fc/vehicle-restart";
 import type { FtpDirEntry } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";

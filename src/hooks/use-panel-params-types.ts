@@ -5,6 +5,8 @@
  */
 
 import { sameParamValue } from "@/lib/protocol/param-value-codec";
+import type { ParamWords } from "@/lib/fc/param-judgement";
+import type { ParamLimits } from "@/lib/protocol/param-fixed-limits";
 import type { FlashCommitOutcome } from "./use-flash-commit-toast";
 
 export interface PanelParamOptions {
@@ -12,6 +14,8 @@ export interface PanelParamOptions {
   paramNames: readonly string[];
   /** Params that may not exist on all firmware. They fail silently when absent. */
   optionalParams?: readonly string[];
+  /** The names an older release has for a parameter, read when the current one does not answer. */
+  olderNames?: (name: string) => readonly string[];
   /** Panel identifier for tracking */
   panelId: string;
   /** Checked and asked by every save, whatever started it. */
@@ -23,6 +27,14 @@ export interface PanelSaveChecks {
   problem: (params: ReadonlyMap<string, number>, dirty: ReadonlySet<string>) => string | null;
   /** Asks what the operator must agree to first; false keeps the edits unsaved. */
   confirm: (params: ReadonlyMap<string, number>, dirty: ReadonlySet<string>) => Promise<boolean>;
+  /** How the page writes a parameter, for what is said about its value; its own name without one. */
+  words?: (name: string, params: ReadonlyMap<string, number>) => ParamWords;
+}
+
+/** What to tell the operator about a save that finished. */
+export interface SaveReport {
+  message: string;
+  level: "success" | "warning";
 }
 
 /** What a panel shows, and what the vehicle holds as far as it was read or written here. */
@@ -68,13 +80,21 @@ export interface PanelParamActions {
   loadedValue: (name: string) => number | undefined;
   /** Why the last `saveAllToRam` returned false, naming the parameter. */
   lastSaveError: () => string | null;
+  /** What the last save did beyond writing the values; null when there is nothing to add. */
+  lastSaveReport: () => SaveReport | null;
+  /** The value the vehicle holds instead of the one the last save asked for. */
+  settledAt: (name: string) => number | undefined;
+  /** What the vehicle and its documentation say about a parameter's values. */
+  limits: (name: string) => ParamLimits;
   /** Re-read every param from the vehicle, bypassing the protocol's cache.
    *  Edits stay staged: whoever offers it to the operator asks about them. */
   refresh: () => Promise<void>;
   /** Stage a value. A non-number is ignored; the vehicle's own value unstages. */
   setLocalValue: (name: string, value: number) => void;
-  /** Write all dirty params to RAM. Nothing is written when any of them is
-   *  outside its documented range, and it stops when another drone is selected. */
+  /** Write all dirty params. Nothing is written when the vehicle cannot hold
+   *  one of them, a value outside its documented range is asked about, and it
+   *  stops when another drone is selected. Over MSP the save also stores them,
+   *  and reads the page again: the board may have changed some. */
   saveAllToRam: () => Promise<boolean>;
   /** Commit all RAM writes to flash. Reports whether the command reached the
    *  vehicle AND whether the vehicle acknowledged it — a sent-but-unacked

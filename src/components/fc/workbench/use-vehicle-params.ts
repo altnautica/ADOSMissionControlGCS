@@ -7,9 +7,9 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { selectSelectedDrone, selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
-import { ensureParamList, getListedParams, subscribeParamLists } from "@/stores/param-list-cache";
+import { ensureParamList, getListedNames, getListedParams, isParamListStale, refreshParamList, subscribeParamLists } from "@/stores/param-list-cache";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import type { GateVehicle } from "./vehicle-gate";
 
@@ -29,8 +29,7 @@ export function useGateVehicle(): GateVehicle {
 /** The names in the vehicle's list once something has read it; it asks for nothing. */
 function useListedNames(): ReadonlySet<string> | null {
   const protocol = useDroneManager(selectSelectedProtocol);
-  const list = useSyncExternalStore(subscribeParamLists, () => getListedParams(protocol), () => null);
-  return useMemo(() => (list ? new Set(list.map((p) => p.name)) : null), [list]);
+  return useSyncExternalStore(subscribeParamLists, () => getListedNames(protocol), () => null);
 }
 
 export interface VehicleParams {
@@ -38,8 +37,12 @@ export interface VehicleParams {
   status: "loading" | "ready" | "failed";
   /** Values by the vehicle's own names; null until the list is complete. */
   values: ReadonlyMap<string, number> | null;
+  /** Their names. It stays the same set when a value changes. */
+  names: ReadonlySet<string> | null;
   /** Ask for the list again after a failure. */
   retry: () => void;
+  /** Read the list again when the vehicle may have other parameters by now; done at once when not. */
+  refresh: () => Promise<void>;
 }
 
 export function useVehicleParams(): VehicleParams {
@@ -67,19 +70,23 @@ export function useVehicleParams(): VehicleParams {
 
   const values = useMemo(() => {
     if (!list) return null;
-    // Mapped names are cached under the generic spelling on PX4; the pages
-    // speak the vehicle's own.
-    const handler = protocol?.getFirmwareHandler?.() ?? null;
     const byName = new Map<string, number>();
-    for (const p of list) {
-      if (p.text === undefined) byName.set(handler?.mapParameterName(p.name) ?? p.name, p.value);
-    }
+    for (const p of list) if (p.text === undefined) byName.set(p.name, p.value);
     return byName;
-  }, [list, protocol]);
+  }, [list]);
+  const [refreshing, setRefreshing] = useState<object | null>(null);
+  const refresh = useCallback(async () => {
+    if (!droneId || !protocol?.isConnected || !isParamListStale(protocol)) return;
+    setRefreshing(protocol);
+    await refreshParamList(droneId, protocol);
+    setRefreshing((now) => (now === protocol ? null : now));
+  }, [droneId, protocol]);
 
   return {
-    status: values ? "ready" : failed !== null && failed === protocol ? "failed" : "loading",
+    status: refreshing !== null && refreshing === protocol ? "loading" : values ? "ready" : failed !== null && failed === protocol ? "failed" : "loading",
     values,
+    names: useListedNames(),
+    refresh,
     retry: () => {
       setFailed(null);
       setAttempt((n) => n + 1);

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, useRef, useLayoutEffect, useCallback, useId } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink } from "lucide-react";
+import { formatParamNumber } from "@/lib/protocol/param-display";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,7 @@ const CLOSE_DELAY_MS = 120;
 export function ParamTooltip({
   meta,
   docUrl,
-  docsLinkLabel = "ArduPilot docs",
+  docsLinkLabel,
   children,
 }: {
   meta: ParamMetadata | undefined;
@@ -116,18 +117,17 @@ export function ParamTooltip({
         )}
         {meta?.range && (
           <div className="text-text-tertiary mt-1">
-            Range: {meta.range.min} &ndash; {meta.range.max}
-            {meta.units ? ` ${meta.units}` : ""}
+            {tr("range", { min: formatParamNumber(meta.range.min), max: formatParamNumber(meta.range.max), units: meta.units ?? "" })}
           </div>
         )}
         {meta?.units && !meta?.range && (
-          <div className="text-text-tertiary mt-1">Units: {meta.units}</div>
+          <div className="text-text-tertiary mt-1">{tr("units", { units: meta.units })}</div>
         )}
         {meta?.defaultValue !== undefined && (
-          <div className="text-text-tertiary mt-1">Default: {meta.defaultValue}</div>
+          <div className="text-text-tertiary mt-1">{tr("default", { value: formatParamNumber(meta.defaultValue) })}</div>
         )}
         {meta?.increment && (
-          <div className="text-text-tertiary mt-0.5">Step: {meta.increment}</div>
+          <div className="text-text-tertiary mt-0.5">{tr("step", { value: formatParamNumber(meta.increment) })}</div>
         )}
         {meta?.rebootRequired && (
           <div className="text-status-warning mt-1">{tr("rebootRequiredAfterChange")}</div>
@@ -140,7 +140,7 @@ export function ParamTooltip({
             className="inline-flex items-center gap-1 mt-1.5 text-accent-primary hover:underline"
             onClick={(e) => e.stopPropagation()}
           >
-            {docsLinkLabel}
+            {docsLinkLabel ?? tr("docs")}
             <ExternalLink size={9} />
           </a>
         )}

@@ -13,24 +13,32 @@ import { useTranslations } from "next-intl";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatRow } from "@/components/ui/stat";
+import { useFavouriteParams } from "@/hooks/use-favourite-params";
 import { loadParamDefaults } from "@/lib/protocol/param-defaults";
-import { formatParamDisplayValue } from "@/lib/protocol/param-display";
+import { formatParamDisplayValue, formatParamNumber } from "@/lib/protocol/param-display";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
-import { useSettingsStore } from "@/stores/settings-store";
+import { getListedNames } from "@/stores/param-list-cache";
+import { bindParam } from "./resolve-page";
 
 /** Undefined while it is being read, null when the vehicle cannot say. */
 function useDefault(name: string, metadata: ReadonlyMap<string, ParamMetadata>): number | null | undefined {
   const documented = metadata.get(name)?.defaultValue;
   const drone = useDroneManager(selectSelectedDrone);
   const [read, setRead] = useState<number | null>();
+  // The vehicle answers by its own spelling, in its own unit.
+  const { name: spelled, perCurrent } = bindParam(name, getListedNames(drone?.protocol ?? null));
   useEffect(() => {
     if (documented !== undefined || !drone) return;
     let current = true;
     void loadParamDefaults(drone.protocol, drone.vehicleInfo.firmwareType, metadata)
-      .then((defaults) => { if (current) setRead(defaults?.get(name) ?? null); });
+      .then((defaults) => {
+        if (!current) return;
+        const value = defaults?.get(spelled);
+        setRead(value === undefined ? null : value / perCurrent);
+      });
     return () => { current = false; };
-  }, [documented, drone, metadata, name]);
+  }, [documented, drone, metadata, spelled, perCurrent]);
   return documented ?? read;
 }
 
@@ -43,8 +51,8 @@ export function FieldInfo({ name, metadata }: {
   const t = useTranslations("fcWorkbench");
   const meta = metadata.get(name);
   const byDefault = useDefault(name, metadata);
-  const favourite = useSettingsStore((s) => s.favoriteParams.includes(name));
-  const toggleFavorite = useSettingsStore((s) => s.toggleFavorite);
+  const { isFavourite, toggle } = useFavouriteParams();
+  const favourite = isFavourite(name);
   return (
     <div className="flex min-w-56 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -55,14 +63,14 @@ export function FieldInfo({ name, metadata }: {
           aria-pressed={favourite}
           aria-label={t("favourite", { name })}
           title={t("favourite", { name })}
-          onClick={() => toggleFavorite(name)}
+          onClick={() => toggle(name)}
         >
           <Star size={14} className={favourite ? "text-accent-primary" : undefined} fill={favourite ? "currentColor" : "none"} />
         </Button>
       </div>
       {meta?.description && <p>{meta.description}</p>}
       <div>
-        {meta?.range && <StatRow label={t("range")} value={`${meta.range.min} – ${meta.range.max}`} unit={meta.units} />}
+        {meta?.range && <StatRow label={t("range")} value={`${formatParamNumber(meta.range.min)} – ${formatParamNumber(meta.range.max)}`} unit={meta.units} />}
         <StatRow
           label={t("default")}
           value={byDefault === undefined ? "…" : byDefault === null ? null : formatParamDisplayValue(byDefault, meta)}

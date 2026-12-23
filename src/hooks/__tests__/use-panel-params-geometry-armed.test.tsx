@@ -7,6 +7,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { IntlWrapper } from "../../../tests/helpers/intl-wrapper";
 
 vi.mock("@/lib/param-cache-idb", () => ({
   cachePanelToIDB: () => Promise.resolve(),
@@ -49,8 +50,7 @@ function setup() {
 
 async function stageThenArm(name: string, armState: ArmState) {
   const hook = renderHook(() =>
-    usePanelParams({ paramNames: NAMES, panelId: "geometry-armed" }),
-  );
+    usePanelParams({ paramNames: NAMES, panelId: "geometry-armed" }), { wrapper: IntlWrapper });
   await waitFor(() => expect(hook.result.current.hasLoaded).toBe(true));
   act(() => hook.result.current.setLocalValue(name, 6));
   act(() => arm(armState));

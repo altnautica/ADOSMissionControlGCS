@@ -10,16 +10,13 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import type { CommandResult, ParameterValue } from "@/lib/protocol/types";
 import { useDroneStore } from "@/stores/drone-store";
 import { clearTargetArmState, setTargetArmState } from "../../../../../tests/helpers/target-arm-state";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
 import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
-
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
-}));
 
 const toast = vi.fn();
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
@@ -183,7 +180,7 @@ import { invalidateParamList } from "@/stores/param-list-cache";
 /** Render, wait for the initial download, then stage one edit per parameter
  * through the grid's own onModify — the same path a cell edit takes. */
 async function renderWithEdits() {
-  render(<ParametersPanel />);
+  renderWithIntl(<ParametersPanel />);
   await waitFor(() =>
     expect(screen.getByTestId("values").textContent).toContain("ATC_RAT_PIT_P"),
   );
@@ -238,10 +235,10 @@ describe("ParametersPanel batch write outcome", () => {
     ]);
     // The failure names the parameter and why.
     expect(screen.getByRole("alert").textContent).toContain(
-      "Failed to write 1 of 3 param(s): WPNAV_SPEED: timeout",
+      "Failed to write 1 of 3 parameters: WPNAV_SPEED: timeout",
     );
     expect(toast).toHaveBeenCalledWith(
-      "Wrote 2/3 parameter(s) to FC; flash commit sent (unacknowledged)",
+      "2 of 3 parameters written. The vehicle did not confirm storing them.",
       "info",
     );
   });
@@ -253,7 +250,7 @@ describe("ParametersPanel batch write outcome", () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        "Wrote 3/3 parameter(s) to FC — flash commit FAILED, changes are RAM-only",
+        "3 of 3 parameters written but not stored: the values are lost when the vehicle loses power.",
         "error",
       ),
     );
@@ -271,7 +268,7 @@ describe("ParametersPanel batch write outcome", () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        "Wrote 3/3 parameter(s) to FC and saved to flash",
+        "3 of 3 parameters written and stored",
         "success",
       ),
     );
@@ -284,7 +281,7 @@ describe("ParametersPanel batch write outcome", () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        "Failed to write 3 parameter(s)",
+        "3 parameters were not written",
         "error",
       ),
     );

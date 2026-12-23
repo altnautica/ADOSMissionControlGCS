@@ -13,13 +13,9 @@
  * @license GPL-3.0-only
  */
 
-import { ungzip } from "pako";
-import type { ParamMetadata, ParamSnapshot } from "./types";
-import { deserializeMetaMap } from "./types";
-import { loadBundled } from "./bundled";
+import type { ParamMetadata } from "./types";
+import { loadBundled, loadSnapshot } from "./bundled";
 import { mergeMetaMaps } from "./merge";
-
-const BASE_PATH = "/param-metadata";
 
 /**
  * Shipped BF settings-catalog version keys, newest first. Update this when
@@ -42,36 +38,13 @@ export function pickBfCatalog(versionString?: string): string {
   return SHIPPED_BF_CATALOGS[0]; // newest shipped — best-effort metadata
 }
 
-const catalogCache = new Map<string, Map<string, ParamMetadata>>();
-const EMPTY = new Map<string, ParamMetadata>();
-
-async function fetchCatalog(key: string): Promise<Map<string, ParamMetadata>> {
-  const hit = catalogCache.get(key);
-  if (hit) return hit;
-  try {
-    const res = await fetch(`${BASE_PATH}/bf-settings-${key}.json.gz`);
-    if (!res.ok) {
-      catalogCache.set(key, EMPTY);
-      return EMPTY;
-    }
-    const buf = new Uint8Array(await res.arrayBuffer());
-    const snap = JSON.parse(ungzip(buf, { to: "string" })) as ParamSnapshot;
-    const map = deserializeMetaMap(snap.params ?? []);
-    catalogCache.set(key, map);
-    return map;
-  } catch {
-    catalogCache.set(key, EMPTY);
-    return EMPTY;
-  }
-}
-
 /**
  * Load the Betaflight full-settings metadata: the version-keyed catalog merged
  * with the curated `betaflight.json.gz` groups. Always resolves.
  */
 export async function loadBfSettingsMetadata(versionString?: string): Promise<Map<string, ParamMetadata>> {
   const [catalog, curated] = await Promise.all([
-    fetchCatalog(pickBfCatalog(versionString)),
+    loadSnapshot(`bf-settings-${pickBfCatalog(versionString)}`),
     loadBundled("betaflight"),
   ]);
   // Curated groups overlay the catalog (their bitmask labels are authoritative).

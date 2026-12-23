@@ -33,7 +33,7 @@ describe("useDisconnectGuard commit and disconnect", () => {
     useDroneManager.setState({ drones: new Map([["fc:1", drone]]), selectedDroneId: "fc:1", disconnectDrone });
     useDroneStore.setState({ armState: "disarmed" });
     useParamSafetyStore.getState().clear();
-    useParamSafetyStore.getState().trackWrite("fc:1", "ATC_RAT_RLL_P", 0.1, 0.2, "pid");
+    useParamSafetyStore.getState().trackWrites("fc:1", [{ paramName: "ATC_RAT_RLL_P", oldValue: 0.1, newValue: 0.2, panel: "pid" }]);
 
     const { result } = renderHook(() => useDisconnectGuard());
     act(() => result.current.requestDisconnect("fc:1"));
@@ -53,13 +53,13 @@ describe("useDisconnectGuard with another drone's writes pending", () => {
     useDroneManager.setState({ drones: new Map(), selectedDroneId: "fc:b", disconnectDrone });
     useDroneStore.setState({ armState: "disarmed" });
     useParamSafetyStore.getState().clear();
-    useParamSafetyStore.getState().trackWrite("fc:a", "ATC_RAT_RLL_P", 0.1, 0.2, "pid");
+    useParamSafetyStore.getState().trackWrites("fc:a", [{ paramName: "ATC_RAT_RLL_P", oldValue: 0.1, newValue: 0.2, panel: "pid" }]);
     const { result } = renderHook(() => useDisconnectGuard());
 
     act(() => result.current.requestDisconnect("fc:b"));
     expect(disconnectDrone).toHaveBeenCalledWith("fc:b");
 
-    useParamSafetyStore.getState().trackWrite("fc:b", "WPNAV_SPEED", 500, 600, "nav");
+    useParamSafetyStore.getState().trackWrites("fc:b", [{ paramName: "WPNAV_SPEED", oldValue: 500, newValue: 600, panel: "nav" }]);
     act(() => result.current.requestDisconnect("fc:b"));
     expect(result.current.guardDroneId).toBe("fc:b");
     act(() => result.current.discardAndDisconnect());

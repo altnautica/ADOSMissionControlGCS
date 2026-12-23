@@ -61,8 +61,13 @@ describe("loadParamDefaults", () => {
   });
 
   it("is unknown when the vehicle has no such file", async () => {
-    const protocol = vehicle(async () => { throw new Error("FTP NAK"); });
-    expect(await loadParamDefaults(protocol, "ardupilot-copter", new Map())).toBeNull();
+    const download = vi.fn(async () => { throw new Error("FTP NAK"); });
+    const protocol = vehicle(download);
+    // Every info tip asks; the vehicle is asked once.
+    const all = await Promise.all(Array.from({ length: 5 }, () => loadParamDefaults(protocol, "ardupilot-copter", new Map())));
+    expect(all).toEqual([null, null, null, null, null]);
+    await loadParamDefaults(protocol, "ardupilot-copter", new Map());
+    expect(download).toHaveBeenCalledTimes(1);
   });
 });
 

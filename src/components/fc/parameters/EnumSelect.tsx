@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Select } from "@/components/ui/select";
 import type { SelectOption } from "@/components/ui/select";
+import { parseNumber } from "@/lib/formats/param-file-parser";
+import { formatParamNumber, optionCode } from "@/lib/protocol/param-display";
 
 export interface EnumSelectProps {
   /** Enum code → label. */
@@ -27,21 +29,21 @@ export interface EnumSelectProps {
 export function EnumSelect({ values, value, onChange, onClose, disabled = false, className }: EnumSelectProps) {
   const t = useTranslations("parameters");
   const [manual, setManual] = useState(false);
-  const [raw, setRaw] = useState(String(value));
+  const [raw, setRaw] = useState("");
+  // The vehicle's 0.10000000149 is the option 0.1.
+  const code = optionCode(values, value) ?? value;
 
   const options = useMemo<SelectOption[]>(() => {
     const opts = [...values.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([code, label]) => ({ value: String(code), label: `${code}: ${label}` }));
-    if (!values.has(Math.trunc(value)) && !values.has(value)) {
-      opts.push({ value: String(value), label: t("customValue", { value }) });
-    }
+    if (!values.has(code)) opts.push({ value: String(code), label: t("customValue", { value: formatParamNumber(code) }) });
     return opts;
-  }, [values, value, t]);
+  }, [values, code, t]);
 
   const commitManual = () => {
-    const n = parseFloat(raw);
-    if (!Number.isNaN(n)) onChange(n);
+    const n = parseNumber(raw);
+    if (n !== null) onChange(n);
     onClose?.();
   };
 
@@ -50,6 +52,7 @@ export function EnumSelect({ values, value, onChange, onClose, disabled = false,
       <input
         autoFocus
         type="text"
+        aria-label={t("enterCustomValue")}
         value={raw}
         onChange={(e) => setRaw(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") commitManual(); if (e.key === "Escape") onClose?.(); }}
@@ -65,7 +68,7 @@ export function EnumSelect({ values, value, onChange, onClose, disabled = false,
       <div className="flex-1 min-w-0">
         <Select
           options={options}
-          value={String(value)}
+          value={String(code)}
           onChange={(v) => { onChange(Number(v)); onClose?.(); }}
           disabled={disabled}
           className={className}
@@ -75,7 +78,8 @@ export function EnumSelect({ values, value, onChange, onClose, disabled = false,
       <button
         type="button"
         title={t("enterCustomValue")}
-        onClick={() => { setRaw(String(value)); setManual(true); }}
+        aria-label={t("enterCustomValue")}
+        onClick={() => { setRaw(formatParamNumber(value)); setManual(true); }}
         className="flex-shrink-0 px-1 h-6 text-2xs font-mono text-text-tertiary hover:text-accent-primary cursor-pointer"
       >
         123

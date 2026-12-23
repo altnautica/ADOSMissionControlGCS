@@ -81,8 +81,8 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
           <div className={cn("grid content-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]", !below && "flex-1")}>
             <div className="min-w-0">
               <Card
-                className="h-[260px]! @min-[980px]:sticky @min-[980px]:top-4 @min-[980px]:aspect-[4/3] @min-[980px]:h-auto! @min-[980px]:max-h-[70dvh] @min-[980px]:w-full"
-                bodyClassName="grid overflow-y-auto"
+                className="h-auto! max-h-[420px] min-h-[260px] @min-[980px]:sticky @min-[980px]:top-4 @min-[980px]:aspect-[4/3] @min-[980px]:max-h-[70dvh] @min-[980px]:w-full"
+                bodyClassName="grid overflow-hidden @min-[980px]:overflow-y-auto"
               >
                 {visual}
               </Card>

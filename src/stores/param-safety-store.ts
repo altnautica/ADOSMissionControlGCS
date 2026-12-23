@@ -28,7 +28,10 @@ const NO_RECORDS: DroneParamRecords = { pendingWrites: new Map(), rebootRequired
 
 interface ParamSafetyState {
   records: ReadonlyMap<string, DroneParamRecords>;
-  trackWrite: (droneId: string, paramName: string, oldValue: number | undefined, newValue: number, panel: string) => void;
+  /** Counts saves a vehicle did not take: what decides which settings these are, a profile, may have changed. */
+  refusedSaves: number;
+  noteSaveRefused: () => void;
+  trackWrites: (droneId: string, writes: readonly PendingWrite[]) => void;
   trackRebootParam: (droneId: string, paramName: string) => void;
   /** The drone's flash holds what was written; nothing is pending any more. */
   commitFlash: (droneId: string) => void;
@@ -55,10 +58,12 @@ export const useParamSafetyStore = create<ParamSafetyState>((set) => {
     });
   return {
     records: new Map(),
+    refusedSaves: 0,
+    noteSaveRefused: () => set((state) => ({ refusedSaves: state.refusedSaves + 1 })),
 
-    trackWrite: (droneId, paramName, oldValue, newValue, panel) =>
+    trackWrites: (droneId, writes) =>
       change(droneId, ({ pendingWrites }) => ({
-        pendingWrites: new Map(pendingWrites).set(paramName, { panel, paramName, oldValue, newValue }),
+        pendingWrites: new Map([...pendingWrites, ...writes.map((write) => [write.paramName, write] as const)]),
       })),
 
     trackRebootParam: (droneId, paramName) =>

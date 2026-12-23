@@ -110,7 +110,7 @@ describe("RCx_OPTION safety functions", () => {
 
   it("pins the arm/disarm and arm-or-stop switches", () => {
     expect(copter.get(81)).toBe("Disarm");
-    expect(copter.get(153)).toBe("ArmDisarm (4.2 and higher)");
+    expect(copter.get(153)).toBe("ArmDisarm");
     expect(copter.get(165)).toBe("Arm/Emergency Motor Stop");
   });
 });

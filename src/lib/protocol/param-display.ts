@@ -6,6 +6,7 @@
  */
 
 import type { ParamMetadata } from "./param-metadata";
+import { sameParamValue } from "./param-value-codec";
 
 /** Decoded view of a bitmask value: labels for set documented bits + the
  *  bit indices that are set but not described by the metadata. */
@@ -69,6 +70,20 @@ export function formatParamNumber(value: number): string {
   return String(value);
 }
 
+/** The documented option a stored value is: 0.1 for the 0.10000000149 a vehicle reports, never the nearest one. */
+export function optionCode(values: ReadonlyMap<number, string>, value: number): number | undefined {
+  if (values.has(value)) return value;
+  if (Number.isInteger(value)) return undefined;
+  for (const code of values.keys()) if (sameParamValue(code, value)) return code;
+  return undefined;
+}
+
+/** The name of the documented option a stored value is. */
+export function optionLabel(values: ReadonlyMap<number, string> | undefined, value: number): string | undefined {
+  const code = values && optionCode(values, value);
+  return code === undefined ? undefined : values?.get(code);
+}
+
 /**
  * Format a numeric param value for read-only display.
  * Bitmask params become a decoded summary; enum params become "5 — Loiter";
@@ -81,17 +96,6 @@ export function formatParamDisplayValue(
   if (meta?.bitmask && meta.bitmask.size > 0) {
     return summarizeBitmask(value, meta.bitmask);
   }
-  if (meta?.values && meta.values.size > 0) {
-    // Exact key match; MAVLink params are often integers stored as floats.
-    const intKey = Math.trunc(value);
-    const label =
-      meta.values.get(value) ??
-      meta.values.get(intKey) ??
-      (Number.isInteger(value) ? undefined : meta.values.get(Math.round(value)));
-    if (label !== undefined) {
-      const shown = Number.isInteger(value) ? value : intKey;
-      return `${shown} — ${label}`;
-    }
-  }
-  return formatParamNumber(value);
+  const label = optionLabel(meta?.values, value);
+  return label === undefined ? formatParamNumber(value) : `${formatParamNumber(value)} — ${label}`;
 }

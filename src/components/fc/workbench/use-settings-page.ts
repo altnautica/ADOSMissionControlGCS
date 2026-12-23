@@ -8,36 +8,21 @@
  * @license GPL-3.0-only
  */
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
 import { useSettingsParams } from "@/hooks/use-settings-params";
-import { noteRestartNeeded } from "@/lib/fc/vehicle-restart";
-import { describeRefusal } from "@/lib/protocol/param-fixed-limits";
+import { judgeValues } from "@/lib/fc/param-judgement";
+import { isIntegerParam, storedBits } from "@/lib/protocol/param-fixed-limits";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { sameParamValue } from "@/lib/protocol/param-value-codec";
-import { isMspRefusal } from "@/lib/protocol/msp/msp-serial-queue";
-import { SettingType, type SettingInfo } from "@/lib/protocol/msp/settings";
-import { settingNumber, type DroneProtocol } from "@/lib/protocol/types";
+import type { DroneProtocol } from "@/lib/protocol/types";
 import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
-import { noteParamWritten } from "@/stores/param-list-cache";
-import { inavSettings, inavSettingsSupported } from "../inav/inav-setting-fields";
+import { inavSettingsSupported } from "../inav/inav-setting-fields";
+import { changedNames, EMPTY, limitsIn, readNamedSettings, withReported, writeNamedSettings, type SettingsPage } from "./named-settings";
 import type { PageChecks } from "./page-checks";
-import type { PageModel } from "./page-model";
+import { judgeValue, type PageModel } from "./page-model";
 import type { FcValues } from "./page-spec";
-
-interface SettingsPage {
-  values: ReadonlyMap<string, number>;
-  info: ReadonlyMap<string, SettingInfo>;
-}
-
-const EMPTY: SettingsPage = { values: new Map(), info: new Map() };
-
-const changedNames = (now: SettingsPage, saved: SettingsPage) =>
-  [...now.values].flatMap(([name, value]) => {
-    const before = saved.values.get(name);
-    return before !== undefined && sameParamValue(before, value) ? [] : [name];
-  });
 
 /** The edits over `saved`, onto what was just read. */
 const mergeEdits = (now: SettingsPage, saved: SettingsPage, fresh: SettingsPage): SettingsPage => ({
@@ -45,21 +30,6 @@ const mergeEdits = (now: SettingsPage, saved: SettingsPage, fresh: SettingsPage)
   // An edited setting that did not answer keeps its limits and type.
   info: new Map([...now.info, ...fresh.info]),
 });
-
-/** `metadata` with the limits and options the vehicle itself reported: another
- * release may number a setting's options differently. */
-function withReported(bundled: ReadonlyMap<string, ParamMetadata>, info: SettingsPage["info"]): Map<string, ParamMetadata> {
-  const merged = new Map(bundled);
-  for (const [name, { min, max, enumValues }] of info) {
-    const meta = bundled.get(name) ?? { name, humanName: "", description: "" };
-    merged.set(name, {
-      ...meta,
-      ...(max > min && { range: { min, max } }),
-      ...(enumValues && { values: new Map(enumValues.map((label, i) => [min + i, label])) }),
-    });
-  }
-  return merged;
-}
 
 export function useSettingsPage({ pageId, params: wanted, known, metadata: bundled, checks }: {
   pageId: string;
@@ -74,38 +44,9 @@ export function useSettingsPage({ pageId, params: wanted, known, metadata: bundl
   const { toast } = useToast();
   const listed = known !== null;
 
-  const read = useCallback(async (protocol: DroneProtocol): Promise<SettingsPage> => {
-    const settings = inavSettings(protocol);
-    const values = new Map<string, number>();
-    const info = new Map<string, SettingInfo>();
-    let refused: unknown = null;
-    for (const name of wanted) {
-      try {
-        const found = await settings.getSettingInfo(name);
-        if (found.type === SettingType.STRING) continue;
-        info.set(name, found);
-        values.set(name, found.value ?? settingNumber(await settings.getSetting(name)));
-      } catch (err) {
-        // Off the list the firmware refuses a setting it lacks; on the list, or
-        // with no answer at all, the read failed.
-        if (listed || !isMspRefusal(err)) throw err;
-        refused = err;
-      }
-    }
-    if (values.size === 0 && refused) throw refused;
-    return { values, info };
-  }, [wanted, listed]);
-
-  const write = useCallback(async (protocol: DroneProtocol, now: SettingsPage, saved: SettingsPage): Promise<void> => {
-    const settings = inavSettings(protocol);
-    for (const name of changedNames(now, saved)) {
-      const value = now.values.get(name)!;
-      const result = await settings.setSetting(name, value);
-      if (!result.success) throw new Error(`${name}: ${result.message}`);
-      noteParamWritten(protocol, name, result.value ?? value);
-      if (bundled.get(name)?.rebootRequired) noteRestartNeeded(protocol, name);
-    }
-  }, [bundled]);
+  const read = useCallback((protocol: DroneProtocol) => readNamedSettings(protocol, wanted, listed), [wanted, listed]);
+  const write = useCallback((protocol: DroneProtocol, now: SettingsPage, saved: SettingsPage) =>
+    writeNamedSettings(protocol, now, saved, bundled, (label, reason) => t("valueFailed", { label, reason })), [bundled, t]);
 
   /** Read values first, then the vehicle's list. */
   const valuesOf = useCallback(({ values }: SettingsPage): FcValues => ({
@@ -121,7 +62,7 @@ export function useSettingsPage({ pageId, params: wanted, known, metadata: bundl
     readKey: `${listed} ${wanted.join()}`,
     write,
     supported: inavSettingsSupported,
-    unsupportedMessage: "Settings not available on this firmware",
+    unsupportedMessage: t("settingsUnsupported"),
     countChanges: (now, saved) => changedNames(now, saved).length,
     changedNames,
     merge: mergeEdits,
@@ -130,7 +71,11 @@ export function useSettingsPage({ pageId, params: wanted, known, metadata: bundl
       const reason = checks?.problem(valuesOf(now), new Set(names));
       if (reason) return reason;
       const ranges = withReported(bundled, now.info);
-      return names.flatMap((name) => describeRefusal(name, now.values.get(name)!, ranges.get(name)) ?? []).join("; ") || null;
+      const { refusals } = judgeValues(
+        names.map((name) => [name, now.values.get(name)!] as const), (name) => limitsIn(now, ranges, name),
+        (key, words) => t(`limits.${key}`, words), checks && ((name) => checks.words(name, valuesOf(now))),
+      );
+      return refusals.length > 0 ? t("notSaved", { reason: refusals.join("; ") }) : null;
     },
     confirm: async (now, saved) => (await checks?.confirm(valuesOf(now), new Set(changedNames(now, saved)))) ?? true,
   });
@@ -138,6 +83,17 @@ export function useSettingsPage({ pageId, params: wanted, known, metadata: bundl
 
   const metadata = useMemo(() => withReported(bundled, now.info), [bundled, now.info]);
   const dirty = useMemo(() => new Set(changedNames(now, saved)), [now, saved]);
+
+  const limits = (name: string) => limitsIn(now, metadata, name);
+  const previous = (param: string) => saved.values.get(param) ?? known?.get(param);
+
+  // What the last save asked for, to tell what the board made of it.
+  const [asked, setAsked] = useState<ReadonlyMap<string, number>>(EMPTY.values);
+  const settledAt = (param: string) => {
+    const wanted = asked.get(param);
+    const held = previous(param);
+    return wanted === undefined || held === undefined || dirty.has(param) || sameParamValue(wanted, held) ? undefined : held;
+  };
 
   const register = useFcPanelActionsStore((s) => s.register);
   const unregister = useFcPanelActionsStore((s) => s.unregister);
@@ -153,24 +109,35 @@ export function useSettingsPage({ pageId, params: wanted, known, metadata: bundl
     dirty,
     set: (param, value) => {
       if (!Number.isFinite(value)) return;
+      const stored = isIntegerParam(limits(param)) ? Math.round(value) : value;
       setValues((prev) => {
-        const values = new Map(prev.values).set(param, value);
+        const values = new Map(prev.values).set(param, stored);
         // One the page did not read is only held while it differs from the vehicle's list.
-        if (!saved.values.has(param) && known?.get(param) === value) values.delete(param);
+        if (!saved.values.has(param) && known?.get(param) === stored) values.delete(param);
         return { ...prev, values };
       });
     },
-    previous: (param) => saved.values.get(param) ?? known?.get(param),
+    previous,
     isUnread: (param) => listed && !now.values.has(param),
-    isInteger: (param) => (now.info.has(param) ? now.info.get(param)!.type !== SettingType.FLOAT : bundled.get(param)?.valueType !== "float"),
+    isInteger: (param) => isIntegerParam(limits(param)),
+    judge: (param) => (dirty.has(param) ? judgeValue(param, now.values.get(param)!, limits(param)) : null),
+    storedBits: (param, bits) => storedBits(bits, limits(param)),
+    settledAt,
     loading: loading && !saving,
     hasLoaded,
     error: page.error,
-    refresh: () => void reread(),
-    save: () => void save().then(({ ok, message }) => {
-      if (ok) toast(t("flashWritten"), "success");
-      else if (message) toast(message, "warning");
-    }),
+    refresh: () => {
+      setAsked(EMPTY.values);
+      void reread();
+    },
+    save: () => {
+      const sent = new Map([...dirty].map((name) => [name, now.values.get(name)!]));
+      void save().then(({ ok, message }) => {
+        if (ok) setAsked(sent);
+        if (ok) toast(t("flashWritten"), "success");
+        else if (message) toast(message, "warning");
+      });
+    },
     saving,
     discard: page.discard,
   };

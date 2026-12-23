@@ -4,7 +4,7 @@
  * drone before a reconnect) must never land in the cache.
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { DroneProtocol, ParameterValue } from "@/lib/protocol/types";
 import {
   PARAM_LIST_CACHE_TTL_MS,
@@ -13,7 +13,12 @@ import {
   endParamDownload,
   getCachedParamList,
   invalidateParamList,
-  noteParamWritten,
+  getListedNames,
+  isParamListStale,
+  noteParamsWritten,
+  noteTextWritten,
+  refreshParamList,
+  subscribeParamLists,
 } from "@/stores/param-list-cache";
 
 function protocol(): DroneProtocol {
@@ -58,14 +63,14 @@ describe("param list cache", () => {
     const after = protocol();
     commitParamDownload("A", before, beginParamDownload("A", before), list(100), 0);
     expect(getCachedParamList("A", after, 1)).toBeNull();
-    noteParamWritten(after, "WPNAV_SPEED", 900);
+    noteParamsWritten(after, new Map([["WPNAV_SPEED", 900]]));
     expect(getCachedParamList("A", before, 2)?.[0].value).toBe(100);
   });
 
   it("keeps a value written while the list was read, also by a download that joined later", () => {
     const p = protocol();
     const first = beginParamDownload("A", p);
-    noteParamWritten(p, "WPNAV_SPEED", 750);
+    noteParamsWritten(p, new Map([["WPNAV_SPEED", 750]]));
     const second = beginParamDownload("A", p);
     expect(commitParamDownload("A", p, first, list(500), 0)).toBeNull();
     endParamDownload(p, first);
@@ -82,5 +87,56 @@ describe("param list cache", () => {
     commitParamDownload("A", p, beginParamDownload("A", p), list(100), 0);
     expect(getCachedParamList("A", p, PARAM_LIST_CACHE_TTL_MS - 1)).not.toBeNull();
     expect(getCachedParamList("A", p, PARAM_LIST_CACHE_TTL_MS)).toBeNull();
+  });
+
+  it("tells what is built on it once per batch, and keeps the names when only values change", () => {
+    const p = protocol();
+    const many: ParameterValue[] = ["A", "B", "C"].map((name, index) => ({ name, value: 0, type: 9, index, count: 3 }));
+    commitParamDownload("A", p, beginParamDownload("A", p), many, 0);
+    const names = getListedNames(p);
+    const heard = vi.fn();
+    const stop = subscribeParamLists(heard);
+    noteParamsWritten(p, new Map([["A", 1], ["B", 2], ["C", 3]]));
+    stop();
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(getCachedParamList("A", p, 1)?.map((x) => x.value)).toEqual([1, 2, 3]);
+    expect(getListedNames(p)).toBe(names);
+  });
+
+  it("is read again after a write that can bring other parameters, and not after another", async () => {
+    let found = list(500);
+    const p = { getAllParameters: vi.fn(async () => found) } as Partial<DroneProtocol> as DroneProtocol;
+    await refreshParamList("A", p);
+    noteParamsWritten(p, new Map([["WPNAV_SPEED", 600]]));
+    expect(isParamListStale(p)).toBe(false);
+    noteParamsWritten(p, new Map([["FENCE_ENABLE", 1]]));
+    expect(isParamListStale(p)).toBe(true);
+    // The Parameters page does not serve it; what is open keeps what it shows.
+    expect(getCachedParamList("A", p)).toBeNull();
+    expect(getListedNames(p)?.size).toBe(1);
+
+    found = [...list(600), { name: "FENCE_ALT_MAX", value: 100, type: 9, index: 1, count: 2 }];
+    await refreshParamList("A", p);
+    expect(isParamListStale(p)).toBe(false);
+    expect(getListedNames(p)?.has("FENCE_ALT_MAX")).toBe(true);
+  });
+
+  it("stays stale when the switch was written while the list was being read", async () => {
+    const answer = Promise.withResolvers<ParameterValue[]>();
+    const p = { getAllParameters: () => answer.promise } as Partial<DroneProtocol> as DroneProtocol;
+    const read = refreshParamList("A", p);
+    noteParamsWritten(p, new Map([["FENCE_ENABLE", 1]]));
+    answer.resolve(list(500));
+    await read;
+    expect(isParamListStale(p)).toBe(true);
+  });
+
+  it("keeps a text setting that was written, and does not list it among the numbers", () => {
+    const p = protocol();
+    const text: ParameterValue = { name: "craft_name", value: 0, text: "OLD", type: 9, index: 1, count: 2 };
+    commitParamDownload("A", p, beginParamDownload("A", p), [...list(1), text], 0);
+    noteTextWritten(p, "craft_name", "NEW");
+    expect(getCachedParamList("A", p, 1)?.[1].text).toBe("NEW");
+    expect(getListedNames(p)?.has("craft_name")).toBe(false);
   });
 });

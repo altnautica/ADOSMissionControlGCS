@@ -8,7 +8,9 @@
 
 import { useTranslations } from "next-intl";
 import { Download, Filter, GitCompareArrows, PenLine, RotateCcw, RotateCw, Search, Star, Zap } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Meter } from "@/components/ui/meter";
 import { ColumnVisibilityToggle } from "../shared/ColumnVisibilityToggle";
 
@@ -28,6 +30,8 @@ interface ParameterSearchFilterProps {
   paramCount: number;
   modifiedCount: number;
   loading: boolean;
+  /** Not every parameter arrived, so a file of them is not a backup. */
+  partial: boolean;
   saving: boolean;
   progress: { current: number; total: number };
   writeProgress: { current: number; total: number };
@@ -36,7 +40,8 @@ interface ParameterSearchFilterProps {
   onCompare: () => void;
   onDefaultsDiff: () => void;
   onRevert: () => void;
-  onResetDefaults: () => void;
+  /** Left out where the firmware has no such command. */
+  onResetDefaults?: () => void;
   /**
    * True while a factory reset of every parameter is unsafe (armed + connected).
    * The individual writes stay available behind the armed confirmation; wiping
@@ -60,6 +65,7 @@ export function ParameterSearchFilter({
   paramCount,
   modifiedCount,
   loading,
+  partial,
   saving,
   progress,
   writeProgress,
@@ -77,8 +83,22 @@ export function ParameterSearchFilter({
   const tShared = useTranslations("fcShared");
   const t = useTranslations("parameters");
   const tDiff = useTranslations("fcPanels.paramDefaultsDiff");
+  /** The export that waits for an answer about a list that is not whole. */
+  const [asked, setAsked] = useState<{ write: () => void } | null>(null);
+  const save = (write: () => void) => (partial ? setAsked({ write }) : write());
   return (
     <>
+      <ConfirmDialog
+        open={asked !== null}
+        title={t("partialExportTitle")}
+        message={t("partialExportMessage")}
+        confirmLabel={tr("export")}
+        onCancel={() => setAsked(null)}
+        onConfirm={() => {
+          asked?.write();
+          setAsked(null);
+        }}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-52 flex-1">
           <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" aria-hidden />
@@ -111,16 +131,18 @@ export function ParameterSearchFilter({
           {tr("favorites")}
         </Button>
         <ColumnVisibilityToggle />
-        <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={onExport} disabled={paramCount === 0} title={tr("downloadAllParametersAsA")}>{tr("export")}</Button>
+        <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={() => save(onExport)} disabled={paramCount === 0 || loading} title={tr("downloadAllParametersAsA")}>{tr("export")}</Button>
         {onExportQgc && (
-          <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={onExportQgc} disabled={paramCount === 0} title={tr("downloadAllParametersAsA2")}>{tr("exportQGC")}</Button>
+          <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={() => save(onExportQgc)} disabled={paramCount === 0 || loading} title={tr("downloadAllParametersAsA2")}>{tr("exportQGC")}</Button>
         )}
-        <Button variant="secondary" size="sm" icon={<GitCompareArrows size={14} />} onClick={onCompare} disabled={paramCount === 0} title={tr("loadAParamOrParams")}>{tr("compare")}</Button>
-        <Button variant="ghost" size="sm" icon={<RotateCw size={14} />} onClick={onResetDefaults} disabled={paramCount === 0 || saving || resetBlocked === true} title={(resetBlocked && resetBlockedReason) || t("resetAllHint")}>
-          {tr("resetToDefault")}
-        </Button>
+        <Button variant="secondary" size="sm" icon={<GitCompareArrows size={14} />} onClick={onCompare} disabled={paramCount === 0 || loading} title={tr("loadAParamOrParams")}>{tr("compare")}</Button>
+        {onResetDefaults && (
+          <Button variant="ghost" size="sm" icon={<RotateCw size={14} />} onClick={onResetDefaults} disabled={paramCount === 0 || saving || resetBlocked === true} title={(resetBlocked && resetBlockedReason) || t("resetAllHint")}>
+            {tr("resetToDefault")}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" icon={<RotateCcw size={14} />} onClick={onRevert} disabled={modifiedCount === 0} title={tr("discardAllUnsavedChangesDoes")}>{tr("revert")}</Button>
-        <Button variant="primary" size="sm" icon={<PenLine size={14} />} onClick={onSave} disabled={modifiedCount === 0} loading={saving} title={tShared("writeToFcHint")}>
+        <Button variant="primary" size="sm" icon={<PenLine size={14} />} onClick={onSave} disabled={modifiedCount === 0 || loading} loading={saving} title={tShared("writeToFcHint")}>
           {tShared("writeToFcCount", { n: modifiedCount })}
         </Button>
       </div>

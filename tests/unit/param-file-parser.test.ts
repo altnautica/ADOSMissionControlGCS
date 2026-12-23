@@ -11,7 +11,7 @@ describe('parseParamFile', () => {
 BATT_MONITOR 4
 RC1_MIN 1100
 RC1_MAX 1900`;
-    const params = parseParamFile(text);
+    const { params } = parseParamFile(text);
     expect(params).toHaveLength(4);
     expect(params[0]).toEqual({ name: 'ARMING_CHECK', value: 1 });
     expect(params[1]).toEqual({ name: 'BATT_MONITOR', value: 4 });
@@ -21,7 +21,7 @@ RC1_MAX 1900`;
   it('parses comma-separated format', () => {
     const text = `ARMING_CHECK,1
 BATT_MONITOR,4`;
-    const params = parseParamFile(text);
+    const { params } = parseParamFile(text);
     expect(params).toHaveLength(2);
     expect(params[0]).toEqual({ name: 'ARMING_CHECK', value: 1 });
   });
@@ -31,12 +31,12 @@ BATT_MONITOR,4`;
 ARMING_CHECK 1
 # Another comment
 BATT_MONITOR 4`;
-    const params = parseParamFile(text);
+    const { params } = parseParamFile(text);
     expect(params).toHaveLength(2);
   });
 
   it('handles empty input', () => {
-    expect(parseParamFile('')).toEqual([]);
+    expect(parseParamFile('')).toEqual({ params: [], words: [] });
   });
 
   it('skips blank lines', () => {
@@ -45,7 +45,7 @@ BATT_MONITOR 4`;
 BATT_MONITOR 4
 
 `;
-    const params = parseParamFile(text);
+    const { params } = parseParamFile(text);
     expect(params).toHaveLength(2);
   });
 
@@ -53,10 +53,25 @@ BATT_MONITOR 4
     const text = `ATC_RAT_RLL_P 0.135
 ATC_RAT_RLL_I 0.135
 ATC_RAT_RLL_D 0.0036`;
-    const params = parseParamFile(text);
+    const { params } = parseParamFile(text);
     expect(params).toHaveLength(3);
     expect(params[0].value).toBeCloseTo(0.135);
     expect(params[2].value).toBeCloseTo(0.0036);
+  });
+});
+
+describe('a number in a file', () => {
+  it('is the whole text or nothing', () => {
+    const { params } = parseParamFile('A_ONE 12abc\nA_TWO 1e-3\n3d_deadband_low 1406\n');
+    expect(params).toEqual([{ name: 'A_TWO', value: 0.001 }, { name: '3d_deadband_low', value: 1406 }]);
+  });
+});
+
+describe('a text setting', () => {
+  it('is exported as the command that sets it, and read back as a word', () => {
+    const text = serializeParamFile([{ name: 'nav_rth_altitude', value: 5000 }, { name: 'craft_name', value: 0, text: 'MY CRAFT' }], { format: 'mp' });
+    expect(text).toBe('nav_rth_altitude 5000\nset craft_name = MY CRAFT\n');
+    expect(parseParamFile(text)).toEqual({ params: [{ name: 'nav_rth_altitude', value: 5000 }], words: [{ name: 'craft_name', word: 'MY CRAFT' }] });
   });
 });
 
@@ -121,7 +136,7 @@ describe('export then re-parse (round trip)', () => {
     ];
     // Build param file string
     const text = params.map((p) => `${p.name} ${p.value}`).join('\n');
-    const parsed = parseParamFile(text);
+    const { params: parsed } = parseParamFile(text);
     expect(parsed).toEqual(params);
   });
 });
@@ -131,27 +146,27 @@ describe('QGC and serialize / buildModified', () => {
     const text = `# Onboard parameters
 1\t1\tARMING_CHECK\t1\t9
 1\t1\tBATT_MONITOR\t4\t9`;
-    const params = parseParamFile(text);
+    const { params } = parseParamFile(text);
     expect(params).toHaveLength(2);
     expect(params[0]).toEqual({ name: 'ARMING_CHECK', value: 1, type: 9 });
   });
 
   it('skips QGC header lines', () => {
     const text = `QGC WFW 000\n1 1 FLTMODE1 5 9`;
-    const params = parseParamFile(text);
+    const { params } = parseParamFile(text);
     expect(params).toHaveLength(1);
     expect(params[0].name).toBe('FLTMODE1');
   });
 
   it('handles BOM and CRLF', () => {
     const text = '\uFEFFARMING_CHECK 1\r\nBATT_MONITOR 4\r\n';
-    expect(parseParamFile(text)).toHaveLength(2);
+    expect(parseParamFile(text).params).toHaveLength(2);
   });
 
   it('round-trips MP serialize', () => {
     const rows = [{ name: 'ARMING_CHECK', value: 1 }, { name: 'WP_SPEED', value: 5.5 }];
     const text = serializeParamFile(rows, { format: 'mp' });
-    const parsed = parseParamFile(text);
+    const { params: parsed } = parseParamFile(text);
     expect(parsed).toEqual([
       { name: 'ARMING_CHECK', value: 1 },
       { name: 'WP_SPEED', value: 5.5 },
@@ -161,7 +176,7 @@ describe('QGC and serialize / buildModified', () => {
   it('round-trips QGC serialize', () => {
     const rows = [{ name: 'ARMING_CHECK', value: 1, type: 9 }];
     const text = serializeParamFile(rows, { format: 'qgc', systemId: 1, componentId: 1 });
-    const parsed = parseParamFile(text);
+    const { params: parsed } = parseParamFile(text);
     expect(parsed[0].name).toBe('ARMING_CHECK');
     expect(parsed[0].value).toBe(1);
   });
@@ -175,7 +190,7 @@ describe('QGC and serialize / buildModified', () => {
   it('round-trips float32 values', () => {
     const value = Math.fround(0.0036);
     const text = serializeParamFile([{ name: 'ATC_RAT_PIT_D', value }], { format: 'mp' });
-    expect(Math.fround(parseParamFile(text)[0].value)).toBe(value);
+    expect(Math.fround(parseParamFile(text).params[0].value)).toBe(value);
   });
 
   it('writes integers, REAL64 and non-float32 values unchanged', () => {

@@ -31,30 +31,33 @@ export function bundledKeyFor(ft: FirmwareType): string | null {
   }
 }
 
-// Parsed-snapshot cache so a firmware's file is fetched + parsed once per session.
-const bundledCache = new Map<string, Map<string, ParamMetadata>>();
+/** One load per file, shared by everything that asks while it runs and after. A load that failed is tried again by the next. */
+const loads = new Map<string, Promise<Map<string, ParamMetadata>>>();
 const EMPTY = new Map<string, ParamMetadata>();
 
-/** Load the bundled snapshot for a firmware. Always resolves (empty on miss). */
-export async function loadBundled(ft: FirmwareType): Promise<Map<string, ParamMetadata>> {
-  const key = bundledKeyFor(ft);
-  if (!key) return EMPTY;
-  const hit = bundledCache.get(key);
-  if (hit) return hit;
-  try {
-    const res = await fetch(`${BASE_PATH}/${key}.json.gz`);
-    if (!res.ok) {
-      bundledCache.set(key, EMPTY);
+async function fetchSnapshot(file: string): Promise<Map<string, ParamMetadata>> {
+  const res = await fetch(`${BASE_PATH}/${file}.json.gz`);
+  if (!res.ok) throw new Error(`${file}: ${res.status}`);
+  const buf = new Uint8Array(await res.arrayBuffer());
+  const snap = JSON.parse(ungzip(buf, { to: "string" })) as ParamSnapshot;
+  return deserializeMetaMap(snap.params ?? []);
+}
+
+/** Load a snapshot by its file name. Always resolves (empty on failure). */
+export function loadSnapshot(file: string): Promise<Map<string, ParamMetadata>> {
+  let load = loads.get(file);
+  if (!load) {
+    load = fetchSnapshot(file).catch(() => {
+      loads.delete(file);
       return EMPTY;
-    }
-    const buf = new Uint8Array(await res.arrayBuffer());
-    const snap = JSON.parse(ungzip(buf, { to: "string" })) as ParamSnapshot;
-    const map = deserializeMetaMap(snap.params ?? []);
-    bundledCache.set(key, map);
-    return map;
-  } catch {
-    // Missing file / parse error → no bundled floor for this firmware yet.
-    bundledCache.set(key, EMPTY);
-    return EMPTY;
+    });
+    loads.set(file, load);
   }
+  return load;
+}
+
+/** Load the bundled snapshot for a firmware. Always resolves (empty on miss). */
+export function loadBundled(ft: FirmwareType): Promise<Map<string, ParamMetadata>> {
+  const key = bundledKeyFor(ft);
+  return key ? loadSnapshot(key) : Promise.resolve(EMPTY);
 }

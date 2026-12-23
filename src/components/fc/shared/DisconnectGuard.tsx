@@ -85,8 +85,7 @@ export function DisconnectGuard({
             aria-hidden="true"
           />
           <p className="text-xs text-text-secondary">
-            {pendingCount} parameter{pendingCount !== 1 ? "s have" : " has"} been written to RAM but not committed to flash.
-            Disconnecting now will lose these changes on next reboot.
+            {tl("notStored", { count: pendingCount })}
           </p>
         </div>
 

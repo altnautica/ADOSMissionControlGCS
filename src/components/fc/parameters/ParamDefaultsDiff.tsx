@@ -1,9 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import { differsFromDefault } from "@/lib/protocol/param-defaults";
 import { formatParamNumber } from "@/lib/protocol/param-display";
@@ -15,6 +15,9 @@ interface ParamDefaultsDiffProps {
   /** Null while the vehicle's defaults are unknown. */
   defaults: ReadonlyMap<string, number> | null;
 }
+
+const ROW = 28;
+const COLUMNS = "minmax(0,1fr) 7rem 7rem 7rem";
 
 interface DiffEntry {
   name: string;
@@ -41,10 +44,12 @@ export function ParamDefaultsDiff({ parameters, modified, defaults }: ParamDefau
   }, [parameters, modified, defaults]);
 
   const filtered = useMemo(() => {
-    if (!search) return diffs;
-    const q = search.toUpperCase();
-    return diffs.filter((d) => d.name.includes(q));
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    return diffs.filter((d) => words.every((word) => d.name.toLowerCase().includes(word)));
   }, [diffs, search]);
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const virtual = useVirtualizer({ count: filtered.length, getScrollElement: () => scroller.current, estimateSize: () => ROW, overscan: 10 });
 
   const totalKnown = useMemo(
     () => parameters.filter((p) => p.text === undefined && defaults?.has(p.name)).length,
@@ -56,7 +61,7 @@ export function ParamDefaultsDiff({ parameters, modified, defaults }: ParamDefau
   }
 
   return (
-    <div className="flex flex-col gap-3 max-h-[70vh]">
+    <div className="flex h-[70vh] flex-col gap-3">
       {/* Summary */}
       <div className="flex items-center gap-2 flex-wrap">
         <Badge variant="warning" size="sm">{tl("nonDefaultCount", { count: diffs.length })}</Badge>
@@ -71,56 +76,43 @@ export function ParamDefaultsDiff({ parameters, modified, defaults }: ParamDefau
         <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
         <input
           type="text"
+          aria-label={tl("filterParams")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={tl("filterParams")}
-          className="w-full h-7 pl-7 pr-2 bg-bg-tertiary border border-border-default text-xs font-mono text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-primary transition-colors"
+          className="h-7 w-full rounded-md border border-border-default bg-bg-tertiary pl-7 pr-2 text-xs text-text-primary focus-ring placeholder:text-text-tertiary"
         />
       </div>
 
-      {/* Diff table */}
-      <div className="flex-1 overflow-y-auto min-h-0 border border-border-default">
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-bg-tertiary border-b border-border-default z-10">
-            <tr>
-              <th className="px-3 py-1.5 text-left text-text-tertiary font-semibold uppercase tracking-wider text-2xs">{tl("parameter")}</th>
-              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-2xs w-28">{tl("current")}</th>
-              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-2xs w-28">{tl("default")}</th>
-              <th className="px-3 py-1.5 text-right text-text-tertiary font-semibold uppercase tracking-wider text-2xs w-28">{tl("diff")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((d) => (
-              <tr key={d.name} className="border-b border-border-default/50 hover:bg-bg-tertiary/50 transition-colors">
-                <td className="px-3 py-1.5 font-mono text-text-primary">{d.name}</td>
-                <td className={cn(
-                  "px-3 py-1.5 text-right font-mono",
-                  "text-status-warning"
-                )}>
-                  {formatParamNumber(d.currentValue)}
-                </td>
-                <td className="px-3 py-1.5 text-right font-mono text-text-secondary">
-                  {formatParamNumber(d.defaultValue)}
-                </td>
-                <td className={cn(
-                  "px-3 py-1.5 text-right font-mono",
-                  d.difference > 0 ? "text-status-success" : d.difference < 0 ? "text-status-error" : "text-text-tertiary"
-                )}>
-                  {d.difference > 0 ? "+" : ""}{formatParamNumber(d.difference)}
-                </td>
-              </tr>
-            ))}
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-text-tertiary text-xs">
-                  {diffs.length === 0
-                    ? tl("allAtDefault")
-                    : tl("noMatch")}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <div ref={scroller} role="table" aria-label={tl("diff")} aria-rowcount={filtered.length + 1} className="min-h-0 flex-1 overflow-y-auto rounded-md border border-border-default text-xs">
+        <div role="row" className="sticky top-0 z-10 grid border-b border-border-default bg-bg-tertiary py-1.5 text-2xs font-medium text-text-tertiary" style={{ gridTemplateColumns: COLUMNS }}>
+          <span role="columnheader" className="px-3">{tl("parameter")}</span>
+          <span role="columnheader" className="px-3 text-right">{tl("current")}</span>
+          <span role="columnheader" className="px-3 text-right">{tl("default")}</span>
+          <span role="columnheader" className="px-3 text-right">{tl("diff")}</span>
+        </div>
+        {filtered.length === 0 && (
+          <p className="px-4 py-8 text-center text-text-tertiary">{diffs.length === 0 ? tl("allAtDefault") : tl("noMatch")}</p>
+        )}
+        <div className="relative" style={{ height: virtual.getTotalSize() }}>
+          {virtual.getVirtualItems().map(({ index, start }) => {
+            const d = filtered[index];
+            return (
+              <div
+                key={d.name}
+                role="row"
+                aria-rowindex={index + 2}
+                className="absolute inset-x-0 top-0 grid items-center border-b border-border-default/50 font-mono hover:bg-bg-tertiary/50"
+                style={{ height: ROW, transform: `translateY(${start}px)`, gridTemplateColumns: COLUMNS }}
+              >
+                <span role="cell" className="truncate px-3 text-text-primary">{d.name}</span>
+                <span role="cell" className="truncate px-3 text-right text-status-warning">{formatParamNumber(d.currentValue)}</span>
+                <span role="cell" className="truncate px-3 text-right text-text-secondary">{formatParamNumber(d.defaultValue)}</span>
+                <span role="cell" className="truncate px-3 text-right text-text-tertiary">{d.difference > 0 ? "+" : ""}{formatParamNumber(d.difference)}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

@@ -29,6 +29,7 @@ function renderBar(over: { saving?: boolean; modifiedCount?: number } = {}) {
       paramCount={10}
       modifiedCount={over.modifiedCount ?? 3}
       loading={false}
+      partial={false}
       saving={over.saving ?? false}
       progress={{ current: 0, total: 0 }}
       writeProgress={{ current: 1, total: 3 }}

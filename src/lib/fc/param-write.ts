@@ -15,6 +15,10 @@
  *   - a reboot-required parameter is recorded so the banner can say so
  *   - the vehicle's own answer is returned, never swallowed
  *
+ * A batch over MAVLink keeps a few writes on the way at once, since each waits
+ * a round trip for its echo. MSP carries whole blocks of settings, so there a
+ * batch is handed over together and the adapter writes each block once.
+ *
  * @module fc/param-write
  * @license GPL-3.0-only
  */
@@ -24,10 +28,10 @@ import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
-import { noteParamWritten } from "@/stores/param-list-cache";
+import { listedParamType, noteParamsWritten } from "@/stores/param-list-cache";
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
-import type { CommandResult } from "@/lib/protocol/types";
-import { isParamValueRefused } from "@/lib/protocol/param-fixed-limits";
+import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
+import { paramRefusal } from "@/lib/protocol/param-fixed-limits";
 import { isFrameGeometryParam } from "./frame-geometry-params";
 import { managedDroneId } from "./vehicle-restart";
 
@@ -35,18 +39,23 @@ import { managedDroneId } from "./vehicle-restart";
 export interface ParamWriter {
   readonly storesParamsOnWrite: boolean;
   setParameter(name: string, value: number): Promise<CommandResult>;
+  /** On an MSP link, the write of several at once. */
+  readonly facets?: { readonly msp?: Pick<NonNullable<DroneProtocol["facets"]["msp"]>, "setParameters"> };
 }
 
-export interface ParamWriteRequest {
-  writer: ParamWriter;
+export interface ParamBatchEntry {
   name: string;
   value: number;
   /** Value on the vehicle before this write, for the pending-write record; undefined when it was never read. */
   oldValue: number | undefined;
-  /** Panel the pending-write record is attributed to. */
-  panelId: string;
   /** True when this parameter needs an FC restart to take effect. */
   rebootRequired?: boolean;
+}
+
+export interface ParamWriteRequest extends ParamBatchEntry {
+  writer: ParamWriter;
+  /** Panel the pending-write record is attributed to. */
+  panelId: string;
 }
 
 /**
@@ -85,54 +94,152 @@ export async function confirmArmedParamWrite(
     .requestConfirm({ panelId, paramNames, armStateUnknown: armState === "unknown" });
 }
 
-/**
- * Write one parameter and record what it did, for the drone the writer belongs
- * to. Returns the vehicle's result, on success always with the `value` it holds
- * now; a thrown transport error propagates to the caller, which knows whether
- * it is writing one parameter or the twentieth of a batch.
- */
-export async function writeParamToFc(
-  req: ParamWriteRequest,
-): Promise<CommandResult> {
-  const { writer, name, value, oldValue, panelId, rebootRequired } = req;
-  // A value outside a parameter's fixed limits never reaches the vehicle.
-  if (isParamValueRefused(name, value)) {
-    return { success: false, resultCode: -1, message: `${name} = ${value} is not a valid value` };
-  }
-  const droneId = managedDroneId(writer);
+const refused = (message: string): CommandResult => ({ success: false, resultCode: -1, message });
+
+/** Why this write must not be sent, checked again right before each one; null when it may. */
+function refusalOf(writer: ParamWriter, droneId: string | null, name: string, value: number): CommandResult | null {
+  // A value the vehicle cannot hold never reaches it, whatever asked for it.
+  if (paramRefusal(name, value, { type: listedParamType(writer, name) })) return refused("not a valid value");
   // The shape of the airframe is never changed under a vehicle that may fly.
   if (droneId !== null && isFrameGeometryParam(name) && droneMayBeArmed(droneId)) {
-    return { success: false, resultCode: -1, message: "frame geometry is not written while the vehicle may be armed" };
+    return refused("frame geometry is not written while the vehicle may be armed");
   }
-  const result = await writer.setParameter(name, value);
-  if (!result.success) return result;
+  return null;
+}
 
-  const stored = result.value ?? value;
+/** Everything that follows from writes that landed, once for all of them. */
+function recordWritten(
+  writer: ParamWriter,
+  droneId: string | null,
+  panelId: string,
+  entries: readonly ParamBatchEntry[],
+  written: ReadonlyMap<string, number>,
+): void {
+  if (written.size === 0) return;
+  const landed = entries.filter(({ name }) => written.has(name));
   if (droneId !== null) {
     const safety = useParamSafetyStore.getState();
     // Pending until a flash commit: the value is in RAM on the vehicle and a
     // power cycle loses it, which is exactly what the grid's highlight means.
-    if (!writer.storesParamsOnWrite) safety.trackWrite(droneId, name, oldValue, stored, panelId);
-    if (rebootRequired) safety.trackRebootParam(droneId, name);
+    if (!writer.storesParamsOnWrite) {
+      safety.trackWrites(droneId, landed.map(({ name, oldValue }) => ({ panel: panelId, paramName: name, oldValue, newValue: written.get(name)! })));
+    }
+    for (const { name, rebootRequired } of landed) if (rebootRequired) safety.trackRebootParam(droneId, name);
   }
-  // Every cached copy of this parameter now holds the old value.
-  usePanelCacheStore.getState().invalidateParam(name);
-  noteParamWritten(writer, name, stored);
-  useDiagnosticsStore.getState().logEvent("param_write", `${name} = ${stored}`);
+  // Every cached copy of these parameters now holds the old value.
+  usePanelCacheStore.getState().invalidateParams(new Set(written.keys()));
+  noteParamsWritten(writer, written);
+  for (const [name, value] of written) useDiagnosticsStore.getState().logEvent("param_write", `${name} = ${value}`);
+}
+
+/**
+ * Write one parameter and record what it did, for the drone the writer belongs
+ * to. Returns the vehicle's result, on success always with the `value` it holds
+ * now; a thrown transport error propagates to the caller.
+ */
+export async function writeParamToFc({ writer, panelId, ...entry }: ParamWriteRequest): Promise<CommandResult> {
+  const { name, value } = entry;
+  const droneId = managedDroneId(writer);
+  const refusal = refusalOf(writer, droneId, name, value);
+  if (refusal) return refusal;
+  const result = await writer.setParameter(name, value);
+  if (!result.success) return result;
+  const stored = result.value ?? value;
+  recordWritten(writer, droneId, panelId, [entry], new Map([[name, stored]]));
   return { ...result, value: stored };
+}
+
+/** Writes on the way at once over MAVLink: enough to hide a slow link's round trip, few enough not to flood it. */
+const WRITE_WINDOW = 4;
+/** Names handed to an MSP board together, so a whole restored file still shows progress and can be stopped. */
+const MSP_CHUNK = 32;
+
+/** What ended a batch before its last write: the vehicle armed, the operator cancelled, or the caller's own reason. */
+export type ParamStop = "armed" | "cancelled" | (string & {});
+
+export interface ParamWriteOptions {
+  panelId: string;
+  /** Asked before every write; an answer ends the batch, and what is already on the way still lands. */
+  stop?: () => string | null;
+  /** Lets the operator stop a long batch. */
+  signal?: AbortSignal;
+  onProgress?: (done: number, total: number) => void;
+}
+
+export interface ParamWrites {
+  /** What the vehicle acknowledged, with the values it holds now. */
+  written: Map<string, number>;
+  /** The answer to each write that did not land as asked. */
+  failed: Map<string, CommandResult>;
+  stopped: ParamStop | null;
+  /** Never sent, because the batch ended first. */
+  unsent: string[];
+}
+
+/**
+ * Write several parameters and record what landed. The first goes alone, so a
+ * vehicle that refuses or does not answer is asked once before the rest
+ * follow. A batch begun on a disarmed vehicle ends when that changes: nobody
+ * agreed to the rest of it.
+ */
+export async function writeParams(
+  writer: ParamWriter,
+  entries: readonly ParamBatchEntry[],
+  { panelId, stop, signal, onProgress }: ParamWriteOptions,
+): Promise<ParamWrites> {
+  const droneId = managedDroneId(writer);
+  const beganDisarmed = droneId !== null && !droneMayBeArmed(droneId);
+  const written = new Map<string, number>();
+  const failed = new Map<string, CommandResult>();
+  let next = 0;
+  let stopped: ParamStop | null = null;
+  const ended = (): boolean => {
+    stopped ??= stop?.() ?? (signal?.aborted ? "cancelled" : beganDisarmed && droneMayBeArmed(droneId) ? "armed" : null);
+    return stopped !== null || next >= entries.length;
+  };
+  const settle = ({ name, value }: ParamBatchEntry, result: CommandResult) => {
+    if (result.success) written.set(name, result.value ?? value);
+    else failed.set(name, result);
+    onProgress?.(written.size + failed.size, entries.length);
+  };
+
+  const msp = writer.facets?.msp;
+  if (msp) {
+    while (!ended()) {
+      const chunk = entries.slice(next, next += MSP_CHUNK);
+      const send: ParamBatchEntry[] = [];
+      for (const entry of chunk) {
+        const refusal = refusalOf(writer, droneId, entry.name, entry.value);
+        if (refusal) settle(entry, refusal);
+        else send.push(entry);
+      }
+      if (send.length === 0) continue;
+      const answers = await msp.setParameters(new Map(send.map(({ name, value }) => [name, value])));
+      for (const entry of send) settle(entry, answers.get(entry.name) ?? refused("no answer"));
+    }
+  } else {
+    const writeNext = async (): Promise<void> => {
+      const entry = entries[next++];
+      const refusal = refusalOf(writer, droneId, entry.name, entry.value);
+      try {
+        settle(entry, refusal ?? await writer.setParameter(entry.name, entry.value));
+      } catch (err) {
+        settle(entry, refused(err instanceof Error ? err.message : String(err)));
+      }
+    };
+    if (!ended()) await writeNext();
+    await Promise.all(Array.from({ length: WRITE_WINDOW }, async () => {
+      while (!ended()) await writeNext();
+    }));
+  }
+
+  recordWritten(writer, droneId, panelId, entries, written);
+  return { written, failed, stopped, unsent: entries.slice(next).map(({ name }) => name) };
 }
 
 /** A writer that can also persist what it wrote. */
 export interface ParamBatchWriter extends ParamWriter {
   commitParamsToFlash(): Promise<CommandResult>;
-}
-
-export interface ParamBatchEntry {
-  name: string;
-  value: number;
-  /** Undefined when the vehicle's value was never read. */
-  oldValue: number | undefined;
-  rebootRequired?: boolean;
 }
 
 /**
@@ -142,83 +249,68 @@ export interface ParamBatchEntry {
  */
 export type BatchFlashState = "skipped" | "failed" | "unacknowledged" | "acknowledged";
 
-export interface ParamBatchOutcome {
+export interface ParamBatchOutcome extends ParamWrites {
   total: number;
-  /** What the vehicle acknowledged, with the values it holds now. */
-  written: Map<string, number>;
-  /** `NAME: reason` for every write that did not land. */
-  failures: string[];
   flash: BatchFlashState;
   /** True when a parameter that landed needs an FC restart. */
   rebootRequired: boolean;
 }
 
+/** Store what is in the vehicle's memory. The pending records of a drone clear only when the command went out. */
+export async function commitWrites(writer: ParamBatchWriter): Promise<Exclude<BatchFlashState, "skipped">> {
+  if (writer.storesParamsOnWrite) return "acknowledged";
+  const droneId = managedDroneId(writer);
+  const commit = await writer.commitParamsToFlash().catch(() => null);
+  if (!commit?.success) return "failed";
+  if (droneId !== null) useParamSafetyStore.getState().commitFlash(droneId);
+  return commit.acknowledged === false ? "unacknowledged" : "acknowledged";
+}
+
 /**
- * Write a batch through {@link writeParamToFc}, then commit what landed to
- * flash where the vehicle does not store writes itself. The caller runs
- * {@link confirmArmedParamWrite} first. A batch begun on a disarmed vehicle
- * stops when that changes: nobody agreed to the rest of it. Pending-write
- * records clear only when the flash commit actually went out; a failed commit
- * leaves the values RAM-only on the vehicle, which is what "pending" means.
+ * {@link writeParams}, then what landed goes to flash where the vehicle does
+ * not store writes itself. The caller runs {@link confirmArmedParamWrite}
+ * first. Pending-write records clear only when the flash commit actually went
+ * out; a failed commit leaves the values RAM-only, which is what "pending" means.
  */
 export async function writeParamBatch(
   writer: ParamBatchWriter,
-  entries: ParamBatchEntry[],
+  entries: readonly ParamBatchEntry[],
   panelId: string,
-  onProgress?: (current: number, total: number) => void,
+  options: Omit<ParamWriteOptions, "panelId"> = {},
 ): Promise<ParamBatchOutcome> {
-  const droneId = managedDroneId(writer);
-  const beganDisarmed = droneId !== null && !droneMayBeArmed(droneId);
-  const written = new Map<string, number>();
-  const failures: string[] = [];
-  let rebootRequired = false;
-  for (let i = 0; i < entries.length; i++) {
-    if (beganDisarmed && droneMayBeArmed(droneId)) {
-      failures.push(...entries.slice(i).map(({ name }) => `${name}: not sent, the vehicle may be armed`));
-      break;
-    }
-    const entry = entries[i];
-    onProgress?.(i + 1, entries.length);
-    try {
-      const result = await writeParamToFc({ writer, panelId, ...entry });
-      if (result.success) {
-        written.set(entry.name, result.value ?? entry.value);
-        if (entry.rebootRequired) rebootRequired = true;
-      } else {
-        failures.push(`${entry.name}: ${result.message}`);
-      }
-    } catch {
-      failures.push(`${entry.name}: write failed`);
-    }
-  }
-
-  let flash: BatchFlashState = "skipped";
-  if (written.size > 0 && writer.storesParamsOnWrite) {
-    flash = "acknowledged";
-  } else if (written.size > 0) {
-    let commit: CommandResult | null = null;
-    try { commit = await writer.commitParamsToFlash(); } catch { commit = null; }
-    if (!commit || !commit.success) flash = "failed";
-    else flash = commit.acknowledged === false ? "unacknowledged" : "acknowledged";
-    if (flash !== "failed" && droneId !== null) useParamSafetyStore.getState().commitFlash(droneId);
-  }
-  return { total: entries.length, written, failures, flash, rebootRequired };
+  const writes = await writeParams(writer, entries, { panelId, ...options });
+  return {
+    ...writes,
+    total: entries.length,
+    flash: writes.written.size > 0 ? await commitWrites(writer) : "skipped",
+    rebootRequired: entries.some(({ name, rebootRequired }) => rebootRequired === true && writes.written.has(name)),
+  };
 }
 
-/** The operator-facing summary of a batch write, one toast per batch. */
+export interface ParamBatchReport {
+  message: string;
+  level: "success" | "info" | "error";
+  /** "NAME: reason" for every write that did not land. */
+  failures: string[];
+}
+
+/** What a batch did, for the operator. `t` reads `panelCommit.batch`. */
 export function describeParamBatch(
-  outcome: ParamBatchOutcome,
-): { message: string; level: "success" | "info" | "error" } {
-  if (outcome.written.size === 0) {
-    return { message: `Failed to write ${outcome.failures.length} parameter(s)`, level: "error" };
-  }
-  const wrote = `Wrote ${outcome.written.size}/${outcome.total} parameter(s) to FC`;
-  switch (outcome.flash) {
+  { written, failed, unsent, stopped, flash, total }: ParamBatchOutcome,
+  t: (key: string, values?: Record<string, string | number>) => string,
+): ParamBatchReport {
+  const failures = [
+    ...[...failed].map(([name, result]) => t("failure", { name, reason: result.message })),
+    ...unsent.map((name) => t(stopped === "armed" ? "unsentArmed" : "unsent", { name })),
+  ];
+  if (written.size === 0) return { message: t("none", { count: failures.length }), level: "error", failures };
+  const counts = { written: written.size, total };
+  switch (flash) {
     case "acknowledged":
-      return { message: `${wrote} and saved to flash`, level: outcome.failures.length > 0 ? "info" : "success" };
+      return { message: t("stored", counts), level: failures.length > 0 ? "info" : "success", failures };
     case "unacknowledged":
-      return { message: `${wrote}; flash commit sent (unacknowledged)`, level: "info" };
+      return { message: t("unacknowledged", counts), level: "info", failures };
     default:
-      return { message: `${wrote} — flash commit FAILED, changes are RAM-only`, level: "error" };
+      return { message: t("memoryOnly", counts), level: "error", failures };
   }
 }

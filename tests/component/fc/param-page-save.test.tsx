@@ -1,6 +1,6 @@
 /**
  * What a parameter page may write: a cleared field stages nothing, a value
- * outside the documented range is refused by name and range, and a saved value
+ * outside the documented range waits for the operator, and a saved value
  * is still there when the page is opened again. Refresh asks the vehicle, not
  * the cache, and a saved parameter that needs a reboot is tracked from its
  * metadata.
@@ -18,7 +18,7 @@ const metadata = new Map<string, ParamMetadata>([
   ["BATT_LOW_VOLT", { name: "BATT_LOW_VOLT", humanName: "Low battery voltage", description: "", range: { min: 1, max: 60 }, units: "V" }],
   ["BATT_MONITOR", { name: "BATT_MONITOR", humanName: "Battery monitor", description: "", rebootRequired: true }],
 ]);
-vi.mock("@/hooks/use-param-metadata", () => ({ useParamMetadataMap: () => metadata }));
+vi.mock("@/hooks/use-param-metadata", () => ({ useParamMetadata: () => ({ metadata, failed: false }), useParamMetadataMap: () => metadata }));
 vi.mock("@/lib/param-cache-idb", () => ({
   cachePanelToIDB: () => Promise.resolve(),
   getCachedPanelFromIDB: () => Promise.resolve(null),
@@ -29,6 +29,7 @@ import { usePanelParams } from "@/hooks/use-panel-params";
 import { useDroneStore } from "@/stores/drone-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
+import { useSaveQuestionStore } from "@/stores/param-save-question-store";
 import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 
 const NAMES = ["BATT_LOW_VOLT", "BATT_MONITOR"];
@@ -98,12 +99,16 @@ describe("a parameter page", () => {
     expect(screen.getByTestId("dirty")).toHaveTextContent("");
   });
 
-  it("refuses an out-of-range save, naming the parameter and its range", async () => {
+  it("asks before an out-of-range save, naming the parameter and its range", async () => {
     renderWithIntl(<Page />);
     fireEvent.change(await field("BATT_LOW_VOLT"), { target: { value: "120" } });
     await press("Save");
+    expect(useSaveQuestionStore.getState().question).toEqual({
+      kind: "range", values: [{ name: "BATT_LOW_VOLT", label: "BATT_LOW_VOLT", value: "120 V", min: "1 V", max: "60 V" }],
+    });
     expect(setParameter).not.toHaveBeenCalled();
-    expect(screen.getByTestId("refused")).toHaveTextContent("BATT_LOW_VOLT = 120 is outside 1 to 60 V");
+    await act(async () => useSaveQuestionStore.getState().answer(true));
+    expect(setParameter).toHaveBeenCalledWith("BATT_LOW_VOLT", 120);
   });
 
   it("reads past the cache on Refresh", async () => {

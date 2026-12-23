@@ -99,7 +99,7 @@ describe("DroneLinksPanel", () => {
 
   it("raises the unsaved-parameter guard when the last link of a disarmed drone is removed", () => {
     setLinks([LINKS[0]]);
-    useParamSafetyStore.getState().trackWrite("fc:a", "ATC_RAT_RLL_P", 0.1, 0.2, "pid");
+    useParamSafetyStore.getState().trackWrites("fc:a", [{ paramName: "ATC_RAT_RLL_P", oldValue: 0.1, newValue: 0.2, panel: "pid" }]);
     render(<GuardedPanel />);
     fireEvent.click(screen.getByRole("button", { name: "remove:USB" }));
     expect(screen.getByText("unsaved guard")).toBeTruthy();

@@ -39,7 +39,7 @@ const row = (param: string) => document.querySelector(`[data-param="${param}"]`)
 describe("failsafe page", () => {
   it("shows a rover its own action and option bits, and no altitude fence", async () => {
     open("ardupilot-rover");
-    const options = await screen.findByRole("button", { name: "Failsafe Options" });
+    const options = await screen.findByRole("button", { name: "Failsafe options" });
     expect(row("FS_ACTION")).not.toBeNull();
     expect(row("TERRAIN_ENABLE")).toBeNull();
     expect(row("FS_PILOT_INPUT")).toBeNull();

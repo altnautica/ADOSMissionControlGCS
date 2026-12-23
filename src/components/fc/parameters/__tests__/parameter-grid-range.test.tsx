@@ -28,6 +28,7 @@ describe("ParameterGrid range column", () => {
         parameters={[{ name: "AHRS_TRIM_X", value: 0, type: 9, index: 0, count: 1 }]}
         modified={new Map()}
         onModify={vi.fn()}
+        onUnstage={vi.fn()}
         filter=""
         showModifiedOnly={false}
         metadata={meta}

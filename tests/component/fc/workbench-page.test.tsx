@@ -25,6 +25,8 @@ import { INavMockProtocol } from "@/mock/inav-mock-protocol";
 import { MockProtocol } from "@/mock/mock-protocol";
 import type { MockFirmware } from "@/mock/mock-firmware";
 import { useDirtyPanelsStore } from "@/stores/dirty-panels-store";
+import messages from "../../../locales/en.json";
+import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { useDroneStore } from "@/stores/drone-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
@@ -89,12 +91,35 @@ describe("a spec page over parameters", () => {
     expect(screen.queryByRole("button", { name: "Write to flash" })).toBeNull();
   });
 
-  it("asks for a flash write where a saved value only reached memory", async () => {
-    connect("betaflight");
+  it("stores a Betaflight page with the save itself, in one write to flash", async () => {
+    const protocol = connect("betaflight");
+    const stored = vi.spyOn(protocol, "commitParamsToFlash");
     renderWithIntl(<FcWorkbenchPage spec={plain(bfFailsafePage)} />);
     fireEvent.change(await input("BF_FS_THROTTLE"), { target: { value: "1111" } });
     await press("Save");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Write to flash" })).toBeInTheDocument());
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(messages.panelCommit.flashWritten, "success"));
+    expect(stored).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Write to flash" })).toBeNull();
+  });
+
+  it("shows what the board made of a value when it stored the page", async () => {
+    const protocol = connect("betaflight");
+    const store = protocol.commitParamsToFlash.bind(protocol);
+    // The board checks the whole configuration on this write and changes what does not fit.
+    vi.spyOn(protocol, "commitParamsToFlash").mockImplementation(async () => {
+      await protocol.setParameter("BF_FS_THROTTLE", 1000);
+      return store();
+    });
+    renderWithIntl(<FcWorkbenchPage spec={plain(bfFailsafePage)} />);
+    const field = await input("BF_FS_THROTTLE");
+    fireEvent.change(field, { target: { value: "1111" } });
+    await press("Save");
+    await waitFor(() => expect(row("BF_FS_THROTTLE")).toHaveTextContent(/The flight controller set this to 1000/));
+    expect(field.value).toBe("1000");
+    expect(useDirtyPanelsStore.getState().panels.size).toBe(0);
+    // The next edit is the operator's own again.
+    fireEvent.change(field, { target: { value: "1200" } });
+    expect(row("BF_FS_THROTTLE")).not.toHaveTextContent(/set this to/);
   });
 
   it("discards every edit at once", async () => {
@@ -109,18 +134,56 @@ describe("a spec page over parameters", () => {
     expect(useDirtyPanelsStore.getState().panels.size).toBe(0);
   });
 
-  it("writes nothing when a value is out of range, and marks the field", async () => {
-    const protocol = connect("px4");
-    const write = vi.spyOn(protocol, "setParameter");
-    renderWithIntl(<FcWorkbenchPage spec={plain(powerPage)} />);
-    // Shown as a percentage; the vehicle stores a fraction of 0.12 to 0.5.
-    const field = await input("BAT_LOW_THR");
-    expect(field.value).toBe("15");
-    fireEvent.change(field, { target: { value: "80" } });
-    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"));
-    await press("Save");
-    expect(write).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining("BAT_LOW_THR = 0.8 is outside 0.12 to 0.5"), "warning");
+  describe("a value outside the documented range", () => {
+    const gripper: FcPageSpec = { id: "gripper", title: "power", help: "powerHelp", groups: [{ id: "g", title: "battery", fields: [{ param: "GRIP_AUTOCLOSE" }, { param: "GRIP_CAN_ID" }] }] };
+    async function edit(params: Record<string, string>) {
+      const protocol = connect("ardupilot-copter");
+      const { getAllParameters, getParameter } = protocol;
+      const extra = [
+        { name: "GRIP_AUTOCLOSE", value: 5, type: 9, index: 0, count: 2 },
+        { name: "GRIP_CAN_ID", value: 1, type: 2, index: 1, count: 2 },
+      ];
+      const names = extra.map((p) => p.name);
+      protocol.getAllParameters = async () => [...(await getAllParameters.call(protocol)).filter((p) => !names.includes(p.name)), ...extra];
+      protocol.getParameter = async (name) => extra.find((p) => p.name === name) ?? getParameter.call(protocol, name);
+      const write = vi.spyOn(protocol, "setParameter").mockImplementation(async (_name, value) => ({ success: true, resultCode: 0, message: "", value }));
+      renderWithIntl(<FcWorkbenchPage spec={gripper} />);
+      fireEvent.click(await screen.findByRole("button", { name: /^Advanced/ }));
+      for (const [param, value] of Object.entries(params)) fireEvent.change(await input(param), { target: { value } });
+      return write;
+    }
+    const RANGE = /Outside the documented range, 0\.25 s to 255 s/;
+
+    it("says so under the field, and Save anyway writes it", async () => {
+      const write = await edit({ GRIP_AUTOCLOSE: "0" });
+      expect(row("GRIP_AUTOCLOSE")).toHaveTextContent(RANGE);
+      expect(await input("GRIP_AUTOCLOSE")).toHaveAccessibleDescription(RANGE);
+      await press("Save");
+      const dialog = screen.getByRole("alertdialog");
+      expect(dialog).toHaveTextContent(/: 0 s, documented range 0\.25 s to 255 s/);
+      expect(write).not.toHaveBeenCalled();
+      await press("Save anyway");
+      expect(write.mock.calls).toEqual([["GRIP_AUTOCLOSE", 0]]);
+    });
+
+    it("is asked about by the shortcut too, and Go back keeps the edit", async () => {
+      const write = await edit({ GRIP_AUTOCLOSE: "0" });
+      let outcome: Promise<unknown> | undefined;
+      await act(async () => { outcome = useFcPanelActionsStore.getState().saveToRam?.(); });
+      await press("Go back");
+      expect(await outcome).toMatchObject({ attempted: 1, ok: false });
+      expect(write).not.toHaveBeenCalled();
+      expect((await input("GRIP_AUTOCLOSE")).value).toBe("0");
+    });
+
+    it("is refused where the vehicle's type cannot hold it", async () => {
+      const write = await edit({ GRIP_CAN_ID: "300" });
+      expect(row("GRIP_CAN_ID")).toHaveTextContent("The flight controller takes -128 to 127.");
+      await press("Save");
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(write).not.toHaveBeenCalled();
+      expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Not saved: .*= 300: the flight controller takes -128 to 127/), "warning");
+    });
   });
 
   it("shows and writes an older release's parameter in today's unit", async () => {

@@ -13,6 +13,10 @@
  * A value written while a download runs may be in the stream with the value it
  * had before, so such writes are kept and put onto the list when it is stored.
  *
+ * Which parameters a vehicle has changes when a feature is switched on or off,
+ * and with a restart. The list is then stale: it is still shown, and the next
+ * refresh downloads it again.
+ *
  * @module stores/param-list-cache
  * @license GPL-3.0-only
  */
@@ -25,9 +29,18 @@ export const PARAM_LIST_CACHE_TTL_MS = 300_000;
 interface Entry {
   protocol: DroneProtocol | null;
   params: ParameterValue[] | null;
+  /** The names in `params` that hold a number; the same set until a download finds others. */
+  names: ReadonlySet<string> | null;
+  /** MAV_PARAM_TYPE by name. */
+  types: ReadonlyMap<string, number>;
+  /** The vehicle may have other parameters by now. */
+  stale: boolean;
   storedAt: number;
   generation: number;
 }
+
+/** Writing one of these can add parameters to the vehicle or take them away. */
+const CHANGES_THE_LIST = /_(ENABLED?|TYPE)$/;
 
 const entries = new Map<string, Entry>();
 let nextGeneration = 1;
@@ -37,6 +50,9 @@ let nextGeneration = 1;
 interface Running {
   generations: Set<number>;
   writes: Map<string, number>;
+  texts: Map<string, string>;
+  /** The list changed while it was read. */
+  stale: boolean;
 }
 const running = new WeakMap<object, Running>();
 
@@ -52,21 +68,47 @@ function changed(): void {
   for (const listener of listeners) listener();
 }
 
+function entryOver(protocol: object | null): Entry | null {
+  if (!protocol) return null;
+  for (const entry of entries.values()) if (entry.protocol === protocol) return entry;
+  return null;
+}
+
 /**
- * The last complete list read over this link, however old: which parameters a
- * vehicle has does not change while it is connected, and written values are
- * kept in it. Null until a download finished.
+ * The last complete list read over this link, however old, with the values
+ * written since. Null until a download finished.
  */
 export function getListedParams(protocol: object | null): readonly ParameterValue[] | null {
-  if (!protocol) return null;
-  for (const entry of entries.values()) if (entry.protocol === protocol) return entry.params;
-  return null;
+  return entryOver(protocol)?.params ?? null;
+}
+
+/** The names in that list, without the text settings. Unlike the list, it stays the same object when a value changes. */
+export function getListedNames(protocol: object | null): ReadonlySet<string> | null {
+  return entryOver(protocol)?.names ?? null;
+}
+
+/** The MAV_PARAM_TYPE the vehicle listed a parameter with. */
+export function listedParamType(protocol: object | null, name: string): number | undefined {
+  return entryOver(protocol)?.types.get(name);
+}
+
+/** The vehicle may have other parameters than its list says. */
+export function isParamListStale(protocol: object | null): boolean {
+  return entryOver(protocol)?.stale === true;
+}
+
+/** Have the next refresh, or the next opening of the Parameters page, download the list again. */
+export function markParamListStale(protocol: object): void {
+  const now = running.get(protocol);
+  if (now) now.stale = true;
+  const entry = entryOver(protocol);
+  if (entry) entry.stale = true;
 }
 
 function entryFor(droneId: string): Entry {
   let entry = entries.get(droneId);
   if (!entry) {
-    entry = { protocol: null, params: null, storedAt: 0, generation: 0 };
+    entry = { protocol: null, params: null, names: null, types: new Map(), stale: false, storedAt: 0, generation: 0 };
     entries.set(droneId, entry);
   }
   return entry;
@@ -80,7 +122,7 @@ export function getCachedParamList(
   now: number = Date.now(),
 ): ParameterValue[] | null {
   const entry = entries.get(droneId);
-  if (!entry?.params || entry.protocol !== protocol) return null;
+  if (!entry?.params || entry.protocol !== protocol || entry.stale) return null;
   if (now - entry.storedAt >= PARAM_LIST_CACHE_TTL_MS) return null;
   return entry.params;
 }
@@ -93,7 +135,7 @@ export function beginParamDownload(droneId: string, protocol: DroneProtocol): nu
   entryFor(droneId).generation = generation;
   const now = running.get(protocol);
   if (now) now.generations.add(generation);
-  else running.set(protocol, { generations: new Set([generation]), writes: new Map() });
+  else running.set(protocol, { generations: new Set([generation]), writes: new Map(), texts: new Map(), stale: false });
   return generation;
 }
 
@@ -116,10 +158,15 @@ export function commitParamDownload(
 ): ParameterValue[] | null {
   const entry = entries.get(droneId);
   if (!entry || entry.generation !== generation) return null;
-  const writes = running.get(protocol)?.writes;
+  const { writes, texts, stale = false } = running.get(protocol) ?? {};
+  const names = entry.protocol === protocol ? entry.names : null;
   entry.protocol = protocol;
-  entry.params = writes?.size
-    ? params.map((p) => (writes.has(p.name) ? { ...p, value: writes.get(p.name)! } : p))
+  const numbers = params.filter((p) => p.text === undefined).map((p) => p.name);
+  entry.names = names?.size === numbers.length && numbers.every((name) => names.has(name)) ? names : new Set(numbers);
+  entry.types = new Map(params.map((p) => [p.name, p.type]));
+  entry.stale = stale;
+  entry.params = writes?.size || texts?.size
+    ? params.map((p) => ({ ...p, value: writes?.get(p.name) ?? p.value, ...(texts?.has(p.name) && { text: texts.get(p.name) }) }))
     : params;
   entry.storedAt = now;
   changed();
@@ -134,7 +181,11 @@ const downloads = new WeakMap<DroneProtocol, Promise<boolean>>();
  * then starts a new one.
  */
 export function ensureParamList(droneId: string, protocol: DroneProtocol): Promise<boolean> {
-  if (getListedParams(protocol)) return Promise.resolve(true);
+  return getListedParams(protocol) ? Promise.resolve(true) : refreshParamList(droneId, protocol);
+}
+
+/** Download the list again, also when there is one; what is there stays until the new one is in. */
+export function refreshParamList(droneId: string, protocol: DroneProtocol): Promise<boolean> {
   const shared = downloads.get(protocol);
   if (shared) return shared;
   const generation = beginParamDownload(droneId, protocol);
@@ -148,15 +199,29 @@ export function ensureParamList(droneId: string, protocol: DroneProtocol): Promi
   return run;
 }
 
-/** Record one written value in the list read over the same link, and in the
- * one being read. */
-export function noteParamWritten(protocol: object, name: string, value: number): void {
-  running.get(protocol)?.writes.set(name, value);
-  for (const entry of entries.values()) {
-    if (entry.protocol !== protocol || !entry.params) continue;
-    entry.params = entry.params.map((p) => (p.name === name ? { ...p, value } : p));
-    changed();
-  }
+/** Record written values in the list read over the same link, and in the one
+ * being read. Everything built on the list follows, so a batch is one call. */
+export function noteParamsWritten(protocol: object, values: ReadonlyMap<string, number>): void {
+  if (values.size === 0) return;
+  const now = running.get(protocol);
+  if (now) for (const [name, value] of values) now.writes.set(name, value);
+  if ([...values.keys()].some((name) => CHANGES_THE_LIST.test(name))) markParamListStale(protocol);
+  const entry = entryOver(protocol);
+  if (!entry?.params) return;
+  entry.params = entry.params.map((p) => {
+    const value = values.get(p.name);
+    return value === undefined ? p : { ...p, value };
+  });
+  changed();
+}
+
+/** The same for a text setting, which has no number. */
+export function noteTextWritten(protocol: object, name: string, text: string): void {
+  running.get(protocol)?.texts.set(name, text);
+  const entry = entryOver(protocol);
+  if (!entry?.params) return;
+  entry.params = entry.params.map((p) => (p.name === name ? { ...p, text } : p));
+  changed();
 }
 
 /** Forget one drone's list (its link went away), or every drone's list. Any

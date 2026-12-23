@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IntlWrapper as wrapper } from "../../../../../tests/helpers/intl-wrapper";
 import type { CommandResult, DroneProtocol, ParameterValue } from "@/lib/protocol/types";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import { ParamDownloadIncompleteError } from "@/lib/protocol/mavlink-adapter/params";
+import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { useDirtyPanelsStore } from "@/stores/dirty-panels-store";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -20,6 +22,8 @@ import { useParamSafetyStore } from "@/stores/param-safety-store";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
+const download = vi.hoisted(() => vi.fn<(blob: Blob, name: string) => void>());
+vi.mock("@/lib/download", () => ({ downloadBlob: download }));
 vi.mock("@/lib/protocol/param-metadata", () => ({
   loadParamMetadata: async () => new Map<string, ParamMetadata>([
     ["SERIAL1_BAUD", { name: "SERIAL1_BAUD", humanName: "", description: "", rebootRequired: true }],
@@ -32,7 +36,7 @@ import { useParameterEdits } from "../use-parameter-edits";
 function connected(id: string, value: number, setParameter: DroneProtocol["setParameter"]): [string, ManagedDrone] {
   const list: ParameterValue[] = [{ name: "SERIAL1_BAUD", value, type: 9, index: 0, count: 1 }];
   const protocol = {
-    isConnected: true, storesParamsOnWrite: true, setParameter,
+    isConnected: true, storesParamsOnWrite: true, setParameter, facets: {},
     onParameter: () => () => {},
     getAllParameters: async () => list,
   } as Partial<DroneProtocol> as DroneProtocol;
@@ -42,7 +46,7 @@ function connected(id: string, value: number, setParameter: DroneProtocol["setPa
   return [id, { id, name: id, protocol, vehicleInfo } as Partial<ManagedDrone> as ManagedDrone];
 }
 
-beforeEach(() => toast.mockClear());
+beforeEach(() => vi.clearAllMocks());
 afterEach(() => {
   useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
   useNodeRegistryStore.getState().clear();
@@ -85,6 +89,46 @@ describe("the parameter grid's edits", () => {
     expect(result.current.modified.size).toBe(0);
     act(() => result.current.stage("SERIAL1_BAUD", 0.16));
     expect(result.current.modified.size).toBe(1);
+  });
+});
+
+describe("an export", () => {
+  it("holds what the vehicle holds, and no edit that was not written", async () => {
+    useDroneManager.setState({ drones: new Map([connected("a", 57, ok)]), selectedDroneId: "a" });
+    const { result } = renderHook(() => useParameterEdits(), { wrapper });
+    await waitFor(() => expect(result.current.parameters).toHaveLength(1));
+    act(() => result.current.stage("SERIAL1_BAUD", 921));
+    act(() => result.current.exportMissionPlanner());
+    const [blob, name] = download.mock.calls[0];
+    expect(await blob.text()).toBe("SERIAL1_BAUD 57\n");
+    expect(name).toMatch(/^params_[\d-]+\.param$/);
+  });
+
+  it("says in its name that the list was not whole", async () => {
+    const [id, drone] = connected("a", 57, ok);
+    drone.protocol.getAllParameters = async () => {
+      throw new ParamDownloadIncompleteError(1, 3, [{ name: "SERIAL1_BAUD", value: 57, type: 9, index: 0, count: 3 }]);
+    };
+    useDroneManager.setState({ drones: new Map([[id, drone]]), selectedDroneId: "a" });
+    const { result } = renderHook(() => useParameterEdits(), { wrapper });
+    await waitFor(() => expect(result.current.partial).toBe(true));
+    act(() => result.current.exportMissionPlanner());
+    expect(download.mock.calls[0][1]).toMatch(/-partial\.param$/);
+  });
+});
+
+describe("the save shortcut", () => {
+  it("writes the staged values", async () => {
+    const setParameter = vi.fn(ok);
+    useDroneManager.setState({ drones: new Map([connected("a", 57, setParameter)]), selectedDroneId: "a" });
+    const { result } = renderHook(() => useParameterEdits(), { wrapper });
+    await waitFor(() => expect(result.current.parameters).toHaveLength(1));
+    act(() => result.current.stage("SERIAL1_BAUD", 921));
+    let outcome: unknown;
+    await act(async () => { outcome = await useFcPanelActionsStore.getState().saveToRam?.(); });
+    expect(outcome).toMatchObject({ attempted: 1, ok: true });
+    expect(setParameter).toHaveBeenCalledWith("SERIAL1_BAUD", 921);
+    expect(result.current.modified.size).toBe(0);
   });
 });
 

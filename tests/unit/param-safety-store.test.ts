@@ -16,7 +16,7 @@ const recordsOf = (droneId: string) => paramRecordsOf(useParamSafetyStore.getSta
 describe("one drone's records", () => {
   it("are neither shown for nor cleared with another drone", () => {
     const store = useParamSafetyStore.getState();
-    store.trackWrite("a", "SR0_EXTRA1", 2, 4, "streams");
+    store.trackWrites("a", [{ paramName: "SR0_EXTRA1", oldValue: 2, newValue: 4, panel: "streams" }]);
     store.trackRebootParam("a", "SERIAL1_PROTOCOL");
     expect(recordsOf("b").pendingWrites.size).toBe(0);
     expect(recordsOf("b").rebootRequired.size).toBe(0);
@@ -45,7 +45,7 @@ describe("isCriticalParam", () => {
   });
 
   it("drives the pending-critical check", () => {
-    useParamSafetyStore.getState().trackWrite("a", "RC8_OPTION", 0, 31, "rc");
+    useParamSafetyStore.getState().trackWrites("a", [{ paramName: "RC8_OPTION", oldValue: 0, newValue: 31, panel: "rc" }]);
     expect(hasCriticalPending(recordsOf("a"))).toBe(true);
   });
 });

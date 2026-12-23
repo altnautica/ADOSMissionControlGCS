@@ -16,6 +16,8 @@ import { visiblePages } from "@/components/fc/pages";
 import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { optionLabel } from "@/lib/protocol/param-display";
+import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { cn } from "@/lib/utils";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { FcPage } from "./FcPage";
@@ -45,6 +47,7 @@ export function SetupOverview() {
   const vehicle = useGateVehicle();
   const { values: params, status, retry } = useVehicleParams();
   const cards = useSetupReadiness(params);
+  const metadata = useParamMetadataMap();
   const pages = useMemo(() => visiblePages(vehicle), [vehicle]);
   const values = useMemo(() => {
     const get = (param: string) => {
@@ -78,6 +81,7 @@ export function SetupOverview() {
             <ReadinessCard
               key={card.id}
               card={card}
+              metadata={metadata}
               className={i % 2 === 0 ? "@min-[840px]:col-start-1" : "@min-[840px]:col-start-3"}
               onOpen={target ? () => guardLeave(() => useFcNavStore.getState().open(target)) : undefined}
             />
@@ -91,12 +95,16 @@ export function SetupOverview() {
 /** The overview shows the airframe; its page changes it. */
 function noEdit() {}
 
-function ReadinessCard({ card, className, onOpen }: { card: Readiness; className: string; onOpen: (() => void) | undefined }) {
+function ReadinessCard({ card, metadata, className, onOpen }: {
+  card: Readiness;
+  metadata: ReadonlyMap<string, ParamMetadata>;
+  className: string;
+  onOpen: (() => void) | undefined;
+}) {
   const t = useTranslations("fcSetup");
-  const metadata = useParamMetadataMap();
   const show = ({ value, option }: ReadinessFact) => {
     if (typeof value === "string" && WORDS[value]) return t(`values.${value}`);
-    if (option && typeof value === "number") return metadata.get(option)?.values?.get(value) ?? value;
+    if (option && typeof value === "number") return optionLabel(metadata.get(option)?.values, value) ?? value;
     return value;
   };
   return (

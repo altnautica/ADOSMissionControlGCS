@@ -22,5 +22,3 @@ export const FILTER_KEYS = {
 } as const satisfies Record<FilterMode, string>;
 
 export const FILTER_MODES: FilterMode[] = ["all", "changed", "added", "unchanged"];
-
-export const TH = "px-2 py-1.5 text-text-tertiary font-semibold uppercase tracking-wider text-2xs";

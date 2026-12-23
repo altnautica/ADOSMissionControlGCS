@@ -53,6 +53,7 @@ export function RcCalibrationWizard({ connected, onWritten }: RcCalibrationWizar
   const liveRc = useFreshTelemetry("rc");
   const { toast } = useToast();
   const t = useTranslations("fcToasts.calibration");
+  const tBatch = useTranslations("panelCommit.batch");
 
   const [step, setStep] = useState<RcCalStep>("idle");
   const [captures, setCaptures] = useState<RcChannelCapture[]>(defaultCaptures);
@@ -134,8 +135,8 @@ export function RcCalibrationWizard({ connected, onWritten }: RcCalibrationWizar
     if (!confirmed) return { failed: t("cancelledArmed"), message: t("cancelledArmed"), level: "error" };
     const outcome = await writeParamBatch(protocol, entries, "rc-calibration");
     if (outcome.written.size > 0) onWritten?.();
-    const { message, level } = describeParamBatch(outcome);
-    if (outcome.failures.length > 0) return { failed: t("rcBatchFailed", { message, params: outcome.failures.join(", ") }), message, level: "error" };
+    const { message, level, failures } = describeParamBatch(outcome, tBatch);
+    if (failures.length > 0) return { failed: t("rcBatchFailed", { message, params: failures.join(", ") }), message, level: "error" };
     if (outcome.flash === "failed") return { failed: message, message, level: "error" };
     return { failed: null, message, level };
   }, [selectedProtocol, selectedDroneId, onWritten, t]);

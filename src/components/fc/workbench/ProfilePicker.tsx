@@ -8,7 +8,7 @@
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -19,6 +19,7 @@ import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
 import { invalidateParamList } from "@/stores/param-list-cache";
+import { useParamSafetyStore } from "@/stores/param-safety-store";
 import type { FcActionsProps } from "./page-spec";
 
 interface ProfileSource {
@@ -48,6 +49,15 @@ function profilePicker(source: ProfileSource) {
       const now = await source.read(protocol).catch(() => null);
       if (isCurrent()) setProfiles(now);
     });
+
+    // A save the vehicle did not take may mean it is on another profile by now.
+    const refusedSaves = useParamSafetyStore((s) => s.refusedSaves);
+    const seen = useRef(refusedSaves);
+    useEffect(() => {
+      if (seen.current === refusedSaves) return;
+      seen.current = refusedSaves;
+      void read();
+    }, [refusedSaves, read]);
 
     const select = async (index: number) => {
       if (!protocol) return;

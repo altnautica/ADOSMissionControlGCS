@@ -67,13 +67,13 @@ export interface ParamPanelActions {
 }
 
 export type ParamActionSource = Pick<PanelParamActions, "saveAllToRam" | "commitToFlash" | "revertAll"> &
-  Partial<Pick<PanelParamActions, "lastSaveError">>;
+  Partial<Pick<PanelParamActions, "lastSaveError" | "lastSaveReport">>;
 
 export function useParamPanelActions(
   params: ParamActionSource,
   options: ParamPanelActionsOptions = {},
 ): ParamPanelActions {
-  const { saveAllToRam, commitToFlash, revertAll, lastSaveError } = params;
+  const { saveAllToRam, commitToFlash, revertAll, lastSaveError, lastSaveReport } = params;
   const { toast } = useToast();
   const { showFlashResult } = useFlashCommitToast();
   const t = useTranslations("panelCommit");
@@ -86,7 +86,8 @@ export function useParamPanelActions(
     try {
       const ok = await saveAllToRam();
       if (ok) {
-        toast(options.successMessage ?? t("saved"), "success");
+        const report = lastSaveReport?.();
+        toast(report?.message ?? options.successMessage ?? t("saved"), report?.level ?? "success");
       } else {
         // The reason names the parameter and its range; a generic line does not.
         toast(lastSaveError?.() ?? options.warningMessage ?? t("partialSave"), "warning");
@@ -95,7 +96,7 @@ export function useParamPanelActions(
     } finally {
       setSaving(false);
     }
-  }, [saveAllToRam, lastSaveError, toast, t, options.successMessage, options.warningMessage]);
+  }, [saveAllToRam, lastSaveError, lastSaveReport, toast, t, options.successMessage, options.warningMessage]);
 
   const flash = useCallback((): Promise<FlashCommitOutcome> => {
     // A press while a commit is in flight joins it instead of sending a second one.

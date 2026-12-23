@@ -81,23 +81,21 @@ export function parsePackedParams(bytes: Uint8Array): Map<string, PackedParam> |
   return out.size === total ? out : null;
 }
 
-/** One read per connection: the defaults do not change while it is up. */
-const vehicleDefaults = new WeakMap<DroneProtocol, ReadonlyMap<string, number>>();
+/** One read per connection, shared and kept, also when it failed: a vehicle without the file has none later either. */
+const vehicleDefaults = new WeakMap<DroneProtocol, Promise<ReadonlyMap<string, number> | null>>();
 
-async function readFromVehicle(protocol: DroneProtocol): Promise<ReadonlyMap<string, number> | null> {
-  const known = vehicleDefaults.get(protocol);
-  if (known) return known;
-  if (!protocol.facets.ftp) return null;
-  try {
-    const packed = parsePackedParams(await protocol.facets.ftp.downloadFileViaFtp(PARAM_PACK_DEFAULTS_PATH));
-    if (!packed) return null;
-    const defaults = new Map([...packed].map(([name, p]) => [name, p.defaultValue]));
-    vehicleDefaults.set(protocol, defaults);
-    return defaults;
-  } catch {
-    // An older firmware or a link without FTP; the caller says so.
-    return null;
+function readFromVehicle(protocol: DroneProtocol): Promise<ReadonlyMap<string, number> | null> {
+  const { ftp } = protocol.facets;
+  if (!ftp) return Promise.resolve(null);
+  let read = vehicleDefaults.get(protocol);
+  if (!read) {
+    read = ftp.downloadFileViaFtp(PARAM_PACK_DEFAULTS_PATH).then((bytes) => {
+      const packed = parsePackedParams(bytes);
+      return packed && new Map([...packed].map(([name, p]) => [name, p.defaultValue]));
+    }).catch(() => null);
+    vehicleDefaults.set(protocol, read);
   }
+  return read;
 }
 
 /**

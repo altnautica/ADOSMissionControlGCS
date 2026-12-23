@@ -135,6 +135,36 @@ describe("retryMissingParams convergence", () => {
     expect(err).toMatchObject({ received: 1, total: 10, params: [param(0, 10)] });
   });
 
+  it("goes on from what an unfinished download had, with what was written since", async () => {
+    const ctx = makeCtx();
+    const first = getAllParameters(ctx).catch((e: unknown) => e);
+    ctx.parameterDownload!.total = 4;
+    for (const i of [0, 1, 2]) ctx.parameterDownload!.params.set(i, param(i, 4));
+    finishParamDownload(ctx);
+    expect(await first).toBeInstanceOf(ParamDownloadIncompleteError);
+    ctx.paramCache.set("P1", { value: 99, timestamp: 0, type: 9, index: 1, count: 4 });
+
+    const send = vi.spyOn(ctx.transport!, "send").mockClear();
+    const second = getAllParameters(ctx);
+    // One request, for the one that is missing.
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(ctx.parameterDownload!.params.size).toBe(3);
+    ctx.parameterDownload!.params.set(3, param(3, 4));
+    finishParamDownload(ctx);
+    expect((await second).map((p) => p.value)).toEqual([0, 99, 2, 3]);
+  });
+
+  it("starts again when most of the list was missing", async () => {
+    const ctx = makeCtx();
+    const first = getAllParameters(ctx).catch(() => {});
+    ctx.parameterDownload!.total = 10;
+    ctx.parameterDownload!.params.set(0, param(0, 10));
+    finishParamDownload(ctx);
+    await first;
+    void getAllParameters(ctx).catch(() => {});
+    expect(ctx.parameterDownload!.params.size).toBe(0);
+  });
+
   it("finishes immediately once nothing is missing", () => {
     const ctx = makeCtx();
     void getAllParameters(ctx);
@@ -239,7 +269,7 @@ describe("setParameter write path", () => {
     await vi.advanceTimersByTimeAsync(3000);
     const result = await promise;
     expect(result.success).toBe(false);
-    expect(result.message).toMatch(/timed out after 3 attempts/);
+    expect(result.message).toMatch(/no answer after 3 attempts/);
     // The timeout path used to resolve without unsubscribing, so a bulk panel
     // save on a lossy link left one permanent callback per failed write.
     expect(h.subs.size).toBe(0);
@@ -251,8 +281,15 @@ describe("setParameter write path", () => {
     h.echo("SR0_POSITION", 0); // clamped or rejected by the FC
     const result = await promise;
     expect(result.success).toBe(false);
-    expect(result.message).toContain("= 0");
+    expect(result.message).toBe("the vehicle kept 0");
     expect(h.subs.size).toBe(0);
+  });
+
+  it("refuses a name that is not in the vehicle's list, without sending or waiting", async () => {
+    const h = writeCtx();
+    h.ctx.downloadedParamNames = new Set(["SR0_POSITION"]);
+    expect(await setParameter(h.ctx, "FENCE_ALT_MAX", 4)).toMatchObject({ success: false, message: "not on this vehicle" });
+    expect(h.sent()).toBe(0);
   });
 
   it("reports the value the vehicle stored", async () => {

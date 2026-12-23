@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
 import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { cachePanelToIDB, getCachedPanelFromIDB } from "@/lib/param-cache-idb";
+import { limitsOf } from "@/lib/fc/param-judgement";
 import { sameParamValue } from "@/lib/protocol/param-value-codec";
 import {
   dirtyNames, EMPTY_ARRAY, MAX_UNDO_STACK,
@@ -16,8 +18,9 @@ import { usePanelParamWrites } from "./use-panel-param-writes";
 const NO_VALUES: PanelValues = { params: new Map(), originals: new Map() };
 
 export function usePanelParams({
-  paramNames, optionalParams = EMPTY_ARRAY, panelId, checks,
+  paramNames, optionalParams = EMPTY_ARRAY, olderNames, panelId, checks,
 }: PanelParamOptions): PanelParamState & PanelParamActions {
+  const t = useTranslations("panelCommit");
   const metadata = useParamMetadataMap();
   const optionalSet = useMemo(() => new Set(optionalParams), [optionalParams]);
   // Every name the panel renders is read: required names first, then any
@@ -48,6 +51,7 @@ export function usePanelParams({
   // not write its values, originals or cache entry: they describe what the
   // panel asked of another drone or another parameter set.
   const loadGenRef = useRef(0);
+  const loadParamsRef = useRef<(fresh: boolean) => Promise<void>>(async () => {});
   // Names written since the running load began; its answers may predate them.
   const writtenDuringLoad = useRef(new Set<string>());
 
@@ -55,9 +59,20 @@ export function usePanelParams({
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const cachePanel = usePanelCacheStore((s) => s.cachePanel);
 
-  const onWritten = useCallback((name: string) => { writtenDuringLoad.current.add(name); }, []);
-  const { saving, isSaving, saveError, setSaveError, lastSaveError, saveAllToRam, commitToFlash } = usePanelParamWrites({
-    panelId, droneId: selectedDroneId, metadata, checks, values: valuesRef, update, onWritten,
+  const onWritten = useCallback((names: Iterable<string>) => { for (const name of names) writtenDuringLoad.current.add(name); }, []);
+  /** Storage types from this page's own reads, for a vehicle whose list is not in. */
+  const typesRef = useRef(new Map<string, number>());
+  const limits = useCallback((name: string) => {
+    const protocol = getProtocol();
+    // A panel may use the generic name; the documentation goes by the vehicle's own.
+    const known = limitsOf(protocol, metadata, protocol?.getFirmwareHandler?.()?.mapParameterName(name) ?? name);
+    return { ...known, type: known.type ?? typesRef.current.get(name) };
+  }, [getProtocol, metadata]);
+  const reread = useCallback((): Promise<void> => loadParamsRef.current(false), []);
+  const {
+    saving, isSaving, saveError, setSaveError, lastSaveError, lastSaveReport, asked, forgetAsked, saveAllToRam, commitToFlash,
+  } = usePanelParamWrites({
+    panelId, droneId: selectedDroneId, limits, checks, values: valuesRef, update, onWritten, reread,
   });
 
   /** `fresh` asks the vehicle itself; otherwise a value the protocol heard
@@ -65,7 +80,7 @@ export function usePanelParams({
   const loadParams = useCallback(async (fresh: boolean) => {
     const protocol = getProtocol();
     if (!protocol || !protocol.isConnected) {
-      setError("Not connected to flight controller");
+      setError(t("notConnected"));
       return;
     }
 
@@ -92,11 +107,13 @@ export function usePanelParams({
     try {
       const read = await readPanelParams(protocol, loadNames, {
         fresh,
+        olderNames,
         isStale: stale,
         onBatch: (sofar) => update((now) => land(now, sofar)),
       });
       if (!read) return;
-      const { loaded, failed } = read;
+      const { loaded, types, failed } = read;
+      for (const [name, type] of types) typesRef.current.set(name, type);
 
       // What did not answer this time is not shown as if it had; an edit stays.
       update((now) => {
@@ -108,7 +125,7 @@ export function usePanelParams({
       undoStack.current = [];
 
       const criticalFailed = failed.filter((f) => !optionalSet.has(f));
-      if (criticalFailed.length > 0) setError(`Failed to load: ${criticalFailed.join(", ")}`);
+      if (criticalFailed.length > 0) setError(t("failedToLoad", { names: criticalFailed.join(", ") }));
       else setHasLoaded(true);
 
       const held = new Map(valuesRef.current.originals);
@@ -117,10 +134,9 @@ export function usePanelParams({
     } finally {
       if (!stale()) setLoading(false);
     }
-  }, [getProtocol, selectedDroneId, loadNames, optionalSet, panelId, cachePanel, setSaveError, update]);
+  }, [getProtocol, selectedDroneId, loadNames, olderNames, optionalSet, panelId, cachePanel, setSaveError, t, update]);
 
-  const loadParamsRef = useRef(loadParams);
-  loadParamsRef.current = loadParams;
+  useEffect(() => { loadParamsRef.current = loadParams; });
 
   useEffect(() => {
     const show = (held: ReadonlyMap<string, number>) => {
@@ -177,15 +193,21 @@ export function usePanelParams({
     setLoading(false);
     setError(null);
     undoStack.current = [];
+    typesRef.current = new Map();
     setSaveError(null);
+    forgetAsked();
     void loadParamsRef.current(false);
-  }, [selectedDroneId, setSaveError, update]);
+  }, [selectedDroneId, setSaveError, forgetAsked, update]);
 
-  const refresh = useCallback(() => loadParams(true), [loadParams]);
+  const refresh = useCallback(() => {
+    forgetAsked();
+    return loadParamsRef.current(true);
+  }, [forgetAsked]);
 
   const setLocalValue = useCallback((name: string, value: number) => {
     if (!Number.isFinite(value)) return;
     setSaveError(null);
+    forgetAsked(name);
     update((now) => {
       const previousValue = now.params.get(name);
       if (previousValue !== undefined) {
@@ -197,7 +219,7 @@ export function usePanelParams({
       const next = original !== undefined && sameParamValue(original, value) ? original : value;
       return { ...now, params: new Map(now.params).set(name, next) };
     });
-  }, [setSaveError, update]);
+  }, [setSaveError, forgetAsked, update]);
 
   const revertAll = useCallback(() => {
     // The save has these values in hand; dropping them here would not stop it.
@@ -242,6 +264,12 @@ export function usePanelParams({
   }, [undo]);
 
   const loadedValue = useCallback((name: string) => valuesRef.current.originals.get(name), []);
+  const { originals } = values;
+  const settledAt = useCallback((name: string) => {
+    const wanted = asked.get(name);
+    const held = originals.get(name);
+    return wanted === undefined || held === undefined || sameParamValue(wanted, held) ? undefined : held;
+  }, [asked, originals]);
 
   useUnsavedGuard({
     panelId,
@@ -256,6 +284,6 @@ export function usePanelParams({
 
   return {
     params: values.params, loading, error: saveError ?? error, dirtyParams, saving, hasLoaded,
-    loadedValue, lastSaveError, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll, undo,
+    loadedValue, settledAt, limits, lastSaveError, lastSaveReport, refresh, setLocalValue, saveAllToRam, commitToFlash, revertAll, undo,
   };
 }

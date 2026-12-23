@@ -1,14 +1,13 @@
 import type { ParameterValue } from "@/lib/protocol/types";
-import {
-  serializeParamFile,
-  type SerializeParamOptions,
-} from "@/lib/formats/param-file-parser";
+import { serializeParamFile } from "@/lib/formats/param-file-parser";
 import { downloadBlob } from "@/lib/download";
 
 export interface ExportParamFileOptions {
   format?: "mp" | "qgc";
   systemId?: number;
   componentId?: number;
+  /** Not every parameter of the vehicle is in the list. */
+  partial?: boolean;
 }
 
 function dateStamp(): string {
@@ -20,26 +19,15 @@ function downloadText(filename: string, text: string): void {
   downloadBlob(blob, filename);
 }
 
-/** Export parameters to a Mission Planner .param or QGC .params file (download). */
+/**
+ * Download the vehicle's parameters as a Mission Planner .param or QGC .params
+ * file. They are what the vehicle holds, without edits that were not written.
+ * A list that did not finish loading says so in its file name.
+ */
 export function exportParamFile(
-  parameters: ParameterValue[],
-  modified: Map<string, number>,
-  options: ExportParamFileOptions = {},
+  parameters: readonly ParameterValue[],
+  { format = "mp", partial = false, systemId, componentId }: ExportParamFileOptions = {},
 ): void {
-  const format = options.format ?? "mp";
-  // A text setting has no number to put in the file.
-  const rows = parameters.filter((p) => p.text === undefined).map((p) => ({
-    name: p.name,
-    value: modified.has(p.name) ? modified.get(p.name)! : p.value,
-    type: p.type,
-  }));
-  const serializeOpts: SerializeParamOptions = {
-    format,
-    systemId: options.systemId,
-    componentId: options.componentId,
-  };
-  const text = serializeParamFile(rows, serializeOpts);
-  const ext = format === "qgc" ? "params" : "param";
-  downloadText(`params_${dateStamp()}.${ext}`, text);
+  const text = serializeParamFile(parameters, { format, systemId, componentId });
+  downloadText(`params_${dateStamp()}${partial ? "-partial" : ""}.${format === "qgc" ? "params" : "param"}`, text);
 }
-

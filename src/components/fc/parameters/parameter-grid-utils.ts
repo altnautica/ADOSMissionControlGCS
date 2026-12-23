@@ -27,42 +27,40 @@ export function isIdentityParam(name: string, meta: ParamMetadata | undefined): 
     || (meta?.calibration === true && /ID\d*$/.test(name));
 }
 
-/** Dangerous value validation rules for specific parameter patterns. */
-interface DangerousRule {
-  test: (name: string) => boolean;
-  check: (value: number) => boolean;
-  message: string;
-}
-
-const DANGEROUS_VALUE_RULES: DangerousRule[] = [
-  { test: (n) => n === "BATT_CAPACITY", check: (v) => v < 0, message: "Battery capacity cannot be negative" },
-  { test: (n) => n === "MOT_SPIN_ARM", check: (v) => v === 0, message: "Zero spin arm may prevent motor start" },
-  { test: (n) => n.startsWith("FS_") && n.endsWith("_TIMEOUT"), check: (v) => v < 0, message: "Failsafe timeout cannot be negative" },
-  { test: (n) => n === "FENCE_ALT_MAX", check: (v) => v < 0, message: "Fence max altitude cannot be negative" },
-  { test: (n) => n === "FENCE_RADIUS", check: (v) => v < 0, message: "Fence radius cannot be negative" },
-  { test: (n) => n === "BATT_LOW_VOLT", check: (v) => v < 0, message: "Low battery voltage cannot be negative" },
-  { test: (n) => n === "BATT_CRT_VOLT", check: (v) => v < 0, message: "Critical battery voltage cannot be negative" },
+/** Values worth a question before they are staged, whatever their range says. */
+const RISKY_VALUES: { test: (name: string) => boolean; check: (value: number) => boolean; key: RiskyValueKey }[] = [
+  { test: (n) => n === "BATT_CAPACITY", check: (v) => v < 0, key: "batteryCapacity" },
+  { test: (n) => n === "MOT_SPIN_ARM", check: (v) => v === 0, key: "spinArmZero" },
+  { test: (n) => n.startsWith("FS_") && n.endsWith("_TIMEOUT"), check: (v) => v < 0, key: "failsafeTimeout" },
+  { test: (n) => n === "FENCE_ALT_MAX", check: (v) => v < 0, key: "fenceAltitude" },
+  { test: (n) => n === "FENCE_RADIUS", check: (v) => v < 0, key: "fenceRadius" },
+  { test: (n) => n === "BATT_LOW_VOLT", check: (v) => v < 0, key: "lowVoltage" },
+  { test: (n) => n === "BATT_CRT_VOLT", check: (v) => v < 0, key: "criticalVoltage" },
 ];
 
-export function getDangerousWarning(name: string, value: number): string | null {
-  for (const rule of DANGEROUS_VALUE_RULES) {
-    if (rule.test(name) && rule.check(value)) return rule.message;
-  }
-  return null;
+/** `parameters.risky.*` key of what to ask about a value. */
+export type RiskyValueKey =
+  | "batteryCapacity" | "spinArmZero" | "failsafeTimeout" | "fenceAltitude" | "fenceRadius" | "lowVoltage" | "criticalVoltage";
+
+export function riskyValue(name: string, value: number): RiskyValueKey | null {
+  return RISKY_VALUES.find((rule) => rule.test(name) && rule.check(value))?.key ?? null;
 }
 
 /**
- * Filter the grid's rows by a search term, matching each param's haystack
- * from {@link buildSearchHaystack} (or its bare name when it has no metadata),
- * case-insensitively.
+ * Filter the grid's rows by the words typed, all of which a param's haystack
+ * from {@link buildSearchHaystack} (or its bare name when it has no metadata)
+ * must hold, in any order and case.
  */
 export function filterBySearch<P extends { name: string }>(
   params: P[],
   haystack: Map<string, string>,
   term: string,
 ): P[] {
-  const lower = term.toLowerCase();
-  return params.filter((p) => (haystack.get(p.name) ?? p.name.toLowerCase()).includes(lower));
+  const words = term.toLowerCase().split(/\s+/).filter(Boolean);
+  return params.filter((p) => {
+    const text = haystack.get(p.name) ?? p.name.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
 }
 
 /**

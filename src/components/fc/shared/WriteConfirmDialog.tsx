@@ -6,14 +6,8 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Check, X, ShieldAlert } from "lucide-react";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
-import { decodeBitmaskFlags, formatParamNumber, summarizeBitmask } from "@/lib/protocol/param-display";
+import { decodeBitmaskFlags, formatParamNumber, optionLabel, summarizeBitmask } from "@/lib/protocol/param-display";
 import { isCriticalParam } from "@/lib/protocol/critical-params";
-import { isValueOutOfRange } from "@/lib/protocol/param-fixed-limits";
-
-function enumLabel(value: number, meta: ParamMetadata | undefined): string | undefined {
-  if (!meta?.values) return undefined;
-  return meta.values.get(value) ?? meta.values.get(Math.trunc(value));
-}
 
 /** Documented flag labels added/removed between two bitmask values. */
 function bitmaskDiff(oldV: number, newV: number, bitmask: Map<number, string>) {
@@ -41,9 +35,6 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
     [changes]
   );
   const [safetyAcknowledged, setSafetyAcknowledged] = useState(false);
-  // A value outside the parameter's documented range is refused, not
-  // written after a warning colour.
-  const hasOutOfRange = changes.some((c) => isValueOutOfRange(c.newValue, metadata?.get(c.name), c.name));
 
   // Reset checkbox when dialog opens/closes
   const handleCancel = () => {
@@ -89,8 +80,6 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
               {changes.map(({ name, oldValue, newValue }) => {
                 const critical = isCriticalParam(name);
                 const meta = metadata?.get(name);
-                const outOfRange = isValueOutOfRange(newValue, meta, name);
-
                 return (
                   <tr key={name} className="border-b border-border-default">
                     <td className="px-3 py-1.5">
@@ -103,17 +92,12 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
                           </span>
                         )}
                       </div>
-                      {outOfRange && meta?.range && (
-                        <div className="flex items-center gap-1 mt-0.5 text-2xs text-status-warning">
-                          <AlertTriangle size={9} />
-                          {tl("outOfRange", { min: meta.range.min, max: meta.range.max })}
-                        </div>
-                      )}
+                      {meta?.rebootRequired && <div className="mt-0.5 text-2xs text-text-secondary">{tl("needsReboot")}</div>}
                     </td>
                     <td className="px-3 py-1.5 text-right align-top">
                       <div className="font-mono text-text-tertiary">{oldValue === undefined ? "—" : formatParamNumber(oldValue)}</div>
-                      {oldValue !== undefined && enumLabel(oldValue, meta) && (
-                        <div className="text-2xs text-text-tertiary">{enumLabel(oldValue, meta)}</div>
+                      {oldValue !== undefined && optionLabel(meta?.values, oldValue) && (
+                        <div className="text-2xs text-text-tertiary">{optionLabel(meta?.values, oldValue)}</div>
                       )}
                       {oldValue !== undefined && meta?.bitmask?.size ? (
                         <div className="text-2xs text-text-tertiary">{summarizeBitmask(oldValue, meta.bitmask)}</div>
@@ -121,8 +105,8 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
                     </td>
                     <td className="px-3 py-1.5 text-right align-top">
                       <div className="font-mono text-status-warning">{formatParamNumber(newValue)}</div>
-                      {enumLabel(newValue, meta) && (
-                        <div className="text-2xs text-text-secondary">{enumLabel(newValue, meta)}</div>
+                      {optionLabel(meta?.values, newValue) && (
+                        <div className="text-2xs text-text-secondary">{optionLabel(meta?.values, newValue)}</div>
                       )}
                       {meta?.bitmask?.size ? (() => {
                         const { added, removed } = bitmaskDiff(oldValue ?? 0, newValue, meta.bitmask);
@@ -157,10 +141,6 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
           </label>
         )}
 
-        {hasOutOfRange && (
-          <p role="alert" className="text-xs text-status-error">{tl("outOfRangeBlocked")}</p>
-        )}
-
         <div className="flex justify-end gap-2">
           <Button variant="ghost" size="sm" icon={<X size={12} />} onClick={handleCancel}>
             {tl("cancel")}
@@ -170,7 +150,7 @@ export function WriteConfirmDialog({ open, onCancel, onConfirm, changes, metadat
             size="sm"
             icon={<Check size={12} />}
             onClick={handleConfirm}
-            disabled={hasOutOfRange || (hasCritical && !safetyAcknowledged)}
+            disabled={hasCritical && !safetyAcknowledged}
           >
             {tl("writeN", { count: changes.length })}
           </Button>

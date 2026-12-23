@@ -40,6 +40,7 @@ export function useCalibrationEngine() {
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const { toast } = useToast();
   const t = useTranslations("fcToasts.calibration");
+  const tBatch = useTranslations("panelCommit.batch");
   const notifyCalOutcome = useCallback(
     (type: string, ok: boolean) => toast(t(ok ? "calTypeComplete" : "calTypeFailedPlain", { type }), ok ? "success" : "error"),
     [toast, t],
@@ -215,12 +216,12 @@ export function useCalibrationEngine() {
     }
     try {
       const outcome = await writeParamBatch(protocol, entries, "calibration");
-      const { message } = describeParamBatch(outcome);
+      const { message, failures } = describeParamBatch(outcome, tBatch);
       const skippedNote = skipped.length > 0 ? ` ${t("status.compassSkipped", { ids: skipped.map((id) => id + 1).join(", ") })}` : "";
-      if (outcome.failures.length > 0 || outcome.flash === "failed") {
-        const detail = outcome.failures.length > 0 ? ` ${t("status.failedParams", { params: outcome.failures.join(", ") })}` : "";
+      if (failures.length > 0 || outcome.flash === "failed") {
+        const detail = failures.length > 0 ? ` ${t("status.failedParams", { params: failures.join(", ") })}` : "";
         setCompass((prev) => ({ ...prev, status: "error", waitingForConfirm: false, message: `${message}.${detail}${skippedNote}` }));
-        toast(outcome.failures.length > 0 ? t("compassBatchFailed", { message, params: outcome.failures.join(", ") }) : message, "error");
+        toast(failures.length > 0 ? t("compassBatchFailed", { message, params: failures.join(", ") }) : message, "error");
         return;
       }
       const flashNote = outcome.flash === "unacknowledged" ? t("status.flashUnacknowledged") : t("status.flashSaved");
@@ -228,7 +229,7 @@ export function useCalibrationEngine() {
       setCompass((prev) => ({ ...prev, status: "success", waitingForConfirm: false, needsReboot: true, message: savedNote }));
       toast(message, skipped.length > 0 || outcome.flash === "unacknowledged" ? "info" : "success");
     } catch { toast(t("compassOffsetsWriteFailed"), "error"); }
-  }, [selectedProtocol, compass.compassResults, calSnapshot, toast, t]);
+  }, [selectedProtocol, compass.compassResults, calSnapshot, toast, t, tBatch]);
 
   const acceptCompass = useCallback(async () => {
     const protocol = selectedProtocol;

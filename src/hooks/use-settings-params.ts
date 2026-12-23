@@ -19,6 +19,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
@@ -27,6 +28,14 @@ import { confirmArmedParamWrite } from "@/lib/fc/param-write";
 import { withLinkLock } from "@/lib/protocol/link-lock";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import type { PanelSaveResult } from "@/stores/dirty-panels-store";
+import { useParamSafetyStore } from "@/stores/param-safety-store";
+
+/**
+ * Thrown by a `write` that changed nothing: the page is not read again, so what
+ * it was read under (a profile the vehicle has since left) stays on record, and
+ * saving again is refused until the operator refreshes.
+ */
+export class NothingWrittenError extends Error {}
 
 export interface SettingsPanelOptions<T> {
   /** Stable panel id, used as the armed-confirm dialog context. */
@@ -112,6 +121,7 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
     maxRetries = 3,
   } = options;
 
+  const t = useTranslations("panelCommit");
   const getSelectedProtocol = useDroneManager((s) => s.getSelectedProtocol);
   const connected = useDroneManager(selectSelectedProtocol) !== null;
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
@@ -195,11 +205,11 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
 
   const read = useCallback(async () => {
     const protocol = getSelectedProtocol();
-    if (!protocol) { setError("Not connected to flight controller"); return; }
+    if (!protocol) { setError(t("notConnected")); return; }
     if (!supported(protocol)) { setError(unsupportedMessage); return; }
     const session = sessionRef.current;
     await withLinkLock(protocol, () => readOnce(protocol), () => session === sessionRef.current);
-  }, [getSelectedProtocol, supported, unsupportedMessage, readOnce]);
+  }, [getSelectedProtocol, supported, unsupportedMessage, readOnce, t]);
 
   // Read when the page opens, again for another drone, and when it asks for
   // something else. Declared after the reset above, so a switch clears the old
@@ -216,7 +226,7 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
       return { ok: false, message };
     };
     const protocol = getSelectedProtocol();
-    if (!protocol || selectedDroneId === null) return fail("Not connected to flight controller");
+    if (!protocol || selectedDroneId === null) return fail(t("notConnected"));
     if (!supported(protocol)) return fail(unsupportedMessage);
 
     const { values, saved } = heldRef.current;
@@ -235,15 +245,18 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
     setLoading(true);
     setError(null);
     let failure: string | null = null;
+    let unchanged = false;
     try {
       await writeFn(protocol, values, saved);
       // Named-setting and MSP2 config writes only change the FC's RAM; the
       // EEPROM write is what makes them survive a power cycle, so the panel
       // stays dirty until it succeeds.
       const stored = await protocol.commitParamsToFlash();
-      if (!stored.success) failure = `Written to the flight controller's RAM but not saved: ${stored.message}`;
+      if (!stored.success) failure = t("memoryOnlyReason", { reason: stored.message });
     } catch (err) {
       failure = err instanceof Error ? err.message : String(err);
+      unchanged = err instanceof NothingWrittenError;
+      useParamSafetyStore.getState().noteSaveRefused();
     }
     if (!isCurrent()) return failure === null ? { ok: true } : { ok: false, message: failure };
 
@@ -252,12 +265,16 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
       const now = heldRef.current;
       hold({ values: now.values, saved: values, touched: now.values !== values });
     }
+    if (unchanged) {
+      setLoading(false);
+      return fail(failure!);
+    }
     // Read back either way: what the board kept, or what a save that failed
     // part-way already changed, so Discard never shows a value it lost.
     unreadRef.current = true;
     await withLinkLock(protocol, () => readOnce(protocol), isCurrent);
     return failure === null ? { ok: true } : fail(failure);
-  }, [getSelectedProtocol, selectedDroneId, supported, unsupportedMessage, writeFn, panelId, hold, readOnce]);
+  }, [getSelectedProtocol, selectedDroneId, supported, unsupportedMessage, writeFn, panelId, hold, readOnce, t]);
 
   /** A second press while a save writes joins it. */
   const write = useCallback((): Promise<PanelSaveResult> => {

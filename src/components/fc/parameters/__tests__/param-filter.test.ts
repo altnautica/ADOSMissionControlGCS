@@ -39,6 +39,10 @@ describe("grid search filter", () => {
   it("matches a lowercase name that has no metadata", () => {
     expect(search("NAV_RTH")).toEqual(["nav_rth_altitude"]);
   });
+  it("needs every word, in any order", () => {
+    expect(search("notch options harmonic")).toEqual(["INS_HNTCH_OPTS"]);
+    expect(search("notch loiter")).toEqual([]);
+  });
   it("returns nothing when nothing matches", () => {
     expect(search("zzz")).toEqual([]);
   });

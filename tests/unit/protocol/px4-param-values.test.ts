@@ -12,7 +12,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routeFrame, type FrameHandlerState } from "@/lib/protocol/mavlink-adapter/frame-handlers";
-import { getParameter, setParameter, type ParamContext } from "@/lib/protocol/mavlink-adapter/params";
+import { getCachedParameterNames, getParameter, setParameter, type ParamContext } from "@/lib/protocol/mavlink-adapter/params";
 import { createCallbackStore } from "@/lib/protocol/mavlink-adapter/callbacks";
 import { StatusTextAssembler } from "@/lib/protocol/handlers/info-handlers";
 import { createFirmwareHandlerByType } from "@/lib/protocol/firmware/ardupilot";
@@ -109,8 +109,10 @@ describe("PARAM_VALUE integer decode", () => {
     const seen = received(ctx);
     deliverParamValue(ctx, "COM_FLTMODE1", [0x05, 0x00, 0x00, 0x00], MAV_PARAM_TYPE_INT32);
     expect(seen).toHaveLength(1);
-    expect(seen[0].value).toBe(5);
-    expect(ctx.paramCache.get("FLTMODE1")).toMatchObject({ value: 5, type: MAV_PARAM_TYPE_INT32 });
+    // Under the vehicle's own name, never the ArduPilot one it maps to.
+    expect(seen[0]).toMatchObject({ name: "COM_FLTMODE1", value: 5 });
+    expect(getCachedParameterNames(ctx)).toEqual(["COM_FLTMODE1"]);
+    expect(ctx.paramCache.get("COM_FLTMODE1")).toMatchObject({ value: 5, type: MAV_PARAM_TYPE_INT32 });
   });
 
   it("reads a PX4 INT32 of -1 from its bytes, not as a NaN float", () => {
@@ -169,7 +171,7 @@ describe("PARAM_SET integer encode", () => {
 });
 
 describe("PARAM_REQUEST_READ of a name-mapped PX4 param", () => {
-  it("resolves from the reply reported under the canonical name", async () => {
+  it("resolves for a caller that asks by the generic name", async () => {
     const ctx = makeContext("px4");
     const read = getParameter(ctx, "FLTMODE1");
     deliverParamValue(ctx, "COM_FLTMODE1", [0x04, 0x00, 0x00, 0x00], MAV_PARAM_TYPE_INT32);
@@ -181,6 +183,6 @@ describe("PARAM_REQUEST_READ of a name-mapped PX4 param", () => {
     const read = getParameter(ctx, "COM_FLTMODE1");
     deliverParamValue(ctx, "COM_FLTMODE1", [0x02, 0x00, 0x00, 0x00], MAV_PARAM_TYPE_INT32);
     await expect(read).resolves.toMatchObject({ value: 2 });
-    expect(ctx.paramCache.get("FLTMODE1")).toMatchObject({ value: 2 });
+    expect(ctx.paramCache.get("COM_FLTMODE1")).toMatchObject({ value: 2 });
   });
 });

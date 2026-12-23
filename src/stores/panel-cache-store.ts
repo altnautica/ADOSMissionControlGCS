@@ -11,7 +11,8 @@ interface PanelCacheState {
   cache: Map<string, PanelCacheEntry>;
   cachePanel: (panelId: string, params: Map<string, number>, originalValues: Map<string, number>) => void;
   getCachedPanel: (panelId: string) => PanelCacheEntry | null;
-  invalidateParam: (paramName: string) => void;
+  /** Drop every cached panel that shows one of these parameters. */
+  invalidateParams: (paramNames: ReadonlySet<string>) => void;
   invalidatePanel: (panelId: string) => void;
   /** Drop every cached panel belonging to a specific drone. */
   clearForDrone: (droneId: string) => void;
@@ -65,15 +66,9 @@ export const usePanelCacheStore = create<PanelCacheState>((set, get) => ({
     return entry;
   },
 
-  invalidateParam: (paramName) => {
-    if (![...get().cache.values()].some((entry) => entry.params.has(paramName))) return;
-    const cache = new Map(get().cache);
-    for (const [key, entry] of cache) {
-      if (entry.params.has(paramName)) {
-        cache.delete(key);
-      }
-    }
-    set({ cache });
+  invalidateParams: (paramNames) => {
+    const kept = [...get().cache].filter(([, { params }]) => ![...paramNames].some((name) => params.has(name)));
+    if (kept.length < get().cache.size) set({ cache: new Map(kept) });
   },
 
   invalidatePanel: (panelId) => {

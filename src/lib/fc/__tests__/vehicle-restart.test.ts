@@ -8,6 +8,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DroneProtocol, SystemTimeCallback } from "@/lib/protocol/types";
+import { isParamListStale, refreshParamList } from "@/stores/param-list-cache";
 import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 import { selectTestProtocol } from "../../../../tests/helpers/selected-drone";
 import { noteRestartNeeded, rebootVehicle, watchVehicleRestarts } from "../vehicle-restart";
@@ -41,6 +42,18 @@ afterEach(() => {
 });
 
 describe("vehicle restart", () => {
+  it("makes the parameter list be read again", async () => {
+    const { protocol, clock } = vehicle();
+    protocol.getAllParameters = async () => [];
+    selectTestProtocol(protocol, {}, id);
+    watchVehicleRestarts(id, protocol);
+    await refreshParamList(id, protocol);
+    clock(600_000);
+    expect(isParamListStale(protocol)).toBe(false);
+    clock(1_200);
+    expect(isParamListStale(protocol)).toBe(true);
+  });
+
   it("is seen when the boot clock goes back, not when it pauses", () => {
     const { protocol, clock } = vehicle();
     selectTestProtocol(protocol, {}, id);

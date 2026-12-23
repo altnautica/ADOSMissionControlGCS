@@ -19,14 +19,21 @@ export function useReportedFirmware(): ReportedFirmware {
   return useMemo(() => ({ firmwareType, versionString }), [firmwareType, versionString]);
 }
 
+export interface ParamMetadataState {
+  metadata: Map<string, ParamMetadata>;
+  /** It could not be loaded: names, ranges, options and restart notices are missing. */
+  failed: boolean;
+}
+
 /**
- * Hook to fetch and cache parameter metadata for the connected drone's firmware.
- * Works for every firmware (ArduPilot/PX4/iNav/Betaflight) and offline (the
- * bundled floor). Returns an empty Map when no drone is connected. Options the
- * vehicle's release would ignore are left out.
+ * The parameter metadata of the connected drone's firmware. Works for every
+ * firmware (ArduPilot/PX4/iNav/Betaflight) and offline (the bundled floor);
+ * empty when no drone is connected. Options the vehicle's release would ignore
+ * are left out.
  */
-export function useParamMetadataMap(): Map<string, ParamMetadata> {
+export function useParamMetadata(): ParamMetadataState {
   const [metadata, setMetadata] = useState<Map<string, ParamMetadata>>(EMPTY_MAP);
+  const [failed, setFailed] = useState(false);
   const firmware = useReportedFirmware();
   const info = useDroneManager((s) => selectSelectedDrone(s)?.vehicleInfo);
   const protocol = useDroneManager(selectSelectedProtocol);
@@ -39,9 +46,15 @@ export function useParamMetadataMap(): Map<string, ParamMetadata> {
       firmwareType: info.firmwareType,
       vehicleClass: info.vehicleClass,
       protocol: protocol ?? undefined,
-    }, show).then(show);
+    }, show).then((map) => {
+      show(map);
+      if (!cancelled) setFailed(map.size === 0);
+    });
     return () => { cancelled = true; };
   }, [info, protocol]);
 
-  return useMemo(() => metadataForRelease(metadata, firmware), [metadata, firmware]);
+  return useMemo(() => ({ metadata: metadataForRelease(metadata, firmware), failed }), [metadata, firmware, failed]);
 }
+
+/** {@link useParamMetadata} for what needs only the map. */
+export const useParamMetadataMap = (): Map<string, ParamMetadata> => useParamMetadata().metadata;

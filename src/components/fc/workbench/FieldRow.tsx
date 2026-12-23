@@ -16,13 +16,12 @@ import { Select } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
 import { useArmedLock } from "@/hooks/use-armed-lock";
-import { decodeBitmaskFlags, formatParamNumber } from "@/lib/protocol/param-display";
-import { describeRefusal } from "@/lib/protocol/param-fixed-limits";
+import { decodeBitmaskFlags, formatParamNumber, optionCode } from "@/lib/protocol/param-display";
 import { isFrameGeometryParam } from "@/lib/fc/frame-geometry-params";
 import { cn } from "@/lib/utils";
 import { ParamNumberInput } from "../shared/ParamNumberInput";
 import { FieldInfo } from "./FieldInfo";
-import type { PageField } from "./use-page-fields";
+import { shownNumber, type PageField } from "./use-page-fields";
 import type { PageModel } from "./page-model";
 
 const INPUT = "h-7 w-full min-w-0 rounded-md border bg-bg-tertiary px-2 text-right font-mono text-xs tabular-nums text-text-primary focus-ring disabled:cursor-not-allowed disabled:opacity-50";
@@ -34,11 +33,35 @@ export function useFieldLock(field: PageField): { locked: boolean; reason: strin
   return { locked: armed || field.meta?.readOnly === true, reason: armed ? hardBlockMessage : undefined };
 }
 
+export interface FieldNote {
+  text: string;
+  tone: "error" | "warning" | "muted";
+}
+
+const NOTE_TONE = { error: "text-status-error", warning: "text-status-warning", muted: "text-text-tertiary" } as const;
+export const noteClass = ({ tone }: FieldNote) => cn("text-2xs", NOTE_TONE[tone]);
+
+/** What there is to say about a field's value: what is wrong with an edit, else what the vehicle made of the last save. */
+export function useFieldNote(model: PageModel): (field: PageField) => FieldNote | null {
+  const t = useTranslations("fcWorkbench");
+  return (field) => {
+    const wrong = model.judge(field.param);
+    if (wrong) {
+      const limits = "min" in wrong ? { min: shownNumber(field, wrong.min), max: shownNumber(field, wrong.max) } : undefined;
+      return { text: t(`limits.${wrong.kind}`, limits), tone: wrong.refused ? "error" : "warning" };
+    }
+    if (field.problem) return { text: field.problem, tone: "error" };
+    const held = model.settledAt(field.param);
+    return held === undefined ? null : { text: t("settled", { value: field.format(held) }), tone: "warning" };
+  };
+}
+
 export function FieldRow({ field, model }: { field: PageField; model: PageModel }) {
   const t = useTranslations("fcWorkbench");
   const { locked, reason } = useFieldLock(field);
-  const { param, label, unit, problem } = field;
-  const problemId = useId();
+  const { param, label, unit } = field;
+  const note = useFieldNote(model)(field);
+  const noteId = useId();
   const changed = model.dirty.has(param);
   const numeric = field.kind === "number" || field.kind === "slider";
   const before = changed ? model.previous(param) : undefined;
@@ -59,20 +82,22 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
         <HelpTip subject={label}><FieldInfo name={param} metadata={model.metadata} /></HelpTip>
       </div>
       <div className={cn("flex shrink-0 items-center gap-2", numeric ? "w-[42%] min-w-32" : "w-[46%] max-w-52 min-w-32", field.kind === "number" && "max-w-46", field.kind === "slider" && "max-w-64")}>
-        <FieldControl field={field} model={model} locked={locked} describedBy={problem && problemId} />
+        <FieldControl field={field} model={model} locked={locked} note={note} describedBy={note ? noteId : undefined} />
         {/* Kept without a unit too, so the numbers of a card line up. */}
         {numeric && <span className="w-12 shrink-0 truncate text-2xs text-text-tertiary" title={unit}>{unit}</span>}
       </div>
-      {problem && <p id={problemId} className="basis-full text-2xs text-status-error">{problem}</p>}
+      {note && <p id={noteId} className={cn("basis-full", noteClass(note))}>{note.text}</p>}
     </div>
   );
 }
 
-export function FieldControl({ field, model, locked, describedBy }: {
+export function FieldControl({ field, model, locked, note, describedBy }: {
   field: PageField;
   model: PageModel;
   locked: boolean;
-  /** The element that says what is wrong with the value. */
+  /** What `useFieldNote` says about the value. */
+  note?: FieldNote | null;
+  /** The element that shows the note. */
   describedBy?: string;
 }) {
   const t = useTranslations("fcWorkbench");
@@ -88,10 +113,6 @@ export function FieldControl({ field, model, locked, describedBy }: {
   }
 
   const range = meta?.range;
-  // The vehicle's own value may lie outside the advised range, as many
-  // defaults do; only an edit is judged.
-  const refused = model.dirty.has(param) ? describeRefusal(param, value, meta) : null;
-  const wrong = refused !== null || field.problem !== undefined;
 
   switch (kind) {
     case "toggle":
@@ -102,11 +123,13 @@ export function FieldControl({ field, model, locked, describedBy }: {
           className="ml-auto [&>span:first-child]:sr-only" />
       );
     case "enum": {
+      // The vehicle's 0.10000000149 is the option 0.1.
+      const chosen = optionCode(options!, value);
       const choices = [...options!].sort((a, b) => a[0] - b[0]).map(([code, text]) => ({ value: String(code), label: text }));
-      if (!options!.has(value)) choices.push({ value: String(value), label: t("unlisted", { value }) });
+      if (chosen === undefined) choices.push({ value: String(value), label: t("unlisted", { value }) });
       return (
         <div className="min-w-0 flex-1">
-          <Select compact ariaLabel={label} options={choices} value={String(value)} disabled={locked}
+          <Select compact ariaLabel={label} options={choices} value={String(chosen ?? value)} disabled={locked}
             searchable={choices.length > 12} onChange={(v) => set(Number(v))} />
         </div>
       );
@@ -116,14 +139,14 @@ export function FieldControl({ field, model, locked, describedBy }: {
       const names = [...on, ...unknownBits.map((bit) => `bit ${bit}`)];
       return (
         <>
-          <button type="button" disabled={locked} aria-label={label} title={names.join(", ") || undefined}
+          <button type="button" data-bitmask disabled={locked} aria-label={label} aria-describedby={describedBy} title={names.join(", ") || undefined}
             onClick={() => setEditingBits(true)}
             className="h-7 min-w-0 flex-1 cursor-pointer truncate rounded-md border border-border-default bg-bg-tertiary px-2 text-left text-xs text-text-primary focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             {names.length === 0 ? t("noneSelected") : names.length === 1 ? names[0] : t("selected", { count: names.length })}
           </button>
           <BitmaskEditor open={editingBits} onClose={() => setEditingBits(false)} title={label}
-            bitmask={new Map(bitmask)} value={value} onApply={set} />
+            bitmask={new Map(bitmask)} value={value} onApply={(bits) => set(model.storedBits(param, bits))} />
         </>
       );
     }
@@ -135,14 +158,14 @@ export function FieldControl({ field, model, locked, describedBy }: {
           scale={scale}
           integer={model.isInteger(param)}
           aria-label={label}
-          aria-invalid={wrong || undefined}
+          aria-invalid={note?.tone === "error" || undefined}
           aria-describedby={describedBy}
-          title={refused ?? field.problem}
+          title={note?.text}
           disabled={locked}
           min={range && field.shown(range.min)}
           max={range && field.shown(range.max)}
           step={step ?? (meta?.increment ? field.shown(meta.increment) : "any")}
-          className={cn(INPUT, wrong ? "border-status-error" : "border-border-default", kind === "slider" && "w-16! shrink-0")}
+          className={cn(INPUT, note?.tone === "error" ? "border-status-error" : note?.tone === "warning" ? "border-status-warning" : "border-border-default", kind === "slider" && "w-16! shrink-0")}
         />
       );
       if (kind !== "slider" || !range) return number;

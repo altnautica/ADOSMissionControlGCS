@@ -61,6 +61,12 @@ describe("formatParamDisplayValue", () => {
     } as ParamMetadata;
     expect(formatParamDisplayValue(5, meta)).toBe("5 — Loiter");
   });
+  it("names a fraction by its own option, never the whole number below it", () => {
+    const meta = { values: new Map([[0, "Medium"], [0.3, "High"]]) } as Partial<ParamMetadata> as ParamMetadata;
+    expect(formatParamDisplayValue(Math.fround(0.3), meta)).toBe("0.3 — High");
+    expect(formatParamDisplayValue(0.2, meta)).toBe("0.2");
+    expect(formatParamDisplayValue(0, meta)).toBe("0 — Medium");
+  });
   it("falls back to the numeric string", () => {
     expect(formatParamDisplayValue(42)).toBe("42");
   });

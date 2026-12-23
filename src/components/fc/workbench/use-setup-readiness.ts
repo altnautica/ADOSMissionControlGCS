@@ -27,7 +27,7 @@ export function useSetupReadiness(params: ReadonlyMap<string, number> | null): R
   const now = useClockStore((s) => s.now);
   const drone = useDroneManager(selectSelectedDrone);
   const connected = drone?.protocol.isConnected === true;
-  return useMemo(() => {
+  const cards = useMemo(() => {
     if (!drone || !connected) return NONE;
     const telemetry = useTelemetryStore.getState();
     const info = drone.vehicleInfo;
@@ -51,4 +51,8 @@ export function useSetupReadiness(params: ReadonlyMap<string, number> | null): R
       prearm: usePrearmBufferStore.getState().peek(drone.id),
     });
   }, [drone, connected, params, now]);
+  // Most seconds change nothing; the same cards then draw nothing again.
+  const text = useMemo(() => JSON.stringify(cards), [cards]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- cards is compared by content
+  return useMemo(() => cards, [text]);
 }

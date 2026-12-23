@@ -8,6 +8,7 @@
 
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
+import { IntlWrapper } from "../../../tests/helpers/intl-wrapper";
 
 vi.mock("@/lib/param-cache-idb", () => ({
   cachePanelToIDB: () => Promise.resolve(),
@@ -57,7 +58,7 @@ describe("a save the selection moves away from", () => {
     const a = writable("A", answer.promise);
     const b = writable("B", Promise.resolve(OK));
     useDroneManager.setState({ drones: new Map([a.entry, b.entry]), selectedDroneId: "A" });
-    const { result } = renderHook(() => usePanelParams({ paramNames: PAIR, panelId: "pid-switch" }));
+    const { result } = renderHook(() => usePanelParams({ paramNames: PAIR, panelId: "pid-switch" }), { wrapper: IntlWrapper });
     await act(async () => {});
     act(() => {
       result.current.setLocalValue("ATC_RAT_RLL_P", 0.7);
@@ -118,8 +119,7 @@ describe("usePanelParams across a drone switch", () => {
     });
 
     const { result } = renderHook(() =>
-      usePanelParams({ paramNames: NAMES, panelId: "pid-switch" }),
-    );
+      usePanelParams({ paramNames: NAMES, panelId: "pid-switch" }), { wrapper: IntlWrapper });
 
     await act(async () => {
       useDroneManager.setState({ selectedDroneId: "B" });
@@ -139,7 +139,7 @@ describe("usePanelParams across a drone switch", () => {
       drones: new Map([drone("A", protocolAnswering(async () => 0.1)), drone("B", protocolAnswering(async () => 0.2))]),
       selectedDroneId: "A",
     });
-    const { result } = renderHook(() => usePanelParams({ paramNames: NAMES, panelId: "pid-switch" }));
+    const { result } = renderHook(() => usePanelParams({ paramNames: NAMES, panelId: "pid-switch" }), { wrapper: IntlWrapper });
     await act(async () => {});
     act(() => result.current.setLocalValue("ATC_RAT_RLL_P", 0.7));
     expect(result.current.dirtyParams.size).toBe(1);

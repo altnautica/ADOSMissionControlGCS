@@ -11,6 +11,7 @@
 
 import { droneSelection } from "@/stores/drone-selection";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { markParamListStale } from "@/stores/param-list-cache";
 import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
 
 /** More than reordered frames can turn the boot clock back. */
@@ -38,6 +39,9 @@ function vehicleRestarted(droneId: string): void {
   rebootSentAt.delete(droneId);
   lastBootMs.delete(droneId);
   useParamSafetyStore.getState().clearDrone(droneId);
+  // What was switched on or off took effect, and its parameters came or went.
+  const protocol = droneSelection().drones.get(droneId)?.protocol;
+  if (protocol) markParamListStale(protocol);
 }
 
 /** Reboot the flight controller. Sending it from here is what lets its records clear afterwards. */

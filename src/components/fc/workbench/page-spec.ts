@@ -77,6 +77,8 @@ export interface FcFieldSpec {
   reads?: (v: FcValues, vehicle: FcVehicle) => Pick<FcFieldSpec, "label" | "unit" | "scale" | "step" | "options" | "valueLabels">;
   /** Vehicles that have it, when only some of the page's vehicles do. */
   vehicleClasses?: VehicleClass[];
+  /** Folded away with the ones the metadata calls advanced. */
+  advanced?: boolean;
   showWhen?: (v: FcValues, vehicle: FcVehicle) => boolean;
 }
 

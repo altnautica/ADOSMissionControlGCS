@@ -19,6 +19,8 @@ export interface VehicleInfo {
   vehicleType: number;
   /** AP_FW_BOARD_ID decoded from AUTOPILOT_VERSION (msg 148) board_version. Undefined until it arrives or when the firmware does not report one. */
   boardId?: number;
+  /** The processor's unique id as hex, from AUTOPILOT_VERSION or MSP_UID. Undefined until it arrives or when the firmware does not report one. */
+  hardwareUid?: string;
   /**
    * Gyro sample rate in Hz, read from MSP_BOARD_INFO (Betaflight MSP API
    * 1.43+). Undefined when the firmware does not report one, so loop-rate

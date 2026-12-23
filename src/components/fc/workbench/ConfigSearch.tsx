@@ -113,25 +113,33 @@ export function ConfigSearch({ entries, vehicle, onOpen, children }: {
   );
 }
 
-/** Built the first time something is typed; the pages' specs load for it. */
+/** Built the first time something is typed, for which the pages' specs load, and kept until the vehicle or its pages change. */
 function useSearchIndex(entries: readonly FcPageEntry[], vehicle: GateVehicle, wanted: boolean): SearchItem[] | null {
   const tNav = useTranslations("fcNav");
   const tGroup = useTranslations("fcGroups");
   const tField = useTranslations("fcFields");
   const tParam = useTranslations("fcParams");
   const metadata = useParamMetadataMap();
-  const { values: names } = useVehicleParams();
-  const [items, setItems] = useState<SearchItem[] | null>(null);
+  const { names } = useVehicleParams();
+  const [index, setIndex] = useState<{ of: object; items: SearchItem[] } | null>(null);
   const { firmwareType, vehicleClass } = vehicle;
+  /** What an index is built from; another object only when that changed. */
+  const source = useMemo(() => firmwareType && {
+    entries,
+    vehicle: { family: firmwareFamily(firmwareType), vehicleClass: vehicleClass ?? null, names, metadata },
+    labels: {
+      page: (entry: FcPageEntry) => tNav(entry.labelKey), group: tGroup, field: tField,
+      param: (p: string) => (tParam.has(p) ? tParam(p) : undefined),
+    },
+  }, [entries, firmwareType, vehicleClass, names, metadata, tNav, tGroup, tField, tParam]);
+  const built = index !== null && index.of === source;
   useEffect(() => {
-    if (!wanted || !firmwareType) return;
+    if (!wanted || !source || built) return;
     let current = true;
-    void buildSearchIndex(
-      entries,
-      { family: firmwareFamily(firmwareType), vehicleClass: vehicleClass ?? null, names, metadata },
-      { page: (entry) => tNav(entry.labelKey), group: tGroup, field: tField, param: (p) => (tParam.has(p) ? tParam(p) : undefined) },
-    ).then((built) => { if (current) setItems(built); });
+    void buildSearchIndex(source.entries, source.vehicle, source.labels)
+      .then((items) => { if (current) setIndex({ of: source, items }); });
     return () => { current = false; };
-  }, [wanted, entries, firmwareType, vehicleClass, names, metadata, tNav, tGroup, tField, tParam]);
-  return items;
+  }, [wanted, source, built]);
+  // The last one serves while a new one is built.
+  return index?.items ?? null;
 }

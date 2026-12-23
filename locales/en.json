@@ -165,6 +165,41 @@
       "discard": "Discard",
       "save": "Save",
       "saveFailed": "Not everything was saved. Your changes are still here."
+    },
+    "notConnected": "Not connected to flight controller",
+    "cannotSave": "Cannot save: not connected",
+    "failedToLoad": "Failed to load: {names}",
+    "noAnswer": "The flight controller did not answer",
+    "settingsUnsupported": "Settings not available on this firmware",
+    "geometryArmed": "Frame geometry not written while the vehicle may be armed: {names}",
+    "notSaved": "Not saved: {reason}",
+    "notSavedByChoice": "Not saved",
+    "cancelledArmed": "Save cancelled: the vehicle is armed",
+    "stopped": "Stopped: {reason}. {written} of {total} values were written.",
+    "stopReasons": {
+      "selection": "another drone was selected",
+      "connection": "the connection changed",
+      "armed": "the vehicle may be armed",
+      "cancelled": "you cancelled it"
+    },
+    "valueFailed": "{label}: {reason}",
+    "memoryOnly": "Written to the flight controller's memory but not stored: the values are lost when it loses power.",
+    "memoryOnlyReason": "Written to the flight controller's memory but not stored: {reason}",
+    "boardChanged": "Saved. {count, plural, one {The flight controller changed # value, marked on the page.} other {The flight controller changed # values, marked on the page.}}",
+    "limits": {
+      "refused": "{label} = {value}: {reason}",
+      "invalid": "not a valid value",
+      "whole": "only whole numbers",
+      "bounds": "the flight controller takes {min} to {max}"
+    },
+    "batch": {
+      "failure": "{name}: {reason}",
+      "unsentArmed": "{name}: not sent, the vehicle may be armed",
+      "none": "{count, plural, one {# parameter was} other {# parameters were}} not written",
+      "stored": "{written} of {total} parameters written and stored",
+      "unacknowledged": "{written} of {total} parameters written. The vehicle did not confirm storing them.",
+      "memoryOnly": "{written} of {total} parameters written but not stored: the values are lost when the vehicle loses power.",
+      "unsent": "{name}: not sent"
     }
   },
   "nodeConsole": {
@@ -1388,16 +1423,16 @@
       "overview": "Overview",
       "airframe": "Airframe",
       "radio": "Radio and modes",
-      "power": "Power",
+      "power": "Power and battery",
       "sensors": "Sensors",
       "safety": "Safety",
-      "navigation": "Navigation",
+      "navigation": "Navigation and position",
       "tuning": "Tuning",
       "payload": "Payload",
       "display": "Display",
       "system": "System",
       "programming": "Programming",
-      "diagnostics": "Diagnostics",
+      "diagnostics": "Diagnostics and logs",
       "extensions": "Extensions"
     },
     "arming": "Arming",
@@ -5356,8 +5391,8 @@
     "rebootMessage": "Some parameters you changed require a flight controller reboot to take effect. Reboot now?",
     "rebootConfirmLabel": "Reboot flight controller",
     "optionsColumn": "Options",
-    "setBitmask": "Set Bitmask",
-    "bitmaskTitle": "Set Bitmask — {name}",
+    "setBitmask": "Choose options",
+    "bitmaskTitle": "Choose options: {name}",
     "bitmaskBitsSet": "{count} of {total} bits set",
     "selectAll": "Select all",
     "clearAll": "Clear all",
@@ -5374,7 +5409,35 @@
     "bitmaskRawInvalid": "Enter a whole decimal number or 0x hex value that fits in 32 bits.",
     "incompleteDownload": "{received} of {total} received. Retry missing",
     "incompleteDownloadUnknownTotal": "The flight controller stopped answering after {received} parameters. This list is incomplete; read again.",
-    "defaultsUnknown": "Defaults unknown: this vehicle did not provide them"
+    "defaultsUnknown": "Defaults unknown: this vehicle did not provide them",
+    "noneModified": "No modified parameters",
+    "noneModifiedMatch": "No modified parameter matches the search",
+    "stillReading": "Still reading the parameters. Try again when the list is in.",
+    "writeFailed": "Failed to write {failed} of {total} parameters: {failures}",
+    "resetFailed": "Reset failed: {reason}",
+    "resetUnconfirmed": "The vehicle does not confirm a reset. The list was read again: check the values.",
+    "metadataFailed": "Descriptions, ranges and options could not be loaded, so nothing here is checked against them.",
+    "partialExportTitle": "Export a list that is not complete?",
+    "partialExportMessage": "Not every parameter arrived from the vehicle. The file is marked partial and is no full backup.",
+    "readOnly": "Read-only parameter",
+    "notANumber": "Not a number",
+    "increase": "Increase {name}",
+    "decrease": "Decrease {name}",
+    "takeBack": "Take back the edit of {name}",
+    "setDefault": "Set {name} to its default",
+    "defaultIs": "Default: {value}",
+    "favouriteColumn": "Favorite",
+    "riskyTitle": "Set {name} to this value?",
+    "riskyConfirm": "Set to {value}",
+    "risky": {
+      "batteryCapacity": "A battery capacity below zero turns off every estimate that uses it.",
+      "spinArmZero": "With 0, the motors do not turn when the vehicle arms, so an armed vehicle looks disarmed.",
+      "failsafeTimeout": "A failsafe time below zero may keep the failsafe from acting.",
+      "fenceAltitude": "A fence altitude below zero breaches the fence on the ground.",
+      "fenceRadius": "A fence radius below zero breaches the fence everywhere.",
+      "lowVoltage": "A low battery voltage below zero is never reached, so the warning never comes.",
+      "criticalVoltage": "A critical battery voltage below zero is never reached, so its action never runs."
+    }
   },
   "preArm": {
     "title": "Pre-arm check",
@@ -9976,7 +10039,8 @@
       "range": "Range",
       "units": "Units",
       "type": "Type",
-      "ramOnlyNotFlashed": "RAM only, not flashed"
+      "ramOnlyNotFlashed": "In the flight controller's memory only, not stored yet",
+      "outsideRange": "Outside the documented range, {min} to {max}"
     },
     "firmwareArduPilotSection": {
       "retry": "Retry",
@@ -10095,7 +10159,17 @@
     },
     "columnVisibilityToggle": {
       "toggleColumns": "Toggle columns",
-      "columns": "Columns"
+      "columns": "Columns",
+      "names": {
+        "index": "Number",
+        "name": "Name",
+        "description": "Description",
+        "value": "Value",
+        "range": "Range",
+        "units": "Units",
+        "type": "Type",
+        "options": "Options"
+      }
     },
     "signingUnsupportedNotice": {
       "signingNotAvailableOnThis": "Signing not available on this drone",
@@ -10148,7 +10222,12 @@
       "applyHint": "{label}. Reboot the flight controller to apply."
     },
     "paramTooltip": {
-      "rebootRequiredAfterChange": "Reboot required after change"
+      "rebootRequiredAfterChange": "Reboot required after change",
+      "range": "Range: {min} to {max} {units}",
+      "units": "Units: {units}",
+      "default": "Default: {value}",
+      "step": "Step: {value}",
+      "docs": "Documentation"
     },
     "canMonitorPanel": {
       "canBusMonitor": "CAN Bus Monitor",
@@ -10168,30 +10247,37 @@
       "mostActiveIDs": "Most Active IDs"
     },
     "paramCompare": {
-      "filterParams": "Filter params...",
+      "filterParams": "Filter parameters",
       "parameter": "Parameter",
-      "fcValue": "FC Value",
-      "fileValue": "File Value",
+      "fcValue": "On vehicle",
+      "fileValue": "In file",
       "status": "Status",
-      "loadAParamFileTo": "Load a .param file to compare against current FC parameters",
-      "loadParamFile": "Load .param File",
-      "selectAll": "Select All",
-      "selectNone": "Select None",
+      "loadAParamFileTo": "Load a parameter file to compare it with what the vehicle holds",
+      "loadParamFile": "Load parameter file",
+      "selectAll": "Select all",
+      "selectNone": "Select none",
       "noParametersMatchTheCurrent": "No parameters match the current filter.",
       "applyN": "{count, plural, one {Apply # parameter} other {Apply # parameters}}",
-      "selectedOf": "{selected} of {total} selectable params selected",
+      "selectedOf": "{selected} of {total} selected",
       "fileParamCount": "{count, plural, one {(# param)} other {(# params)}}",
       "changedCount": "{count} changed",
-      "addedCount": "{count} new",
+      "addedCount": "{count} not on vehicle",
       "unchangedCount": "{count} unchanged",
       "applyingProgress": "Applying {current}/{total}…",
       "statusChanged": "Changed",
-      "statusAdded": "New",
+      "statusAdded": "Not on vehicle",
       "statusUnchanged": "Same",
       "filterAll": "All ({count})",
       "filterChanged": "Changed ({count})",
-      "filterAdded": "New ({count})",
-      "filterUnchanged": "Same ({count})"
+      "filterAdded": "Not on vehicle ({count})",
+      "filterUnchanged": "Same ({count})",
+      "outside": "outside range",
+      "outsideRange": "Outside the documented range, {min} to {max}",
+      "refused": "not possible",
+      "chosen": "Chosen",
+      "stop": "Stop",
+      "textNotApplied": "{count, plural, one {# setting of the file is text or an option this vehicle does not have} other {# settings of the file are text or options this vehicle does not have}}, and cannot be written from a file.",
+      "notOnVehicleHint": "Some parameters are not on this vehicle. If they belong to a feature that is off, write the ones that turn it on first."
     },
     "writeConfirmDialog": {
       "confirmParameterWrite": "Confirm Parameter Write",
@@ -10204,8 +10290,7 @@
       "cancel": "Cancel",
       "willBeWritten": "{count, plural, one {# parameter} other {# parameters}} will be written to the flight controller.",
       "writeN": "{count, plural, one {Write # parameter} other {Write # parameters}}",
-      "outOfRange": "Outside the allowed range ({min} .. {max})",
-      "outOfRangeBlocked": "Fix the values outside their range before writing."
+      "needsReboot": "Takes effect after a reboot"
     },
     "disconnectGuard": {
       "uncommittedParameterChanges": "Uncommitted Parameter Changes",
@@ -10215,7 +10300,8 @@
       "commitToFlashDisconnect": "Commit to Flash & Disconnect",
       "discardDisconnect": "Discard & Disconnect",
       "cancel": "Cancel",
-      "includesSafetyCriticalParametersFailsafe": "Includes safety-critical parameters (failsafe, battery, motor, arming)."
+      "includesSafetyCriticalParametersFailsafe": "Includes safety-critical parameters (failsafe, battery, motor, arming).",
+      "notStored": "{count, plural, one {# parameter is} other {# parameters are}} in the flight controller's memory but not stored. Disconnecting now loses {count, plural, one {it} other {them}} at the next reboot."
     },
     "paramRestoreDialog": {
       "cancel": "Cancel",
@@ -10227,7 +10313,10 @@
       "readingCurrentParameters": "Reading current parameters…",
       "title": "Restore parameters to {target}",
       "restoreParam": "Restore {name}",
-      "notOnVehicle": "not on vehicle"
+      "notOnVehicle": "not on vehicle",
+      "write": "{count, plural, one {Write # parameter} other {Write # parameters}}",
+      "about": "Values from {source} that differ from what {target} holds now. Unchanged and read-only parameters are skipped.",
+      "readFailed": "Could not read the current parameters: {reason}"
     },
     "inboundSigningSection": {
       "inboundVerification": "Inbound verification",
@@ -10251,7 +10340,7 @@
       "title": "Changed by calibration: {kind}"
     },
     "paramDefaultsDiff": {
-      "filterParams": "Filter params...",
+      "filterParams": "Filter parameters",
       "parameter": "Parameter",
       "current": "Current",
       "default": "Default",
@@ -11384,7 +11473,19 @@
     "batteryProfile": "Battery profile",
     "mixerProfile": "Mixer profile",
     "pidProfile": "PID profile",
-    "rateProfile": "Rate profile"
+    "rateProfile": "Rate profile",
+    "outOfRangeTitle": "Outside the documented range",
+    "outOfRangeMessage": "{count, plural, one {The vehicle takes this value, but its documentation gives another range.} other {The vehicle takes these values, but its documentation gives other ranges.}}",
+    "outOfRangeValue": "<strong>{label}: {value}</strong>, documented range {min} to {max}",
+    "saveAnyway": "Save anyway",
+    "goBack": "Go back",
+    "limits": {
+      "invalid": "Not a valid value.",
+      "whole": "Whole numbers only.",
+      "bounds": "The flight controller takes {min} to {max}.",
+      "outside": "Outside the documented range, {min} to {max}."
+    },
+    "settled": "The flight controller set this to {value}."
   },
   "fcSetup": {
     "title": "Setup overview",

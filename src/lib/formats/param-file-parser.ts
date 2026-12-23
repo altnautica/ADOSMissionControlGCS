@@ -12,6 +12,17 @@ export interface ParsedParam {
   type?: number;
 }
 
+/** A line of a file whose value is a word: an option's name, or a text setting. */
+export interface ParsedWord {
+  name: string;
+  word: string;
+}
+
+export interface ParsedParamFile {
+  params: ParsedParam[];
+  words: ParsedWord[];
+}
+
 export interface ParamDiff {
   name: string;
   fileValue: number;
@@ -27,7 +38,8 @@ export interface SerializeParamOptions {
   defaultType?: number;
 }
 
-const PARAM_NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
+/** iNav has names that start with a digit (3d_deadband_low). */
+const PARAM_NAME_RE = /^\w*[A-Za-z]\w*$/;
 
 function normalizeText(text: string): string {
   return text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -52,49 +64,83 @@ function stripInlineComment(line: string): string {
   return out.trim();
 }
 
+/** The number a file or an operator wrote: the whole text, or nothing. */
+export function parseNumber(text: string): number | null {
+  const trimmed = text.trim();
+  const value = trimmed === "" ? NaN : Number(trimmed);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** `set nav_rth_altitude = 5000`, a line of the Betaflight and iNav command line. */
+const SET_LINE = /^set\s+(\w+)\s*=\s*(.*?)\s*$/i;
+/** `battery_profile 2`: the settings after it are that profile's. */
+const PROFILE_LINE = /^(\w*profile)\s+(\d+)$/i;
+
 /**
- * Parse a .param / .params file into name/value pairs.
- * Supports Mission Planner (NAME VALUE / NAME,VALUE) and QGC
- * (VEHICLE_ID COMPONENT_ID NAME VALUE TYPE).
+ * The `set` lines of a command-line dump. It lists the settings of every
+ * profile in turn and ends by selecting the ones that were in use; those are
+ * the ones to take, since the vehicle holds one profile's settings at a time.
  */
-export function parseParamFile(text: string): ParsedParam[] {
-  const params: ParsedParam[] = [];
-  for (const raw of normalizeText(text).split("\n")) {
+function parseSetLines(lines: readonly string[]): ParsedParamFile {
+  const read: { name: string; text: string; section: string | null; index: string }[] = [];
+  const inUse = new Map<string, string>();
+  let section: string | null = null;
+  for (const line of lines) {
+    const profile = PROFILE_LINE.exec(line);
+    if (profile) {
+      section = profile[1].toLowerCase();
+      inUse.set(section, profile[2]);
+      continue;
+    }
+    const set = SET_LINE.exec(line);
+    if (set) read.push({ name: set[1], text: set[2], section, index: (section && inUse.get(section)) ?? "" });
+  }
+  const file: ParsedParamFile = { params: [], words: [] };
+  for (const { name, text, section: of, index } of read) {
+    if (of !== null && inUse.get(of) !== index) continue;
+    const value = parseNumber(text);
+    if (value === null) file.words.push({ name, word: text });
+    else file.params.push({ name, value });
+  }
+  return file;
+}
+
+/**
+ * Parse a parameter file into names and values: Mission Planner (NAME VALUE or
+ * NAME,VALUE), QGroundControl (VEHICLE_ID COMPONENT_ID NAME VALUE TYPE), and
+ * the `set name = value` lines of a Betaflight or iNav dump.
+ */
+export function parseParamFile(text: string): ParsedParamFile {
+  const lines = normalizeText(text).split("\n");
+  const commands = lines.map((line) => line.trim());
+  const file = commands.some((line) => SET_LINE.test(line)) ? parseSetLines(commands) : { params: [], words: [] };
+  const isDump = file.params.length + file.words.length > 0;
+  for (const raw of lines) {
     if (isCommentOrHeader(raw)) continue;
     const line = stripInlineComment(raw);
-    if (!line) continue;
+    if (!line || SET_LINE.test(line) || PROFILE_LINE.test(line)) continue;
 
-    const parts = line.includes(",") && !line.includes(" ")
-      ? line.split(",").map((p) => p.trim()).filter(Boolean)
-      : line.split(/[\s,]+/).filter(Boolean);
-
+    const parts = line.split(/[\s,]+/).filter(Boolean);
     if (parts.length < 2) continue;
 
     // QGC: sysid compid NAME VALUE [TYPE]
     if (parts.length >= 5) {
-      const sys = parseInt(parts[0], 10);
-      const comp = parseInt(parts[1], 10);
-      const maybeName = parts[2];
-      const maybeVal = parseFloat(parts[3]);
-      if (!isNaN(sys) && !isNaN(comp) && PARAM_NAME_RE.test(maybeName) && !isNaN(maybeVal)) {
-        const typeNum = parseInt(parts[4], 10);
-        params.push({
-          name: maybeName,
-          value: maybeVal,
-          type: !isNaN(typeNum) ? typeNum : undefined,
-        });
+      const value = parseNumber(parts[3]);
+      if (/^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1]) && PARAM_NAME_RE.test(parts[2]) && value !== null) {
+        const type = parseNumber(parts[4]);
+        file.params.push({ name: parts[2], value, ...(type !== null && { type }) });
         continue;
       }
     }
 
-    // MP / generic: NAME VALUE
+    // MP / generic: NAME VALUE. The other commands of a dump start with a name
+    // and a number too ("aux 0 0 0 1300 2100"), so there it has to be just that.
+    if (isDump && parts.length !== 2) continue;
     const name = parts[0].replace(/"/g, "");
-    const value = parseFloat(parts[1]);
-    if (PARAM_NAME_RE.test(name) && !isNaN(value)) {
-      params.push({ name, value });
-    }
+    const value = parseNumber(parts[1]);
+    if (PARAM_NAME_RE.test(name) && value !== null) file.params.push({ name, value });
   }
-  return params;
+  return file;
 }
 
 /** Shortest decimal that reads back as the same float32 (0.135, not 0.13500000536441803). */
@@ -107,9 +153,12 @@ function formatParamValue(value: number, type: number | undefined): string {
   return String(value);
 }
 
-/** Serialize parameters for download. */
+/**
+ * Serialize parameters for download. A text setting has no place in the QGC
+ * format; elsewhere it is written as the command that sets it.
+ */
 export function serializeParamFile(
-  rows: Array<{ name: string; value: number; type?: number }>,
+  rows: ReadonlyArray<{ name: string; value: number; type?: number; text?: string }>,
   options: SerializeParamOptions,
 ): string {
   const sys = options.systemId ?? 1;
@@ -120,14 +169,14 @@ export function serializeParamFile(
     const lines = [
       "# Onboard parameters",
       "# VEHICLE_ID COMPONENT_ID NAME VALUE TYPE",
-      ...rows.map(
+      ...rows.filter((r) => r.text === undefined).map(
         (r) => `${sys}\t${comp}\t${r.name}\t${formatParamValue(r.value, r.type)}\t${r.type ?? defaultType}`,
       ),
     ];
     return lines.join("\n") + "\n";
   }
 
-  return rows.map((r) => `${r.name} ${formatParamValue(r.value, r.type)}`).join("\n") + (rows.length ? "\n" : "");
+  return rows.map((r) => (r.text === undefined ? `${r.name} ${formatParamValue(r.value, r.type)}` : `set ${r.name} = ${r.text}`)).join("\n") + (rows.length ? "\n" : "");
 }
 
 /**
@@ -144,8 +193,8 @@ function sameParamValue(a: number, b: number): boolean {
  * Returns a diff array sorted by status (changed first, then added, then unchanged).
  */
 export function compareParams(
-  fileParams: ParsedParam[],
-  fcParams: Map<string, number>,
+  fileParams: readonly ParsedParam[],
+  fcParams: ReadonlyMap<string, number>,
 ): ParamDiff[] {
   const diffs: ParamDiff[] = [];
 

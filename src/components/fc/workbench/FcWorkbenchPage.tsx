@@ -12,7 +12,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useParamMetadata } from "@/hooks/use-param-metadata";
+import type { ParamWords } from "@/lib/fc/param-judgement";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { revealIn } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
@@ -21,14 +22,15 @@ import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
 import { useUiStore } from "@/stores/ui-store";
 import { FcGroups, FcPage, FIELD_GRID } from "./FcPage";
 import { FieldRow } from "./FieldRow";
-import { FieldTable, tableCell } from "./FieldTable";
+import { FieldTable } from "./FieldTable";
 import { useFcNavStore } from "./nav-store";
 import { blockingProblem, pageProblems, usePageChecks, type PageChecks } from "./page-checks";
 import type { PageModel } from "./page-model";
-import type { FcFieldSpec, FcPageSpec, FcTableSpec, FcVehicle } from "./page-spec";
+import type { FcFieldSpec, FcPageSpec, FcTableSpec, FcValues, FcVehicle } from "./page-spec";
 import { resolvePage, type PageGroup, type PageVehicle } from "./resolve-page";
-import { usePageFields, withDistinctLabels, type PageField } from "./use-page-fields";
+import { shownNumber, withDistinctLabels, type PageField } from "./use-page-fields";
 import { useParamPage } from "./use-param-page";
+import { tableCell, useSpecFields } from "./use-spec-fields";
 import { useSettingsPage } from "./use-settings-page";
 import { useGateVehicle, useVehicleParams, type VehicleParams } from "./use-vehicle-params";
 import { firmwareFamily } from "./vehicle-gate";
@@ -37,30 +39,33 @@ export function FcWorkbenchPage({ spec }: { spec: FcPageSpec }) {
   // The class the vehicle reported: a firmware handler shared by several
   // classes names only one of them.
   const { firmwareType, vehicleClass = null } = useGateVehicle();
-  const metadata = useParamMetadataMap();
+  const { metadata, failed: metadataFailed } = useParamMetadata();
   const vehicleParams = useVehicleParams();
-  const { values: known } = vehicleParams;
+  const { names } = vehicleParams;
   const vehicle = useDroneManager((s) => selectSelectedDrone(s)?.vehicleInfo) ?? null;
-  const checks = usePageChecks(spec, vehicle);
   const family = firmwareType && firmwareFamily(firmwareType);
   const finds = spec.groups.some((g) => g.match);
 
-  // Which names exist does not change with a value, so a write keeps them.
-  const names = useMemo(() => (known ? new Set(known.keys()) : null), [known]);
-  const nameKey = names ? [...names].join() : "";
   const groups = useMemo(() => {
     if (!family) return [];
     // iNav's list takes seconds over a slow port; a page that names all its
     // settings asks for just those instead of waiting.
     const has: PageVehicle = { family, vehicleClass, metadata, names: family === "inav" && !finds ? null : names };
     return resolvePage(spec, has);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- names is compared by content
-  }, [spec, family, vehicleClass, metadata, nameKey, finds]);
+  }, [spec, family, vehicleClass, metadata, names, finds]);
   const wantedKey = groups.flatMap((g) => g.fields.map((f) => f.param)).join();
   const wanted = useMemo(() => (wantedKey ? wantedKey.split(",") : []), [wantedKey]);
 
+  const fieldAt = useSpecFields(metadata, vehicle);
+  const words = useCallback((param: string, values: FcValues): ParamWords => {
+    const group = groups.find((g) => g.fields.some((f) => f.param === param));
+    const field = fieldAt(group?.fields.find((f) => f.param === param) ?? { param }, values, group?.spec.table);
+    return { label: field.label, show: (value) => shownNumber(field, value) };
+  }, [groups, fieldAt]);
+  const checks = usePageChecks(spec, vehicle, words);
+
   if (!family) return null;
-  const props = { spec, groups, wanted, metadata, vehicleParams, finds, vehicle, checks };
+  const props = { spec, groups, wanted, metadata, metadataFailed, vehicleParams, finds, vehicle, checks };
   return family === "inav" ? <SettingsPage {...props} /> : <ParamPage {...props} />;
 }
 
@@ -69,6 +74,7 @@ interface BackedPageProps {
   groups: PageGroup[];
   wanted: readonly string[];
   metadata: ReadonlyMap<string, ParamMetadata>;
+  metadataFailed: boolean;
   vehicleParams: VehicleParams;
   finds: boolean;
   vehicle: FcVehicle;
@@ -87,28 +93,18 @@ function SettingsPage(props: BackedPageProps) {
   return <PageView {...props} model={model} />;
 }
 
-function PageView({ spec, groups, vehicleParams, finds, vehicle, model }: BackedPageProps & { model: PageModel }) {
+function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle, model }: BackedPageProps & { model: PageModel }) {
   const t = useTranslations("fcWorkbench");
   const tPage = useTranslations("fcPages");
-  const tField = useTranslations("fcFields");
-  const describe = usePageFields(model.metadata);
+  const tParameters = useTranslations("parameters");
+  const fieldAt = useSpecFields(model.metadata, vehicle);
   const listing = finds && vehicleParams.status === "loading";
   const pending = listing || (!model.hasLoaded && !model.error);
 
   const problems = pageProblems(spec, model.values, vehicle);
   // Each parameter a problem is about says so in its own row.
   const reasons = new Map(problems.flatMap((p) => (p.params ?? []).map((param) => [param, tPage(p.key, p.values)] as const)));
-  const fieldOf = (f: FcFieldSpec): PageField => ({
-    ...describe(f.reads ? { ...f, ...f.reads(model.values, vehicle) } : f, model.values.get(f.param)),
-    problem: reasons.get(f.param),
-  });
-
-  /** A cell's own name, for its control and for Review: "Output 3 minimum". */
-  const named = (table: FcTableSpec, field: PageField): PageField => {
-    const cell = tableCell(table, field.param);
-    const column = table.columns.find((c) => c.col === cell?.col);
-    return cell && column ? { ...field, label: `${tField(table.row, { n: cell.row })} ${tField(column.label)}` } : field;
-  };
+  const fieldOf = (f: FcFieldSpec, table?: FcTableSpec): PageField => ({ ...fieldAt(f, model.values, table), problem: reasons.get(f.param) });
 
   // A field with no value stays while it may still arrive or failed to; one
   // the vehicle does not have is left out.
@@ -121,11 +117,11 @@ function PageView({ spec, groups, vehicleParams, finds, vehicle, model }: Backed
       const { table } = group;
       const used = table?.rows?.(model.values) ?? Infinity;
       const fields = all.filter((f) => shown(f) && (!table || (tableCell(table, f.param)?.row ?? Infinity) <= used))
-        .map(fieldOf);
+        .map((f) => fieldOf(f, table));
       return {
         spec: group,
         waiting: listing && group.match !== undefined,
-        fields: table ? fields.map((f) => named(table, f)) : withDistinctLabels(fields),
+        fields: table ? fields : withDistinctLabels(fields),
       };
     })
     .filter((g) => g.fields.length > 0 || g.waiting);
@@ -159,9 +155,14 @@ function PageView({ spec, groups, vehicleParams, finds, vehicle, model }: Backed
   const Tools = spec.tools;
   const Actions = spec.actions;
   const content = useFocusedField(spec.id, model.hasLoaded && !listing);
+  const refresh = () => {
+    if (listFailed) vehicleParams.retry();
+    // A feature switched on or off, or a restart, may have changed which
+    // parameters there are, so the list comes before their values.
+    void vehicleParams.refresh().then(model.refresh);
+  };
   // A tool or a profile changed what the vehicle holds; what is staged here is asked about first.
-  const reload = () => guardLeave(model.refresh);
-
+  const reload = () => guardLeave(refresh);
   return (
     <FcPage
       id={spec.id}
@@ -170,15 +171,13 @@ function PageView({ spec, groups, vehicleParams, finds, vehicle, model }: Backed
       actions={Actions && <Actions reload={reload} />}
       loading={model.loading || listing}
       error={error}
-      onRefresh={() => {
-        if (listFailed) vehicleParams.retry();
-        model.refresh();
-      }}
+      onRefresh={refresh}
       visual={Visual && visible.length > 0 ? <Visual values={model.values} dirty={model.dirty} set={model.set} /> : undefined}
       below={widest.length > 0 ? widest.map(card) : undefined}
       changes={{ count: model.dirty.size, items, save: model.save, discard: model.discard, saving: model.saving, blocked: problem ? tPage(problem.key, problem.values) : undefined }}
     >
       <div ref={content} className="contents">
+        {metadataFailed && <p role="status" className="mb-2 text-xs text-status-warning">{tParameters("metadataFailed")}</p>}
         {visible.length === 0 ? (
           !error && <NothingHere />
         ) : (
@@ -236,10 +235,10 @@ function GroupCard({ page, group, fields, waiting, model }: {
     );
   }
 
-  const advanced = fields.filter((f) => f.meta?.advanced);
+  const advanced = fields.filter((f) => f.advanced);
   // Folding every field of a group away would leave an empty card.
   const folds = advanced.length > 0 && advanced.length < fields.length;
-  const basic = folds ? fields.filter((f) => !f.meta?.advanced) : fields;
+  const basic = folds ? fields.filter((f) => !f.advanced) : fields;
   const open = opened || advanced.some((f) => model.dirty.has(f.param) || f.param === target);
   const rows = (list: PageField[]) => list.map((f) => <FieldRow key={f.param} field={f} model={model} />);
 

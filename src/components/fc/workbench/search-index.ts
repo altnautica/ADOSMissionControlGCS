@@ -7,7 +7,7 @@
 
 import type { FcPageEntry } from "@/components/fc/pages";
 import { resolvePage, type PageVehicle } from "./resolve-page";
-import { readableName } from "./use-page-fields";
+import { documentedName, readableName } from "./use-page-fields";
 
 export interface SearchItem {
   key: string;
@@ -43,7 +43,7 @@ export async function buildSearchIndex(
     const fields = resolvePage(spec, vehicle).flatMap((group) => {
       const title = labels.group(group.spec.title);
       return group.fields.map((f): SearchItem => {
-        const human = vehicle.metadata.get(f.param)?.humanName;
+        const human = documentedName(vehicle.metadata.get(f.param));
         return {
           key: `${entry.id}/${f.param}`,
           page: entry.id,

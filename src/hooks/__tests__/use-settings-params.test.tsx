@@ -128,8 +128,7 @@ describe("useSettingsParams across a drone switch", () => {
         supported,
         unsupportedMessage: "unsupported",
       }),
-      { wrapper },
-    );
+      { wrapper });
 
     // The page reads A when it opens; the operator switches before it answers.
     act(() => useDroneManager.setState({ selectedDroneId: "B" }));
@@ -156,8 +155,7 @@ describe("useSettingsParams across a drone switch", () => {
         supported,
         unsupportedMessage: "unsupported",
       }),
-      { wrapper },
-    );
+      { wrapper });
 
     act(() => result.current.setValues({ rate: 9 }));
     expect(result.current.dirty).toBe(true);

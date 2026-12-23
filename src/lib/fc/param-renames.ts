@@ -43,12 +43,12 @@ const POSITION_CONTROLLER: readonly Stem[] = [
   ...["P", "I", "D"].map((term): Stem => [`D_ACC_${term}`, `ACCZ_${term}`, 10]),
   ["D_ACC_IMAX", "ACCZ_IMAX", 1000],
   ...["FF", "FLTT", "FLTE", "FLTD", "SMAX", "PDMX", "D_FF", "NTF", "NEF"].map((term): Stem => [`D_ACC_${term}`, `ACCZ_${term}`]),
-  ["JERK_NE", "JERK_XY"],
-  ["JERK_D", "JERK_Z"],
+  ["NE_JERK", "JERK_XY"],
+  ["D_JERK", "JERK_Z"],
 ];
 
-/** The 4.7 releases spelled the jerk limits a third way. */
-const POSITION_JERK_4_7: readonly Stem[] = [["JERK_NE", "NE_JERK"], ["JERK_D", "D_JERK"]];
+/** Development builds between the two releases spelled the jerk limits a third way. */
+const POSITION_JERK_DEV: readonly Stem[] = [["NE_JERK", "JERK_NE"], ["D_JERK", "JERK_D"]];
 
 const LOITER: readonly Stem[] = [
   ["SPEED_MS", "SPEED", CENTI],
@@ -132,8 +132,8 @@ function renames(stems: readonly Stem[], until: string, current = "", previous =
 
 /** Newest previous name first where a parameter was renamed more than once. */
 export const PARAM_RENAMES: readonly ParamRename[] = [
-  ...renames(POSITION_JERK_4_7, "ArduPilot 4.7", "PSC_"),
-  ...renames(POSITION_JERK_4_7, "ArduPilot 4.7", "Q_P_"),
+  ...renames(POSITION_JERK_DEV, "ArduPilot 4.7 development", "PSC_"),
+  ...renames(POSITION_JERK_DEV, "ArduPilot 4.7 development", "Q_P_"),
   ...renames(POSITION_CONTROLLER, "ArduPilot 4.6", "PSC_"),
   ...renames(POSITION_CONTROLLER, "ArduPilot 4.6", "Q_P_"),
   ...renames(LOITER, "ArduPilot 4.6", "LOIT_"),
@@ -176,7 +176,7 @@ export const PARAM_RENAMES: readonly ParamRename[] = [
 ];
 
 const BY_CURRENT = Map.groupBy(PARAM_RENAMES, (rename) => rename.current);
-const BY_PREVIOUS = new Map(PARAM_RENAMES.map((rename) => [rename.previous, rename.current]));
+const BY_PREVIOUS = new Map(PARAM_RENAMES.map((rename) => [rename.previous, rename]));
 
 export interface ResolvedParam {
   /** The name the vehicle answers to. */
@@ -195,12 +195,19 @@ export function resolveParamName(name: string, presentNames: { has(name: string)
   return rename ? { name: rename.previous, perCurrent: rename.previousPerCurrent ?? 1 } : { name, perCurrent: 1 };
 }
 
-/** Today's name for a parameter an older release reports under its previous one. */
-export function currentParamName(name: string): string {
-  return BY_PREVIOUS.get(name) ?? name;
+/** Today's name for a parameter an older release reports under its previous one, and that release's units per current unit. */
+export function currentParam(name: string): ResolvedParam {
+  const rename = BY_PREVIOUS.get(name);
+  return rename ? { name: rename.current, perCurrent: rename.previousPerCurrent ?? 1 } : { name, perCurrent: 1 };
 }
+
+/** Today's name for a parameter an older release reports under its previous one. */
+export const currentParamName = (name: string): string => currentParam(name).name;
+
+/** The names earlier releases gave a parameter, the newest first. */
+export const previousParamNames = (name: string): string[] => BY_CURRENT.get(name)?.map((r) => r.previous) ?? [];
 
 /** The names to read so that either spelling is found. */
 export function withPreviousNames(names: readonly string[]): string[] {
-  return names.flatMap((name) => [name, ...(BY_CURRENT.get(name)?.map((r) => r.previous) ?? [])]);
+  return names.flatMap((name) => [name, ...previousParamNames(name)]);
 }

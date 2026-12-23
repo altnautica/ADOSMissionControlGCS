@@ -11,6 +11,7 @@ import type { Transport, ParameterValue, CommandResult, FirmwareHandler, Paramet
 import { encodeParamRequestList, encodeParamRequestRead, encodeParamSet } from '../encoders'
 import { MAV_PARAM_TYPE, usesBytewiseParamValues } from '../param-value-codec'
 import { commandRefusal } from '../command-refusal'
+import { formatParamNumber } from '../param-display'
 import type { ParameterReadOptions } from '../types/protocol'
 
 /**
@@ -74,6 +75,10 @@ export interface ParamDownloadState {
    */
   resolvers: ParamWaiter[]
   hardTimer: ReturnType<typeof setTimeout>
+  /** Give the download its full time again, after it gained a parameter. */
+  extend: () => void
+  /** It went on from the parameters an earlier attempt received, and no answer has confirmed their count yet. */
+  resumed: boolean
   inactivityTimer: ReturnType<typeof setTimeout> | null
   retryCount: number
   /** Missing-index count as of the last retry round, so a round that makes no
@@ -107,6 +112,11 @@ export interface ParamContext {
   onParameter: (cb: ParameterCallback) => () => void
 }
 
+/** What a download that ended short had received, for the next one to go on from. */
+const unfinished = new WeakMap<ParamContext, { params: Map<number, ParameterValue>; total: number; at: number }>()
+/** Older than this, the vehicle is read from the start. */
+const RESUME_WITHIN_MS = 300_000
+
 /**
  * Settle the in-flight download. With `failure` every waiter is rejected with
  * it. Otherwise the list resolves only when every index arrived; a short list
@@ -120,12 +130,26 @@ export function finishParamDownload(ctx: ParamContext, failure?: Error): void {
   ctx.parameterDownload = null
   const params = Array.from(dl.params.values()).sort((a, b) => a.index - b.index)
   const complete = dl.total > 0 && dl.params.size >= dl.total
+  if (failure || complete || dl.total <= 0) unfinished.delete(ctx)
+  else unfinished.set(ctx, { params: dl.params, total: dl.total, at: Date.now() })
   const err = failure ?? (complete ? null : new ParamDownloadIncompleteError(dl.params.size, dl.total, params))
   for (const waiter of dl.resolvers) {
     if (err) waiter.reject(err)
     else waiter.resolve(params)
   }
 }
+
+/** The parameters to go on from, with what was written or read since; null when a new list is the better start. */
+function takeUnfinished(ctx: ParamContext): { params: Map<number, ParameterValue>; total: number } | null {
+  const left = unfinished.get(ctx)
+  unfinished.delete(ctx)
+  if (!left || Date.now() - left.at > RESUME_WITHIN_MS || left.params.size * 2 < left.total) return null
+  const params = new Map([...left.params].map(([index, param]) => [index, { ...param, value: ctx.paramCache.get(param.name)?.value ?? param.value }]))
+  return { params, total: left.total }
+}
+
+/** Without a new parameter for this long, a download ends with what it has. */
+const DOWNLOAD_LIMIT_MS = 120_000
 
 /** Silence before the list request is repeated, while no parameter arrived yet. */
 const FIRST_FRAME_WAIT_MS = 5000
@@ -172,8 +196,7 @@ export function retryMissingParams(ctx: ParamContext): void {
   // Keep retrying as long as each round is genuinely converging (fewer
   // missing than the round before); only give up once a round in a row
   // gains nothing. A fixed retry-round cap gave up on a lossy link that was
-  // still slowly closing the gap well before the 120s hard timeout that
-  // already bounds the whole download regardless.
+  // still slowly closing the gap.
   if (missing.length >= dl.lastMissingCount) {
     dl.noProgressRounds++
   } else {
@@ -214,12 +237,9 @@ export async function getAllParameters(ctx: ParamContext): Promise<ParameterValu
     })
   }
 
+  const left = takeUnfinished(ctx)
   return new Promise<ParameterValue[]>((resolve, reject) => {
-    const hardTimer = setTimeout(() => {
-      if (ctx.parameterDownload) {
-        finishParamDownload(ctx)
-      }
-    }, 120000)
+    const createHardTimer = () => setTimeout(() => finishParamDownload(ctx), DOWNLOAD_LIMIT_MS)
 
     const createInactivityTimer = (): ReturnType<typeof setTimeout> => {
       // Until the first frame says how many parameters there are, the vehicle
@@ -241,17 +261,28 @@ export async function getAllParameters(ctx: ParamContext): Promise<ParameterValu
     }
 
     ctx.parameterDownload = {
-      params: new Map(),
-      total: 0,
+      params: left?.params ?? new Map(),
+      total: left?.total ?? 0,
       resolvers: [{ resolve, reject }],
-      hardTimer,
-      inactivityTimer: createInactivityTimer(),
+      hardTimer: createHardTimer(),
+      extend: () => {
+        if (!ctx.parameterDownload) return
+        clearTimeout(ctx.parameterDownload.hardTimer)
+        ctx.parameterDownload.hardTimer = createHardTimer()
+      },
+      resumed: left !== null,
+      inactivityTimer: null,
       retryCount: 0,
       lastMissingCount: Infinity,
       noProgressRounds: 0,
       resetInactivityTimer,
     }
 
+    if (left) {
+      retryMissingParams(ctx)
+      return
+    }
+    resetInactivityTimer()
     sendForDownload(ctx, encodeParamRequestList(ctx.targetSysId, ctx.targetCompId, ctx.sysId, ctx.compId))
   })
 }
@@ -265,13 +296,11 @@ export async function getParameter(ctx: ParamContext, name: string, opts?: Param
     return Promise.reject(new Error('Not connected'))
   }
 
+  // A caller may ask by the generic name; the vehicle, and everything kept
+  // about it, goes by its own.
   const firmwareName = ctx.firmwareHandler?.mapParameterName(name) ?? name
-  // PARAM_VALUE frames are cached and reported under the canonical name (the
-  // frame handler reverse-maps the vehicle's own name), so the cache lookup
-  // and the reply match use it, exactly as setParameter does.
-  const canonicalName = ctx.firmwareHandler?.reverseMapParameterName(firmwareName) ?? firmwareName
 
-  const cached = ctx.paramCache.get(canonicalName)
+  const cached = ctx.paramCache.get(firmwareName)
   if (!opts?.fresh && cached && (Date.now() - cached.timestamp) < ctx.PARAM_CACHE_TTL_MS) {
     return { name, value: cached.value, type: cached.type, index: cached.index, count: cached.count }
   }
@@ -281,7 +310,7 @@ export async function getParameter(ctx: ParamContext, name: string, opts?: Param
   // never answer PARAM_REQUEST_READ, so reject immediately instead of waiting
   // out the 5s timeout (× the caller's retries). Before the list completes
   // (downloadedParamNames === null) fall through to a normal live read.
-  if (ctx.downloadedParamNames && !ctx.downloadedParamNames.has(canonicalName) && !ctx.downloadedParamNames.has(firmwareName)) {
+  if (ctx.downloadedParamNames && !ctx.downloadedParamNames.has(firmwareName)) {
     return Promise.reject(new ParamAbsentError(name))
   }
 
@@ -292,10 +321,10 @@ export async function getParameter(ctx: ParamContext, name: string, opts?: Param
     }, 5000)
 
     const unsub = ctx.onParameter((param) => {
-      if (param.name === canonicalName) {
+      if (param.name === firmwareName) {
         clearTimeout(timer)
         unsub()
-        ctx.paramCache.set(canonicalName, { value: param.value, timestamp: Date.now(), type: param.type, index: param.index, count: param.count })
+        ctx.paramCache.set(firmwareName, { value: param.value, timestamp: Date.now(), type: param.type, index: param.index, count: param.count })
         resolve({ ...param, name })
       }
     })
@@ -323,18 +352,18 @@ const PARAM_SET_ATTEMPT_MS = 1000
  * packed, come from the vehicle's last PARAM_VALUE for this name: a PX4
  * integer param must travel as its integer bytes, so on PX4 a param whose type
  * has not been read yet is refused rather than guessed. ArduPilot casts every
- * value to float, so there an unread param is sent as REAL32.
+ * value to float, so there an unread param is sent as REAL32. A name that is
+ * not in the vehicle's complete list is refused at once: nothing would answer.
  */
 export async function setParameter(ctx: ParamContext, name: string, value: number): Promise<CommandResult> {
   if (!ctx.transport?.isConnected) return { success: false, resultCode: -1, message: 'Not connected' }
 
   const firmwareName = ctx.firmwareHandler?.mapParameterName(name) ?? name
-  // PARAM_VALUE frames are cached and reported under the canonical name, so
-  // the type lookup and the echo match use it (a caller may pass either the
-  // canonical name or the vehicle's own).
-  const canonicalName = ctx.firmwareHandler?.reverseMapParameterName(firmwareName) ?? firmwareName
+  if (ctx.downloadedParamNames && !ctx.downloadedParamNames.has(firmwareName)) {
+    return { success: false, resultCode: -1, message: 'not on this vehicle' }
+  }
   const bytewise = usesBytewiseParamValues(ctx.firmwareHandler?.firmwareType)
-  const cached = ctx.paramCache.get(canonicalName)
+  const cached = ctx.paramCache.get(firmwareName)
   if (bytewise && !cached) {
     return {
       success: false,
@@ -350,7 +379,7 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
   const storable = isFloat ? Math.fround(value) : Math.round(value)
   // Expire the cached value so no read serves the pre-write value, but keep
   // the entry: its type is what a retry or a later write encodes with.
-  if (cached) ctx.paramCache.set(canonicalName, { ...cached, timestamp: 0 })
+  if (cached) ctx.paramCache.set(firmwareName, { ...cached, timestamp: 0 })
 
   return new Promise<CommandResult>((resolve) => {
     let attempt = 0
@@ -361,7 +390,7 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
     const settle = (param: ParameterValue) => resolve({
       success: matches(param),
       resultCode: 0,
-      message: `Parameter ${name} = ${param.value}`,
+      message: matches(param) ? 'OK' : `the vehicle kept ${formatParamNumber(param.value)}`,
       value: param.value,
     })
 
@@ -371,7 +400,7 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
     // one leaked subscriber per failed write, and a bulk panel save on a lossy
     // link leaks one per parameter.
     const unsub = ctx.onParameter((param) => {
-      if (param.name !== canonicalName) return
+      if (param.name !== firmwareName) return
       // The list streams the same names, so the value from before the write may
       // arrive first; it answers the write only when nothing better comes.
       if (ctx.parameterDownload && !matches(param)) {
@@ -380,7 +409,7 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
       }
       clearTimeout(timer)
       unsub()
-      ctx.paramCache.set(canonicalName, { value: param.value, timestamp: Date.now(), type: param.type, index: param.index, count: param.count })
+      ctx.paramCache.set(firmwareName, { value: param.value, timestamp: Date.now(), type: param.type, index: param.index, count: param.count })
       settle(param)
     })
 
@@ -410,7 +439,7 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
         resolve({
           success: false,
           resultCode: -1,
-          message: `Param set timed out after ${attempt} attempts: ${name}`,
+          message: `no answer after ${attempt} attempts`,
         })
       }, PARAM_SET_ATTEMPT_MS)
     }

@@ -28,7 +28,7 @@ const receive = (rssi: number, channels: number[]) =>
 beforeEach(() => {
   vi.clearAllMocks();
   useTelemetryStore.getState().clear();
-  const protocol = { isConnected: false, setParameter } as Partial<DroneProtocol> as DroneProtocol;
+  const protocol = { isConnected: false, storesParamsOnWrite: true, setParameter } as Partial<DroneProtocol> as DroneProtocol;
   useDroneManager.setState({
     drones: new Map([["d1", { id: "d1", name: "d1", protocol } as Partial<ManagedDrone> as ManagedDrone]]),
     selectedDroneId: "d1",

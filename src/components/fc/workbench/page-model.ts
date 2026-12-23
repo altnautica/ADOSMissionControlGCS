@@ -7,8 +7,17 @@
  * @license GPL-3.0-only
  */
 
+import { paramRangeWarning, paramRefusal, type ParamLimits } from "@/lib/protocol/param-fixed-limits";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import type { FcValues } from "./page-spec";
+
+/** What is wrong with an edited value, with limits in the units of the page. */
+export type ValueJudgement =
+  /** It is never written. */
+  | { refused: true; kind: "invalid" | "whole" }
+  | { refused: true; kind: "bounds"; min: number; max: number }
+  /** Outside the documented range: written after the operator agreed. */
+  | { refused: false; kind: "outside"; min: number; max: number };
 
 export interface PageModel {
   values: FcValues;
@@ -21,6 +30,12 @@ export interface PageModel {
   isUnread: (param: string) => boolean;
   /** The vehicle stores whole numbers only. */
   isInteger: (param: string) => boolean;
+  /** What is wrong with the value of an edited parameter; null for one as the vehicle has it. */
+  judge: (param: string) => ValueJudgement | null;
+  /** Set bits as the number the vehicle's type stores them as. */
+  storedBits: (param: string, bits: number) => number;
+  /** The value the vehicle holds instead of the one the last save asked for. */
+  settledAt: (param: string) => number | undefined;
   loading: boolean;
   hasLoaded: boolean;
   /** Why the last read did not finish. */
@@ -29,4 +44,13 @@ export interface PageModel {
   save: () => void;
   saving: boolean;
   discard: () => void;
+}
+
+/** Judge a stored value; `perCurrent` turns the vehicle's units into the page's. */
+export function judgeValue(name: string, value: number, limits: ParamLimits, perCurrent = 1): ValueJudgement | null {
+  const refusal = paramRefusal(name, value, limits);
+  if (refusal?.kind === "bounds") return { refused: true, kind: "bounds", min: refusal.min / perCurrent, max: refusal.max / perCurrent };
+  if (refusal) return { refused: true, kind: refusal.kind };
+  const range = paramRangeWarning(name, value, limits);
+  return range && { refused: false, kind: "outside", min: range.min / perCurrent, max: range.max / perCurrent };
 }

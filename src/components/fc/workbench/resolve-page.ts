@@ -33,6 +33,18 @@ export function bindParam(param: string, has: { has(name: string): boolean } | n
 
 const byNumber = new Intl.Collator("en", { numeric: true });
 
+const sorted = new WeakMap<object, { metadata: ReadonlyMap<string, ParamMetadata>; params: readonly string[] }>();
+
+/** Every parameter the vehicle has, by its current name and in order. Sorted once per list, not once per page. */
+function presentParams(names: NonNullable<PageVehicle["names"]>, metadata: PageVehicle["metadata"]): readonly string[] {
+  const known = sorted.get(names);
+  if (known?.metadata === metadata) return known.params;
+  // An older release's name shows under today's, when today's means the same here.
+  const params = [...names.keys()].map((name) => (metadata.has(name) ? name : currentParamName(name))).sort(byNumber.compare);
+  sorted.set(names, { metadata, params });
+  return params;
+}
+
 export function resolvePage(spec: FcPageSpec, vehicle: PageVehicle): PageGroup[] {
   const { family, vehicleClass, names, metadata } = vehicle;
   const fits = (classes: readonly VehicleClass[] | undefined) =>
@@ -44,10 +56,7 @@ export function resolvePage(spec: FcPageSpec, vehicle: PageVehicle): PageGroup[]
   // A parameter a group names is that group's, wherever a `match` would find it.
   const taken = new Set([...named.values()].flatMap((fields) => fields.map((f) => f.param)));
 
-  // An older release's name shows under today's, when today's means the same here.
-  const present = names
-    ? [...names.keys()].map((name) => (metadata.has(name) ? name : currentParamName(name))).sort(byNumber.compare)
-    : [];
+  const present = names && groups.some((g) => g.match) ? presentParams(names, metadata) : [];
 
   return groups.map((group) => {
     const fields = named.get(group)!;

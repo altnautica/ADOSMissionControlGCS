@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useDroneManager } from '@/stores/drone-manager';
+import { ensureParamList } from '@/stores/param-list-cache';
 import { useNodeRegistryStore } from '@/stores/node-registry';
 import type { DroneProtocol, Transport, VehicleInfo } from '@/lib/protocol/types';
 
@@ -149,6 +150,15 @@ describe('drone-manager', () => {
     const reads = vi.mocked(protocol.getAllParameters).mock.calls.length;
     void useDroneManager.getState().getSelectedProtocol()?.getAllParameters();
     expect(vi.mocked(protocol.getAllParameters).mock.calls.length).toBe(reads + 1);
+  });
+
+  it('downloads a drone\'s parameter list once, whoever asks after it connected', async () => {
+    const protocol = makeMockProtocol();
+    useDroneManager.getState().addDrone('drone-1', 'Test', protocol, makeMockTransport(), makeMockVehicleInfo());
+    const drone = useDroneManager.getState().drones.get('drone-1')!;
+    // Every configuration page asks with the drone's own link.
+    await Promise.all([1, 2, 3].map(() => ensureParamList('drone-1', drone.protocol)));
+    expect(vi.mocked(protocol.getAllParameters)).toHaveBeenCalledTimes(1);
   });
 
   it('multiple drones can be managed', () => {

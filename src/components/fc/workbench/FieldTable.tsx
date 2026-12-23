@@ -11,25 +11,17 @@ import { Fragment, useId } from "react";
 import { useTranslations } from "next-intl";
 import { HelpTip } from "@/components/ui/help-tip";
 import { cn } from "@/lib/utils";
-import { FieldControl, useFieldLock } from "./FieldRow";
+import { FieldControl, noteClass, useFieldLock, useFieldNote, type FieldNote } from "./FieldRow";
 import { FieldInfo } from "./FieldInfo";
 import type { PageModel } from "./page-model";
 import type { FcTableSpec } from "./page-spec";
 import type { PageField } from "./use-page-fields";
-
-/** Rows past 9 go on with letters, as in RNGFNDA_TYPE. */
-const rowNumber = (text: string) => (/^[A-Z]$/.test(text) ? text.charCodeAt(0) - 55 : Number(text));
-
-/** Where a name sits in the table; null for one the table has no place for. */
-export function tableCell(table: FcTableSpec, param: string): { row: number; col: string } | null {
-  const found = table.parse.exec(param)?.groups;
-  if (!found || !table.columns.some((c) => c.col === found.col)) return null;
-  return { row: rowNumber(found.row) + (table.offset ?? 0), col: found.col };
-}
+import { tableCell } from "./use-spec-fields";
 
 export function FieldTable({ table, fields, model }: { table: FcTableSpec; fields: readonly PageField[]; model: PageModel }) {
   const t = useTranslations("fcFields");
   const tableId = useId();
+  const noteOf = useFieldNote(model);
   const rows = new Map<number, Map<string, PageField>>();
   for (const field of fields) {
     const cell = tableCell(table, field.param);
@@ -57,8 +49,13 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
         </thead>
         <tbody>
           {[...rows].sort(([a], [b]) => a - b).map(([n, cells]) => {
-            const problems = new Set([...cells.values()].flatMap((field) => field.problem ?? []));
-            const problemId = `${tableId}-${n}`;
+            const notes = new Map([...cells].flatMap(([col, field]) => {
+              const note = noteOf(field);
+              return note ? [[col, note] as const] : [];
+            }));
+            // Two cells of a pair say the same thing once.
+            const said = [...new Map([...notes.values()].map((note) => [note.text, note])).values()];
+            const noteId = `${tableId}-${n}`;
             return (
               <Fragment key={n}>
                 <tr>
@@ -67,15 +64,17 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
                     const field = cells.get(col);
                     return (
                       <td key={col} className={cn(field && WIDTH[field.kind])}>
-                        {field && <Cell field={field} model={model} describedBy={field.problem && problemId} />}
+                        {field && <Cell field={field} model={model} note={notes.get(col) ?? null} describedBy={notes.has(col) ? noteId : undefined} />}
                       </td>
                     );
                   })}
                 </tr>
-                {problems.size > 0 && (
+                {said.length > 0 && (
                   <tr>
                     <td />
-                    <td id={problemId} colSpan={columns.length} className="pb-1 text-2xs text-status-error">{[...problems].join(" ")}</td>
+                    <td id={noteId} colSpan={columns.length} className="pb-1">
+                      {said.map((note) => <p key={note.text} className={noteClass(note)}>{note.text}</p>)}
+                    </td>
                   </tr>
                 )}
               </Fragment>
@@ -89,7 +88,7 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
 
 const WIDTH = { number: "w-24 min-w-14", slider: "w-24 min-w-14", toggle: "w-14", enum: "min-w-24", bitmask: "min-w-24" } as const;
 
-function Cell({ field, model, describedBy }: { field: PageField; model: PageModel; describedBy: string | undefined }) {
+function Cell({ field, model, note, describedBy }: { field: PageField; model: PageModel; note: FieldNote | null; describedBy: string | undefined }) {
   const t = useTranslations("fcWorkbench");
   const { locked, reason } = useFieldLock(field);
   const changed = model.dirty.has(field.param);
@@ -100,7 +99,7 @@ function Cell({ field, model, describedBy }: { field: PageField; model: PageMode
       title={reason ?? (before === undefined ? undefined : t("was", { value: field.format(before) }))}
       className={cn("flex items-center rounded-md", (field.kind === "enum" || field.kind === "bitmask") && "min-w-24 [contain:inline-size]", changed && "ring-1 ring-accent-primary")}
     >
-      <FieldControl field={field.kind === "slider" ? { ...field, kind: "number" } : field} model={model} locked={locked} describedBy={describedBy} />
+      <FieldControl field={field.kind === "slider" ? { ...field, kind: "number" } : field} model={model} locked={locked} note={note} describedBy={describedBy} />
     </div>
   );
 }

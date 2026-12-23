@@ -33,6 +33,7 @@ const CENTRED = [
 export function ReceiverTools({ values, reload }: FcVisualProps & FcActionsProps) {
   const tr = useTranslations("fcPanels.receiverTools");
   const t = useTranslations("fcToasts.receiver");
+  const tBatch = useTranslations("panelCommit.batch");
   const { toast } = useToast();
   const protocol = useDroneManager(selectSelectedProtocol);
   const droneId = useDroneManager((s) => s.selectedDroneId);
@@ -61,8 +62,8 @@ export function ReceiverTools({ values, reload }: FcVisualProps & FcActionsProps
       }
       const outcome = await writeParamBatch(protocol, entries, "receiver");
       if (outcome.written.size > 0) reload();
-      const { message, level } = describeParamBatch(outcome);
-      if (outcome.failures.length > 0) toast(t("trimsFailed", { message, failures: outcome.failures.join(", ") }), "error");
+      const { message, level, failures } = describeParamBatch(outcome, tBatch);
+      if (failures.length > 0) toast(t("trimsFailed", { message, failures: failures.join(", ") }), "error");
       else toast(message, level);
     } finally {
       setSaving(false);

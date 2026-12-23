@@ -287,13 +287,13 @@ export function checkLinkState(s: FrameHandlerState): void {
 
 function handleParamValueFrame(s: FrameHandlerState, frame: MAVLinkFrame): void {
   const pv = decodeParamValue(frame.payload, usesBytewiseParamValues(s.firmwareHandler?.firmwareType))
-  const canonicalName = s.firmwareHandler?.reverseMapParameterName(pv.paramId) ?? pv.paramId
+  // Under the vehicle's own name: lists, exports and the documentation go by it.
   const param: ParameterValue = {
-    name: canonicalName, value: pv.paramValue, type: pv.paramType,
+    name: pv.paramId, value: pv.paramValue, type: pv.paramType,
     index: pv.paramIndex, count: pv.paramCount,
   }
   for (const cb of s.cbs.parameterCallbacks) cb(param)
-  s.paramCache.set(canonicalName, { value: pv.paramValue, timestamp: Date.now(), type: pv.paramType, index: pv.paramIndex, count: pv.paramCount })
+  s.paramCache.set(pv.paramId, { value: pv.paramValue, timestamp: Date.now(), type: pv.paramType, index: pv.paramIndex, count: pv.paramCount })
   // MAVLink's PARAM_VALUE carries no request-correlation id, so a frame from
   // an unrelated exchange (a stray targeted read, or a corrupted/malformed
   // frame off the lossy relay's batch splitter) is indistinguishable, at this
@@ -306,6 +306,9 @@ function handleParamValueFrame(s: FrameHandlerState, frame: MAVLinkFrame): void 
   // normally either way.
   const indexIsValid = pv.paramIndex >= 0 && pv.paramIndex < pv.paramCount
   if (s.parameterDownload && indexIsValid) {
+    // A vehicle that counts differently now numbers them differently too.
+    if (s.parameterDownload.resumed && s.parameterDownload.total !== pv.paramCount) s.parameterDownload.params.clear()
+    s.parameterDownload.resumed = false
     s.parameterDownload.total = pv.paramCount
     const sizeBefore = s.parameterDownload.params.size
     s.parameterDownload.params.set(pv.paramIndex, param)
@@ -331,6 +334,7 @@ function handleParamValueFrame(s: FrameHandlerState, frame: MAVLinkFrame): void 
     // of recovering.
     if (grew) {
       s.parameterDownload.resetInactivityTimer()
+      s.parameterDownload.extend()
     }
   }
 }
@@ -345,6 +349,7 @@ function handleAutopilotVersionFrame(s: FrameHandlerState, frame: MAVLinkFrame):
       ...s.vehicleInfo,
       firmwareVersionString: `${major}.${minor}.${patch}`,
       boardId: data.boardId,
+      hardwareUid: data.hardwareUid,
     }
   }
 }
