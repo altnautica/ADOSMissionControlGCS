@@ -17,6 +17,7 @@ import { SlcanModeBanner } from "@/components/shared/SlcanModeBanner";
 import { DesktopUpdateBanner } from "./DesktopUpdateBanner";
 import { useSettingsStore } from "@/stores/settings-store";
 import { LocalStorageBanner } from "./LocalStorageBanner";
+import { SettingsReadBanner } from "./SettingsReadBanner";
 import { AlertsButton } from "./AlertsButton";
 import { ShellBannerStack } from "./ShellBanner";
 import { WhatsNewButton } from "@/components/whats-new/WhatsNewButton";
@@ -107,7 +108,7 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   const paletteChord = usePaletteChordLabel();
   const { isElectron, isWindows, isLinux } = usePlatform();
   const {
-    guardOpen,
+    guardDroneId,
     commitAndDisconnect,
     discardAndDisconnect,
     cancelDisconnect,
@@ -134,6 +135,7 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   const exitImmersiveMode = useUiStore((s) => s.exitImmersiveMode);
   const hasHydrated = useSettingsStore((s) => s._hasHydrated);
   const onboarded = useSettingsStore((s) => s.onboarded);
+  const readFailed = useSettingsStore((s) => s._readFailed);
   // Shell modals wait while a cockpit is on screen or a vehicle is armed.
   const shellModalsAllowed = useShellModalsAllowed();
   // The flight screen has its own palette; Ctrl+K opens only that one there.
@@ -182,10 +184,11 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col h-dvh">
       {/* Welcome onboarding modal */}
-      {shellModalsAllowed && hasHydrated && !onboarded && <WelcomeModal />}
+      {shellModalsAllowed && hasHydrated && !onboarded && !readFailed && <WelcomeModal />}
 
-      {/* Disclaimer gate for existing users who haven't accepted yet */}
-      {shellModalsAllowed && hasHydrated && onboarded && !disclaimerCurrent && <DisclaimerGate />}
+      {/* Disclaimer gate for an operator past onboarding who has not accepted
+          the current one, or whose settings could not say whether they did. */}
+      {shellModalsAllowed && hasHydrated && (onboarded || readFailed) && !disclaimerCurrent && <DisclaimerGate />}
 
       {/* Armed-state parameter write confirmation dialog */}
       <ArmedWriteConfirmDialog />
@@ -326,7 +329,7 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
 
       {/* Disconnect guard — warns about uncommitted param writes */}
       <DisconnectGuard
-        open={guardOpen}
+        droneId={guardDroneId}
         onCommitAndDisconnect={commitAndDisconnect}
         onDiscardAndDisconnect={discardAndDisconnect}
         onCancel={cancelDisconnect}
@@ -347,14 +350,17 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
 
       {/* Body — the primary content column plus a global right-hand rail
           (MCP activity watch + flight logs) that persists across routes. */}
-      <main className="relative flex-1 flex overflow-hidden">
+      {/* Clipped, not hidden: a hidden box still scrolls when focus or a
+          search moves to something past its edge, and nothing scrolls it back. */}
+      <main className="relative flex-1 min-h-0 flex overflow-clip">
         <ShellBridges />
         {!flightScreenOpen && <CommandPalette />}
-        <div className="relative flex-1 flex flex-col overflow-hidden min-w-0">
+        <div className="relative flex-1 flex flex-col overflow-clip min-w-0">
           <ShellBannerStack>
             <FailsafeAlertBanner />
             <SlcanModeBanner />
             {!immersiveMode && <DesktopUpdateBanner />}
+            <SettingsReadBanner />
             {!immersiveMode && <LocalStorageBanner />}
           </ShellBannerStack>
           {children}

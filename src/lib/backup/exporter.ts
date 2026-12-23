@@ -1,6 +1,6 @@
 /**
- * Full archive backup — exports the operator's IndexedDB stores to a ZIP file,
- * optionally with telemetry recordings and with this browser's paired nodes.
+ * Full archive backup — exports what the operator keeps in this browser to a
+ * ZIP file, optionally with telemetry recordings and with the paired nodes.
  *
  * @module backup/exporter
  * @license GPL-3.0-only
@@ -9,6 +9,7 @@
 import { get as idbGet, keys as idbKeys } from "idb-keyval";
 import { downloadBlob } from "@/lib/download";
 import { readFlightRecords } from "@/lib/history/flight-records-db";
+import { flushDelayedWrites } from "@/lib/storage/delayed-storage";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 /**
@@ -33,6 +34,29 @@ export const BACKUP_STORE_KEYS = [
   "altcmd:drone-metadata",
 ] as const;
 
+/**
+ * The `localStorage` keys a backup carries: the controller setup and the
+ * cockpit and layout preferences. Each is saved by its store through the
+ * guarded storage, so nothing overwrites it between a restore and the reload.
+ */
+export const BACKUP_LOCAL_KEYS = [
+  "altcmd:cockpit",
+  "altcmd:cockpit-controls",
+  "altcmd:cockpit-prefs",
+  "altcmd:cockpit-layers",
+  "altcmd:cockpit-views",
+  "altcmd:ui-prefs",
+  "altcmd:minimap-mode",
+  "ados-gamepad-cal",
+  "ados-gamepad-tx-mode",
+  "ados-gamepad-deadzone",
+  "ados-gamepad-expo",
+  "ados-mc-rc-settings",
+] as const;
+
+/** Archive path of those keys: one object of key to stored text. */
+export const LOCAL_PREFERENCES_ENTRY = "local-preferences.json";
+
 /** Archive path of the flight history: every record in one list. */
 export const FLIGHT_HISTORY_ENTRY = "flight-history.json";
 
@@ -54,6 +78,7 @@ export async function buildBackup({
   includeRecordings = false,
   includeNodes = false,
 }: BackupOptions = {}): Promise<Blob> {
+  await flushDelayedWrites();
   // jszip is loaded on first use so it stays out of every route's first-load bundle.
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
@@ -83,6 +108,13 @@ export async function buildBackup({
   }
 
   zip.file(`stores/${FLIGHT_HISTORY_ENTRY}`, JSON.stringify(await readFlightRecords(), null, 2));
+
+  const preferences: Record<string, string> = {};
+  for (const key of BACKUP_LOCAL_KEYS) {
+    const value = window.localStorage.getItem(key);
+    if (value !== null) preferences[key] = value;
+  }
+  zip.file(`stores/${LOCAL_PREFERENCES_ENTRY}`, JSON.stringify(preferences, null, 2));
 
   if (includeNodes) {
     zip.file(

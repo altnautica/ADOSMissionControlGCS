@@ -25,6 +25,7 @@ import { AgentBridges } from "@/components/command/AgentBridges";
 import { LocalDroneBridge } from "@/components/dashboard/LocalDroneBridge";
 import { RelayedDroneBridge } from "@/components/dashboard/RelayedDroneBridge";
 import { RelayedMavlinkBridge } from "@/components/dashboard/RelayedMavlinkBridge";
+import { BackupRestoredNotice } from "./BackupRestoredNotice";
 
 /**
  * Demo mode pulls in the whole `src/mock/` tree: the mock protocols, the iNav
@@ -51,6 +52,7 @@ export function ShellBridges() {
       <AgentBridges />
       {/* Every drone's STATUSTEXT, kept whether or not the Logs rail is open. */}
       <StatusTextLogBridge />
+      <BackupRestoredNotice />
       <AudioSettingsBridge />
       {/* The presence bridges WRITE the node registry (local presence,
           plus relayed presence for a WFB-linked drone reached

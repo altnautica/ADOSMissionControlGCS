@@ -2,12 +2,14 @@ import { create } from "zustand";
 import type { InputController } from "@/lib/types";
 
 import { safeLocalRead } from "@/lib/storage/safe-parse";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 import { RC_DEFAULTS, RC_SPEC } from "@/lib/input/rc-pad";
 import { validateRcSettings, type RcSettings } from "@/lib/input/rc-transmitter";
 
 const CAL_STORAGE_KEY = "ados-gamepad-cal";
 const TX_MODE_STORAGE_KEY = "ados-gamepad-tx-mode";
 const DEADZONE_STORAGE_KEY = "ados-gamepad-deadzone";
+const EXPO_STORAGE_KEY = "ados-gamepad-expo";
 const RC_STORAGE_KEY = "ados-mc-rc-settings";
 
 /** Read the persisted RC transmitter setup, falling back to the spec's defaults when absent or invalid. */
@@ -25,6 +27,14 @@ const DEADZONE_DEFAULT = 0.08;
 const loadDeadzone = (): number => {
   const v = safeLocalRead<unknown>(DEADZONE_STORAGE_KEY, DEADZONE_DEFAULT);
   return typeof v === "number" && v >= DEADZONE_MIN && v <= DEADZONE_MAX ? v : DEADZONE_DEFAULT;
+};
+
+const EXPO_DEFAULT = 0.3;
+
+/** Read the persisted stick expo (0..1), falling back to the default when absent or out of range. */
+const loadExpo = (): number => {
+  const v = safeLocalRead<unknown>(EXPO_STORAGE_KEY, EXPO_DEFAULT);
+  return typeof v === "number" && v >= 0 && v <= 1 ? v : EXPO_DEFAULT;
 };
 
 /** Which physical stick carries which axis. Mode 2 (throttle left) is the default. */
@@ -211,7 +221,7 @@ export const useInputStore = create<InputStoreState>((set) => ({
   txMode: loadTxMode(),
   // Radial deadzone 0.08 on every surface (adjustable 0.04–0.20 in Controls).
   deadzone: loadDeadzone(),
-  expo: 0.3,
+  expo: loadExpo(),
   calibrations: loadCalibrations(),
   manualControlEnabled: false,
   manualControlLinkBlock: null,
@@ -238,33 +248,36 @@ export const useInputStore = create<InputStoreState>((set) => ({
       rcChannels: frame.rcChannels,
     })),
   setTxMode: (txMode) => {
-    localStorage.setItem(TX_MODE_STORAGE_KEY, JSON.stringify(txMode));
+    guardedLocalStorage.setItem(TX_MODE_STORAGE_KEY, JSON.stringify(txMode));
     set({ txMode });
   },
   setDeadzone: (deadzone) => {
     const clamped = Math.min(DEADZONE_MAX, Math.max(DEADZONE_MIN, deadzone));
-    localStorage.setItem(DEADZONE_STORAGE_KEY, JSON.stringify(clamped));
+    guardedLocalStorage.setItem(DEADZONE_STORAGE_KEY, JSON.stringify(clamped));
     set({ deadzone: clamped });
   },
-  setExpo: (expo) => set({ expo }),
+  setExpo: (expo) => {
+    guardedLocalStorage.setItem(EXPO_STORAGE_KEY, JSON.stringify(expo));
+    set({ expo });
+  },
   setRc: (rc) => {
     const r = validateRcSettings(rc, RC_SPEC);
     if (!r.ok) return r.error;
-    localStorage.setItem(RC_STORAGE_KEY, JSON.stringify(r.settings));
+    guardedLocalStorage.setItem(RC_STORAGE_KEY, JSON.stringify(r.settings));
     set({ rc: r.settings });
     return null;
   },
   setCalibration: (gamepadId, cal) =>
     set((s) => {
       const calibrations = { ...s.calibrations, [gamepadId]: cal };
-      localStorage.setItem(CAL_STORAGE_KEY, JSON.stringify(calibrations));
+      guardedLocalStorage.setItem(CAL_STORAGE_KEY, JSON.stringify(calibrations));
       return { calibrations };
     }),
   clearCalibration: (gamepadId) =>
     set((s) => {
       const calibrations = { ...s.calibrations };
       delete calibrations[gamepadId];
-      localStorage.setItem(CAL_STORAGE_KEY, JSON.stringify(calibrations));
+      guardedLocalStorage.setItem(CAL_STORAGE_KEY, JSON.stringify(calibrations));
       return { calibrations };
     }),
   setManualControlEnabled: (manualControlEnabled) => set({ manualControlEnabled }),

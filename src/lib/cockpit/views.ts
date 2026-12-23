@@ -13,6 +13,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 
 import viewsSpec from "@/lib/cockpit-spec/views.json";
 import type { LayerStackView } from "@/lib/cockpit/layers/layer-spec";
@@ -146,7 +147,7 @@ export const useCockpitViewStore = create<CockpitViewState>()(
     {
       name: "altcmd:cockpit-views",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => guardedLocalStorage),
       partialize: (s) => ({ byDrone: s.byDrone, splitByDrone: s.splitByDrone }),
       migrate: (persisted) => migrateCockpitViews(persisted) as CockpitViewState,
       // Stored state of the current version is checked the same way.

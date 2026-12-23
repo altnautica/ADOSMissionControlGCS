@@ -15,6 +15,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 
 import {
   DS4_ACTIONS,
@@ -32,6 +33,8 @@ export interface ControlsExport {
   pad: "ds4" | "generic";
   stick_mode: "mode1" | "mode2";
   deadzone: number;
+  /** Missing in files from versions that did not carry it. */
+  expo?: number;
   profile: "ados_default" | "user";
   bindings: Ds4Binding[];
 }
@@ -73,7 +76,7 @@ export const useControlsStore = create<ControlsState>()(
     {
       name: "altcmd:cockpit-controls",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => guardedLocalStorage),
       partialize: (s) => ({ bindings: s.bindings, tourSeen: s.tourSeen }),
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as { bindings?: Ds4Binding[] | null; tourSeen?: unknown };
@@ -105,6 +108,7 @@ export function exportControls(): ControlsExport {
     pad: "ds4",
     stick_mode: input.txMode === 1 ? "mode1" : "mode2",
     deadzone: input.deadzone,
+    expo: input.expo,
     profile: bindings ? "user" : "ados_default",
     bindings: [...(bindings ?? SPEC_BINDINGS)],
   };
@@ -158,6 +162,7 @@ export function importControls(text: string): string | null {
   const input = useInputStore.getState();
   if (f.stick_mode === "mode1" || f.stick_mode === "mode2") input.setTxMode(f.stick_mode === "mode1" ? 1 : 2);
   if (typeof f.deadzone === "number" && f.deadzone >= 0.04 && f.deadzone <= 0.2) input.setDeadzone(f.deadzone);
+  if (typeof f.expo === "number" && f.expo >= 0 && f.expo <= 1) input.setExpo(f.expo);
   useControlsStore.getState().setBindings(f.profile === "ados_default" ? SPEC_BINDINGS.slice() : bindings);
   return null;
 }

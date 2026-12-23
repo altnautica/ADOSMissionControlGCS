@@ -21,6 +21,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 
 /** What the altitude tape measures from. */
 export type AltitudeReference = "rel" | "msl";
@@ -45,30 +46,19 @@ const LEGACY_STORAGE_KEY = "altcmd:fly-mode";
  * under the current key but a value exists under the old one, adopt it (and
  * clear the old key) so an operator's opt-in survives the rename.
  */
-const cockpitStorage = createJSONStorage(() =>
-  typeof window !== "undefined"
-    ? {
-        getItem: (name: string) => {
-          const current = window.localStorage.getItem(name);
-          if (current !== null) return current;
-          const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-          if (legacy !== null) {
-            window.localStorage.setItem(name, legacy);
-            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
-            return legacy;
-          }
-          return null;
-        },
-        setItem: (name: string, value: string) =>
-          window.localStorage.setItem(name, value),
-        removeItem: (name: string) => window.localStorage.removeItem(name),
-      }
-    : {
-        getItem: () => null,
-        setItem: () => {},
-        removeItem: () => {},
-      },
-);
+const cockpitStorage = createJSONStorage(() => ({
+  ...guardedLocalStorage,
+  getItem: (name: string) => {
+    const current = guardedLocalStorage.getItem(name);
+    if (current !== null) return current;
+    const legacy = guardedLocalStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy !== null) {
+      guardedLocalStorage.setItem(name, legacy);
+      guardedLocalStorage.removeItem(LEGACY_STORAGE_KEY);
+    }
+    return legacy;
+  },
+}));
 
 export const useCockpitStore = create<CockpitState>()(
   persist(

@@ -15,6 +15,8 @@
  * @license GPL-3.0-only
  */
 
+import { guardedWrite } from "@/lib/storage/persistence-gate";
+
 export interface IdbStoreLoader {
   /** Read and merge the stored value once. Safe to call from anywhere. */
   ensureLoaded: () => Promise<void>;
@@ -60,7 +62,7 @@ export function createIdbStoreLoader(
         return;
       }
       try {
-        await write();
+        await guardedWrite(label, write);
       } catch (err) {
         console.warn(`[${label}] write to IndexedDB failed`, err);
       }

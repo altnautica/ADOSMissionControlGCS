@@ -11,6 +11,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 
 export const DASHBOARD_VIEWS = ["grid", "overview", "nodes", "swarm"] as const;
 export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
@@ -75,15 +76,7 @@ export const useUiPrefsStore = create<UiPrefsState>()(
     }),
     {
       name: "altcmd:ui-prefs",
-      storage: createJSONStorage(() =>
-        typeof window !== "undefined"
-          ? window.localStorage
-          : {
-              getItem: () => null,
-              setItem: () => {},
-              removeItem: () => {},
-            },
-      ),
+      storage: createJSONStorage(() => guardedLocalStorage),
       version: 2,
       // Every value is checked rather than cast: each is read during the first
       // render, so a hand-edited or half-written record has to degrade to the

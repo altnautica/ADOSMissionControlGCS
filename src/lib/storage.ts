@@ -8,16 +8,17 @@
 
 import { get, set, del } from "idb-keyval";
 import type { StateStorage } from "zustand/middleware";
+import { guardedWrite } from "./storage/persistence-gate";
 
 const idbStorage: StateStorage = {
   getItem: async (name: string): Promise<string | null> => {
     return (await get(name)) ?? null;
   },
   setItem: async (name: string, value: string): Promise<void> => {
-    await set(name, value);
+    await guardedWrite(name, () => set(name, value));
   },
   removeItem: async (name: string): Promise<void> => {
-    await del(name);
+    await guardedWrite(name, () => del(name));
   },
 };
 
@@ -40,13 +41,11 @@ function createMemoryStorage(): StateStorage {
   const cells = new Map<string, string>();
   return {
     getItem: (name) => Promise.resolve(cells.get(name) ?? null),
-    setItem: (name, value) => {
-      cells.set(name, value);
-      return Promise.resolve();
+    setItem: async (name, value) => {
+      await guardedWrite(name, () => cells.set(name, value));
     },
-    removeItem: (name) => {
-      cells.delete(name);
-      return Promise.resolve();
+    removeItem: async (name) => {
+      await guardedWrite(name, () => cells.delete(name));
     },
   };
 }

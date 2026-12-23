@@ -1,7 +1,7 @@
 /**
  * @module cockpit-prefs-store
  * @description Cockpit preferences that live on this surface: voice prompts
- * (Settings › Sound, default on) and on-screen sticks (Settings › Controls,
+ * (Settings › Notifications, default on) and on-screen sticks (Settings › Input,
  * default off), per the shared cockpit spec.
  *
  * @license GPL-3.0-only
@@ -9,6 +9,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 import { z } from "zod";
 
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
@@ -38,7 +39,7 @@ export const useCockpitPrefsStore = create<CockpitPrefsState>()(
     }),
     {
       name: "altcmd:cockpit-prefs",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => guardedLocalStorage),
       partialize: (s) => ({ voicePrompts: s.voicePrompts, onScreenSticks: s.onScreenSticks }),
       // v0 was the same shape, unversioned. Bump `version` and add a branch
       // here when the persisted shape changes.

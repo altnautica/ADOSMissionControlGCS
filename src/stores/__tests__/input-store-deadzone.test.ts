@@ -26,6 +26,20 @@ describe("input-store deadzone", () => {
     expect(useInputStore.getState().deadzone).toBeCloseTo(0.08);
   });
 
+  it("the stick expo is read back too, and travels in the controls file", async () => {
+    vi.resetModules();
+    const first = await import("@/stores/input-store");
+    first.useInputStore.getState().setExpo(0.7);
+    vi.resetModules();
+    const { useInputStore } = await import("@/stores/input-store");
+    const { exportControls, importControls } = await import("@/stores/controls-store");
+    expect(useInputStore.getState().expo).toBeCloseTo(0.7);
+    const file = JSON.stringify(exportControls());
+    useInputStore.getState().setExpo(0.1);
+    expect(importControls(file)).toBeNull();
+    expect(useInputStore.getState().expo).toBeCloseTo(0.7);
+  });
+
   it("an imported deadzone persists", async () => {
     vi.resetModules();
     const { exportControls, importControls } = await import("@/stores/controls-store");

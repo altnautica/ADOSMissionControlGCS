@@ -9,6 +9,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 
 import type { MinimapPin } from "@/lib/hud/minimap-mode";
 
@@ -34,11 +35,7 @@ export const useMinimapModeStore = create<MinimapModeState>()(
     }),
     {
       name: "altcmd:minimap-mode",
-      storage: createJSONStorage(() =>
-        typeof window !== "undefined"
-          ? window.localStorage
-          : { getItem: () => null, setItem: () => {}, removeItem: () => {} },
-      ),
+      storage: createJSONStorage(() => guardedLocalStorage),
       partialize: (s) => ({ pinByVehicle: s.pinByVehicle }),
       version: 1,
       // Identity at v1; entries that are not a known pin are dropped so a

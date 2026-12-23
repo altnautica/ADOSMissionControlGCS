@@ -1,4 +1,5 @@
 import { get as idbGet, set as idbSet } from "idb-keyval";
+import { guardedWrite } from "@/lib/storage/persistence-gate";
 import { useHistoryStore } from "@/stores/history-store";
 import { deleteChunks, readChunks, writeChunks } from "./chunks";
 import {
@@ -43,10 +44,15 @@ export function reportRecordingStorageFailure(err: unknown): void {
 let _indexChain: Promise<unknown> = Promise.resolve();
 
 function mutateIndex(mutate: (index: TelemetryRecording[]) => Promise<TelemetryRecording[]>): Promise<void> {
-  const run = _indexChain.then(async () => {
-    const index: TelemetryRecording[] = (await idbGet(IDB_RECORDINGS_INDEX)) ?? [];
-    await idbSet(IDB_RECORDINGS_INDEX, await mutate(index));
-  });
+  // Held as a whole during a restore, and again at the write for one that was
+  // already running when the restore began.
+  const run = _indexChain.then(() =>
+    guardedWrite(mutate, async () => {
+      const index: TelemetryRecording[] = (await idbGet(IDB_RECORDINGS_INDEX)) ?? [];
+      const next = await mutate(index);
+      await guardedWrite(mutate, () => idbSet(IDB_RECORDINGS_INDEX, next));
+    }),
+  );
   _indexChain = run.catch(() => undefined);
   return run;
 }

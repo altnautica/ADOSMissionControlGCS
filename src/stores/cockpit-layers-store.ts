@@ -22,6 +22,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 
 import layersSpec from "@/lib/cockpit-spec/layers.json";
 import type { LayerLevel } from "@/lib/hud/ar-layout";
@@ -129,11 +130,7 @@ export const useCockpitLayersStore = create<CockpitLayersState>()(
     }),
     {
       name: "altcmd:cockpit-layers",
-      storage: createJSONStorage(() =>
-        typeof window !== "undefined"
-          ? window.localStorage
-          : { getItem: () => null, setItem: () => {}, removeItem: () => {} },
-      ),
+      storage: createJSONStorage(() => guardedLocalStorage),
       partialize: (s) => ({ byVehicle: s.byVehicle }),
       version: 1,
       // Identity at v1; malformed entries are dropped. Bump `version` and add

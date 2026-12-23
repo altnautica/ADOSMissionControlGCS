@@ -21,7 +21,14 @@ import { get as idbGet, set as idbSet } from "idb-keyval";
 import { readFlightRecords, writeFlightRecords } from "../history/flight-records-db";
 import type { FlightRecord } from "../types";
 import type { TelemetryRecording } from "../telemetry-recorder";
-import { BACKUP_STORE_KEYS, FLIGHT_HISTORY_ENTRY, LOCAL_NODES_ENTRY } from "./exporter";
+import {
+  BACKUP_LOCAL_KEYS,
+  BACKUP_STORE_KEYS,
+  FLIGHT_HISTORY_ENTRY,
+  LOCAL_NODES_ENTRY,
+  LOCAL_PREFERENCES_ENTRY,
+} from "./exporter";
+import { resumePersistence, suspendPersistence } from "@/lib/storage/persistence-gate";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 
 /** Archive filenames → IDB keys, the same set the exporter writes. */
@@ -37,12 +44,15 @@ export interface ImportResult {
   recordsMerged: number;
   recordingsRestored: number;
   nodesRestored: number;
+  /** Something was restored: the app must reload before it is used again. */
+  changed: boolean;
   errors: string[];
 }
 
 /**
  * Import a ZIP backup file into IDB. See the module comment for how each
- * store is merged.
+ * store is merged. Once something was restored the app saves nothing more
+ * until it reloads: the open stores still hold the data from before.
  */
 export async function importBackup(file: File): Promise<ImportResult> {
   const result: ImportResult = {
@@ -50,6 +60,7 @@ export async function importBackup(file: File): Promise<ImportResult> {
     recordsMerged: 0,
     recordingsRestored: 0,
     nodesRestored: 0,
+    changed: false,
     errors: [],
   };
 
@@ -70,6 +81,18 @@ export async function importBackup(file: File): Promise<ImportResult> {
     return result;
   }
 
+  suspendPersistence();
+  try {
+    await restoreArchive(zip, result);
+  } finally {
+    result.changed =
+      result.storesRestored + result.recordsMerged + result.recordingsRestored + result.nodesRestored > 0;
+    if (!result.changed) resumePersistence();
+  }
+  return result;
+}
+
+async function restoreArchive(zip: JSZip, result: ImportResult): Promise<void> {
   // Recordings first, so the index lists only recordings that were restored.
   // A recording is stored as chunks: `<id>` is chunk 0, `<id>:<n>` chunk n.
   const restoredKeys = new Set<string>();
@@ -156,6 +179,22 @@ export async function importBackup(file: File): Promise<ImportResult> {
     }
   }
 
+  const preferencesEntry = zip.file(`stores/${LOCAL_PREFERENCES_ENTRY}`);
+  if (preferencesEntry) {
+    try {
+      const data: unknown = JSON.parse(await preferencesEntry.async("text"));
+      if (typeof data !== "object" || data === null) throw new Error("not a preference list");
+      const stored = data as Record<string, unknown>;
+      for (const key of BACKUP_LOCAL_KEYS) {
+        const value = stored[key];
+        if (typeof value === "string") window.localStorage.setItem(key, value);
+      }
+      result.storesRestored++;
+    } catch (err) {
+      result.errors.push(`Failed to restore ${LOCAL_PREFERENCES_ENTRY}: ${(err as Error).message}`);
+    }
+  }
+
   const nodesEntry = zip.file(`stores/${LOCAL_NODES_ENTRY}`);
   if (nodesEntry) {
     try {
@@ -166,8 +205,6 @@ export async function importBackup(file: File): Promise<ImportResult> {
       result.errors.push(`Failed to restore ${LOCAL_NODES_ENTRY}: ${(err as Error).message}`);
     }
   }
-
-  return result;
 }
 
 /** Merge backed-up flights by `id`, newer `updatedAt` winning. Returns how many were stored. */

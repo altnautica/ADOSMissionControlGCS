@@ -7,8 +7,8 @@
  */
 
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
-import { indexedDBStorage } from "@/lib/storage";
+import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
+import { delayedIndexedDBStorage } from "@/lib/storage/delayed-storage";
 import { migrateSettings } from "./settings-store/migrations";
 import { createDisplayActions, displayDefaults } from "./settings/display-slice";
 import { createNetworkActions, networkDefaults } from "./settings/network-slice";
@@ -27,6 +27,18 @@ export type * from "./settings-store-types";
 export type { SettingsStoreState } from "./settings/types";
 export { DEFAULT_PARAM_COLUMNS } from "./settings-store/constants";
 export { migrateSettings } from "./settings-store/migrations";
+
+/** The stored settings were read, so saving over them loses nothing. */
+let settingsRead = false;
+
+/** Every change saves the whole record. Until the stored one has been read,
+ * that would replace it with the defaults, so nothing is saved. */
+const settingsStorage: StateStorage = {
+  ...delayedIndexedDBStorage,
+  setItem: (name, value) => {
+    if (settingsRead) return delayedIndexedDBStorage.setItem(name, value);
+  },
+};
 
 export const useSettingsStore = create<SettingsStoreState>()(
   persist<SettingsStoreState, [], [], Partial<SettingsStoreState>>(
@@ -50,8 +62,8 @@ export const useSettingsStore = create<SettingsStoreState>()(
     }),
     {
       name: "altcmd:settings",
-      storage: createJSONStorage(indexedDBStorage.storage),
-      version: 60,
+      storage: createJSONStorage(() => settingsStorage),
+      version: 61,
       migrate: migrateSettings,
       // Runs after a successful rehydrate AND after a failed one (state is
       // undefined then): either way the persisted read is over and every gate
@@ -60,7 +72,9 @@ export const useSettingsStore = create<SettingsStoreState>()(
       // the state object here would change the value no selector re-reads.
       // Deferred a microtask because a synchronous storage hydrates inside
       // create(), before `useSettingsStore` is bound.
-      onRehydrateStorage: () => () => {
+      onRehydrateStorage: () => (_state, error) => {
+        settingsRead = error === undefined;
+        if (error) console.warn("[settings] stored settings could not be read", error);
         queueMicrotask(() => {
           // `?demo=true` URL is an explicit opt-in: flip the toggle on so
           // DemoProvider activates this load. The env var no longer overrides
@@ -69,9 +83,11 @@ export const useSettingsStore = create<SettingsStoreState>()(
           const demoFromUrl =
             typeof window !== "undefined" &&
             new URLSearchParams(window.location.search).get("demo") === "true";
-          useSettingsStore.setState(
-            demoFromUrl ? { _hasHydrated: true, demoMode: true } : { _hasHydrated: true },
-          );
+          useSettingsStore.setState({
+            _hasHydrated: true,
+            _readFailed: error !== undefined,
+            ...(demoFromUrl ? { demoMode: true } : {}),
+          });
         });
       },
     },

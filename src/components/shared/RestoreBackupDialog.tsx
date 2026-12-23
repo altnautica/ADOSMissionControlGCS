@@ -3,8 +3,8 @@
 /**
  * @module shared/RestoreBackupDialog
  * @description Asks before a backup file is restored, naming what it replaces
- * and what it merges, then reports the outcome. The app reloads only when the
- * operator says so, and a restore that failed outright changes nothing here.
+ * and what it merges. A clean restore reloads the app at once, a partial one
+ * after its errors were read, and one that failed outright changes nothing.
  * @license GPL-3.0-only
  */
 
@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { importBackup, type ImportResult } from "@/lib/backup/importer";
+import { markBackupRestored } from "@/lib/backup/restored-flag";
 import { formatErrorMessage } from "@/lib/utils";
 
 interface RestoreBackupDialogProps {
@@ -41,17 +42,23 @@ function RestoreDialogBody({
   const restore = async () => {
     setBusy(true);
     try {
-      setResult(await importBackup(file));
+      const restored = await importBackup(file);
+      if (restored.changed && restored.errors.length === 0) {
+        markBackupRestored();
+        onReload();
+        return;
+      }
+      setResult(restored);
+      setBusy(false);
     } catch (err) {
       setError(formatErrorMessage(err));
-    } finally {
       setBusy(false);
     }
   };
 
-  const changed =
-    result !== null &&
-    result.storesRestored + result.recordsMerged + result.recordingsRestored + result.nodesRestored > 0;
+  // Restored in part: the errors are read first, then the only way on is the
+  // reload, because nothing is saved until then.
+  const changed = result?.changed ?? false;
   const errors = result?.errors ?? (error ? [error] : []);
   const finished = result !== null || error !== null;
 
@@ -63,18 +70,20 @@ function RestoreDialogBody({
       size="sm"
       role={finished ? "dialog" : "alertdialog"}
       initialFocusRef={cancelRef}
-      closeBlocked={busy}
+      closeBlocked={busy || changed}
       footer={
         <>
-          <Button ref={cancelRef} variant="ghost" onClick={onClose} disabled={busy}>
-            {finished ? tCommon("close") : tCommon("cancel")}
-          </Button>
+          {!changed && (
+            <Button ref={cancelRef} variant="ghost" onClick={onClose} disabled={busy}>
+              {finished ? tCommon("close") : tCommon("cancel")}
+            </Button>
+          )}
           {!finished && (
             <Button variant="danger" loading={busy} onClick={() => void restore()}>
               {t("confirm")}
             </Button>
           )}
-          {changed && <Button onClick={onReload}>{t("reload")}</Button>}
+          {changed && <Button autoFocus onClick={onReload}>{t("reload")}</Button>}
         </>
       }
     >

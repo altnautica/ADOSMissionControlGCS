@@ -10,6 +10,7 @@ import { get as idbGet, set as idbSet, del as idbDel, keys as idbKeys } from "id
 import type { FlightRecord } from "@/lib/types";
 import { byStartTime, readFlightRecords, writeFlightRecords } from "@/lib/history/flight-records-db";
 import { createIdbStoreLoader } from "@/lib/idb-store-loader";
+import { guardedWrite } from "@/lib/storage/persistence-gate";
 
 /** Written by earlier builds; removed on load. */
 const IDB_RETIRED_TOMBSTONES_KEY = "altcmd:flight-history-tombstones";
@@ -194,7 +195,7 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
       for (const k of demoKeys) await idbDel(k);
       const index = ((await idbGet(IDB_RECORDINGS_INDEX)) ?? []) as Array<{ id: string }>;
       const filtered = index.filter((r) => !r.id.startsWith("demo-rec-"));
-      await idbSet(IDB_RECORDINGS_INDEX, filtered);
+      await guardedWrite(IDB_RECORDINGS_INDEX, () => idbSet(IDB_RECORDINGS_INDEX, filtered));
     } catch (err) {
       console.warn("[history-store] resetDemoData failed", err);
     }
