@@ -126,7 +126,7 @@ export function useAutoReconnect() {
           const adapter = await createFcAdapter(last.firmwareType, protocolEnv);
           const vehicleInfo = await adapter.connect(transport);
           const id = resolveNodeId();
-          const name = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})`;
+          const name = vehicleInfo.firmwareVersionString;
           addDrone(id, name, adapter, transport, vehicleInfo, {
             type: "websocket",
             url: last.url,
@@ -150,7 +150,7 @@ export function useAutoReconnect() {
           const adapter = await createFcAdapter(last.firmwareType, protocolEnv);
           const vehicleInfo = await adapter.connect(transport);
           const id = resolveNodeId();
-          const name = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})`;
+          const name = vehicleInfo.firmwareVersionString;
           addDrone(id, name, adapter, transport, vehicleInfo, {
             type: "serial",
             baudRate: last.baudRate,

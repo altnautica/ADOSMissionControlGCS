@@ -46,7 +46,7 @@ export const px4ArmingPage: FcPageSpec = {
   search: ["preflight", "arm without gps", "disarm after landing"],
   groups: [
     { id: "needs", title: "armingChecks", fields: fields("COM_ARM_WO_GPS", "COM_ARM_BAT_MIN", "COM_ARM_MIS_REQ", "COM_ARM_SDCARD", "COM_ARM_CHK_ESCS", "COM_ARM_ODID") },
-    { id: "how", title: "armingHow", fields: fields("COM_ARM_SWISBTN", "COM_PREARM_MODE", "COM_DISARM_LAND", "COM_DISARM_PRFLT", "COM_DISARM_MAN") },
+    { id: "how", title: "armingHow", fields: [...labelled({ MAN_ARM_GESTURE: "rudderArming" }), ...fields("COM_ARM_SWISBTN", "COM_PREARM_MODE", "COM_DISARM_LAND", "COM_DISARM_PRFLT", "COM_DISARM_MAN")] },
     { id: "sensors", title: "armingLimits", help: "armingAgreementHelp", fields: fields("COM_ARM_IMU_ACC", "COM_ARM_IMU_GYR", "COM_ARM_MAG_ANG", "COM_ARM_MAG_STR") },
     { id: "more", title: "armingMore", match: /^COM_ARM/ },
   ],

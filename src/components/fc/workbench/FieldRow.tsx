@@ -51,8 +51,8 @@ export function useFieldNote(model: PageModel): (field: PageField) => FieldNote 
       return { text: t(`limits.${wrong.kind}`, limits), tone: wrong.refused ? "error" : "warning" };
     }
     if (field.problem) return { text: field.problem, tone: "error" };
-    const held = model.settledAt(field.param);
-    return held === undefined ? null : { text: t("settled", { value: field.format(held) }), tone: "warning" };
+    const settled = model.settledAt(field.param);
+    return settled ? { text: t("settled", { value: field.format(settled.held) }), tone: "warning" } : null;
   };
 }
 

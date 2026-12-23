@@ -46,9 +46,20 @@ export interface FcVisualProps {
   set(param: string, v: number): void;
 }
 
+/** What the last save asked for, and what the vehicle holds instead. */
+export interface SettledValue {
+  asked: number;
+  held: number;
+}
+
 export interface FcActionsProps {
   /** Reads the page again, after the vehicle changed what its settings mean. */
   reload: () => void;
+}
+
+export interface FcToolsProps extends FcVisualProps, FcActionsProps {
+  /** Set where the vehicle made something else of the last save. */
+  settledAt: (param: string) => SettledValue | undefined;
 }
 
 export type FcFieldKind = "number" | "slider" | "enum" | "bitmask" | "toggle";
@@ -127,7 +138,7 @@ export interface FcPageSpec {
   /** Without one the controls take the full width. */
   visual?: ComponentType<FcVisualProps> | ComponentType;
   /** What the page does besides editing parameters: cards under the fields. */
-  tools?: ComponentType<FcVisualProps & FcActionsProps> | ComponentType<FcVisualProps> | ComponentType;
+  tools?: ComponentType<FcToolsProps> | ComponentType<FcVisualProps & FcActionsProps> | ComponentType<FcVisualProps> | ComponentType;
   /** Right end of the title row, for what decides which settings these are: a profile. */
   actions?: ComponentType<FcActionsProps>;
   /** Why the page cannot be saved as it is; several when more than one pair is wrong. */

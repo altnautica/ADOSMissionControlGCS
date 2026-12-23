@@ -26,6 +26,7 @@ import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { RETRY_DELAYS } from "@/hooks/use-panel-params-types";
 import { confirmArmedParamWrite } from "@/lib/fc/param-write";
 import { withLinkLock } from "@/lib/protocol/link-lock";
+import { isMspRefusal } from "@/lib/protocol/msp/msp-serial-queue";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import type { PanelSaveResult } from "@/stores/dirty-panels-store";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
@@ -78,6 +79,8 @@ export interface SettingsPanelResult<T> {
   /** A save is writing; the edits cannot be discarded meanwhile. */
   saving: boolean;
   error: string | null;
+  /** The board refused the page's read: this build does not have what the page is about. */
+  absent: boolean;
   hasLoaded: boolean;
   dirty: boolean;
   /** What the FC last reported or accepted. */
@@ -137,6 +140,7 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
 
   const { isArmed, lockMessage } = useArmedLock();
@@ -165,6 +169,7 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
     hold({ values: unread, saved: unread, touched: false });
     setHasLoaded(false);
     setError(null);
+    setRefused(false);
     setLoading(false);
   }, [selectedDroneId, hold]);
 
@@ -188,10 +193,13 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
         hold({ values: merged, saved: fresh, touched: edited });
         unreadRef.current = false;
         setHasLoaded(true);
+        setRefused(false);
         setLoading(false);
         return;
       } catch (err) {
         lastErr = err;
+        // It answered, and will answer the same again.
+        if (isMspRefusal(err)) break;
         if (attempt < maxRetries - 1) {
           const delay = RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)];
           await new Promise((r) => setTimeout(r, delay));
@@ -199,7 +207,9 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
       }
       if (session !== sessionRef.current) return;
     }
+    if (session !== sessionRef.current) return;
     setError(lastErr instanceof Error ? lastErr.message : String(lastErr));
+    setRefused(isMspRefusal(lastErr));
     setLoading(false);
   }, [readFn, maxRetries, hold]);
 
@@ -301,7 +311,7 @@ export function useSettingsParams<T>(options: SettingsPanelOptions<T>): Settings
   useUnsavedGuard({ panelId, count: changes, saving, save: write, discard });
 
   return {
-    values, setValues, loading, saving, error, hasLoaded, dirty: changes > 0, saved, discard,
+    values, setValues, loading, saving, error, absent: refused && !hasLoaded, hasLoaded, dirty: changes > 0, saved, discard,
     connected, isArmed, lockMessage, read, write,
   };
 }

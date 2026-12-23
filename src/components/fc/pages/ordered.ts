@@ -8,6 +8,7 @@
 
 import { AP_BATTERIES } from "./ap-batteries";
 import type { FcProblem, FcValues } from "@/components/fc/workbench/page-spec";
+import { PX4_HOVER_LIMITS, PX4_SPEED_LIMITS, PX4_TILT_LIMITS } from "@/lib/fc/write-order";
 
 export interface OrderRule {
   /** The parameter that has to hold the smaller value. */
@@ -47,4 +48,11 @@ export const batteryOrder = ordered([
 export const airspeedOrder = ordered([
   { below: "AIRSPEED_MIN", above: "AIRSPEED_MAX", strict: true, says: "airspeedMinBelowMax" },
   { below: "FW_AIRSPD_MIN", above: "FW_AIRSPD_MAX", strict: true, says: "airspeedMinBelowMax" },
+]);
+
+/** What PX4 lowers by itself when it is above its limit, for the pages that edit it. */
+export const px4LimitOrder = ordered([
+  ...PX4_SPEED_LIMITS.map((pair) => ({ ...pair, says: "speedAboveLimit" })),
+  ...PX4_TILT_LIMITS.map((pair) => ({ ...pair, says: "landingTiltAboveMax" })),
+  ...PX4_HOVER_LIMITS.map((pair) => ({ ...pair, says: "hoverOutsideThrottle" })),
 ]);

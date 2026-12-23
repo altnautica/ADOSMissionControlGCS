@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { withText } from "../CustomOsdPage";
 import { approachLine } from "../FwApproachPage";
+import { inavEzTunePage } from "../../pages/inav-ez-tune";
 
 const part = (type: number, value = 0) => ({ type, value });
 const element = (parts: ReturnType<typeof part>[]) => ({ index: 0, parts, visibility: { type: 2, value: 7 }, text: "" });
@@ -25,5 +26,14 @@ describe("landing approach line", () => {
   it("runs through home when either end may be used", () => {
     expect(approachLine([10, 20], 90)).toHaveLength(3);
     expect(approachLine([10, 20], -90)).toHaveLength(2);
+  });
+});
+
+describe("EZ tune", () => {
+  it("asks before it replaces the tune, not for a change to one already on", () => {
+    const ask = (on: number, ...changed: string[]) => inavEzTunePage.confirm!(new Map([["ez_enabled", on]]), new Set(changed), null);
+    expect(ask(1, "ez_enabled")).toMatchObject({ key: "ezTuneReplaces" });
+    expect(ask(1, "ez_response")).toBeNull();
+    expect(ask(0, "ez_enabled")).toBeNull();
   });
 });

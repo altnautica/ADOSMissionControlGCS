@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { fields } from "./field-labels";
 import { labelled } from "./fields";
+import { px4LimitOrder } from "./ordered";
 
 /** PX4's circuit breakers: each turns one check off, and only at a number of its own. */
 const BREAKERS: Readonly<Record<string, { key: number; label: string; vtol?: true }>> = {
@@ -32,6 +33,7 @@ export const px4SafetyPage: FcPageSpec = {
   help: "px4SafetyHelp",
   visual: ReturnVisual,
   search: ["rtl", "return to launch", "landing speed", "flip", "failure detector", "parachute", "kill switch", "flight termination", "circuit breaker", "ads-b", "traffic", "buzzer"],
+  problem: px4LimitOrder,
   confirm: (v, changed) => {
     const off = Object.entries(BREAKERS).filter(([param, { key }]) => changed.has(param) && v.get(param) === key).map(([param]) => param);
     return off.length === 0 ? null : {

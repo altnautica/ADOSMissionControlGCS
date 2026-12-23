@@ -19,8 +19,7 @@ import { revealIn } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
-import { useUiStore } from "@/stores/ui-store";
-import { FcGroups, FcPage, FIELD_GRID } from "./FcPage";
+import { FcGroups, FcPage, FIELD_GRID, NothingHere } from "./FcPage";
 import { FieldRow } from "./FieldRow";
 import { FieldTable } from "./FieldTable";
 import { useFcNavStore } from "./nav-store";
@@ -188,7 +187,7 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
         )}
         {Tools && visible.length > 0 && (
           <div className="flex flex-col gap-3">
-            <Tools values={model.values} dirty={model.dirty} set={model.set} reload={reload} />
+            <Tools values={model.values} dirty={model.dirty} set={model.set} settledAt={model.settledAt} reload={reload} />
           </div>
         )}
       </div>
@@ -198,18 +197,6 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
 
 /** Beside a drawing there is room for a table of about five columns. */
 const isManyColumned = (group: PageGroup["spec"]) => (group.table?.columns.length ?? 0) > 5;
-
-function NothingHere() {
-  const t = useTranslations("fcWorkbench");
-  return (
-    <div className="m-auto flex flex-col items-center gap-3 py-12 text-center">
-      <p className="text-ui text-text-secondary">{t("notOnVehicle")}</p>
-      <Button variant="secondary" onClick={() => useUiStore.getState().setPendingDetailTab("parameters")}>
-        {t("openParameters")}
-      </Button>
-    </div>
-  );
-}
 
 function GroupCard({ page, group, fields, waiting, model }: {
   page: string;

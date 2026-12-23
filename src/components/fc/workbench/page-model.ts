@@ -9,7 +9,7 @@
 
 import { paramRangeWarning, paramRefusal, type ParamLimits } from "@/lib/protocol/param-fixed-limits";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
-import type { FcValues } from "./page-spec";
+import type { FcValues, SettledValue } from "./page-spec";
 
 /** What is wrong with an edited value, with limits in the units of the page. */
 export type ValueJudgement =
@@ -34,8 +34,8 @@ export interface PageModel {
   judge: (param: string) => ValueJudgement | null;
   /** Set bits as the number the vehicle's type stores them as. */
   storedBits: (param: string, bits: number) => number;
-  /** The value the vehicle holds instead of the one the last save asked for. */
-  settledAt: (param: string) => number | undefined;
+  /** Set where the vehicle holds something else than the last save asked for. */
+  settledAt: (param: string) => SettledValue | undefined;
   loading: boolean;
   hasLoaded: boolean;
   /** Why the last read did not finish. */

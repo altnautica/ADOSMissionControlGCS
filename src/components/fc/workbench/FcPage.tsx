@@ -19,6 +19,7 @@ import { useArmedLock } from "@/hooks/use-armed-lock";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
 import { cn } from "@/lib/utils";
 import { guardLeave } from "@/stores/dirty-panels-store";
+import { useUiStore } from "@/stores/ui-store";
 import { SaveQuestionDialog } from "../shared/SaveQuestionDialog";
 import { ChangeBar, type PageChanges } from "./ChangeBar";
 
@@ -38,6 +39,8 @@ interface FcPageProps {
   loading?: boolean;
   /** Why the last read did not finish; the page stays, with a way to retry. */
   error?: string | null;
+  /** The vehicle does not have what the page is about; said in place of its controls. */
+  absent?: boolean;
   /** Reads the page again. Unsaved edits are asked about first. */
   onRefresh?: () => void;
   changes?: PageChanges;
@@ -56,7 +59,7 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
           <h1 className="min-w-0 truncate text-base font-semibold text-text-primary">{title}</h1>
           {help && <HelpTip subject={title}>{help}</HelpTip>}
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            {actions}
+            {!absent && actions}
             {refresh && (
               <Button variant="ghost" size="icon" aria-label={t("refresh")} title={t("refresh")} disabled={loading} onClick={refresh}>
                 <RefreshCw size={14} className={cn(loading && "animate-spin")} />
@@ -70,14 +73,14 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
             {lockMessage}
           </p>
         )}
-        {error && !loading && (
+        {error && !loading && !absent && (
           <div role="alert" className="flex items-center gap-2 rounded-md bg-status-error/10 px-3 py-1.5 text-xs text-status-error">
             <CircleAlert size={14} className="shrink-0" aria-hidden />
             <span className="mr-auto min-w-0 break-words">{error}</span>
             {refresh && <Button variant="secondary" size="sm" onClick={refresh}>{t("retry")}</Button>}
           </div>
         )}
-        {visual ? (
+        {absent ? <NothingHere /> : visual ? (
           <div className={cn("grid content-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]", !below && "flex-1")}>
             <div className="min-w-0">
               <Card
@@ -92,10 +95,23 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
         ) : (
           <div className="@container flex min-w-0 flex-1 flex-col">{children}</div>
         )}
-        {below && <div className="flex flex-col gap-3">{below}</div>}
+        {below && !absent && <div className="flex flex-col gap-3">{below}</div>}
       </div>
       <ChangeBar changes={changes} />
       <SaveQuestionDialog />
+    </div>
+  );
+}
+
+/** In place of a page's controls when the vehicle has none of them. */
+export function NothingHere() {
+  const t = useTranslations("fcWorkbench");
+  return (
+    <div className="m-auto flex flex-col items-center gap-3 py-12 text-center">
+      <p className="text-ui text-text-secondary">{t("notOnVehicle")}</p>
+      <Button variant="secondary" onClick={() => useUiStore.getState().setPendingDetailTab("parameters")}>
+        {t("openParameters")}
+      </Button>
     </div>
   );
 }

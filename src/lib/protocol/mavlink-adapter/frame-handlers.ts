@@ -363,6 +363,7 @@ function handleComponentMetadataFrame(s: FrameHandlerState, frame: MAVLinkFrame)
  *  legacy REQUEST_DATA_STREAM and drives per-message rates via
  *  SET_MESSAGE_INTERVAL (COMMAND_LONG 511), so request each one explicitly. */
 const PX4_STREAM_RATES: [number, number][] = [
+  [2, 1], // SYSTEM_TIME: PX4 leaves it off a telemetry link, and a restart shows in it
   [30, 10], // ATTITUDE
   [33, 5], // GLOBAL_POSITION_INT
   [74, 4], // VFR_HUD

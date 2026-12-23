@@ -38,11 +38,13 @@ export function SettingsBrowser({ settings, loading, detail }: {
   const [picked, setPicked] = useState<string | null>(null);
   const wanted = useDeferredValue(query.trim().toLowerCase().replaceAll(" ", "_"));
   const words = useDeferredValue(query.trim().toLowerCase());
-  const rows = useMemo(
-    () => settings.filter((s) => (!onlyChanged || s.changed) && (!wanted || s.name.toLowerCase().includes(wanted) || s.about?.toLowerCase().includes(words))),
-    [settings, onlyChanged, wanted, words],
+  const matching = useMemo(
+    () => settings.filter((s) => !wanted || s.name.toLowerCase().includes(wanted) || s.about?.toLowerCase().includes(words)),
+    [settings, wanted, words],
   );
-  const current = rows.find((s) => s.name === picked) ?? rows[0];
+  const rows = useMemo(() => (onlyChanged ? matching.filter((s) => s.changed) : matching), [matching, onlyChanged]);
+  // The one being edited stays while the list is read again, and when a save takes it off the changed ones.
+  const current = picked !== null && (settings.length === 0 || matching.some((s) => s.name === picked)) ? picked : rows[0]?.name;
   const list = useRef<HTMLDivElement>(null);
   const virtual = useVirtualizer({ count: rows.length, getScrollElement: () => list.current, estimateSize: () => ROW, overscan: 10 });
   return (
@@ -65,10 +67,10 @@ export function SettingsBrowser({ settings, loading, detail }: {
                   key={s.name}
                   type="button"
                   role="option"
-                  aria-selected={s === current}
+                  aria-selected={s.name === current}
                   onClick={() => setPicked(s.name)}
                   style={{ height: ROW, transform: `translateY(${item.start}px)` }}
-                  className={cn("absolute inset-x-0 top-0 flex cursor-pointer items-center gap-3 px-3 text-left font-mono text-xs focus-ring", s === current ? "bg-bg-tertiary text-text-primary" : "text-text-secondary hover:bg-bg-tertiary/50")}
+                  className={cn("absolute inset-x-0 top-0 flex cursor-pointer items-center gap-3 px-3 text-left font-mono text-xs focus-ring", s.name === current ? "bg-bg-tertiary text-text-primary" : "text-text-secondary hover:bg-bg-tertiary/50")}
                 >
                   {s.changed && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent-primary" />}
                   <span className="min-w-0 flex-1 truncate">{s.name}</span>
@@ -79,7 +81,11 @@ export function SettingsBrowser({ settings, loading, detail }: {
           </div>
         </div>
       </Card>
-      {current && <Card title={current.name} className="h-auto self-start">{detail(current.name)}</Card>}
+      {current !== undefined && (
+        <div className="self-start" onFocus={() => setPicked(current)}>
+          <Card title={current} className="h-auto">{detail(current)}</Card>
+        </div>
+      )}
     </div>
   );
 }

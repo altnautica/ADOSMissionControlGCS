@@ -39,7 +39,7 @@ export interface DraftPage<T> {
   setDraft: (next: T | ((prev: T) => T)) => void;
   hasLoaded: boolean;
   /** Spread into `FcPage`. */
-  page: { loading: boolean; error: string | null; onRefresh: () => void; changes: PageChanges };
+  page: { loading: boolean; error: string | null; absent: boolean; onRefresh: () => void; changes: PageChanges };
 }
 
 const always = () => true;
@@ -92,6 +92,7 @@ export function useDraftPage<T>({ id, initial, read, write, count, problem, conf
     page: {
       loading: panel.loading && !saving,
       error: panel.error,
+      absent: panel.absent,
       onRefresh: () => void panel.read(),
       changes: {
         count: changed,

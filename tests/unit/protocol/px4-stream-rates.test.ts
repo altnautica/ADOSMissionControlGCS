@@ -44,6 +44,13 @@ describe('requestDataStreams', () => {
     expect(sent.every((f) => msgIdOf(f) === 76)).toBe(true)
   })
 
+  it('asks PX4 for its clock, which shows a restart and is not sent on a telemetry link', () => {
+    const { s, sent } = streamCtx('px4')
+    requestDataStreams(s, true)
+    // The message asked for is the first parameter of each command.
+    expect(sent.map((f) => new DataView(f.buffer, f.byteOffset).getFloat32(10, true))).toContain(2)
+  })
+
   it('sends legacy REQUEST_DATA_STREAM (msg 66) for ArduPilot', () => {
     const { s, sent } = streamCtx('ardupilot-copter')
     requestDataStreams(s, true)

@@ -48,10 +48,13 @@ function vehicleRestarted(droneId: string): void {
 export async function rebootVehicle(protocol: DroneProtocol): Promise<CommandResult> {
   // Asked before sending: the link may be gone by the time the answer is in.
   const droneId = managedDroneId(protocol);
+  const onMsp = Boolean(protocol.facets.msp || protocol.facets.inav);
+  // The next session can open while the answer is still awaited.
+  if (droneId !== null && !onMsp) rebootSentAt.set(droneId, Date.now());
   const result = await protocol.reboot();
-  if (droneId === null || !result.success) return result;
-  if (protocol.facets.msp || protocol.facets.inav) vehicleRestarted(droneId);
-  else rebootSentAt.set(droneId, Date.now());
+  if (droneId === null) return result;
+  if (!result.success) rebootSentAt.delete(droneId);
+  else if (onMsp) vehicleRestarted(droneId);
   return result;
 }
 

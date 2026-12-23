@@ -152,7 +152,7 @@ export function RecentConnections({ onConnected }: { onConnected: () => void }) 
       const adapter = await createFcAdapter(conn.firmwareType, protocolEnv);
       const vehicleInfo = await adapter.connect(transport);
       const droneId = resolveNodeId();
-      const droneName = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})`;
+      const droneName = vehicleInfo.firmwareVersionString;
       addDrone(droneId, droneName, adapter, transport, vehicleInfo, meta);
       handedOff = true;
       // Record the identity this reconnect actually used (a single matching

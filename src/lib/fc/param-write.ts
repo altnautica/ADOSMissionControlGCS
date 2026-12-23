@@ -34,6 +34,7 @@ import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
 import { paramRefusal } from "@/lib/protocol/param-fixed-limits";
 import { isFrameGeometryParam } from "./frame-geometry-params";
 import { managedDroneId } from "./vehicle-restart";
+import { inWriteOrder } from "./write-order";
 
 /** The part of a protocol a parameter write needs. */
 export interface ParamWriter {
@@ -184,9 +185,10 @@ export interface ParamWrites {
  */
 export async function writeParams(
   writer: ParamWriter,
-  entries: readonly ParamBatchEntry[],
+  asked: readonly ParamBatchEntry[],
   { panelId, stop, signal, onProgress }: ParamWriteOptions,
 ): Promise<ParamWrites> {
+  const entries = inWriteOrder(asked);
   const droneId = managedDroneId(writer);
   const beganDisarmed = droneId !== null && !droneMayBeArmed(droneId);
   const written = new Map<string, number>();

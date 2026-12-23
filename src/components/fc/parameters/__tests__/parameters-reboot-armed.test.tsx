@@ -25,6 +25,7 @@ function setup(armState: ArmState) {
   const resetParametersToDefault = vi.fn(async () => ({ success: false, resultCode: 4, message: "" }));
   const protocol = {
     isConnected: true,
+    facets: {},
     reboot,
     resetParametersToDefault,
     onParameter: () => () => {},

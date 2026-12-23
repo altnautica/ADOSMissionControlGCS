@@ -8,6 +8,7 @@
 import dynamic from "next/dynamic";
 import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { fields } from "./field-labels";
+import { px4LimitOrder } from "./ordered";
 
 const SpeedRampVisual = dynamic(() => import("@/components/fc/visuals/SpeedRampVisual").then((m) => m.SpeedRampVisual), { ssr: false });
 
@@ -17,6 +18,7 @@ export const px4FlightBehaviorPage: FcPageSpec = {
   help: "flightBehaviorHelp",
   visual: SpeedRampVisual,
   search: ["cruise speed", "acceleration", "jerk", "tilt", "stick feel"],
+  problem: px4LimitOrder,
   groups: [
     { id: "speed", title: "speedLimits", fields: fields("MPC_XY_CRUISE", "MPC_VEL_MANUAL", "MPC_XY_VEL_MAX", "MPC_Z_V_AUTO_UP", "MPC_Z_V_AUTO_DN", "MPC_Z_VEL_MAX_UP", "MPC_Z_VEL_MAX_DN") },
     { id: "accel", title: "acceleration", help: "accelerationHelp", fields: fields("MPC_ACC_HOR", "MPC_ACC_HOR_MAX", "MPC_ACC_UP_MAX", "MPC_ACC_DOWN_MAX", "MPC_JERK_AUTO", "MPC_JERK_MAX") },

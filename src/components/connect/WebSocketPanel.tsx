@@ -173,7 +173,7 @@ export function WebSocketPanel({
       const sysIdSuffix = vehicleInfo.systemId > 0 ? ` #${vehicleInfo.systemId}` : '';
       const droneName = preset
         ? `${preset.name}${sysIdSuffix}`
-        : `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})${sysIdSuffix}`;
+        : `${vehicleInfo.firmwareVersionString}${sysIdSuffix}`;
 
       addDrone(droneId, droneName, adapter, transport, vehicleInfo, {
         type: "websocket",

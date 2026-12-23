@@ -33,6 +33,8 @@ export const pidPage: FcPageSpec = {
   visual: ResponseVisual,
   tools: PidTools,
   search: ["gains", "rate controller", "p i d", "oscillation", "autotune"],
+  // PX4 puts full airmode back to roll and pitch while the sticks can arm it.
+  problem: (v) => (v.get("MC_AIRMODE") === 2 && v.get("MAN_ARM_GESTURE") === 1 ? { key: "airmodeNeedsNoGesture", params: ["MC_AIRMODE"] } : null),
   groups: [
     { id: "roll", title: "rollRate", firmware: ["ardupilot"], vehicleClasses: COPTERS, fields: gains("ATC_RAT_RLL") },
     { id: "pitch", title: "pitchRate", firmware: ["ardupilot"], vehicleClasses: COPTERS, fields: gains("ATC_RAT_PIT") },

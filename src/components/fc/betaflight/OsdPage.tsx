@@ -117,7 +117,8 @@ export function OsdPage() {
               ))}
             </Row>
           )}
-          {chosen && (
+          {/* Always there: a row that comes with the choice would move the switch away under the press. */}
+          {!chosen ? <Row label={t("osdPickElement")}>{null}</Row> : (
             <Row label={chosen.name}>
               <NumberCell label={t("columnOf", { name: chosen.name })} value={chosen.x} min={0} max={cols - 1} disabled={locked} onChange={(x) => change(chosen.id, { x })} />
               <NumberCell label={t("rowOf", { name: chosen.name })} value={chosen.y} min={0} max={rows - 1} disabled={locked} onChange={(y) => change(chosen.id, { y })} />

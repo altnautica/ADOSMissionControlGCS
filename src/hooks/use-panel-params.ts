@@ -268,7 +268,7 @@ export function usePanelParams({
   const settledAt = useCallback((name: string) => {
     const wanted = asked.get(name);
     const held = originals.get(name);
-    return wanted === undefined || held === undefined || sameParamValue(wanted, held) ? undefined : held;
+    return wanted === undefined || held === undefined || sameParamValue(wanted, held) ? undefined : { asked: wanted, held };
   }, [asked, originals]);
 
   useUnsavedGuard({

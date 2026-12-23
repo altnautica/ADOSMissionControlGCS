@@ -83,7 +83,7 @@ export interface PanelParamActions {
   /** What the last save did beyond writing the values; null when there is nothing to add. */
   lastSaveReport: () => SaveReport | null;
   /** The value the vehicle holds instead of the one the last save asked for. */
-  settledAt: (name: string) => number | undefined;
+  settledAt: (name: string) => { asked: number; held: number } | undefined;
   /** What the vehicle and its documentation say about a parameter's values. */
   limits: (name: string) => ParamLimits;
   /** Re-read every param from the vehicle, bypassing the protocol's cache.

@@ -77,7 +77,7 @@ export function BluetoothPanel({
       const { adapter, vehicleInfo, firmwareType } =
         await connectWithDetection(transport, protocolEnv);
       const droneId = resolveNodeId();
-      const droneName = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass}) BLE`;
+      const droneName = `${vehicleInfo.firmwareVersionString} BLE`;
 
       owned = false;
       addDrone(droneId, droneName, adapter, transport, vehicleInfo, {

@@ -9,6 +9,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
+import { MspErrorReply } from "@/lib/protocol/msp/msp-serial-queue";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
@@ -64,6 +65,24 @@ async function openTable(board: Table, { refuse = "", armState = "disarmed" as "
   await waitFor(() => expect(hook.result.current.hasLoaded).toBe(true));
   return { ...hook, commitParamsToFlash };
 }
+
+describe("a page the board refuses to read", () => {
+  it("is absent at once, while a lost answer is an error worth a retry", async () => {
+    useDroneManager.setState({ drones: new Map([droneWith("A", protocolFor())]), selectedDroneId: "A" });
+    const open = (read: () => Promise<Values>) => renderHook(() => useSettingsParams<Values>({
+      panelId: "osd", initial: INITIAL, read, write, supported, unsupportedMessage: "", maxRetries: 2,
+    }), { wrapper });
+    const refused = vi.fn(async (): Promise<Values> => { throw new MspErrorReply(84); });
+    const absent = open(refused);
+    await waitFor(() => expect(absent.result.current.absent).toBe(true));
+    expect(refused).toHaveBeenCalledTimes(1);
+    absent.unmount();
+
+    const silent = open(async () => { throw new Error("no answer"); });
+    await waitFor(() => expect(silent.result.current.error).toBe("no answer"), { timeout: 5000 });
+    expect(silent.result.current.absent).toBe(false);
+  });
+});
 
 describe("useSettingsParams saving", () => {
   it("shows on Discard what a save that failed part-way left on the board", async () => {

@@ -5587,7 +5587,10 @@
       "dismiss": "Dismiss",
       "rebootFlightController": "Reboot flight controller",
       "theFlightControllerRestartsAnd": "The flight controller restarts and the link drops until it is back. Continue?",
-      "reboot": "Reboot"
+      "reboot": "Reboot",
+      "refused": "The flight controller did not restart: {reason}",
+      "sent": "Reboot sent. Waiting for the flight controller to restart.",
+      "accepted": "Reboot accepted. Waiting for the flight controller to restart."
     },
     "trafficPill": {
       "nearbyTraffic": "Nearby traffic"
@@ -11695,6 +11698,7 @@
     "beeper": "Beeper sounds",
     "notReported": "The vehicle did not report these.",
     "switchedOn": "{on} of {all} on",
+    "switchesTurnedBack": "The flight controller put these back: {names}. This firmware may not have them, or another setting rules them out.",
     "colorN": "Color {n}",
     "ledN": "LED {n}",
     "leds": "LEDs",
@@ -11717,6 +11721,7 @@
     "ledAux": "Hue channel",
     "ledAuxHelp": "The receiver channel that shifts the hue of LEDs with the throttle or rainbow effect.",
     "osdPicture": "Picture",
+    "osdPickElement": "Pick an element to set its place",
     "osdLayouts": "Element layouts",
     "osdLayoutsHelp": "A switch picks the layout in flight. Changing one shows it in the goggles for ten seconds.",
     "osdLayoutsNone": "This build has no on-screen display",
@@ -12396,6 +12401,7 @@
     "batteryProfilesHelp": "The pack's voltages and capacity, kept in one profile per battery type.",
     "ezTune": "EZ tune",
     "ezTuneHelp": "A few percentages that set the gains, rates and filters for you.",
+    "ezTuneReplaces": "EZ tune replaces the gains, rates and filters of this profile. Turning it off later does not bring yours back.",
     "braking": "Braking",
     "brakingHelp": "How the craft stops when you let go of the sticks in position hold.",
     "navGains": "Navigation tuning",

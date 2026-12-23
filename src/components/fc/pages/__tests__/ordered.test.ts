@@ -14,7 +14,9 @@ import { geofencePage } from "../geofence";
 import { ordered } from "../ordered";
 import { outputsPage } from "../outputs";
 import { powerPage } from "../power";
+import { px4FlightBehaviorPage } from "../px4-flight-behavior";
 import { px4FwTuningPage } from "../px4-fw-tuning";
+import { px4SafetyPage } from "../px4-safety";
 import { tecsPage } from "../tecs";
 
 const params = (entries: Record<string, number>): FcValues => new Map(Object.entries(entries));
@@ -52,6 +54,9 @@ describe("pages with pairs", () => {
     ["fence floor over the ceiling", geofencePage, { FENCE_TYPE: 0b1001, FENCE_ALT_MIN: 120, FENCE_ALT_MAX: 100 }, [["FENCE_ALT_MIN", "FENCE_ALT_MAX"]]],
     ["plane airspeeds", tecsPage, { AIRSPEED_MIN: 30, AIRSPEED_MAX: 20 }, [["AIRSPEED_MIN", "AIRSPEED_MAX"]]],
     ["PX4 airspeeds", px4FwTuningPage, { FW_AIRSPD_MIN: 30, FW_AIRSPD_MAX: 20 }, [["FW_AIRSPD_MIN", "FW_AIRSPD_MAX"]]],
+    ["PX4 cruise speed over the speed limit", px4FlightBehaviorPage, { MPC_XY_CRUISE: 14, MPC_VEL_MANUAL: 12, MPC_XY_VEL_MAX: 12 }, [["MPC_XY_CRUISE", "MPC_XY_VEL_MAX"]]],
+    ["PX4 hover throttle over the highest", px4FlightBehaviorPage, { MPC_THR_MIN: 0.1, MPC_THR_HOVER: 0.9, MPC_THR_MAX: 0.8 }, [["MPC_THR_HOVER", "MPC_THR_MAX"]]],
+    ["PX4 landing descent over a limit on another page", px4SafetyPage, { MPC_Z_V_AUTO_DN: 2, MPC_Z_VEL_MAX_DN: 1.5 }, [["MPC_Z_V_AUTO_DN", "MPC_Z_VEL_MAX_DN"]]],
     ["motor spin", motorsPage, { MOT_SPIN_ARM: 0.2, MOT_SPIN_MIN: 0.15, MOT_SPIN_MAX: 0.95 }, [["MOT_SPIN_ARM", "MOT_SPIN_MIN"]]],
     ["two outputs", outputsPage, { SERVO2_MIN: 1900, SERVO2_TRIM: 1500, SERVO2_MAX: 1100, SERVO9_MIN: 1000, SERVO9_TRIM: 900, SERVO9_MAX: 2000 },
       [["SERVO2_MIN", "SERVO2_TRIM", "SERVO2_MAX"], ["SERVO9_MIN", "SERVO9_TRIM", "SERVO9_MAX"]]],

@@ -155,7 +155,7 @@ export function SerialPanel({
       // `fc:<random>` node id (its own selection id), distinct from an agent
       // node's `node:<deviceId>`.
       const droneId = resolveNodeId();
-      const droneName = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})`;
+      const droneName = vehicleInfo.firmwareVersionString;
 
       owned = false;
       addDrone(droneId, droneName, adapter, transport, vehicleInfo, {

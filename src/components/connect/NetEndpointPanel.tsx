@@ -196,7 +196,7 @@ export function NetEndpointPanel({
         await connectWithDetection(transport, protocolEnv);
       const droneId = resolveNodeId();
       const sysIdSuffix = vehicleInfo.systemId > 0 ? ` #${vehicleInfo.systemId}` : "";
-      const droneName = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})${sysIdSuffix}`;
+      const droneName = `${vehicleInfo.firmwareVersionString}${sysIdSuffix}`;
 
       addDrone(droneId, droneName, adapter, transport, vehicleInfo, {
         type: proto === "udp" ? "udp-proxy" : "tcp",

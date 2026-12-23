@@ -106,8 +106,8 @@ export function useParamPage({ pageId, params: wanted, known, metadata, checks }
     storedBits: (param, bits) => storedBits(bits, limits(bind(param, params).name)),
     settledAt: (param) => {
       const { name, perCurrent } = bind(param, params);
-      const value = settledAt(name);
-      return value === undefined ? undefined : value / perCurrent;
+      const settled = settledAt(name);
+      return settled && { asked: settled.asked / perCurrent, held: settled.held / perCurrent };
     },
     loading,
     hasLoaded,

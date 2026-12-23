@@ -47,14 +47,20 @@ describe("all settings", () => {
 
 const NOTHING = new Set<string>();
 
-function showSwitches(values: Record<string, number>, minor: number) {
+function showSwitches(values: Record<string, number>, minor: number, settled?: { asked: number; held: number }) {
   selectTestProtocol({ facets: {}, getVehicleInfo: () => ({ mspApiVersion: { major: 1, minor } }) });
   const set = vi.fn();
-  renderWithIntl(<FeatureSwitches values={{ get: (p) => values[p], has: (p) => p in values }} dirty={NOTHING} set={set} />);
+  renderWithIntl(<FeatureSwitches values={{ get: (p) => values[p], has: (p) => p in values }} dirty={NOTHING} set={set} reload={() => {}} settledAt={(param) => (param === "BF_FEATURE_MASK" ? settled : undefined)} />);
   return set;
 }
 
 describe("feature switches", () => {
+  it("name the ones the board put back when it stored them", () => {
+    // Asked for GPS and telemetry; the build has no telemetry.
+    showSwitches({ BF_FEATURE_MASK: 1 << 7 }, 46, { asked: (1 << 7) | (1 << 10), held: 1 << 7 });
+    expect(screen.getByRole("status").textContent).toMatch(/put these back: Telemetry\./);
+  });
+
   it("change one bit and keep every other", () => {
     const set = showSwitches({ BF_FEATURE_MASK: 0b1000 }, 46);
     fireEvent.click(screen.getByRole("switch", { name: "GPS" }));

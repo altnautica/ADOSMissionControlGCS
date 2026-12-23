@@ -165,6 +165,16 @@ describe("display layouts", () => {
     expect(board.payloads(INAV_MSP.MSP2_INAV_OSD_SET_LAYOUT_ITEM)).toEqual([[0, 0, ...u16(SHOWN | 2 | (1 << 6))], [1, 1, ...u16(SHOWN)]]);
   });
 
+  it("adds no row above a switch as it takes the focus, which would move it from under the press", async () => {
+    await connect();
+    const battery = await screen.findByRole("switch", { name: "Battery voltage" });
+    const column = battery.closest(".grid")!.parentElement!;
+    const rows = column.children.length;
+    fireEvent.focus(battery);
+    expect(screen.getAllByRole("spinbutton", { name: /Battery voltage/ })).toHaveLength(2);
+    expect(column.children).toHaveLength(rows);
+  });
+
   it.each([[2, 0], [0, 3], [-1, 0]])("sends nothing when layout %i or element %i is outside the board's table", async (layout, item) => {
     const { adapter: link, board } = await connect();
     await screen.findByRole("switch", { name: "Battery voltage" });

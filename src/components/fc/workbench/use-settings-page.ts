@@ -92,7 +92,7 @@ export function useSettingsPage({ pageId, params: wanted, known, metadata: bundl
   const settledAt = (param: string) => {
     const wanted = asked.get(param);
     const held = previous(param);
-    return wanted === undefined || held === undefined || dirty.has(param) || sameParamValue(wanted, held) ? undefined : held;
+    return wanted === undefined || held === undefined || dirty.has(param) || sameParamValue(wanted, held) ? undefined : { asked: wanted, held };
   };
 
   const register = useFcPanelActionsStore((s) => s.register);

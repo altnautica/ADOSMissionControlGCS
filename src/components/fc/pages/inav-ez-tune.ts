@@ -18,6 +18,8 @@ export const inavEzTunePage: FcPageSpec = {
   help: "ezTuneHelp",
   visual: ResponseVisual,
   actions: INavControlProfile,
+  // iNav works the gains out as soon as it is on, and keeps them when it goes off again.
+  confirm: (v, changed) => (changed.has("ez_enabled") && v.get("ez_enabled") === 1 ? { key: "ezTuneReplaces" } : null),
   search: ["simple tuning", "pid", "presets"],
   groups: [
     { id: "on", title: "ezTune", fields: [{ param: "ez_enabled", label: "ezEnabled" }, { param: "ez_filter_hz", label: "filterCutoff", kind: "slider", step: 1, unit: "Hz" }] },

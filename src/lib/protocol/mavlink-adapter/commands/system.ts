@@ -29,15 +29,22 @@ export function cmdRebootToBootloader(ctx: CommandContext): CommandResult {
   }
 }
 
-export function cmdReboot(ctx: CommandContext): CommandResult {
+/** Long enough for an answer over a slow radio, and over before a restarted flight controller could send one. */
+const REBOOT_ANSWER_MS = 1500
+
+/** Reboot the flight controller. It may restart before its answer is out, so silence is not a refusal. */
+export async function cmdReboot(ctx: CommandContext): Promise<CommandResult> {
   if (!ctx.transport?.isConnected) {
     return { success: false, resultCode: -1, message: 'Not connected' }
   }
-  ctx.commandQueue.sendCommandNoAck(
+  let sent = false
+  const answer = await ctx.commandQueue.sendCommand(
     246, [1, 0, 0, 0, 0, 0, 0],
-    (data) => ctx.transport!.send(data),
-    ctx.targetSysId, ctx.targetCompId, ctx.sysId, ctx.compId,
+    (data) => { ctx.transport!.send(data); sent = true },
+    ctx.targetSysId, ctx.targetCompId, ctx.sysId, ctx.compId, REBOOT_ANSWER_MS,
   )
+  // Codes below zero are the queue's own: no answer, or the link went with the restart.
+  if (answer.success || answer.resultCode >= 0 || !sent) return answer
   return {
     success: true,
     resultCode: 0,

@@ -40,10 +40,8 @@ export function RebootRequiredBanner({ className }: { className?: string }) {
     setAnswer({
       key,
       text: !result.success
-        ? `Reboot refused: ${result.message}`
-        : result.acknowledged === false
-          ? "Reboot sent; waiting for the flight controller to restart"
-          : "Reboot accepted; waiting for the flight controller to restart",
+        ? tk("refused", { reason: result.message })
+        : tk(result.acknowledged === false ? "sent" : "accepted"),
     });
   }
 
