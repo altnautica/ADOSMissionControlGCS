@@ -14,7 +14,7 @@ export interface UnsavedGuardOptions extends DirtyPanelActions {
  * Stay and closing the window warns. `usePanelParams` and `useSettingsParams`
  * already call this; only a page with its own edit state calls it directly.
  */
-export function useUnsavedGuard({ panelId, count, save, discard }: UnsavedGuardOptions): void {
+export function useUnsavedGuard({ panelId, count, saving = false, save, discard }: UnsavedGuardOptions): void {
   const actions = useRef({ save, discard });
   useEffect(() => {
     actions.current = { save, discard };
@@ -22,10 +22,11 @@ export function useUnsavedGuard({ panelId, count, save, discard }: UnsavedGuardO
 
   useEffect(() => {
     useDirtyPanelsStore.getState().register(panelId, count, {
+      saving,
       save: () => actions.current.save(),
       discard: () => actions.current.discard(),
     });
-  }, [panelId, count]);
+  }, [panelId, count, saving]);
 
   useEffect(() => () => useDirtyPanelsStore.getState().clear(panelId), [panelId]);
 

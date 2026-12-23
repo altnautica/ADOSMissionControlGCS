@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
 import { useNodeRegistryStore } from "@/stores/node-registry/node-registry-store";
@@ -31,17 +31,15 @@ export interface ArmedDisconnect {
 export function useDisconnectGuard() {
   const { toast } = useToast();
   const t = useTranslations("panelCommit.disconnectGuard");
-  const [guardOpen, setGuardOpen] = useState(false);
-  const [pendingDroneId, setPendingDroneId] = useState<string | null>(null);
+  // The drone whose pending writes are being asked about.
+  const [guardDroneId, setGuardDroneId] = useState<string | null>(null);
   // A possibly armed drone the operator asked to disconnect, awaiting confirmation.
   const [armedDrone, setArmedDrone] = useState<ArmedDisconnect | null>(null);
 
   // Past the armed check: stop for pending parameter writes, else disconnect.
   const disconnectUnlessWritesPending = useCallback((droneId: string) => {
-    const pendingCount = useParamSafetyStore.getState().getPendingCount();
-    if (pendingCount > 0) {
-      setPendingDroneId(droneId);
-      setGuardOpen(true);
+    if (paramRecordsOf(useParamSafetyStore.getState(), droneId).pendingWrites.size > 0) {
+      setGuardDroneId(droneId);
     } else {
       // No pending writes, disconnect immediately. disconnectDrone marks the
       // drone intentional BEFORE it closes the protocol, so the transport's
@@ -73,15 +71,13 @@ export function useDisconnectGuard() {
   const cancelArmedDisconnect = useCallback(() => setArmedDrone(null), []);
 
   const commitAndDisconnect = useCallback(async () => {
-    if (!pendingDroneId) return;
-    const droneId = pendingDroneId;
-    setPendingDroneId(null);
-    setGuardOpen(false);
+    if (!guardDroneId) return;
+    const droneId = guardDroneId;
+    setGuardDroneId(null);
     const drone = useDroneManager.getState().drones.get(droneId);
     if (!drone) {
       // The link is already gone, so nothing was committed: the writes stay
-      // in the FC's RAM and are lost on its next reboot.
-      useParamSafetyStore.getState().commitFlash(false);
+      // in the FC's RAM, still pending, and are lost on its next reboot.
       toast(t("lostBeforeCommit"), "error");
       return;
     }
@@ -102,25 +98,21 @@ export function useDisconnectGuard() {
     if (result.acknowledged === false) {
       toast(t("flashUnacknowledged"), "warning");
     }
-    useParamSafetyStore.getState().commitFlash(true);
+    useParamSafetyStore.getState().commitFlash(droneId);
     useDroneManager.getState().disconnectDrone(droneId);
-  }, [pendingDroneId, toast, t]);
+  }, [guardDroneId, toast, t]);
 
   const discardAndDisconnect = useCallback(() => {
-    if (!pendingDroneId) return;
-    useParamSafetyStore.getState().clear();
-    useDroneManager.getState().disconnectDrone(pendingDroneId);
-    setPendingDroneId(null);
-    setGuardOpen(false);
-  }, [pendingDroneId]);
+    if (!guardDroneId) return;
+    useParamSafetyStore.getState().clearDrone(guardDroneId);
+    useDroneManager.getState().disconnectDrone(guardDroneId);
+    setGuardDroneId(null);
+  }, [guardDroneId]);
 
-  const cancelDisconnect = useCallback(() => {
-    setPendingDroneId(null);
-    setGuardOpen(false);
-  }, []);
+  const cancelDisconnect = useCallback(() => setGuardDroneId(null), []);
 
   return {
-    guardOpen,
+    guardDroneId,
     commitAndDisconnect,
     discardAndDisconnect,
     cancelDisconnect,

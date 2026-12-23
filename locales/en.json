@@ -11128,6 +11128,10 @@
   "fcWorkbench": {
     "refresh": "Refresh",
     "retry": "Retry",
+    "saveQuestion": "Save these changes?",
+    "saveConfirmed": "Save",
+    "on": "On",
+    "off": "Off",
     "notInFlash": "{count, plural, one {# saved value is} other {# saved values are}} not in flash yet",
     "writeToFlash": "Write to flash",
     "was": "was {value}",

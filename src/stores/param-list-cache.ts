@@ -10,6 +10,9 @@
  * an invalidation, or by a reconnect is dropped instead of overwriting the
  * cache.
  *
+ * A value written while a download runs may be in the stream with the value it
+ * had before, so such writes are kept and put onto the list when it is stored.
+ *
  * @module stores/param-list-cache
  * @license GPL-3.0-only
  */
@@ -28,6 +31,14 @@ interface Entry {
 
 const entries = new Map<string, Entry>();
 let nextGeneration = 1;
+
+/** The downloads running on a link and what was written since the first began.
+ * They can share one stream, so the writes stay until the last has ended. */
+interface Running {
+  generations: Set<number>;
+  writes: Map<string, number>;
+}
+const running = new WeakMap<object, Running>();
 
 const listeners = new Set<() => void>();
 
@@ -74,30 +85,45 @@ export function getCachedParamList(
   return entry.params;
 }
 
-/** Start a download for a drone; the returned token must accompany the commit.
- * Any download started earlier for the same drone is superseded. */
-export function beginParamDownload(droneId: string): number {
+/** Start a download for a drone; the returned token must accompany the commit
+ * and, however the download went, {@link endParamDownload}. Any download
+ * started earlier for the same drone is superseded. */
+export function beginParamDownload(droneId: string, protocol: DroneProtocol): number {
   const generation = nextGeneration++;
   entryFor(droneId).generation = generation;
+  const now = running.get(protocol);
+  if (now) now.generations.add(generation);
+  else running.set(protocol, { generations: new Set([generation]), writes: new Map() });
   return generation;
 }
 
-/** Store a finished download. Returns false (and stores nothing) when the
- * download was superseded, so the caller also knows not to show it. */
+/** The download with this token is over. */
+export function endParamDownload(protocol: DroneProtocol, generation: number): void {
+  const now = running.get(protocol);
+  now?.generations.delete(generation);
+  if (now?.generations.size === 0) running.delete(protocol);
+}
+
+/** Store a finished download, with what was written while it ran. Returns the
+ * stored list, or null (and stores nothing) when the download was superseded,
+ * so the caller also knows not to show it. */
 export function commitParamDownload(
   droneId: string,
   protocol: DroneProtocol,
   generation: number,
   params: ParameterValue[],
   now: number = Date.now(),
-): boolean {
+): ParameterValue[] | null {
   const entry = entries.get(droneId);
-  if (!entry || entry.generation !== generation) return false;
+  if (!entry || entry.generation !== generation) return null;
+  const writes = running.get(protocol)?.writes;
   entry.protocol = protocol;
-  entry.params = params;
+  entry.params = writes?.size
+    ? params.map((p) => (writes.has(p.name) ? { ...p, value: writes.get(p.name)! } : p))
+    : params;
   entry.storedAt = now;
   changed();
-  return true;
+  return entry.params;
 }
 
 const downloads = new WeakMap<DroneProtocol, Promise<boolean>>();
@@ -109,33 +135,23 @@ const downloads = new WeakMap<DroneProtocol, Promise<boolean>>();
  */
 export function ensureParamList(droneId: string, protocol: DroneProtocol): Promise<boolean> {
   if (getListedParams(protocol)) return Promise.resolve(true);
-  const running = downloads.get(protocol);
-  if (running) return running;
-  const generation = beginParamDownload(droneId);
+  const shared = downloads.get(protocol);
+  if (shared) return shared;
+  const generation = beginParamDownload(droneId, protocol);
   const run = protocol.getAllParameters()
-    .then((params) => commitParamDownload(droneId, protocol, generation, params), () => false)
-    .finally(() => downloads.delete(protocol));
+    .then((params) => commitParamDownload(droneId, protocol, generation, params) !== null, () => false)
+    .finally(() => {
+      endParamDownload(protocol, generation);
+      downloads.delete(protocol);
+    });
   downloads.set(protocol, run);
   return run;
 }
 
-/** Replace the cached list after a write landed, only while it still belongs
- * to the same link. */
-export function updateCachedParamList(
-  droneId: string,
-  protocol: DroneProtocol,
-  params: ParameterValue[],
-  now: number = Date.now(),
-): void {
-  const entry = entries.get(droneId);
-  if (!entry || entry.protocol !== protocol) return;
-  entry.params = params;
-  entry.storedAt = now;
-  changed();
-}
-
-/** Record one written value in the list read over the same link. */
+/** Record one written value in the list read over the same link, and in the
+ * one being read. */
 export function noteParamWritten(protocol: object, name: string, value: number): void {
+  running.get(protocol)?.writes.set(name, value);
   for (const entry of entries.values()) {
     if (entry.protocol !== protocol || !entry.params) continue;
     entry.params = entry.params.map((p) => (p.name === name ? { ...p, value } : p));

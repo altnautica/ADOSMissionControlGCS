@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { guardLeave, useDirtyPanelsStore } from "@/stores/dirty-panels-store";
+import { guardLeave, panelsSaving, useDirtyPanelsStore } from "@/stores/dirty-panels-store";
 
 /** The in-app path a plain left click on a link would open, or null. */
 function linkTarget(e: MouseEvent): string | null {
@@ -63,6 +63,9 @@ export function UnsavedChangesDialog() {
   const t = useTranslations("panelCommit.unsavedDialog");
   const open = useDirtyPanelsStore((s) => s.pendingLeave !== null);
   const saving = useDirtyPanelsStore((s) => s.saving);
+  // The page's own Save may still run: it finishes, or it fails and the
+  // question stands. Meanwhile the edits are neither dropped nor sent twice.
+  const busy = useDirtyPanelsStore(panelsSaving) || saving;
   const saveError = useDirtyPanelsStore((s) => s.saveError);
   const count = useDirtyPanelsStore((s) => {
     let total = 0;
@@ -86,10 +89,10 @@ export function UnsavedChangesDialog() {
           <Button ref={stayRef} variant="ghost" size="sm" onClick={stay} disabled={saving}>
             {t("stay")}
           </Button>
-          <Button variant="danger" size="sm" onClick={discardAndLeave} disabled={saving}>
+          <Button variant="danger" size="sm" onClick={discardAndLeave} disabled={busy}>
             {t("discard")}
           </Button>
-          <Button variant="primary" size="sm" onClick={() => void saveAndLeave()} loading={saving}>
+          <Button variant="primary" size="sm" onClick={() => void saveAndLeave()} loading={busy}>
             {t("save")}
           </Button>
         </>

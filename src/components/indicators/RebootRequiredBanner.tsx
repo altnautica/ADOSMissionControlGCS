@@ -1,95 +1,50 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useDroneManager } from "@/stores/drone-manager";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+import { useParamRecords } from "@/hooks/use-param-records";
 import { useArmedLock } from "@/hooks/use-armed-lock";
+import { rebootVehicle } from "@/lib/fc/vehicle-restart";
 import { cn } from "@/lib/utils";
 import { RotateCcw, X } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RebootFcDialog } from "@/components/fc/shared/RebootFcButton";
 
 /**
- * The FC's boot clock (SYSTEM_TIME.time_boot_ms) going back by more than this
- * is a reboot. A link dropout pauses the samples but never rewinds the clock.
+ * Amber banner naming the selected drone's written parameters that take effect
+ * after a restart. It goes away when the drone's records do, once it restarted.
+ * Dismissing hides only the current set: a later change that also needs a
+ * reboot shows the banner again. The Reboot action is refused while armed,
+ * confirmed first, and its result shown.
  */
-const BOOT_CLOCK_REWIND_MS = 1000;
-/** How long the banner stays up after the reboot is seen, before fading. */
-const CLEAR_DELAY_MS = 3000;
-const FADE_MS = 400;
-
-/**
- * Amber banner shown when parameter changes require a FC reboot.
- * Tracks params with rebootRequired metadata flag.
- *
- * When the FC's boot clock restarts (it rebooted), the banner fades out and
- * the pending reboot params are cleared. Dismissing hides only the current
- * set: a later change that also needs a reboot shows the banner again. The
- * Reboot action is refused while armed, confirmed first, and its result shown.
- */
-export function RebootRequiredBanner({
-  rebootParams,
-  className,
-}: {
-  /** List of param names that need a reboot to take effect */
-  rebootParams: string[];
-  className?: string;
-}) {
+export function RebootRequiredBanner({ className }: { className?: string }) {
   const tk = useTranslations("indicators.rebootRequiredBanner");
   const t = useTranslations("fcShared");
-  const paramsKey = rebootParams.join(",");
+  const droneId = useDroneManager((s) => s.selectedDroneId);
+  const names = [...useParamRecords().rebootRequired].join(", ");
+  // A dismissal and an answer belong to this drone's set of names only.
+  const key = `${droneId} ${names}`;
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
-  const [fadingOut, setFadingOut] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [rebootResult, setRebootResult] = useState<string | null>(null);
-  const protocol = useDroneManager((s) => s.getSelectedProtocol());
+  const [answer, setAnswer] = useState<{ key: string; text: string } | null>(null);
+  const protocol = useDroneManager(selectSelectedProtocol);
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
-  const clearTimerRef = useRef<number | null>(null);
-  const pending = rebootParams.length > 0;
 
-  // Detect a reboot from the FC's boot clock restarting.
-  useEffect(() => {
-    if (!pending || !protocol?.onSystemTime) return;
-    let prevBootMs: number | null = null;
-    return protocol.onSystemTime(({ timeBootMs }) => {
-      const prev = prevBootMs;
-      prevBootMs = timeBootMs;
-      if (prev === null || timeBootMs >= prev - BOOT_CLOCK_REWIND_MS) return;
-      if (clearTimerRef.current !== null) return;
-      // The timer lives in a ref so the next sample does not cancel it.
-      clearTimerRef.current = window.setTimeout(() => {
-        setFadingOut(true);
-        clearTimerRef.current = window.setTimeout(() => {
-          clearTimerRef.current = null;
-          setFadingOut(false);
-          setRebootResult(null);
-          useParamSafetyStore.getState().clearRebootParams();
-        }, FADE_MS);
-      }, CLEAR_DELAY_MS);
-    });
-  }, [protocol, pending]);
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(clearTimerRef.current ?? undefined);
-    },
-    [],
-  );
-
-  if (!pending || dismissedKey === paramsKey) return null;
+  if (names === "" || dismissedKey === key) return null;
 
   async function handleReboot() {
     setConfirmOpen(false);
     if (!protocol) return;
-    const result = await protocol.reboot();
-    setRebootResult(
-      !result.success
+    const result = await rebootVehicle(protocol);
+    setAnswer({
+      key,
+      text: !result.success
         ? `Reboot refused: ${result.message}`
         : result.acknowledged === false
           ? "Reboot sent; waiting for the flight controller to restart"
           : "Reboot accepted; waiting for the flight controller to restart",
-    );
+    });
   }
 
   return (
@@ -98,7 +53,6 @@ export function RebootRequiredBanner({
         "mx-3 mb-2 rounded border border-status-warning/50 bg-status-warning/10 px-3 py-2 text-xs transition",
         className,
       )}
-      style={fadingOut ? { animation: "fade-out-down 0.4s ease-out forwards" } : undefined}
     >
       <div className="flex items-center gap-2">
         <RotateCcw size={14} className="text-status-warning shrink-0" />
@@ -115,7 +69,7 @@ export function RebootRequiredBanner({
           {t("rebootNow")}
         </Button>
         <button
-          onClick={() => setDismissedKey(paramsKey)}
+          onClick={() => setDismissedKey(key)}
           aria-label={tk("dismiss")}
           className="text-text-tertiary hover:text-text-primary"
         >
@@ -123,10 +77,10 @@ export function RebootRequiredBanner({
         </button>
       </div>
       <div className="mt-1 text-2xs font-mono text-text-tertiary">
-        {rebootParams.join(", ")}
+        {names}
       </div>
-      {rebootResult && (
-        <div className="mt-1 text-2xs text-text-secondary">{rebootResult}</div>
+      {answer?.key === key && (
+        <div className="mt-1 text-2xs text-text-secondary">{answer.text}</div>
       )}
       <RebootFcDialog
         open={confirmOpen}

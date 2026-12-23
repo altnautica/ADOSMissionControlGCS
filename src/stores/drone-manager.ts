@@ -15,6 +15,7 @@ import {
 import { bridgeTelemetry } from "./drone-manager-bridge";
 import type { DroneManagerState } from "./drone-manager-state";
 import { bindSigning } from "@/lib/fc/signing-binding";
+import { watchVehicleRestarts } from "@/lib/fc/vehicle-restart";
 import { useNodeRegistryStore } from "./node-registry";
 import { guardFlightActions } from "@/lib/nodes/flight-guard";
 import { attachSession, detachSession } from "./drone-session-registry";
@@ -128,6 +129,9 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     const unsubscribers = bridgeTelemetry(id, name, protocol);
     // Outbound frames carry the drone's signature whenever a key is stored.
     unsubscribers.push(bindSigning(id, protocol));
+    // A session that opens after a reboot, or a boot clock that starts over,
+    // settles what this drone's parameter writes were waiting for.
+    unsubscribers.push(watchVehicleRestarts(id, protocol));
 
     // Stamp the vehicle the link answered as, so a reconnect can tell the same
     // aircraft from another one that happens to answer on the re-dialled link.
@@ -185,7 +189,8 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     // Background bulk param download: seeds the adapter's cache for instant
     // panel reads, and the Parameters page's list, so opening that page does
     // not download everything a second time.
-    void ensureParamList(id, protocol);
+    // Under the guarded protocol the pages use: the list is kept per protocol.
+    void ensureParamList(id, drone.protocol);
 
     // Auto-select if this is the first drone, unless a background session
     // opted out: the selection is the operator's, not the bridge's.
@@ -265,17 +270,21 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     const info = drone.vehicleInfo;
     const boardId = patch.boardId ?? info.boardId;
     const firmwareVersionString = patch.firmwareVersionString ?? info.firmwareVersionString;
+    const vehicleClass = patch.vehicleClass ?? info.vehicleClass;
+    const vehicleType = patch.vehicleType ?? info.vehicleType;
     const vehicle = drone.connectionMeta?.vehicle;
     if (
       boardId === info.boardId &&
       firmwareVersionString === info.firmwareVersionString &&
-      (!vehicle || vehicle.boardId === boardId)
+      vehicleClass === info.vehicleClass &&
+      vehicleType === info.vehicleType &&
+      (!vehicle || (vehicle.boardId === boardId && vehicle.vehicleType === vehicleType))
     ) {
       return;
     }
-    drone.vehicleInfo = { ...info, boardId, firmwareVersionString };
+    drone.vehicleInfo = { ...info, boardId, firmwareVersionString, vehicleClass, vehicleType };
     if (drone.connectionMeta && vehicle) {
-      drone.connectionMeta = { ...drone.connectionMeta, vehicle: { ...vehicle, boardId } };
+      drone.connectionMeta = { ...drone.connectionMeta, vehicle: { ...vehicle, boardId, vehicleType } };
     }
     touchDrones();
   },

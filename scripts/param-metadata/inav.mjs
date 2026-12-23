@@ -23,6 +23,8 @@ const TYPE_MAP = {
   uint32_t: "uint32", float: "float", string: "string", bool: "bool",
 };
 const ON_OFF = [[0, "OFF"], [1, "ON"]];
+/** Read once at start-up: a new value works after a restart. settings.yaml does not say so. */
+const NEEDS_RESTART = new Set(["motor_pwm_protocol", "receiver_type", "serialrx_provider"]);
 
 /** Parse a numeric literal; undefined for symbolic macros / non-numbers. */
 function numOrNull(v) {
@@ -68,6 +70,7 @@ for (const group of doc.groups ?? []) {
       values: values && values.length ? values : undefined,
       defaultValue,
       valueType,
+      rebootRequired: NEEDS_RESTART.has(m.name) ? true : undefined,
     }));
   }
 }

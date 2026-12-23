@@ -6,11 +6,13 @@
  * them to the new one.
  */
 
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
+import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useSettingsParams } from "../use-settings-params";
 import { IntlWrapper as wrapper } from "../../../tests/helpers/intl-wrapper";
 
@@ -32,6 +34,78 @@ function protocolFor(): DroneProtocol {
 
 afterEach(() => {
   useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
+  useNodeRegistryStore.getState().clear();
+});
+
+type Table = Record<string, number>;
+const NOTHING: Table = {};
+const changed = (now: Table, saved: Table) => Object.keys(now).filter((key) => now[key] !== saved[key]);
+const merge = (now: Table, saved: Table, fresh: Table) =>
+  ({ ...fresh, ...Object.fromEntries(changed(now, saved).map((key) => [key, now[key]])) });
+
+/** A disarmed board that holds `board` and refuses to store `refuse`. */
+async function openTable(board: Table, { refuse = "", armState = "disarmed" as "disarmed" | "unknown" } = {}) {
+  const commitParamsToFlash = vi.fn(async () => ({ success: true, resultCode: 0, message: "" }));
+  const protocol = { isConnected: true, commitParamsToFlash } as Partial<DroneProtocol> as DroneProtocol;
+  useDroneManager.setState({ drones: new Map([droneWith("A", protocol)]), selectedDroneId: "A" });
+  useNodeRegistryStore.getState().attachFc("A", "A");
+  useNodeRegistryStore.getState().updateFcTelemetry("A", { armState });
+  const read = async () => ({ ...board });
+  const store = async (_p: DroneProtocol, now: Table, saved: Table) => {
+    for (const key of changed(now, saved)) {
+      if (key === refuse) throw new Error(`${key} refused`);
+      board[key] = key === "limited" ? Math.min(now[key], 10) : now[key];
+    }
+  };
+  const hook = renderHook(({ readKey }) => useSettingsParams<Table>({
+    panelId: "table", initial: NOTHING, read, readKey, write: store, supported, unsupportedMessage: "",
+    countChanges: (now, saved) => changed(now, saved).length, changedNames: changed, merge,
+  }), { wrapper, initialProps: { readKey: "" } });
+  await waitFor(() => expect(hook.result.current.hasLoaded).toBe(true));
+  return { ...hook, commitParamsToFlash };
+}
+
+describe("useSettingsParams saving", () => {
+  it("shows on Discard what a save that failed part-way left on the board", async () => {
+    const { result } = await openTable({ a: 1, b: 1 }, { refuse: "b" });
+    act(() => result.current.setValues({ a: 2, b: 2 }));
+    await act(async () => { expect(await result.current.write()).toEqual({ ok: false, message: "b refused" }); });
+    expect(result.current.error).toBe("b refused");
+    expect(result.current.values).toEqual({ a: 2, b: 2 });
+    act(() => result.current.discard());
+    expect(result.current.values).toEqual({ a: 2, b: 1 });
+  });
+
+  it("stores once and then shows what the board kept", async () => {
+    const { result, commitParamsToFlash } = await openTable({ limited: 1 });
+    act(() => result.current.setValues({ limited: 50 }));
+    await act(async () => { expect(await result.current.write()).toEqual({ ok: true }); });
+    expect(commitParamsToFlash).toHaveBeenCalledTimes(1);
+    expect(result.current.values).toEqual({ limited: 10 });
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("asks by name before writing to a vehicle whose arm state is unknown", async () => {
+    const board = { a: 1, b: 1 };
+    const { result } = await openTable(board, { armState: "unknown" });
+    act(() => result.current.setValues({ a: 2, b: 1 }));
+    let saved!: Promise<{ ok: boolean }>;
+    await act(async () => { saved = result.current.write(); });
+    expect(useArmedConfirmStore.getState().context).toMatchObject({ paramNames: ["a"], armStateUnknown: true });
+    await act(async () => useArmedConfirmStore.getState().cancel());
+    expect((await saved).ok).toBe(false);
+    expect(board.a).toBe(1);
+  });
+
+  it("keeps an edit when the page asks for more, and takes the rest from the board", async () => {
+    const board: Table = { a: 1 };
+    const { result, rerender } = await openTable(board);
+    act(() => result.current.setValues({ a: 5 }));
+    board.late = 3;
+    rerender({ readKey: "late" });
+    await waitFor(() => expect(result.current.values).toEqual({ a: 5, late: 3 }));
+    expect(result.current.saved).toEqual({ a: 1, late: 3 });
+  });
 });
 
 describe("useSettingsParams across a drone switch", () => {

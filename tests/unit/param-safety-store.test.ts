@@ -6,23 +6,29 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { hasCriticalPending, paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 import { isCriticalParam } from "@/lib/protocol/critical-params";
 
 beforeEach(() => useParamSafetyStore.getState().clear());
 
-describe("commitFlash", () => {
-  it("hands subscribers a new, empty pending set", () => {
+const recordsOf = (droneId: string) => paramRecordsOf(useParamSafetyStore.getState(), droneId);
+
+describe("one drone's records", () => {
+  it("are neither shown for nor cleared with another drone", () => {
     const store = useParamSafetyStore.getState();
-    store.trackWrite("SR0_EXTRA1", 2, 4, "streams");
-    const before = useParamSafetyStore.getState().pendingWrites;
-    let seen: Map<string, unknown> | null = null;
-    const unsub = useParamSafetyStore.subscribe((s) => { seen = s.pendingWrites; });
-    store.commitFlash();
-    unsub();
-    expect(seen).not.toBe(before);
-    expect(useParamSafetyStore.getState().pendingWrites.size).toBe(0);
-    expect(before.size).toBe(1);
+    store.trackWrite("a", "SR0_EXTRA1", 2, 4, "streams");
+    store.trackRebootParam("a", "SERIAL1_PROTOCOL");
+    expect(recordsOf("b").pendingWrites.size).toBe(0);
+    expect(recordsOf("b").rebootRequired.size).toBe(0);
+
+    store.commitFlash("b");
+    store.clearDrone("b");
+    expect([...recordsOf("a").pendingWrites.keys()]).toEqual(["SR0_EXTRA1"]);
+
+    store.commitFlash("a");
+    expect(recordsOf("a").pendingWrites.size).toBe(0);
+    // A flash write does not restart the vehicle.
+    expect([...recordsOf("a").rebootRequired]).toEqual(["SERIAL1_PROTOCOL"]);
   });
 });
 
@@ -39,7 +45,7 @@ describe("isCriticalParam", () => {
   });
 
   it("drives the pending-critical check", () => {
-    useParamSafetyStore.getState().trackWrite("RC8_OPTION", 0, 31, "rc");
-    expect(useParamSafetyStore.getState().hasCriticalPending()).toBe(true);
+    useParamSafetyStore.getState().trackWrite("a", "RC8_OPTION", 0, 31, "rc");
+    expect(hasCriticalPending(recordsOf("a"))).toBe(true);
   });
 });

@@ -46,6 +46,15 @@ export function usesBytewiseParamValues(firmwareType: FirmwareType | undefined):
 }
 
 /**
+ * Whether two values are the same on the vehicle. A fraction travels as a
+ * float32, so 0.15 is what 0.15000000596 reads as; whole numbers are compared
+ * exactly, since a PX4 bitmask uses more bits than a float32 holds.
+ */
+export function sameParamValue(a: number, b: number): boolean {
+  return a === b || (!(Number.isInteger(a) && Number.isInteger(b)) && Math.fround(a) === Math.fround(b))
+}
+
+/**
  * Read the value field at `offset`. With `bytewise`, MAV_PARAM_TYPE 1-6
  * (UINT8..INT32) are read from the low bytes as that integer type; every
  * other case reads the float.

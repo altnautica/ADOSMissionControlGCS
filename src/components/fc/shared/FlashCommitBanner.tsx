@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { useParamRecords } from "@/hooks/use-param-records";
+import { hasCriticalPending } from "@/stores/param-safety-store";
 import { HardDrive, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,9 @@ import { cn } from "@/lib/utils";
 
 export function FlashCommitBanner() {
   const t = useTranslations("fcShared");
-  const pendingWrites = useParamSafetyStore((s) => s.pendingWrites);
-  const hasCritical = useParamSafetyStore((s) => s.hasCriticalPending());
+  const records = useParamRecords();
+  const { pendingWrites } = records;
+  const hasCritical = hasCriticalPending(records);
   const { committing, commit } = useFlashCommit();
   const [expanded, setExpanded] = useState(false);
 

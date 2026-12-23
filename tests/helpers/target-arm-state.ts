@@ -12,9 +12,9 @@ import { bindDroneSelection } from "@/stores/drone-selection";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import type { NodeArmState } from "@/stores/node-registry/types";
 
-/** Connect `droneId` (selected) and record `armState` in its registry entry. */
-export function setTargetArmState(droneId: string, armState: NodeArmState): void {
-  const drone = { id: droneId, name: droneId, protocol: { isConnected: true } } as unknown as ManagedDrone;
+/** Connect `droneId` (selected) over `protocol` and record `armState` in its registry entry. */
+export function setTargetArmState(droneId: string, armState: NodeArmState, protocol: object = { isConnected: true }): void {
+  const drone = { id: droneId, name: droneId, protocol } as unknown as ManagedDrone;
   bindDroneSelection(() => ({ drones: new Map([[droneId, drone]]), selectedDroneId: droneId }));
   const registry = useNodeRegistryStore.getState();
   registry.attachFc(droneId, droneId);

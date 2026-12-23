@@ -2,8 +2,9 @@
 
 import { useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { guardLeave } from "@/stores/dirty-panels-store";
 import { useDroneManager } from "@/stores/drone-manager";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 import type { PanelSaveOutcome } from "@/stores/fc-panel-actions-store";
 import { useToast } from "@/components/ui/toast";
 
@@ -12,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
  *
  * - Ctrl+S: Save all dirty params to RAM
  * - Ctrl+Shift+S: Commit all RAM writes to flash
- * - Ctrl+R: Refresh current panel params
+ * - Ctrl+R: Refresh current panel params, asking about unsaved edits first
  *
  * @param onSaveToRam - Called when Ctrl+S is pressed. Reports how many dirty
  *   parameters it tried to write and whether every write landed, so the toast
@@ -45,12 +46,15 @@ export function useFcKeyboardShortcuts(
       // Ctrl+Shift+S — Flash commit
       if (isCtrl && e.shiftKey && e.key === "S") {
         e.preventDefault();
-        const protocol = useDroneManager.getState().getSelectedProtocol();
+        const { getSelectedProtocol, selectedDroneId } = useDroneManager.getState();
+        const protocol = getSelectedProtocol();
         const store = useParamSafetyStore.getState();
-        if (protocol && store.getPendingCount() > 0) {
+        if (paramRecordsOf(store, selectedDroneId).pendingWrites.size === 0) {
+          toast(t("noPending"));
+        } else if (protocol && selectedDroneId) {
           const result = await protocol.commitParamsToFlash();
           if (result.success) {
-            store.commitFlash();
+            store.commitFlash(selectedDroneId);
             // PREFLIGHT_STORAGE is fire-and-forget; `acknowledged === false`
             // means the command reached the wire and nothing confirmed the
             // write. Never render that as "committed to flash".
@@ -62,8 +66,6 @@ export function useFcKeyboardShortcuts(
           } else {
             toast(t("flashFailed", { message: result.message ?? "" }), "error");
           }
-        } else if (store.getPendingCount() === 0) {
-          toast(t("noPending"));
         }
         return;
       }
@@ -71,10 +73,7 @@ export function useFcKeyboardShortcuts(
       // Ctrl+R — Refresh
       if (isCtrl && e.key === "r") {
         e.preventDefault();
-        if (onRefresh) {
-          await onRefresh();
-          toast(t("refreshed"));
-        }
+        if (onRefresh) guardLeave(() => void onRefresh().then(() => toast(t("refreshed"))));
         return;
       }
     },

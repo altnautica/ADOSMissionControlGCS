@@ -48,6 +48,12 @@ export interface CommandResult {
    */
   acknowledged?: boolean;
   /**
+   * Parameter writes only: the value the vehicle says it holds now. It can
+   * differ from the one sent (3.7 to an integer parameter is stored as 4), so
+   * a caller shows this one. Absent when the link reports none.
+   */
+  value?: number;
+  /**
    * Mission uploads only: the MISSION_ACK `opaque_id` the vehicle assigned to
    * the plan it now holds (MAVLink 2 extension; 0 or absent when the
    * autopilot does not set one).

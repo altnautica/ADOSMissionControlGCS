@@ -22,6 +22,8 @@ export interface PanelSaveResult {
 export interface DirtyPanelActions {
   save: () => Promise<PanelSaveResult>;
   discard: () => void;
+  /** The page is writing its edits: they can neither be dropped nor sent twice. */
+  saving?: boolean;
 }
 
 export interface DirtyPanel extends DirtyPanelActions {
@@ -48,6 +50,10 @@ interface DirtyPanelsState {
 }
 
 const IDLE = { pendingLeave: null, saving: false, saveError: null };
+
+/** Whether a page is still writing the edits the question is about. */
+export const panelsSaving = ({ panels }: Pick<DirtyPanelsState, "panels">): boolean =>
+  [...panels.values()].some((panel) => panel.saving);
 
 export const useDirtyPanelsStore = create<DirtyPanelsState>((set, get) => ({
   panels: new Map(),
@@ -86,14 +92,14 @@ export const useDirtyPanelsStore = create<DirtyPanelsState>((set, get) => ({
 
   discardAndLeave: () => {
     const { panels, pendingLeave, saving } = get();
-    if (saving) return;
+    if (saving || panelsSaving(get())) return;
     set({ panels: new Map(), ...IDLE });
     for (const panel of panels.values()) panel.discard();
     pendingLeave?.();
   },
 
   saveAndLeave: async () => {
-    if (get().saving) return;
+    if (get().saving || panelsSaving(get())) return;
     set({ saving: true, saveError: null });
     let failed: PanelSaveResult | null = null;
     for (const panel of [...get().panels.values()]) {

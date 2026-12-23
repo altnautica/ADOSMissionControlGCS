@@ -28,6 +28,8 @@ import { noteParamWritten } from "@/stores/param-list-cache";
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
 import type { CommandResult } from "@/lib/protocol/types";
 import { isParamValueRefused } from "@/lib/protocol/param-fixed-limits";
+import { isFrameGeometryParam } from "./frame-geometry-params";
+import { managedDroneId } from "./vehicle-restart";
 
 /** The part of a protocol a parameter write needs. */
 export interface ParamWriter {
@@ -45,6 +47,16 @@ export interface ParamWriteRequest {
   panelId: string;
   /** True when this parameter needs an FC restart to take effect. */
   rebootRequired?: boolean;
+}
+
+/**
+ * Whether a drone may be armed: its link is up and it did not say it is
+ * disarmed. Read from its own registry entry and connection, never from the
+ * selected drone's store.
+ */
+export function droneMayBeArmed(droneId: string): boolean {
+  return droneSelection().drones.get(droneId)?.protocol.isConnected === true
+    && useNodeRegistryStore.getState().getEntry(droneId)?.fc.armState !== "disarmed";
 }
 
 /**
@@ -66,20 +78,18 @@ export async function confirmArmedParamWrite(
   panelId: string,
   paramNames: string[],
 ): Promise<boolean> {
-  if (paramNames.length === 0) return true;
-  const connected = droneSelection().drones.get(droneId)?.protocol.isConnected === true;
+  if (paramNames.length === 0 || !droneMayBeArmed(droneId)) return true;
   const armState = useNodeRegistryStore.getState().getEntry(droneId)?.fc.armState ?? "unknown";
-  const mayBeArmed = connected && armState !== "disarmed";
-  if (!mayBeArmed) return true;
   return useArmedConfirmStore
     .getState()
     .requestConfirm({ panelId, paramNames, armStateUnknown: armState === "unknown" });
 }
 
 /**
- * Write one parameter and record what it did. Returns the vehicle's result
- * unchanged; a thrown transport error propagates to the caller, which knows
- * whether it is writing one parameter or the twentieth of a batch.
+ * Write one parameter and record what it did, for the drone the writer belongs
+ * to. Returns the vehicle's result, on success always with the `value` it holds
+ * now; a thrown transport error propagates to the caller, which knows whether
+ * it is writing one parameter or the twentieth of a batch.
  */
 export async function writeParamToFc(
   req: ParamWriteRequest,
@@ -89,19 +99,27 @@ export async function writeParamToFc(
   if (isParamValueRefused(name, value)) {
     return { success: false, resultCode: -1, message: `${name} = ${value} is not a valid value` };
   }
+  const droneId = managedDroneId(writer);
+  // The shape of the airframe is never changed under a vehicle that may fly.
+  if (droneId !== null && isFrameGeometryParam(name) && droneMayBeArmed(droneId)) {
+    return { success: false, resultCode: -1, message: "frame geometry is not written while the vehicle may be armed" };
+  }
   const result = await writer.setParameter(name, value);
   if (!result.success) return result;
 
-  const safety = useParamSafetyStore.getState();
-  // Pending until a flash commit: the value is in RAM on the vehicle and a
-  // power cycle loses it, which is exactly what the grid's highlight means.
-  if (!writer.storesParamsOnWrite) safety.trackWrite(name, oldValue, value, panelId);
-  if (rebootRequired) safety.trackRebootParam(name);
+  const stored = result.value ?? value;
+  if (droneId !== null) {
+    const safety = useParamSafetyStore.getState();
+    // Pending until a flash commit: the value is in RAM on the vehicle and a
+    // power cycle loses it, which is exactly what the grid's highlight means.
+    if (!writer.storesParamsOnWrite) safety.trackWrite(droneId, name, oldValue, stored, panelId);
+    if (rebootRequired) safety.trackRebootParam(droneId, name);
+  }
   // Every cached copy of this parameter now holds the old value.
   usePanelCacheStore.getState().invalidateParam(name);
-  noteParamWritten(writer, name, value);
-  useDiagnosticsStore.getState().logEvent("param_write", `${name} = ${value}`);
-  return result;
+  noteParamWritten(writer, name, stored);
+  useDiagnosticsStore.getState().logEvent("param_write", `${name} = ${stored}`);
+  return { ...result, value: stored };
 }
 
 /** A writer that can also persist what it wrote. */
@@ -126,8 +144,8 @@ export type BatchFlashState = "skipped" | "failed" | "unacknowledged" | "acknowl
 
 export interface ParamBatchOutcome {
   total: number;
-  /** Names the vehicle acknowledged. */
-  written: Set<string>;
+  /** What the vehicle acknowledged, with the values it holds now. */
+  written: Map<string, number>;
   /** `NAME: reason` for every write that did not land. */
   failures: string[];
   flash: BatchFlashState;
@@ -137,7 +155,9 @@ export interface ParamBatchOutcome {
 
 /**
  * Write a batch through {@link writeParamToFc}, then commit what landed to
- * flash where the vehicle does not store writes itself. The caller runs {@link confirmArmedParamWrite} first. Pending-write
+ * flash where the vehicle does not store writes itself. The caller runs
+ * {@link confirmArmedParamWrite} first. A batch begun on a disarmed vehicle
+ * stops when that changes: nobody agreed to the rest of it. Pending-write
  * records clear only when the flash commit actually went out; a failed commit
  * leaves the values RAM-only on the vehicle, which is what "pending" means.
  */
@@ -147,16 +167,22 @@ export async function writeParamBatch(
   panelId: string,
   onProgress?: (current: number, total: number) => void,
 ): Promise<ParamBatchOutcome> {
-  const written = new Set<string>();
+  const droneId = managedDroneId(writer);
+  const beganDisarmed = droneId !== null && !droneMayBeArmed(droneId);
+  const written = new Map<string, number>();
   const failures: string[] = [];
   let rebootRequired = false;
   for (let i = 0; i < entries.length; i++) {
+    if (beganDisarmed && droneMayBeArmed(droneId)) {
+      failures.push(...entries.slice(i).map(({ name }) => `${name}: not sent, the vehicle may be armed`));
+      break;
+    }
     const entry = entries[i];
     onProgress?.(i + 1, entries.length);
     try {
       const result = await writeParamToFc({ writer, panelId, ...entry });
       if (result.success) {
-        written.add(entry.name);
+        written.set(entry.name, result.value ?? entry.value);
         if (entry.rebootRequired) rebootRequired = true;
       } else {
         failures.push(`${entry.name}: ${result.message}`);
@@ -174,7 +200,7 @@ export async function writeParamBatch(
     try { commit = await writer.commitParamsToFlash(); } catch { commit = null; }
     if (!commit || !commit.success) flash = "failed";
     else flash = commit.acknowledged === false ? "unacknowledged" : "acknowledged";
-    if (flash !== "failed") useParamSafetyStore.getState().commitFlash(true);
+    if (flash !== "failed" && droneId !== null) useParamSafetyStore.getState().commitFlash(droneId);
   }
   return { total: entries.length, written, failures, flash, rebootRequired };
 }

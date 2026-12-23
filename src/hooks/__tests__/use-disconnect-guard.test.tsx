@@ -18,7 +18,7 @@ vi.mock("next-intl", () => ({
 
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 import { useDroneStore } from "@/stores/drone-store";
 import { useDisconnectGuard } from "../use-disconnect-guard";
 
@@ -33,7 +33,7 @@ describe("useDisconnectGuard commit and disconnect", () => {
     useDroneManager.setState({ drones: new Map([["fc:1", drone]]), selectedDroneId: "fc:1", disconnectDrone });
     useDroneStore.setState({ armState: "disarmed" });
     useParamSafetyStore.getState().clear();
-    useParamSafetyStore.getState().trackWrite("ATC_RAT_RLL_P", 0.1, 0.2, "pid");
+    useParamSafetyStore.getState().trackWrite("fc:1", "ATC_RAT_RLL_P", 0.1, 0.2, "pid");
 
     const { result } = renderHook(() => useDisconnectGuard());
     act(() => result.current.requestDisconnect("fc:1"));
@@ -42,8 +42,29 @@ describe("useDisconnectGuard commit and disconnect", () => {
     });
 
     expect(disconnectDrone).not.toHaveBeenCalled();
-    expect(useParamSafetyStore.getState().getPendingCount()).toBe(1);
+    expect(paramRecordsOf(useParamSafetyStore.getState(), "fc:1").pendingWrites.size).toBe(1);
     expect(toast).toHaveBeenCalledWith(expect.stringContaining("denied"), "error");
+  });
+});
+
+describe("useDisconnectGuard with another drone's writes pending", () => {
+  it("disconnects at once, and keeps the other drone's writes on discard", () => {
+    const disconnectDrone = vi.fn();
+    useDroneManager.setState({ drones: new Map(), selectedDroneId: "fc:b", disconnectDrone });
+    useDroneStore.setState({ armState: "disarmed" });
+    useParamSafetyStore.getState().clear();
+    useParamSafetyStore.getState().trackWrite("fc:a", "ATC_RAT_RLL_P", 0.1, 0.2, "pid");
+    const { result } = renderHook(() => useDisconnectGuard());
+
+    act(() => result.current.requestDisconnect("fc:b"));
+    expect(disconnectDrone).toHaveBeenCalledWith("fc:b");
+
+    useParamSafetyStore.getState().trackWrite("fc:b", "WPNAV_SPEED", 500, 600, "nav");
+    act(() => result.current.requestDisconnect("fc:b"));
+    expect(result.current.guardDroneId).toBe("fc:b");
+    act(() => result.current.discardAndDisconnect());
+    expect(paramRecordsOf(useParamSafetyStore.getState(), "fc:b").pendingWrites.size).toBe(0);
+    expect(paramRecordsOf(useParamSafetyStore.getState(), "fc:a").pendingWrites.size).toBe(1);
   });
 });
 

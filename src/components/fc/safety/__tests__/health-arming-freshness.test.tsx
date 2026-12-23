@@ -25,7 +25,7 @@ vi.mock("@/hooks/use-armed-lock", () => ({ useArmedLock: () => ({ isArmed: false
 let firmwareType = "inav";
 const protocol = { getVehicleInfo: () => ({ firmwareType }) };
 vi.mock("@/stores/drone-manager", () => ({
-  useDroneManager: (sel: (s: unknown) => unknown) => sel(null),
+  useDroneManager: (sel: (s: unknown) => unknown) => sel({ selectedDroneId: null }),
   selectSelectedProtocol: () => protocol,
 }));
 

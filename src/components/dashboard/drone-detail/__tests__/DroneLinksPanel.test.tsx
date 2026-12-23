@@ -49,7 +49,7 @@ beforeEach(() => {
 
 /** The app shell's end of a disconnect request. */
 function GuardedPanel() {
-  const { requestDisconnect, armedDrone, guardOpen } = useDisconnectGuard();
+  const { requestDisconnect, armedDrone, guardDroneId } = useDisconnectGuard();
   useEffect(() => {
     const handler = (e: Event) => requestDisconnect((e as CustomEvent<string>).detail);
     window.addEventListener("request-disconnect", handler);
@@ -59,7 +59,7 @@ function GuardedPanel() {
     <>
       <DroneLinksPanel droneId="fc:a" />
       {armedDrone && <p>armed guard {armedDrone.id}</p>}
-      {guardOpen && <p>unsaved guard</p>}
+      {guardDroneId && <p>unsaved guard</p>}
     </>
   );
 }
@@ -99,7 +99,7 @@ describe("DroneLinksPanel", () => {
 
   it("raises the unsaved-parameter guard when the last link of a disarmed drone is removed", () => {
     setLinks([LINKS[0]]);
-    useParamSafetyStore.getState().trackWrite("ATC_RAT_RLL_P", 0.1, 0.2, "pid");
+    useParamSafetyStore.getState().trackWrite("fc:a", "ATC_RAT_RLL_P", 0.1, 0.2, "pid");
     render(<GuardedPanel />);
     fireEvent.click(screen.getByRole("button", { name: "remove:USB" }));
     expect(screen.getByText("unsaved guard")).toBeTruthy();

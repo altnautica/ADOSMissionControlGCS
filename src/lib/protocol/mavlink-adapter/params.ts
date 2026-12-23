@@ -355,6 +355,15 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
   return new Promise<CommandResult>((resolve) => {
     let attempt = 0
     let timer: ReturnType<typeof setTimeout>
+    /** Another value heard for this name while the parameter list streams. */
+    let other: ParameterValue | null = null
+    const matches = (param: ParameterValue) => Math.abs(param.value - storable) <= Math.abs(storable) * 1e-6
+    const settle = (param: ParameterValue) => resolve({
+      success: matches(param),
+      resultCode: 0,
+      message: `Parameter ${name} = ${param.value}`,
+      value: param.value,
+    })
 
     // One subscription for the whole exchange, released on EVERY exit path.
     // The timeout path used to resolve without unsubscribing, so each timed-out
@@ -363,14 +372,16 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
     // link leaks one per parameter.
     const unsub = ctx.onParameter((param) => {
       if (param.name !== canonicalName) return
+      // The list streams the same names, so the value from before the write may
+      // arrive first; it answers the write only when nothing better comes.
+      if (ctx.parameterDownload && !matches(param)) {
+        other = param
+        return
+      }
       clearTimeout(timer)
       unsub()
       ctx.paramCache.set(canonicalName, { value: param.value, timestamp: Date.now(), type: param.type, index: param.index, count: param.count })
-      resolve({
-        success: Math.abs(param.value - storable) <= Math.abs(storable) * 1e-6,
-        resultCode: 0,
-        message: `Parameter ${name} = ${param.value}`,
-      })
+      settle(param)
     })
 
     const attemptWrite = () => {
@@ -392,6 +403,10 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
           return
         }
         unsub()
+        if (other) {
+          settle(other)
+          return
+        }
         resolve({
           success: false,
           resultCode: -1,

@@ -10,6 +10,7 @@
  */
 
 import { useRef, useState, type ChangeEvent, type ComponentProps } from "react";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 import { formatParamNumber } from "@/lib/protocol/param-display";
 
 interface NumberInputProps {
@@ -43,7 +44,7 @@ export function ParamNumberInput({
     if (next !== undefined && next !== value) onStage(next);
   };
   return (
-    <input {...rest} value={typing ? draft.text : shown} onChange={type} onBlur={() => setDraft(null)} type="number" inputMode="decimal"
+    <input {...rest} value={typing ? draft.text : shown} onChange={type} onBlur={() => setDraft(null)} onWheel={blurOnWheel} type="number" inputMode="decimal"
       disabled={rest.disabled || value === undefined} placeholder={value === undefined ? "—" : rest.placeholder} />
   );
 }

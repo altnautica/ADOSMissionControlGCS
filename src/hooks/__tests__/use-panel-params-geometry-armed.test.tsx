@@ -20,9 +20,16 @@ import { useDroneStore } from "@/stores/drone-store";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
 import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { usePanelParams } from "../use-panel-params";
 
 const NAMES = ["CA_ROTOR_COUNT", "SYS_AUTOSTART", "SYS_AUTOCONFIG", "FRAME_CONFIG", "MPC_XY_VEL_MAX"];
+
+function arm(armState: ArmState) {
+  useDroneStore.setState({ connectionState: "connected", armState });
+  useNodeRegistryStore.getState().attachFc("d1", "d1");
+  useNodeRegistryStore.getState().updateFcTelemetry("d1", { armState });
+}
 
 function setup() {
   const setParameter = vi.fn(async () => ({ success: true, resultCode: 0, message: "" }));
@@ -36,7 +43,7 @@ function setup() {
     drones: new Map([["d1", { id: "d1", name: "d1", protocol } as Partial<ManagedDrone> as ManagedDrone]]),
     selectedDroneId: "d1",
   });
-  useDroneStore.setState({ connectionState: "connected", armState: "disarmed" });
+  arm("disarmed");
   return setParameter;
 }
 
@@ -46,7 +53,7 @@ async function stageThenArm(name: string, armState: ArmState) {
   );
   await waitFor(() => expect(hook.result.current.hasLoaded).toBe(true));
   act(() => hook.result.current.setLocalValue(name, 6));
-  act(() => useDroneStore.setState({ armState }));
+  act(() => arm(armState));
   return hook;
 }
 
@@ -62,6 +69,7 @@ afterEach(() => {
   useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
   useDroneStore.setState({ connectionState: "disconnected", armState: "unknown" });
   usePanelCacheStore.getState().clear();
+  useNodeRegistryStore.getState().clear();
 });
 
 describe("staged frame geometry once the vehicle may be armed", () => {

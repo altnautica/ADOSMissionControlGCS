@@ -20,6 +20,8 @@ const VEHICLES = [
   { vehicle: "Rover",      file: "ardupilot-rover",  min: 600 },
   { vehicle: "ArduSub",    file: "ardupilot-sub",    min: 600 },
 ];
+/** Read only at start-up, though their documentation does not say so (Copter's FRAME_CLASS and FRAME_TYPE do). */
+const NEEDS_RESTART = new Set(["Q_FRAME_CLASS", "Q_FRAME_TYPE"]);
 
 function toMeta(name, p) {
   const range = p.Range && p.Range.low !== undefined
@@ -35,7 +37,7 @@ function toMeta(name, p) {
     values: codeLabelEntries(p.Values),
     bitmask: codeLabelEntries(p.Bitmask, true),
     increment: increment !== undefined && !Number.isNaN(increment) ? increment : undefined,
-    rebootRequired: p.RebootRequired === "True" ? true : undefined,
+    rebootRequired: p.RebootRequired === "True" || NEEDS_RESTART.has(name) ? true : undefined,
     readOnly: p.ReadOnly === "True" ? true : undefined,
     volatile: p.Volatile === "True" ? true : undefined,
     calibration: p.Calibration === "True" ? true : undefined,

@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useRef } from "react";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { useRef } from "react";
+import { useParamRecords } from "@/hooks/use-param-records";
+import { hasCriticalPending } from "@/stores/param-safety-store";
 import { isCriticalParam } from "@/lib/protocol/critical-params";
 import { formatParamNumber } from "@/lib/protocol/param-display";
 import { AlertTriangle } from "lucide-react";
@@ -25,37 +26,34 @@ import { cn } from "@/lib/utils";
  * the least destructive of the three actions.
  */
 interface DisconnectGuardProps {
-  open: boolean;
+  /** The drone asked about; null while nothing is asked. */
+  droneId: string | null;
   onCommitAndDisconnect: () => void;
   onDiscardAndDisconnect: () => void;
   onCancel: () => void;
 }
 
 export function DisconnectGuard({
-  open,
+  droneId,
   onCommitAndDisconnect,
   onDiscardAndDisconnect,
   onCancel,
 }: DisconnectGuardProps) {
   const tl = useTranslations("fcPanels.disconnectGuard");
-  const pendingWrites = useParamSafetyStore((s) => s.pendingWrites);
-  const hasCritical = useParamSafetyStore((s) => s.hasCriticalPending());
-  const pendingCount = pendingWrites.size;
-
-  const entries = useMemo(
-    () => Array.from(pendingWrites.values()),
-    [pendingWrites],
-  );
+  const records = useParamRecords(droneId);
+  const hasCritical = hasCriticalPending(records);
+  const entries = [...records.pendingWrites.values()];
+  const pendingCount = entries.length;
 
   // Cancel keeps the connection and the pending writes, so it is the safe
   // landing spot for focus when the dialog opens.
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  if (!open || pendingCount === 0) return null;
+  if (pendingCount === 0) return null;
 
   return (
     <Modal
-      open={open}
+      open
       onClose={onCancel}
       title={tl("uncommittedParameterChanges")}
       role="alertdialog"

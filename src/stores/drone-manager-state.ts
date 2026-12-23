@@ -7,8 +7,9 @@ import type { DroneProtocol, Transport, VehicleInfo } from "@/lib/protocol/types
 import type { ConnectionMeta } from "@/lib/connection-meta";
 import type { ManagedDrone } from "./drone-manager";
 
-/** Identity fields that arrive after connect (AUTOPILOT_VERSION). */
-export interface VehicleIdentityPatch {
+/** Identity that arrives or changes after connect: the board and release
+ * (AUTOPILOT_VERSION), and the kind of aircraft a mixer profile makes it. */
+export interface VehicleIdentityPatch extends Partial<Pick<VehicleInfo, "vehicleClass" | "vehicleType">> {
   boardId?: number;
   firmwareVersionString?: string;
 }

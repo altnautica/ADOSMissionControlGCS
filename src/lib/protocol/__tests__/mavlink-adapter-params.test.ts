@@ -255,6 +255,37 @@ describe("setParameter write path", () => {
     expect(h.subs.size).toBe(0);
   });
 
+  it("reports the value the vehicle stored", async () => {
+    const h = writeCtx();
+    h.ctx.paramCache.set("GRIP_TYPE", { value: 1, timestamp: 0, type: 2, index: 0, count: 1 });
+    const promise = setParameter(h.ctx, "GRIP_TYPE", 3.7);
+    h.echo("GRIP_TYPE", 4);
+    expect(await promise).toMatchObject({ success: true, value: 4 });
+  });
+
+  describe("while the parameter list streams", () => {
+    it("waits past the value from before the write for its echo", async () => {
+      const h = writeCtx();
+      void getAllParameters(h.ctx).catch(() => {});
+      const promise = setParameter(h.ctx, "SR0_POSITION", 4);
+      h.echo("SR0_POSITION", 2);
+      h.echo("SR0_POSITION", 4);
+      expect(await promise).toMatchObject({ success: true, value: 4 });
+      finishParamDownload(h.ctx);
+    });
+
+    it("still reports a value the vehicle keeps to itself", async () => {
+      const h = writeCtx();
+      void getAllParameters(h.ctx).catch(() => {});
+      const promise = setParameter(h.ctx, "SR0_POSITION", 4);
+      h.echo("SR0_POSITION", 2);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await promise).toMatchObject({ success: false, value: 2 });
+      expect(h.subs.size).toBe(0);
+      finishParamDownload(h.ctx);
+    });
+  });
+
   it("accepts the float32 echo of a large value the vehicle stored", async () => {
     const h = writeCtx();
     const promise = setParameter(h.ctx, "BRD_SERIAL_NUM", 1234567.89);

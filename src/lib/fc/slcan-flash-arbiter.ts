@@ -35,6 +35,7 @@ import { WebSerialTransport } from "@/lib/protocol/transport/webserial";
 import { SlcanTransport } from "@/lib/protocol/transport/slcan";
 import { useSlcanModeStore } from "@/stores/slcan-mode-store";
 import { useDroneManager } from "@/stores/drone-manager";
+import { rebootVehicle } from "./vehicle-restart";
 
 /** Public params for entering SLCAN mode. */
 export interface EnterSlcanOpts {
@@ -297,7 +298,7 @@ export async function enterSlcanMode(
   let port = savedPort;
   if (cportChanged) {
     try {
-      await protocol.reboot();
+      await rebootVehicle(protocol);
     } catch {
       // Many FCs disconnect mid-reply — that is expected.
     }

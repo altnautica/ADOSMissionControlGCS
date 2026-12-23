@@ -1,117 +1,79 @@
+/**
+ * @module stores/param-safety-store
+ * @description What each drone still owes a write: values that only reached
+ * its memory and need a flash write, and parameters that need a restart. Kept
+ * per drone, so one drone's banner never speaks (or acts) for another.
+ * @license GPL-3.0-only
+ */
+
 import { create } from "zustand";
-import { RingBuffer } from "@/lib/ring-buffer";
 import { isCriticalParam } from "@/lib/protocol/critical-params";
 
-const DEFAULT_STALE_MS = 5 * 60 * 1000; // 5 minutes
-
-interface PendingWrite {
+export interface PendingWrite {
   panel: string;
   paramName: string;
   /** Undefined when the vehicle's value was never read. */
   oldValue: number | undefined;
   newValue: number;
-  timestamp: number;
 }
 
-interface FlashCommitEntry {
-  timestamp: number;
-  paramCount: number;
-  success: boolean;
+export interface DroneParamRecords {
+  /** Written to memory and not in flash yet, by parameter name. */
+  pendingWrites: ReadonlyMap<string, PendingWrite>;
+  /** Written, in effect after a restart. */
+  rebootRequired: ReadonlySet<string>;
 }
 
-interface ParamSafetyStoreState {
-  pendingWrites: Map<string, PendingWrite>;
-  flashCommitLog: RingBuffer<FlashCommitEntry>;
-  lastFlashCommit: number;
-  panelStaleness: Map<string, number>;
-  rebootRequiredParams: Set<string>;
+const NO_RECORDS: DroneParamRecords = { pendingWrites: new Map(), rebootRequired: new Set() };
 
-  trackWrite: (paramName: string, oldValue: number | undefined, newValue: number, panel: string) => void;
-  removeWrite: (paramName: string) => void;
-  commitFlash: (success?: boolean) => void;
-  getPendingCount: () => number;
-  hasCriticalPending: () => boolean;
-  markPanelLoaded: (panel: string) => void;
-  isPanelStale: (panel: string, maxAgeMs?: number) => boolean;
-  trackRebootParam: (paramName: string) => void;
-  clearRebootParams: () => void;
+interface ParamSafetyState {
+  records: ReadonlyMap<string, DroneParamRecords>;
+  trackWrite: (droneId: string, paramName: string, oldValue: number | undefined, newValue: number, panel: string) => void;
+  trackRebootParam: (droneId: string, paramName: string) => void;
+  /** The drone's flash holds what was written; nothing is pending any more. */
+  commitFlash: (droneId: string) => void;
+  /** Forget one drone's records: it restarted, or its writes were given up. */
+  clearDrone: (droneId: string) => void;
   clear: () => void;
 }
 
-export const useParamSafetyStore = create<ParamSafetyStoreState>((set, get) => ({
-  pendingWrites: new Map(),
-  flashCommitLog: new RingBuffer<FlashCommitEntry>(10),
-  lastFlashCommit: 0,
-  panelStaleness: new Map(),
-  rebootRequiredParams: new Set(),
+/** One drone's records; the same empty ones while it has none. */
+export function paramRecordsOf(state: Pick<ParamSafetyState, "records">, droneId: string | null): DroneParamRecords {
+  return (droneId !== null && state.records.get(droneId)) || NO_RECORDS;
+}
 
-  trackWrite: (paramName, oldValue, newValue, panel) => {
-    const pending = new Map(get().pendingWrites);
-    pending.set(paramName, {
-      panel,
-      paramName,
-      oldValue,
-      newValue,
-      timestamp: Date.now(),
+/** Whether a flight-safety parameter is among the writes. */
+export function hasCriticalPending({ pendingWrites }: DroneParamRecords): boolean {
+  return [...pendingWrites.keys()].some(isCriticalParam);
+}
+
+export const useParamSafetyStore = create<ParamSafetyState>((set) => {
+  const change = (droneId: string, patch: (records: DroneParamRecords) => Partial<DroneParamRecords>) =>
+    set((state) => {
+      const records = paramRecordsOf(state, droneId);
+      return { records: new Map(state.records).set(droneId, { ...records, ...patch(records) }) };
     });
-    set({ pendingWrites: pending });
-  },
+  return {
+    records: new Map(),
 
-  removeWrite: (paramName) => {
-    const pending = new Map(get().pendingWrites);
-    pending.delete(paramName);
-    set({ pendingWrites: pending });
-  },
+    trackWrite: (droneId, paramName, oldValue, newValue, panel) =>
+      change(droneId, ({ pendingWrites }) => ({
+        pendingWrites: new Map(pendingWrites).set(paramName, { panel, paramName, oldValue, newValue }),
+      })),
 
-  commitFlash: (success = true) => {
-    const s = get();
-    s.flashCommitLog.push({
-      timestamp: Date.now(),
-      paramCount: s.pendingWrites.size,
-      success,
-    });
-    // A new Map, so every subscriber (the flash banner, the disconnect guard)
-    // sees the pending set empty after a commit from any panel.
-    set({ pendingWrites: new Map(), lastFlashCommit: Date.now() });
-  },
+    trackRebootParam: (droneId, paramName) =>
+      change(droneId, ({ rebootRequired }) => ({ rebootRequired: new Set(rebootRequired).add(paramName) })),
 
-  getPendingCount: () => get().pendingWrites.size,
+    commitFlash: (droneId) => change(droneId, () => ({ pendingWrites: NO_RECORDS.pendingWrites })),
 
-  hasCriticalPending: () => {
-    for (const paramName of get().pendingWrites.keys()) {
-      if (isCriticalParam(paramName)) return true;
-    }
-    return false;
-  },
+    clearDrone: (droneId) =>
+      set((state) => {
+        if (!state.records.has(droneId)) return state;
+        const records = new Map(state.records);
+        records.delete(droneId);
+        return { records };
+      }),
 
-  markPanelLoaded: (panel) => {
-    const staleness = new Map(get().panelStaleness);
-    staleness.set(panel, Date.now());
-    set({ panelStaleness: staleness });
-  },
-
-  isPanelStale: (panel, maxAgeMs = DEFAULT_STALE_MS) => {
-    const loaded = get().panelStaleness.get(panel);
-    if (loaded === undefined) return true;
-    return Date.now() - loaded > maxAgeMs;
-  },
-
-  trackRebootParam: (paramName: string) => {
-    const reboot = new Set(get().rebootRequiredParams);
-    reboot.add(paramName);
-    set({ rebootRequiredParams: reboot });
-  },
-
-  clearRebootParams: () => {
-    set({ rebootRequiredParams: new Set() });
-  },
-
-  clear: () =>
-    set({
-      pendingWrites: new Map(),
-      flashCommitLog: new RingBuffer<FlashCommitEntry>(10),
-      lastFlashCommit: 0,
-      panelStaleness: new Map(),
-      rebootRequiredParams: new Set(),
-    }),
-}));
+    clear: () => set({ records: new Map() }),
+  };
+});
