@@ -101,7 +101,7 @@ export function VibrationGauges({ className }: { className?: string }) {
               <span className="absolute inset-y-0 w-px bg-status-warning" style={{ left: `${(THRESHOLD_WARNING / MAX_DISPLAY) * 100}%` }} />
               <span className="absolute inset-y-0 w-px bg-status-error" style={{ left: `${(THRESHOLD_CRITICAL / MAX_DISPLAY) * 100}%` }} />
             </span>
-            <span className="w-10 text-right font-mono tabular-nums text-text-primary">{value.toFixed(1)}</span>
+            <span className="w-18 text-right font-mono tabular-nums whitespace-nowrap text-text-primary">{value.toFixed(1)} <span className="text-2xs text-text-tertiary">m/s²</span></span>
           </div>
         );
       })}

@@ -99,4 +99,4 @@ export function firstOf(values: FcValues, ...names: string[]): { name: string; v
 
 /** A setting for display: a dash when the vehicle did not report it. */
 export const shown = (value: number | null | undefined, unit = "", digits = 0): string =>
-  value === null || value === undefined ? "—" : `${value.toFixed(digits)}${unit && ` ${unit}`}`;
+  value === null || value === undefined ? "—" : `${value.toFixed(digits)}${unit === "°" ? unit : unit && ` ${unit}`}`;

@@ -65,6 +65,7 @@ export function HealthPage() {
 
   return (
     <FcPage
+      readsOnly
       id="health"
       title={tPage("health")}
       help={tPage("healthHelp")}

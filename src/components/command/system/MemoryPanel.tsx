@@ -16,6 +16,7 @@ import { NO_VALUE } from "@/components/ui/stat";
 import { useFreshness } from "@/lib/agent/freshness";
 import type { ServiceInfo } from "@/lib/agent/types";
 import { reading } from "@/lib/reading";
+import { cn } from "@/lib/utils";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { LoadHistory } from "../shared/Sparkline";
 
@@ -91,23 +92,18 @@ function PerService({
     [services],
   );
   if (rows.length === 0) return <p className="text-2xs text-text-tertiary">{t("needsAccounting")}</p>;
-  // Bars are relative to the largest service, so the small ones stay visible.
-  const largest = rows[0].memoryMb;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       <span className="text-2xs text-text-tertiary">{t("perService")}</span>
       {rows.map((row) => (
-        <div key={row.name}>
-          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-2xs">
-            <span className="truncate text-text-secondary">{row.name}</span>
-            <span className="shrink-0 text-text-primary tabular-nums">
-              {row.memoryMb.toFixed(0)} MB
-              {totalMb != null && totalMb > 0 && (
-                <span className="ml-1.5 text-text-tertiary">{((row.memoryMb / totalMb) * 100).toFixed(1)}%</span>
-              )}
-            </span>
-          </div>
-          <Meter bare badWhen="none" label={row.name} value={(row.memoryMb / largest) * 100} stale={stale} />
+        <div key={row.name} className={cn("flex items-center justify-between gap-2 font-mono text-2xs", stale ? "text-text-tertiary" : "text-text-primary")}>
+          <span className="truncate text-text-secondary">{row.name}</span>
+          <span className="shrink-0 tabular-nums">
+            {row.memoryMb.toFixed(0)} MB
+            {totalMb != null && totalMb > 0 && (
+              <span className="ml-1.5 inline-block w-11 text-right text-text-tertiary">{((row.memoryMb / totalMb) * 100).toFixed(1)}%</span>
+            )}
+          </span>
         </div>
       ))}
     </div>

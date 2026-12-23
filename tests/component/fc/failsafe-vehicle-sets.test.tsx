@@ -44,8 +44,8 @@ describe("failsafe page", () => {
     expect(row("TERRAIN_ENABLE")).toBeNull();
     expect(row("FS_PILOT_INPUT")).toBeNull();
     fireEvent.click(options);
-    expect(await screen.findByRole("checkbox", { name: /Failsafe enabled in Hold mode/ })).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: /Release Gripper/ })).toBeNull();
+    expect(await screen.findByRole("checkbox", { name: /Failsafe enabled in hold mode/ })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /Release gripper/ })).toBeNull();
   });
 
   it("shows a sub its pilot-input, terrain and hull failsafes, and no FS_OPTIONS", async () => {

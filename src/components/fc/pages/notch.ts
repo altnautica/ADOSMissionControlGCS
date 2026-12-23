@@ -33,7 +33,22 @@ export const notchPage: FcPageSpec = {
     { id: "low-pass", title: "lowPass", firmware: ["ardupilot"], fields: fields("INS_GYRO_FILTER", "INS_ACCEL_FILTER") },
     { id: "first", title: "notch1", help: "notchHelp", firmware: ["ardupilot"], fields: notch("INS_HNTCH") },
     { id: "second", title: "notch2", firmware: ["ardupilot"], fields: notch("INS_HNTC2") },
-    { id: "fft", title: "inflightFft", help: "inflightFftHelp", firmware: ["ardupilot"], match: /^FFT_/ },
+    {
+      id: "fft", title: "inflightFft", help: "inflightFftHelp", firmware: ["ardupilot"],
+      fields: [
+        // The metadata calls every one of them advanced, which would fold none.
+        { param: "FFT_ENABLE", label: "enabled", advanced: false },
+        ...fields("FFT_MINHZ", "FFT_MAXHZ", "FFT_HMNC_PEAK").map((f) => ({ ...f, advanced: false })),
+        { param: "FFT_FREQ_HOVER", unit: "Hz", advanced: true },
+        { param: "FFT_BW_HOVER", unit: "Hz", advanced: true },
+        { param: "FFT_THR_REF", advanced: true },
+        ...fields("FFT_WINDOW_SIZE", "FFT_WINDOW_OLAP", "FFT_NUM_FRAMES", "FFT_SAMPLE_MODE", "FFT_OPTIONS").map((f) => ({ ...f, advanced: true })),
+        { param: "FFT_SNR_REF", unit: "dB", advanced: true },
+        { param: "FFT_ATT_REF", unit: "dB", advanced: true },
+        { param: "FFT_HMNC_FIT", unit: "%", advanced: true },
+      ],
+      match: /^FFT_/,
+    },
 
     { id: "px4-low-pass", title: "lowPass", firmware: ["px4"], fields: fields("IMU_GYRO_CUTOFF", "IMU_DGYRO_CUTOFF", "IMU_ACCEL_CUTOFF", "IMU_GYRO_RATEMAX") },
     { id: "px4-dynamic", title: "dynamicNotch", help: "dynamicNotchHelp", firmware: ["px4"], match: /^IMU_GYRO_DNF_/ },

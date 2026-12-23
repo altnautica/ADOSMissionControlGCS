@@ -65,14 +65,14 @@ function stubLoggingClient(rows: unknown[]) {
 describe("SelfHealSection switches", () => {
   it("writes the exposed protection switches through the shared writer", async () => {
     const { setValue } = renderSection();
-    fireEvent.click(screen.getByRole("switch", { name: "Onboard Wi-Fi self-heal" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Keep the onboard Wi-Fi connected" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "network.wifi_selfheal.enabled",
         "false",
       ),
     );
-    fireEvent.click(screen.getByRole("switch", { name: "Camera USB recovery" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Bring back a lost USB camera" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "video.usb_recovery.enabled",

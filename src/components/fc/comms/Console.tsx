@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 const HISTORY = 50;
 
-export function ConsolePage({ title, help, live, status, fileName, text, empty, onClear, children }: {
+export function ConsolePage({ title, help, live, status, fileName, text, empty, onClear, readsOnly, children }: {
   title: string;
   help: string;
   live: boolean;
@@ -31,6 +31,8 @@ export function ConsolePage({ title, help, live, status, fileName, text, empty, 
   text: () => string;
   empty: boolean;
   onClear: () => void;
+  /** Nothing can be typed at the vehicle here. */
+  readsOnly?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations("fcConsole");
@@ -50,6 +52,7 @@ export function ConsolePage({ title, help, live, status, fileName, text, empty, 
   ];
   return (
     <FcPage
+      readsOnly={readsOnly}
       id="cli"
       title={title}
       help={help}

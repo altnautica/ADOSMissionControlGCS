@@ -43,8 +43,6 @@ const UNITS: Record<string, string | undefined> = {
   mGauss: "mG", Gauss: "G", gauss: "G", "gauss/s": "G/s", gravities: "g",
   norm: undefined, fraction: undefined, PWM: "µs", us: "µs", Ohm: "Ω", deg: "°", degC: "°C", celcius: "°C", "deg/s": "°/s",
 };
-const unitText = (unit: string | undefined) =>
-  unit && unit in UNITS ? UNITS[unit] : unit?.replace("/s/s/s", "/s³").replace("/s/s", "/s²").replaceAll("^2", "²").replaceAll("^3", "³");
 
 /** Words with one capital that are names, units or symbols wherever they stand. */
 const NAMES = new Set(["Kalman", "Euler", "Ackerman", "Ackermann", "Rockblock", "Hz", "Kv"]);
@@ -60,7 +58,7 @@ export function sentenceCase(text: string): string {
   });
 }
 
-/** A metadata name as a label: in sentence case, "Altitude noise (m)" without the unit the field shows anyway. */
+/** A metadata name as a label: in sentence case, without the unit the field shows anyway and without how it is stored: "Altitude noise (m)", "Failsafe options bitmask". */
 export function documentedName(meta: ParamMetadata | undefined): string | undefined {
   if (!meta?.humanName) return undefined;
   const unit = meta.units && ` (${meta.units})`;
@@ -104,7 +102,7 @@ export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (sp
       meta,
       values,
       bitmask,
-      advanced: spec.advanced || meta?.advanced,
+      advanced: spec.advanced ?? meta?.advanced,
       onValue,
       shown,
       format: (v) => {

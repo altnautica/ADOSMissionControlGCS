@@ -39,7 +39,7 @@ export function WifiPowersaveCard() {
               tone={off ? "default" : "warning"}
               hint={off ? undefined : t("onHint")}
             />
-            <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+            <div className="grid gap-x-6 @min-[480px]:grid-cols-2">
               <StatRow label={t("reAsserts")} value={i.reasserts} />
               <StatRow label={t("signal")} value={i.signalDbm} unit="dBm" tone={signalTone(i.signalDbm)} />
               {i.linkState && <StatRow text label={t("link")} value={i.linkState} />}

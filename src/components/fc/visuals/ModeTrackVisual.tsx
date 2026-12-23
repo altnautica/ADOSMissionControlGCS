@@ -9,7 +9,7 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useOptionName } from "./use-option-name";
 import { PX4_DEFAULT_CALIBRATION, px4ModeBands, type Px4ChannelCalibration } from "@/lib/protocol/firmware/px4-mode-channel";
 import { useVehicleParams } from "../workbench/use-vehicle-params";
 import { live, pulse01, show, useLive } from "./live";
@@ -83,10 +83,9 @@ function calibration(values: Pick<FcValues, "get">, channel: number | null): Px4
 }
 
 export function ModeTrackVisual({ values }: FcVisualProps) {
-  const metadata = useParamMetadataMap();
+  const name = useOptionName();
   const { values: all } = useVehicleParams();
   const t = useTranslations("fcVisuals.modes");
-  const name = (param: string, value: number) => metadata.get(param)?.values?.get(value) ?? String(value);
   // Rover spells its slots MODEn, Copter and Plane FLTMODEn, PX4 COM_FLTMODEn.
   const prefix = ["FLTMODE", "MODE", "COM_FLTMODE"].find((p) => values.get(`${p}1`) !== undefined);
   const channel = firstOf(values, "FLTMODE_CH", "MODE_CH", "RC_MAP_FLTMODE")?.value || null;

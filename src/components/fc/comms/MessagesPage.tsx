@@ -30,6 +30,7 @@ export function MessagesPage() {
       text={log.text}
       empty={log.ring.length === 0}
       onClear={log.clear}
+      readsOnly
     >
       <MessageLog log={log} empty={protocol ? t("noMessages") : t("connectFirst")} />
     </ConsolePage>

@@ -9,7 +9,7 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useOptionName } from "./use-option-name";
 import { cn } from "@/lib/utils";
 import { clamp01, live, useLive, write } from "./live";
 import type { FcVisualProps } from "./types";
@@ -25,7 +25,7 @@ const BAD = 0.8;
 
 export function EkfVisual({ values, dirty }: FcVisualProps) {
   const t = useTranslations("fcVisuals.ekf");
-  const metadata = useParamMetadataMap();
+  const optionName = useOptionName();
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const numbers = useRef<(HTMLSpanElement | null)[]>([]);
   useLive(() => {
@@ -64,7 +64,7 @@ export function EkfVisual({ values, dirty }: FcVisualProps) {
                 {sets.map((n) => {
                   const param = `EK3_SRC${n}_${axis}`;
                   const v = values.get(param);
-                  const name = v === undefined ? "—" : (metadata.get(param)?.values?.get(v) ?? String(v));
+                  const name = v === undefined ? "—" : optionName(param, v);
                   return (
                     <td
                       key={n}
@@ -100,7 +100,7 @@ export function EkfVisual({ values, dirty }: FcVisualProps) {
           ))}
           {reference !== undefined && (
             <span className="w-full text-center text-text-tertiary">
-              {t("heightFrom", { source: metadata.get("EKF2_HGT_REF")?.values?.get(reference) ?? reference })}
+              {t("heightFrom", { source: optionName("EKF2_HGT_REF", reference) })}
             </span>
           )}
         </div>

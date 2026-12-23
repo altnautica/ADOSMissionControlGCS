@@ -81,7 +81,7 @@ export function TrafficRadarVisual({ values }: FcVisualProps) {
         dot?.setAttribute("transform", `translate(${polar(contact.bearing - heading, (contact.km / reachKm) * R)}) rotate(${contact.vehicle.heading - heading})`);
       }
     });
-    write(count.current, heard ? t("contacts", { count: near.length }) : "—");
+    write(count.current, heard ? t("contacts", { count: near.length }) : "");
   });
 
   return (

@@ -20,7 +20,11 @@ export const heliPage: FcPageSpec = {
   groups: [
     { id: "swash", title: "swashplate", help: "swashplateHelp", fields: fields("H_SW_TYPE", "H_SW_COL_DIR", "H_SW_LIN_SVO", "H_CYC_MAX", "H_SW_PHANG", "H_SV_MAN") },
     { id: "collective", title: "collective", fields: fields("H_COL_MIN", "H_COL_MAX", "H_COL_ANG_MIN", "H_COL_ANG_MAX", "H_COL_ZERO_THRST", "H_COL_LAND_MIN") },
-    { id: "rotor", title: "rotorSpeed", help: "rotorSpeedHelp", fields: fields("H_RSC_MODE", "H_RSC_SETPOINT", "H_RSC_RAMP_TIME", "H_RSC_RUNUP_TIME", "H_RSC_CRITICAL", "H_RSC_IDLE", "H_RSC_SLEWRATE", "H_RSC_CLDWN_TIME") },
+    { id: "rotor", title: "rotorSpeed", help: "rotorSpeedHelp", fields: [
+      ...fields("H_RSC_MODE", "H_RSC_SETPOINT", "H_RSC_RAMP_TIME", "H_RSC_RUNUP_TIME", "H_RSC_CRITICAL", "H_RSC_IDLE"),
+      { param: "H_RSC_SLEWRATE", unit: "%/s" },
+      ...fields("H_RSC_CLDWN_TIME"),
+    ] },
     { id: "curve", title: "throttleCurve", fields: [0, 25, 50, 75, 100].map((at) => ({ param: `H_RSC_THRCRV_${at}`, label: `collective${at}` })) },
     { id: "governor", title: "governor", fields: fields("H_RSC_GOV_RPM", "H_RSC_GOV_DROOP", "H_RSC_GOV_RANGE", "H_RSC_GOV_COMP", "H_RSC_GOV_TORQUE", "H_RSC_GOV_FF") },
     { id: "tail", title: "tailRotor", fields: fields("H_TAIL_TYPE", "H_TAIL_SPEED", "H_COL2YAW", "H_YAW_TRIM") },

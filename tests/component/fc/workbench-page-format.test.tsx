@@ -269,7 +269,7 @@ describe("an iNav vehicle", () => {
     vi.spyOn(protocol.settings, "getSettingInfo").mockImplementation(async (name) =>
       ({ ...(await read(name)), min: 0, max: 1, value: 1, enumValues: ["FIRST", "SECOND"] }));
     renderWithIntl(<FcWorkbenchPage spec={page({}, ["failsafe_procedure"])} />);
-    expect(await screen.findByRole("combobox")).toHaveTextContent("SECOND");
+    expect(await screen.findByRole("combobox")).toHaveTextContent("Second");
     await protocol.disconnect();
   });
 

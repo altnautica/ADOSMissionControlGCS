@@ -50,13 +50,13 @@ export function AdapterStabilityCard() {
               value={state in STATE_TONE ? t(`state.${state}`) : state}
               tone={STATE_TONE[state] ?? "default"}
             />
-            <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+            <div className="grid gap-x-6 @min-[480px]:grid-cols-2">
               {a.vidpid && <StatRow label={t("chipset")} value={a.vidpid} />}
               {a.pinnedMac && <StatRow label={t("pinnedMAC")} value={a.pinnedMac} />}
               {a.lastSeenMac && a.lastSeenMac !== a.pinnedMac && (
                 <StatRow label={t("currentMAC")} value={a.lastSeenMac} />
               )}
-              {a.source && <StatRow text label={t("detectedBy")} value={a.source} />}
+              {a.source && <StatRow text label={t("detectedBy")} value={t.has(`source.${a.source}`) ? t(`source.${a.source}`) : a.source} />}
             </div>
             {state === "candidate" && (
               <p className="mt-1 text-2xs text-status-warning">

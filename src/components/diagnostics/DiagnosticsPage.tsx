@@ -63,6 +63,7 @@ export function DiagnosticsPage() {
 
   return (
     <FcPage
+      readsOnly
       id="diagnostics"
       title={tNav("diagnostics")}
       help={t("diagnosticsHelp")}

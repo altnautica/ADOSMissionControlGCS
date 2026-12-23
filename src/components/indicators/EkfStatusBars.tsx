@@ -69,9 +69,9 @@ export function flagDotClass(kind: FlagKind, isSet: boolean): string {
     case "fault":
       return isSet ? "bg-status-error" : "bg-status-success";
     case "caution":
-      return isSet ? "bg-status-warning" : "bg-bg-tertiary";
+      return isSet ? "bg-status-warning" : "bg-status-success";
     case "health":
-      return isSet ? "bg-status-success" : "bg-bg-tertiary";
+      return isSet ? "bg-status-success" : "border border-text-tertiary";
   }
 }
 

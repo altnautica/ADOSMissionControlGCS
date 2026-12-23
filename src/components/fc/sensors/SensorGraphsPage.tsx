@@ -107,6 +107,7 @@ export function SensorGraphsPage() {
 
   return (
     <FcPage
+      readsOnly
       id="sensor-graphs"
       title={tNav("sensorGraphs")}
       help={t("sensorGraphsHelp")}

@@ -27,4 +27,10 @@ describe("CanStatusBanner", () => {
     renderWithIntl(<CanStatusBanner values={new Map()} />);
     expect(screen.getByText("Active")).toBeDefined();
   });
+
+  it("gives each bus's bitrate with its unit", () => {
+    renderWithIntl(<CanStatusBanner values={new Map([["CAN_P1_BITRATE", 1_000_000], ["CAN_P2_BITRATE", 500_000]])} />);
+    expect(screen.getByText("1000 kbit/s")).toBeDefined();
+    expect(screen.getByText("500 kbit/s")).toBeDefined();
+  });
 });

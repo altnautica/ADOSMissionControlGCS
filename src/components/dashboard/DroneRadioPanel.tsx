@@ -110,37 +110,40 @@ export function DroneRadioPanel({ droneId, nodeDeviceId }: DroneRadioPanelProps)
           {tDrone("staleReading", { age: freshness.label })}
         </p>
       )}
-      <LinkHealthCard
-        sideLabel={tDrone("airSideBadge")}
-        rssiHint={rssiHint}
-        topology={topology}
-        linkState={linkState}
-        showBrownoutWarning={
-          topology === "host_vbus" && txPowerDbm != null && txPowerDbm > BROWNOUT_TX_FLOOR_DBM
-        }
-        pollError={null}
-        rssiDbm={rssiDbm}
-        bitrateMbps={radio.bitrateKbps != null ? radio.bitrateKbps / 1000 : null}
-        channel={radio.channel}
-        freqMhz={radio.freqMhz}
-        bandwidthMhz={radio.bandwidthMhz}
-        fecRecovered={radio.fecRecovered}
-        fecLost={radio.fecLost}
-        driver={radio.driver}
-        iface={radio.iface}
-        mcsIndex={radio.mcsIndex}
-        adapterChipset={radio.adapterChipset}
-        adapterInjectionOk={radio.adapterInjectionOk}
-        adapterUsbDegraded={radio.adapterUsbDegraded}
-        adapterUsbSpeedMbps={radio.adapterUsbSpeedMbps}
-        linkDiag={radio.linkDiag}
-        packetsAll={radio.packetsAll}
-        decryptErrors={radio.decryptErrors}
-        fecK={radio.fecK}
-        fecN={radio.fecN}
-        adaptiveBitrateEnabled={radio.adaptiveBitrateEnabled}
-        recommendedTierName={radio.recommendedTierName}
-      />
+      {/* In a box of its own: a card fills its container, which here is the whole page. */}
+      <div>
+        <LinkHealthCard
+          sideLabel={tDrone("airSideBadge")}
+          rssiHint={rssiHint}
+          topology={topology}
+          linkState={linkState}
+          showBrownoutWarning={
+            topology === "host_vbus" && txPowerDbm != null && txPowerDbm > BROWNOUT_TX_FLOOR_DBM
+          }
+          pollError={null}
+          rssiDbm={rssiDbm}
+          bitrateMbps={radio.bitrateKbps != null ? radio.bitrateKbps / 1000 : null}
+          channel={radio.channel}
+          freqMhz={radio.freqMhz}
+          bandwidthMhz={radio.bandwidthMhz}
+          fecRecovered={radio.fecRecovered}
+          fecLost={radio.fecLost}
+          driver={radio.driver}
+          iface={radio.iface}
+          mcsIndex={radio.mcsIndex}
+          adapterChipset={radio.adapterChipset}
+          adapterInjectionOk={radio.adapterInjectionOk}
+          adapterUsbDegraded={radio.adapterUsbDegraded}
+          adapterUsbSpeedMbps={radio.adapterUsbSpeedMbps}
+          linkDiag={radio.linkDiag}
+          packetsAll={radio.packetsAll}
+          decryptErrors={radio.decryptErrors}
+          fecK={radio.fecK}
+          fecN={radio.fecN}
+          adaptiveBitrateEnabled={radio.adaptiveBitrateEnabled}
+          recommendedTierName={radio.recommendedTierName}
+        />
+      </div>
       <CardPairs>
         <DronePairingTile radio={radio} />
         <TxPowerCard

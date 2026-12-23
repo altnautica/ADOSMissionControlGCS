@@ -10,6 +10,7 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { ListChecks } from "lucide-react";
 import { BitmaskEditor } from "@/components/ui/bitmask-editor";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Select } from "@/components/ui/select";
@@ -68,8 +69,7 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
   return (
     <div
       data-param={param}
-      title={reason}
-      className="flex min-h-9 flex-wrap items-center gap-x-2 rounded-md py-1"
+      className={cn("flex min-h-9 flex-wrap items-center gap-x-2 rounded-md py-1", field.kind === "slider" && "col-span-full")}
     >
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className="min-w-0 text-ui leading-tight text-text-secondary">
@@ -81,7 +81,7 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
         </span>
         <HelpTip subject={label}><FieldInfo name={param} metadata={model.metadata} /></HelpTip>
       </div>
-      <div className={cn("flex shrink-0 items-center gap-2", numeric ? "w-[42%] min-w-32" : "w-[46%] max-w-52 min-w-32", field.kind === "number" && "max-w-46", field.kind === "slider" && "max-w-64")}>
+      <div className={cn("flex min-w-32 shrink-0 items-center gap-2", field.kind === "slider" ? "w-[55%] max-w-96" : "w-[46%] max-w-52")}>
         <FieldControl field={field} model={model} locked={locked} note={note} describedBy={note ? noteId : undefined} />
         {/* Kept without a unit too, so the numbers of a card line up. */}
         {numeric && <span className="w-12 shrink-0 truncate text-2xs text-text-tertiary" title={unit}>{unit}</span>}
@@ -141,9 +141,12 @@ export function FieldControl({ field, model, locked, note, describedBy }: {
         <>
           <button type="button" data-bitmask disabled={locked} aria-label={label} aria-describedby={describedBy} title={names.join(", ") || undefined}
             onClick={() => setEditingBits(true)}
-            className="h-7 min-w-0 flex-1 cursor-pointer truncate rounded-md border border-border-default bg-bg-tertiary px-2 text-left text-xs text-text-primary focus-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-md border border-border-default bg-bg-tertiary px-2 text-left text-xs text-text-primary focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {names.length === 0 ? t("noneSelected") : names.length === 1 ? names[0] : t("selected", { count: names.length })}
+            <span className="min-w-0 flex-1 truncate">
+              {names.length === 0 ? t("noneSelected") : names.length === 1 ? names[0] : t("selected", { count: names.length })}
+            </span>
+            <ListChecks size={14} className="shrink-0 text-text-tertiary" aria-hidden />
           </button>
           <BitmaskEditor open={editingBits} onClose={() => setEditingBits(false)} title={label}
             bitmask={new Map(bitmask)} value={value} onApply={(bits) => set(model.storedBits(param, bits))} />

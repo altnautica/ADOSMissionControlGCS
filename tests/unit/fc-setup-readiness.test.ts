@@ -60,7 +60,7 @@ describe("setupReadiness", () => {
 
   it("names the faulty sensor, and does not count the pre-arm or receiver bits as sensors", () => {
     expect(card("sensors", { sensors: sensors(GYRO | RECEIVER, GYRO) }).state).toBe("ready");
-    expect(card("sensors", { sensors: sensors(GYRO, 0) })).toMatchObject({ state: "attention", detail: "3D Gyro" });
+    expect(card("sensors", { sensors: sensors(GYRO, 0) })).toMatchObject({ state: "attention", detail: "Gyroscope" });
     expect(card("radio", { sensors: sensors(GYRO | RECEIVER, GYRO) }).state).toBe("attention");
     expect(card("sensors", { sensors: sensors(PREARM, PREARM) }).state).toBe("unknown");
   });

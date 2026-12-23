@@ -55,6 +55,7 @@ export function LogsPage() {
 
   return (
     <FcPage
+      readsOnly
       id="logs"
       title={tNav("logAnalysis")}
       help={t("logsHelp")}

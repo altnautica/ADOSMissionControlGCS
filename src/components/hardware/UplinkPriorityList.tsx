@@ -151,9 +151,6 @@ export function UplinkPriorityList({
             <span className="flex-1 text-xs text-text-primary">
               {label(iface)}
             </span>
-            <span className="font-mono text-2xs text-text-tertiary">
-              {iface}
-            </span>
             {isActive ? (
               <span className="flex items-center gap-1.5 text-2xs text-text-secondary">
                 <StatusDot status="good" size="xs" label={tk("active")} />

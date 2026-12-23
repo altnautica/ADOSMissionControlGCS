@@ -67,7 +67,7 @@ export function DraftInput({
       note={noteText}
       stacked={stacked}
     >
-      <div className="flex w-full items-center gap-2">
+      <div className="relative w-full">
         <input
           id={inputId}
           type={secret ? "password" : "text"}
@@ -84,10 +84,13 @@ export function DraftInput({
             INPUT,
             (mono || numeric) && "font-mono tabular-nums",
             numeric && "text-right",
+            draft.unit && "pr-12",
             field.error ? "border-status-error" : "border-border-default",
           )}
         />
-        {draft.unit && <span className="w-10 shrink-0 text-2xs text-text-tertiary">{draft.unit}</span>}
+        {draft.unit && (
+          <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-2xs text-text-tertiary">{draft.unit}</span>
+        )}
       </div>
     </SettingRow>
   );

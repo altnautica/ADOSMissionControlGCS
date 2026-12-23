@@ -63,6 +63,7 @@ export function SwarmSection({ droneId }: {
       <ConfigNumberField
         configKey={configKey}
         label={t(`${name}Label`)}
+        unit="%"
         help={`${t(`${name}Hint`)}${applied === null ? "" : ` ${t("gainApplied", { gain: applied.toFixed(2) })}`}`}
       />
     );
@@ -112,7 +113,7 @@ export function SwarmSection({ droneId }: {
           help={t("formationHint")}
           options={SWARM_FORMATIONS.map((value) => ({ value, label: t(`formation_${value}`) }))}
         />
-        <ConfigNumberField configKey={SWARM_CONFIG_KEYS.spacing} label={t("spacingLabel")} help={t("spacingHint")} />
+        <ConfigNumberField configKey={SWARM_CONFIG_KEYS.spacing} label={t("spacingLabel")} help={t("spacingHint")} unit="m" />
       </Card>
 
       <Card title={t("separationTitle")}>
@@ -120,6 +121,7 @@ export function SwarmSection({ droneId }: {
           configKey={SWARM_CONFIG_KEYS.separationRadiusM}
           label={t("sepRadiusLabel")}
           help={t("sepRadiusHint")}
+          unit="m"
           rule={(radius, read) =>
             radius <= Number(read(SWARM_CONFIG_KEYS.separationHardM) || 0) ? t("separationCrossed") : null}
         />
@@ -127,6 +129,7 @@ export function SwarmSection({ droneId }: {
           configKey={SWARM_CONFIG_KEYS.separationHardM}
           label={t("sepHardLabel")}
           help={t("sepHardHint")}
+          unit="m"
           rule={(hard, read) =>
             hard >= Number(read(SWARM_CONFIG_KEYS.separationRadiusM) || Infinity) ? t("separationCrossed") : null}
         />
@@ -136,7 +139,7 @@ export function SwarmSection({ droneId }: {
         {gain(SWARM_CONFIG_KEYS.flockCohesion, "cohesion")}
         {gain(SWARM_CONFIG_KEYS.flockAlignment, "alignment")}
         {gain(SWARM_CONFIG_KEYS.flockSeparationGain, "separationGain")}
-        <ConfigNumberField configKey={SWARM_CONFIG_KEYS.flockRadiusM} label={t("flockRadiusLabel")} help={t("flockRadiusHint")} />
+        <ConfigNumberField configKey={SWARM_CONFIG_KEYS.flockRadiusM} label={t("flockRadiusLabel")} help={t("flockRadiusHint")} unit="m" />
         <ConfigNumberField configKey={SWARM_CONFIG_KEYS.flockNeighbors} label={t("flockNeighborsLabel")} help={t("flockNeighborsHint")} />
       </Card>
 

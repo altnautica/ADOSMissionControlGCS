@@ -94,7 +94,7 @@ function CameraCardBase({
           <StateBadge state={camera.state} label={t(`state.${camera.state}`)} />
         </div>
         {camera.live === true ? (
-          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-scrim/50 px-1.5 py-0.5 text-2xs font-medium text-status-success">
+          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-bg-primary/85 px-1.5 py-0.5 text-2xs font-medium text-status-success">
             <span className="h-1.5 w-1.5 rounded-full bg-status-success" />
             {t("card.live")}
           </span>
@@ -103,35 +103,19 @@ function CameraCardBase({
 
       {/* Body */}
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <OrientationIcon
-              className="h-4 w-4 shrink-0 text-accent-primary"
-              aria-hidden
-            />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-text-primary">
-                {camera.name ?? camera.id}
-              </p>
-              <p className="truncate text-2xs text-text-tertiary">
-                {camera.orientation
-                  ? t(`orientation.${camera.orientation}`)
-                  : t("orientation.none")}
-                {camera.role ? ` · ${roleLabel(camera.role, t)}` : ""}
-              </p>
-            </div>
+        <div className="flex min-w-0 items-center gap-2">
+          <OrientationIcon className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-text-primary" title={camera.name ?? camera.id}>
+              {camera.name ?? camera.id}
+            </p>
+            <p className="truncate text-2xs text-text-tertiary">
+              {camera.orientation
+                ? t(`orientation.${camera.orientation}`)
+                : t("orientation.none")}
+              {camera.role ? ` · ${roleLabel(camera.role, t)}` : ""}
+            </p>
           </div>
-          {!locked && !discovered ? (
-            // The primary stream is always served: its switch reads on and
-            // cannot be turned off.
-            <Toggle
-              label={t("card.enabled")}
-              checked={camera.role === "primary" || camera.enabled}
-              onChange={(v) => onToggle(camera.id, v)}
-              disabled={camera.role === "primary"}
-              className="shrink-0"
-            />
-          ) : null}
         </div>
 
         {/* Purpose chips */}
@@ -156,11 +140,22 @@ function CameraCardBase({
         )}
 
         <div className="flex items-center gap-2 text-2xs text-text-tertiary">
-          <span className="truncate font-mono">
+          <span className="truncate font-mono" title={camera.device_path ?? camera.source ?? undefined}>
             {camera.device_path ?? camera.source}
           </span>
           {resolution ? <span className="shrink-0">{resolution}</span> : null}
         </div>
+
+        {!locked && !discovered ? (
+          // The primary stream is always served: its switch reads on and
+          // cannot be turned off.
+          <Toggle
+            label={t("card.enabled")}
+            checked={camera.role === "primary" || camera.enabled}
+            onChange={(v) => onToggle(camera.id, v)}
+            disabled={camera.role === "primary"}
+          />
+        ) : null}
 
         {/* Actions */}
         <div className="mt-auto flex items-center gap-2 pt-1">

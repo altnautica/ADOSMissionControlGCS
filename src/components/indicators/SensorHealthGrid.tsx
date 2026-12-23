@@ -80,7 +80,7 @@ export function SensorHealthGrid({
         {displayed.map((sensor) => {
           const cfg = STATUS_CONFIG[sensor.status];
           return (
-            <Tooltip key={sensor.bit} content={`${sensor.label}: ${sensor.status}`}>
+            <Tooltip key={sensor.bit} content={`${sensor.label}: ${t(`sensorStatus.${sensor.status}`)}`}>
               <span className="flex items-center gap-1">
                 <span className={cn("w-1.5 h-1.5 rounded-full", cfg.color.replace("text-", "bg-"))} />
                 <span className={cn("font-mono text-2xs", sensor.status === "healthy" ? "text-text-secondary" : cfg.color)}>
@@ -95,7 +95,7 @@ export function SensorHealthGrid({
   }
 
   return (
-    <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1", className)}>
+    <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(9.75rem,1fr))] gap-1", className)}>
       {displayed.map((sensor) => {
         const cfg = STATUS_CONFIG[sensor.status];
         const Icon = cfg.Icon;
@@ -124,7 +124,7 @@ export function SensorHealthGrid({
               <div className="px-2 py-1.5 mt-0.5 rounded-md bg-bg-tertiary/50 text-xs text-text-secondary space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
                 <div className="flex justify-between">
                   <span className="text-text-tertiary">{t("status")}</span>
-                  <span className={cfg.color}>{sensor.status}</span>
+                  <span className={cfg.color}>{t(`sensorStatus.${sensor.status}`)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-text-tertiary">{t("present")}</span>

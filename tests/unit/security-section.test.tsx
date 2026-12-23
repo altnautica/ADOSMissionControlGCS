@@ -120,7 +120,7 @@ describe("SecuritySection key state", () => {
 describe("SecuritySection auth switches", () => {
   it("writes the WS enforcement flag through the shared config writer", async () => {
     const { setValue } = renderSection(CONFIG);
-    fireEvent.click(screen.getByRole("switch", { name: "Enforce raw MAVLink WebSocket auth" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Ask for the pairing key on raw MAVLink" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "mavlink.ws_proxy_enforce_auth",
@@ -143,7 +143,7 @@ describe("SecuritySection auth switches", () => {
   // Turning either flag ON is a safe upgrade and must not nag.
   it("turns enforcement ON with no confirmation prompt", async () => {
     const { setValue } = renderSection(CONFIG);
-    fireEvent.click(screen.getByRole("switch", { name: "Enforce raw MAVLink WebSocket auth" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Ask for the pairing key on raw MAVLink" }));
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith(
         "mavlink.ws_proxy_enforce_auth",
@@ -167,7 +167,7 @@ const ENFORCED_CONFIG = {
 describe("SecuritySection downgrade guard", () => {
   it("holds a WS-enforcement OFF write behind a danger confirm", async () => {
     const { setValue } = renderSection(ENFORCED_CONFIG);
-    fireEvent.click(screen.getByRole("switch", { name: "Enforce raw MAVLink WebSocket auth" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Ask for the pairing key on raw MAVLink" }));
     // The dialog appears and the write is NOT applied yet.
     await waitFor(() =>
       expect(
@@ -187,7 +187,7 @@ describe("SecuritySection downgrade guard", () => {
 
   it("cancelling the confirm leaves the flag unchanged", async () => {
     const { setValue } = renderSection(ENFORCED_CONFIG);
-    fireEvent.click(screen.getByRole("switch", { name: "Enforce raw MAVLink WebSocket auth" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Ask for the pairing key on raw MAVLink" }));
     await waitFor(() =>
       expect(
         screen.getByText("Turn off MAVLink WebSocket auth?"),

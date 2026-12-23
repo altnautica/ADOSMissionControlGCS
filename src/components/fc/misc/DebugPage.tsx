@@ -83,6 +83,7 @@ export function DebugPage() {
 
   return (
     <FcPage
+      readsOnly
       id="debug"
       title={tNav("debugPanel")}
       help={t("debugHelp")}

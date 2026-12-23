@@ -87,7 +87,6 @@ export function AllSettingsSection({ focus }: { focus: SettingFocus | null }) {
               >
                 <Icon size={14} className="text-text-tertiary" aria-hidden />
                 <span className="text-ui font-medium text-text-primary">{configLabel(block)}</span>
-                <span className="font-mono text-2xs text-text-tertiary">{block}</span>
                 <span className={cn("ml-auto text-2xs", changed > 0 ? "text-accent-primary" : "text-text-tertiary")}>
                   {changed > 0 ? t("changed", { count: changed }) : t("count", { count: total })}
                 </span>

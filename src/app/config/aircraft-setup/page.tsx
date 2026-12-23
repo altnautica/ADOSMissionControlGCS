@@ -9,11 +9,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight } from "lucide-react";
 
 import { ConfigPage } from "@/components/config/ConfigPage";
+import { DroneChoice } from "@/components/config/DroneChoice";
 import { AircraftSetupForDrone } from "@/components/drone-detail/AircraftSetupForDrone";
-import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { resolveRelayReach } from "@/lib/nodes/relay-reach";
 import { useDroneManager } from "@/stores/drone-manager";
@@ -86,24 +85,12 @@ export default function AircraftSetupPage() {
       {selected ? (
         <AircraftSetupForDrone droneId={selected.id} droneName={selected.name} initialStep={urlStep} />
       ) : (
-        <Card
+        <DroneChoice
           title={t("pickDronePlaceholder")}
-          state={withAgent.length === 0 ? "empty" : "ready"}
           emptyText={t("noDronesWithAgent")}
-          bodyClassName="grid gap-2 @min-[560px]:grid-cols-2 @min-[900px]:grid-cols-3"
-        >
-          {withAgent.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => pick(d.id)}
-              className="focus-ring flex items-center justify-between gap-2 rounded-md bg-bg-tertiary/50 px-3 py-2.5 text-left text-ui text-text-primary hover:bg-bg-tertiary pointer-coarse:min-h-12"
-            >
-              <span className="truncate">{d.name}</span>
-              <ChevronRight size={14} className="shrink-0 text-text-tertiary" aria-hidden />
-            </button>
-          ))}
-        </Card>
+          drones={withAgent}
+          onPick={pick}
+        />
       )}
     </ConfigPage>
   );

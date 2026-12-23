@@ -9,6 +9,7 @@
 
 import { useTranslations } from "next-intl";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useParamEnums } from "../shared/use-param-enums";
 import type { FcVisualProps } from "./types";
 import { Label, VisualFrame } from "./VisualFrame";
 
@@ -19,11 +20,11 @@ const LIGHT = [0, 0.35, 0.65, 1];
 
 export function StatusLightsVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.lights");
-  const metadata = useParamMetadataMap();
+  const { bitmaskBits } = useParamEnums(useParamMetadataMap());
   const types = values.get("NTF_LED_TYPES");
   const drivers = types === undefined
     ? []
-    : [...(metadata.get("NTF_LED_TYPES")?.bitmask ?? [])].filter(([bit]) => (types & (1 << bit)) !== 0).map(([, name]) => name);
+    : [...bitmaskBits("NTF_LED_TYPES")].filter(([bit]) => (types & (1 << bit)) !== 0).map(([, name]) => name);
   const level = values.get("NTF_LED_BRIGHT");
   const light = level === undefined ? 0 : (LIGHT[level] ?? 1);
   const count = Math.min(Math.max(values.get("NTF_LED_LEN") ?? 1, 1), MOST);

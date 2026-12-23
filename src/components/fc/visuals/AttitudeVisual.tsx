@@ -9,7 +9,7 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useOptionName } from "./use-option-name";
 import { live, show, useLive, write } from "./live";
 import type { FcValues, FcVisualProps } from "./types";
 import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
@@ -39,7 +39,7 @@ export function boardMounting(values: FcValues, optionName: (param: string, valu
 
 export function AttitudeVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.attitude");
-  const metadata = useParamMetadataMap();
+  const optionName = useOptionName();
   const world = useRef<SVGGElement>(null);
   const roll = useRef<SVGTextElement>(null);
   const pitch = useRef<SVGTextElement>(null);
@@ -56,7 +56,7 @@ export function AttitudeVisual({ values }: FcVisualProps) {
     write(heading.current, shown(a ? (a.yaw + 360) % 360 : null, "°"));
   });
 
-  const { label: mounted, yaw } = boardMounting(values, (name, value) => metadata.get(name)?.values?.get(value));
+  const { label: mounted, yaw } = boardMounting(values, optionName);
 
   return (
     <VisualFrame label={t("label")} note={note}>
@@ -76,7 +76,9 @@ export function AttitudeVisual({ values }: FcVisualProps) {
           </g>
         </g>
         <circle r={R} className="fill-none stroke-border-strong" strokeWidth={2} />
-        <path d="M-46 0h30M16 0h30M-9 6l9 -6l9 6" className="fill-none stroke-accent-primary" strokeWidth={3.5} strokeLinecap="round" />
+        {/* White on a dark edge, so the vehicle shows on the sky and on the ground. */}
+        <path d="M-46 0h30M16 0h30M-9 6l9 -6l9 6" className="fill-none stroke-black/70" strokeWidth={6.5} strokeLinecap="round" />
+        <path d="M-46 0h30M16 0h30M-9 6l9 -6l9 6" className="fill-none stroke-white" strokeWidth={3.5} strokeLinecap="round" />
       </g>
       {([["roll", roll], ["pitch", pitch], ["heading", heading]] as const).map(([key, ref], i) => (
         <g key={key} transform={`translate(${50 + i * 80} 252)`}>

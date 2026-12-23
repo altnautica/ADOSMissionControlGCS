@@ -65,7 +65,7 @@ describe("CanConfigPage", () => {
     renderWithIntl(<CanConfigPage />);
     expect(screen.getByRole("heading", { name: "DroneCAN" })).toBeDefined();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "Bus setup", "Node browser", "Per-node params", "Bus monitor", "Diagnostics", "Test utilities",
+      "Bus setup", "Node browser", "Node settings", "Bus monitor", "Diagnostics", "Test utilities",
     ]);
   });
 
@@ -77,10 +77,10 @@ describe("CanConfigPage", () => {
     expect(screen.getByText("Detected DroneCAN nodes")).toBeDefined();
   });
 
-  it("switches to the per-node params tab on click", () => {
+  it("switches to the node settings tab on click", () => {
     withDrone();
     renderWithIntl(<CanConfigPage />);
-    const tab = screen.getByRole("tab", { name: "Per-node params" });
+    const tab = screen.getByRole("tab", { name: "Node settings" });
     fireEvent.click(tab);
     // With no node picked it says so, and leads to where nodes are picked.
     expect(screen.getByText("Pick a node to edit its parameters.")).toBeDefined();

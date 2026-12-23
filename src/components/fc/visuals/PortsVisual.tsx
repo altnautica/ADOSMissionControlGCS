@@ -9,7 +9,7 @@
  */
 
 import { useTranslations } from "next-intl";
-import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useOptionName } from "./use-option-name";
 import { PX4_PORTS, px4BoardParamEnum } from "@/lib/fc/px4-board-params";
 import type { FcVisualProps } from "./types";
 import { Label, VisualFrame } from "./VisualFrame";
@@ -57,7 +57,7 @@ export function PortsDiagram({ ports, label }: { ports: readonly PortUse[]; labe
 }
 
 export function PortsVisual({ values, dirty }: FcVisualProps) {
-  const metadata = useParamMetadataMap();
+  const optionName = useOptionName();
   const ports: PortUse[] = [];
   for (let n = 0; n < MAX_PORTS; n++) {
     const param = `SERIAL${n}_PROTOCOL`;
@@ -67,7 +67,7 @@ export function PortsVisual({ values, dirty }: FcVisualProps) {
     const used = protocol > 0;
     ports.push({
       id: n === 0 ? "USB" : `S${n}`,
-      use: used ? (metadata.get(param)?.values?.get(protocol) ?? String(protocol)) : null,
+      use: used ? optionName(param, protocol) : null,
       detail: used && rate !== undefined ? String(baud(rate)) : undefined,
       changed: dirty.has(param) || dirty.has(`SERIAL${n}_BAUD`),
     });

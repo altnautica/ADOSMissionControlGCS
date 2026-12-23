@@ -50,7 +50,8 @@ export function SettingRow({ label, help, htmlFor, changed, error, note, stacked
           {htmlFor ? <label htmlFor={htmlFor} className={nameClass}>{name}</label> : <span className={nameClass}>{name}</span>}
           {help && <HelpTip subject={label}>{help}</HelpTip>}
         </div>
-        <div className={cn("min-w-0", !stacked && "flex w-[46%] max-w-72 min-w-32 shrink-0 justify-end")}>{children}</div>
+        {/* A switch needs no column of its own, which leaves its label the room. */}
+        <div className={cn("min-w-0", !stacked && "flex w-[46%] max-w-72 min-w-32 shrink-0 justify-end has-[[role=switch]]:w-auto has-[[role=switch]]:min-w-0")}>{children}</div>
       </div>
       {error && <p role="alert" className="mt-0.5 text-2xs text-status-error">{error}</p>}
       {note && <p className="mt-0.5 text-2xs text-text-tertiary">{note}</p>}

@@ -19,7 +19,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { DroneChoice } from "@/components/config/DroneChoice";
 import { Tabs, tabButtonId } from "@/components/ui/tabs";
 import { FcPage } from "@/components/fc/workbench/FcPage";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
@@ -41,8 +41,11 @@ type SectionId = "busSetup" | "nodeBrowser" | "perNodeParams" | "busMonitor" | "
 export function CanConfigPage() {
   const t = useTranslations("canConfig");
   const tSection = useTranslations("canConfig.sections");
+  const tSetup = useTranslations("aircraftSetup");
 
   const selectedDrone = useDroneManager((s) => s.getSelectedDrone());
+  const connected = useDroneManager((s) => s.drones);
+  const selectDrone = useDroneManager((s) => s.selectDrone);
   const hasDrone = !!selectedDrone;
   const canForward = typeof selectedDrone?.protocol?.enableCanForward === "function";
   // Bus setup edits ArduPilot's CAN_P*/CAN_D* family; PX4 configures its CAN
@@ -76,9 +79,10 @@ export function CanConfigPage() {
     return { id: f.param, label: f.label, before: before === undefined ? "—" : f.format(before), after: f.format(model.values.get(f.param)!) };
   });
   if (!hasDrone) {
+    const withCan = [...connected.values()].filter((d) => typeof d.protocol.enableCanForward === "function");
     return (
       <FcPage id="can" title={t("title")} help={t("subtitle")}>
-        <Card state="empty" emptyText={t("noDrone")} className="h-auto" />
+        <DroneChoice title={tSetup("pickDronePlaceholder")} emptyText={t("noDrone")} drones={withCan} onPick={(id) => selectDrone(id)} />
       </FcPage>
     );
   }

@@ -30,8 +30,8 @@ interface PreArmMessage {
 
 /** Common pre-arm failure messages and their fix suggestions. */
 const FIX_DATABASE: Record<string, string> = {
-  "compass not calibrated": "Go to Calibration tab and run Compass calibration",
-  "accelerometers not calibrated": "Go to Calibration tab and run Accelerometer calibration",
+  "compass not calibrated": "Open Setup → Calibration and calibrate the compass",
+  "accelerometers not calibrated": "Open Setup → Calibration and calibrate the accelerometer",
   "barometer not healthy": "Check barometer sensor connection",
   "gps not found": "Check GPS module connection and wiring",
   "radio failsafe": "Check RC transmitter is on and bound",
@@ -45,8 +45,8 @@ const FIX_DATABASE: Record<string, string> = {
   "high magnetic interference": "Move vehicle away from metal objects",
   "check board voltage": "Check power supply voltage",
   "hardware safety switch": "Press safety switch on vehicle",
-  "on disabled channel": "A servo function is assigned to an output disabled by a timer group protocol conflict. Outputs sharing a hardware timer must all use the same protocol (PWM or DShot). Go to Configure → Outputs to see the timer group diagram and move the conflicting function to a group without DShot motors.",
-  "is not neutral": "RC stick resting position is outside the trim deadzone (RCx_TRIM ± RCx_DZ). Go to Configure → Receiver, check the live RC value, and either adjust RCx_TRIM to match the stick's resting position or increase RCx_DZ.",
+  "on disabled channel": "A servo function is on an output that its timer group has switched off. Outputs on one hardware timer must all use the same protocol (PWM or DShot). Open Setup → Outputs to see the timer groups and move the function to a group without DShot motors.",
+  "is not neutral": "The stick rests outside its dead zone (RCx_TRIM ± RCx_DZ). Open Setup → Receiver, check the live value, then set RCx_TRIM to where the stick rests or raise RCx_DZ.",
   "not healthy": "Sensor reporting unhealthy — check wiring and connections, or wait for sensor to initialize",
   "gps 1": "Check GPS module connection, ensure antenna has clear sky view, wait for 3D fix",
 };

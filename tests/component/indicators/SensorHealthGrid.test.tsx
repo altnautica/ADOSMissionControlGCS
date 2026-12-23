@@ -43,9 +43,9 @@ describe('SensorHealthGrid', () => {
     pushSysStatus();
     renderWithIntl(<SensorHealthGrid />);
 
-    expect(screen.getByText('3D Gyro')).toBeDefined();
-    expect(screen.getByText('3D Accel')).toBeDefined();
-    expect(screen.getByText('Abs Pressure')).toBeDefined();
+    expect(screen.getByText('Gyroscope')).toBeDefined();
+    expect(screen.getByText('Accelerometer')).toBeDefined();
+    expect(screen.getByText('Barometer')).toBeDefined();
     expect(screen.queryByText('GPS')).toBeNull();
   });
 
@@ -58,7 +58,7 @@ describe('SensorHealthGrid', () => {
   it('marks an enabled but unhealthy sensor as an error', () => {
     pushSysStatus();
     const { container } = renderWithIntl(<SensorHealthGrid />);
-    expect(screen.getByText('Abs Pressure').className).toContain('text-status-error');
+    expect(screen.getByText('Barometer').className).toContain('text-status-error');
     expect(container.querySelectorAll('.text-status-success').length).toBeGreaterThan(0);
   });
 
@@ -75,12 +75,12 @@ describe('SensorHealthGrid', () => {
     expect(container.querySelectorAll('.bg-status-success')).toHaveLength(0);
   });
 
-  it('clicking a sensor expands details', () => {
+  it('clicking a sensor expands details, its state in words', () => {
     pushSysStatus();
     renderWithIntl(<SensorHealthGrid />);
-    fireEvent.click(screen.getByText('3D Gyro'));
+    fireEvent.click(screen.getByText('Barometer'));
     expect(screen.getByText('Status')).toBeDefined();
-    expect(screen.getByText('healthy')).toBeDefined();
+    expect(screen.getByText('Error')).toBeDefined();
     expect(screen.getByText('Present')).toBeDefined();
   });
 });

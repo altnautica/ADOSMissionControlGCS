@@ -37,11 +37,22 @@ export const failsafePage: FcPageSpec = {
   groups: [
     {
       id: "radio", title: "radioLoss", help: "radioLossHelp", firmware: ["ardupilot"], vehicleClasses: NOT_PLANES,
-      fields: [...fields("FS_THR_ENABLE", "FS_THR_VALUE"), ...on(["copter"], "RC_FS_TIMEOUT"), ...on(["rover"], "FS_ACTION", "FS_TIMEOUT")],
+      fields: [
+        // A rover's switches the failsafe on; its action is the next one.
+        ...on(["rover"], "FS_THR_ENABLE"),
+        { param: "FS_THR_ENABLE", label: "lossAction", vehicleClasses: ["copter", "sub"] },
+        { param: "FS_ACTION", label: "lossAction", vehicleClasses: ["rover"] },
+        { param: "FS_THR_VALUE", label: "lostBelow" },
+        { param: "RC_FS_TIMEOUT", label: "lossDelay", vehicleClasses: ["copter"] },
+        { param: "FS_TIMEOUT", label: "lossDelay", vehicleClasses: ["rover"] },
+      ],
     },
     {
       id: "signal", title: "radioLoss", help: "planeSignalHelp", firmware: ["ardupilot"], vehicleClasses: PLANES,
-      fields: fields("THR_FAILSAFE", "THR_FS_VALUE", "RC_FS_TIMEOUT", "FS_SHORT_ACTN", "FS_LONG_ACTN", "FS_LONG_TIMEOUT"),
+      fields: [
+        ...fields("THR_FAILSAFE"), { param: "THR_FS_VALUE", label: "lostBelow" }, { param: "RC_FS_TIMEOUT", label: "lossDelay" },
+        ...fields("FS_SHORT_ACTN", "FS_LONG_ACTN", "FS_LONG_TIMEOUT"),
+      ],
     },
     {
       id: "pilot", title: "pilotInput", help: "pilotInputHelp", firmware: ["ardupilot"], vehicleClasses: ["sub"],
@@ -49,7 +60,12 @@ export const failsafePage: FcPageSpec = {
     },
     {
       id: "gcs", title: "gcsLoss", firmware: ["ardupilot"],
-      fields: [...on(NOT_PLANES, "FS_GCS_ENABLE", "FS_GCS_TIMEOUT"), ...on(PLANES, "FS_GCS_ENABL")],
+      fields: [
+        ...on(["rover"], "FS_GCS_ENABLE"),
+        { param: "FS_GCS_ENABLE", label: "lossAction", vehicleClasses: ["copter", "sub"] },
+        { param: "FS_GCS_TIMEOUT", label: "lossDelay", vehicleClasses: NOT_PLANES },
+        ...on(PLANES, "FS_GCS_ENABL"),
+      ],
     },
     {
       id: "battery", title: "batteryLevels", help: "batteryTriggersHelp", firmware: ["ardupilot"],
@@ -61,7 +77,8 @@ export const failsafePage: FcPageSpec = {
     {
       id: "estimate", title: "positionLoss", help: "positionLossHelp", firmware: ["ardupilot"],
       fields: [
-        ...on(NOT_PLANES, "FS_EKF_ACTION"), ...fields("FS_EKF_THRESH"), ...on(NOT_PLANES, "FS_CRASH_CHECK"),
+        { param: "FS_EKF_ACTION", label: "lossAction", vehicleClasses: NOT_PLANES },
+        ...fields("FS_EKF_THRESH"), ...on(NOT_PLANES, "FS_CRASH_CHECK"),
         ...on(["copter"], "FS_VIBE_ENABLE", "FS_DR_ENABLE", "FS_DR_TIMEOUT"),
         ...on(["sub"], "FS_TERRAIN_ENAB"), ...on(["copter", "plane", "vtol", "sub"], "TERRAIN_ENABLE"),
       ],
@@ -70,7 +87,10 @@ export const failsafePage: FcPageSpec = {
       id: "hull", title: "hullSensors", firmware: ["ardupilot"], vehicleClasses: ["sub"],
       fields: fields("FS_LEAK_ENABLE", "FS_PRESS_ENABLE", "FS_PRESS_MAX", "FS_TEMP_ENABLE", "FS_TEMP_MAX"),
     },
-    { id: "fence", title: "fenceBreach", help: "fenceBreachHelp", firmware: ["ardupilot"], fields: fields("FENCE_ENABLE", "FENCE_ACTION") },
+    {
+      id: "fence", title: "fenceBreach", help: "fenceBreachHelp", firmware: ["ardupilot"],
+      fields: [{ param: "FENCE_ENABLE", label: "enabled" }, { param: "FENCE_ACTION", label: "fenceAction" }],
+    },
     { id: "options", title: "failsafeOptions", firmware: ["ardupilot"], vehicleClasses: ["copter", "rover"], fields: fields("FS_OPTIONS") },
     { id: "switches", title: "rcSwitches", help: "rcSwitchesHelp", firmware: ["ardupilot"], match: /^RC\d+_OPTION$/ },
 

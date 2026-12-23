@@ -34,8 +34,8 @@ const GROUPS = {
   bridge: [
     { param: "CAN_SLCAN_CPORT", label: "canBridged" },
     { param: "CAN_SLCAN_SERNUM", label: "canBridgePort" },
-    { param: "CAN_SLCAN_TIMOUT", label: "passTimeout" },
-    { param: "CAN_SLCAN_SDELAY", label: "startDelay" },
+    { param: "CAN_SLCAN_TIMOUT", label: "passTimeout", unit: "s" },
+    { param: "CAN_SLCAN_SDELAY", label: "startDelay", unit: "s" },
   ],
 } satisfies Record<string, FcFieldSpec[]>;
 

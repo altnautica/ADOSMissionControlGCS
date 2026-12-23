@@ -8,7 +8,7 @@
  */
 
 import { useTranslations } from "next-intl";
-import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useOptionName } from "./use-option-name";
 import { PortsDiagram } from "./PortsVisual";
 import type { FcVisualProps } from "./types";
 
@@ -16,8 +16,7 @@ const RELAYS = Array.from({ length: 16 }, (_, i) => i + 1);
 
 export function RelayVisual({ values, dirty }: FcVisualProps) {
   const t = useTranslations("fcVisuals.relays");
-  const metadata = useParamMetadataMap();
-  const named = (param: string, value: number) => metadata.get(param)?.values?.get(value) ?? String(value);
+  const named = useOptionName();
   const relays = RELAYS.flatMap((n) => {
     const param = `RELAY${n}_FUNCTION`;
     const use = values.get(param);

@@ -94,7 +94,7 @@ export function HardwareStatusPanel() {
           surface="inset"
           label={tStrip("temp")}
           value={temp?.toFixed(0)}
-          unit="°"
+          unit="°C"
           tone={toneAbove(temp, { warn: 70, crit: 80 })}
           stale={stale}
         />

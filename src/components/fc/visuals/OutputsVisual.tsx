@@ -129,7 +129,8 @@ export function OutputBarsDrawing({ outputs, reported = true, none }: {
               ),
             )}
             {o.trim !== undefined && <path d={`M${x + width / 2 + 1} ${y(o.trim)}l6 -4v8z`} className="fill-status-warning" />}
-            <Label x={x} y={TOP + TALL + 14} tone="ink" size={slot < 18 ? 8 : 11} bold>{o.n}</Label>
+            {/* With a few outputs there is room to say what the number is. */}
+            <Label x={x} y={TOP + TALL + 14} tone="ink" size={slot < 18 ? 8 : 11} bold>{slot >= 56 ? t("output", { n: o.n }) : o.n}</Label>
             {slot >= 26 && <Label x={x} y={TOP + TALL + 29} size={9} textRef={bind(i, "value")} />}
           </g>
         );

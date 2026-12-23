@@ -153,7 +153,7 @@ export function Select({
           !isFocused && !opt.disabled && "hover:bg-bg-tertiary/50",
         )}>
         <div className="flex-1 min-w-0">
-          <div className="text-ui text-text-primary truncate">{opt.label}</div>
+          <div className="text-ui leading-snug break-words text-text-primary">{opt.label}</div>
           {opt.description && <div className="text-2xs text-text-tertiary mt-0.5 leading-tight">{opt.description}</div>}
         </div>
         {isSelected && <Check size={14} className="text-accent-primary shrink-0 mt-0.5" />}
@@ -191,6 +191,7 @@ export function Select({
         // `role="combobox"` requires aria-controls as well as aria-expanded;
         // without it assistive tech cannot find the popup it opens.
         aria-controls={`${selectId}-listbox`}
+        title={selectedOption?.label}
         disabled={disabled} onClick={toggle} onKeyDown={handleKeyDown}
         className={cn("relative w-full rounded-md px-2 pr-7 bg-bg-tertiary border border-border-default text-text-primary text-left",
           compact ? "h-7 text-xs" : "h-8 text-ui",

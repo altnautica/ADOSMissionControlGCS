@@ -14,16 +14,17 @@ import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { ConfigNumberField, ConfigToggleField } from "./ConfigFields";
 
 const CELL_FIELDS = [
-  { key: "low_cell_mv", name: "lowCellMv" },
-  { key: "critical_cell_mv", name: "criticalCellMv" },
-  { key: "cell_divergence_mv", name: "cellDivergenceMv" },
+  { key: "low_cell_mv", name: "lowCellMv", unit: "mV" },
+  { key: "critical_cell_mv", name: "criticalCellMv", unit: "mV" },
+  { key: "cell_divergence_mv", name: "cellDivergenceMv", unit: "mV" },
 ] as const;
 
 const TREND_FIELDS = [
-  { key: "voltage_drop_mv_per_s", name: "voltageDropMvPerS" },
-  { key: "temp_spike_dc_per_s", name: "tempSpikeDcPerS" },
-  { key: "predictive_window_s", name: "predictiveWindowS" },
-  { key: "reserve_percent", name: "reservePercent" },
+  { key: "voltage_drop_mv_per_s", name: "voltageDropMvPerS", unit: "mV/s" },
+  // Stored in tenths of a degree, which its label says.
+  { key: "temp_spike_dc_per_s", name: "tempSpikeDcPerS", unit: undefined },
+  { key: "predictive_window_s", name: "predictiveWindowS", unit: "s" },
+  { key: "reserve_percent", name: "reservePercent", unit: "%" },
 ] as const;
 
 export function BatterySection() {
@@ -33,6 +34,7 @@ export function BatterySection() {
       key={f.key}
       configKey={`battery.${f.key}`}
       label={t(`${f.name}Label`)}
+      unit={f.unit}
       help={t(`${f.name}Hint`)}
       rule={
         f.key === "critical_cell_mv"

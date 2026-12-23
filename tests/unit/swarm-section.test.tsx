@@ -166,13 +166,13 @@ describe("SwarmSection formation", () => {
 describe("SwarmSection flocking", () => {
   it("states the float weight each stored percent will apply as", () => {
     renderSection();
-    fireEvent.click(screen.getByRole("button", { name: "About Separation gain (%)" }));
+    fireEvent.click(screen.getByRole("button", { name: "About Separation gain" }));
     expect(screen.getByText(/Applies as 1\.50\./)).toBeTruthy();
   });
 
   it("writes a gain as the integer percent, not the float", async () => {
     const { setValue } = renderSection();
-    editAndSave("Cohesion gain (%)", "85");
+    editAndSave("Cohesion gain", "85");
     await waitFor(() =>
       expect(setValue).toHaveBeenCalledWith("swarm.flock.cohesion", "85"),
     );
@@ -182,7 +182,7 @@ describe("SwarmSection flocking", () => {
 describe("SwarmSection separation gate", () => {
   it("holds a safety-envelope write behind a confirm and applies it on accept", async () => {
     const { setValue } = renderSection();
-    editAndSave("Repulsion radius (m)", "12");
+    editAndSave("Repulsion radius", "12");
 
     // Nothing written yet — the dialog is the gate, not a notification.
     expect(setValue).not.toHaveBeenCalled();
@@ -196,7 +196,7 @@ describe("SwarmSection separation gate", () => {
 
   it("writes nothing when the operator cancels the confirm", () => {
     const { setValue } = renderSection();
-    editAndSave("Hard floor (m)", "2");
+    editAndSave("Hard floor", "2");
     fireEvent.click(screen.getByText("Cancel"));
     expect(setValue).not.toHaveBeenCalled();
   });
@@ -205,7 +205,7 @@ describe("SwarmSection separation gate", () => {
 describe("SwarmSection separation order", () => {
   it("refuses a repulsion radius at or below the hard floor", () => {
     const { setValue } = renderSection();
-    editAndSave("Repulsion radius (m)", "4");
+    editAndSave("Repulsion radius", "4");
     expect(screen.getByText("The repulsion radius must be larger than the hard floor.")).toBeTruthy();
     expect(screen.queryByText("Change it")).toBeNull();
     expect(setValue).not.toHaveBeenCalled();
@@ -213,9 +213,9 @@ describe("SwarmSection separation order", () => {
 
   it("judges the pair as edited, not as stored", () => {
     renderSection();
-    fireEvent.change(screen.getByLabelText("Hard floor (m)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Hard floor"), { target: { value: "9" } });
     expect(screen.getByRole("alert").textContent).toContain("larger than the hard floor");
-    fireEvent.change(screen.getByLabelText("Repulsion radius (m)"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("Repulsion radius"), { target: { value: "15" } });
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

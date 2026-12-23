@@ -10,7 +10,7 @@
 
 import { useTranslations } from "next-intl";
 import { ArrowRight, BatteryLow, Compass, Hexagon, Home, OctagonX, Pause, PlaneLanding, Radio, RadioTower, TriangleAlert, type LucideIcon } from "lucide-react";
-import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { useOptionName } from "./use-option-name";
 import type { VehicleClass } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
 import type { FcValues, FcVisualProps } from "./types";
@@ -130,13 +130,13 @@ export function failsafeRows(values: FcValues, vehicleClass: string | null): Fai
 
 export function FailsafeVisual({ values, dirty }: FcVisualProps) {
   const t = useTranslations("fcVisuals.failsafe");
-  const metadata = useParamMetadataMap();
+  const optionName = useOptionName();
   const rows = failsafeRows(values, useVehicle().vehicleClass);
   if (rows.length === 0) return <p className="m-auto text-xs text-text-tertiary">{t("none")}</p>;
   return (
-    <ul aria-label={t("label")} className="flex h-full min-h-[220px] flex-col justify-center gap-1.5">
+    <ul data-list aria-label={t("label")} className="flex flex-col gap-1.5">
       {rows.map((row) => {
-        const label = metadata.get(row.param)?.values?.get(row.value) ?? String(row.value);
+        const label = optionName(row.param, row.value);
         const outcome = outcomeOf(label);
         const Outcome = row.off ? TriangleAlert : OUTCOME_ICON[outcome];
         const Trigger = row.icon;
@@ -154,7 +154,9 @@ export function FailsafeVisual({ values, dirty }: FcVisualProps) {
               <Trigger size={16} className="shrink-0 text-text-tertiary" aria-hidden />
               <span className="min-w-0">
                 <span className="block truncate text-xs text-text-primary">{t(`trigger.${row.id}`)}</span>
-                {row.after && <span className="block font-mono text-2xs text-text-tertiary">{row.after}</span>}
+                {row.after && (row.id === "position"
+                  ? <span className="block text-2xs text-text-tertiary">{t("errorAbove", { value: row.after })}</span>
+                  : <span className="block font-mono text-2xs text-text-tertiary">{row.after}</span>)}
               </span>
             </span>
             <ArrowRight size={14} className={cn("shrink-0", row.off ? "text-text-tertiary/40" : "text-text-tertiary")} aria-hidden />

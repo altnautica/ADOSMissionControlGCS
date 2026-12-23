@@ -61,6 +61,7 @@ export function SetupOverview() {
 
   return (
     <FcPage
+      readsOnly
       id="setup-overview"
       title={t("title")}
       help={t("help")}

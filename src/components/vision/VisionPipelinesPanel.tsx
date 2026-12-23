@@ -159,10 +159,7 @@ function PipelineRow({
         <div className="text-xs tabular-nums text-text-primary">
           {p.detectionCount}
           {p.lockedCount > 0 ? (
-            <span style={{ color: "var(--status-success, #22c55e)" }}>
-              {" "}
-              ·{p.lockedCount}🔒
-            </span>
+            <span className="font-sans text-2xs text-status-success"> {t("lockedCount", { count: p.lockedCount })}</span>
           ) : null}
         </div>
         <div className="text-2xs text-text-tertiary">
@@ -200,7 +197,7 @@ function IdleModelRow({
           {m.id}
         </div>
         <div className="font-mono text-2xs text-text-tertiary">
-          {[m.kind, m.execution].filter(Boolean).join(" · ")}
+          {[m.kind, m.execution === "plugin_side" ? t("inExtension") : m.execution === "engine_run" ? null : m.execution].filter(Boolean).join(" · ")}
         </div>
         <ModelMetricsLine model={m} />
         <div className="mt-0.5">

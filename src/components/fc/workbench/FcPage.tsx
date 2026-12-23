@@ -44,6 +44,8 @@ interface FcPageProps {
   /** Reads the page again. Unsaved edits are asked about first. */
   onRefresh?: () => void;
   changes?: PageChanges;
+  /** Only shows what the vehicle reports: nothing on it is written, so an armed vehicle needs no notice. */
+  readsOnly?: boolean;
 }
 
 export function FcPage({ id, title, help, actions, visual, children, below, loading = false, error, onRefresh, changes }: FcPageProps) {
@@ -67,7 +69,7 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
             )}
           </div>
         </header>
-        {isArmed && (
+        {isArmed && !readsOnly && (
           <p className="flex items-center gap-2 rounded-md bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
             <ShieldAlert size={14} className="shrink-0" aria-hidden />
             {lockMessage}
@@ -83,8 +85,9 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
         {absent ? <NothingHere /> : visual ? (
           <div className={cn("grid content-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]", !below && "flex-1")}>
             <div className="min-w-0">
+              {/* A drawing needs the height for its text; a list (`data-list`) is as tall as its rows. */}
               <Card
-                className="h-auto! max-h-[420px] min-h-[260px] @min-[980px]:sticky @min-[980px]:top-4 @min-[980px]:aspect-[4/3] @min-[980px]:max-h-[70dvh] @min-[980px]:w-full"
+                className="h-auto! max-h-[420px] min-h-[320px] has-[[data-list]]:min-h-0 @min-[980px]:sticky @min-[980px]:top-4 @min-[980px]:aspect-[4/3] @min-[980px]:max-h-[70dvh] @min-[980px]:w-full @min-[980px]:has-[[data-list]]:aspect-auto"
                 bodyClassName="grid overflow-hidden @min-[980px]:overflow-y-auto"
               >
                 {visual}
@@ -131,7 +134,7 @@ export function FcGroups({ count, children }: { count: number; children: ReactNo
   // the card there would touch whatever comes under the columns.
   return (
     <div className={cn("columns-1 gap-3", COLUMNS[Math.min(count, 3) - 1])}>
-      {Children.map(children, (card) => <div className="break-inside-avoid pb-3">{card}</div>)}
+      {Children.toArray(children).map((card, i) => <div key={i} className="break-inside-avoid pb-3">{card}</div>)}
     </div>
   );
 }

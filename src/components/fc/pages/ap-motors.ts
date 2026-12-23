@@ -15,7 +15,9 @@ const ThrustCurveVisual = dynamic(() => import("@/components/fc/visuals/CurveVis
 
 /** `elsewhere` matches the names another page of the same vehicle has. */
 function motors(id: string, vehicleClasses: VehicleClass[], prefix: string, elsewhere?: RegExp): FcGroupSpec[] {
-  const named = (...stems: string[]) => fields(...stems.map((stem) => `${prefix}_${stem}`).filter((param) => !elsewhere?.test(param)));
+  const named = (...stems: string[]) => fields(...stems.map((stem) => `${prefix}_${stem}`).filter((param) => !elsewhere?.test(param)))
+    // Stored from 0 to 1; the drawing beside them counts percent.
+    .map((field) => (/_(SPIN_(ARM|MIN|MAX)|THST_HOVER)$/.test(field.param) ? { ...field, scale: 100, step: 1, unit: "%" } : field));
   return [
     { id: `${id}-spin`, title: "motorSpin", help: "motorSpinHelp", vehicleClasses, fields: named("SPIN_ARM", "SPIN_MIN", "SPIN_MAX", "THST_HOVER", "HOVER_LEARN") },
     { id: `${id}-curve`, title: "thrustCurve", help: "thrustCurveHelp", vehicleClasses, fields: named("THST_EXPO", "BAT_VOLT_MAX", "BAT_VOLT_MIN", "BAT_CURR_MAX", "BAT_IDX") },

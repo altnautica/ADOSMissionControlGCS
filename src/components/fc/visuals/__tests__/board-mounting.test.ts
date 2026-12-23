@@ -9,9 +9,9 @@ import { boardMounting } from "../AttitudeVisual";
 const read = (entries: Record<string, number>, option?: string) => boardMounting(new Map(Object.entries(entries)), () => option);
 
 it("reads iNav's tenths of a degree and Betaflight's whole degrees", () => {
-  expect(read({ align_board_yaw: 900 })).toEqual({ label: "90 °", yaw: 90 });
-  expect(read({ align_board_yaw: 455 })).toEqual({ label: "45.5 °", yaw: 45.5 });
-  expect(read({ BF_ALIGN_BOARD_YAW: -90 })).toEqual({ label: "-90 °", yaw: -90 });
+  expect(read({ align_board_yaw: 900 })).toEqual({ label: "90°", yaw: 90 });
+  expect(read({ align_board_yaw: 455 })).toEqual({ label: "45.5°", yaw: 45.5 });
+  expect(read({ BF_ALIGN_BOARD_YAW: -90 })).toEqual({ label: "-90°", yaw: -90 });
 });
 
 it("does not draw a turn for a board that is also tipped over", () => {

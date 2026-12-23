@@ -124,6 +124,7 @@ export function MavlinkInspectorPage() {
 
   return (
     <FcPage
+      readsOnly
       id="mavlink"
       title={tNav("mavlinkInspector")}
       help={t("inspectorHelp")}

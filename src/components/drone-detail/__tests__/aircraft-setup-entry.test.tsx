@@ -92,6 +92,6 @@ describe("Aircraft setup names its drone", () => {
   it("puts Aircraft setup beside the overview in the drone's Setup nav, reachable without the FC link", () => {
     const entry = FC_PAGES.find((p) => p.id === "aircraft-setup");
     expect(entry).toMatchObject({ section: "overview", agentSide: true });
-    expect(entry?.when).toBeUndefined();
+    expect(entry?.when?.firmware).toBeUndefined();
   });
 });

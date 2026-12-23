@@ -13,7 +13,7 @@ import { SensorHealthGrid } from "@/components/indicators/SensorHealthGrid";
 
 export function PreArmVisual() {
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div data-list className="flex min-w-0 flex-col gap-4">
       <PreArmChecks />
       <SensorHealthGrid />
     </div>

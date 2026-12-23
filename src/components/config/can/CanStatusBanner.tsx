@@ -24,11 +24,9 @@ import { useSlcanModeStore } from "@/stores/slcan-mode-store";
 import { useClockTick } from "@/lib/agent/freshness";
 import type { FcValues } from "@/components/fc/workbench/page-spec";
 
+/** In the unit of the speed field below it. */
 function formatBitrate(value: number | undefined): string {
-  if (!value || value <= 0) return "—";
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(value % 1_000 === 0 ? 0 : 1)}k`;
-  return String(value);
+  return value && value > 0 ? `${value / 1_000} kbit/s` : "—";
 }
 
 export function CanStatusBanner({ values }: { values: FcValues }) {
