@@ -7,7 +7,7 @@
  * read from it, so the demo can never advertise something the published
  * extension does not have. `node scripts/sync-demo-extensions.mjs` rewrites
  * the `*.generated.ts` mirrors from the newest releases (`--check` reports a
- * mirror that lags).
+ * mirror that lags, `--local` reads a checkout instead).
  *
  * @license GPL-3.0-only
  */

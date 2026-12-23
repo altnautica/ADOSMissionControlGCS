@@ -453,6 +453,7 @@
     "dialogLabel": "મિશન કંટ્રોલ સેટઅપ"
   },
   "common": {
+    "noLiveData": "લાઇવ ડેટા નથી",
     "save": "સાચવો",
     "cancel": "રદ કરો",
     "back": "પાછા",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "લાઇવ ડેટા નથી",
     "battery": {
       "label": "બેટરી, {low} પર નીચી, {critical} પર ગંભીર",
       "voltage": "વોલ્ટેજ",

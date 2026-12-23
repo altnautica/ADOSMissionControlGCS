@@ -108,7 +108,7 @@ export function getMockNavigationHealth(): NavigationHealth {
   return {
     opticalFlowSupported: true,
     rangefinderTopology: "companion",
-    recommendedCameraId: "/dev/video0",
+    recommendedCameraId: "belly",
     flowQuality,
     flowRateHz: Math.round(jitter(29.6, 0.3) * 10) / 10,
     flowDistanceM: distanceM,

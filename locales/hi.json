@@ -453,6 +453,7 @@
     "dialogLabel": "मिशन कंट्रोल सेटअप"
   },
   "common": {
+    "noLiveData": "लाइव डेटा नहीं",
     "save": "सेव करें",
     "cancel": "रद्द करें",
     "back": "वापस",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "लाइव डेटा नहीं",
     "battery": {
       "label": "बैटरी, {low} पर कम, {critical} पर गंभीर",
       "voltage": "वोल्टेज",

@@ -28,16 +28,16 @@ import {
 } from "./mock-navigation";
 import { TelemetryCharts, TourOrchestrator, type Translate } from "./navigation-demo-tour";
 
-const OK = "var(--vn-ok, #34d399)";
-const WARN = "var(--vn-warn, #f59e0b)";
-const ERROR = "var(--vn-error, #ef4444)";
-const MUTED = "var(--vn-muted, #6b7280)";
-const TEXT_2 = "var(--vn-text-2, #cbd5e1)";
-const TEXT_3 = "var(--vn-text-3, #94a3b8)";
-const BORDER = "var(--vn-border, rgba(255,255,255,0.08))";
+const OK = "var(--status-success, #22C55E)";
+const WARN = "var(--status-warning, #F59E0B)";
+const ERROR = "var(--status-error, #F25050)";
+const MUTED = "var(--text-tertiary, #909090)";
+const TEXT_2 = "var(--text-secondary, #B4B4B4)";
+const TEXT_3 = "var(--text-secondary, #B4B4B4)";
+const BORDER = "var(--border-default, #222222)";
 
 const card: CSSProperties = {
-  background: "var(--vn-surface, rgba(255,255,255,0.02))",
+  background: "var(--bg-secondary, #101010)",
   border: `1px solid ${BORDER}`,
   borderRadius: "0.5rem",
   padding: "0.875rem 1rem",
@@ -141,7 +141,7 @@ function StatePill({ state, tr }: { state: string; tr: Translate }) {
 
 function Row({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div style={{ ...spread, padding: "0.25rem 0", borderBottom: "1px solid var(--vn-border, rgba(255,255,255,0.04))" }}>
+    <div style={{ ...spread, padding: "0.25rem 0", borderBottom: "1px solid var(--border-default, #222222)" }}>
       <span style={label}>{name}</span>
       <span style={value}>{children}</span>
     </div>
@@ -273,7 +273,7 @@ function NavigationDemoPanel({ host }: { host: InlineHostApi }) {
   return (
     <div
       data-testid="vn-navigation-tab"
-      style={{ position: "relative", display: "flex", flexDirection: "column", gap: "0.75rem", padding: "0.875rem", background: "var(--vn-bg, #0A0A0A)", color: "var(--vn-text, #EDEDED)", minHeight: "100%", boxSizing: "border-box", ...(themeVars as CSSProperties) }}
+      style={{ position: "relative", display: "flex", flexDirection: "column", gap: "0.75rem", padding: "0.875rem", background: "var(--bg-primary, #000000)", color: "var(--text-primary, #EDEDED)", minHeight: "100%", boxSizing: "border-box", ...(themeVars as CSSProperties) }}
     >
       <header style={spread}>
         <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>{tr("navigation.tabTitle", "Navigation")}</h2>
@@ -282,7 +282,7 @@ function NavigationDemoPanel({ host }: { host: InlineHostApi }) {
             type="button"
             onClick={() => setTourReplay(true)}
             data-testid="vn-tour-replay"
-            style={{ background: "transparent", border: "none", color: "var(--vn-text-muted, #94a3b8)", fontSize: "0.7rem", cursor: "pointer", padding: 0, textDecoration: "underline" }}
+            style={{ background: "transparent", border: "none", color: "var(--text-secondary, #B4B4B4)", fontSize: "0.7rem", cursor: "pointer", padding: 0, textDecoration: "underline" }}
           >
             {tr("navigation.tour.replay", "Replay tour")}
           </button>
@@ -360,7 +360,7 @@ function NavigationDemoPanel({ host }: { host: InlineHostApi }) {
         <h3 style={heading}>Flow health</h3>
         <div>
           <div style={spread}><span style={label}>Flow quality</span><span style={value}>{quality === null ? "—" : `${quality}/255`}</span></div>
-          <div role="progressbar" aria-valuemin={0} aria-valuemax={255} aria-valuenow={quality ?? 0} style={{ height: "0.5rem", marginTop: "0.25rem", background: "var(--vn-surface-2, rgba(255,255,255,0.06))", borderRadius: 9999, overflow: "hidden" }}>
+          <div role="progressbar" aria-valuemin={0} aria-valuemax={255} aria-valuenow={quality ?? 0} style={{ height: "0.5rem", marginTop: "0.25rem", background: "var(--bg-tertiary, #1B1B1B)", borderRadius: 9999, overflow: "hidden" }}>
             <div style={{ width: `${quality === null ? 0 : Math.min(100, (quality / 255) * 100)}%`, height: "100%", background: qualityColor, transition: "width 200ms linear" }} />
           </div>
         </div>

@@ -160,7 +160,7 @@ describe("what the vehicle holds", () => {
 
   it("says once that nothing is stored, not on every row", () => {
     const { container } = renderPanel({ parameters: [DISTANCE, MODE] });
-    expect(screen.getByText(/^Nothing is stored on this drone yet/)).toBeTruthy();
+    expect(screen.getByText(/^Nothing is stored yet/)).toBeTruthy();
     expect(within(container).queryByText("Default")).toBeNull();
   });
 

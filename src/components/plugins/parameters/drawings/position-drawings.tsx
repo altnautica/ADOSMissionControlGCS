@@ -182,7 +182,7 @@ export function SideViewDrawing(props: BoundDrawingProps) {
           <Label x={(at.x + SUBJECT_X) / 2} y={GROUND + 24} tone="ink" size={12}>{distance.text}</Label>
         </g>
       )}
-      {tilt?.value !== undefined && <Label x={tiltEnd.x + 14} y={tiltEnd.y} anchor="start" size={11}>{tilt.text}</Label>}
+      {tilt?.value !== undefined && <Label x={tiltEnd.x} y={tiltEnd.y - 16} size={11}>{tilt.text}</Label>}
       {height?.live !== undefined && <LiveMark at={{ x: at.x, y: GROUND - height.live * scale }} text={height.liveText} />}
       {tilt?.value !== undefined && (
         <Handle
@@ -236,13 +236,16 @@ export function CameraConeDrawing(props: BoundDrawingProps) {
   const { panel } = props;
   const t = useTranslations("plugins.drawings");
   const fov = drawnRole(props, "fov", [0, 180]);
-  const pitch = drawnRole(props, "pitch", [0, 90]);
+  const elevation = drawnRole(props, "elevation", [-90, 90]);
+  const pitch = drawnRole(props, "pitch", [0, 90]) ?? elevation;
+  // Degrees down from level per unit of the setting.
+  const down = pitch === elevation ? -1 : 1;
   const above: Point = { x: pitch ? 100 : 200, y: 172 };
   const side: Point = { x: fov ? 240 : 130, y: 66 };
   const reach = 104;
   const half = (fov?.value ?? 0) / 2;
   const edge = polar(above, reach, half);
-  const aim = polar(side, reach, 90 + (pitch?.value ?? 0));
+  const aim = polar(side, reach, 90 + down * (pitch?.value ?? 0));
   return (
     <DrawingFrame interactive height={236} label={t("cone", { fov: fov?.text ?? "—", pitch: pitch?.text ?? "—" })}>
       {fov && (
@@ -279,12 +282,12 @@ export function CameraConeDrawing(props: BoundDrawingProps) {
           <Label x={side.x + reach + 18} y={side.y - 10} anchor="end" size={10}>{t("level")}</Label>
           {pitch.value !== undefined && (
             <>
-              <path d={wedgePath(side, 44, 90, 90 + pitch.value)} className="fill-accent-primary/20" />
+              <path d={wedgePath(side, 44, 90 + Math.min(0, down * pitch.value), 90 + Math.max(0, down * pitch.value))} className="fill-accent-primary/20" />
               <line x1={side.x} y1={side.y} x2={aim.x} y2={aim.y} className="stroke-accent-primary" strokeWidth={2} />
             </>
           )}
           <circle cx={side.x} cy={side.y} r={7} className="fill-text-primary" />
-          {pitch.live !== undefined && <LiveMark at={polar(side, reach, 90 + pitch.live)} text={pitch.liveText} />}
+          {pitch.live !== undefined && <LiveMark at={polar(side, reach, 90 + down * pitch.live)} text={pitch.liveText} />}
           <Label x={side.x + 60} y={204} tone="ink" size={14} bold>{pitch.text}</Label>
           <Label x={side.x + 60} y={222} size={11}>{pitch.label}</Label>
           {pitch.value !== undefined && (
@@ -296,8 +299,8 @@ export function CameraConeDrawing(props: BoundDrawingProps) {
               min={pitch.min}
               max={pitch.max}
               disabled={!pitch.movable}
-              onMove={(p) => panel.stage(pitch.key, nearestTurn(bearing(side, p) - 90, (pitch.min + pitch.max) / 2))}
-              onStep={({ x, y }) => panel.nudge(pitch.key, x || -y)}
+              onMove={(p) => panel.stage(pitch.key, nearestTurn(down * (bearing(side, p) - 90), (pitch.min + pitch.max) / 2))}
+              onStep={({ x, y }) => panel.nudge(pitch.key, x || -down * y)}
               onRelease={() => panel.release(pitch.key)}
             />
           )}

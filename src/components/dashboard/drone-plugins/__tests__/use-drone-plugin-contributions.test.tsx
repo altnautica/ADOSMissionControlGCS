@@ -89,9 +89,8 @@ describe("useDronePluginContributions", () => {
     const { result: r2 } = renderHook(() =>
       useDronePluginContributions("charlie-3"),
     );
-    expect(r2.current.map((c) => c.pluginId)).toEqual([
-      "com.altnautica.thermal-flir-lepton-usb",
-    ]);
+    // The thermal camera has settings and an overlay, and no tab.
+    expect(r2.current).toEqual([]);
 
     const { result: r3 } = renderHook(() =>
       useDronePluginContributions("delta-4"),

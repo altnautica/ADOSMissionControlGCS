@@ -2,8 +2,9 @@
  * @license GPL-3.0-only
  *
  * The plugin detail page reads and changes the plugin on its node's agent
- * only: with no reachable agent it says not found, a removal goes to the
- * agent, and the node's stop reason is shown when it has one.
+ * only: a node out of reach, a failed read and a plugin that is not there are
+ * told apart, a removal goes to the agent, and the node's stop reason is shown
+ * when it has one.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -11,6 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 
 import messages from "../../../../../locales/en.json";
+import { PluginAgentError } from "@/lib/agent/plugin-client";
 import type { PluginAgentManifestDetail } from "@/lib/agent/plugin-client-types";
 import PluginDetailPage from "../[id]/page";
 
@@ -18,6 +20,7 @@ const toast = vi.fn();
 const push = vi.fn();
 const agentRemove = vi.fn(async (_id: string) => undefined);
 const node = { attached: true };
+const agentGet = vi.fn();
 const detail: { current: PluginAgentManifestDetail } = { current: makeDetail(null) };
 
 function makeDetail(failureReason: string | null): PluginAgentManifestDetail {
@@ -52,15 +55,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("device=dev-1"),
   useRouter: () => ({ push }),
 }));
-vi.mock("@/components/command/settings/use-node-direct-agent", () => ({
-  useNodeDirectAgent: () =>
-    node.attached ? { agentUrl: "http://192.168.1.50:8080", apiKey: "k", client: null } : null,
-}));
-vi.mock("@/lib/agent/plugin-client", () => ({
-  PluginAgentClient: class {
-    get = async () => detail.current;
-    remove = agentRemove;
-  },
+vi.mock("@/lib/plugins/node-agent-reach", () => ({
+  resolveNodeAgentReach: () =>
+    node.attached ? { hostUrl: "http://192.168.1.50:8080", apiKey: "k", peerDeviceId: null } : null,
+  pluginClientForReach: () => ({ get: agentGet, remove: agentRemove }),
 }));
 vi.mock("@/components/plugins/PluginSettingsSections", () => ({
   PluginSettingsSections: () => null,
@@ -83,14 +81,32 @@ beforeEach(() => {
   agentRemove.mockClear();
   node.attached = true;
   detail.current = makeDetail(null);
+  agentGet.mockReset().mockImplementation(async () => detail.current);
 });
 
 describe("PluginDetailPage", () => {
-  it("shows not found with the back link when no agent is reachable", async () => {
+  it("says the node is out of reach, not that the extension is missing", async () => {
     node.attached = false;
     await renderPage();
-    expect(screen.queryByText(messages.plugins.detail.loading)).toBeNull();
+    expect(screen.getByText(messages.plugins.detail.unreachable)).toBeTruthy();
+    expect(screen.queryByText(messages.plugins.detail.notFound)).toBeNull();
+  });
+
+  it("gives the reason a read failed, and reads again on Retry", async () => {
+    agentGet.mockRejectedValueOnce(new PluginAgentError(1, "host_io", "the plugin host is restarting"));
+    await renderPage();
+    expect(screen.getByRole("status").textContent).toContain("the plugin host is restarting");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: messages.common.retry }));
+    });
+    expect(screen.getByText("Thermal")).toBeTruthy();
+  });
+
+  it("says not installed only when the node says so", async () => {
+    agentGet.mockRejectedValueOnce(new PluginAgentError(14, "not_found", "plugin com.example.thermal not installed"));
+    await renderPage();
     expect(screen.getByText(messages.plugins.detail.notFound)).toBeTruthy();
+    agentGet.mockRejectedValueOnce(new TypeError("Failed to fetch"));
   });
 
   it("removes the plugin on the node's agent", async () => {

@@ -453,6 +453,7 @@
     "dialogLabel": "Configuration du centre de contrôle"
   },
   "common": {
+    "noLiveData": "Pas de données en direct",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "back": "Retour",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "Pas de données en direct",
     "battery": {
       "label": "Batterie, faible à {low}, critique à {critical}",
       "voltage": "Tension",

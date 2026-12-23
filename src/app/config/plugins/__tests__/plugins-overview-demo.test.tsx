@@ -19,7 +19,7 @@ vi.mock("@/lib/utils", async (orig) => ({
 vi.mock("@/stores/local-plugin-installs-store", () => ({
   useLocalPluginInstallsStore: (sel: (s: { installs: unknown[] }) => unknown) => sel({ installs: [] }),
 }));
-vi.mock("@/hooks/use-node-plugin-list", () => ({ useLanNodePluginLists: () => ({}) }));
+vi.mock("@/hooks/use-node-plugin-list", () => ({ useLanNodePluginLists: () => ({ lists: {}, reading: [] }) }));
 vi.mock("@/hooks/use-fleet-nodes", () => ({ useFleetNodes: () => [] }));
 vi.mock("@/components/dashboard/drone-plugins/RegistryPluginGrid", () => ({ RegistryPluginGrid: () => null }));
 vi.mock("../installed-item", () => ({

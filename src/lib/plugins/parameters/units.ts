@@ -2,7 +2,7 @@
  * @module plugins/parameters/units
  * @description How a setting's number is shown. The stored value keeps the
  * manifest's unit; a value in metres or metres per second is shown, and typed,
- * in the operator's unit system.
+ * in the operator's unit system, and radians in degrees.
  * @license GPL-3.0-only
  */
 
@@ -27,6 +27,14 @@ const clean = (n: number): string => String(Number(n.toPrecision(12)));
 
 export function unitView(declared: string | undefined, system: UnitSystem): UnitView {
   const unit = declared === undefined ? undefined : (SHOWN_UNIT[declared] ?? declared);
+  // Nobody reads an angle in radians, whichever units they use.
+  if (unit === "rad") {
+    return {
+      unit: "°",
+      text: (value) => String(Number(((value * 180) / Math.PI).toFixed(1))),
+      stored: (typed) => (typed * Math.PI) / 180,
+    };
+  }
   const kind = unit === undefined ? undefined : CONVERTED[unit];
   if (system === "metric" || !kind) return { unit, text: clean, stored: (typed) => typed };
   const one = measure(kind, 1, system);

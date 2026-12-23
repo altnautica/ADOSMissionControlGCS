@@ -453,6 +453,7 @@
     "dialogLabel": "Mission Control அமைவு"
   },
   "common": {
+    "noLiveData": "நேரடித் தரவு இல்லை",
     "save": "சேமி",
     "cancel": "ரத்துசெய்",
     "back": "பின்செல்",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "நேரடித் தரவு இல்லை",
     "battery": {
       "label": "பேட்டரி, குறைவு: {low}, மிக ஆபத்து: {critical}",
       "voltage": "மின்னழுத்தம்",

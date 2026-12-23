@@ -453,6 +453,7 @@
     "dialogLabel": "관제 설정"
   },
   "common": {
+    "noLiveData": "실시간 데이터 없음",
     "save": "저장",
     "cancel": "취소",
     "back": "뒤로",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "실시간 데이터 없음",
     "battery": {
       "label": "배터리, 낮음 기준 {low}, 심각 기준 {critical}",
       "voltage": "전압",

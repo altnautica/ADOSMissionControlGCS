@@ -86,6 +86,9 @@ describe("the other drawings move their settings", () => {
   it.each([
     ["side-view", { height: "a", distance: "b" }, [number("a", 2, 20, 4), number("b", 3, 30, 6)], "a, b", { x: 340 - 22.5 * 10, y: 246 - 22.5 * 5 }, { a: "5", b: "10" }],
     ["camera-cone", { fov: "a" }, [number("a", 30, 160, 60)], "a", { x: 300, y: 72 }, { a: "90" }],
+    ["camera-cone", { pitch: "a" }, [number("a", 0, 90, 20)], "a", { x: 130, y: 170 }, { a: "90" }],
+    // An elevation counts up from level, so straight down is negative.
+    ["camera-cone", { elevation: "a" }, [number("a", -90, 90, -20)], "a", { x: 130, y: 170 }, { a: "-90" }],
     ["travel-limits", { pitch_min: "a", pitch_max: "b" }, [number("a", -90, 0, -45), number("b", 0, 90, 30)], "a", { x: 200, y: 170 }, { a: "-90", b: "30" }],
     ["band", { lower: "a", upper: "b" }, [number("a", 0, 100, 20), number("b", 0, 100, 60)], "b", { x: 36 + 328 * 0.8, y: 86 }, { a: "20", b: "80" }],
     ["frame-point", { x: "a", y: "b" }, [number("a", 0, 160, 80), number("b", 0, 120, 60)], "a, b", { x: 200 - 144 + 288 / 4, y: 16 + 216 / 2 }, { a: "40", b: "60" }],

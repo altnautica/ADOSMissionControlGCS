@@ -453,6 +453,7 @@
     "dialogLabel": "任务控制设置"
   },
   "common": {
+    "noLiveData": "无实时数据",
     "save": "保存",
     "cancel": "取消",
     "back": "返回",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "无实时数据",
     "battery": {
       "label": "电池，低电量阈值 {low}，严重低电量阈值 {critical}",
       "voltage": "电压",

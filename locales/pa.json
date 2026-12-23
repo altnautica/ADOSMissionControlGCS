@@ -453,6 +453,7 @@
     "dialogLabel": "ਮਿਸ਼ਨ ਕੰਟਰੋਲ ਸੈਟਅੱਪ"
   },
   "common": {
+    "noLiveData": "ਕੋਈ ਲਾਈਵ ਡਾਟਾ ਨਹੀਂ",
     "save": "ਸੰਭਾਲੋ",
     "cancel": "ਰੱਦ ਕਰੋ",
     "back": "ਪਿੱਛੇ",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "ਕੋਈ ਲਾਈਵ ਡਾਟਾ ਨਹੀਂ",
     "battery": {
       "label": "ਬੈਟਰੀ, {low} 'ਤੇ ਘੱਟ, {critical} 'ਤੇ ਗੰਭੀਰ",
       "voltage": "ਵੋਲਟੇਜ",

@@ -247,14 +247,14 @@ export function DroneDetailTabBody({
         contributions={activeSlot}
         className={cn(
           "flex flex-col",
-          // Alone, the plugin's page owns the panel. Above settings it takes a
-          // readable height and the panel scrolls; without the floor an iframe
-          // fell back to the browser's 150 px default and clipped the page.
+          // Alone, the plugin's page owns the panel. Above settings the panel
+          // scrolls: an inline page is as tall as its content, an iframe has no
+          // height of its own (150 px by default) and takes a readable one.
           !hasParameters
             ? "flex-1 min-h-0 overflow-hidden"
-            : activeSlot.length > 0
+            : activeSlot.some((c) => c.isolation !== "inline")
               ? "shrink-0 min-h-[480px]"
-              : "min-h-0",
+              : "shrink-0",
         )}
         iframeClassName="flex-1 w-full"
         emptyState={emptyState}

@@ -200,11 +200,11 @@ describe("demo settings panels", () => {
 
   it("answers with only what somebody stored, so an untouched setting is not its minimum", async () => {
     const { container } = renderSettings("com.altnautica.follow-me");
-    expect(await screen.findByText("Follow distance (m)")).toBeTruthy();
+    expect(await screen.findByText("Follow distance")).toBeTruthy();
     await waitFor(() => expect(container.querySelector('[data-param="max_speed_mps"]')?.textContent).toContain("Default"));
     expect(container.querySelector('[data-param="follow_distance_m"]')?.textContent).not.toContain("Default");
     const fov = container.querySelector('[data-param="camera_hfov_deg"]');
-    expect(fov?.textContent).toContain("Not set");
+    expect(fov?.textContent).toContain("Use what the camera reports");
     expect(fov?.querySelector("input")?.value).toBe("");
     expect(screen.queryByText(UNREAD)).toBeNull();
   });

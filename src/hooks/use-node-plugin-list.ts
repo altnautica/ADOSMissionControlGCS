@@ -33,6 +33,8 @@ export const NODE_PLUGIN_LIST_POLL_MS = 5_000;
 interface ListEntry {
   /** Null until the node first answers. */
   rows: NodePluginInstall[] | null;
+  /** The last read failed. */
+  failed: boolean;
   /** Serialized `rows`, so an unchanged answer keeps its array identity. */
   serialized: string;
   listeners: Set<() => void>;
@@ -51,10 +53,15 @@ async function readList(entry: ListEntry, agentUrl: string, apiKey: string): Pro
     ({ installs } = await new PluginAgentClient(agentUrl, apiKey).list());
   } catch {
     // A failed read keeps the last answer; the next round retries.
+    if (!entry.failed) {
+      entry.failed = true;
+      for (const listener of entry.listeners) listener();
+    }
     return;
   }
   const serialized = JSON.stringify(installs);
-  if (entry.rows !== null && serialized === entry.serialized) return;
+  if (entry.rows !== null && serialized === entry.serialized && !entry.failed) return;
+  entry.failed = false;
   entry.rows = installs;
   entry.serialized = serialized;
   for (const listener of entry.listeners) listener();
@@ -70,6 +77,7 @@ function subscribeList(
   if (!entry) {
     const created: ListEntry = {
       rows: null,
+      failed: false,
       serialized: "",
       listeners: new Set(),
       stop: () => {},
@@ -120,11 +128,15 @@ export function useNodePluginList(
   return useSyncExternalStore(subscribe, getSnapshot, () => null);
 }
 
-/** Every LAN-paired node's install list, keyed by device id. A node appears
- * once it has answered; empty in demo mode. */
-export type NodePluginLists = Readonly<Record<string, NodePluginInstall[]>>;
+/** What the LAN-paired nodes report. Empty in demo mode. */
+export interface NodePluginLists {
+  /** The install list of every node that has answered, keyed by device id. */
+  lists: Readonly<Record<string, NodePluginInstall[]>>;
+  /** Nodes whose first answer has not come yet. */
+  reading: readonly string[];
+}
 
-const NO_LISTS: NodePluginLists = Object.freeze({});
+const NO_LISTS: NodePluginLists = Object.freeze({ lists: {}, reading: [] });
 
 interface ListTarget {
   deviceId: string;
@@ -136,20 +148,24 @@ interface ListTarget {
  * the same object and does not re-render the reader. */
 const fleetSnapshots = new WeakMap<
   readonly ListTarget[],
-  { rows: Array<NodePluginInstall[] | null>; lists: NodePluginLists }
+  { rows: Array<NodePluginInstall[] | "failed" | null>; result: NodePluginLists }
 >();
 
 function readFleetSnapshot(targets: readonly ListTarget[]): NodePluginLists {
-  const rows = targets.map((t) => entries.get(entryKey(t.agentUrl, t.apiKey))?.rows ?? null);
+  const rows = targets.map((t) => {
+    const entry = entries.get(entryKey(t.agentUrl, t.apiKey));
+    return entry?.rows ?? (entry?.failed ? "failed" : null);
+  });
   const last = fleetSnapshots.get(targets);
-  if (last && rows.every((r, i) => r === last.rows[i])) return last.lists;
+  if (last && rows.every((r, i) => r === last.rows[i])) return last.result;
   const lists: Record<string, NodePluginInstall[]> = {};
   targets.forEach((t, i) => {
     const answered = rows[i];
-    if (answered) lists[t.deviceId] = answered;
+    if (answered && answered !== "failed") lists[t.deviceId] = answered;
   });
-  fleetSnapshots.set(targets, { rows, lists });
-  return lists;
+  const result = { lists, reading: targets.filter((_, i) => rows[i] === null).map((t) => t.deviceId) };
+  fleetSnapshots.set(targets, { rows, result });
+  return result;
 }
 
 /**

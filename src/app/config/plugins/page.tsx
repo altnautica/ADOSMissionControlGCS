@@ -40,7 +40,7 @@ export default function PluginsIndexPage() {
   const developerMode = useSettingsStore((s) => s.pluginDeveloperMode);
   const setDeveloperMode = useSettingsStore((s) => s.setPluginDeveloperMode);
   const localInstalls = useLocalPluginInstallsStore((s) => s.installs);
-  const nodeLists = useLanNodePluginLists();
+  const { lists: nodeLists, reading } = useLanNodePluginLists();
   const fleetNodes = useFleetNodes();
   // Demo fixtures: null outside demo mode and until they have loaded.
   const demo = useDemoMode();
@@ -127,9 +127,13 @@ export default function PluginsIndexPage() {
       .sort((a, b) => a.nodeName.localeCompare(b.nodeName));
   }, [installs, nodeNameByDeviceId, t]);
 
+  // A node that has not answered may hold extensions: it says so, and nothing
+  // claims that none are installed.
+  const silent = demo ? [] : fleetNodes.filter((n) => !nodeLists[n.deviceId]);
+
   return (
     <ConfigPage titleKey="plugins" help={t("pageBlurb")}>
-      {groups.length === 0 ? (
+      {groups.length === 0 && silent.length === 0 ? (
         <Card state="empty" emptyText={`${t("emptyTitle")} ${t("emptyBlurb")}`} />
       ) : (
         <CardPairs>
@@ -137,6 +141,14 @@ export default function PluginsIndexPage() {
             <Card key={group.deviceId ?? "fleet"} title={group.nodeName} bodyClassName="gap-1">
               {group.rows.map((install) => <InstalledItem key={install.key} install={install} />)}
             </Card>
+          ))}
+          {silent.map((n) => (
+            <Card
+              key={n.deviceId}
+              title={n.name ?? n.deviceId}
+              state={reading.includes(n.deviceId) ? "loading" : "empty"}
+              emptyText={t("listUnreachable")}
+            />
           ))}
         </CardPairs>
       )}

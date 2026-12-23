@@ -1,8 +1,8 @@
 /**
  * @module mock/follow-me-demo-panel
  * @description The demo rendition of the Follow-Me extension's node tab: the
- * About (specs) section and the Live read-back, laid out and labelled as the
- * extension's own GCS tab renders them. The read-back is
+ * Live read-back, laid out and labelled as the extension's own GCS tab renders
+ * it. The read-back is
  * {@link demoFollowReadback} over the demo follow feed and demo pilot for the
  * mounted drone, re-derived as the inputs change and as they age. While the
  * tab is open it runs the demo feed, unless the cockpit already does. Copy
@@ -67,10 +67,10 @@ const PARAM_DEFAULTS: Readonly<Record<string, string | number | boolean | undefi
 );
 const BUNDLE = demoExtensionLocale(manifest.pluginId);
 
-const MUTED = "var(--fm-text-muted, #94a3b8)";
+const MUTED = "var(--text-secondary, #B4B4B4)";
 const card: CSSProperties = {
-  background: "var(--fm-surface, rgba(255,255,255,0.03))",
-  border: "1px solid var(--fm-border, rgba(255,255,255,0.08))",
+  background: "var(--bg-secondary, #101010)",
+  border: "1px solid var(--border-default, #222222)",
   borderRadius: "0.5rem",
   padding: "0.75rem 0.875rem",
 };
@@ -93,10 +93,10 @@ const labelRow: CSSProperties = {
 
 /** Green locked, amber uncertain, red lost, neutral without a lock. */
 const LOCK_COLORS: Record<FollowMeLockState | "none", string> = {
-  locked: "var(--fm-success, #22c55e)",
-  uncertain: "var(--fm-warning, #f59e0b)",
-  lost: "var(--fm-error, #ef4444)",
-  none: "var(--fm-tertiary, #94a3b8)",
+  locked: "var(--status-success, #22C55E)",
+  uncertain: "var(--status-warning, #F59E0B)",
+  lost: "var(--status-error, #F25050)",
+  none: "var(--text-tertiary, #909090)",
 };
 
 /** Hold reasons that mean an input stopped arriving, not a normal pre-flight state. */
@@ -164,7 +164,6 @@ function FollowMeDemoPanel({ host }: { host: InlineHostApi }) {
     distanceM: numberSetting(settings, "follow_distance_m"),
     heightM: numberSetting(settings, "follow_height_m"),
   });
-  const camera = settings?.designate_camera;
   const lockColor = LOCK_COLORS[readback.lock_state ?? "none"];
   const yesNo = (v: boolean) => (v ? t("metrics.yes") : t("metrics.no"));
   const hold = readback.hold_reason;
@@ -172,20 +171,9 @@ function FollowMeDemoPanel({ host }: { host: InlineHostApi }) {
   return (
     <div
       data-testid="fm-tab"
-      style={{ display: "flex", flexDirection: "column", gap: "0.75rem", padding: "0.875rem", background: "var(--fm-bg, #0b1220)", color: "var(--fm-text, #e5e7eb)", minHeight: "100%", boxSizing: "border-box", ...(themeVars as CSSProperties) }}
+      style={{ display: "flex", flexDirection: "column", gap: "0.75rem", padding: "0.875rem", background: "var(--bg-primary, #000000)", color: "var(--text-primary, #EDEDED)", minHeight: "100%", boxSizing: "border-box", ...(themeVars as CSSProperties) }}
     >
       <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>{t("tab.title")}</h2>
-
-      <section style={card} data-testid="fm-specs">
-        <h3 style={sectionTitle}>{t("specs.title")}</h3>
-        <Row name={t("specs.detector")} value={t("specs.detectorValue")} />
-        <Row name={t("specs.camera")} value={typeof camera === "string" && camera ? camera : String(PARAM_DEFAULTS.designate_camera)} />
-        <Row name={t("specs.fcMode")} value={t("specs.fcModeValue")} />
-        <Row name={t("specs.resource")} value={t("specs.resourceValue")} />
-        <p style={{ margin: "0.4rem 0 0", fontSize: "0.7rem", color: MUTED }} data-testid="fm-settings-hint">
-          {t("specs.settingsHint")}
-        </p>
-      </section>
 
       <section style={card} data-testid="fm-metrics">
         <h3 style={sectionTitle}>{t("metrics.title")}</h3>
@@ -202,7 +190,7 @@ function FollowMeDemoPanel({ host }: { host: InlineHostApi }) {
         {!readback.commanding && hold !== null ? (
           <div style={labelRow} data-testid="fm-hold-reason-row">
             <span>{t("metrics.holdReason")}</span>
-            <span style={{ color: STALE_HOLDS[hold] ? "var(--fm-error, #ef4444)" : MUTED }} data-testid="fm-hold-reason">
+            <span style={{ color: STALE_HOLDS[hold] ? "var(--status-error, #F25050)" : MUTED }} data-testid="fm-hold-reason">
               {t(`hold.${hold.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase())}`)}
             </span>
           </div>

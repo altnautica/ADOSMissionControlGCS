@@ -25,7 +25,6 @@ import { defaultFor, resolveBinding, type PluginParameter } from "@/lib/plugins/
 import { parameterLabel } from "@/lib/plugins/parameters/words";
 import { cn } from "@/lib/utils";
 
-import { hasDrawing } from "./drawings/SectionDrawing";
 import type { RowState } from "./ParameterRow";
 import { usePanelModel } from "./panel-model";
 import { SettingsSectionCard } from "./SettingsSectionCard";
@@ -54,13 +53,16 @@ export interface SettingsPanelViewProps {
 
 const NO_READINGS: LiveReadings = {};
 
-/** Neighbouring sections without a drawing flow in columns together. */
-function blocksOf<T extends { drawn: boolean }>(items: readonly T[]): T[][] {
-  const blocks: T[][] = [];
-  for (const item of items) {
+/** Neighbouring sections without a drawing flow in columns together. The
+ * blocks come from what the plugin declares, never from the current values: a
+ * section that moved to another block while a value changed would be built
+ * again, folded and without the focus. */
+function blocksOf(sections: readonly PanelSection[]): PanelSection[][] {
+  const blocks: PanelSection[][] = [];
+  for (const section of sections) {
     const last = blocks[blocks.length - 1];
-    if (last && !item.drawn && !last[0].drawn) last.push(item);
-    else blocks.push([item]);
+    if (last && !section.visual && !last[0].visual) last.push(section);
+    else blocks.push([section]);
   }
   return blocks;
 }
@@ -127,14 +129,15 @@ export function SettingsPanelView({
     discard: edits.discard,
   });
 
-  const layout = useMemo<PanelSection[]>(() => layoutSettings(parameters, sections), [parameters, sections]);
-  const visible = layout
-    .map((section) => ({
-      section,
-      rows: section.parameters.filter((p) => panel.shown(p.key)),
-      drawn: hasDrawing(section.visual, panel),
+  const blocks = useMemo(() => blocksOf(layoutSettings(parameters, sections)), [parameters, sections]);
+  const visible = blocks
+    .map((block) => ({
+      id: block[0].id,
+      cards: block
+        .map((section) => ({ section, rows: section.parameters.filter((p) => panel.shown(p.key)) }))
+        .filter(({ rows }) => rows.length > 0),
     }))
-    .filter(({ rows }) => rows.length > 0);
+    .filter(({ cards }) => cards.length > 0);
 
   const untouched = !parameters.some((p) => resolveBinding(p) === "plugin.config" && stored[p.key] !== undefined);
 
@@ -178,16 +181,16 @@ export function SettingsPanelView({
         )}
         {readState === "read" && untouched && <p className="mb-2 text-xs text-text-tertiary">{t("allDefault")}</p>}
         <div className={cn("flex flex-col", plain ? "gap-4" : "gap-3")}>
-          {blocksOf(visible).map((block) => (
+          {visible.map(({ id, cards }) => (
             <div
-              key={block[0].section.id}
+              key={id}
               className={cn(
                 "flex flex-col",
                 plain ? "gap-4" : "gap-3",
-                block.length > 1 && "@min-[960px]/panel:block @min-[960px]/panel:columns-2 @min-[960px]/panel:gap-3 @min-[960px]/panel:[&>*:not(:last-child)]:mb-3",
+                cards.length > 1 && "@min-[960px]/panel:block @min-[960px]/panel:columns-2 @min-[960px]/panel:gap-3 @min-[960px]/panel:[&>*:not(:last-child)]:mb-3",
               )}
             >
-              {block.map(({ section, rows }) => (
+              {cards.map(({ section, rows }) => (
                 <SettingsSectionCard
                   key={section.id}
                   panel={panel}
@@ -195,7 +198,7 @@ export function SettingsPanelView({
                   rows={rows}
                   rowState={rowState}
                   plain={plain}
-                  wide={block.length === 1}
+                  wide={cards.length === 1}
                 />
               ))}
             </div>

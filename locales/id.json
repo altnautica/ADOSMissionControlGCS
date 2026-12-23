@@ -453,6 +453,7 @@
     "dialogLabel": "Penyiapan Mission Control"
   },
   "common": {
+    "noLiveData": "Tidak ada data langsung",
     "save": "Simpan",
     "cancel": "Batal",
     "back": "Kembali",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "Tidak ada data langsung",
     "battery": {
       "label": "Baterai, rendah pada {low}, kritis pada {critical}",
       "voltage": "Tegangan",

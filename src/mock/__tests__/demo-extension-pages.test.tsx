@@ -50,7 +50,7 @@ describe("demo extension installs", () => {
     expect(rows(RECONSTRUCT)).toEqual(
       expect.arrayContaining([
         ["node.surface", "reconstruct", ["compute", "workstation"]],
-        ["node.agent.page", "offload", ["drone"]],
+        ["node.agent.page", "offload", ["compute", "drone", "workstation"]],
       ]),
     );
     expect(rows(NAVIGATION)).toEqual([["node.agent.page", "navigation", ["drone", "visor"]]]);

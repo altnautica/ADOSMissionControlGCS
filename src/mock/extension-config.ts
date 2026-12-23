@@ -27,8 +27,22 @@ const STORED: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     palette: 3,
     thermal_gain: true,
     laser_enabled: false,
+    transport: "udp",
+    host: "192.168.144.25",
   },
-  "com.altnautica.mavlink-gimbal-v2": { designate_camera: "auto" },
+  "com.altnautica.mavlink-gimbal-v2": { designate_camera: "auto", pitch_min_deg: -90, pitch_max_deg: 25 },
+  "com.altnautica.navigation": {
+    mode: "external_nav",
+    active: true,
+    "external_nav.gps_primary": true,
+    "navigation.depth.source": "realsense",
+    "navigation.depth.extrinsic.pitch_deg": -20,
+  },
+  "com.altnautica.capture": {
+    "capture.enabled": true,
+    "capture.capture_profile": "orbit",
+    "capture.relay.enabled": true,
+  },
 };
 
 const UNREADABLE: Readonly<Record<string, true>> = { "com.altnautica.thermal-flir-lepton-usb": true };

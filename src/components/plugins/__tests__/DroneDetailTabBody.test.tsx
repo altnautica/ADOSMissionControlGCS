@@ -22,6 +22,7 @@ const { contributionsRef, slotRef } = vi.hoisted(() => ({
       panelId: string;
       pluginInstallId?: string;
       grantedCapabilities?: Set<string>;
+      isolation?: "inline" | "iframe";
     }>,
   },
 }));
@@ -123,6 +124,15 @@ describe("DroneDetailTabBody", () => {
     render(<DroneDetailTabBody agentId="drone-1" activeTabId={pluginTabId(c)} />);
     const cls = screen.getByTestId("plugin-slot").getAttribute("data-class") ?? "";
     expect(cls.split(/\s+/)).toEqual(expect.arrayContaining(["shrink-0", "min-h-[480px]"]));
+    slotRef.value = [];
+  });
+
+  it("gives an inline page its own height, with no empty band under it", () => {
+    const c = contribution({ parameters: [PARAM] });
+    contributionsRef.value = [c];
+    slotRef.value = [{ pluginId: c.pluginId, panelId: c.panelId, pluginInstallId: c.installId, isolation: "inline" }];
+    render(<DroneDetailTabBody agentId="drone-1" activeTabId={pluginTabId(c)} />);
+    expect(screen.getByTestId("plugin-slot").getAttribute("data-class") ?? "").not.toContain("min-h-[480px]");
     slotRef.value = [];
   });
 

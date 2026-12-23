@@ -45,7 +45,7 @@ export const TOUR_STEPS: ReadonlyArray<TourStepSpec> = [
     titleFallback: "Navigation mode",
     bodyKey: "navigation.tour.modeBody",
     bodyFallback:
-      "The modes the agent can run, with the active one marked. Set the mode in the plugin's per-drone settings.",
+      "The modes the agent can run, with the active one marked. Set the mode in the settings below.",
   },
   {
     id: "sensors-card",
@@ -85,11 +85,11 @@ export const TOUR_STEPS: ReadonlyArray<TourStepSpec> = [
   },
 ];
 
-const MUTED = "var(--vn-text-muted, #94a3b8)";
-const BORDER = "var(--vn-border, rgba(255,255,255,0.08))";
+const MUTED = "var(--text-secondary, #B4B4B4)";
+const BORDER = "var(--border-default, #222222)";
 
 const card: CSSProperties = {
-  background: "var(--vn-surface, rgba(255,255,255,0.02))",
+  background: "var(--bg-secondary, #101010)",
   border: `1px solid ${BORDER}`,
   borderRadius: "0.5rem",
   padding: "0.875rem 1rem",
@@ -97,7 +97,7 @@ const card: CSSProperties = {
   flexDirection: "column",
   gap: "0.625rem",
 };
-const heading: CSSProperties = { fontSize: "0.8125rem", fontWeight: 600, margin: 0, color: "var(--vn-text-2, #b4b4b4)" };
+const heading: CSSProperties = { fontSize: "0.8125rem", fontWeight: 600, margin: 0, color: "var(--text-secondary, #B4B4B4)" };
 const labelRow: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between" };
 const labelText: CSSProperties = { fontSize: "0.7rem", color: MUTED };
 const valueText: CSSProperties = { fontSize: "0.75rem", fontWeight: 600, fontVariantNumeric: "tabular-nums" };
@@ -179,8 +179,8 @@ export function TelemetryCharts({ health, tr }: { health: NavigationHealth; tr: 
     });
   }
   const series: Series[] = [
-    { label: tr("navigation.charts.flowQuality", "Flow quality"), unit: "/255", values: history.quality, color: "var(--vn-accent, #3a82ff)", yMin: 0, yMax: 255 },
-    { label: tr("navigation.charts.syncOffset", "Sync offset"), unit: "ms", values: history.sync, color: "var(--vn-warn, #f59e0b)", yMin: 0, yMax: 40 },
+    { label: tr("navigation.charts.flowQuality", "Flow quality"), unit: "/255", values: history.quality, color: "var(--accent-primary, #3A82FF)", yMin: 0, yMax: 255 },
+    { label: tr("navigation.charts.syncOffset", "Sync offset"), unit: "ms", values: history.sync, color: "var(--status-warning, #F59E0B)", yMin: 0, yMax: 40 },
   ];
   return (
     <section style={card} data-testid="vn-telemetry-charts">
@@ -253,7 +253,7 @@ export function TourOrchestrator({ replay, onClose, tr }: { replay: boolean; onC
         role="dialog"
         aria-label={tr(step.titleKey, step.titleFallback)}
         data-testid={`vn-tour-step-${step.id}`}
-        style={{ position: "sticky", top: "1.5rem", maxWidth: "420px", width: "100%", background: "var(--vn-surface, #0a0a0a)", border: "1px solid var(--vn-border, rgba(255,255,255,0.12))", borderRadius: "0.5rem", padding: "1rem 1.125rem", color: "var(--vn-text, #ededed)", boxShadow: "0 10px 32px rgba(0, 0, 0, 0.4)", display: "flex", flexDirection: "column", gap: "0.625rem" }}
+        style={{ position: "sticky", top: "1.5rem", maxWidth: "420px", width: "100%", background: "var(--bg-secondary, #101010)", border: "1px solid var(--border-default, #222222)", borderRadius: "0.5rem", padding: "1rem 1.125rem", color: "var(--text-primary, #EDEDED)", boxShadow: "0 10px 32px rgba(0, 0, 0, 0.4)", display: "flex", flexDirection: "column", gap: "0.625rem" }}
       >
         <header style={labelRow}>
           <span style={{ fontSize: "0.7rem", color: MUTED, fontWeight: 600 }}>
@@ -264,13 +264,13 @@ export function TourOrchestrator({ replay, onClose, tr }: { replay: boolean; onC
           </button>
         </header>
         <h3 style={{ fontSize: "0.9375rem", fontWeight: 600, margin: 0 }}>{tr(step.titleKey, step.titleFallback)}</h3>
-        <p style={{ fontSize: "0.8125rem", margin: 0, color: "var(--vn-text-2, #b4b4b4)", lineHeight: 1.45 }}>{tr(step.bodyKey, step.bodyFallback)}</p>
+        <p style={{ fontSize: "0.8125rem", margin: 0, color: "var(--text-secondary, #B4B4B4)", lineHeight: 1.45 }}>{tr(step.bodyKey, step.bodyFallback)}</p>
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button
             type="button"
             onClick={isLast ? close : () => setIndex((n) => n + 1)}
             data-testid={isLast ? "vn-tour-finish" : "vn-tour-next"}
-            style={{ ...btn, padding: "0.5rem 1rem", background: "var(--vn-accent, #3a82ff)", color: "white", border: "none", fontWeight: 600 }}
+            style={{ ...btn, padding: "0.5rem 1rem", background: "var(--accent-primary, #3A82FF)", color: "white", border: "none", fontWeight: 600 }}
           >
             {isLast ? tr("navigation.tour.finish", "Finish") : tr("navigation.tour.next", "Next")}
           </button>

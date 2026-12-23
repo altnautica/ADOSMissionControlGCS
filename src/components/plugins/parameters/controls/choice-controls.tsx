@@ -54,7 +54,9 @@ export function SegmentsControl(props: ControlProps) {
       value={selected}
       onChange={pick}
       stretch
-      className="w-full"
+      // Equal widths while the words fit; a row too long for them wraps.
+      className="w-full flex-wrap"
+      segmentClassName="min-w-max px-2 text-xs font-medium"
       options={options.map((o) => {
         const Icon = hasNamedIcon(o.icon) ? resolveNamedIcon(o.icon) : null;
         return {
@@ -117,7 +119,12 @@ export function CardsControl(props: ControlProps) {
   return (
     <OptionGrid
       props={props}
-      columns="grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+      // Four cards stand four or two in a row, never three and one.
+      columns={
+        props.param.ui?.options?.length === 4
+          ? "grid-cols-[repeat(auto-fit,minmax(clamp(9rem,(38rem-100%)*999,45%),1fr))]"
+          : "grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+      }
       render={(option, selected) => {
         const Icon = hasNamedIcon(option.icon) ? resolveNamedIcon(option.icon) : null;
         return (

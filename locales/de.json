@@ -453,6 +453,7 @@
     "dialogLabel": "Einrichtung der Missionskontrolle"
   },
   "common": {
+    "noLiveData": "Keine Live-Daten",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "back": "Zurück",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "Keine Live-Daten",
     "battery": {
       "label": "Akku, niedrig bei {low}, kritisch bei {critical}",
       "voltage": "Spannung",

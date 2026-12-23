@@ -3,7 +3,7 @@
  * @description The demo Follow-Me tab body: the `follow.state` read-back the
  * demo derives from its follow feed and pilot passes the extension's follow
  * gate in order, the tab body is keyed to the install row its header reads,
- * and the inline module renders the About and Live sections with the
+ * and the inline module renders the Live section with the
  * extension's words.
  * @license GPL-3.0-only
  */
@@ -228,10 +228,10 @@ describe("DEMO_FOLLOW_ME_MODULE", () => {
     });
   }
 
-  it("shows the About section and an off read-back before the skill flies", async () => {
+  it("shows an off read-back before the skill flies", async () => {
     await mount();
     const all = root!.textContent ?? "";
-    for (const label of ["Follow-Me", "About", "Detector", "Generic person / COCO model", "Flown by the agent's pilot under a motion lease", "Live", "Lock state", "Range to subject"]) {
+    for (const label of ["Follow-Me", "Live", "Lock state", "Range to subject"]) {
       expect(all).toContain(label);
     }
     expect(all).not.toContain("metrics.");
@@ -280,7 +280,7 @@ describe("DEMO_FOLLOW_ME_MODULE", () => {
     store.setFollow(droneId, scriptFollow(12.5, CTX));
     await mount();
     expect(text("fm-hold-reason")).toBe("No flight controller heartbeat");
-    expect(root!.querySelector<HTMLElement>("[data-testid=fm-hold-reason]")!.style.color).toContain("--fm-error");
+    expect(root!.querySelector<HTMLElement>("[data-testid=fm-hold-reason]")!.style.color).toContain("--status-error");
     expect(text("fm-fc-armed")).toBe("No");
   });
 });

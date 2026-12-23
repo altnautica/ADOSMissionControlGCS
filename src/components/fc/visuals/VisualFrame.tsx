@@ -26,7 +26,7 @@ export function VisualFrame({ label, width = 400, height = 300, note, interactiv
   children: ReactNode;
   className?: string;
 }) {
-  const t = useTranslations("fcVisuals");
+  const t = useTranslations("common");
   return (
     <div className={cn("relative h-full min-h-[220px] w-full", className)}>
       <svg
@@ -43,7 +43,7 @@ export function VisualFrame({ label, width = 400, height = 300, note, interactiv
           ref={note}
           className="absolute bottom-1 right-1 rounded bg-bg-tertiary/80 px-1.5 py-0.5 text-2xs text-text-tertiary"
         >
-          {t("noLive")}
+          {t("noLiveData")}
         </span>
       )}
     </div>

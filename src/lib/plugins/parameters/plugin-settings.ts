@@ -8,7 +8,9 @@
  * @license GPL-3.0-only
  */
 
+import { readProfileList } from "@/lib/plugins/contributions/parse";
 import { isObject, num, str } from "@/lib/plugins/manifest/manifest-values";
+import type { PairedNodeProfile } from "@/lib/plugins/types";
 import { parseParameterContributions } from "./parse";
 import { conditionKeys, readScalar } from "./parse-ui";
 import { readVisual } from "./parse-visual";
@@ -26,6 +28,10 @@ export interface SettingsSection {
   /** Sort hint among sections. */
   order?: number;
   collapsed?: boolean;
+  /** Id of the plugin's own Agent page this section is drawn under. */
+  page?: string;
+  /** The kinds of node it applies to; absent, every one. */
+  profile?: PairedNodeProfile[];
   visual?: SettingsVisual;
   presets?: readonly SettingsPreset[];
 }
@@ -91,13 +97,15 @@ function readSection(
   report: ReportProblem,
 ): SettingsSection {
   const section: SettingsSection = { id };
-  for (const field of ["title", "description", "icon"] as const) {
+  for (const field of ["title", "description", "icon", "page"] as const) {
     const text = str(entry[field]);
     if (text !== undefined) section[field] = text;
   }
   const order = num(entry.order);
   if (order !== undefined) section.order = order;
   if (entry.collapsed === true) section.collapsed = true;
+  const profile = readProfileList(entry.profile);
+  if (profile) section.profile = profile;
   const visual = readVisual(entry.visual, { at: id, has: (key) => byKey.has(key), report });
   if (visual) section.visual = visual;
   const presets = readPresets(entry.presets, id, byKey, report);
@@ -129,6 +137,27 @@ export function parsePluginSettings(contributes: unknown, report: ReportProblem 
   return {
     parameters: parsed.map((p) => pruneUi(p, (key) => byKey.has(key), report)),
     sections: [...entries].map(([id, entry]) => readSection(entry, id, byKey, report)),
+  };
+}
+
+/**
+ * The settings that apply on a node of `profile` (unknown: all of them), or
+ * only those drawn under the plugin's Agent page `page`. A parameter goes with
+ * its section.
+ */
+export function narrowSettings(
+  { parameters, sections }: PluginSettings,
+  { profile, page }: { profile?: PairedNodeProfile | null; page?: string },
+): PluginSettings {
+  const left = new Set(
+    sections
+      .filter((s) => (profile && s.profile && !s.profile.includes(profile)) || (page !== undefined && s.page !== page))
+      .map((s) => s.id),
+  );
+  if (left.size === 0) return { parameters, sections };
+  return {
+    parameters: parameters.filter((p) => !left.has(p.ui?.group ?? "")),
+    sections: sections.filter((s) => !left.has(s.id)),
   };
 }
 

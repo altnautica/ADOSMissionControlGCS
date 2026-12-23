@@ -18,6 +18,7 @@
 
 import type {
   DronePluginContribution,
+  DronePluginParameters,
   InstallDetailRow,
 } from "@/hooks/use-drone-plugin-contributions";
 import { DEMO_EXTENSION_PAGES } from "./mock-extension-pages";
@@ -101,8 +102,8 @@ function releaseInstall(
 
 const DEMO_PLUGIN_INSTALLS: DemoPluginInstall[] = [
   // ── Drone 1: Navigation, follow-me and the optical pod running ──
-  // Navigation declares no parameters; its Agent page body is the demo inline
-  // panel (`mock-navigation`). The others render their declared parameters.
+  // Navigation has an Agent page, whose body is the demo inline panel
+  // (`mock-navigation`), and no tab.
   releaseInstall(NAVIGATION, { installId: "demo-install-001", agentId: "alpha-1", status: "running" }),
   releaseInstall(FOLLOW_ME, { installId: "demo-install-006", agentId: "alpha-1", status: "running" }),
   releaseInstall(SIYI_POD, { installId: "demo-install-008", agentId: "alpha-1", status: "running" }),
@@ -197,6 +198,22 @@ export function getDemoDronePluginContributions(
       parameters: p.parameters ?? [],
       sections: p.sections ?? [],
     }));
+}
+
+/** The settings of every running extension on a demo node: the drone's own
+ * installs, and the extensions whose pages every demo node carries. */
+export function getDemoPluginSettings(agentId: string): DronePluginParameters[] {
+  const installed = getDemoDronePluginInstalls(agentId)
+    .filter((p) => p.status === "running" || p.status === "enabled")
+    .map((p) => ({ installId: p.installId, pluginId: p.pluginId, title: p.name, parameters: p.parameters ?? [], sections: p.sections ?? [] }));
+  const paged = DEMO_EXTENSION_PAGES.map(({ installRow: r }) => ({
+    installId: r.installId,
+    pluginId: r.pluginId,
+    title: r.name,
+    parameters: r.gcsParameters ?? [],
+    sections: r.gcsSettings ?? [],
+  }));
+  return [...installed, ...paged];
 }
 
 /** The manifest each first-party demo install mirrors, by extension id. */

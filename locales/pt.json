@@ -453,6 +453,7 @@
     "dialogLabel": "Configuração do Controle de Missão"
   },
   "common": {
+    "noLiveData": "Sem dados ao vivo",
     "save": "Salvar",
     "cancel": "Cancelar",
     "back": "Voltar",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "Sem dados ao vivo",
     "battery": {
       "label": "Bateria, baixa em {low}, crítica em {critical}",
       "voltage": "Tensão",

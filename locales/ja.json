@@ -453,6 +453,7 @@
     "dialogLabel": "ミッションコントロール設定"
   },
   "common": {
+    "noLiveData": "ライブデータなし",
     "save": "保存",
     "cancel": "キャンセル",
     "back": "戻る",
@@ -10688,7 +10689,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "ライブデータなし",
     "battery": {
       "label": "バッテリー、低: {low}、重大: {critical}",
       "voltage": "電圧",

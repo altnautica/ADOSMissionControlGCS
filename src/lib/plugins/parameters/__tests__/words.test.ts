@@ -45,6 +45,8 @@ describe("panel words", () => {
 
 describe("unit views", () => {
   it("shows and reads metres in the operator's units", () => {
+    const angle = unitView("rad", "metric");
+    expect(withUnit(angle, angle.stored(15))).toBe("15°");
     const feet = unitView("m", "imperial");
     expect(withUnit(feet, 6)).toBe("19.7 ft");
     expect(feet.stored(32.8084)).toBeCloseTo(10, 4);

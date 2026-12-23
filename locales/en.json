@@ -489,6 +489,7 @@
     "dialogLabel": "Mission Control setup"
   },
   "common": {
+    "noLiveData": "No live data",
     "save": "Save",
     "cancel": "Cancel",
     "back": "Back",
@@ -6772,7 +6773,9 @@
     "updateAvailable": "Extension update available: {id} v{from} → v{to}",
     "detail": {
       "loading": "Loading…",
-      "notFound": "Extension not found.",
+      "notFound": "This extension is not installed on this node.",
+      "unreachable": "This node cannot be reached now, so its extension cannot be shown.",
+      "readFailed": "The extension could not be read: {reason}",
       "back": "Back to extensions",
       "tabsLabel": "Extension tabs",
       "tab": {
@@ -6818,6 +6821,7 @@
     "scopeDrone": "Drone",
     "scopeGcs": "GCS",
     "emptyTitle": "Nothing installed on any node yet.",
+    "listUnreachable": "This node cannot be reached now, so its extensions are not known.",
     "emptyBlurb": "Browse the registry below, then install from a node's own Extensions tab.",
     "badges": {
       "agent": "Agent",
@@ -6832,7 +6836,7 @@
       "unreadNote": "These are defaults. The drone's own values could not be read.",
       "retry": "Retry",
       "isDefault": "Default",
-      "allDefault": "Nothing is stored on this drone yet, so every setting has its default.",
+      "allDefault": "Nothing is stored yet, so every setting has its default.",
       "notSet": "Not set",
       "on": "On",
       "off": "Off",
@@ -11104,7 +11108,6 @@
     }
   },
   "fcVisuals": {
-    "noLive": "No live data",
     "battery": {
       "label": "Battery, low at {low}, critical at {critical}",
       "voltage": "Voltage",

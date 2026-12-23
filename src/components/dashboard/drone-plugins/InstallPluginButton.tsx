@@ -29,7 +29,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PluginInstallDialog } from "@/components/plugins/PluginInstallDialog";
 import type { InstallTargetDrone } from "@/components/plugins/install-dialog/types";
-import { isDemoMode } from "@/lib/utils";
+import { cn, isDemoMode } from "@/lib/utils";
 import type { NodeRow } from "@/stores/node-registry/use-fleet-drones";
 import { resolveRelayReach, type RelayReach } from "@/lib/nodes/relay-reach";
 
@@ -93,7 +93,7 @@ export function InstallPluginButton({
         size="sm"
         icon={<Plus className="h-4 w-4" />}
         onClick={() => setOpen(true)}
-        className={className}
+        className={cn("shrink-0 whitespace-nowrap", className)}
         disabled={demoMode}
         title={demoMode ? t("demoInstallDisabled") : undefined}
       >

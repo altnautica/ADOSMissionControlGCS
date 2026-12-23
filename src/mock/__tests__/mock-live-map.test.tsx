@@ -90,7 +90,8 @@ describe("demo extension pages", () => {
     );
     expect(pages("node.surface", "visor")).toContainEqual(["com.altnautica.capture", "capture"]);
     expect(pages("node.surface", "workstation")).toContainEqual(["com.altnautica.reconstruct", "reconstruct"]);
-    expect(pages("node.agent.page", "workstation")).not.toContainEqual(["com.altnautica.reconstruct", "offload"]);
+    expect(pages("node.agent.page", "workstation")).toContainEqual(["com.altnautica.reconstruct", "offload"]);
+    expect(pages("node.agent.page", "workstation")).not.toContainEqual(["com.altnautica.navigation", "navigation"]);
   });
 
   it("never appears outside demo mode", () => {

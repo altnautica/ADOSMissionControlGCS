@@ -20,10 +20,15 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Page } from "@/components/ui/page";
 import { StatRow } from "@/components/ui/stat";
 import { useToast } from "@/components/ui/toast";
-import { PluginAgentClient } from "@/lib/agent/plugin-client";
+import { nodeIdForDevice } from "@/lib/agent/node-id";
+import { PluginAgentError, type PluginAgentClient } from "@/lib/agent/plugin-client";
 import type { PluginAgentManifestDetail } from "@/lib/agent/plugin-client-types";
-import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { PluginSettingsSections } from "@/components/plugins/PluginSettingsSections";
+import { pluginClientForReach, resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
+
+type LoadState = { kind: "loading" | "ready" | "missing" | "unreachable" } | { kind: "failed"; reason: string };
 
 export default function PluginDetailPage() {
   const params = useParams<{ id: string }>();
@@ -33,27 +38,35 @@ export default function PluginDetailPage() {
   const [pendingRevoke, setPendingRevoke] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const t = useTranslations("plugins");
+  const tCommon = useTranslations("common");
   const { toast } = useToast();
   const router = useRouter();
 
-  const node = useNodeDirectAgent(deviceId);
-  const client = useMemo(
-    () => (node ? new PluginAgentClient(node.agentUrl, node.apiKey ?? "") : null),
-    [node],
-  );
+  // Whichever way this browser reaches the node, focused or not. The two
+  // stores hold what the reach is resolved from.
+  const pairing = useLocalNodesStore((s) => s.nodes.find((n) => n.deviceId === deviceId));
+  const via = useNodeRegistryStore((s) => (deviceId ? s.nodes[nodeIdForDevice(deviceId)]?.presence.reachedVia : undefined));
+  const client = useMemo(() => {
+    const reach = deviceId ? resolveNodeAgentReach(deviceId) : null;
+    return reach ? pluginClientForReach(reach) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `resolveNodeAgentReach` reads both stores itself.
+  }, [deviceId, pairing, via]);
   const [detail, setDetail] = useState<PluginAgentManifestDetail | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   const load = useCallback(async () => {
     if (!client || !pluginId) {
-      setState("missing");
+      setState({ kind: pluginId ? "unreachable" : "missing" });
       return;
     }
+    setState((was) => (was.kind === "ready" ? was : { kind: "loading" }));
     try {
       setDetail(await client.get(pluginId));
-      setState("ready");
-    } catch {
-      setState("missing");
+      setState({ kind: "ready" });
+    } catch (err) {
+      if (err instanceof PluginAgentError) {
+        setState(err.kind === "not_found" ? { kind: "missing" } : { kind: "failed", reason: err.message });
+      } else setState({ kind: "unreachable" });
     }
   }, [client, pluginId]);
 
@@ -84,10 +97,19 @@ export default function PluginDetailPage() {
     </Link>
   );
 
-  if (state === "loading" || !detail || !pluginId) {
+  if (state.kind !== "ready" || !detail || !pluginId) {
+    const text =
+      state.kind === "failed"
+        ? t("detail.readFailed", { reason: state.reason })
+        : t(state.kind === "missing" ? "detail.notFound" : state.kind === "unreachable" ? "detail.unreachable" : "detail.loading");
     return (
       <Page variant="wide" title={pluginId} actions={back}>
-        <p className="text-ui text-text-secondary">{t(state === "loading" ? "detail.loading" : "detail.notFound")}</p>
+        <p className="text-ui text-text-secondary" role="status">{text}</p>
+        {(state.kind === "failed" || state.kind === "unreachable") && (
+          <Button variant="secondary" size="sm" className="self-start" onClick={() => void load()}>
+            {tCommon("retry")}
+          </Button>
+        )}
       </Page>
     );
   }

@@ -83,6 +83,8 @@ function demoPages(source: DemoExtensionManifest, module: InlinePluginModule): D
       version: manifest.version,
       name: manifest.name,
       gcsContributes: pages.map((p) => ({ ...p })),
+      gcsParameters: manifest.contributesParameters,
+      gcsSettings: manifest.contributesSettings,
     },
     contributions: pages.map((entry) => ({
       entry,

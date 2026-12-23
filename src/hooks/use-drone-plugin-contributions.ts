@@ -27,14 +27,16 @@ import { useMemo } from "react";
 
 import { isDemoMode } from "@/lib/utils";
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
+import { deviceIdFromNodeId, nodeIdForDevice } from "@/lib/agent/node-id";
 import { useDemoModule } from "@/lib/demo/load";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import {
   slotOffersOnProfile,
   type GcsContributeRow,
   type PluginSlotName,
   type PairedNodeProfile,
 } from "@/lib/plugins/types";
-import type { SettingsSection } from "@/lib/plugins/parameters/plugin-settings";
+import { narrowSettings, type SettingsSection } from "@/lib/plugins/parameters/plugin-settings";
 import type { PluginParameter } from "@/lib/plugins/parameters/schema";
 
 /**
@@ -178,8 +180,10 @@ export function useDronePluginContributions(
           // Both sources are filtered to enabled/running above.
           enabled: true,
           ...(entry.profile ? { profile: entry.profile } : {}),
-          parameters: row.gcsParameters ?? [],
-          sections: row.gcsSettings ?? [],
+          ...narrowSettings(
+            { parameters: row.gcsParameters ?? [], sections: row.gcsSettings ?? [] },
+            { profile: nodeProfile },
+          ),
         });
       }
     }
@@ -204,24 +208,22 @@ export interface DronePluginParameters {
  * Every installed extension on a drone that declares parameters, one entry per
  * plugin id (the first install row wins), independent of whether it also
  * contributes a tab. A parameters-only extension is configurable here too.
- * Sorted by title. Demo mode reads the mock contribution set.
+ * Sorted by title. Settings for another kind of node are left out. Demo mode
+ * reads the mock contribution set.
  */
 export function useDronePluginParameters(
   agentId: string | undefined,
 ): DronePluginParameters[] {
   const rows = useLiveInstallRows(agentId);
+  const profile = useNodeRegistryStore((s) =>
+    agentId ? s.nodes[nodeIdForDevice(deviceIdFromNodeId(agentId) ?? agentId)]?.presence.profile : undefined,
+  );
   const demo = isDemoMode();
   const demoPlugins = useDemoModule("plugins", demo);
   return useMemo(() => {
     if (!agentId) return [];
     const source: DronePluginParameters[] = demo
-      ? (demoPlugins?.getDemoDronePluginContributions(agentId) ?? []).map((c) => ({
-          installId: c.installId,
-          pluginId: c.pluginId,
-          title: c.title,
-          parameters: c.parameters,
-          sections: c.sections,
-        }))
+      ? (demoPlugins?.getDemoPluginSettings(agentId) ?? [])
       : (rows ?? []).map((r) => ({
           installId: r.installId,
           pluginId: r.pluginId,
@@ -231,11 +233,12 @@ export function useDronePluginParameters(
         }));
     const byPlugin = new Map<string, DronePluginParameters>();
     for (const entry of source) {
-      if (entry.parameters.length === 0 || byPlugin.has(entry.pluginId)) continue;
-      byPlugin.set(entry.pluginId, entry);
+      if (byPlugin.has(entry.pluginId)) continue;
+      const settings = narrowSettings(entry, { profile });
+      if (settings.parameters.length > 0) byPlugin.set(entry.pluginId, { ...entry, ...settings });
     }
     return [...byPlugin.values()].sort((a, b) => a.title.localeCompare(b.title));
-  }, [agentId, rows, demo, demoPlugins]);
+  }, [agentId, rows, profile, demo, demoPlugins]);
 }
 
 /**
