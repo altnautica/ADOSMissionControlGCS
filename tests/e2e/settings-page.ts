@@ -111,6 +111,8 @@ export function outOfReach(page: Page): Promise<string[]> {
 
 export async function pressTab(page: Page, times: number): Promise<void> {
   for (let i = 0; i < times; i++) await page.keyboard.press("Tab");
+  // Focus on a fleet row opens its card, which would lie over the menu.
+  await page.keyboard.press("Escape");
 }
 
 const CONTROLS: Record<ControlKind, string> = {
