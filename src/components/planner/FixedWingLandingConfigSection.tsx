@@ -10,6 +10,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { PropertyRow } from "@/components/ui/property-row";
 import { usePatternStore } from "@/stores/pattern-store";
 import { fixedWingApproachDistance, landingApproachHeading } from "@/lib/patterns/landing-generator";
@@ -18,6 +19,7 @@ import { PatternNumberRow } from "./PatternNumberRow";
 
 export function FixedWingLandingConfig() {
   const t = useTranslations("planner");
+  const fmt = useUnitFormat();
   const config = usePatternStore((s) => s.fixedWingLandingConfig);
   const update = usePatternStore((s) => s.updateFixedWingLandingConfig);
   const approachDistance = fixedWingApproachDistance(config.loiterAltitude ?? 60, config.glideSlopeAngle ?? 5);
@@ -41,7 +43,7 @@ export function FixedWingLandingConfig() {
         value={config.speed ?? 15} onCommit={(speed) => update({ speed })} />
       <PropertyRow label={t("approachDistance")}>
         <span className="block truncate font-mono text-xs text-text-primary">
-          {approachDistance === null ? "—" : `${Math.round(approachDistance)} m`}
+          {fmt.distance(approachDistance)}
         </span>
       </PropertyRow>
     </div>

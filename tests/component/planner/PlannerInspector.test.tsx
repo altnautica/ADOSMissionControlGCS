@@ -148,7 +148,7 @@ describe("WaypointInspector", () => {
   it("shows the mission default as the speed placeholder and resets a set speed", () => {
     const p = makePlanner();
     const { rerender } = renderWithIntl(<WaypointInspector p={p} waypoint={WPS[0]} />);
-    expect(screen.getByRole("spinbutton", { name: "Speed" }).getAttribute("placeholder")).toBe("Default (8 m/s)");
+    expect(screen.getByRole("spinbutton", { name: "Speed" }).getAttribute("placeholder")).toBe("Default (8.0 m/s)");
     expect(screen.queryByRole("button", { name: "Use the mission default speed" })).toBeNull();
 
     rerender(<WaypointInspector p={p} waypoint={{ ...WPS[0], speed: 12 }} />);

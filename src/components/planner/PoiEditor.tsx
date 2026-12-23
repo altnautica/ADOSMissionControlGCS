@@ -145,6 +145,7 @@ interface PoiRowProps {
 
 function PoiRow({ point, index, selected, rowRef, onSelect, onUpdate, onRemove }: PoiRowProps) {
   const t = useTranslations("poi");
+  const tCommon = useTranslations("common");
   const tPlanner = useTranslations("planner");
   const labelId = useId();
   const noteId = useId();
@@ -196,7 +197,7 @@ function PoiRow({ point, index, selected, rowRef, onSelect, onUpdate, onRemove }
             onRemove(point.id);
           }}
           title={t("remove")}
-          aria-label={t("remove")}
+          aria-label={tCommon("deleteNamed", { name: point.label ?? `P${index + 1}` })}
           className="shrink-0 text-text-tertiary hover:text-status-error transition-colors cursor-pointer"
         >
           <Trash2 size={12} />

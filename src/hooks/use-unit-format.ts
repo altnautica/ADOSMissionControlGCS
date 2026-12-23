@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { useLocale } from "next-intl";
 
 import { formatDecimal } from "@/lib/i18n/format";
-import { measure, type MeasureKind } from "@/lib/units/format";
+import { measure, toDisplay, unitSuffix, type MeasureKind } from "@/lib/units/format";
 import { useSettingsStore } from "@/stores/settings-store";
 
 type Reading = number | null | undefined;
@@ -19,6 +19,8 @@ export interface UnitFormat {
   parts: (kind: MeasureKind, value: Reading) => { value?: string; unit?: string };
   distance: (metres: Reading) => string;
   altitude: (metres: Reading) => string;
+  /** A short length where a tenth matters, such as the gap between survey lines. */
+  spacing: (metres: Reading) => string;
   speed: (metresPerSecond: Reading) => string;
 }
 
@@ -35,6 +37,10 @@ export function useUnitFormat(): UnitFormat {
       const p = parts(kind, value);
       return p.value === undefined ? "—" : `${p.value} ${p.unit}`;
     };
-    return { parts, distance: text("distance"), altitude: text("altitude"), speed: text("speed") };
+    const spacing = (metres: Reading) => {
+      if (metres === null || metres === undefined || !Number.isFinite(metres)) return "—";
+      return `${formatDecimal(toDisplay("length", metres, system), 1, locale)} ${unitSuffix("distance", system)}`;
+    };
+    return { parts, distance: text("distance"), altitude: text("altitude"), spacing, speed: text("speed") };
   }, [system, locale]);
 }

@@ -12,6 +12,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import {
   Wind,
   Gauge,
@@ -93,11 +94,6 @@ function compass(deg: number): string {
   return COMPASS[i];
 }
 
-/** Format a speed in m/s to one decimal, or "—" when unknown. */
-function fmtSpeed(v: number | null): string {
-  return v === null ? "—" : v.toFixed(1);
-}
-
 /** Format a direction as "285° WNW", or "—" when unknown. */
 function fmtDir(deg: number | null): string {
   return deg === null ? "—" : `${Math.round(deg)}° ${compass(deg)}`;
@@ -110,6 +106,7 @@ function fmtTemp(v: number | null): string {
 
 export function WeatherCard({ lat, lon, className }: WeatherCardProps) {
   const t = useTranslations("planner");
+  const fmt = useUnitFormat();
   const demo = useMemo(() => isDemoMode(), []);
   // The last report with the rounded coordinates it was fetched for.
   const [fetched, setFetched] = useState<{ report: WeatherReport; lat: number; lon: number; at: number } | null>(null);
@@ -186,8 +183,8 @@ export function WeatherCard({ lat, lon, className }: WeatherCardProps) {
   const surfaceRows: { key: string; label: string; icon: LucideIcon; value: string }[] =
     report
       ? [
-          { key: "wind", label: t("weather.wind"), icon: Wind, value: `${fmtSpeed(report.windSpeedMps)} m/s` },
-          { key: "gust", label: t("weather.gust"), icon: Gauge, value: `${fmtSpeed(report.windGustMps)} m/s` },
+          { key: "wind", label: t("weather.wind"), icon: Wind, value: fmt.speed(report.windSpeedMps) },
+          { key: "gust", label: t("weather.gust"), icon: Gauge, value: fmt.speed(report.windGustMps) },
           { key: "dir", label: t("weather.direction"), icon: Navigation, value: fmtDir(report.windDirectionDeg) },
           { key: "temp", label: t("weather.temp"), icon: Thermometer, value: fmtTemp(report.temperatureC) },
         ]
@@ -268,7 +265,7 @@ export function WeatherCard({ lat, lon, className }: WeatherCardProps) {
                       {l.heightM}m
                     </span>
                     <span className="font-mono text-text-primary tabular-nums">
-                      {fmtSpeed(l.speedMps)} m/s
+                      {fmt.speed(l.speedMps)}
                     </span>
                     <span className="ml-auto text-text-tertiary">{fmtDir(l.directionDeg)}</span>
                   </div>
@@ -284,13 +281,13 @@ export function WeatherCard({ lat, lon, className }: WeatherCardProps) {
                 {t("weather.forecastGust", { hours: report.forecastWindowHours })}
               </span>
               <span className="ml-auto font-mono text-text-primary tabular-nums">
-                {fmtSpeed(report.forecastPeakGustMps)} m/s
+                {fmt.speed(report.forecastPeakGustMps)}
               </span>
             </div>
           )}
         </div>
       ) : (
-        <div className="text-text-secondary">{fmtSpeed(null)}</div>
+        <div className="text-text-secondary">—</div>
       )}
     </div>
   );

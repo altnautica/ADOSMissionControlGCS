@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { useRouter } from "next/navigation";
 import { Table, type Column } from "@/components/ui/table";
 import { useHistoryStore } from "@/stores/history-store";
@@ -18,6 +19,7 @@ type FlightRecordRow = FlightRecord & Record<string, unknown>;
 
 export function DroneFlightsTab({ droneId }: DroneFlightsTabProps) {
   const t = useTranslations("droneDetail");
+  const fmt = useUnitFormat();
   const router = useRouter();
 
   const columns: Column<FlightRecordRow>[] = useMemo(() => [
@@ -50,7 +52,7 @@ export function DroneFlightsTab({ droneId }: DroneFlightsTabProps) {
       width: "14%",
       render: (row) => (
         <span className="font-mono text-text-primary tabular-nums">
-          {row.distance !== undefined ? `${(row.distance / 1000).toFixed(1)} km` : "—"}
+          {fmt.distance(row.distance)}
         </span>
       ),
     },
@@ -61,7 +63,7 @@ export function DroneFlightsTab({ droneId }: DroneFlightsTabProps) {
       width: "12%",
       render: (row) => (
         <span className="font-mono text-text-primary tabular-nums">
-          {row.maxAlt !== undefined ? `${row.maxAlt}m` : "—"}
+          {fmt.altitude(row.maxAlt)}
         </span>
       ),
     },
@@ -85,7 +87,7 @@ export function DroneFlightsTab({ droneId }: DroneFlightsTabProps) {
         </span>
       ),
     },
-  ], [t]);
+  ], [t, fmt]);
   // Source from the history store (single source of truth) so this view stays
   // in sync with live recordings, imported logs, and demo seed data alike.
   const allRecords = useHistoryStore((s) => s.records);

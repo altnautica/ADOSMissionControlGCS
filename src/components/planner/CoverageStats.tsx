@@ -9,7 +9,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { formatArea } from "@/lib/units/format";
 import { useTranslations } from "next-intl";
+import { useSettingsStore } from "@/stores/settings-store";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { AlertTriangle } from "lucide-react";
 import { PropertyRow } from "@/components/ui/property-row";
 import { usePatternStore } from "@/stores/pattern-store";
@@ -26,12 +29,10 @@ interface CoverageStatsProps {
   orientation?: CameraOrientation;
 }
 
-function formatArea(m2: number): string {
-  return m2 >= 10000 ? `${(m2 / 10000).toFixed(2)} ha` : `${Math.round(m2)} m²`;
-}
-
 export function CoverageStats({ camera, altitude, minSideOverlap = 0.6, lineSpacingM, orientation }: CoverageStatsProps) {
   const t = useTranslations("survey");
+  const units = useSettingsStore((s) => s.units);
+  const fmt = useUnitFormat();
   const activePatternType = usePatternStore((s) => s.activePatternType);
   const waypoints = usePatternStore((s) => s.patternResult?.waypoints);
 
@@ -51,10 +52,10 @@ export function CoverageStats({ camera, altitude, minSideOverlap = 0.6, lineSpac
 
   const rows: Array<[string, string]> = [
     [t("coverage.images"), String(stats.imageCount)],
-    [t("coverage.groundCoverage"), formatArea(stats.groundCoverageM2)],
+    [t("coverage.groundCoverage"), formatArea(stats.groundCoverageM2, units)],
     [t("coverage.frontOverlap"), stats.overlapFrontPct === null ? "—" : `${stats.overlapFrontPct.toFixed(0)}%`],
     [t("coverage.sideOverlap"), `${stats.overlapSidePct.toFixed(0)}%`],
-    [t("coverage.lineSpacing"), `${stats.lineSpacingM.toFixed(1)} m`],
+    [t("coverage.lineSpacing"), fmt.spacing(stats.lineSpacingM)],
   ];
 
   return (

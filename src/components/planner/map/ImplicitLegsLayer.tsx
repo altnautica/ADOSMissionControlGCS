@@ -12,6 +12,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { Marker, Polyline } from "react-leaflet";
 import { MAP_COLORS } from "@/lib/map-constants";
 import { usePlannerFlightPlan } from "@/hooks/use-planner-flight-plan";
@@ -25,6 +26,7 @@ const MIN_LEG_M = 0.5;
 
 export function ImplicitLegsLayer() {
   const t = useTranslations("planner.map");
+  const fmt = useUnitFormat();
   const plan = usePlannerFlightPlan();
   const transitOn = useMissionStore((s) => s.transitAltM !== null);
   const legs = useMemo(
@@ -48,7 +50,7 @@ export function ImplicitLegsLayer() {
       ))}
       {legs.map((leg) =>
         leg.transitAltM !== null ? (
-          <Marker key={`${leg.key}-label`} position={leg.mid} icon={makeSegmentLabel(t("transitAlt", { m: leg.transitAltM }))} interactive={false} />
+          <Marker key={`${leg.key}-label`} position={leg.mid} icon={makeSegmentLabel(t("transitAt", { altitude: fmt.altitude(leg.transitAltM) }))} interactive={false} />
         ) : null,
       )}
     </>

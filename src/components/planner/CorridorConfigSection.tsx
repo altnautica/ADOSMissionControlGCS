@@ -8,6 +8,7 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { MIN_LINE_SPACING_M, type CorridorConfig as CorridorConfigType } from "@/lib/patterns/types";
 import { PropertyRow } from "@/components/ui/property-row";
 import { PropertySection } from "@/components/ui/property-section";
@@ -21,6 +22,7 @@ import { HoverCaptureRow, useHeightLabel } from "./PatternAltitudeSection";
 
 export function CorridorConfig() {
   const t = useTranslations("planner");
+  const fmt = useUnitFormat();
   const te = useTranslations("planner.inspector.editor");
   const corridorConfig = usePatternStore((s) => s.corridorConfig);
   const update = usePatternStore((s) => s.updateCorridorConfig);
@@ -56,10 +58,10 @@ export function CorridorConfig() {
         {camera ? (
           <>
             <PropertyRow label={t("lineSpacing")}>
-              <span className="block truncate font-mono text-xs text-text-secondary">{corridorConfig.lineSpacing ?? 20} m</span>
+              <span className="block truncate font-mono text-xs text-text-secondary">{fmt.spacing(corridorConfig.lineSpacing ?? 20)}</span>
             </PropertyRow>
             <PropertyRow label={t("cameraTriggerDist")}>
-              <span className="block truncate font-mono text-xs text-text-secondary">{corridorConfig.cameraTriggerDistance ?? 0} m</span>
+              <span className="block truncate font-mono text-xs text-text-secondary">{fmt.spacing(corridorConfig.cameraTriggerDistance ?? 0)}</span>
             </PropertyRow>
           </>
         ) : (

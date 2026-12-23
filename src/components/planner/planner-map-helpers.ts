@@ -114,10 +114,6 @@ export function makeMeasureLabel(text: string): L.DivIcon {
   return icon;
 }
 
-export function formatDist(m: number): string {
-  return m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)}m`;
-}
-
 export const DRAWING_TOOLS: PlannerTool[] = ["polygon", "polyline", "circle", "measure"];
 export const PLACEMENT_TOOLS: PlannerTool[] = ["waypoint", "takeoff", "land", "loiter", "roi", "rally"];
 

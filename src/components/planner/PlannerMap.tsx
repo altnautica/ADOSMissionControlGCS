@@ -12,6 +12,7 @@
 import { memo, useEffect, useMemo, useState, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import type { Waypoint, PlannerTool } from "@/lib/types";
 import type { RallyPoint } from "@/stores/rally-store";
 import type { DrawnPolygon, DrawnCircle, DrawnPolyline } from "@/lib/drawing/types";
@@ -29,7 +30,7 @@ import { polygonArea } from "@/lib/drawing/geo-utils";
 import { randomId } from "@/lib/utils";
 import L from "leaflet";
 import {
-  makeWaypointIcon, makeSplineWaypointIcon, makeSegmentLabel, makeRallyIcon, makeMeasureLabel, formatDist,
+  makeWaypointIcon, makeSplineWaypointIcon, makeSegmentLabel, makeRallyIcon, makeMeasureLabel,
   DRAWING_TOOLS, PLACEMENT_TOOLS, TOOL_CURSORS, mapBannerDescriptor,
 } from "./planner-map-helpers";
 import { PlannerGpsBadge, PlannerGuidanceVectors } from "./PlannerLiveVehicle";
@@ -103,6 +104,7 @@ export function PlannerMap({
   const setActiveTool = usePlannerStore((s) => s.setActiveTool);
   const homePickArmed = usePlannerStore((s) => s.homePickArmed);
   const t = useTranslations("planner.map");
+  const fmt = useUnitFormat();
   useHomePickEscape();
   // Authoritative interaction mode drives the single in-map hint banner.
   const mode = usePlannerStore((s) => s.mode);
@@ -344,19 +346,16 @@ export function PlannerMap({
     clearPanRequest();
   }, [mapInstance, panRequest, clearPanRequest]);
 
-  const polylinePositions = useMemo(
-    () => waypoints.map((wp) => [wp.lat, wp.lon] as [number, number]),
-    [waypoints]
-  );
+  const polylinePositions = useMemo(() => waypoints.map((wp) => [wp.lat, wp.lon] as [number, number]), [waypoints]);
   const segments = useMemo(() => {
     if (zoom < 14 || waypoints.length < 2) return [];
     return waypoints.slice(1).map((wp, i) => {
       const prev = waypoints[i];
       const dist = haversineDistance(prev.lat, prev.lon, wp.lat, wp.lon);
       const brg = bearing(prev.lat, prev.lon, wp.lat, wp.lon);
-      return { key: `seg-${prev.id}-${wp.id}`, position: [(prev.lat + wp.lat) / 2, (prev.lon + wp.lon) / 2] as [number, number], label: `${formatDist(dist)} ${Math.round(brg)}°` };
+      return { key: `seg-${prev.id}-${wp.id}`, position: [(prev.lat + wp.lat) / 2, (prev.lon + wp.lon) / 2] as [number, number], label: `${fmt.distance(dist)} ${Math.round(brg)}°` };
     });
-  }, [waypoints, zoom]);
+  }, [waypoints, zoom, fmt]);
 
   // Generate spline curve path if any waypoints are SPLINE_WAYPOINT
   const hasSpline = waypoints.some((wp) => wp.command === "SPLINE_WAYPOINT");
@@ -456,9 +455,9 @@ export function PlannerMap({
           <Polyline positions={measurePositions} pathOptions={MEASURE_PATH_STYLE} />
           {measureLine.points.map((pt, i) => i > 0 ? (
             <Marker key={`meas-seg-${i}`} position={[(pt[0] + measureLine.points[i - 1][0]) / 2, (pt[1] + measureLine.points[i - 1][1]) / 2]}
-              icon={makeSegmentLabel(formatDist(measureLine.segmentDistances[i - 1]))} interactive={false} />
+              icon={makeSegmentLabel(fmt.distance(measureLine.segmentDistances[i - 1]))} interactive={false} />
           ) : null)}
-          <Marker position={measureLine.points[measureLine.points.length - 1]} icon={makeMeasureLabel(`Total: ${formatDist(measureLine.totalDistance)}`)} interactive={false} />
+          <Marker position={measureLine.points[measureLine.points.length - 1]} icon={makeMeasureLabel(`Total: ${fmt.distance(measureLine.totalDistance)}`)} interactive={false} />
         </>)}
       </MapContainer>
 

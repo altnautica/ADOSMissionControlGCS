@@ -57,6 +57,13 @@ describe("RallyPointEditor", () => {
     expect(useRallyStore.getState().points).toEqual([R1]);
   });
 
+  it("each delete button names its own point", () => {
+    useRallyStore.setState({ points: [R1, R2] });
+    renderWithIntl(<RallyPointEditor />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Rally 2" }));
+    expect(useRallyStore.getState().points).toEqual([R1]);
+  });
+
   it("highlights the focused row", () => {
     useRallyStore.setState({ points: [R1, R2] });
     const { container } = renderWithIntl(<RallyPointEditor focusId="r2" />);

@@ -9,6 +9,7 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { PenLine } from "lucide-react";
 import { PropertyRow } from "@/components/ui/property-row";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -23,6 +24,7 @@ import { HoverCaptureRow, useHeightLabel } from "./PatternAltitudeSection";
 
 export function FacadeConfig() {
   const t = useTranslations("planner");
+  const fmt = useUnitFormat();
   const tf = useTranslations("planner.pattern.facade");
   const te = useTranslations("planner.inspector.editor");
   const config = usePatternStore((s) => s.facadeConfig);
@@ -66,10 +68,10 @@ export function FacadeConfig() {
         {camera ? (
           <>
             <PropertyRow label={tf("rowSpacing")}>
-              <span className="block truncate font-mono text-xs text-text-secondary">{config.rowSpacing ?? 10} m</span>
+              <span className="block truncate font-mono text-xs text-text-secondary">{fmt.spacing(config.rowSpacing ?? 10)}</span>
             </PropertyRow>
             <PropertyRow label={t("cameraTriggerDist")}>
-              <span className="block truncate font-mono text-xs text-text-secondary">{config.cameraTriggerDistance ?? 0} m</span>
+              <span className="block truncate font-mono text-xs text-text-secondary">{fmt.spacing(config.cameraTriggerDistance ?? 0)}</span>
             </PropertyRow>
           </>
         ) : (

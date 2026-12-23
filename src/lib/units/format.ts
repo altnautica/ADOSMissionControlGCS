@@ -33,6 +33,22 @@ export function measure(
   return { value: imperial ? value * FT_PER_M : value, unit: imperial ? "ft" : "m", digits: 0 };
 }
 
+/** What an entry field holds: a length kept in metres or a speed kept in m/s. */
+export type EntryKind = "length" | "speed";
+
+const perMetric = (kind: EntryKind, system: UnitSystem) =>
+  system === "metric" ? 1 : kind === "speed" ? MPH_PER_MS : FT_PER_M;
+
+/** A stored metric value in the operator's units, without rounding. */
+export function toDisplay(kind: EntryKind, value: number, system: UnitSystem): number {
+  return value * perMetric(kind, system);
+}
+
+/** A typed value back in metric, free of the division's rounding noise. */
+export function fromDisplay(kind: EntryKind, value: number, system: UnitSystem): number {
+  return system === "metric" ? value : Number((value / perMetric(kind, system)).toFixed(6));
+}
+
 /** Format a distance (meters) for display in the given unit system. */
 export function formatDistance(meters: number, system: UnitSystem = "metric"): string {
   if (!Number.isFinite(meters)) return "—";

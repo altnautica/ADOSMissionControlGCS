@@ -225,6 +225,7 @@ interface RallyPointRowProps {
 
 function RallyPointRow({ point, index, selected, rowRef, onSelect, onUpdate, onRemove }: RallyPointRowProps) {
   const t = useTranslations("rally");
+  const tCommon = useTranslations("common");
   const tPlanner = useTranslations("planner");
   const tEditor = useTranslations("planner.inspector.editor");
   // Fields follow the point, so a map drag shows here at once and a later blur
@@ -260,7 +261,7 @@ function RallyPointRow({ point, index, selected, rowRef, onSelect, onUpdate, onR
             onRemove(point.id);
           }}
           title={tEditor("removeRallyPoint")}
-          aria-label={tEditor("removeRallyPoint")}
+          aria-label={tCommon("deleteNamed", { name: t("rallyNum", { num: index + 1 }) })}
           className="shrink-0 text-text-tertiary hover:text-status-error transition-colors cursor-pointer"
         >
           <Trash2 size={12} />

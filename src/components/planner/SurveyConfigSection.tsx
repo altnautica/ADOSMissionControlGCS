@@ -7,6 +7,7 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { Select } from "@/components/ui/select";
 import { MIN_LINE_SPACING_M, type SurveyConfig as SurveyConfigType } from "@/lib/patterns/types";
 import { Toggle } from "@/components/ui/toggle";
@@ -40,6 +41,7 @@ type SurveyUiConfig = Partial<SurveyConfigType> & { _preset?: string };
 
 export function SurveyConfig() {
   const t = useTranslations("planner");
+  const fmt = useUnitFormat();
   const tp = useTranslations("planner.pattern");
   const te = useTranslations("planner.inspector.editor");
   const { toast } = useToast();
@@ -170,12 +172,12 @@ export function SurveyConfig() {
           <OverlapRow label={t("sidelap")} value={sidelap}
             onChange={(_sidelap) => apply({ _sidelap, _preset: "" })} />
           <PropertyRow label={t("lineSpacing")}>
-            <span className="block truncate font-mono text-xs text-text-secondary">{surveyConfig.lineSpacing ?? 25} m</span>
+            <span className="block truncate font-mono text-xs text-text-secondary">{fmt.spacing(surveyConfig.lineSpacing ?? 25)}</span>
           </PropertyRow>
           <OverlapRow label={te("frontlap")} value={frontlap}
             onChange={(_frontlap) => apply({ _frontlap, _preset: "" })} />
           <PropertyRow label={t("cameraTriggerDist")}>
-            <span className="block truncate font-mono text-xs text-text-secondary">{surveyConfig.cameraTriggerDistance ?? 0} m</span>
+            <span className="block truncate font-mono text-xs text-text-secondary">{fmt.spacing(surveyConfig.cameraTriggerDistance ?? 0)}</span>
           </PropertyRow>
         </>
       ) : (

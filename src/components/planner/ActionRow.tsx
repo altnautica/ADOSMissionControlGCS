@@ -9,6 +9,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useUnitFormat, type UnitFormat } from "@/hooks/use-unit-format";
 import {
   GripVertical, X, ChevronDown, ChevronRight,
   Camera, CameraOff, Images, Video, VideoOff, Move3d, Crosshair, EyeOff, Gauge, RotateCw, SlidersHorizontal,
@@ -63,15 +64,15 @@ export interface NavTarget {
  * compact row (e.g. "5 m/s", "90°", "→ WP2 ×3"). Returns "" when there is nothing
  * meaningful to summarize.
  */
-function summarize(action: CommandMissionAction, targets: NavTarget[]): string {
+function summarize(action: CommandMissionAction, targets: NavTarget[], fmt: UnitFormat): string {
   const p1 = action.param1;
   const p2 = action.param2;
   switch (action.command) {
-    case "DO_SET_SPEED": return p2 !== undefined ? `${p2} m/s` : "";
-    case "DO_SET_CAM_TRIGG": return p1 ? `every ${p1} m` : "";
+    case "DO_SET_SPEED": return p2 !== undefined ? fmt.speed(p2) : "";
+    case "DO_SET_CAM_TRIGG": return p1 ? `every ${fmt.spacing(p1)}` : "";
     case "CONDITION_YAW": return p1 !== undefined ? `${p1}°` : "";
     case "DELAY": return p1 !== undefined ? `${p1} s` : "";
-    case "CONDITION_DISTANCE": return p1 !== undefined ? `${p1} m` : "";
+    case "CONDITION_DISTANCE": return p1 !== undefined ? fmt.distance(p1) : "";
     case "DO_MOUNT_CONTROL": return p1 !== undefined ? `pitch ${p1}°` : "";
     case "DO_SET_SERVO": return p1 !== undefined && p2 !== undefined ? `#${p1} · ${p2} us` : "";
     case "DO_FENCE_ENABLE": return p1 ? "enable" : "disable";
@@ -203,9 +204,10 @@ function CommandActionRow({
   onDragStart, onDragOver, onDragEnd, onDrop, dragOver,
 }: Omit<ActionRowProps, "action"> & { action: CommandMissionAction }) {
   const t = useTranslations("planner");
+  const fmt = useUnitFormat();
   const Icon = ACTION_ICON[action.command] ?? Camera;
   const label = t(`actions.cmd.${action.command}`);
-  const summary = summarize(action, targets);
+  const summary = summarize(action, targets, fmt);
   return (
     <div
       draggable

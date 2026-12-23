@@ -173,6 +173,7 @@ function OverlayItem({
   onOpacityChange: (v: number) => void;
 }) {
   const t = useTranslations("planner.overlays");
+  const tCommon = useTranslations("common");
   const featureCount =
     overlay.polygons.length + overlay.paths.length + overlay.points.length;
   // The slider moves a local draft; the store (and its persisted copy) is
@@ -214,7 +215,8 @@ function OverlayItem({
           type="button"
           onClick={onRemove}
           className="flex size-6 items-center justify-center rounded-md text-text-tertiary hover:bg-bg-tertiary hover:text-status-error transition-colors cursor-pointer focus-ring"
-          aria-label={t("remove")}
+          title={t("remove")}
+          aria-label={tCommon("deleteNamed", { name: overlay.name })}
         >
           <Trash2 size={14} aria-hidden />
         </button>

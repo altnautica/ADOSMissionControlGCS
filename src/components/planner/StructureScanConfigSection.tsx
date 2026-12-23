@@ -9,6 +9,7 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { PropertyRow } from "@/components/ui/property-row";
 import { PropertySection } from "@/components/ui/property-section";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -23,6 +24,7 @@ import { HoverCaptureRow, useHeightLabel } from "./PatternAltitudeSection";
 
 export function StructureScanConfig() {
   const t = useTranslations("planner");
+  const fmt = useUnitFormat();
   const te = useTranslations("planner.inspector.editor");
   const config = usePatternStore((s) => s.structureScanConfig);
   const update = usePatternStore((s) => s.updateStructureScanConfig);
@@ -54,10 +56,10 @@ export function StructureScanConfig() {
       {camera ? (
         <>
           <PropertyRow label={t("layerSpacing")}>
-            <span className="block truncate font-mono text-xs text-text-secondary">{config.layerSpacing ?? 10} m</span>
+            <span className="block truncate font-mono text-xs text-text-secondary">{fmt.spacing(config.layerSpacing ?? 10)}</span>
           </PropertyRow>
           <PropertyRow label={t("cameraTriggerDist")}>
-            <span className="block truncate font-mono text-xs text-text-secondary">{config.cameraTriggerDistance ?? 0} m</span>
+            <span className="block truncate font-mono text-xs text-text-secondary">{fmt.spacing(config.cameraTriggerDistance ?? 0)}</span>
           </PropertyRow>
         </>
       ) : (

@@ -50,6 +50,7 @@ export function PatternCameraRows({
   const t = useTranslations("planner");
   const tc = useTranslations("planner.pattern.camera");
   const te = useTranslations("planner.inspector.editor");
+  const tCommon = useTranslations("common");
   const customCameras = useSettingsStore((s) => s.customCameras);
   const addCustomCamera = useSettingsStore((s) => s.addCustomCamera);
   const updateCustomCamera = useSettingsStore((s) => s.updateCustomCamera);
@@ -88,7 +89,7 @@ export function PatternCameraRows({
           <span className="flex">
             <button type="button" className={iconButton} title={tc("edit")} aria-label={tc("edit")}
               onClick={() => setEditing(camera.name)}><Pencil size={12} /></button>
-            <button type="button" className={iconButton} title={tc("delete")} aria-label={tc("delete")}
+            <button type="button" className={iconButton} title={tc("delete")} aria-label={tCommon("deleteNamed", { name: camera.name })}
               onClick={() => { removeCustomCamera(camera.name); setEditing(null); onChange({ _cameraName: "" }); }}>
               <Trash2 size={12} />
             </button>

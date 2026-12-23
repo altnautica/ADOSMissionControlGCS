@@ -4,12 +4,13 @@
  * per 4 px and commits on release, and a mixed field commits only once edited.
  * @license GPL-3.0-only
  */
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
+import { useSettingsStore } from "@/stores/settings-store";
 
 afterEach(cleanup);
 
@@ -103,5 +104,39 @@ describe("ScrubNumberField", () => {
     expect(onClear).toHaveBeenCalledOnce();
     expect(onCommit).not.toHaveBeenCalled();
     expect(input.value).toBe("");
+  });
+
+  describe("with imperial units", () => {
+    beforeEach(() => useSettingsStore.setState({ units: "imperial" }));
+    afterEach(() => useSettingsStore.setState({ units: "metric" }));
+
+    it("shows feet and hands back metres", () => {
+      const { input, onCommit } = field();
+      expect(input.value).toBe("164");
+      expect(screen.getByText("ft")).toBeInTheDocument();
+      fireEvent.change(input, { target: { value: "400" } });
+      fireEvent.blur(input);
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith(121.92);
+    });
+
+    it("leaving a converted value alone changes nothing", () => {
+      const { input, onCommit } = field({ value: 33.3 });
+      fireEvent.focus(input);
+      fireEvent.blur(input);
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("keeps the metric limit", () => {
+      const { input, onCommit } = field();
+      fireEvent.change(input, { target: { value: "99999" } });
+      fireEvent.blur(input);
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith(500);
+    });
+
+    it("shows mph for a speed, and leaves other units alone", () => {
+      expect(field({ value: 10, unit: "m/s" }).input.value).toBe("22.4");
+      cleanup();
+      expect(field({ value: 10, unit: "s" }).input.value).toBe("10");
+    });
   });
 });

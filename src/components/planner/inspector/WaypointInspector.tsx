@@ -9,6 +9,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { MoreHorizontal, RotateCcw } from "lucide-react";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
 import { PropertyRow } from "@/components/ui/property-row";
@@ -40,6 +41,7 @@ const PX4_ACTIONS: readonly ActionCommand[] = [...px4AcceptedActions];
 
 export function WaypointInspector({ p, waypoint }: WaypointInspectorProps) {
   const t = useTranslations("planner.inspector.waypoint");
+  const fmt = useUnitFormat();
   const tCommand = useTranslations("planner.navCommand");
   const wpId = waypoint.id;
   const { updateWaypoint } = p;
@@ -105,7 +107,7 @@ export function WaypointInspector({ p, waypoint }: WaypointInspectorProps) {
           ) : undefined}
         >
           <ScrubNumberField value={waypoint.speed} step={0.5} min={0} unit="m/s"
-            placeholder={t("defaultSpeed", { speed: defaultSpeed })}
+            placeholder={t("speedDefault", { speed: fmt.speed(defaultSpeed) })}
             ariaLabel={t("speed")} onCommit={(n) => onUpdate({ speed: n })}
             onClear={() => onUpdate({ speed: undefined })} />
         </PropertyRow>

@@ -20,6 +20,8 @@ import { useTranslations } from "next-intl";
 import { ChevronsLeftRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSyncedDraft } from "@/hooks/use-synced-draft";
+import { fromDisplay, toDisplay, type EntryKind } from "@/lib/units/format";
+import { useSettingsStore } from "@/stores/settings-store";
 
 interface ScrubNumberFieldProps {
   value: number | null | undefined;
@@ -29,7 +31,8 @@ interface ScrubNumberFieldProps {
   min?: number;
   max?: number;
   step: number;
-  /** Shown inside the field, after the number. */
+  /** Shown inside the field, after the number. A value in "m" or "m/s" is
+   * shown and typed in the operator's units; the caller always gets metric. */
   unit?: string;
   /** Decimal places a committed value is rounded to. Defaults to the step's. */
   precision?: number;
@@ -68,7 +71,36 @@ function multiplier(e: { shiftKey: boolean; altKey: boolean }): number {
   return 1;
 }
 
-export function ScrubNumberField({
+/** The units an operator can switch, and what each measures. */
+const ENTRY_KIND: Record<string, EntryKind> = { m: "length", "m/s": "speed" };
+/** Decimals shown for a converted value: finer than anyone flies. */
+const CONVERTED_PRECISION = 1;
+
+export function ScrubNumberField(props: ScrubNumberFieldProps) {
+  const system = useSettingsStore((s) => s.units);
+  const kind = props.unit === undefined ? undefined : ENTRY_KIND[props.unit];
+  if (kind === undefined || system === "metric") return <PlainScrubNumberField {...props} />;
+
+  const { value, min, max, onCommit } = props;
+  const shown = (n: number | undefined) => (n === undefined ? undefined : toDisplay(kind, n, system));
+  return (
+    <PlainScrubNumberField
+      {...props}
+      value={shown(value ?? undefined)}
+      min={shown(min)}
+      max={shown(max)}
+      unit={kind === "speed" ? "mph" : "ft"}
+      precision={CONVERTED_PRECISION}
+      onCommit={(n) => {
+        // Limits are metric: a value at one must not pass it by a rounding.
+        const metric = fromDisplay(kind, n, system);
+        onCommit(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, metric)));
+      }}
+    />
+  );
+}
+
+function PlainScrubNumberField({
   value: rawValue,
   onCommit,
   onClear,
