@@ -7,17 +7,20 @@ import { CalibrationWizard } from "./CalibrationWizard";
 import { CalibrationRebootBanner } from "./CalibrationRebootBanner";
 import { RcCalibrationWizard } from "./RcCalibrationWizard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import {
   LEVEL_STEPS, AIRSPEED_STEPS, BARO_STEPS, ESC_CAL_STEPS, COMPASSMOT_STEPS,
 } from "./calibration-types";
 import type { CalibrationState } from "./calibration-types";
 import { AgentSetupStep } from "./AgentSetupStep";
+import { EscBootCalibration } from "./EscBootCalibration";
+import type { CalibrationGates } from "./calibration-gates";
 import { setupText } from "@/lib/fc-setup/strings";
 import type { FcSetupController } from "@/lib/fc-setup/use-fc-setup";
 
 interface Props {
   connected: boolean;
+  /** The calibrations this vehicle can do. */
+  gates: CalibrationGates;
   /** The drone's agent setup engine; null keeps the MAVLink wizards. */
   setup: FcSetupController | null;
   /** Set while a calibration may not start (vehicle armed or arm state unknown). */
@@ -38,16 +41,13 @@ interface Props {
 }
 
 export function ArduPilotCalibrations({
-  connected, setup, blockedReason, level, airspeed, baro, esc, compassmot, baroPressure,
+  connected, gates, setup, blockedReason, level, airspeed, baro, esc, compassmot, baroPressure,
   startCalibration, cancelCalibration,
   setLevel, setAirspeed, setBaro, setEsc, setCompassmot,
 }: Props) {
   const ol = useOptionLabels();
   const tr = useTranslations("fcPanels.arduPilotCalibrations");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
-  // Airspeed calibration needs a pitot tube: only planes and VTOLs carry one.
-  const { vehicleClass } = useFirmwareCapabilities();
-  const hasAirspeed = vehicleClass === "plane" || vehicleClass === "vtol";
 
   return (
     <>
@@ -68,7 +68,7 @@ export function ArduPilotCalibrations({
         <CalibrationRebootBanner label={tr("levelCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
       )}
 
-      {hasAirspeed && <AgentSetupStep setup={setup} wizard="ground" step="airspeed" title={tr("airspeedCalibration")}><CalibrationWizard
+      {gates.airspeed && <AgentSetupStep setup={setup} wizard="ground" step="airspeed" title={tr("airspeedCalibration")}><CalibrationWizard
         title={tr("airspeedCalibration")}
         description={tr("arduplaneOnlyCoverThePitot")}
         steps={ol(AIRSPEED_STEPS)}
@@ -103,7 +103,8 @@ export function ArduPilotCalibrations({
 
       <AgentSetupStep setup={setup} wizard="ground" step="radio" title={setupText("setup.radio.title")}><RcCalibrationWizard connected={connected} /></AgentSetupStep>
 
-      <CalibrationWizard
+      {gates.esc === "boot" && <EscBootCalibration blockedReason={blockedReason} />}
+      {gates.esc === "command" && <CalibrationWizard
         title={tr("escCalibration")}
         description={tr("setESCThrottleEndpointsREMOVE")}
         steps={ol(ESC_CAL_STEPS)}
@@ -111,18 +112,18 @@ export function ArduPilotCalibrations({
         status={esc.status}
         progress={esc.progress}
         statusMessage={esc.message}
-        preTips={[1, 2, 3, 4, 5].map((n) => tr(`escTip${n}`))}
+        preTips={[1, 2, 3, 4].map((n) => tr(`escTip${n}`))}
         startAcknowledgement={tr("escAck")}
         onStart={() => startCalibration("esc", setEsc, ESC_CAL_STEPS.length)}
         blockedReason={blockedReason}
         onCancel={() => cancelCalibration("esc", setEsc)}
-      />
+      />}
 
       {esc.needsReboot && esc.status === "success" && (
         <CalibrationRebootBanner label={tr("escCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
       )}
 
-      <CalibrationWizard
+      {gates.compassmot && <CalibrationWizard
         title={tr("compassmotMotorInterference")}
         description={tr("measuresMagneticInterferenceFromMotors")}
         steps={ol(COMPASSMOT_STEPS)}
@@ -135,7 +136,7 @@ export function ArduPilotCalibrations({
         onStart={() => startCalibration("compassmot", setCompassmot, COMPASSMOT_STEPS.length)}
         blockedReason={blockedReason}
         onCancel={() => cancelCalibration("compassmot", setCompassmot)}
-      />
+      />}
 
       {compassmot.needsReboot && compassmot.status === "success" && (
         <CalibrationRebootBanner label={tr("compassmotCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />

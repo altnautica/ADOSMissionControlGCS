@@ -7,9 +7,10 @@
  * @license GPL-3.0-only
  */
 
+import { useMemo } from "react";
 import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
-import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
+import { useDroneManager, selectSelectedDrone, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { useAgentFcSetup } from "@/lib/fc-setup/use-fc-setup";
 import { AttitudeVisual } from "../visuals/AttitudeVisual";
@@ -25,6 +26,7 @@ import { CalibrationWizard, type CompassResultEntry } from "./CalibrationWizard"
 import { CompassPreflightChecks } from "./CompassPreflightChecks";
 import { MspCalibrationSection } from "./MspCalibrationSection";
 import { PX4CalibrationsSection } from "./PX4CalibrationsSection";
+import { calibrationGates } from "./calibration-gates";
 import { ACCEL_STEPS, COMPASS_STEPS, GYRO_STEPS } from "./calibration-types";
 import { compassProgressEntries } from "./compass-display";
 import { useCalibrationEngine } from "./useCalibrationEngine";
@@ -47,18 +49,21 @@ export function CalibrationPanel() {
       help={msp ? t(`${msp}Help`) : t("sensorCalibrationDesc")}
       visual={<AttitudeVisual values={values ?? NOT_READ} dirty={NOTHING_STAGED} set={noEdit} />}
     >
-      {msp ? <CalibrationSteps><MspCalibrationSection firmware={msp} /></CalibrationSteps> : <MavlinkCalibrations />}
+      {msp ? <CalibrationSteps><MspCalibrationSection firmware={msp} /></CalibrationSteps> : <MavlinkCalibrations values={values} />}
     </FcPage>
   );
 }
 
-function MavlinkCalibrations() {
+function MavlinkCalibrations({ values }: { values: ReadonlyMap<string, number> | null }) {
   const ol = useOptionLabels();
   const t = useTranslations("calibration");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const connected = !!selectedProtocol;
   const cal = useCalibrationEngine();
+  const { firmwareType, vehicleClass } = useFirmwareCapabilities();
+  const vehicleType = useDroneManager((s) => selectSelectedDrone(s)?.vehicleInfo?.vehicleType);
+  const gates = useMemo(() => calibrationGates({ firmwareType, vehicleClass, vehicleType }, values), [firmwareType, vehicleClass, vehicleType, values]);
   // An agent-connected drone runs each calibration as one setup-engine step;
   // a direct-serial FC keeps the MAVLink wizards.
   const setup = useAgentFcSetup(selectedDroneId);
@@ -144,6 +149,7 @@ function MavlinkCalibrations() {
 
         <ArduPilotCalibrations
           connected={connected}
+          gates={gates}
           setup={setup}
           blockedReason={cal.blockedReason}
           level={cal.level} airspeed={cal.airspeed} baro={cal.baro}

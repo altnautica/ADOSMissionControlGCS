@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { MIN_TRAVEL_US } from "./rc-calibration-entries";
 
 const RC_PWM_MIN = 800;
 const RC_PWM_MAX = 2200;
@@ -73,7 +74,7 @@ export function RcCalSummaryTable({
         <tbody>
           {captures.map((ch, i) => {
             const range = ch.max - ch.min;
-            const rangeOk = range >= 200;
+            const rangeOk = range >= MIN_TRAVEL_US;
             return (
               <tr key={i} className="border-t border-border-default/50">
                 <td className="text-left px-1 py-0.5 text-text-secondary">CH{i + 1} {channelLabels[i]}</td>
@@ -86,6 +87,7 @@ export function RcCalSummaryTable({
           })}
         </tbody>
       </table>
+      <p className="mt-1 text-2xs text-text-tertiary">{tm("unmovedKept")}</p>
     </div>
   );
 }

@@ -80,11 +80,11 @@ export const RC_CAL_STEPS: WizardStep[] = [
   { label: "Center Again", description: "Return all sticks to center position" },
 ];
 
+/** PX4 runs both end points itself; ArduPilot does it at a start, without these steps. */
 export const ESC_CAL_STEPS: WizardStep[] = [
-  { label: "Safety", description: "REMOVE ALL PROPELLERS. Disconnect battery. Ensure ESCs are powered off" },
-  { label: "Max Throttle", description: "Set throttle to maximum and connect battery" },
-  { label: "Wait for Beep", description: "Wait for ESC beep sequence (high-low tones)" },
-  { label: "Min Throttle", description: "Set throttle to minimum — wait for confirmation beeps" },
+  { label: "Disconnect the battery", description: "Take the propellers off and disconnect the battery. Keep the flight controller on USB power" },
+  { label: "Connect the battery", description: "Connect the battery when the message asks for it" },
+  { label: "Wait for the tones", description: "The speed controllers learn full and lowest throttle by themselves" },
 ];
 
 export const COMPASSMOT_STEPS: WizardStep[] = [
@@ -101,7 +101,7 @@ export const TYPE_KEYWORDS: Record<string, string[]> = {
   airspeed: ["airspeed", "pitot"],
   baro: ["baro", "ground pressure"],
   rc: ["radio", "rc ", "trim", "calibrat"],
-  esc: ["esc", "motor", "throttle"],
+  esc: ["esc", "motor", "throttle", "battery"],
   compassmot: ["compassmot", "interference", "compensation"],
 };
 

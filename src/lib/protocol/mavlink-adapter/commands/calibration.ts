@@ -26,12 +26,18 @@ export function cmdStartCalibration(
     if (!isArduPilot(ctx)) return Promise.resolve(refuseNonArduPilot(ctx, 'CompassMot calibration'))
     return ctx.sendCommandLong(241, [0, 0, 0, 0, 0, 1, 0], 120000)
   }
+  if (type === 'esc' && isArduPilot(ctx)) {
+    // ArduPilot reads no ESC slot here: ArduCopter calibrates at its next
+    // start when ESC_CALIBRATION says so.
+    return Promise.resolve({ success: false, resultCode: 3, message: 'ArduPilot calibrates speed controllers at start-up, not by command' })
+  }
   const params: [number, number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0, 0]
   switch (type) {
     case 'gyro':     params[0] = 1; break
     case 'accel':    params[4] = 1; break
     case 'level':    params[4] = 2; break
-    case 'airspeed': params[5] = 2; break
+    // On ArduPilot the ground pressure calibration also zeroes the airspeed sensors.
+    case 'airspeed': if (isArduPilot(ctx)) params[2] = 1; else params[5] = 2; break
     case 'baro':     params[2] = 1; break
     case 'esc':      params[6] = 1; break
   }

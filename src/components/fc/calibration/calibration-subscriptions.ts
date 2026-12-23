@@ -13,6 +13,7 @@ import {
 } from "./calibration-types";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { addSub, cleanupSubs, resetTimeout } from "./cal-sub-helpers";
+import { subscribeAirspeedCalibration } from "./airspeed-cal-subscription";
 import { subscribeCompassCalibration } from "./compass-cal-subscriptions";
 
 // Re-export helpers so existing importers don't break
@@ -29,6 +30,10 @@ export function subscribeToCalibrationStatus(
   isPx4 = false,
 ) {
   cleanupSubs(manager, calType);
+  if (calType === "airspeed" && !isPx4) {
+    subscribeAirspeedCalibration(manager, protocol, setter, stepCount, notify);
+    return;
+  }
 
   const keywords = TYPE_KEYWORDS[calType] ?? [];
   // ArduPilot compass cal owns its timeout via the MAG_CAL stall detector below, so

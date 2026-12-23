@@ -25,6 +25,7 @@ vi.mock("@/hooks/use-firmware-capabilities", () => ({
   useFirmwareCapabilities: () => ({ firmwareType: fw.firmwareType }),
 }));
 vi.mock("@/hooks/use-telemetry-latest", () => ({ useFreshTelemetry: () => null }));
+vi.mock("../../workbench/use-vehicle-params", () => ({ useVehicleParams: () => ({ status: "loading", values: null, retry: () => {} }) }));
 vi.mock("../CalibrationWizard", () => ({
   CalibrationWizard: ({ title }: { title: string }) => <h3>{title}</h3>,
 }));
@@ -57,6 +58,7 @@ describe("calibration card titles", () => {
     render(
       <ArduPilotCalibrations
         connected={false}
+        gates={{ airspeed: false, compassmot: false, esc: null }}
         setup={null}
         level={idle}
         airspeed={idle}

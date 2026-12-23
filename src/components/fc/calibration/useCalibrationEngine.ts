@@ -275,6 +275,8 @@ export function useCalibrationEngine() {
     subscribeToCalibrationStatus(manager, protocol, setter, stepCount, type, notifyCalOutcome, isPx4);
     try {
       const result = await protocol.startCalibration(type);
+      // The vehicle's messages can end a calibration before its reply arrives; that verdict stands.
+      if (!subsRef.current.has(type)) return;
       if (!result.success) {
         cleanupSubs(manager, type); if (isPx4) setPx4CalActiveType(null);
         const msg = result.resultCode === 5 ? t("calAlreadyInProgress") : result.resultCode === 1 ? t("calFcBusy") : result.message || t("calRejected");

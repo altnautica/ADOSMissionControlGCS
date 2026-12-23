@@ -12,43 +12,51 @@ import { Button } from "@/components/ui/button";
 import { CalibrationStep, type StepTone } from "./CalibrationStep";
 import { RC_CAL_STEPS } from "./calibration-types";
 import { RcChannelBar, RcCalSummaryTable } from "./RcChannelBar";
-import { rcCalibrationEntries, type CurrentValues, type RcChannelCapture } from "./rc-calibration-entries";
+import { MIN_TRAVEL_US, RC_CHANNEL_COUNT, rcCalibrationEntries, stickAxes, type CurrentValues, type RcChannelCapture } from "./rc-calibration-entries";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
+import { useVehicleParams } from "../workbench/use-vehicle-params";
 
-const RC_CHANNEL_COUNT = 8;
-const RC_CHANNEL_LABELS = ["Roll", "Pitch", "Throttle", "Yaw", "Aux 1", "Aux 2", "Aux 3", "Aux 4"];
+/** Rows shown before the receiver reported more. */
+const MIN_ROWS = 4;
+/** Channels the center reset writes. */
+const TRIM_RESET_CHANNELS = 8;
 const RC_PWM_MIN = 800;
 const RC_PWM_MAX = 2200;
+/** RC_CHANNELS marks a channel it does not carry with 0 or this. */
+const NO_CHANNEL = 65535;
 const RC_CENTER_TOLERANCE = 100;
 const RC_CENTER_VALUE = 1500;
 const NOT_KNOWN: CurrentValues = new Map<string, number>();
+
+const isPulse = (us: number | undefined): us is number => us !== undefined && us > 0 && us < NO_CHANNEL;
 
 type RcCalStep = "idle" | "center" | "move" | "confirm" | "saving" | "done" | "error";
 /** The steps that ask the pilot to do something. */
 const STEP_INDEX: Partial<Record<RcCalStep, number>> = { center: 0, move: 1, confirm: 2 };
 
-function defaultCapture(): RcChannelCapture { return { min: RC_PWM_MAX, max: RC_PWM_MIN, trim: RC_CENTER_VALUE }; }
+function defaultCaptures(): RcChannelCapture[] {
+  return Array.from({ length: RC_CHANNEL_COUNT }, () => ({ min: RC_PWM_MAX, max: RC_PWM_MIN, trim: RC_CENTER_VALUE }));
+}
 
 interface RcCalibrationWizardProps {
   connected: boolean;
-  /** The vehicle's current values, for the record of what a write replaced. */
-  current?: CurrentValues;
   /** Called after any write reached the vehicle, so the host can re-read. */
   onWritten?: () => void;
 }
 
-export function RcCalibrationWizard({ connected, current = NOT_KNOWN, onWritten }: RcCalibrationWizardProps) {
+export function RcCalibrationWizard({ connected, onWritten }: RcCalibrationWizardProps) {
   const tr = useTranslations("fcPanels.rcCalibrationWizard");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
-  const { firmwareType } = useFirmwareCapabilities();
+  const { firmwareType, vehicleClass } = useFirmwareCapabilities();
+  const current = useVehicleParams().values ?? NOT_KNOWN;
   const liveRc = useFreshTelemetry("rc");
   const { toast } = useToast();
   const t = useTranslations("fcToasts.calibration");
 
   const [step, setStep] = useState<RcCalStep>("idle");
-  const [captures, setCaptures] = useState<RcChannelCapture[]>(() => Array.from({ length: RC_CHANNEL_COUNT }, defaultCapture));
+  const [captures, setCaptures] = useState<RcChannelCapture[]>(defaultCaptures);
   const [errorMsg, setErrorMsg] = useState("");
   const [doneMsg, setDoneMsg] = useState("");
   const [showTrimReset, setShowTrimReset] = useState(false);
@@ -56,7 +64,21 @@ export function RcCalibrationWizard({ connected, current = NOT_KNOWN, onWritten 
   const capturesRef = useRef(captures);
   capturesRef.current = captures;
 
-  const latestRc = useMemo(() => liveRc?.channels ?? Array(16).fill(0), [liveRc]);
+  const latestRc = useMemo(() => liveRc?.channels ?? [], [liveRc]);
+  const axes = useMemo(() => stickAxes(current, vehicleClass), [current, vehicleClass]);
+  const labels = useMemo(() => {
+    let aux = 0;
+    return Array.from({ length: RC_CHANNEL_COUNT }, (_, i) => {
+      const axis = axes.get(i + 1);
+      return axis ? tr(axis) : tr("aux", { n: ++aux });
+    });
+  }, [axes, tr]);
+  // A receiver that stops reporting must not take the captured rows with it.
+  const rows = Math.max(
+    MIN_ROWS,
+    latestRc.slice(0, RC_CHANNEL_COUNT).findLastIndex(isPulse) + 1,
+    captures.findLastIndex((ch) => ch.max >= ch.min) + 1,
+  );
 
   // MSP firmwares have no RCn_MIN/MAX/TRIM.
   const unavailable = firmwareType === "inav" || firmwareType === "betaflight";
@@ -67,8 +89,8 @@ export function RcCalibrationWizard({ connected, current = NOT_KNOWN, onWritten 
       const next = [...prev];
       let changed = false;
       for (let i = 0; i < RC_CHANNEL_COUNT; i++) {
-        const val = latestRc[i] ?? 0;
-        if (val === 0) continue;
+        const val = latestRc[i];
+        if (!isPulse(val)) continue;
         const ch = { ...next[i] };
         if (val < ch.min) { ch.min = val; changed = true; }
         if (val > ch.max) { ch.max = val; changed = true; }
@@ -78,31 +100,28 @@ export function RcCalibrationWizard({ connected, current = NOT_KNOWN, onWritten 
     });
   }, [step, latestRc]);
 
-  const handleStart = useCallback(() => { setStep("center"); setCaptures(Array.from({ length: RC_CHANNEL_COUNT }, defaultCapture)); setErrorMsg(""); }, []);
+  const handleStart = useCallback(() => { setStep("center"); setCaptures(defaultCaptures()); setErrorMsg(""); }, []);
 
   const handleCenterConfirm = useCallback(() => {
-    const offCenter: number[] = [];
-    for (let i = 0; i < RC_CHANNEL_COUNT; i++) {
-      const val = latestRc[i] ?? 0;
-      if (val === 0) continue;
-      if (Math.abs(val - RC_CENTER_VALUE) > RC_CENTER_TOLERANCE) offCenter.push(i + 1);
-    }
-    if (offCenter.length > 0 && latestRc[0] !== 0) { toast(t("rcChannelsNotCentered", { channels: offCenter.join(", ") }), "error"); return; }
-    setCaptures((prev) => {
-      const next = [...prev];
-      for (let i = 0; i < RC_CHANNEL_COUNT; i++) { const val = latestRc[i] ?? RC_CENTER_VALUE; if (val === 0) continue; next[i] = { ...next[i], trim: val }; }
-      return next;
-    });
+    // A switch has no center and the throttle may rest at the bottom, so only the self-centering sticks are checked.
+    const offCenter = [...axes].filter(([channel, axis]) => {
+      const val = latestRc[channel - 1];
+      return axis !== "throttle" && isPulse(val) && Math.abs(val - RC_CENTER_VALUE) > RC_CENTER_TOLERANCE;
+    }).map(([channel]) => channel);
+    if (offCenter.length > 0) { toast(t("rcChannelsNotCentered", { channels: offCenter.join(", ") }), "error"); return; }
+    setCaptures((prev) => prev.map((ch, i) => {
+      const val = latestRc[i];
+      return isPulse(val) ? { ...ch, trim: val } : ch;
+    }));
     setStep("move");
-  }, [latestRc, toast, t]);
+  }, [axes, latestRc, toast, t]);
 
   const handleMoveComplete = useCallback(() => {
     const caps = capturesRef.current;
-    const narrow: number[] = [];
-    for (let i = 0; i < 4; i++) { if (caps[i].max - caps[i].min < 200) narrow.push(i + 1); }
+    const narrow = [...axes.keys()].filter((channel) => caps[channel - 1].max - caps[channel - 1].min < MIN_TRAVEL_US);
     if (narrow.length > 0) { toast(t("rcChannelsNarrowRange", { channels: narrow.join(", ") }), "error"); return; }
     setStep("confirm");
-  }, [toast, t]);
+  }, [axes, toast, t]);
 
   /**
    * Write a batch after the armed guard, and report only what the vehicle
@@ -136,12 +155,12 @@ export function RcCalibrationWizard({ connected, current = NOT_KNOWN, onWritten 
     } catch { setStep("error"); setErrorMsg(t("rcWriteFailed")); toast(t("rcWriteFailed"), "error"); }
   }, [current, writeBatch, toast, t, tr]);
 
-  const handleCancel = useCallback(() => { setStep("idle"); setCaptures(Array.from({ length: RC_CHANNEL_COUNT }, defaultCapture)); setErrorMsg(""); }, []);
+  const handleCancel = useCallback(() => { setStep("idle"); setCaptures(defaultCaptures()); setErrorMsg(""); }, []);
 
   const handleResetTrims = useCallback(async () => {
     setTrimResetting(true);
     try {
-      const entries = Array.from({ length: RC_CHANNEL_COUNT }, (_, i) => {
+      const entries = Array.from({ length: TRIM_RESET_CHANNELS }, (_, i) => {
         const name = `RC${i + 1}_TRIM`;
         return { name, value: RC_CENTER_VALUE, oldValue: current.get(name) };
       });
@@ -193,14 +212,14 @@ export function RcCalibrationWizard({ connected, current = NOT_KNOWN, onWritten 
 
       {step !== "idle" && (
         <div className="space-y-1.5">
-          {Array.from({ length: RC_CHANNEL_COUNT }, (_, i) => (
-            <RcChannelBar key={i} label={RC_CHANNEL_LABELS[i]} channel={i + 1} value={latestRc[i] ?? 0}
-              capturedMin={captures[i].min} capturedMax={captures[i].max} capturedTrim={captures[i].trim} showCaptures={showCaptures} />
+          {captures.slice(0, rows).map((ch, i) => (
+            <RcChannelBar key={i} label={labels[i]} channel={i + 1} value={latestRc[i] ?? 0}
+              capturedMin={ch.min} capturedMax={ch.max} capturedTrim={ch.trim} showCaptures={showCaptures} />
           ))}
         </div>
       )}
 
-      {(step === "confirm" || step === "done") && <RcCalSummaryTable captures={captures} channelLabels={RC_CHANNEL_LABELS} />}
+      {(step === "confirm" || step === "done") && <RcCalSummaryTable captures={captures.slice(0, rows)} channelLabels={labels} />}
 
       {step === "done" && <p className="text-2xs text-status-success">{doneMsg}</p>}
       {isHardBlocked && <p className="text-2xs text-status-warning">{hardBlockMessage}</p>}

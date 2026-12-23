@@ -21,7 +21,6 @@ import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager"
 import { RcCalibrationWizard } from "../calibration/RcCalibrationWizard";
 import type { FcActionsProps, FcVisualProps } from "../workbench/page-spec";
 import { firstOf } from "../visuals/VisualFrame";
-import { useVehicleParams } from "../workbench/use-vehicle-params";
 import { rssiPercent } from "./rssi";
 
 /** Throttle has no centre, so its trim is left to the travel calibration. */
@@ -38,7 +37,6 @@ export function ReceiverTools({ values, reload }: FcVisualProps & FcActionsProps
   const protocol = useDroneManager(selectSelectedProtocol);
   const droneId = useDroneManager((s) => s.selectedDroneId);
   const { isHardBlocked } = useArmedLock();
-  const vehicle = useVehicleParams();
   const rc = useFreshTelemetry("rc");
   const [saving, setSaving] = useState(false);
 
@@ -95,7 +93,7 @@ export function ReceiverTools({ values, reload }: FcVisualProps & FcActionsProps
             {tr("useAsCentre")}
           </Button>
         </Card>
-        <RcCalibrationWizard connected={protocol !== null} current={vehicle.values ?? values} onWritten={reload} />
+        <RcCalibrationWizard connected={protocol !== null} onWritten={reload} />
       </div>
     </div>
   );
