@@ -8,7 +8,8 @@
  */
 
 import type { CommandResult, MspOsdConfig, MspOsdGeneralConfig } from "@/lib/protocol/types";
-import type { BfProfiles, MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
+import type { BfProfiles, MspVtxTableBand, MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
+import type { SdCardSummary } from "@/lib/protocol/msp/msp-blackbox";
 import type { DisplayPortOp } from "@/lib/protocol/msp/decoders/config/displayport";
 
 /** Demo VTX table: a four-level SmartAudio power table. */
@@ -18,6 +19,15 @@ const DEMO_VTX_POWER_LEVELS: MspVtxTablePowerLevel[] = [
   { powerNumber: 3, powerValue: 27, powerLabel: "500" },
   { powerNumber: 4, powerValue: 29, powerLabel: "800" },
 ];
+
+/** The five bands of the table a SmartAudio transmitter usually ships with. */
+const DEMO_VTX_BANDS: MspVtxTableBand[] = [
+  { name: "BOSCAM_A", letter: "A", mhz: [5865, 5845, 5825, 5805, 5785, 5765, 5745, 5725] },
+  { name: "BOSCAM_B", letter: "B", mhz: [5733, 5752, 5771, 5790, 5809, 5828, 5847, 5866] },
+  { name: "BOSCAM_E", letter: "E", mhz: [5705, 5685, 5665, 0, 5885, 5905, 0, 0] },
+  { name: "FATSHARK", letter: "F", mhz: [5740, 5760, 5780, 5800, 5820, 5840, 5860, 5880] },
+  { name: "RACEBAND", letter: "R", mhz: [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917] },
+].map(({ name, letter, mhz }, i) => ({ bandNumber: i + 1, bandName: name, bandLetter: letter, isFactoryBand: true, frequencies: mhz }));
 
 /** OSD_ITEM_COUNT of the demo firmware. */
 const OSD_ITEM_COUNT = 80;
@@ -63,6 +73,16 @@ export class MockBfStorage {
     }
     return { success: true, resultCode: 0, message: `${items.length} OSD elements saved` };
   }
+
+  /** The canvas follows the video system, as on a board without a digital link. */
+  async getOsdCanvas(): Promise<{ cols: number; rows: number }> {
+    if (this.general.videoSystem === 3) return { cols: 53, rows: 20 };
+    return { cols: 30, rows: this.general.videoSystem === 2 ? 13 : 16 };
+  }
+
+  async getVtxBands(): Promise<MspVtxTableBand[]> { return DEMO_VTX_BANDS.map((b) => ({ ...b, frequencies: [...b.frequencies] })); }
+
+  async getSdCardSummary(): Promise<SdCardSummary> { return { state: "ready", freeBytes: 29 * 1024 ** 3, totalBytes: 32 * 1024 ** 3 }; }
 
   async getDataflashSummary(): Promise<{ totalSize: number; usedSize: number; ready: boolean }> {
     return { totalSize: FLASH_TOTAL, usedSize: this.flashUsed, ready: true };

@@ -49,6 +49,8 @@ export const INAV_MSP = {
   MSP2_INAV_SET_MIXER: 0x2011,
 
   // MSP2 iNav OSD
+  MSP2_INAV_OSD_LAYOUTS: 0x2012,
+  MSP2_INAV_OSD_SET_LAYOUT_ITEM: 0x2013,
 
   // MSP2 iNav battery and debug
   MSP2_INAV_SELECT_BATTERY_PROFILE: 0x2018,
@@ -147,6 +149,8 @@ export const INAV_LIMITS = {
   SAFEHOMES: 8,
   /** MAX_GEOZONES_IN_CONFIG. */
   GEOZONES: 63,
+  /** MAX_VERTICES_IN_CONFIG: one table for the vertices of every geozone. */
+  GEOZONE_VERTICES: 126,
   /** MAX_FW_LAND_APPOACH_SETTINGS (safehome slots plus nine more). */
   FW_APPROACHES: 17,
   /** MAX_LOGIC_CONDITIONS. */

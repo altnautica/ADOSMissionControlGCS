@@ -10,7 +10,7 @@
  *   gvar[1] = (gvar[0] * 10) + 5
  *   rc[5] > 1500 && gvar[2] < 20     // a bare boolean result LC
  *
- * Supported: numbers, gvar[N], rc[N], parentheses, unary !, and the operators
+ * Supported: whole numbers, gvar[N], rc[N], parentheses, unary ! and -, and the operators
  * + - * / %  > < >= <= == !=  && ||  (>=, <=, != are composed with NOT).
  * Output is reviewed in the Logic Conditions editor before it is written, so
  * the transpiler never talks to the FC directly.
@@ -46,6 +46,13 @@ const OPERAND = {
   GVAR: 5,
 } as const;
 
+/** MAX_GLOBAL_VARIABLES. */
+const GVARS = 8;
+/** MAX_SUPPORTED_RC_CHANNEL_COUNT; the operand counts channels from 1. */
+const RC_CHANNELS = 34;
+/** Operands and variables are int32. */
+const INT32_MAX = 0x7fffffff;
+
 type Operand = { type: number; value: number };
 
 // ── AST ───────────────────────────────────────────────────────
@@ -54,7 +61,7 @@ type Node =
   | { kind: "num"; value: number }
   | { kind: "gvar"; index: number }
   | { kind: "rc"; index: number }
-  | { kind: "unary"; op: "!"; operand: Node }
+  | { kind: "unary"; op: "!" | "-"; operand: Node }
   | { kind: "binary"; op: string; left: Node; right: Node };
 
 type Statement =
@@ -80,6 +87,8 @@ function tokenize(line: string): Token[] {
       while (j < line.length && /[0-9.]/.test(line[j])) j++;
       const num = Number(line.slice(i, j));
       if (Number.isNaN(num)) throw new Error(`Invalid number at column ${i + 1}`);
+      if (!Number.isInteger(num)) throw new Error(`iNav counts in whole numbers only: ${line.slice(i, j)} at column ${i + 1}`);
+      if (num > INT32_MAX) throw new Error(`Number too large at column ${i + 1}`);
       tokens.push({ t: "num", n: num, pos: i });
       i = j;
       continue;
@@ -137,9 +146,7 @@ class Parser {
       const save = this.pos;
       this.next(); // gvar
       if (this.peek()?.t === "[") {
-        this.next();
-        const idx = this.expect("num").n ?? 0;
-        this.expect("]");
+        const idx = this.index("gvar");
         if (this.peek()?.t === "=") {
           this.next();
           const expr = this.parseExpr();
@@ -177,11 +184,21 @@ class Parser {
   }
 
   private parseUnary(): Node {
-    if (this.peek()?.t === "!") {
-      this.next();
-      return { kind: "unary", op: "!", operand: this.parseUnary() };
-    }
-    return this.parsePrimary();
+    const op = this.peek()?.t;
+    if (op !== "!" && op !== "-") return this.parsePrimary();
+    this.next();
+    const operand = this.parseUnary();
+    return op === "-" && operand.kind === "num" ? { kind: "num", value: -operand.value } : { kind: "unary", op, operand };
+  }
+
+  /** The number in brackets after `gvar` or `rc`, checked against what iNav has. */
+  private index(of: "gvar" | "rc"): number {
+    this.expect("[");
+    const { n = 0, pos } = this.expect("num");
+    this.expect("]");
+    const [first, last] = of === "gvar" ? [0, GVARS - 1] : [1, RC_CHANNELS];
+    if (n < first || n > last) throw new Error(`${of}[${n}] at column ${pos + 1}: there are only ${of}[${first}] to ${of}[${last}]`);
+    return n;
   }
 
   private parsePrimary(): Node {
@@ -193,9 +210,7 @@ class Parser {
       return e;
     }
     if (t.t === "ident" && (t.v === "gvar" || t.v === "rc")) {
-      this.expect("[");
-      const idx = this.expect("num").n ?? 0;
-      this.expect("]");
+      const idx = this.index(t.v);
       return t.v === "gvar" ? { kind: "gvar", index: idx } : { kind: "rc", index: idx };
     }
     throw new Error(`Unexpected token at column ${t.pos + 1}`);
@@ -232,12 +247,13 @@ class CodeGen {
   compileNode(node: Node): Operand {
     switch (node.kind) {
       case "num":
-        return { type: OPERAND.VALUE, value: Math.trunc(node.value) };
+        return { type: OPERAND.VALUE, value: node.value };
       case "gvar":
         return { type: OPERAND.GVAR, value: node.index };
       case "rc":
         return { type: OPERAND.RC_CHANNEL, value: node.index };
-      case "unary": // !x  →  NOT(x)
+      case "unary":
+        if (node.op === "-") return this.alloc(OP.SUB, { type: OPERAND.VALUE, value: 0 }, this.compileNode(node.operand));
         return this.alloc(OP.NOT, this.compileNode(node.operand), { type: OPERAND.VALUE, value: 0 });
       case "binary": {
         const a = this.compileNode(node.left);

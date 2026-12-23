@@ -68,6 +68,14 @@ export const BF_BEEPS: Readonly<Record<number, string>> = {
 };
 const MASKS: Record<string, Readonly<Record<number, string>>> = { BF_FEATURE_MASK: BF_FEATURES, BF_BEEPER_DISABLED_MASK: BF_BEEPS };
 
+/** Read once, when the board starts: outputs, loop rates, drivers and what the features set up. */
+const AT_START: ReadonlySet<string> = new Set([
+  "BF_FEATURE_MASK", "BF_MOTOR_PWM_PROTOCOL", "BF_MOTOR_PWM_RATE", "BF_MOTOR_PWM_INVERSION", "BF_MOTOR_USE_DSHOT_TELEMETRY",
+  "BF_GYRO_SYNC_DENOM", "BF_PID_PROCESS_DENOM", "BF_GYRO_HARDWARE_LPF", "BF_GYRO_TO_USE", "BF_RPM_NOTCH_HARMONICS", "BF_RPM_NOTCH_MIN_HZ",
+  "BF_GPS_PROVIDER", "BF_GPS_SBAS_MODE", "BF_GPS_AUTO_CONFIG", "BF_GPS_AUTO_BAUD", "BF_GPS_USE_GALILEO",
+  "BF_BLACKBOX_DEVICE", "BF_BATT_VOLTAGE_METER_SOURCE", "BF_BATT_CURRENT_METER_SOURCE",
+]);
+
 const metadata = new Map<string, ParamMetadata>();
 for (const [name, def] of VIRTUAL_PARAMS) {
   const options = OPTIONS[name];
@@ -80,6 +88,7 @@ for (const [name, def] of VIRTUAL_PARAMS) {
     ...(options && { values: new Map(options.flatMap((label, code) => (label ? [[code, label] as const] : []))) }),
     ...(MASKS[name] && { bitmask: new Map(Object.entries(MASKS[name]).map(([bit, label]) => [Number(bit), label])) }),
     ...(def.readOnly && { readOnly: true }),
+    ...(AT_START.has(name) && { rebootRequired: true }),
   });
 }
 

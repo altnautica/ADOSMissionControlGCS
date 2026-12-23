@@ -6,9 +6,10 @@
  */
 
 import type { CommandResult } from '../../types'
-import type { MspSerialQueue } from '../../msp/msp-serial-queue'
+import { isMspRefusal, type MspSerialQueue } from '../../msp/msp-serial-queue'
 import { formatErrorMessage } from '@/lib/utils'
 import {
+  INAV_LIMITS,
   INAV_MSP,
   decodeMspINavLogicConditions,
   decodeMspINavLogicConditionsStatus,
@@ -24,35 +25,27 @@ import {
 } from '../../msp/msp-encoders-inav'
 import { NOT_CONNECTED, dv } from './helpers'
 
-/** iNav MAX_LOGIC_CONDITIONS — read each slot individually. */
-const LOGIC_CONDITION_COUNT = 64
-
-const EMPTY_LOGIC_CONDITION: INavLogicCondition = {
-  enabled: false,
-  activatorId: -1,
-  operation: 0,
-  operandAType: 0,
-  operandAValue: 0,
-  operandBType: 0,
-  operandBValue: 0,
-  flags: 0,
-}
-
+/**
+ * Read the logic conditions, as many as the FC has: it refuses the first slot
+ * past its table. No answer fails the read, because a table cut short there
+ * would pass for one whose later slots are empty.
+ */
 export async function inavDownloadLogicConditions(queue: MspSerialQueue | null): Promise<INavLogicCondition[]> {
-  if (!queue) return []
+  if (!queue) throw new Error('Not connected')
   // iNav has no working bulk logic-conditions getter (0x2022 returns nothing),
   // so read each condition one at a time via MSP2_INAV_LOGIC_CONDITIONS_SINGLE.
   const result: INavLogicCondition[] = []
-  for (let i = 0; i < LOGIC_CONDITION_COUNT; i++) {
-    let frame
+  for (let i = 0; i < INAV_LIMITS.LOGIC_CONDITIONS; i++) {
+    let payload: Uint8Array
     try {
-      frame = await queue.send(INAV_MSP.MSP2_INAV_LOGIC_CONDITIONS_SINGLE, Uint8Array.of(i))
-    } catch {
-      // firmware with fewer slots (or a transient timeout): stop reading here
-      break
+      payload = (await queue.send(INAV_MSP.MSP2_INAV_LOGIC_CONDITIONS_SINGLE, Uint8Array.of(i))).payload
+    } catch (err) {
+      if (isMspRefusal(err)) break
+      throw err
     }
-    const decoded = decodeMspINavLogicConditions(dv(frame.payload))
-    result.push(decoded[0] ?? { ...EMPTY_LOGIC_CONDITION })
+    const [condition] = decodeMspINavLogicConditions(dv(payload))
+    if (!condition) throw new Error(`Logic condition ${i} came back incomplete`)
+    result.push(condition)
   }
   return result
 }
@@ -103,7 +96,7 @@ export async function inavSetGvar(
 }
 
 export async function inavDownloadProgrammingPids(queue: MspSerialQueue | null): Promise<INavProgrammingPid[]> {
-  if (!queue) return []
+  if (!queue) throw new Error('Not connected')
   const frame = await queue.send(INAV_MSP.MSP2_INAV_PROGRAMMING_PID)
   return decodeMspINavProgrammingPid(dv(frame.payload))
 }

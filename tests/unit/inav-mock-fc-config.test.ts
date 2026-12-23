@@ -143,8 +143,7 @@ describe("servo config", () => {
   it("a batch write is visible to the next read", async () => {
     const proto = makePlane();
     const before = await proto.getServoConfigs();
-    const next = before.map((s, i) => (i === 2 ? { ...s, rate: 80, min: 1100, max: 1900, middle: 1520 } : s));
-    const result = await proto.setServoConfigs(next);
+    const result = await proto.setServoConfigs([{ index: 2, rule: { ...before[2], rate: 80, min: 1100, max: 1900, middle: 1520 } }]);
     expect(result.success).toBe(true);
 
     const after = await proto.getServoConfigs();
@@ -152,10 +151,10 @@ describe("servo config", () => {
     expect(after[3]).toEqual(before[3]);
   });
 
-  it("refuses more configs than the FC has servos", async () => {
+  it("refuses a servo the FC does not have", async () => {
     const proto = makePlane();
     const cfg: INavServoConfig = (await proto.getServoConfigs())[0];
-    expect((await proto.setServoConfigs(Array.from({ length: 9 }, () => cfg))).success).toBe(false);
+    expect((await proto.setServoConfigs([{ index: 8, rule: cfg }])).success).toBe(false);
   });
 });
 
@@ -337,7 +336,7 @@ describe("instance isolation", () => {
 
     await edited.setLedStripConfig([{ index: 0, led: { x: 9, y: 9, fn: 0, overlays: 0, color: 7, directions: 0, params: 0 } }]);
     await edited.setTimerOutputMode([{ timerId: 0, mode: 3 }]);
-    await edited.setServoConfigs([{ ...(await edited.getServoConfigs())[0], min: 1200 }]);
+    await edited.setServoConfigs([{ index: 0, rule: { ...(await edited.getServoConfigs())[0], min: 1200 } }]);
     await edited.setLedStripModeColors([{ mode: 0, fun: 0, color: 12 }]);
 
     expect((await untouched.getLedStripConfig())[0].x).not.toBe(9);

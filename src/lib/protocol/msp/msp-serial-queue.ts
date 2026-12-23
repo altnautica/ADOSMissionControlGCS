@@ -31,6 +31,16 @@ export class MspErrorReply extends Error {
   }
 }
 
+/**
+ * Whether the flight controller itself refused the request, so what was asked
+ * for is not there. No answer, or a lost link, says nothing about that and must
+ * fail the read. A client that wraps the reply carries it as `cause`.
+ */
+export function isMspRefusal(err: unknown): boolean {
+  if (err instanceof MspErrorReply) return true;
+  return err instanceof Error && err.cause !== undefined && isMspRefusal(err.cause);
+}
+
 interface PendingRequest {
   command: number;
   payload: Uint8Array | undefined;
@@ -38,6 +48,7 @@ interface PendingRequest {
   resolve: (frame: ParsedMspFrame) => void;
   reject: (error: Error) => void;
   retries: number;
+  maxRetries: number;
 }
 
 // ── Queue Class ────────────────────────────────────────────
@@ -69,11 +80,12 @@ export class MspSerialQueue {
   /**
    * Send an MSP command and wait for its reply. If another request is in
    * flight, this queues behind it. `accept` identifies the reply when the
-   * reply carries the request's key.
+   * reply carries the request's key. A write the FC applies again on every
+   * copy passes `maxRetries` 0 and finds out itself what became of it.
    */
-  send(command: number, payload?: Uint8Array, accept?: MspReplyMatcher): Promise<ParsedMspFrame> {
+  send(command: number, payload?: Uint8Array, accept?: MspReplyMatcher, maxRetries = this.maxRetries): Promise<ParsedMspFrame> {
     const { promise, resolve, reject } = Promise.withResolvers<ParsedMspFrame>();
-    this.queue.push({ command, payload, accept, resolve, reject, retries: 0 });
+    this.queue.push({ command, payload, accept, resolve, reject, retries: 0, maxRetries });
     this.processNext();
     return promise;
   }
@@ -224,7 +236,7 @@ export class MspSerialQueue {
     this.timeoutId = setTimeout(() => {
       if (!this.active) return;
 
-      if (this.active.retries < this.maxRetries) {
+      if (this.active.retries < this.active.maxRetries) {
         this.active.retries++;
         this.sendActive();
       } else {
@@ -232,7 +244,7 @@ export class MspSerialQueue {
         this.active = null;
         if (!req.accept) this.noteLateReplies(req.command, req.retries + 1);
         req.reject(
-          new Error(`MSP timeout: command ${req.command} after ${this.maxRetries + 1} attempts`),
+          new Error(`MSP timeout: command ${req.command} after ${req.maxRetries + 1} attempts`),
         );
         this.processNext();
       }

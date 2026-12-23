@@ -5,7 +5,7 @@
  */
 
 import type { CommandResult, MissionItem } from '../../types'
-import type { MspSerialQueue } from '../../msp/msp-serial-queue'
+import { isMspRefusal, type MspSerialQueue } from '../../msp/msp-serial-queue'
 import { formatErrorMessage } from '@/lib/utils'
 import {
   INAV_MSP,
@@ -19,7 +19,7 @@ import {
   encodeMspSetWp,
   encodeMspINavSetSafehome,
 } from '../../msp/msp-decoders-inav'
-import type { INavWaypoint, INavSafehome, INavGeozone, INavGeozoneVertex } from '@/lib/protocol/types/inav'
+import type { INavWaypoint, INavSafehome, INavGeozone, INavGeozoneVertex, INavFwApproach } from '@/lib/protocol/types/inav'
 import {
   encodeMspINavSetGeozone,
   encodeMspINavSetGeozoneVertex,
@@ -28,6 +28,7 @@ import {
   translateToInavWaypoints,
   translateFromInavWaypoints,
 } from '@/lib/mission/inav-translator'
+import { inavGetFwApproach, inavSetFwApproach } from './fw-approach'
 import { NOT_CONNECTED, decodeWpGetInfo, dv } from './helpers'
 
 /**
@@ -106,8 +107,6 @@ export async function inavUploadMission(
   }
 }
 
-import { inavGetFwApproach, inavSetFwApproach } from './fw-approach'
-
 // ── Safehome download ─────────────────────────────────────────
 
 /**
@@ -129,37 +128,56 @@ export async function inavDownloadSafehomes(
 
 // ── Safehome upload ───────────────────────────────────────────
 
+/** The slot's landing approach, or null when the build has none: it refuses the question. */
+async function approachOf(queue: MspSerialQueue, index: number): Promise<INavFwApproach | null> {
+  try {
+    return await inavGetFwApproach(queue, index)
+  } catch (err) {
+    if (isMspRefusal(err)) return null
+    throw err
+  }
+}
+
 /**
- * Write every safehome slot the FC has. Slots past the provided list are
- * written disabled. A failure part-way names the slots that did change.
+ * Write the given safehomes, each to its own slot, and leave the others alone.
  *
  * The FC clears a slot's landing approach whenever its safehome is written, so
- * each approach is read first and written back after it.
+ * every approach is read before the first write and written back after its
+ * safehome. An approach that could not be read stops the upload with nothing
+ * changed. A failure part-way names the slots that did change.
  */
 export async function inavUploadSafehomes(
   queue: MspSerialQueue | null,
-  safehomes: INavSafehome[],
+  safehomes: readonly INavSafehome[],
 ): Promise<CommandResult> {
   if (!queue) return NOT_CONNECTED
-  if (safehomes.length > INAV_LIMITS.SAFEHOMES) {
-    return { success: false, resultCode: -1, message: `This flight controller has ${INAV_LIMITS.SAFEHOMES} safehome slots; ${safehomes.length} do not fit` }
+  const outOfRange = safehomes.find((s) => s.index < 0 || s.index >= INAV_LIMITS.SAFEHOMES)
+  if (outOfRange) {
+    return { success: false, resultCode: -1, message: `Safehome ${outOfRange.index} is outside the ${INAV_LIMITS.SAFEHOMES} slots this flight controller has` }
   }
-  for (let i = 0; i < INAV_LIMITS.SAFEHOMES; i++) {
-    const sh = { ...(safehomes[i] ?? { enabled: false, lat: 0, lon: 0 }), index: i }
-    try {
-      // Builds without autoland answer no approach, and have none to lose.
-      const approach = await inavGetFwApproach(queue, i).catch(() => null)
-      await queue.send(INAV_MSP.MSP2_INAV_SET_SAFEHOME, encodeMspINavSetSafehome(sh))
+  const written: number[] = []
+  let slot = 0
+  try {
+    const approaches: (INavFwApproach | null)[] = []
+    for (const home of safehomes) {
+      slot = home.index
+      approaches.push(await approachOf(queue, slot))
+    }
+    for (const [i, home] of safehomes.entries()) {
+      slot = home.index
+      await queue.send(INAV_MSP.MSP2_INAV_SET_SAFEHOME, encodeMspINavSetSafehome(home))
+      const approach = approaches[i]
       if (approach) {
         const kept = await inavSetFwApproach(queue, approach)
         if (!kept.success) throw new Error(`its landing approach was cleared: ${kept.message}`)
       }
-    } catch (err) {
-      const written = i === 0 ? 'no slots were written' : `slots 0-${i - 1} were written`
-      return { success: false, resultCode: -1, message: `Safehome slot ${i} failed (${formatErrorMessage(err)}); ${written}` }
+      written.push(slot)
     }
+  } catch (err) {
+    const done = written.length === 0 ? 'no slots were written' : `slots ${written.join(', ')} were written`
+    return { success: false, resultCode: -1, message: `Safehome slot ${slot} failed (${formatErrorMessage(err)}); ${done}` }
   }
-  return { success: true, resultCode: 0, message: `Wrote ${INAV_LIMITS.SAFEHOMES} safehome slots` }
+  return { success: true, resultCode: 0, message: `Wrote ${written.length} safehome slots` }
 }
 
 // ── Geozone download ──────────────────────────────────────────
@@ -199,44 +217,80 @@ export async function inavDownloadGeozones(
 
 // ── Geozone upload ────────────────────────────────────────────
 
-/** Frame that clears a geozone slot: no vertices, so the FC treats it as unused. */
-function emptyGeozone(number: number): INavGeozone {
-  return { number, type: 0, shape: 0, minAlt: 0, maxAlt: 0, isSeaLevelRef: false, fenceAction: 0, vertexCount: 0 }
+/** The vertex slots each of the zones takes on the FC now. */
+async function verticesHeld(queue: MspSerialQueue, zones: readonly INavGeozone[]): Promise<Map<number, number>> {
+  const held = new Map<number, number>()
+  for (const { number } of zones) {
+    const frame = await queue.send(INAV_MSP.MSP2_INAV_GEOZONE, new Uint8Array([number]), (f) => decodeMspINavGeozone(dv(f.payload)).number === number)
+    held.set(number, decodeMspINavGeozone(dv(frame.payload)).vertexCount)
+  }
+  return held
+}
+
+/** Tries for one vertex, each after the zone said it does not hold it. */
+const VERTEX_TRIES = 3
+
+/** Whether the zone holds this vertex; it refuses the question for one it lacks. */
+async function holdsVertex(queue: MspSerialQueue, { geozoneId, vertexIdx }: INavGeozoneVertex): Promise<boolean> {
+  try {
+    await queue.send(INAV_MSP.MSP2_INAV_GEOZONE_VERTEX, new Uint8Array([geozoneId, vertexIdx]), (f) => {
+      const held = decodeMspINavGeozoneVertex(dv(f.payload))
+      return held.geozoneId === geozoneId && held.vertexIdx === vertexIdx
+    })
+    return true
+  } catch (err) {
+    if (isMspRefusal(err)) return false
+    throw err
+  }
 }
 
 /**
- * Write every geozone slot the FC has. Each zone frame resets that zone's
- * vertices on the FC, so its vertices follow it; a circular zone sends only
- * its centre vertex, which carries the radius. Slots with no zone get an empty
- * frame, so a zone deleted or renumbered in the editor cannot keep its old
- * geometry on the FC.
+ * Add one vertex. The FC stores a second copy of a vertex it is sent twice, so
+ * one whose answer was lost is asked for before it is sent again.
+ */
+async function writeVertex(queue: MspSerialQueue, vertex: INavGeozoneVertex): Promise<void> {
+  const frame = encodeMspINavSetGeozoneVertex(vertex)
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await queue.send(INAV_MSP.MSP2_INAV_SET_GEOZONE_VERTEX, frame, undefined, 0)
+      return
+    } catch (err) {
+      if (isMspRefusal(err) || attempt === VERTEX_TRIES) throw err
+      if (await holdsVertex(queue, vertex)) return
+    }
+  }
+}
+
+/**
+ * Write the given zones, each to its own slot, and leave the others alone. A
+ * zone without vertices clears its slot. Each zone frame resets that zone's
+ * vertices on the FC, so its vertices follow it; a circular zone sends only its
+ * centre vertex, which carries the radius.
+ *
+ * All zones share one vertex table and the FC refuses a vertex once it is full,
+ * so the zones that give up vertices go before the ones that take more.
  */
 export async function inavUploadGeozones(
   queue: MspSerialQueue | null,
-  zones: INavGeozone[],
-  vertices: INavGeozoneVertex[],
+  zones: readonly INavGeozone[],
+  vertices: readonly INavGeozoneVertex[],
 ): Promise<CommandResult> {
   if (!queue) return NOT_CONNECTED
   const outOfRange = zones.find((z) => z.number < 0 || z.number >= INAV_LIMITS.GEOZONES)
   if (outOfRange) {
     return { success: false, resultCode: -1, message: `Geozone ${outOfRange.number} is outside the ${INAV_LIMITS.GEOZONES} slots this flight controller has` }
   }
-  const bySlot = new Map(zones.map((z) => [z.number, z]))
   try {
-    for (let slot = 0; slot < INAV_LIMITS.GEOZONES; slot++) {
-      const zone = bySlot.get(slot)
-      if (!zone) {
-        await queue.send(INAV_MSP.MSP2_INAV_SET_GEOZONE, encodeMspINavSetGeozone(emptyGeozone(slot)))
-        continue
-      }
+    const held = await verticesHeld(queue, zones)
+    const growth = (z: INavGeozone) => z.vertexCount - (held.get(z.number) ?? 0)
+    for (const zone of zones.toSorted((a, b) => growth(a) - growth(b))) {
       await queue.send(INAV_MSP.MSP2_INAV_SET_GEOZONE, encodeMspINavSetGeozone(zone))
-      const zoneVerts = vertices.filter((v) => v.geozoneId === zone.number)
-      const toSend = zone.shape === GEOZONE_SHAPE_CIRCULAR ? zoneVerts.slice(0, 1) : zoneVerts
-      for (const vert of toSend) {
-        await queue.send(INAV_MSP.MSP2_INAV_SET_GEOZONE_VERTEX, encodeMspINavSetGeozoneVertex(vert))
+      const own = vertices.filter((v) => v.geozoneId === zone.number)
+      for (const vertex of zone.shape === GEOZONE_SHAPE_CIRCULAR ? own.slice(0, 1) : own) {
+        await writeVertex(queue, vertex)
       }
     }
-    return { success: true, resultCode: 0, message: `Uploaded ${zones.length} geozones` }
+    return { success: true, resultCode: 0, message: `Wrote ${zones.length} geozones` }
   } catch (err) {
     return { success: false, resultCode: -1, message: `Geozone upload failed: ${formatErrorMessage(err)}` }
   }

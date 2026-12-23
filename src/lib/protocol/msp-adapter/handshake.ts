@@ -5,10 +5,13 @@
  * @module protocol/msp-adapter/handshake
  */
 
-import type { MspSerialQueue } from '../msp/msp-serial-queue'
+import { isMspRefusal, type MspSerialQueue } from '../msp/msp-serial-queue'
 import { MSP, FEATURE_FLAG } from '../msp/msp-constants'
-import { buildBoxMap, parseModeRanges, type ModeRange } from '../msp/msp-mode-map'
-import { decodeMspBoardInfo } from '../msp/msp-decoders-status'
+import { parseModeRanges, type ModeRange } from '../msp/msp-mode-map'
+import { decodeMspBoardInfo, decodeMspFeatureConfig } from '../msp/msp-decoders-status'
+import { SettingsClient } from '../msp/settings'
+import { inavGetMixerConfig } from './inav/mixer'
+import { mspGetBoxIds } from './ranges'
 
 function u8(buf: Uint8Array, offset: number): number { return buf[offset] }
 
@@ -23,6 +26,35 @@ export interface MspFcIdentity {
   modeRanges: ModeRange[]
   /** True only when the FC's receiver provider is MSP. */
   rxMspEnabled: boolean
+  /** iNav's `flyingPlatformType_e`; null on other firmware and on a build that does not report it. */
+  platformType: number | null
+}
+
+/**
+ * What kind of aircraft an iNav board flies. It decides which gains and limits
+ * the operator is shown, so a lost reply fails the connect instead of guessing.
+ */
+async function readPlatformType(queue: MspSerialQueue): Promise<number | null> {
+  try {
+    return (await inavGetMixerConfig(queue)).platformType
+  } catch (err) {
+    if (isMspRefusal(err)) return null
+    throw err
+  }
+}
+
+/** Betaflight picks its receiver with a feature bit. */
+async function hasMspReceiverFeature(queue: MspSerialQueue): Promise<boolean> {
+  const { payload } = await queue.send(MSP.MSP_FEATURE_CONFIG)
+  if (payload.length < 4) return false
+  const { featureMask } = decodeMspFeatureConfig(new DataView(payload.buffer, payload.byteOffset, payload.byteLength))
+  return ((featureMask >>> FEATURE_FLAG.RX_MSP) & 1) === 1
+}
+
+/** iNav picks it with a setting, and names the choices itself. */
+async function isMspReceiver(queue: MspSerialQueue): Promise<boolean> {
+  const { value, min, enumValues } = await new SettingsClient(queue).getInfo('receiver_type')
+  return value !== undefined && enumValues?.[value - min] === 'MSP'
 }
 
 export async function mspIdentify(queue: MspSerialQueue): Promise<MspFcIdentity> {
@@ -40,12 +72,7 @@ export async function mspIdentify(queue: MspSerialQueue): Promise<MspFcIdentity>
   const boardInfoFrame = await queue.send(MSP.MSP_BOARD_INFO)
   const boardInfo = decodeMspBoardInfo(new DataView(boardInfoFrame.payload.buffer, boardInfoFrame.payload.byteOffset, boardInfoFrame.payload.byteLength))
 
-  const boxNamesFrame = await queue.send(MSP.MSP_BOXNAMES)
-  const boxNames = String.fromCharCode(...boxNamesFrame.payload).split(';').filter(n => n.length > 0)
-
-  const boxIdsFrame = await queue.send(MSP.MSP_BOXIDS)
-  const boxIds = Array.from(boxIdsFrame.payload)
-  buildBoxMap(boxNames, boxIds)
+  const boxIds = await mspGetBoxIds(queue, variantStr.trim() === 'BTFL')
 
   let modeRanges: ModeRange[] = []
   try {
@@ -53,19 +80,17 @@ export async function mspIdentify(queue: MspSerialQueue): Promise<MspFcIdentity>
     modeRanges = parseModeRanges(modeRangesFrame.payload)
   } catch { modeRanges = [] }
 
+  const isInav = variantStr.trim() === 'INAV'
   // MSP_SET_RAW_RC only reaches rcData[] when the receiver provider is MSP.
   // With any other receiver the FC parses the frame and discards it, so an
   // override that reported success would be describing nothing. A feature
   // word we could not read is not evidence either way, so it reads as off.
   let rxMspEnabled = false
   try {
-    const featureFrame = await queue.send(MSP.MSP_FEATURE_CONFIG)
-    const fp = featureFrame.payload
-    const features = fp.length >= 4
-      ? ((fp[0] | (fp[1] << 8) | (fp[2] << 16) | (fp[3] << 24)) >>> 0)
-      : 0
-    rxMspEnabled = ((features >>> FEATURE_FLAG.RX_MSP) & 1) === 1
+    rxMspEnabled = isInav ? await isMspReceiver(queue) : await hasMspReceiverFeature(queue)
   } catch { rxMspEnabled = false }
 
-  return { apiVersionMajor, apiVersionMinor, variantStr, firmwareVersionString, boardInfo, boxIds, modeRanges, rxMspEnabled }
+  const platformType = isInav ? await readPlatformType(queue) : null
+
+  return { apiVersionMajor, apiVersionMinor, variantStr, firmwareVersionString, boardInfo, boxIds, modeRanges, rxMspEnabled, platformType }
 }

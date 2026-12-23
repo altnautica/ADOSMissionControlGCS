@@ -2,14 +2,14 @@
  * Betaflight binary config blocks over MSP: serial ports, OSD, LED strip,
  * receiver and DShot commands.
  *
- * Writes here only reach the FC's RAM; the adapter ends each one with
+ * Writes here only reach the FC's RAM; the page that saves ends with one
  * MSP_EEPROM_WRITE so the change survives a power cycle.
  *
  * @module protocol/msp-adapter/bf-config
  */
 
 import type { CommandResult } from '../types'
-import { MspErrorReply, type MspSerialQueue } from '../msp/msp-serial-queue'
+import { MspErrorReply, isMspRefusal, type MspSerialQueue } from '../msp/msp-serial-queue'
 import { assignableFunctions, readPortOwners, withPortOwners, writePortOwners } from './bf-port-owners'
 import { MSP, MSP2 } from '../msp/msp-constants'
 import { INAV_MSP } from '../msp/decoders/inav/constants'
@@ -22,8 +22,8 @@ import type { HsvColor, BfLedModeColor, StripLed } from '@/lib/protocol/types/be
 import { encodeMspSetOsdConfig, encodeMspOsdCharWrite, encodeInavSetLed, encodeMspSetLedStripConfigEntry, encodeMspSetLedColors, encodeMspSetLedStripModeColor, encodeMspSetOsdGeneralConfig } from '../msp/encoders/osd-led'
 import { decodeMspStatusEx } from '../msp/msp-decoders-status'
 import { decodeMspVtxConfig } from '../msp/decoders/config/vtx'
-import { decodeMspVtxTablePowerLevel } from '../msp/msp-decoders-ext'
-import type { BfProfiles, MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
+import { decodeMspVtxTableBand, decodeMspVtxTablePowerLevel } from '../msp/msp-decoders-ext'
+import type { BfProfiles, MspVtxTableBand, MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
 
 const OK: CommandResult = { success: true, resultCode: 0, message: 'OK' }
 
@@ -94,6 +94,17 @@ export function bfSendDshotCommand(queue: MspSerialQueue | null, commandType: nu
 
 export async function bfGetOsdConfig(queue: MspSerialQueue | null): Promise<MspOsdConfig> {
   return decodeMspOsdConfig(await read(queue, MSP.MSP_OSD_CONFIG))
+}
+
+/** The size of the character canvas; null on firmware that does not report it. */
+export async function bfGetOsdCanvas(queue: MspSerialQueue | null): Promise<{ cols: number; rows: number } | null> {
+  try {
+    const { payload } = await requireQueue(queue).send(MSP.MSP_OSD_CANVAS)
+    return payload[0] > 0 && payload[1] > 0 ? { cols: payload[0], rows: payload[1] } : null
+  } catch (err) {
+    if (isMspRefusal(err)) return null
+    throw err
+  }
 }
 
 /** Write the OSD config: optional general settings, then each element position. */
@@ -216,6 +227,22 @@ export async function mspGetVtxPowerLevels(queue: MspSerialQueue | null, betafli
     levels.push(decodeMspVtxTablePowerLevel(new DataView(p.buffer, p.byteOffset, p.byteLength)))
   }
   return levels
+}
+
+/**
+ * The bands of Betaflight's VTX table in the order `BF_VTX_BAND` numbers them,
+ * from 1; null when the firmware keeps no table of its own, as iNav.
+ */
+export async function mspGetVtxBands(queue: MspSerialQueue | null, betaflight: boolean): Promise<MspVtxTableBand[] | null> {
+  if (!betaflight) return null
+  const config = decodeMspVtxConfig(await read(queue, MSP.MSP_VTX_CONFIG))
+  if (!config.vtxTableAvailable) return null
+  const bands: MspVtxTableBand[] = []
+  for (let band = 1; band <= config.vtxTableBands; band++) {
+    const p = (await requireQueue(queue).send(MSP.MSP_VTXTABLE_BAND, Uint8Array.of(band))).payload
+    bands.push(decodeMspVtxTableBand(new DataView(p.buffer, p.byteOffset, p.byteLength)))
+  }
+  return bands
 }
 
 // ── PID and rate profiles ─────────────────────────────────────

@@ -12,13 +12,16 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { MSPAdapter } from '../msp-adapter'
 import { MSP } from '../msp/msp-constants'
+import { INAV_MSP } from '../msp/msp-decoders-inav'
 import { encodeResponseV1, encodeResponseV2 } from '../msp/msp-codec'
 import type { Transport, TransportEventMap } from '../types'
 
 const ascii = (s: string) => new TextEncoder().encode(s)
+/** MSP2_INAV_MIXER: the platform type is the fourth byte. */
+const mixerReply = (platformType: number) => new Uint8Array([0, 0, 0, platformType, 0, 0, 0, 12, 18])
 
 /** The identity replies the connect handshake reads; anything else answers empty. */
-function identityReplies(variant: 'INAV' | 'BTFL'): Map<number, Uint8Array> {
+function identityReplies(variant: 'INAV' | 'BTFL', platformType = 0): Map<number, Uint8Array> {
   return new Map([
     [MSP.MSP_API_VERSION, new Uint8Array([0, 2, 5])],
     [MSP.MSP_FC_VARIANT, ascii(variant)],
@@ -27,6 +30,7 @@ function identityReplies(variant: 'INAV' | 'BTFL'): Map<number, Uint8Array> {
     [MSP.MSP_BOARD_INFO, new Uint8Array([...ascii('MTKS'), 0, 0, 0])],
     [MSP.MSP_BOXNAMES, ascii('ARM;')],
     [MSP.MSP_BOXIDS, new Uint8Array([0])],
+    [INAV_MSP.MSP2_INAV_MIXER, mixerReply(platformType)],
   ])
 }
 
@@ -73,6 +77,24 @@ describe('MSP adapter facets', () => {
   afterEach(async () => {
     await adapter?.disconnect()
     adapter = null
+  })
+
+  it.each([
+    ['multirotor', 0, 'copter', 0], ['airplane', 1, 'plane', 0], ['helicopter', 2, 'copter', 4],
+    ['tricopter', 3, 'copter', 0], ['rover', 4, 'rover', 0], ['boat', 5, 'rover', 0],
+  ])('takes the class of an iNav %s from its mixer', async (_name, platform, vehicleClass, vehicleType) => {
+    adapter = new MSPAdapter()
+    const info = await adapter.connect(new FakeMspBoard(identityReplies('INAV', platform)))
+    expect(info).toMatchObject({ vehicleClass, vehicleType })
+  })
+
+  it('takes the class again when the mixer profile changes', async () => {
+    adapter = new MSPAdapter()
+    const replies = identityReplies('INAV', 0)
+    await adapter.connect(new FakeMspBoard(replies))
+    replies.set(INAV_MSP.MSP2_INAV_MIXER, mixerReply(1))
+    expect((await adapter.selectMixerProfile(1)).success).toBe(true)
+    expect(adapter.getVehicleInfo()?.vehicleClass).toBe('plane')
   })
 
   it('carries the MSP and iNav facets on an iNav board', async () => {

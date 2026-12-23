@@ -8,9 +8,11 @@
  * is active the adapter routes inbound bytes here instead of into the parser
  * and pauses MSP polling.
  *
- * The firmwares differ in how the CLI is left. Betaflight accepts
- * `exit noreboot` / `save noreboot`, and `save noreboot` stays in the CLI.
- * iNav's `exit` and `save` always reboot the flight controller.
+ * The firmwares differ in how the CLI is left. Betaflight 4.5 and later accept
+ * `exit noreboot` / `save noreboot`, and `save noreboot` stays in the CLI; the
+ * board then refuses to arm until it restarts. Earlier Betaflight has no
+ * `noreboot`, so there and on iNav `exit` and `save` reboot the flight
+ * controller.
  *
  * @module protocol/msp/cli-session
  */
@@ -25,13 +27,23 @@ export interface CliDialect {
   readonly saveLine: string;
   /** True when the save line also leaves the CLI (the FC reboots). */
   readonly saveLeavesCli: boolean;
+  /** True when leaving the CLI restarts the FC by itself. Otherwise it cannot arm until someone restarts it. */
+  readonly exitReboots: boolean;
 }
 
-/** Betaflight: `exit noreboot` leaves without a reboot; `save noreboot` persists and stays in the CLI. */
-export const BETAFLIGHT_CLI: CliDialect = { exitLine: "exit noreboot", saveLine: "save noreboot", saveLeavesCli: false };
+/** Betaflight 4.5 on: `exit noreboot` leaves without a reboot; `save noreboot` persists and stays in the CLI. */
+export const BETAFLIGHT_CLI: CliDialect = { exitLine: "exit noreboot", saveLine: "save noreboot", saveLeavesCli: false, exitReboots: false };
 
-/** iNav: `exit` and `save` take no arguments and both reboot the flight controller. */
-export const INAV_CLI: CliDialect = { exitLine: "exit", saveLine: "save", saveLeavesCli: true };
+/** iNav, and Betaflight up to 4.4: `exit` and `save` take no arguments and both reboot the flight controller. */
+export const INAV_CLI: CliDialect = { exitLine: "exit", saveLine: "save", saveLeavesCli: true, exitReboots: true };
+
+/** MSP API 1.46 is Betaflight 4.5, the first with `noreboot`. */
+const NOREBOOT_API_MINOR = 46;
+
+/** The dialect of a Betaflight board, by the MSP API version it reported. */
+export function betaflightCli(api: { major: number; minor: number } | undefined): CliDialect {
+  return api?.major === 1 && api.minor < NOREBOOT_API_MINOR ? INAV_CLI : BETAFLIGHT_CLI;
+}
 
 /** Adapter-provided I/O for a CLI session. */
 export interface CliIo {
@@ -106,7 +118,7 @@ export class MspCliSession {
   /**
    * Send one typed command line. Enters the CLI first when needed. A typed
    * `exit` is sent as the dialect's exit line, and a save that leaves the CLI
-   * (iNav) is followed by resuming MSP once its reply has drained, so the
+   * is followed by resuming MSP once its reply has drained, so the
    * adapter never keeps routing MSP replies into the terminal.
    */
   sendInteractive(line: string): void {
@@ -151,6 +163,14 @@ export class MspCliSession {
     this.buffer = "";
     this.io.send(enc(`${cmd}\r\n`));
     return this.collect(timeoutMs);
+  }
+
+  /** Write EEPROM with the dialect's save line. Where that restarts the FC, the session is over with it. */
+  async save(timeoutMs = CMD_TIMEOUT_MS): Promise<void> {
+    await this.run(this.dialect.saveLine, timeoutMs);
+    if (!this.dialect.saveLeavesCli) return;
+    this.inCli = false;
+    this.io.setActive(false);
   }
 
   /** Leave the CLI with the dialect's exit line. */

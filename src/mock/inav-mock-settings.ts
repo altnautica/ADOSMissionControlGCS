@@ -23,6 +23,9 @@ import type {
   INavTempSensorConfigEntry,
   INavCalibrationData,
 } from "@/lib/protocol/types/inav";
+import type { SlotWrite } from "@/lib/protocol/types/protocol/facets";
+import { INAV_MSP } from "@/lib/protocol/msp/msp-decoders-inav";
+import { MspErrorReply } from "@/lib/protocol/msp/msp-serial-queue";
 import { SettingsError, SettingType, type SettingInfo } from "@/lib/protocol/msp/settings";
 import { loadBundled } from "@/lib/protocol/param-metadata/bundled";
 import { INavMockExtras } from "./inav-mock-extras";
@@ -66,9 +69,14 @@ const PLANE_SERVO_MIXER: readonly INavServoMixerRule[] = [
 ];
 
 /** Settings every battery profile has its own copy of. */
-const BATTERY_SETTING = /^(bat_cells$|battery_capacity|vbat_(cell_detect|max|min|warning)_)/;
+const BATTERY_SETTING = /^(bat_cells$|battery_capacity|vbat_(cell_detect|max|min|warning)_|limit_(cont|burst)_|throttle_(idle|scale)$|failsafe_throttle$|nav_mc_hover_thr$|nav_fw_(cruise|min|max|launch|launch_idle)_thr$|nav_fw_pitch2thr$)/;
 /** Settings every control profile has its own copy of. */
-const CONTROL_SETTING = /^((mc|fw)_[pidf]+_|mc_cd_|(manual_)?(rc_(yaw_)?expo|(roll|pitch|yaw)_rate)|thr_|tpa_|rate_dynamics_|dterm_|ez_)/;
+const CONTROL_SETTING = /^((mc|fw)_[pidf]+_|mc_cd_|(manual_)?(rc_(yaw_)?expo|(roll|pitch|yaw)_rate)|thr_|tpa_|rate_dynamics_|dterm_|yaw_lpf_|ez_|nav_(mc|fw)_(pos|vel)_|nav_(mc|fw)_heading_)/;
+/** Settings every mixer profile has its own copy of. */
+const MIXER_SETTING = /^(motor_direction_inverted|motorstop_on_low|platform_type|has_flaps|model_preview_type|mixer_(control_profile_linking|automated_switch|switch_trans_timer))$/;
+/** iNav's MAX_PROFILE_COUNT and MAX_BATTERY_PROFILE_COUNT. */
+const CONTROL_PROFILES = 3;
+const BATTERY_PROFILES = 3;
 
 export abstract class INavMockSettings extends INavMockExtras {
   protected settingStore: Map<string, SettingEntry>;
@@ -114,6 +122,14 @@ export abstract class INavMockSettings extends INavMockExtras {
 
   // ── Settings (iNav name-based system) ──────────────────────
 
+  /** The profile a setting's value belongs to; both 0 for one the whole vehicle shares. */
+  private profileOf(name: string): Pick<SettingInfo, "profileCurrent" | "profileCount"> {
+    if (BATTERY_SETTING.test(name)) return { profileCurrent: this.activeBatteryProfile, profileCount: BATTERY_PROFILES };
+    if (CONTROL_SETTING.test(name)) return { profileCurrent: this.activeControlProfile, profileCount: CONTROL_PROFILES };
+    if (MIXER_SETTING.test(name)) return { profileCurrent: this.activeMixerProfile, profileCount: this.mixerProfiles.length };
+    return { profileCurrent: 0, profileCount: 0 };
+  }
+
   /** Build a SettingInfo for a stored (or absent) setting. */
   private synthSettingInfo(name: string, index = 0): SettingInfo {
     const entry = this.settingStore.get(name);
@@ -122,7 +138,7 @@ export abstract class INavMockSettings extends INavMockExtras {
       name, pgId: 0, type, section: 0, mode: 0,
       min: entry?.min ?? 0,
       max: entry?.max ?? (type === SettingType.STRING ? 0 : 0xffffffff),
-      index, profileCurrent: 0, profileCount: 1,
+      index, ...this.profileOf(name),
       ...(type === SettingType.STRING ? { text: String(entry?.value ?? "") } : { value: Number(entry?.value ?? 0) }),
     };
   }
@@ -131,15 +147,14 @@ export abstract class INavMockSettings extends INavMockExtras {
    * Name-indexed settings surface (`DroneProtocol.settings`).
    *
    * Reads/writes the in-memory seed map with no MSP round-trip. A name outside
-   * the seed REJECTS with `SettingsError`, matching what real iNav does when
-   * MSP2_COMMON_SETTING has no such setting — it used to read back as a zero
-   * uint8, so any settings panel addressing a name the seed does not carry
-   * rendered a fabricated 0 that was indistinguishable from a real reading.
+   * the seed REJECTS with the refusal real iNav answers MSP2_COMMON_SETTING
+   * with, wrapped as the settings client wraps it: a page tells a setting this
+   * firmware lacks from a read that failed by that.
    */
   settings: SettingsCapability = {
     getSetting: async (name) => {
       const entry = this.settingStore.get(name);
-      if (!entry) throw new SettingsError(`Failed to read setting "${name}"`, name);
+      if (!entry) throw new SettingsError(`Failed to read setting "${name}"`, name, new MspErrorReply(INAV_MSP.MSP2_COMMON_SETTING));
       return settingEntryToValue(entry);
     },
     setSetting: async (name, value) => {
@@ -153,7 +168,7 @@ export abstract class INavMockSettings extends INavMockExtras {
       return ok(`${name} set`);
     },
     getSettingInfo: async (name) => {
-      if (!this.settingStore.has(name)) throw new SettingsError(`Failed to get info for setting "${name}"`, name);
+      if (!this.settingStore.has(name)) throw new SettingsError(`Failed to get info for setting "${name}"`, name, new MspErrorReply(INAV_MSP.MSP2_COMMON_SETTING_INFO));
       return this.synthSettingInfo(name);
     },
     enumerate: async () => {
@@ -228,8 +243,10 @@ export abstract class INavMockSettings extends INavMockExtras {
 
   // ── Mixer profiles ──────────────────────────────────────────
 
+  protected get activeMixer(): INavMixer { return this.mixerProfiles[this.activeMixerProfile]; }
+
   async getMixerConfig(): Promise<INavMixer> {
-    return { ...this.mixerProfiles[this.activeMixerProfile] };
+    return { ...this.activeMixer };
   }
 
   async selectMixerProfile(idx: number): Promise<CommandResult> {
@@ -239,6 +256,7 @@ export abstract class INavMockSettings extends INavMockExtras {
         message: `Mixer profile out of range (0-${this.mixerProfiles.length - 1})`,
       };
     }
+    this.swapProfile("mixer", MIXER_SETTING, this.activeMixerProfile, idx);
     this.activeMixerProfile = idx;
     this.settingStore.set("platform_type", { type: SettingType.UINT8, value: this.mixerProfiles[idx].platformType });
     return ok(`Mixer profile ${idx} selected`);
@@ -268,19 +286,21 @@ export abstract class INavMockSettings extends INavMockExtras {
     return this.servoConfigs.map((s) => ({ ...s }));
   }
 
-  async setServoConfigs(cfgs: INavServoConfig[]): Promise<CommandResult> {
-    if (cfgs.length > this.servoConfigs.length) {
-      return {
-        success: false, resultCode: 1,
-        message: `This flight controller has ${this.servoConfigs.length} servos; ${cfgs.length} configs do not fit`,
-      };
-    }
-    cfgs.forEach((cfg, i) => { this.servoConfigs[i] = { ...cfg }; });
-    return ok(`${cfgs.length} servo configs saved`);
+  async setServoConfigs(changes: readonly SlotWrite<INavServoConfig>[]): Promise<CommandResult> {
+    const missing = changes.find(({ index }) => !this.servoConfigs[index]);
+    if (missing) return { success: false, resultCode: 1, message: `This flight controller has ${this.servoConfigs.length} servos; there is no servo ${missing.index}` };
+    for (const { index, rule } of changes) this.servoConfigs[index] = { ...rule };
+    return ok(`${changes.length} servo configs written`);
   }
 
   async getTempSensorConfigs(): Promise<INavTempSensorConfigEntry[]> {
     return this.tempSensorConfigs.map((s) => ({ ...s, address: [...s.address] }));
+  }
+
+  async setTempSensorConfigs(sensors: readonly INavTempSensorConfigEntry[]): Promise<CommandResult> {
+    if (sensors.length !== this.tempSensorConfigs.length) return { success: false, resultCode: -1, message: "MSP error for command 8221" };
+    this.tempSensorConfigs = sensors.map((s) => ({ ...s, address: [...s.address], label: s.label.toUpperCase() }));
+    return ok("Temperature sensors written");
   }
 
   /** Configured sensors read about 28 °C with a little drift; empty slots have no reading. */

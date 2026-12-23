@@ -25,6 +25,7 @@ import {
   encodeMspCommonSetMotorMixer,
   encodeMspINavSetServoMixer,
 } from '../../msp/msp-encoders-inav'
+import { holdsSlot } from '../slots'
 import { NOT_CONNECTED, dv } from './helpers'
 
 export async function inavGetMixerConfig(queue: MspSerialQueue | null): Promise<INavMixer> {
@@ -101,12 +102,15 @@ async function mixerSlots(queue: MspSerialQueue): Promise<{ motors: number; serv
   return { motors: cfg.maxSupportedMotors, servoRules: 2 * cfg.maxSupportedServos }
 }
 
+const MOTOR_RULE_BYTES = 8
+const SERVO_RULE_BYTES = 6
+
 /** This profile's motor rules, up to the first unused (throttle 0) slot. */
 export async function inavDownloadMotorMixer(queue: MspSerialQueue | null): Promise<MotorMixerRule[]> {
   if (!queue) throw new Error('Not connected')
   const { motors } = await mixerSlots(queue)
   const frame = await queue.send(INAV_MSP.MSP2_COMMON_MOTOR_MIXER)
-  return decodeMspCommonMotorMixer(dv(frame.payload.subarray(0, motors * 8)))
+  return decodeMspCommonMotorMixer(dv(frame.payload.subarray(0, motors * MOTOR_RULE_BYTES)))
 }
 
 /** A slot with throttle 0 is unused; the FC stops counting motors at the first one. */
@@ -115,6 +119,7 @@ const EMPTY_MOTOR_RULE: MotorMixerRule = { throttle: 0, roll: 0, pitch: 0, yaw: 
 /**
  * Write the motor mixer table. Slots past the last rule are written empty so a
  * motor removed in the editor cannot keep mixing from a stale slot on the FC.
+ * A slot that already holds its rule is not sent.
  */
 export async function inavUploadMotorMixer(queue: MspSerialQueue | null, rules: MotorMixerRule[]): Promise<void> {
   if (!queue) throw new Error('Not connected')
@@ -122,8 +127,10 @@ export async function inavUploadMotorMixer(queue: MspSerialQueue | null, rules: 
   if (rules.length > motors) {
     throw new Error(`This flight controller has ${motors} motor mixer slots; ${rules.length} rules do not fit`)
   }
+  const table = (await queue.send(INAV_MSP.MSP2_COMMON_MOTOR_MIXER)).payload
   for (let i = 0; i < motors; i++) {
-    await queue.send(INAV_MSP.MSP2_COMMON_SET_MOTOR_MIXER, encodeMspCommonSetMotorMixer(i, rules[i] ?? EMPTY_MOTOR_RULE))
+    const frame = encodeMspCommonSetMotorMixer(i, rules[i] ?? EMPTY_MOTOR_RULE)
+    if (!holdsSlot(table, MOTOR_RULE_BYTES, frame)) await queue.send(INAV_MSP.MSP2_COMMON_SET_MOTOR_MIXER, frame)
   }
 }
 
@@ -135,14 +142,15 @@ export async function inavDownloadServoMixer(queue: MspSerialQueue | null): Prom
   if (!queue) throw new Error('Not connected')
   const { servoRules } = await mixerSlots(queue)
   const frame = await queue.send(INAV_MSP.MSP2_INAV_SERVO_MIXER)
-  const rules = decodeMspINavServoMixer(dv(frame.payload.subarray(0, servoRules * 6)))
+  const rules = decodeMspINavServoMixer(dv(frame.payload.subarray(0, servoRules * SERVO_RULE_BYTES)))
   const end = rules.findIndex((r) => r.rate === 0)
   return end === -1 ? rules : rules.slice(0, end)
 }
 
 /**
  * Write the servo mixer table, emptying every slot past the last rule so a
- * deleted rule cannot keep driving a servo from its old slot.
+ * deleted rule cannot keep driving a servo from its old slot. A slot that
+ * already holds its rule is not sent.
  */
 export async function inavUploadServoMixer(queue: MspSerialQueue | null, rules: INavServoMixerRule[]): Promise<void> {
   if (!queue) throw new Error('Not connected')
@@ -150,7 +158,9 @@ export async function inavUploadServoMixer(queue: MspSerialQueue | null, rules: 
   if (rules.length > servoRules) {
     throw new Error(`This flight controller has ${servoRules} servo mixer slots; ${rules.length} rules do not fit`)
   }
+  const table = (await queue.send(INAV_MSP.MSP2_INAV_SERVO_MIXER)).payload
   for (let i = 0; i < servoRules; i++) {
-    await queue.send(INAV_MSP.MSP2_INAV_SET_SERVO_MIXER, encodeMspINavSetServoMixer(i, rules[i] ?? EMPTY_SERVO_RULE))
+    const frame = encodeMspINavSetServoMixer(i, rules[i] ?? EMPTY_SERVO_RULE)
+    if (!holdsSlot(table, SERVO_RULE_BYTES, frame)) await queue.send(INAV_MSP.MSP2_INAV_SET_SERVO_MIXER, frame)
   }
 }

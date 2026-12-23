@@ -63,13 +63,15 @@ describe('iNav mixer tables on a two-profile build', () => {
     expect(servos[0]).toMatchObject({ targetChannel: 3, rate: 100, conditionId: -1 })
   })
 
-  it('writes exactly this profile\'s slots, emptying the ones past the last rule', async () => {
+  it('writes this profile\'s slots that change, emptying the ones past the last rule', async () => {
     const { queue, sent } = twoProfileFc()
-    await inavUploadMotorMixer(queue, [{ throttle: 1, roll: 0, pitch: 0, yaw: 0 }])
+    const [first] = await inavDownloadMotorMixer(queue)
+    await inavUploadMotorMixer(queue, [first])
     await inavUploadServoMixer(queue, [{ targetChannel: 2, inputSource: 0, rate: 100, speed: 0, conditionId: -1 }])
     const motorSlots = sent.filter((s) => s.cmd === INAV_MSP.MSP2_COMMON_SET_MOTOR_MIXER).map((s) => s.payload[0])
     const servoFrames = sent.filter((s) => s.cmd === INAV_MSP.MSP2_INAV_SET_SERVO_MIXER)
-    expect(motorSlots).toEqual(Array.from({ length: MOTORS }, (_, i) => i))
+    // The first motor stays, the other rules are emptied, and the next profile's slots are never touched.
+    expect(motorSlots).toEqual(Array.from({ length: MOTORS - 1 }, (_, i) => i + 1))
     expect(servoFrames.map((s) => s.payload[0])).toEqual(Array.from({ length: SERVO_RULES }, (_, i) => i))
     // Every slot past the rule is written with rate 0, the FC's end marker.
     expect(servoFrames.slice(1).every((s) => s.payload[3] === 0 && s.payload[4] === 0)).toBe(true)

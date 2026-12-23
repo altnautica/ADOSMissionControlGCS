@@ -12,7 +12,7 @@
  * @module protocol/msp/msp-decoders-ext
  */
 
-import type { MspVtxTablePowerLevel } from '../types/betaflight';
+import type { MspVtxTableBand, MspVtxTablePowerLevel } from '../types/betaflight';
 
 // ── DataView helpers ─────────────────────────────────────────
 
@@ -74,13 +74,6 @@ export interface MspUid {
   uid: number[];
 }
 
-export interface MspVtxTableBand {
-  bandNumber: number;
-  bandName: string;
-  bandLetter: string;
-  isFactoryBand: boolean;
-  frequencies: number[];
-}
 
 export interface MspMcuInfo {
   clockFrequencyHz: number;

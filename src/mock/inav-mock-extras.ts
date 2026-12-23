@@ -17,6 +17,7 @@ import type {
   INavProgrammingPid,
   INavProgrammingPidStatus,
 } from "@/lib/protocol/types/inav";
+import type { SlotWrite } from "@/lib/protocol/types/protocol/facets";
 import type { DisplayPortOp } from "@/lib/protocol/msp/decoders/config/displayport";
 import { INAV_LIMITS } from "@/lib/protocol/msp/msp-decoders-inav";
 import { MockRanges } from "./mock-protocol-ranges";
@@ -39,7 +40,7 @@ const EMPTY_PID: INavProgrammingPid = {
 };
 
 export abstract class INavMockExtras {
-  private ranges = new MockRanges();
+  private ranges = new MockRanges("inav");
   private storage = new MockBfStorage();
   private rx = createMockBfRx();
   private displayPortTimers = new Set<ReturnType<typeof setInterval>>();
@@ -52,12 +53,20 @@ export abstract class INavMockExtras {
     ...(number === 0 ? { approachAlt: 5000, landAlt: 500, landHeading1: 90 } : { approachAlt: 0, landAlt: 0, landHeading1: 0 }),
   }));
 
+  abstract setParameter(name: string, value: number): Promise<CommandResult>;
+  /** One answer per name, as the real adapter gives. */
+  async setParameters(values: ReadonlyMap<string, number>): Promise<ReadonlyMap<string, CommandResult>> {
+    const results = new Map<string, CommandResult>();
+    for (const [name, value] of values) results.set(name, await this.setParameter(name, value));
+    return results;
+  }
+
   // ── Mode and adjustment ranges ─────────────────────────
   async getModeBoxes() { return this.ranges.boxes(); }
   async getModeRanges() { return this.ranges.modeRanges(); }
-  async setModeRanges(r: MspModeRange[]): Promise<CommandResult> { return this.ranges.setModeRanges(r); }
+  async setModeRanges(r: readonly SlotWrite<MspModeRange>[]): Promise<CommandResult> { return this.ranges.setModeRanges(r); }
   async getAdjustmentRanges() { return this.ranges.adjustmentRanges(); }
-  async setAdjustmentRanges(r: MspAdjustmentRange[]): Promise<CommandResult> { return this.ranges.setAdjustmentRanges(r); }
+  async setAdjustmentRanges(r: readonly SlotWrite<MspAdjustmentRange>[]): Promise<CommandResult> { return this.ranges.setAdjustmentRanges(r); }
 
   // ── Receiver ───────────────────────────────────────────
   getRxConfig() { return this.rx.getRxConfig(); }
@@ -66,6 +75,10 @@ export abstract class INavMockExtras {
   setRxMap(map: number[]) { return this.rx.setRxMap(map); }
 
   // ── Onboard flash, VTX, DisplayPort ────────────────────
+  getSdCardSummary() { return this.storage.getSdCardSummary(); }
+  /** iNav has no message for either. */
+  async getOsdCanvas(): Promise<null> { return null; }
+  async getVtxBands(): Promise<null> { return null; }
   getDataflashSummary() { return this.storage.getDataflashSummary(); }
   downloadBlackbox(...a: Parameters<MockBfStorage["downloadBlackbox"]>) { return this.storage.downloadBlackbox(...a); }
   eraseDataflash() { return this.storage.eraseDataflash(); }
@@ -80,16 +93,20 @@ export abstract class INavMockExtras {
 
   // ── Programming framework ──────────────────────────────
   async downloadLogicConditions(): Promise<INavLogicCondition[]> { return this.logic.map((c) => ({ ...c })); }
-  async uploadLogicConditions(rules: INavLogicCondition[]): Promise<CommandResult> {
-    rules.forEach((r, i) => { if (i < this.logic.length) this.logic[i] = { ...r }; });
-    return ok(`${rules.length} logic conditions saved`);
+  async uploadLogicConditions(changes: readonly SlotWrite<INavLogicCondition>[]): Promise<CommandResult> {
+    const missing = changes.find(({ index }) => !this.logic[index]);
+    if (missing) return { success: false, resultCode: -1, message: `No logic condition ${missing.index}` };
+    for (const { index, rule } of changes) this.logic[index] = { ...rule };
+    return ok(`${changes.length} logic conditions written`);
   }
   /** Live value per slot: an enabled condition reads 1 (true), a disabled one 0. */
   async downloadLogicConditionsStatus(): Promise<number[]> { return this.logic.map((c) => (c.enabled ? 1 : 0)); }
   async downloadProgrammingPids(): Promise<INavProgrammingPid[]> { return this.pids.map((p) => ({ ...p, gains: { ...p.gains } })); }
-  async uploadProgrammingPids(rules: INavProgrammingPid[]): Promise<CommandResult> {
-    rules.forEach((r, i) => { if (i < this.pids.length) this.pids[i] = { ...r, gains: { ...r.gains } }; });
-    return ok(`${rules.length} programming PIDs saved`);
+  async uploadProgrammingPids(changes: readonly SlotWrite<INavProgrammingPid>[]): Promise<CommandResult> {
+    const missing = changes.find(({ index }) => !this.pids[index]);
+    if (missing) return { success: false, resultCode: -1, message: `No programming PID ${missing.index}` };
+    for (const { index, rule } of changes) this.pids[index] = { ...rule, gains: { ...rule.gains } };
+    return ok(`${changes.length} programming PIDs written`);
   }
   async downloadProgrammingPidStatus(): Promise<INavProgrammingPidStatus[]> { return this.pids.map((_, id) => ({ id, output: 0 })); }
 

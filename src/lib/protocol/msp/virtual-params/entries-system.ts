@@ -121,7 +121,7 @@ entries.push([
 ]);
 entries.push([
   'BF_BATT_CURRENT_METER_SOURCE',
-  u8Param(MSP_BATTERY_CONFIG, MSP_SET_BATTERY_CONFIG, 6, 6, 'Current Meter Source', 0, 3),
+  u8Param(MSP_BATTERY_CONFIG, MSP_SET_BATTERY_CONFIG, 6, 6, 'Current Meter Source', 0, 4),
 ]);
 
 

@@ -151,6 +151,13 @@ export interface INavTempSensorConfigEntry {
   label: string;
 }
 
+/** Where one OSD element stands in one of the layouts: the firmware's packed position word. */
+export interface INavOsdLayoutItem {
+  layout: number;
+  item: number;
+  position: number;
+}
+
 /** MSP_CALIBRATION_DATA (iNav): accel six-point progress and compass offsets. */
 export interface INavCalibrationData {
   /**

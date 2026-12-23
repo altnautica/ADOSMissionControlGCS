@@ -257,4 +257,12 @@ entries.push([
 ]);
 
 
+// The low-pass and notch filters of the D term and of yaw are part of the PID
+// profile; the gyro filters in the same message are not.
+const PID_PROFILE = /^BF_(PID_(?!PROCESS)|DTERM_|YAW_LPF_)/;
+for (const [name, def] of entries) {
+  if (def.readCmd === MSP_RC_TUNING) def.profile = 'rate';
+  else if (PID_PROFILE.test(name)) def.profile = 'pid';
+}
+
 export { entries };

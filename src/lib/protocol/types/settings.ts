@@ -45,13 +45,16 @@ export interface CliSettingChange {
  * firmwares leave both undefined.
  */
 export interface CliSettingsCapability {
-  /** Enter the CLI, `dump` every setting's current value, exit (no reboot). */
+  /**
+   * Enter the CLI, `dump` every setting's current value, leave. Afterwards the
+   * board cannot arm until it restarts; up to Betaflight 4.4 leaving restarts it.
+   */
   enumerate(): Promise<CliSetting[]>;
-  /** Read one setting's current value (`get <name>`). */
+  /** Read one setting's current value (`get <name>`). Leaves the board as `enumerate` does. */
   getSetting(name: string): Promise<string | undefined>;
   /**
-   * Apply staged changes in one CLI session (`set name = value`). Persists to
-   * EEPROM via `save noreboot` when `persist` is set; neither path reboots.
+   * Apply staged changes in one CLI session (`set name = value`), and write
+   * EEPROM when `persist` is set. Leaves the board as `enumerate` does.
    */
   applySettings(changes: CliSettingChange[], opts?: { persist?: boolean }): Promise<CommandResult>;
 }

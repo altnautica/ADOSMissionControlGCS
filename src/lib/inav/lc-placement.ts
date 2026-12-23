@@ -66,3 +66,25 @@ export function placeLogicProgram(
   });
   return { conditions, slots };
 }
+
+/** What a free slot holds. */
+const EMPTY: INavLogicCondition = {
+  enabled: false, activatorId: -1, operation: 0, operandAType: 0, operandAValue: 0, operandBType: 0, operandBValue: 0, flags: 0,
+};
+
+/** A condition of a program that was placed earlier, in the slot it went to. */
+export interface PlacedCondition {
+  index: number;
+  rule: INavLogicCondition;
+}
+
+/**
+ * `table` without a program placed in it earlier, so an edited one takes its
+ * place instead of running beside it. A slot that holds something else by now
+ * was changed by someone and stays.
+ */
+export function withoutProgram(table: readonly INavLogicCondition[], placed: readonly PlacedCondition[]): INavLogicCondition[] {
+  const same = (a: INavLogicCondition, b: INavLogicCondition) => (Object.keys(EMPTY) as (keyof INavLogicCondition)[]).every((key) => a[key] === b[key]);
+  const ours = new Set(placed.filter(({ index, rule }) => table[index] !== undefined && same(table[index], rule)).map(({ index }) => index));
+  return table.map((c, i) => (ours.has(i) ? { ...EMPTY } : c));
+}

@@ -11,7 +11,9 @@
 
 import type { ParameterValue, ParameterCallback, CommandResult } from '../types'
 import { formatErrorMessage } from '@/lib/utils'
-import type { MspSerialQueue } from '../msp/msp-serial-queue'
+import { isMspRefusal, type MspSerialQueue } from '../msp/msp-serial-queue'
+import { ProfileChangedError } from '../msp/profile-guard'
+import type { MspBlocks } from './blocks'
 import { SettingsListIncompleteError, SettingType, type SettingInfo, type SettingsClient } from '../msp/settings'
 import type { ParameterReadOptions } from '../types/protocol'
 import { ParamDownloadIncompleteError } from '../mavlink-adapter/params'
@@ -52,7 +54,8 @@ const VALID_SETTING_NAME = /^[a-z][a-z0-9_]+$/
 
 export interface MspParamContext {
   queue: MspSerialQueue | null
-  paramCache: Map<number, Uint8Array>
+  /** The Betaflight messages behind the virtual parameters; null before a connect. */
+  blocks: MspBlocks | null
   paramNameCache: string[]
   parameterCallbacks: ParameterCallback[]
   /** iNav named-settings client (present once connected). */
@@ -104,8 +107,13 @@ async function tryEnumerateInavSettings(
   return settings.map((s, i) => settingToParam(s, i, settings.length))
 }
 
+/**
+ * Read every parameter the FC has. A block the FC refuses is one its firmware
+ * lacks. A block that got no answer leaves the list incomplete, and it rejects
+ * as that: listing it as complete would hide those settings until a reconnect.
+ */
 export async function mspGetAllParameters(ctx: MspParamContext): Promise<ParameterValue[]> {
-  if (!ctx.queue) return []
+  if (!ctx.queue || !ctx.blocks) return []
 
   // iNav: surface the full named-settings list. Sanity-gated; on any failure
   // this returns null and we fall through to the virtual-param registry.
@@ -119,16 +127,18 @@ export async function mspGetAllParameters(ctx: MspParamContext): Promise<Paramet
     }
   }
 
+  const replies = new Map<number, Uint8Array>()
   for (const cmd of getParamsByReadCmd().keys()) {
     try {
-      const frame = await ctx.queue.send(cmd)
-      ctx.paramCache.set(cmd, frame.payload)
-    } catch {
-      // The firmware does not answer this block; its params stay absent.
+      replies.set(cmd, await ctx.blocks.read(cmd, true))
+    } catch (err) {
+      if (isMspRefusal(err)) continue
+      const partial = buildVirtualParams(replies)
+      throw new ParamDownloadIncompleteError(partial.length, 0, partial)
     }
   }
 
-  const results = buildVirtualParams(ctx.paramCache)
+  const results = buildVirtualParams(replies)
   ctx.paramNameCache = results.map(p => p.name)
   for (const param of results) {
     for (const cb of ctx.parameterCallbacks) cb(param)
@@ -137,7 +147,7 @@ export async function mspGetAllParameters(ctx: MspParamContext): Promise<Paramet
 }
 
 export async function mspGetParameter(ctx: MspParamContext, name: string, opts?: ParameterReadOptions): Promise<ParameterValue> {
-  if (!ctx.queue) throw new Error('Not connected')
+  if (!ctx.queue || !ctx.blocks) throw new Error('Not connected')
   const def = VIRTUAL_PARAMS.get(name)
   if (!def) {
     // iNav named setting (lowercase) — read via the settings client. The
@@ -149,14 +159,7 @@ export async function mspGetParameter(ctx: MspParamContext, name: string, opts?:
     throw new Error(`Unknown parameter: ${name}`)
   }
 
-  // A block holds many parameters; a fresh read of a page asks for each block
-  // once, however many of its parameters the page shows.
-  let payload = opts?.fresh ? await readBlockFresh(ctx, def.readCmd) : ctx.paramCache.get(def.readCmd)
-  if (!payload) {
-    const frame = await ctx.queue.send(def.readCmd)
-    payload = frame.payload
-    ctx.paramCache.set(def.readCmd, payload)
-  }
+  const payload = await ctx.blocks.read(def.readCmd, opts?.fresh)
   if (payload.length < def.readEnd) {
     throw new Error(`${name} is not reported by this firmware version`)
   }
@@ -168,89 +171,107 @@ export async function mspGetParameter(ctx: MspParamContext, name: string, opts?:
   }
 }
 
-/** Block reads in flight per queue and command, shared by one page's parameters. */
-const freshReads = new WeakMap<MspSerialQueue, Map<number, Promise<Uint8Array>>>()
-
-function readBlockFresh(ctx: MspParamContext, readCmd: number): Promise<Uint8Array> {
-  const queue = ctx.queue
-  if (!queue) return Promise.reject(new Error('Not connected'))
-  const running = freshReads.get(queue) ?? new Map<number, Promise<Uint8Array>>()
-  freshReads.set(queue, running)
-  const existing = running.get(readCmd)
-  if (existing) return existing
-  const read = queue.send(readCmd).then((frame) => {
-    ctx.paramCache.set(readCmd, frame.payload)
-    return frame.payload
-  }).finally(() => { running.delete(readCmd) })
-  running.set(readCmd, read)
-  return read
-}
+const refused = (message: string, value?: number): CommandResult => ({ success: false, resultCode: -1, message, ...(value !== undefined && { value }) })
 
 export async function mspSetParameter(ctx: MspParamContext, name: string, value: number): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  const def = VIRTUAL_PARAMS.get(name)
-  if (!def) {
-    // iNav named setting — write via the settings client (fetches the type then
-    // encodes + MSP2_COMMON_SET_SETTING).
-    if (ctx.isInav && ctx.settingsClient) {
-      try {
-        await ctx.settingsClient.set(name, value)
-        return { success: true, resultCode: 0, message: 'OK' }
-      } catch (err) {
-        return { success: false, resultCode: -1, message: `Write failed: ${formatErrorMessage(err)}` }
-      }
+  return (await mspSetParameters(ctx, new Map([[name, value]]))).get(name) ?? refused(`${name} was not written`)
+}
+
+/**
+ * Write parameters and read back what the flight controller kept, with an
+ * answer for each name. The ones that share a message go in one write of it.
+ */
+export async function mspSetParameters(ctx: MspParamContext, values: ReadonlyMap<string, number>): Promise<Map<string, CommandResult>> {
+  const results = new Map<string, CommandResult>()
+  const { blocks, queue } = ctx
+  if (!queue || !blocks) return new Map([...values.keys()].map((name) => [name, NOT_CONNECTED]))
+  const messages = new Map<number, BlockEntry[]>()
+  for (const [name, value] of values) {
+    const def = VIRTUAL_PARAMS.get(name)
+    if (!def) {
+      results.set(name, await setNamed(ctx, name, value))
+    } else if (def.readOnly) {
+      results.set(name, refused(`${name} is reported by the flight controller and cannot be written`))
+    } else {
+      const entries = messages.get(def.readCmd) ?? []
+      entries.push({ name, value, def })
+      messages.set(def.readCmd, entries)
     }
-    return { success: false, resultCode: -1, message: `Unknown parameter: ${name}` }
   }
-  if (def.readOnly) {
-    return { success: false, resultCode: -1, message: `${name} is reported by the flight controller and cannot be written` }
+  for (const [cmd, entries] of messages) {
+    for (const [name, result] of await writeBlock(queue, blocks, cmd, entries)) results.set(name, result)
+  }
+  return results
+}
+
+/** An iNav named setting, through the settings client. */
+async function setNamed({ isInav, settingsClient }: MspParamContext, name: string, value: number): Promise<CommandResult> {
+  if (!isInav || !settingsClient) return refused(`Unknown parameter: ${name}`)
+  try {
+    await settingsClient.set(name, value)
+    return { success: true, resultCode: 0, message: 'OK' }
+  } catch (err) {
+    return refused(err instanceof ProfileChangedError ? err.message : `Write failed: ${formatErrorMessage(err)}`)
+  }
+}
+
+interface BlockEntry {
+  name: string
+  value: number
+  def: VirtualParamDef
+}
+
+async function writeBlock(queue: MspSerialQueue, blocks: MspBlocks, cmd: number, entries: readonly BlockEntry[]): Promise<Map<string, CommandResult>> {
+  const results = new Map<string, CommandResult>()
+  const fail = (list: readonly BlockEntry[], say: (name: string) => string) => {
+    for (const { name } of list) results.set(name, refused(say(name)))
+    return results
   }
 
+  const kind = entries.find((e) => e.def.profile)?.def.profile
   // Always start from a fresh read: the write carries the whole config block,
   // so a stale copy would put back values changed elsewhere since.
   let current: Uint8Array
   try {
-    current = (await ctx.queue.send(def.readCmd)).payload
+    if (kind) await blocks.assertProfile(cmd, kind)
+    current = await blocks.base(cmd)
   } catch (err) {
-    ctx.paramCache.delete(def.readCmd)
-    return { success: false, resultCode: -1, message: `Read failed: ${formatErrorMessage(err)}` }
+    return fail(entries, () => (err instanceof ProfileChangedError ? err.message : `Read failed: ${formatErrorMessage(err)}`))
   }
-  ctx.paramCache.set(def.readCmd, current)
-  if (current.length < def.readEnd) {
-    return { success: false, resultCode: -1, message: `${name} is not reported by this firmware version` }
-  }
+  const [present, absent] = [entries.filter((e) => current.length >= e.def.readEnd), entries.filter((e) => current.length < e.def.readEnd)]
+  fail(absent, (name) => `${name} is not reported by this firmware version`)
+  if (present.length === 0) return results
 
+  let after: Uint8Array
   try {
-    await ctx.queue.send(def.writeCmd, def.encode(value, toWritePayload(def.readCmd, current)))
+    const frame = present.reduce((payload, { def, value }) => def.encode(value, payload), toWritePayload(cmd, current))
+    await queue.send(present[0].def.writeCmd, frame)
   } catch (err) {
-    return { success: false, resultCode: -1, message: `Write failed: ${formatErrorMessage(err)}` }
-  } finally {
-    // The block changed (or may have); the next read fetches it again.
-    ctx.paramCache.delete(def.readCmd)
+    return fail(present, () => `Write failed: ${formatErrorMessage(err)}`)
   }
-
-  if (def.deviceState) return { success: true, resultCode: 0, message: 'OK' }
   // The FC acknowledges a block whatever it does with each field: it clamps
   // some and ignores others it no longer uses. Only a read shows what it kept.
-  let kept: number
   try {
-    const after = (await ctx.queue.send(def.readCmd)).payload
-    ctx.paramCache.set(def.readCmd, after)
-    kept = def.decode(after)
+    after = await blocks.base(cmd)
+    blocks.hold(cmd, after)
   } catch (err) {
-    return { success: false, resultCode: -1, message: `${name} was sent but could not be read back: ${formatErrorMessage(err)}` }
+    return fail(present, (name) => `${name} was sent but could not be read back: ${formatErrorMessage(err)}`)
   }
-  return kept === Math.round(value)
-    ? { success: true, resultCode: 0, message: 'OK' }
-    : { success: false, resultCode: -1, message: `The flight controller kept ${name} at ${kept}` }
+  for (const { name, value, def } of present) {
+    const kept = def.decode(after)
+    results.set(name, def.deviceState || kept === Math.round(value)
+      ? { success: true, resultCode: 0, message: 'OK', value: def.deviceState ? value : kept }
+      : refused(`The flight controller kept ${name} at ${kept}`, kept))
+  }
+  return results
 }
 
-function buildVirtualParams(paramCache: Map<number, Uint8Array>): ParameterValue[] {
+function buildVirtualParams(replies: ReadonlyMap<number, Uint8Array>): ParameterValue[] {
   const results: ParameterValue[] = []
   const total = VIRTUAL_PARAM_NAMES.length
   VIRTUAL_PARAM_NAMES.forEach((name, index) => {
     const def = VIRTUAL_PARAMS.get(name)
-    const payload = def && paramCache.get(def.readCmd)
+    const payload = def && replies.get(def.readCmd)
     if (!def || !payload || payload.length < def.readEnd) return
     results.push({ name, value: def.decode(payload), type: MAV_TYPE_BY_VIRTUAL_TYPE[def.type], index, count: total })
   })

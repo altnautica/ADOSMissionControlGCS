@@ -1,10 +1,10 @@
 /**
- * iNav custom OSD element encoder.
+ * iNav OSD encoders: custom elements and the element layouts.
  *
  * @module protocol/msp/encoders/inav/osd
  */
 
-import type { INavCustomOsdElement, INavCustomOsdElementsInfo } from '@/lib/protocol/types/inav';
+import type { INavCustomOsdElement, INavCustomOsdElementsInfo, INavOsdLayoutItem } from '@/lib/protocol/types/inav';
 
 /**
  * Encode MSP2_INAV_SET_CUSTOM_OSD_ELEMENTS (0x2102) payload for one element.
@@ -42,4 +42,9 @@ export function encodeMspINavSetCustomOsdElement(
     buf[offset + i] = text.charCodeAt(i) & 0x7f;
   }
   return buf;
+}
+
+/** Encode MSP2_INAV_OSD_SET_LAYOUT_ITEM (0x2013): U8 layout, U8 item, U16 position word. */
+export function encodeMspINavSetOsdLayoutItem({ layout, item, position }: INavOsdLayoutItem): Uint8Array {
+  return new Uint8Array([layout, item, position & 0xff, position >> 8]);
 }

@@ -20,6 +20,7 @@ import type {
   INavOutputMappingExt2Entry,
   INavTempSensorConfigEntry,
   INavCalibrationData,
+  INavOsdLayoutItem,
   INavLogicCondition,
   INavGvarStatus,
   INavProgrammingPid,
@@ -34,8 +35,9 @@ import type { MspSerialPort } from '../../msp/decoders/config/serial';
 import type { MspOsdConfig, MspOsdGeneralConfig } from '../../msp/decoders/config/osd';
 import type { BfRxConfig } from '../../msp/decoders/config/rx';
 import type { DisplayPortOp } from '../../msp/decoders/config/displayport';
+import type { SdCardSummary } from '../../msp/msp-blackbox';
 import type { MspModeBox, MspModeRange, MspAdjustmentRange } from '../../msp/msp-decoders-status';
-import type { BfProfiles, HsvColor, BfLedModeColor, StripLed, MspVtxTablePowerLevel } from '../betaflight';
+import type { BfProfiles, HsvColor, BfLedModeColor, StripLed, MspVtxTableBand, MspVtxTablePowerLevel } from '../betaflight';
 import type { SettingsCapability, CliSettingsCapability } from '../settings';
 
 /** One entry from a MAVLink FTP ListDirectory response. */
@@ -46,7 +48,17 @@ export interface FtpDirEntry {
   isDir: boolean;
 }
 
-/** Operations every MSP link (Betaflight and iNav) carries. */
+/** What one slot of a flight controller's table is to hold. A slot is addressed by its number, so the others stay as they are. */
+export interface SlotWrite<T> {
+  index: number;
+  rule: T;
+}
+
+/**
+ * Operations every MSP link (Betaflight and iNav) carries. The writers change
+ * the flight controller's memory only: a save ends with one
+ * `commitParamsToFlash()`, whatever it wrote.
+ */
 export interface MspFacet {
   /**
    * Text-CLI settings surface. Defined only on firmwares whose full settings
@@ -62,6 +74,13 @@ export interface MspFacet {
    */
   setMotorTestOutputs(throttlesPct: readonly number[], durationSeconds: number): Promise<CommandResult>;
 
+  /**
+   * Write several parameters at once: the ones that share a configuration
+   * message go in one write of it. Answers for every name, with the value read
+   * back in `value`. Refuses when the vehicle left the profile they were read under.
+   */
+  setParameters(values: ReadonlyMap<string, number>): Promise<ReadonlyMap<string, CommandResult>>;
+
   // ── Binary config (Betaflight) ────────────────────────────
   /** Read the per-UART serial-port configuration. */
   getSerialConfig(): Promise<MspSerialPort[]>;
@@ -73,12 +92,16 @@ export interface MspFacet {
   sendDshotCommand(commandType: number, motorIndex: number, commands: number[]): Promise<CommandResult>;
   /** Read the OSD config: video system, alarms, per-element positions. */
   getOsdConfig(): Promise<MspOsdConfig>;
+  /** The size of the OSD's character canvas; null on firmware that does not report it. */
+  getOsdCanvas(): Promise<{ cols: number; rows: number } | null>;
   /** Write the OSD layout: optional general settings, then each element position. */
   writeOsdLayout(items: Array<{ index: number; position: number }>, general?: MspOsdGeneralConfig): Promise<CommandResult>;
   /** Upload a MAX7456 character font, one glyph per MSP_OSD_CHAR_WRITE. */
   uploadOsdFont(glyphs: Uint8Array[], onProgress?: (done: number, total: number) => void): Promise<CommandResult>;
   /** Read the onboard blackbox flash summary: total and used bytes, ready state. */
   getDataflashSummary(): Promise<{ totalSize: number; usedSize: number; ready: boolean }>;
+  /** What is in the SD card slot; null when the board has none. */
+  getSdCardSummary(): Promise<SdCardSummary | null>;
   /** Download the logged part of the onboard blackbox flash; empty when nothing is logged. */
   downloadBlackbox(onProgress?: (p: { percentComplete: number }) => void): Promise<Uint8Array>;
   /** Erase the onboard blackbox flash, resolving once the FC reports it empty. */
@@ -93,7 +116,7 @@ export interface MspFacet {
   setLedColors(colors: HsvColor[]): Promise<CommandResult>;
   /** Read the mode/special/aux colour assignments. */
   getLedStripModeColors(): Promise<BfLedModeColor[]>;
-  /** Set mode colours by (mode, function), then save to EEPROM. */
+  /** Set mode colours by (mode, function). */
   setLedStripModeColors(entries: BfLedModeColor[]): Promise<CommandResult>;
   /** Subscribe to pushed MSP DisplayPort OSD frames. */
   onDisplayPort(cb: (op: DisplayPortOp) => void): () => void;
@@ -109,6 +132,8 @@ export interface MspFacet {
   getProfiles(): Promise<BfProfiles>;
   /** Switch the PID or rate profile (MSP_SELECT_SETTING). Betaflight only. */
   selectProfile(kind: "pid" | "rate", index: number): Promise<CommandResult>;
+  /** The VTX table's bands in the order the band setting numbers them, from 1; null when the firmware keeps no table of its own. */
+  getVtxBands(): Promise<MspVtxTableBand[] | null>;
   /** Read the VTX table power levels; `BF_VTX_POWER` indexes them from 1. Empty without a VTX table. */
   getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]>;
 
@@ -118,24 +143,26 @@ export interface MspFacet {
   /** Every mode-range slot in slot order, empty ones included (start >= end). */
   getModeRanges(): Promise<MspModeRange[]>;
   /**
-   * Write `ranges` to slots 0..n-1, clear the remaining slots, then save to
-   * EEPROM. Fails when any slot write or the save fails.
+   * Write the given slots and no other: a range whose mode is not active reads
+   * as mode 0, ARM, and must never be written back. Stops at the first refusal.
    */
-  setModeRanges(ranges: MspModeRange[]): Promise<CommandResult>;
+  setModeRanges(changes: readonly SlotWrite<MspModeRange>[]): Promise<CommandResult>;
   /** Every adjustment-range slot in slot order, empty ones included. */
   getAdjustmentRanges(): Promise<MspAdjustmentRange[]>;
-  /** Same slot semantics as `setModeRanges`, for adjustment ranges. */
-  setAdjustmentRanges(ranges: MspAdjustmentRange[]): Promise<CommandResult>;
+  /** Write the given slots and no other. */
+  setAdjustmentRanges(changes: readonly SlotWrite<MspAdjustmentRange>[]): Promise<CommandResult>;
 }
 
-/** Operations only an iNav flight controller carries. */
+/** Operations only an iNav flight controller carries. The writers change its memory only, as in {@link MspFacet}. */
 export interface InavFacet {
   /** Name-indexed settings surface (MSP2_COMMON_SETTING); undefined until the link is up. */
   readonly settings?: SettingsCapability;
 
   // ── Navigation features ───────────────────────────────────
+  /** Write the given safehomes to their own slots (`index`), keeping each slot's landing approach. */
   uploadSafehomes(safehomes: INavSafehome[]): Promise<CommandResult>;
   downloadSafehomes(): Promise<INavSafehome[]>;
+  /** Write the given zones to their own slots (`number`); one without vertices clears its slot. */
   uploadGeozones(zones: INavGeozone[], vertices: INavGeozoneVertex[]): Promise<CommandResult>;
   downloadGeozones(): Promise<{ zones: INavGeozone[]; vertices: INavGeozoneVertex[] }>;
 
@@ -146,35 +173,44 @@ export interface InavFacet {
   /** Switch the control profile (MSP_SELECT_SETTING); the FC refuses while armed. */
   selectControlProfile(idx: number): Promise<CommandResult>;
   getMixerConfig(): Promise<INavMixer>;
+  /** Switch the mixer profile. The vehicle's class follows it: read `getVehicleInfo()` again. */
   selectMixerProfile(idx: number): Promise<CommandResult>;
   getOutputMapping(): Promise<INavOutputMappingExt2Entry[]>;
   getTimerOutputModes(): Promise<INavTimerOutputModeEntry[]>;
+  /** Set the given timers' output modes. */
   setTimerOutputMode(entries: INavTimerOutputModeEntry[]): Promise<CommandResult>;
   getServoConfigs(): Promise<INavServoConfig[]>;
-  /** Write every servo's config (index = array position), then save to EEPROM. */
-  setServoConfigs(cfgs: INavServoConfig[]): Promise<CommandResult>;
+  setServoConfigs(changes: readonly SlotWrite<INavServoConfig>[]): Promise<CommandResult>;
   getTempSensorConfigs(): Promise<INavTempSensorConfigEntry[]>;
+  /** Write the whole sensor table, as long as it was read. */
+  setTempSensorConfigs(sensors: readonly INavTempSensorConfigEntry[]): Promise<CommandResult>;
   /** Live temperature per sensor slot in tenths of a degree C; null = no valid reading. */
   getTemperatures(): Promise<(number | null)[]>;
   /** Accelerometer six-point progress and compass offsets (MSP_CALIBRATION_DATA). */
   getCalibrationData(): Promise<INavCalibrationData>;
   getFwApproach(): Promise<INavFwApproach[]>;
   setFwApproach(a: INavFwApproach): Promise<CommandResult>;
+  /** The packed position of every OSD element, by layout. */
+  getOsdLayouts(): Promise<number[][]>;
+  /** Place OSD elements; an index the flight controller does not have refuses all of them. */
+  setOsdLayoutItems(changes: readonly INavOsdLayoutItem[]): Promise<CommandResult>;
+  /** The feature mask, one bit per part that can be switched off. A change takes effect after a restart. */
+  getFeatures(): Promise<number>;
+  setFeatures(mask: number): Promise<CommandResult>;
   getCustomOsdElements(): Promise<{ info: INavCustomOsdElementsInfo; elements: INavCustomOsdElement[] }>;
   setCustomOsdElement(el: INavCustomOsdElement): Promise<CommandResult>;
 
   // ── Programming framework ─────────────────────────────────
+  /** Every logic condition slot the flight controller has. */
   downloadLogicConditions(): Promise<INavLogicCondition[]>;
-  /** Write every logic condition (index = array position), then save to EEPROM. */
-  uploadLogicConditions(rules: INavLogicCondition[]): Promise<CommandResult>;
+  uploadLogicConditions(changes: readonly SlotWrite<INavLogicCondition>[]): Promise<CommandResult>;
   /** Live value of every logic condition, by slot. */
   downloadLogicConditionsStatus(): Promise<number[]>;
   downloadGvarStatus(): Promise<INavGvarStatus>;
   /** Set one global variable's live runtime value. */
   setGvar(index: number, value: number): Promise<CommandResult>;
   downloadProgrammingPids(): Promise<INavProgrammingPid[]>;
-  /** Write every programming PID (index = array position), then save to EEPROM. */
-  uploadProgrammingPids(rules: INavProgrammingPid[]): Promise<CommandResult>;
+  uploadProgrammingPids(changes: readonly SlotWrite<INavProgrammingPid>[]): Promise<CommandResult>;
   downloadProgrammingPidStatus(): Promise<INavProgrammingPidStatus[]>;
   downloadMotorMixer(): Promise<MotorMixerRule[]>;
   uploadMotorMixer(rules: MotorMixerRule[]): Promise<void>;

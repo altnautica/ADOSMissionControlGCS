@@ -4,7 +4,7 @@
  * Betaflight has no runtime name-based settings introspection (that is iNav's
  * MSP2_COMMON_SETTING protocol), so the ~810 named settings are read and
  * written over the CLI: `dump` enumerates every setting's current value, `set`
- * stages a change in RAM, `save noreboot` persists it. Metadata (type / range /
+ * stages a change in RAM, the session's save line persists it. Metadata (type / range /
  * enum options) comes separately from the bundled catalog; this module supplies
  * the live values only.
  *
@@ -41,9 +41,9 @@ export function parseGetValue(text: string, name: string): string | undefined {
   return undefined;
 }
 
-/** A `set` response is an error when it names an invalid setting / value. */
+/** The firmware starts every refusal with this. The reply also repeats the setting's name, which may hold "error". */
 function isSetError(resp: string): boolean {
-  return /invalid|not found|out of range|error/i.test(resp);
+  return resp.includes("###ERROR");
 }
 
 export class BfCliSettings implements CliSettingsCapability {
@@ -76,7 +76,7 @@ export class BfCliSettings implements CliSettingsCapability {
         const resp = await this.session.run(`set ${c.name} = ${c.value}`);
         if (isSetError(resp)) failed.push(c.name);
       }
-      if (opts?.persist) await this.session.run("save noreboot", SAVE_TIMEOUT_MS);
+      if (opts?.persist) await this.session.save(SAVE_TIMEOUT_MS);
       if (failed.length) return { success: false, resultCode: -1, message: `Rejected: ${failed.join(", ")}` };
       return { success: true, resultCode: 0, message: opts?.persist ? "Saved to flash" : "Applied to RAM" };
     } finally {

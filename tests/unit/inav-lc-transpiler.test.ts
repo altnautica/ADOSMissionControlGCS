@@ -70,6 +70,23 @@ describe("compileToLogicConditions", () => {
     expect(conditions[2].enabled).toBe(false);
   });
 
+  it("takes negative numbers, and negates anything else", () => {
+    const c = used("gvar[0] = -5\ngvar[1] = 3 - -rc[2]");
+    expect(c[0]).toMatchObject({ operation: OP.GVAR_SET, operandBType: T.VALUE, operandBValue: -5 });
+    // LC1: 0 - rc[2], LC2: 3 - LC1
+    expect(c[1]).toMatchObject({ operation: 15, operandAType: T.VALUE, operandAValue: 0, operandBType: T.RC, operandBValue: 2 });
+    expect(c[2]).toMatchObject({ operation: 15, operandAValue: 3, operandBType: T.LC, operandBValue: 1 });
+  });
+
+  it.each([
+    ["gvar[0] = rc[1] * 0.5", /whole numbers only: 0\.5/],
+    ["gvar[8] = 1", /only gvar\[0\] to gvar\[7\]/],
+    ["gvar[0] = gvar[9]", /only gvar\[0\] to gvar\[7\]/],
+    ["gvar[0] = rc[0]", /only rc\[1\] to rc\[34\]/],
+  ])("refuses %s, which iNav would not run as written", (source, reason) => {
+    expect(compileToLogicConditions(source).error).toMatch(reason);
+  });
+
   it("reports a parse error without throwing", () => {
     const r = compileToLogicConditions("gvar[0] = rc[");
     expect(r.error).toBeTruthy();

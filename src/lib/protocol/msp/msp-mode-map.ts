@@ -141,26 +141,6 @@ export function resolveActiveMode(
   return { mode: bestMode, armed }
 }
 
-// ── Box Map Builder ─────────────────────────────────────────
-
-/**
- * Build a box name to box ID lookup from BOXNAMES + BOXIDS responses.
- *
- * MSP_BOXNAMES returns semicolon-separated names: "ARM;ANGLE;HORIZON;..."
- * MSP_BOXIDS returns an array of permanent box IDs (one per name, same order).
- */
-export function buildBoxMap(
-  boxNames: string[],
-  boxIds: number[],
-): Map<string, number> {
-  const map = new Map<string, number>()
-  const len = Math.min(boxNames.length, boxIds.length)
-  for (let i = 0; i < len; i++) {
-    map.set(boxNames[i], boxIds[i])
-  }
-  return map
-}
-
 // ── Mode Range Types ────────────────────────────────────────
 
 /** AUX channel range that activates a specific box mode. */

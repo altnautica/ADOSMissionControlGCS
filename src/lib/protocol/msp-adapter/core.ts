@@ -18,10 +18,12 @@ import { createCallbackStore, bindCallbackMethods, bindMspCallbackMethods } from
 import { createMspTelemetryState, dispatchMspTelemetry } from './telemetry'
 import * as cmds from './commands'
 import * as prm from './params'
+import { MspBlocks } from './blocks'
 import * as inav from './inav'
 import { SettingsClient } from '../msp/settings'
-import { MspCliSession, BETAFLIGHT_CLI, INAV_CLI } from '../msp/cli-session'
+import { MspCliSession, INAV_CLI, betaflightCli } from '../msp/cli-session'
 import { makeCliSettingsCapability } from '../msp/bf-cli-settings'
+import { inavAirframe } from '@/lib/inav/airframe'
 import { mspIdentify } from './handshake'
 import { NO_CAPABILITIES } from '../no-capabilities'
 import { makeSettingsCapability } from './settings-capability'
@@ -46,7 +48,7 @@ export class MspAdapterCore {
   /** True only when the FC's receiver provider is MSP; RC override is inert otherwise. */
   private rxMspEnabled = false
   private rcOverride: MspRcOverride | null = null
-  protected paramCache: Map<number, Uint8Array> = new Map()
+  protected blocks: MspBlocks | null = null
   private paramNameCache: string[] = []
   private settingsClient: SettingsClient | null = null
   private settingsCapability: SettingsCapability | null = null
@@ -70,7 +72,7 @@ export class MspAdapterCore {
 
   // ── Context helpers ─────────────────────────────────────────
   protected get cmdCtx(): cmds.MspCommandContext { return { queue: this.queue, modeRanges: this.modeRanges, rc: this.rcOverride, firmwareType: this.vehicleInfo?.firmwareType, isArmed: () => this.lastArmed } }
-  private get prmCtx(): prm.MspParamContext { return { queue: this.queue, paramCache: this.paramCache, paramNameCache: this.paramNameCache, parameterCallbacks: this.cbs.parameterCallbacks, settingsClient: this.settingsClient, isInav: this.vehicleInfo?.firmwareType === 'inav' } }
+  private get prmCtx(): prm.MspParamContext { return { queue: this.queue, blocks: this.blocks, paramNameCache: this.paramNameCache, parameterCallbacks: this.cbs.parameterCallbacks, settingsClient: this.settingsClient, isInav: this.vehicleInfo?.firmwareType === 'inav' } }
 
   // ── Connection ──────────────────────────────────────────────
   async connect(transport: Transport): Promise<VehicleInfo> {
@@ -88,6 +90,7 @@ export class MspAdapterCore {
 
     const queue = new MspSerialQueue(transport.send.bind(transport), this.parser, 1000, 2)
     this.queue = queue
+    this.blocks = new MspBlocks(queue)
     this.settingsClient = new SettingsClient(queue)
     this.settingsCapability = makeSettingsCapability(this.settingsClient)
 
@@ -125,15 +128,21 @@ export class MspAdapterCore {
       // raw-byte tap set up above. Betaflight settings live only behind it.
       this.cli = new MspCliSession({
         send: (bytes) => this.transport?.send(bytes),
-        setActive: (active) => { if (active) this.poller?.stop(); else this.poller?.start() },
-      }, isInav ? INAV_CLI : BETAFLIGHT_CLI)
+        setActive: (active) => {
+          if (active) return this.poller?.stop()
+          // A command may have changed anything.
+          this.blocks?.clear()
+          this.poller?.start()
+        },
+      }, isInav ? INAV_CLI : betaflightCli({ major: apiVersionMajor, minor: apiVersionMinor }))
       if (isBetaflight) this.cliSettingsCapability = makeCliSettingsCapability(this.cli)
     }
 
     const info: VehicleInfo = {
       firmwareType: isBetaflight ? 'betaflight' : isInav ? 'inav' : 'unknown',
-      vehicleClass: 'copter', firmwareVersionString,
-      systemId: 0, componentId: 0, autopilotType: 0, vehicleType: 0,
+      firmwareVersionString,
+      systemId: 0, componentId: 0, autopilotType: 0,
+      ...(isInav ? inavAirframe(id.platformType) : { vehicleClass: 'copter', vehicleType: 0 }),
       gyroSampleRateHz: boardInfo.gyroSampleRateHz,
       boardTargetName: boardInfo.boardName || boardInfo.targetName,
       mspApiVersion: { major: apiVersionMajor, minor: apiVersionMinor },
@@ -160,6 +169,12 @@ export class MspAdapterCore {
     return info
   }
 
+  /** Read the iNav airframe again: a mixer profile can make it another kind of aircraft. */
+  protected async refreshAirframe(): Promise<void> {
+    const { platformType } = await inav.inavGetMixerConfig(this.queue)
+    if (this.vehicleInfo) this.vehicleInfo = { ...this.vehicleInfo, ...inavAirframe(platformType) }
+  }
+
   async disconnect(): Promise<void> {
     this.handleDisconnect()
     if (this.transport?.isConnected) await this.transport.disconnect()
@@ -181,7 +196,7 @@ export class MspAdapterCore {
     if (this.poller) { this.poller.stop(); this.poller = null }
     if (this.linkMonitor) { this.linkMonitor.stop(); this.linkMonitor = null }
     if (this.queue) { cmds.mspCancelMotorTest(this.queue); this.queue.destroy(); this.queue = null }
-    this.parser.reset(); this.paramCache.clear(); this.paramNameCache = []; this.lastArmed = false; this.settingsClient = null; this.settingsCapability = null; this.cli = null; this.cliSettingsCapability = null
+    this.parser.reset(); this.blocks = null; this.paramNameCache = []; this.lastArmed = false; this.settingsClient = null; this.settingsCapability = null; this.cli = null; this.cliSettingsCapability = null
     if (this.transport && this.dataHandler) {
       this.transport.off('data', this.dataHandler)
       this.transport.off('close', this.closeHandler as (data: void) => void)
@@ -197,7 +212,15 @@ export class MspAdapterCore {
   sendManualControl(r: number, p: number, t: number, y: number, _b: number) { cmds.mspSendManualControl(this.cmdCtx, r, p, t, y) }
   async motorTest(m: number, t: number, d: number) { return cmds.mspMotorTest(this.cmdCtx, m, t, d) }
   async setMotorTestOutputs(t: readonly number[], d: number) { return cmds.mspSetMotorOutputs(this.cmdCtx, t, d) }
-  async reboot() { return cmds.mspReboot(this.cmdCtx) }
+  async reboot(): Promise<CommandResult> {
+    // A board in its command line hears no MSP. Leaving it restarts the ones without `noreboot`.
+    const { cli } = this
+    if (cli?.isActive && !this.lastArmed) {
+      await cli.exit()
+      if (cli.dialect.exitReboots) return { success: true, resultCode: 0, message: 'Rebooting firmware' }
+    }
+    return cmds.mspReboot(this.cmdCtx)
+  }
   async rebootToBootloader() {
     // iNav ignores MSP_SET_REBOOT's bootloader type byte and boots normal
     // firmware; its CLI `dfu` command is what enters the ROM bootloader.
@@ -210,7 +233,12 @@ export class MspAdapterCore {
     return cmds.mspRebootToBootloader(this.cmdCtx)
   }
   async startCalibration(type: 'accel'|'gyro'|'compass'|'level'|'airspeed'|'baro'|'rc'|'esc'|'compassmot') { return cmds.mspStartCalibration(this.cmdCtx, type) }
-  async commitParamsToFlash() { return cmds.mspCommitParamsToFlash(this.cmdCtx) }
+  async commitParamsToFlash() {
+    const result = await cmds.mspCommitParamsToFlash(this.cmdCtx)
+    // Betaflight checks the whole configuration on this write and changes what does not fit together.
+    this.blocks?.clear()
+    return result
+  }
   async killSwitch() { return cmds.mspKillSwitch(this.cmdCtx) }
   async doPreArmCheck() { return cmds.mspDoPreArmCheck(this.cmdCtx) }
   async returnToLaunch() { return cmds.mspReturnToLaunch(this.cmdCtx) }
@@ -255,6 +283,7 @@ export class MspAdapterCore {
   async getAllParameters() { const c = this.prmCtx; const r = await prm.mspGetAllParameters(c); this.paramNameCache = c.paramNameCache; return r }
   async getParameter(name: string, opts?: ParameterReadOptions) { return prm.mspGetParameter(this.prmCtx, name, opts) }
   async setParameter(name: string, value: number) { return prm.mspSetParameter(this.prmCtx, name, value) }
+  async setParameters(values: ReadonlyMap<string, number>) { return prm.mspSetParameters(this.prmCtx, values) }
   getCachedParameterNames(): string[] { return this.paramNameCache }
 
   // ── iNav name-based settings ────────────────────────────────

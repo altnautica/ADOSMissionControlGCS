@@ -56,6 +56,28 @@ export async function getFlashSummary(queue: MspSerialQueue): Promise<FlashSumma
   };
 }
 
+/** `mspSDCardState_e`, in code order. */
+const SD_STATES = ['absent', 'fault', 'starting', 'starting', 'ready'] as const;
+
+export interface SdCardSummary {
+  state: (typeof SD_STATES)[number];
+  freeBytes: number;
+  totalBytes: number;
+}
+
+/** What is in the SD card slot, or null when the board has none (MSP_SDCARD_SUMMARY, 79). */
+export async function getSdCardSummary(queue: MspSerialQueue): Promise<SdCardSummary | null> {
+  const { payload } = await queue.send(MSP.MSP_SDCARD_SUMMARY);
+  const dv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+  // U8 flags (bit 0: supported), U8 state, U8 last error, U32 free KiB, U32 total KiB.
+  if ((dv.getUint8(0) & 1) === 0) return null;
+  return {
+    state: SD_STATES[dv.getUint8(1)] ?? 'fault',
+    freeBytes: dv.getUint32(3, true) * 1024,
+    totalBytes: dv.getUint32(7, true) * 1024,
+  };
+}
+
 /**
  * Download blackbox log data from onboard flash.
  *

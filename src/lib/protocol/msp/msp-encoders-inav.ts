@@ -8,7 +8,8 @@
  *   - servo         : MSP2_INAV_SET_SERVO_CONFIG / SET_SERVO_MIXER
  *   - timer         : MSP2_INAV_SET_TIMER_OUTPUT_MODE
  *   - fw-approach   : MSP2_INAV_SET_FW_APPROACH
- *   - osd           : MSP2_INAV_SET_CUSTOM_OSD_ELEMENTS
+ *   - osd           : MSP2_INAV_SET_CUSTOM_OSD_ELEMENTS / OSD_SET_LAYOUT_ITEM
+ *   - sensors       : MSP2_INAV_SET_TEMP_SENSOR_CONFIG
  *   - programming   : MSP2_INAV_SET_LOGIC_CONDITIONS / SET_PROGRAMMING_PID
  *   - motor-mixer   : MSP2_COMMON_SET_MOTOR_MIXER (shared with iNav)
  *
@@ -46,6 +47,7 @@ export { encodeMspINavSetFwApproach } from './encoders/inav/fw-approach';
 
 export {
   encodeMspINavSetCustomOsdElement,
+  encodeMspINavSetOsdLayoutItem,
 } from './encoders/inav/osd';
 
 export {
@@ -53,5 +55,7 @@ export {
   encodeMspINavSetProgrammingPid,
   encodeMspINavSetGvar,
 } from './encoders/inav/programming';
+
+export { encodeMspINavSetTempSensorConfig } from './encoders/inav/sensors';
 
 export { encodeMspCommonSetMotorMixer } from './encoders/inav/motor-mixer';

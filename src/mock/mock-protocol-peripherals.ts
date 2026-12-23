@@ -12,6 +12,7 @@ import type {
   RallyPointItem, VehicleInfo,
 } from "@/lib/protocol/types";
 import type { StripLed } from "@/lib/protocol/types/betaflight";
+import type { SlotWrite } from "@/lib/protocol/types/protocol/facets";
 import { MOCK_FENCE_POLYGON } from "./mock-protocol-data";
 import { MockRanges } from "./mock-protocol-ranges";
 import { MockBfStorage } from "./mock-protocol-bf-storage";
@@ -28,6 +29,14 @@ export abstract class MockProtocolPeripherals {
 
   abstract emitStatusText(severity: number, text: string): void;
   abstract getVehicleInfo(): VehicleInfo;
+  abstract setParameter(name: string, value: number): Promise<CommandResult>;
+
+  /** One answer per name, as the real adapter gives. */
+  async setParameters(values: ReadonlyMap<string, number>): Promise<ReadonlyMap<string, CommandResult>> {
+    const results = new Map<string, CommandResult>();
+    for (const [name, value] of values) results.set(name, await this.setParameter(name, value));
+    return results;
+  }
 
   // ── Commands ───────────────────────────────────────────
   /** COMMAND_LONG: the vehicle camera acks its own commands; the rest are accepted. */
@@ -97,12 +106,12 @@ export abstract class MockProtocolPeripherals {
   }
 
   // ── Mode and adjustment ranges (mock) ──────────────────
-  private ranges = new MockRanges();
+  private ranges = new MockRanges("betaflight");
   async getModeBoxes() { return this.ranges.boxes(); }
   async getModeRanges() { return this.ranges.modeRanges(); }
-  async setModeRanges(r: MspModeRange[]): Promise<CommandResult> { return this.ranges.setModeRanges(r); }
+  async setModeRanges(r: readonly SlotWrite<MspModeRange>[]): Promise<CommandResult> { return this.ranges.setModeRanges(r); }
   async getAdjustmentRanges() { return this.ranges.adjustmentRanges(); }
-  async setAdjustmentRanges(r: MspAdjustmentRange[]): Promise<CommandResult> { return this.ranges.setAdjustmentRanges(r); }
+  async setAdjustmentRanges(r: readonly SlotWrite<MspAdjustmentRange>[]): Promise<CommandResult> { return this.ranges.setAdjustmentRanges(r); }
 
   // ── Betaflight serial ports (mock, MSP2 32-bit mask) ───
   async getSerialConfig() {
@@ -119,6 +128,9 @@ export abstract class MockProtocolPeripherals {
   private bfStorage = new MockBfStorage();
   getOsdConfig() { return this.bfStorage.getOsdConfig(); }
   writeOsdLayout(...a: Parameters<MockBfStorage["writeOsdLayout"]>) { return this.bfStorage.writeOsdLayout(...a); }
+  getOsdCanvas() { return this.bfStorage.getOsdCanvas(); }
+  getSdCardSummary() { return this.bfStorage.getSdCardSummary(); }
+  getVtxBands() { return this.bfStorage.getVtxBands(); }
   getDataflashSummary() { return this.bfStorage.getDataflashSummary(); }
   downloadBlackbox(...a: Parameters<MockBfStorage["downloadBlackbox"]>) { return this.bfStorage.downloadBlackbox(...a); }
   eraseDataflash() { return this.bfStorage.eraseDataflash(); }

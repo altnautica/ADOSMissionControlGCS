@@ -13,6 +13,7 @@
  */
 
 import { MspErrorReply, type MspSerialQueue } from './msp-serial-queue'
+import { assertProfile } from './profile-guard'
 import { INAV_MSP } from './msp-decoders-inav'
 import { decodeCommonSetting, decodeCommonSettingInfo } from './msp-decoders-inav'
 import {
@@ -115,11 +116,23 @@ const ENUMERATE_RETRIES = 2
 export class SettingsClient {
   constructor(private readonly queue: MspSerialQueue) {}
 
+  /** The profile each setting was last read under, for the settings that belong to one. */
+  private readonly readUnder = new Map<string, number>()
+
+  private remember(info: SettingInfo): SettingInfo {
+    if (info.profileCount > 0) this.readUnder.set(info.name, info.profileCurrent)
+    return info
+  }
+
   /**
    * Fetch metadata (type, range, profile info) for a named setting.
    * Issues MSP2_COMMON_SETTING_INFO.
    */
   async getInfo(name: string): Promise<SettingInfo> {
+    return this.remember({ ...(await this.fetchInfo(name)), name })
+  }
+
+  private async fetchInfo(name: string): Promise<SettingInfo> {
     try {
       const payload = encodeCommonSettingInfo(name)
       const frame = await this.queue.send(INAV_MSP.MSP2_COMMON_SETTING_INFO, payload)
@@ -156,7 +169,7 @@ export class SettingsClient {
     for (let i = 0; i < maxIndex; i++) {
       const info = await this.readListEntry(i, out)
       if (!info?.name) break
-      out.push(info)
+      out.push(this.remember(info))
       onSetting?.(info)
     }
     return out
@@ -217,10 +230,13 @@ export class SettingsClient {
 
   /**
    * Write a typed value for a named setting.
-   * Fetches the setting type first, then encodes and writes.
+   * Fetches the setting type first, then encodes and writes. That answer also
+   * names the profile the value would land in, which must be the one it was
+   * read under.
    */
   async set(name: string, value: number | string): Promise<void> {
-    const info = await this.getInfo(name)
+    const info = await this.fetchInfo(name)
+    if (info.profileCount > 0) assertProfile(this.readUnder.get(name), info.profileCurrent)
     if (info.type === SettingType.STRING && typeof value === 'number') {
       throw new SettingsError(`"${name}" is a text setting`, name)
     }

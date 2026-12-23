@@ -41,6 +41,15 @@ export interface BfLedModeColor {
   color: number;
 }
 
+/** One band of the VTX table: its channels' frequencies in MHz, 0 for one the table leaves out. */
+export interface MspVtxTableBand {
+  bandNumber: number;
+  bandName: string;
+  bandLetter: string;
+  isFactoryBand: boolean;
+  frequencies: number[];
+}
+
 export interface MspVtxTablePowerLevel {
   powerNumber: number;
   powerValue: number;

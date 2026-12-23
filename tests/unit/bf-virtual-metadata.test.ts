@@ -18,6 +18,10 @@ describe("Betaflight parameter names", () => {
     expect(BF_VIRTUAL_METADATA.get("BF_VTX_TYPE")?.values?.has(2)).toBe(false);
   });
 
+  it.each([["BF_MOTOR_PWM_PROTOCOL", true], ["BF_PID_PROCESS_DENOM", true], ["BF_FEATURE_MASK", true], ["BF_GPS_PROVIDER", true], ["BF_PID_ROLL_P", undefined]])(
+    "%s waits for a restart: %s", (param, waits) => expect(BF_VIRTUAL_METADATA.get(param)?.rebootRequired).toBe(waits),
+  );
+
   it("covers every parameter the link carries", () => {
     expect([...VIRTUAL_PARAMS.keys()].filter((name) => !BF_VIRTUAL_METADATA.has(name))).toEqual([]);
   });

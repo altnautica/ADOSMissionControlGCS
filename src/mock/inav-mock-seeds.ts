@@ -60,16 +60,11 @@ export interface INavMockDshotCommand {
 
 // ── Vehicle info constants ────────────────────────────────────
 
-export const INAV_QUAD_VEHICLE_INFO: VehicleInfo = {
-  firmwareType: "inav", vehicleClass: "copter",
-  firmwareVersionString: "INAV 7.1.2 (MSP API 2.5)",
-  systemId: 1, componentId: 1, autopilotType: 0, vehicleType: 0,
-};
-
-export const INAV_PLANE_VEHICLE_INFO: VehicleInfo = {
-  firmwareType: "inav", vehicleClass: "plane",
-  firmwareVersionString: "INAV 7.1.2 (MSP API 2.5)",
-  systemId: 1, componentId: 1, autopilotType: 0, vehicleType: 0,
+/** What the board says about itself; what kind of aircraft it flies follows from its mixer. */
+export const INAV_VEHICLE_INFO: Omit<VehicleInfo, "vehicleClass" | "vehicleType"> = {
+  firmwareType: "inav",
+  firmwareVersionString: "INAV 9.1.0 (MSP API 2.5)",
+  systemId: 1, componentId: 1, autopilotType: 0,
 };
 
 // ── Config interface ──────────────────────────────────────────
@@ -387,32 +382,30 @@ export function seedLedModeColors(): BfLedModeColor[] {
   return out;
 }
 
-/** OSD item count, matching the `getOsdLayoutsHeader()` the mock reports. */
-export const OSD_ITEM_COUNT = 79;
+/** iNav 9's OSD_LAYOUT_COUNT and OSD_ITEM_COUNT. */
+const OSD_LAYOUT_COUNT = 4;
+export const OSD_ITEM_COUNT = 169;
 
-/**
- * Packed OSD element position: x bits 0-4, y bits 5-10, page bits 11-14,
- * visible bit 15 — the layout the OSD editor encodes and decodes.
- */
-function packOsdPosition(x: number, y: number, visible: boolean): number {
-  return (x & 0x1f) | ((y & 0x3f) << 5) | (visible ? 0x8000 : 0);
+/** iNav's packed element position (io/osd.h): x bits 0-5, y bits 6-11, visible bit 13. */
+function packOsdPosition(x: number, y: number): number {
+  return x | (y << 6) | 0x2000;
 }
 
-/**
- * Elements a stock layout shows, as `[itemIndex, x, y]`. Every other slot
- * reads back at position 0 with the visible bit clear.
- */
+/** Elements the first layout shows, as `[itemIndex, x, y]`. Every other one is hidden in the corner. */
 const OSD_VISIBLE_SEED: ReadonlyArray<readonly [number, number, number]> = [
   [0, 1, 1], [1, 12, 1], [2, 15, 8], [3, 14, 2], [5, 22, 1], [6, 1, 11],
   [7, 13, 11], [8, 10, 12], [9, 1, 7], [11, 1, 12], [12, 1, 13], [13, 26, 6],
   [14, 19, 1], [15, 23, 7], [22, 12, 2], [30, 14, 9], [31, 25, 9],
 ];
 
-export function seedOsdItems(): Array<{ position: number }> {
-  const items = Array.from({ length: OSD_ITEM_COUNT }, () => ({ position: 0 }));
-  for (const [idx, x, y] of OSD_VISIBLE_SEED) items[idx] = { position: packOsdPosition(x, y, true) };
-  return items;
+export function seedOsdLayouts(): number[][] {
+  const layouts = Array.from({ length: OSD_LAYOUT_COUNT }, () => new Array<number>(OSD_ITEM_COUNT).fill(0));
+  for (const [item, x, y] of OSD_VISIBLE_SEED) layouts[0][item] = packOsdPosition(x, y);
+  return layouts;
 }
+
+/** GPS, telemetry, geozones, LED strip, blackbox, voltage and current readings, airmode, outputs and OSD switched on. */
+export const FEATURE_SEED = [1, 4, 7, 10, 11, 16, 19, 22, 28, 29].reduce((mask, bit) => (mask | (1 << bit)) >>> 0, 0);
 
 /** Eight live global-variable slots, as logic conditions would leave them. */
 export const GVAR_SEED: readonly number[] = [0, 1, 250, 0, 0, 1500, 0, 0];

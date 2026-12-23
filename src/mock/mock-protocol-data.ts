@@ -100,7 +100,7 @@ export const BETAFLIGHT_VEHICLE_INFO: VehicleInfo = {
 
 export const INAV_FW_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "inav", vehicleClass: "plane",
-  firmwareVersionString: "INAV 7.1.2 (MSP API 2.5)", systemId: 1, componentId: 1,
+  firmwareVersionString: "INAV 9.1.0 (MSP API 2.5)", systemId: 1, componentId: 1,
   autopilotType: 0, vehicleType: 1, mspApiVersion: { major: 2, minor: 5 },
 };
 

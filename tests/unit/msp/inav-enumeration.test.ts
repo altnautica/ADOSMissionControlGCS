@@ -7,9 +7,12 @@
  */
 
 import { describe, it, expect, vi } from 'vitest'
+import { MspBlocks } from '@/lib/protocol/msp-adapter/blocks'
 import { mspGetAllParameters, type MspParamContext } from '@/lib/protocol/msp-adapter/params'
 import type { SettingsClient } from '@/lib/protocol/msp/settings'
-import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
+import { MspErrorReply, type MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
+import { MSP } from '@/lib/protocol/msp/msp-constants'
+import { ParamDownloadIncompleteError } from '@/lib/protocol/mavlink-adapter/params'
 
 function makeSettings(n: number, namer: (i: number) => string = (i) => `setting_name_${i}`) {
   return Array.from({ length: n }, (_, i) => ({
@@ -19,14 +22,15 @@ function makeSettings(n: number, namer: (i: number) => string = (i) => `setting_
 }
 
 function ctx(over: Partial<MspParamContext>): MspParamContext {
+  const queue = over.queue ?? ({} as unknown as MspSerialQueue)
   return {
-    queue: {} as unknown as MspSerialQueue,
-    paramCache: new Map(), paramNameCache: [], parameterCallbacks: [],
+    queue, blocks: new MspBlocks(queue), paramNameCache: [], parameterCallbacks: [],
     ...over,
   }
 }
 
-const erroringQueue = { send: vi.fn(async () => { throw new Error('no virtual params') }) } as unknown as MspSerialQueue
+/** A board that has none of the parameter blocks. */
+const erroringQueue = { send: vi.fn(async (cmd: number) => { throw new MspErrorReply(cmd) }) } as unknown as MspSerialQueue
 
 describe('mspGetAllParameters — iNav named-settings enumeration', () => {
   it('surfaces the full named-settings list (with values) when valid', async () => {
@@ -61,5 +65,26 @@ describe('mspGetAllParameters — iNav named-settings enumeration', () => {
     const settingsClient = { enumerateAllSettings: vi.fn(async () => makeSettings(150)) } as unknown as SettingsClient
     await mspGetAllParameters(ctx({ isInav: false, settingsClient, queue: erroringQueue }))
     expect(settingsClient.enumerateAllSettings).not.toHaveBeenCalled()
+  })
+})
+
+describe('mspGetAllParameters — Betaflight parameter blocks', () => {
+  const board = (failure: (cmd: number) => Error) => ({
+    send: async (cmd: number) => {
+      if (cmd === MSP.MSP_PID) throw failure(cmd)
+      return { command: cmd, payload: new Uint8Array(200) }
+    },
+  }) as unknown as MspSerialQueue
+
+  it('leaves out the block the board refuses and keeps the others', async () => {
+    const names = (await mspGetAllParameters(ctx({ queue: board((cmd) => new MspErrorReply(cmd)) }))).map((p) => p.name)
+    expect(names).not.toContain('BF_PID_ROLL_P')
+    expect(names).toContain('BF_FEATURE_MASK')
+  })
+
+  it('does not pass for complete when a block gets no answer', async () => {
+    const context = ctx({ queue: board(() => new Error('MSP timeout: command 112 after 3 attempts')) })
+    await expect(mspGetAllParameters(context)).rejects.toBeInstanceOf(ParamDownloadIncompleteError)
+    expect(context.paramNameCache).toEqual([])
   })
 })

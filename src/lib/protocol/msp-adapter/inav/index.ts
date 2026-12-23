@@ -44,7 +44,9 @@ export {
   inavUploadServoMixer,
 } from './mixer'
 
-export { inavGetTempSensorConfigs, inavGetTemperatures, inavGetCalibrationData } from './sensors'
+export { inavGetFeatures, inavSetFeatures } from './features'
+
+export { inavGetTempSensorConfigs, inavSetTempSensorConfigs, inavGetTemperatures, inavGetCalibrationData } from './sensors'
 
 export {
   inavGetFwApproach,
@@ -54,6 +56,8 @@ export {
 export {
   inavGetCustomOsdElements,
   inavSetCustomOsdElement,
+  inavGetOsdLayouts,
+  inavSetOsdLayoutItems,
 } from './osd'
 
 export {

@@ -43,6 +43,9 @@ export const MSP_SET_BEEPER_CONFIG = 185;
 
 // ── Types ────────────────────────────────────────────────────
 
+/** Betaflight keeps a set of tuning values per PID profile and one of stick rates per rate profile. */
+export type ProfileKind = 'pid' | 'rate';
+
 export interface VirtualParamDef {
   /** MSP command to read this param's value */
   readCmd: number;
@@ -58,6 +61,8 @@ export interface VirtualParamDef {
   readOnly?: boolean;
   /** The value is the state of an attached device, which follows a write only after the device answers. */
   deviceState?: boolean;
+  /** The kind of profile this value belongs to; absent for one the whole vehicle shares. */
+  profile?: ProfileKind;
   /** Extract this param's value from the read response payload */
   decode: (payload: Uint8Array) => number;
   /**

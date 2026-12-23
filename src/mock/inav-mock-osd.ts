@@ -1,5 +1,6 @@
 /**
- * The demo iNav FC's OSD: custom elements, the layout, and font upload. The
+ * The demo iNav FC's OSD: custom elements, the layouts, and font upload, and
+ * its feature mask. The
  * config block reads its video system, units, alarms and capacity warning
  * from the named settings, so they cannot disagree.
  *
@@ -10,9 +11,10 @@ import type { CommandResult, MspOsdConfig, MspOsdGeneralConfig } from "@/lib/pro
 import type {
   INavCustomOsdElement,
   INavCustomOsdElementsInfo,
+  INavOsdLayoutItem,
 } from "@/lib/protocol/types/inav";
 import { INavMockSettings } from "./inav-mock-settings";
-import { ok, seedOsdItems } from "./inav-mock-seeds";
+import { FEATURE_SEED, ok, seedOsdLayouts } from "./inav-mock-seeds";
 
 /** MSP_OSD_CONFIG flags bit 0: the OSD feature is enabled. */
 const OSD_FLAG_FEATURE_ENABLED = 0x01;
@@ -27,7 +29,8 @@ export abstract class INavMockOsd extends INavMockSettings {
     visibility: { type: 0, value: 0 },
     text: "",
   }));
-  private osdItems: Array<{ position: number }> = seedOsdItems();
+  private osdLayouts = seedOsdLayouts();
+  private features = FEATURE_SEED;
 
   private number(name: string): number { return Number(this.settingStore.get(name)?.value ?? 0); }
 
@@ -64,10 +67,10 @@ export abstract class INavMockOsd extends INavMockSettings {
       capacityWarning: this.number("battery_capacity_warning"),
       altAlarm: this.number("osd_alt_alarm"),
       enabledWarnings: this.osdWarnings,
-      itemCount: this.osdItems.length,
+      itemCount: this.osdLayouts[0].length,
       osdProfileCount: 1,
       osdProfileIndex: 1,
-      items: this.osdItems.map((i) => ({ ...i })),
+      items: this.osdLayouts[0].map((position) => ({ position })),
     };
   }
 
@@ -80,12 +83,24 @@ export abstract class INavMockOsd extends INavMockSettings {
       await this.settings.setSetting("osd_alt_alarm", general.altAlarm);
       await this.settings.setSetting("battery_capacity_warning", general.capacityWarning);
     }
-    for (const item of items) {
-      if (item.index >= 0 && item.index < this.osdItems.length) {
-        this.osdItems[item.index] = { position: item.position };
-      }
-    }
-    return ok(`${items.length} OSD elements saved`);
+    return this.setOsdLayoutItems(items.map(({ index, position }) => ({ layout: 0, item: index, position })));
+  }
+
+  async getOsdLayouts(): Promise<number[][]> { return this.osdLayouts.map((items) => [...items]); }
+
+  async setOsdLayoutItems(changes: readonly INavOsdLayoutItem[]): Promise<CommandResult> {
+    const outside = changes.find((c) => this.osdLayouts[c.layout]?.[c.item] === undefined);
+    if (outside) return { success: false, resultCode: -1, message: `No OSD element ${outside.item} in layout ${outside.layout}` };
+    for (const { layout, item, position } of changes) this.osdLayouts[layout][item] = position;
+    return ok(`${changes.length} OSD elements placed`);
+  }
+
+  // ── Features ───────────────────────────────────────────
+
+  async getFeatures(): Promise<number> { return this.features; }
+  async setFeatures(mask: number): Promise<CommandResult> {
+    this.features = mask;
+    return ok("Features written");
   }
 
   /**

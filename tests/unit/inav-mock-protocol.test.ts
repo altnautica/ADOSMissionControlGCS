@@ -38,12 +38,6 @@ describe("connect", () => {
     expect(info.firmwareType).toBe("inav");
   });
 
-  it("version string includes '7.'", async () => {
-    const proto = makeCopter();
-    const info = await proto.connect(fakeTransport());
-    expect(info.firmwareVersionString).toMatch(/7\./);
-  });
-
   it("vehicleClass is copter for copter config", async () => {
     const proto = makeCopter();
     const info = await proto.connect(fakeTransport());
@@ -198,22 +192,20 @@ describe("safehome table", () => {
     expect(slots.every((s) => !s.enabled)).toBe(true);
   });
 
-  it("upload then download round-trips and disables the slots past the list", async () => {
+  it("an upload changes its own slots and leaves the others", async () => {
     const proto = makeCopter();
     await proto.uploadSafehomes([
       { index: 0, enabled: true, lat: 12.9, lon: 77.5 },
       { index: 1, enabled: true, lat: 12.9716, lon: 77.5946 },
     ]);
-    await proto.uploadSafehomes([{ index: 0, enabled: true, lat: 12.8, lon: 77.4 }]);
+    await proto.uploadSafehomes([{ index: 1, enabled: false, lat: 0, lon: 0 }]);
     const slots = await proto.downloadSafehomes();
-    expect(slots[0]).toEqual({ index: 0, enabled: true, lat: 12.8, lon: 77.4 });
+    expect(slots[0]).toEqual({ index: 0, enabled: true, lat: 12.9, lon: 77.5 });
     expect(slots[1].enabled).toBe(false);
   });
 
-  it("refuses more safehomes than the firmware has slots", async () => {
-    const proto = makeCopter();
-    const nine = Array.from({ length: 9 }, (_, index) => ({ index, enabled: true, lat: 1, lon: 1 }));
-    expect((await proto.uploadSafehomes(nine)).success).toBe(false);
+  it("refuses a slot the firmware does not have", async () => {
+    expect((await makeCopter().uploadSafehomes([{ index: 8, enabled: true, lat: 1, lon: 1 }])).success).toBe(false);
   });
 });
 
@@ -232,11 +224,20 @@ describe("geozone table", () => {
     expect(read.vertices).toHaveLength(4);
   });
 
-  it("an upload replaces every zone the FC held", async () => {
+  it("an upload leaves other zones alone, and a zone without vertices clears its slot", async () => {
     const proto = makePlane();
     await proto.uploadGeozones([zone], vertices);
-    await proto.uploadGeozones([], []);
-    expect(await proto.downloadGeozones()).toEqual({ zones: [], vertices: [] });
+    await proto.uploadGeozones([{ ...zone, number: 2 }], vertices.map((v) => ({ ...v, geozoneId: 2 })));
+    await proto.uploadGeozones([{ ...zone, vertexCount: 0 }], []);
+    const read = await proto.downloadGeozones();
+    expect(read.zones.map((z) => z.number)).toEqual([2]);
+    expect(read.vertices).toHaveLength(4);
+  });
+
+  it("refuses more vertices than the shared table holds", async () => {
+    const proto = makePlane();
+    await proto.uploadGeozones([zone], vertices);
+    expect((await proto.uploadGeozones([{ ...zone, number: 2, vertexCount: 123 }], [])).success).toBe(false);
   });
 
   it("refuses a zone outside the firmware's slots", async () => {

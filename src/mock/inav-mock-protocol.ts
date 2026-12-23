@@ -21,12 +21,13 @@ import { inavHandler } from "@/lib/protocol/firmware/inav";
 import { settingToParam } from "@/lib/protocol/msp-adapter/params";
 import { ParamAbsentError } from "@/lib/protocol/mavlink-adapter/params";
 import { createCallbackStore, bindCallbackMethods, bindMspCallbackMethods } from "@/lib/protocol/mavlink-adapter/callbacks";
+import { inavAirframe } from "@/lib/inav/airframe";
 import { INAV_WP_FLAG_LAST, INAV_WP_ACTION, INAV_LIMITS } from "@/lib/protocol/msp/msp-decoders-inav";
 import type { ManualControlSample } from "./mock-control-samples";
 import * as E from "./mock-protocol-emitters";
 import { emitINavStatus } from "./inav-mock-status";
 import { INavMockOsd } from "./inav-mock-osd";
-import { ok, INAV_PLANE_VEHICLE_INFO, INAV_QUAD_VEHICLE_INFO, type INavMockConfig } from "./inav-mock-seeds";
+import { ok, INAV_VEHICLE_INFO, type INavMockConfig } from "./inav-mock-seeds";
 
 export type { INavMockConfig, INavMockDshotCommand } from "./inav-mock-seeds";
 
@@ -54,7 +55,7 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
   readonly facets: ProtocolFacets = { msp: this, inav: this };
 
   private _connected = false;
-  private _vehicleInfo: VehicleInfo;
+  private _vehicleInfo: VehicleInfo = this.airframe();
   private cbs = createCallbackStore();
   private _on = bindCallbackMethods(this.cbs);
   private _msp = bindMspCallbackMethods(this.cbs);
@@ -84,7 +85,6 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
 
   constructor(config: INavMockConfig) {
     super(config.vehicleClass);
-    this._vehicleInfo = config.vehicleClass === "plane" ? INAV_PLANE_VEHICLE_INFO : INAV_QUAD_VEHICLE_INFO;
 
     // Seed provided state
     if (config.missionWaypoints) this.waypoints = [...config.missionWaypoints];
@@ -112,6 +112,17 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
     this._connected = true;
     this.startMockTelemetryTick();
     return this._vehicleInfo;
+  }
+
+  /** What the aircraft is follows from the platform type of its mixer profile, as on a real link. */
+  private airframe(): VehicleInfo {
+    return { ...INAV_VEHICLE_INFO, ...inavAirframe(this.activeMixer.platformType) };
+  }
+
+  override async selectMixerProfile(idx: number): Promise<CommandResult> {
+    const result = await super.selectMixerProfile(idx);
+    this._vehicleInfo = this.airframe();
+    return result;
   }
 
   async disconnect(): Promise<void> {
@@ -183,11 +194,12 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
   }
 
   async uploadSafehomes(safehomes: INavSafehome[]): Promise<CommandResult> {
-    if (safehomes.length > INAV_LIMITS.SAFEHOMES) {
-      return { success: false, resultCode: -1, message: `This flight controller has ${INAV_LIMITS.SAFEHOMES} safehome slots; ${safehomes.length} do not fit` };
+    const outOfRange = safehomes.find((s) => !this.safehomeSlots[s.index]);
+    if (outOfRange) {
+      return { success: false, resultCode: -1, message: `Safehome ${outOfRange.index} is outside the ${INAV_LIMITS.SAFEHOMES} slots this flight controller has` };
     }
-    this.safehomeSlots = this.safehomeSlots.map((_, index) => ({ ...(safehomes[index] ?? { enabled: false, lat: 0, lon: 0 }), index }));
-    return ok(`Wrote ${INAV_LIMITS.SAFEHOMES} safehome slots`);
+    for (const home of safehomes) this.safehomeSlots[home.index] = { ...home };
+    return ok(`Wrote ${safehomes.length} safehome slots`);
   }
 
   async downloadGeozones(): Promise<{ zones: INavGeozone[]; vertices: INavGeozoneVertex[] }> {
@@ -201,10 +213,18 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
     if (outOfRange) {
       return { success: false, resultCode: -1, message: `Geozone ${outOfRange.number} is outside the ${INAV_LIMITS.GEOZONES} slots this flight controller has` };
     }
-    this.geozones = zones.map((z) => ({ ...z }));
-    const numbers = new Set(zones.map((z) => z.number));
-    this.geozoneVertices = vertices.filter((v) => numbers.has(v.geozoneId)).map((v) => ({ ...v }));
-    return ok(`Uploaded ${zones.length} geozones`);
+    const written = new Set(zones.map((z) => z.number));
+    const kept = this.geozones.filter((z) => !written.has(z.number));
+    // One vertex table for all zones: the FC refuses the vertex that no longer fits.
+    if ([...kept, ...zones].reduce((sum, z) => sum + z.vertexCount, 0) > INAV_LIMITS.GEOZONE_VERTICES) {
+      return { success: false, resultCode: -1, message: `Geozone upload failed: the ${INAV_LIMITS.GEOZONE_VERTICES} vertex slots are used up` };
+    }
+    this.geozones = [...kept, ...zones.map((z) => ({ ...z }))].sort((a, b) => a.number - b.number);
+    this.geozoneVertices = [
+      ...this.geozoneVertices.filter((v) => !written.has(v.geozoneId)),
+      ...vertices.filter((v) => written.has(v.geozoneId)).map((v) => ({ ...v })),
+    ];
+    return ok(`Wrote ${zones.length} geozones`);
   }
 
   // ── Commands ────────────────────────────────────────────────

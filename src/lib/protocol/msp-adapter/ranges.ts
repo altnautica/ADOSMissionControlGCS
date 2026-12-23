@@ -3,18 +3,19 @@
  * in-flight tuning) over MSP, for Betaflight and iNav.
  *
  * Reads return every slot the FC has, in slot order, empty ones included
- * (an empty slot has rangeStart >= rangeEnd). Writes take the ranges to keep,
- * put them in slots 0..n-1 and clear every remaining slot, so a range removed
- * in the editor cannot stay active on the FC.
+ * (an empty slot has rangeStart >= rangeEnd). Writes name the slots they
+ * change and touch no other: both firmwares report a range whose mode is not
+ * active as mode 0, which is ARM, so a slot written back as it was read can
+ * turn into an arming range.
  *
  * @module protocol/msp-adapter/ranges
  */
 
 import type { CommandResult } from '../types'
+import type { SlotWrite } from '../types/protocol/facets'
 import type { MspSerialQueue } from '../msp/msp-serial-queue'
 import { MSP } from '../msp/msp-constants'
 import {
-  adjustmentSlotBytes,
   decodeMspAdjustmentRanges,
   decodeMspBoxIds,
   decodeMspBoxNames,
@@ -36,16 +37,32 @@ function requireQueue(queue: MspSerialQueue | null): MspSerialQueue {
   return queue
 }
 
-const EMPTY_MODE_RANGE: MspModeRange = { boxId: 0, auxChannel: 0, rangeStart: 900, rangeEnd: 900 }
-const EMPTY_ADJUSTMENT_RANGE: MspAdjustmentRange = {
-  slotIndex: 0, auxChannelIndex: 0, rangeStart: 900, rangeEnd: 900, adjustmentFunction: 0, auxSwitchChannelIndex: 0,
+/** Betaflight answers its mode names and ids this many at a time, and page 0 when asked for none. */
+const BOX_PAGE = 32
+const page = (n: number) => (n === 0 ? undefined : Uint8Array.of(n))
+
+/** The permanent ids of the FC's modes, in the order its status bits use. `paged` for Betaflight. */
+export async function mspGetBoxIds(queue: MspSerialQueue | null, paged: boolean): Promise<number[]> {
+  const q = requireQueue(queue)
+  const all: number[] = []
+  for (let n = 0; ; n++) {
+    const { ids } = decodeMspBoxIds(view((await q.send(MSP.MSP_BOXIDS, page(n))).payload))
+    // Firmware older than the pages answers every one with its first.
+    if (n > 0 && ids[0] === all[0]) return all
+    all.push(...ids)
+    if (!paged || ids.length < BOX_PAGE) return all
+  }
 }
 
-/** The modes this FC offers, by permanent box id. */
-export async function mspGetModeBoxes(queue: MspSerialQueue | null): Promise<MspModeBox[]> {
+/** The modes this FC offers, by permanent box id. `paged` for Betaflight. */
+export async function mspGetModeBoxes(queue: MspSerialQueue | null, paged: boolean): Promise<MspModeBox[]> {
   const q = requireQueue(queue)
-  const names = decodeMspBoxNames(view((await q.send(MSP.MSP_BOXNAMES)).payload)).names
-  const ids = decodeMspBoxIds(view((await q.send(MSP.MSP_BOXIDS)).payload)).ids
+  const ids = await mspGetBoxIds(q, paged)
+  const names: string[] = []
+  for (let n = 0; n === 0 || n * BOX_PAGE < ids.length; n++) {
+    names.push(...decodeMspBoxNames(view((await q.send(MSP.MSP_BOXNAMES, page(n))).payload)).names)
+    if (!paged) break
+  }
   if (names.length !== ids.length) {
     throw new Error(`Flight controller reported ${names.length} mode names but ${ids.length} mode ids`)
   }
@@ -72,43 +89,34 @@ export async function mspGetModeRanges(queue: MspSerialQueue | null, linked: boo
 }
 
 async function writeSlots<T>(
-  slotCount: number,
-  items: readonly T[],
-  empty: T,
+  changes: readonly SlotWrite<T>[],
   what: string,
-  send: (index: number, item: T) => Promise<unknown>,
+  send: (index: number, rule: T) => Promise<unknown>,
 ): Promise<CommandResult> {
-  if (items.length > slotCount) {
-    return { success: false, resultCode: -1, message: `This flight controller has ${slotCount} ${what} slots; ${items.length} do not fit` }
-  }
-  for (let i = 0; i < slotCount; i++) {
+  for (const { index, rule } of changes) {
     try {
-      await send(i, items[i] ?? empty)
+      await send(index, rule)
     } catch (err) {
-      return { success: false, resultCode: -1, message: `${what} slot ${i} was not written: ${formatErrorMessage(err)}` }
+      return { success: false, resultCode: -1, message: `${what} slot ${index} was not written: ${formatErrorMessage(err)}` }
     }
   }
-  return { success: true, resultCode: 0, message: `${items.length} ${what}s written` }
+  return { success: true, resultCode: 0, message: `${changes.length} ${what}s written` }
 }
 
 /**
- * Write `ranges` to slots 0..n-1 and clear the rest. With `linked`
- * (Betaflight) every slot also carries modeLogic/linkedTo, so a cleared slot
- * cannot keep following another mode.
+ * Write the given slots. With `linked` (Betaflight) every one also carries
+ * modeLogic and linkedTo, so a cleared slot cannot keep following another mode.
  */
 export async function mspSetModeRanges(
   queue: MspSerialQueue | null,
-  ranges: readonly MspModeRange[],
+  changes: readonly SlotWrite<MspModeRange>[],
   linked: boolean,
 ): Promise<CommandResult> {
   const q = requireQueue(queue)
-  const slotCount = Math.floor((await q.send(MSP.MSP_MODE_RANGES)).payload.length / 4)
-  return writeSlots(slotCount, ranges, EMPTY_MODE_RANGE, 'mode range', (index, r) =>
-    q.send(MSP.MSP_SET_MODE_RANGE, encodeMspSetModeRange(
-      { index, ...r },
-      linked ? { modeLogic: r.modeLogic ?? 0, linkedTo: r.linkedTo ?? 0 } : undefined,
-    )),
-  )
+  return writeSlots(changes, 'mode range', (index, r) => q.send(MSP.MSP_SET_MODE_RANGE, encodeMspSetModeRange(
+    { index, ...r },
+    linked ? { modeLogic: r.modeLogic ?? 0, linkedTo: r.linkedTo ?? 0 } : undefined,
+  )))
 }
 
 /** Read every adjustment-range slot. */
@@ -117,16 +125,12 @@ export async function mspGetAdjustmentRanges(queue: MspSerialQueue | null): Prom
   return decodeMspAdjustmentRanges(view((await q.send(MSP.MSP_ADJUSTMENT_RANGES)).payload))
 }
 
-/** Write `ranges` to slots 0..n-1 and clear the rest. */
+/** Write the given slots. The centre and scale go along where the read had them. */
 export async function mspSetAdjustmentRanges(
   queue: MspSerialQueue | null,
-  ranges: readonly MspAdjustmentRange[],
+  changes: readonly SlotWrite<MspAdjustmentRange>[],
 ): Promise<CommandResult> {
   const q = requireQueue(queue)
-  const { length } = (await q.send(MSP.MSP_ADJUSTMENT_RANGES)).payload
-  const size = adjustmentSlotBytes(length)
-  const slotCount = Math.floor(length / size)
-  return writeSlots(slotCount, ranges, EMPTY_ADJUSTMENT_RANGE, 'adjustment range', (index, r) =>
-    q.send(MSP.MSP_SET_ADJUSTMENT_RANGE, encodeMspSetAdjustmentRange(index, r, size > 6)),
-  )
+  return writeSlots(changes, 'adjustment range', (index, r) =>
+    q.send(MSP.MSP_SET_ADJUSTMENT_RANGE, encodeMspSetAdjustmentRange(index, r, r.center !== undefined)))
 }

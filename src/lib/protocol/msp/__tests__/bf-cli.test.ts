@@ -4,8 +4,30 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { MspCliSession, BETAFLIGHT_CLI, INAV_CLI, type CliDialect, type CliIo } from "../cli-session";
+import { MspCliSession, BETAFLIGHT_CLI, INAV_CLI, betaflightCli, type CliDialect, type CliIo } from "../cli-session";
 import { BfCliSettings, parseDumpSettings, parseGetValue } from "../bf-cli-settings";
+
+describe("Betaflight up to 4.4", () => {
+  const dialect = betaflightCli({ major: 1, minor: 45 });
+
+  it("is left with a plain exit, which restarts the board", async () => {
+    const { session, io } = makeSession(() => "set a = 1\r\n# ", dialect);
+    await new BfCliSettings(session).enumerate();
+    expect(io.sent).toEqual(["#", "dump", "exit"]);
+  });
+
+  it("is over with the save, so no exit follows into the restart", async () => {
+    const { session, io } = makeSession(() => "\r\n# ", dialect);
+    const result = await new BfCliSettings(session).applySettings([{ name: "a", value: "1" }], { persist: true });
+    expect(result.success).toBe(true);
+    expect(io.sent).toEqual(["#", "set a = 1", "save"]);
+    expect(io.active).toEqual([true, false]);
+  });
+
+  it("ends with the first release that has noreboot", () => {
+    expect(betaflightCli({ major: 1, minor: 46 })).toBe(BETAFLIGHT_CLI);
+  });
+});
 
 /** A scripted FC that answers each CLI command with prompt-terminated text. */
 class FakeIo implements CliIo {
@@ -176,11 +198,16 @@ describe("BfCliSettings (cliSettings capability)", () => {
 
   it("applySettings() flags a rejected setting", async () => {
     const { session } = makeSession((cmd) =>
-      cmd.startsWith("set bad") ? "Invalid name\r\n# " : "\r\n# ",
+      cmd.startsWith("set bad") ? "###ERROR IN set: INVALID NAME: bad_name###\r\n# " : "\r\n# ",
     );
     const r = await new BfCliSettings(session).applySettings([{ name: "bad_name", value: "9" }]);
     expect(r.success).toBe(false);
     expect(r.message).toContain("bad_name");
+  });
+
+  it("applySettings() takes a setting whose own name says error", async () => {
+    const { session } = makeSession((cmd) => (cmd.startsWith("set ") ? "abs_control_error_limit set to 20\r\n# " : "\r\n# "));
+    expect((await new BfCliSettings(session).applySettings([{ name: "abs_control_error_limit", value: "20" }])).success).toBe(true);
   });
 
   it("applySettings() with no changes is a no-op success", async () => {
