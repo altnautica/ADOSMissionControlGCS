@@ -39,6 +39,7 @@ import {
   type PairingRecords,
 } from "@/lib/agent/config-access";
 import { configWriteFailure } from "@/lib/agent/config-write";
+import { AgentHttpError, describeAgentError } from "@/lib/agent/agent-client/transport";
 
 /** Everything the per-node transport resolution needs, captured so the
  * resolution stays a pure function of state the caller can hand a test. */
@@ -156,7 +157,10 @@ export async function writeConfigForNodes(
             deviceId,
             mode: access.mode,
             ok: false,
-            error: err instanceof Error ? err.message : "Config write failed",
+            error: describeAgentError(
+              err,
+              err instanceof Error && !(err instanceof AgentHttpError) ? err.message : "Config write failed",
+            ),
           };
         }
       },

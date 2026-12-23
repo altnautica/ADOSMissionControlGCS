@@ -135,7 +135,7 @@ export class AgentClient {
     key: string,
     value: string,
     opts?: ArmedOverrideOptions,
-  ): Promise<{ status?: string; key?: string; value?: unknown; error?: string }> {
+  ): Promise<ConfigWriteResult> {
     return system.setConfigValue(this.ctx, key, value, opts);
   }
 

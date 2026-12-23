@@ -37,7 +37,7 @@ export function WifiClientSection({
     ssid, setSsid, passphrase, setPassphrase, joining,
     forcePrompt, setForcePrompt, leavePrompt, setLeavePrompt, leaving,
     forgetPrompt, setForgetPrompt, rowBusy,
-    onScan, doJoin, onLeave, onForget, onAutoconnect, pickNetwork,
+    onScan, doJoin, onLeave, onForget, onAutoconnect, pickNetwork, armedOverrideDialog,
   } = useWifiClient(nodeDeviceId);
 
   if (!ctx) return <InfoNote>{t("network.liveRequiresLan")}</InfoNote>;
@@ -213,6 +213,7 @@ export function WifiClientSection({
           if (name) void onForget(name);
         }}
       />
+      {armedOverrideDialog}
     </>
   );
 }

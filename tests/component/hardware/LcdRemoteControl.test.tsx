@@ -101,7 +101,7 @@ describe("LcdRemoteControl", () => {
     const { container } = renderWithIntl(<LcdRemoteControl nodeDeviceId="node-1" />);
     fireEvent.click(screen.getByText("More"));
     await waitFor(() => {
-      expect(toastFn).toHaveBeenCalledWith("kaboom", "error");
+      expect(toastFn).toHaveBeenCalledWith("Could not switch page", "error");
     });
     const more = container.querySelector('[data-page="more"]');
     // After rollback the active marker is back on "dashboard".

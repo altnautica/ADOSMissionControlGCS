@@ -66,18 +66,19 @@ export class GroundStationApi {
   getRadioUplink = () => uplinkHandover.getRadioUplink(this.ctx);
   takeBackRadioUplink = () => uplinkHandover.takeBackRadioUplink(this.ctx);
   getNetwork = () => net.getNetwork(this.ctx);
-  setAp = (update: ApUpdate) => net.setAp(this.ctx, update);
+  setAp = (update: ApUpdate, opts?: ArmedOverrideOptions) => net.setAp(this.ctx, update, opts);
   getEthernetConfig = () => net.getEthernetConfig(this.ctx);
-  setEthernetConfig = (update: EthernetConfigUpdate) => net.setEthernetConfig(this.ctx, update);
+  setEthernetConfig = (update: EthernetConfigUpdate, opts?: ArmedOverrideOptions) => net.setEthernetConfig(this.ctx, update, opts);
   scanWifiClient = (timeoutS = 10) => net.scanWifiClient(this.ctx, timeoutS);
-  joinWifiClient = (ssid: string, passphrase?: string, force?: boolean) => net.joinWifiClient(this.ctx, ssid, passphrase, force);
-  leaveWifiClient = () => net.leaveWifiClient(this.ctx);
+  joinWifiClient = (ssid: string, passphrase?: string, takeRadio?: boolean, opts?: ArmedOverrideOptions) =>
+    net.joinWifiClient(this.ctx, ssid, passphrase, takeRadio, opts);
+  leaveWifiClient = (opts?: ArmedOverrideOptions) => net.leaveWifiClient(this.ctx, opts);
   getModem = () => net.getModem(this.ctx);
   setModem = (update: ModemUpdate) => net.setModem(this.ctx, update);
   getModemDetail = () => net.getModemDetail(this.ctx);
   getPriority = () => net.getPriority(this.ctx);
   setPriority = (priority: string[]) => net.setPriority(this.ctx, priority);
-  setShareUplink = (enabled: boolean) => net.setShareUplink(this.ctx, enabled);
+  setShareUplink = (enabled: boolean, opts?: ArmedOverrideOptions) => net.setShareUplink(this.ctx, enabled, opts);
   subscribeUplinkEvents = (onEvent: (e: UplinkEvent) => void) => net.subscribeUplinkEvents(this.ctx, onEvent);
   getUi = () => ui.getUi(this.ctx);
   setOled = (update: OledUpdate) => ui.setOled(this.ctx, update);

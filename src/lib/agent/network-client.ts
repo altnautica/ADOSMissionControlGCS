@@ -6,14 +6,22 @@
  * These routes are served on every profile (joining a bench network only
  * needs a wlan interface), unlike the ground-station-scoped uplink matrix.
  *
- * Error surface: non-2xx responses throw {@link AgentNetworkError} carrying
- * the HTTP status plus the agent's own error code / message when the body
- * carries the `{detail: {error: {code, message}}}` envelope, and the
- * `needsForce` flag for the join-refused-while-AP-active conflict so the
- * caller can offer an explicit force-join instead of a dead error.
+ * Error surface: a non-2xx response throws {@link AgentNetworkError} carrying
+ * the HTTP status, the agent's own code and reason, and the `needsForce` flag
+ * for the join-refused-while-AP-active conflict so the caller can offer an
+ * explicit force-join. A write refused because the vehicle is armed throws
+ * `AgentArmedRefusal` instead; the two are never confused, and each has its
+ * own override (`force` in the join request, `opts.force` for armed).
  * @license GPL-3.0-only
  */
 
+import {
+  AgentHttpError,
+  agentRefusal,
+  armedRefusalFrom,
+  withForceQuery,
+  type ArmedOverrideOptions,
+} from "@/lib/agent/agent-client/transport";
 import { timedFetch, WIFI_COMMAND_TIMEOUT_MS } from "@/lib/agent/agent-client/timeout";
 import { isDemoMode } from "@/lib/utils";
 
@@ -31,24 +39,19 @@ export function agentNetworkContext(
   return { baseUrl: agentUrl.replace(/\/+$/, ""), apiKey: apiKey ?? null };
 }
 
-export class AgentNetworkError extends Error {
-  public readonly status: number;
-  public readonly code: string | null;
+export class AgentNetworkError extends AgentHttpError {
+  readonly code: string | null;
   /** True for the join conflict: the node's AP holds the Wi-Fi radio and the
    * join was refused without `force`. */
-  public readonly needsForce: boolean;
+  readonly needsForce: boolean;
 
-  constructor(
-    status: number,
-    message: string,
-    code: string | null = null,
-    needsForce = false,
-  ) {
-    super(message);
+  constructor(status: number, body: string) {
+    super(status, body);
     this.name = "AgentNetworkError";
-    this.status = status;
-    this.code = code;
-    this.needsForce = needsForce;
+    const refusal = agentRefusal(body);
+    if (refusal?.message) this.message = refusal.message;
+    this.code = refusal?.code ?? null;
+    this.needsForce = refusal?.needsForce ?? false;
   }
 }
 
@@ -60,36 +63,6 @@ export function isRouteUnexposed(err: unknown): boolean {
     err instanceof AgentNetworkError &&
     (err.status === 404 || err.status === 501)
   );
-}
-
-/** Pull the agent's own error code + message out of an error body. Handles
- * the `{detail: {error: {code, message}}}` envelope, a plain-string
- * `detail`, and a flat `{error}`. */
-function parseErrorBody(body: unknown): {
-  code: string | null;
-  message: string | null;
-  needsForce: boolean;
-} {
-  let code: string | null = null;
-  let message: string | null = null;
-  let needsForce = false;
-  if (body && typeof body === "object") {
-    const row = body as Record<string, unknown>;
-    if (row.needs_force === true) needsForce = true;
-    const detail = row.detail;
-    if (typeof detail === "string") {
-      message = detail;
-    } else if (detail && typeof detail === "object") {
-      const err = (detail as Record<string, unknown>).error;
-      if (err && typeof err === "object") {
-        const e = err as Record<string, unknown>;
-        if (typeof e.code === "string") code = e.code;
-        if (typeof e.message === "string") message = e.message;
-      }
-    }
-    if (message === null && typeof row.error === "string") message = row.error;
-  }
-  return { code, message, needsForce };
 }
 
 /** Send one request and return its status and raw body text. */
@@ -125,22 +98,14 @@ async function request<T>(
   timeoutMs?: number,
 ): Promise<T> {
   const { status, text } = await send(ctx, path, init, timeoutMs);
-  let json: unknown = null;
-  try {
-    json = text ? (JSON.parse(text) as unknown) : null;
-  } catch {
-    json = null;
-  }
   if (status < 200 || status > 299) {
-    const { code, message, needsForce } = parseErrorBody(json);
-    throw new AgentNetworkError(
-      status,
-      message ?? `Agent API ${status}: ${text || "Unknown error"}`,
-      code,
-      needsForce,
-    );
+    throw armedRefusalFrom(status, text) ?? new AgentNetworkError(status, text || "Unknown error");
   }
-  return json as T;
+  try {
+    return (text ? JSON.parse(text) : null) as T;
+  } catch {
+    return null as T;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -275,10 +240,12 @@ export async function scanWifi(
 /** Join a Wi-Fi network. The passphrase is sent to the node and never stored
  * or echoed back — the status route reports the joined SSID only. A join
  * refused because the node's AP holds the radio throws with
- * `needsForce: true` so the caller can confirm an explicit force-join. */
+ * `needsForce: true` so the caller can confirm an explicit force-join
+ * (`req.force`). `opts.force` is the armed override, a separate answer. */
 export async function joinWifi(
   ctx: AgentRequestContext,
   req: { ssid: string; passphrase?: string; force?: boolean },
+  opts?: ArmedOverrideOptions,
 ): Promise<WifiJoinOutcome> {
   const body: Record<string, unknown> = { ssid: req.ssid };
   if (req.passphrase !== undefined && req.passphrase.length > 0) {
@@ -287,7 +254,7 @@ export async function joinWifi(
   if (req.force) body.force = true;
   const raw = await request<Record<string, unknown>>(
     ctx,
-    "/api/v1/network/client/join",
+    withForceQuery("/api/v1/network/client/join", opts),
     { method: "PUT", body: JSON.stringify(body) },
     WIFI_COMMAND_TIMEOUT_MS,
   );
@@ -302,10 +269,11 @@ export async function joinWifi(
 /** Disconnect the current Wi-Fi-client link. */
 export async function leaveWifi(
   ctx: AgentRequestContext,
+  opts?: ArmedOverrideOptions,
 ): Promise<WifiLeaveOutcome> {
   const raw = await request<Record<string, unknown>>(
     ctx,
-    "/api/v1/network/client",
+    withForceQuery("/api/v1/network/client", opts),
     { method: "DELETE" },
     WIFI_COMMAND_TIMEOUT_MS,
   );
@@ -320,10 +288,11 @@ export async function leaveWifi(
 export async function forgetWifi(
   ctx: AgentRequestContext,
   name: string,
+  opts?: ArmedOverrideOptions,
 ): Promise<void> {
   await request<Record<string, unknown>>(
     ctx,
-    `/api/v1/network/client/configured/${encodeURIComponent(name)}`,
+    withForceQuery(`/api/v1/network/client/configured/${encodeURIComponent(name)}`, opts),
     { method: "DELETE" },
   );
 }
@@ -333,10 +302,11 @@ export async function setWifiAutoconnect(
   ctx: AgentRequestContext,
   name: string,
   enabled: boolean,
+  opts?: ArmedOverrideOptions,
 ): Promise<void> {
   await request<Record<string, unknown>>(
     ctx,
-    `/api/v1/network/client/configured/${encodeURIComponent(name)}/autoconnect`,
+    withForceQuery(`/api/v1/network/client/configured/${encodeURIComponent(name)}/autoconnect`, opts),
     { method: "PUT", body: JSON.stringify({ enabled }) },
   );
 }

@@ -14,9 +14,10 @@ import { WifiScanModal } from "@/components/hardware/WifiScanModal";
 import { EthernetConfigModal } from "@/components/hardware/EthernetConfigModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { EthernetConfig } from "@/lib/api/ground-station/types";
-import { ModemConfigModal } from "./ModemConfigModal";
 
 interface Props {
+  /** The node the page is for; each modal writes to its own connection. */
+  nodeDeviceId: string | null;
   pairOpen: boolean;
   setPairOpen: (v: boolean) => void;
   scanOpen: boolean;
@@ -30,18 +31,6 @@ interface Props {
   shareUplinkConfirmOpen: boolean;
   setShareUplinkConfirmOpen: (v: boolean) => void;
   onConfirmShareUplink: () => void;
-  modemOpen: boolean;
-  /** The modem's current enabled state, or null when unknown. */
-  modemEnabled: boolean | null;
-  setModemOpen: (v: boolean) => void;
-  apnDraft: string;
-  capGbDraft: number;
-  modemEnabledDraft: boolean;
-  savingModem: boolean;
-  setApnDraft: (v: string) => void;
-  setCapGbDraft: (v: number) => void;
-  setModemEnabledDraft: (v: boolean) => void;
-  onApplyModem: () => void;
 }
 
 export function NetworkPageModals(p: Props) {
@@ -49,9 +38,10 @@ export function NetworkPageModals(p: Props) {
   const t = useTranslations("hardware.connectionRisk");
   return (
     <>
-      <PairModal open={p.pairOpen} onClose={() => p.setPairOpen(false)} />
-      <WifiScanModal open={p.scanOpen} onClose={() => p.setScanOpen(false)} />
+      <PairModal nodeDeviceId={p.nodeDeviceId} open={p.pairOpen} onClose={() => p.setPairOpen(false)} />
+      <WifiScanModal nodeDeviceId={p.nodeDeviceId} open={p.scanOpen} onClose={() => p.setScanOpen(false)} />
       <EthernetConfigModal
+        nodeDeviceId={p.nodeDeviceId}
         open={p.ethernetOpen}
         onClose={() => p.setEthernetOpen(false)}
         initial={p.ethernetConfig}
@@ -75,20 +65,6 @@ export function NetworkPageModals(p: Props) {
         variant="danger"
         onCancel={() => p.setShareUplinkConfirmOpen(false)}
         onConfirm={p.onConfirmShareUplink}
-      />
-
-      <ModemConfigModal
-        open={p.modemOpen}
-        apnDraft={p.apnDraft}
-        capGbDraft={p.capGbDraft}
-        modemEnabledDraft={p.modemEnabledDraft}
-        modemEnabled={p.modemEnabled}
-        saving={p.savingModem}
-        setApnDraft={p.setApnDraft}
-        setCapGbDraft={p.setCapGbDraft}
-        setModemEnabledDraft={p.setModemEnabledDraft}
-        onClose={() => p.setModemOpen(false)}
-        onSave={p.onApplyModem}
       />
     </>
   );

@@ -29,6 +29,7 @@ import { useNodeDirectAgent } from "@/components/command/settings/use-node-direc
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { livenessFromTimestamp } from "@/lib/nodes/presence";
@@ -60,6 +61,7 @@ export function LcdRemoteControl({ nodeDeviceId }: { nodeDeviceId: string | null
   const lastUpdatedAt = useAgentSystemStore((s) => s.lastUpdatedAt);
   const t = useTranslations("hardware.lcdRemoteControl");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   // Optimistic active-page override. Cleared when the heartbeat
   // confirms the new page, when the request fails (roll back), or when the
@@ -114,8 +116,7 @@ export function LcdRemoteControl({ nodeDeviceId }: { nodeDeviceId: string | null
     } catch (err) {
       // Roll back the optimistic change.
       setOptimisticPage(previous as PageId | null);
-      const msg = err instanceof Error ? err.message : t("switchFailed");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("switchFailed")), "error");
     } finally {
       setPending(false);
     }

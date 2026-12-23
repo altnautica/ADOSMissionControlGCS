@@ -11,6 +11,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../locales/en.json";
 import { ToastProvider } from "@/components/ui/toast";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import type { AgentClient } from "@/lib/agent/client";
 import { VideoLinkPanel } from "../VideoLinkPanel";
 
 const config = vi.hoisted(() => ({ value: null as unknown }));
@@ -18,19 +20,15 @@ const config = vi.hoisted(() => ({ value: null as unknown }));
 const client = {
   getVideoConfig: async () => config.value,
   getVideoLatency: async () => null,
-  setVideoConfig: async () => {
-    throw new Error("agent refused the change");
-  },
+  setVideoConfig: vi.fn(),
 };
 
 vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<typeof import("@/lib/utils")>()),
   isDemoMode: () => true,
 }));
-vi.mock("@/stores/agent-connection", () => ({
-  useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: null, apiKey: null, client }),
-}));
+
+const agent = { agentUrl: "mock://demo", apiKey: null, client: client as unknown as AgentClient };
 
 afterEach(() => {
   cleanup();
@@ -47,7 +45,7 @@ describe("VideoLinkPanel config error", () => {
     };
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <VideoLinkPanel />
+        <VideoLinkPanel agent={agent} />
       </NextIntlClientProvider>,
     );
     await screen.findByText("Config file error");
@@ -60,7 +58,8 @@ describe("VideoLinkPanel config error", () => {
 });
 
 describe("VideoLinkPanel refused change", () => {
-  it("tells the operator the agent refused it", async () => {
+  it("says so when the radio did not take a change the agent answered 200 to", async () => {
+    client.setVideoConfig.mockResolvedValue({ adaptive: {}, warnings: ["radio_unavailable"] });
     config.value = {
       adaptive: { available: true, auto: true, tier_idx: 0, tiers: [{ name: "low" }] },
       hopping: null,
@@ -68,11 +67,28 @@ describe("VideoLinkPanel refused change", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <ToastProvider>
-          <VideoLinkPanel />
+          <VideoLinkPanel agent={agent} />
         </ToastProvider>
       </NextIntlClientProvider>,
     );
     fireEvent.click(await screen.findByRole("switch"));
-    await screen.findByText("agent refused the change");
+    await screen.findByText("Not applied: the radio did not answer.");
+  });
+
+  it("tells the operator the agent refused it", async () => {
+    client.setVideoConfig.mockRejectedValue(new AgentHttpError(422, JSON.stringify({ detail: "unknown tier" })));
+    config.value = {
+      adaptive: { available: true, auto: true, tier_idx: 0, tiers: [{ name: "low" }] },
+      hopping: null,
+    };
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ToastProvider>
+          <VideoLinkPanel agent={agent} />
+        </ToastProvider>
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("switch"));
+    await screen.findByText("unknown tier");
   });
 });

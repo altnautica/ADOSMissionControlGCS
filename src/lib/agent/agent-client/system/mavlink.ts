@@ -6,7 +6,7 @@
 
 import { AGENT_ROUTES, type MavlinkPort } from "../../agent-api.generated";
 import type { FcSource } from "../../types";
-import { agentRequest, type ArmedOverrideOptions, type RequestContext } from "../transport";
+import { AgentWriteRefusal, agentRequest, type ArmedOverrideOptions, type RequestContext } from "../transport";
 import { configWriteFailure } from "@/lib/agent/config-write";
 import { setConfigValue } from "./config";
 
@@ -54,7 +54,7 @@ export async function setMavlinkSource(
   const armed: ArmedOverrideOptions | undefined = opts?.force ? { force: true } : undefined;
   const write = async (key: string, value: string): Promise<void> => {
     const failure = configWriteFailure(await setConfigValue(ctx, key, value, armed));
-    if (failure) throw new Error(failure);
+    if (failure) throw new AgentWriteRefusal(failure);
   };
   await write("mavlink.source", source);
   if (source === "serial") {

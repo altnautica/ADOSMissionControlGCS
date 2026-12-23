@@ -125,7 +125,7 @@ describe("LcdThemeToggle", () => {
     const { container } = renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
     fireEvent.click(screen.getByText("Light"));
     await waitFor(() => {
-      expect(toastFn).toHaveBeenCalledWith("boom", "error");
+      expect(toastFn).toHaveBeenCalledWith("Could not apply theme", "error");
     });
     const dark = container.querySelector('[data-mode="dark"]');
     expect(dark?.getAttribute("data-active")).toBe("true");

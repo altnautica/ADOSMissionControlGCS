@@ -28,6 +28,8 @@ import {
 } from "@/lib/agent/config-access";
 import { configWriteFailure } from "@/lib/agent/config-write";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
+import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -71,6 +73,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
   const localNodes = useLocalNodesStore((s) => s.nodes);
   const t = useTranslations("hardware.localDisplay");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   // The direct client ONLY when it is this node's. `startDisplayCalibration`
   // is a direct-only endpoint (the server-side config proxy forwards a fixed
@@ -221,11 +224,10 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
       // The display service reads this key at boot, so a RAM-only write is a
       // renderer choice that silently reverts at the next start.
       const failure = configWriteFailure(res);
-      if (failure) throw new Error(failure);
+      if (failure) throw new AgentWriteRefusal(failure);
       toast(t("overrideSaved"), "info");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("overrideError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("overrideError")), "error");
       // Clear the pending selection so the picker snaps back to the
       // agent-reported value on the next render.
       setPendingOverride(null);
@@ -290,8 +292,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
       await nodeClient.startDisplayCalibration();
       toast(t("calibrateStarted"), "info");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("calibrateError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("calibrateError")), "error");
     } finally {
       setCalibrating(false);
     }

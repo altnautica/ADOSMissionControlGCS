@@ -6,7 +6,7 @@
  */
 
 import type {
-  ApStatus,
+  ApView,
   BluetoothDevice,
   DisplayConfig,
   EthernetConfig,
@@ -186,4 +186,24 @@ export interface MeshSlice {
   /** Epoch ms the mesh state was last read from the node. Null until the
    * first read. */
   fetchedAt: number | null;
+}
+
+/** What a Wi-Fi join came to. `needsForce` is the node saying its access point
+ * holds the Wi-Fi radio. */
+export interface WifiJoinOutcome {
+  joined: boolean;
+  needsForce: boolean;
+  error: string | null;
+}
+
+/** What an access point write came to; `error` is the node's reason. */
+export interface ApApplyOutcome {
+  ap: ApView | null;
+  error: string | null;
+}
+
+/** What an Ethernet profile write came to; `error` is the node's reason. */
+export interface EthernetApplyOutcome {
+  config: EthernetConfig | null;
+  error: string | null;
 }

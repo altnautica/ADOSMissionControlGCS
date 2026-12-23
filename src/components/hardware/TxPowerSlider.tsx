@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import type { SetTxPowerResult } from "@/lib/api/ground-station/types";
 
 const SOFT_FLOOR_DBM = 10;
@@ -43,7 +44,7 @@ type ApplyState =
   | { kind: "idle" }
   | { kind: "applying" }
   | { kind: "success"; effectiveDbm: number | null; clamped: boolean }
-  | { kind: "error"; message: string };
+  | { kind: "error" };
 
 function clampToRange(value: number, min: number, max: number): number {
   if (Number.isNaN(value)) return min;
@@ -61,6 +62,7 @@ export function TxPowerSlider({
   const t = useTranslations("hardware.radio");
   const tCommon = useTranslations("common");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   const safeMax = Math.max(MIN_DBM, maxDbm);
   const [rawValue, setRawValue] = useState<number>(() =>
@@ -93,9 +95,9 @@ export function TxPowerSlider({
         toast(t("applied"), "success");
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "apply failed";
-      setState({ kind: "error", message: msg });
-      toast(`${t("applyFailed")}: ${msg}`, "error");
+      const reason = describeAgentError(err, "");
+      setState({ kind: "error" });
+      toast(reason ? `${t("applyFailed")}: ${reason}` : t("applyFailed"), "error");
     }
   };
 

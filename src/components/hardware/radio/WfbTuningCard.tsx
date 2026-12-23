@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
+import { tuningWarning } from "./labels";
 import type { LinkPreset } from "@/lib/api/ground-station/wfb";
 import type { VideoConfigResponse } from "@/lib/api/ground-station/types";
 
@@ -55,8 +57,8 @@ export interface WfbTuningCardProps {
   onApplyFec: (fecK: number, fecN: number) => Promise<VideoConfigResponse>;
   onApplyMcs: (mcs: number) => Promise<VideoConfigResponse>;
   onToggleAdaptive: (enabled: boolean) => Promise<VideoConfigResponse>;
-  /** Opens the calibration wizard. Undefined renders the button disabled. */
-  onCalibrate?: () => void;
+  /** Opens the calibration wizard. */
+  onCalibrate: () => void;
 }
 
 function matchPreset(
@@ -88,6 +90,7 @@ export function WfbTuningCard({
   const t = useTranslations("hardware.radio");
   const tCommon = useTranslations("common");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   // Which control is mid-apply (disables the row + shows the parent is busy).
   const [busy, setBusy] = useState<string | null>(null);
@@ -108,13 +111,13 @@ export function WfbTuningCard({
       const res = await fn();
       const warnings = res.warnings ?? [];
       if (warnings.length > 0) {
-        toast(`${t("tuning.applyPartial")}: ${warnings.join(", ")}`, "warning");
+        toast(tuningWarning(t, warnings), "warning");
       } else {
         toast(t("applied"), "success");
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "apply failed";
-      toast(`${t("applyFailed")}: ${msg}`, "error");
+      const reason = describeAgentError(err, "");
+      toast(reason ? `${t("applyFailed")}: ${reason}` : t("applyFailed"), "error");
     } finally {
       setBusy(null);
     }
@@ -182,8 +185,8 @@ export function WfbTuningCard({
           variant="secondary"
           size="sm"
           onClick={onCalibrate}
-          disabled={!onCalibrate || disabled}
-          title={onCalibrate ? t("tuning.calibrateHint") : t("tuning.calibrateComingSoon")}
+          disabled={disabled}
+          title={t("tuning.calibrateHint")}
         >
           {t("tuning.calibrate")}
         </Button>

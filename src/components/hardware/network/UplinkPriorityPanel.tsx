@@ -27,6 +27,9 @@ interface UplinkState {
   failover_log: FailoverEntry[];
   /** False when the active uplink's default route is not installed. */
   routeApplied?: boolean | null;
+  /** False when sharing was saved but its routing rule is not in place. */
+  shareUplinkApplied?: boolean | null;
+  shareUplinkAppliedReason?: string | null;
 }
 
 interface Props {
@@ -100,6 +103,11 @@ export function UplinkPriorityPanel({
           checked={shareEnabled}
           onChange={onShareToggle}
         />
+        {shareEnabled && uplink.shareUplinkApplied === false && (
+          <p role="alert" className="mt-2 text-2xs text-status-warning">
+            {t("shareNotApplied", { reason: uplink.shareUplinkAppliedReason ?? t("noActiveUplink") })}
+          </p>
+        )}
       </Card>
     </>
   );

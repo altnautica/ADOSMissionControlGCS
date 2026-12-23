@@ -16,7 +16,9 @@ import {
   type WifiScanNetwork,
 } from "@/lib/agent/network-client";
 import { useToast } from "@/components/ui/toast";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
+import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
 
 const STATUS_POLL_MS = 10000;
@@ -29,6 +31,15 @@ export function useWifiClient(nodeDeviceId: string | null) {
   const t = useTranslations("nodeSettings");
   const { toast } = useToast();
   const describeAgentError = useDescribeAgentError();
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
+  /** Say why a write failed; a declined armed prompt sent nothing. */
+  const reportFailure = useCallback(
+    (err: unknown, fallback: string) => {
+      if (err instanceof AgentArmedRefusal) return;
+      toast(describeAgentError(err, fallback), "error");
+    },
+    [toast, describeAgentError],
+  );
   const agent = useNodeDirectAgent(nodeDeviceId);
   const ctx = useMemo(
     () => (agent ? agentNetworkContext(agent.agentUrl, agent.apiKey) : null),
@@ -154,17 +165,14 @@ export function useWifiClient(nodeDeviceId: string | null) {
   }, [ctx, scanning]);
 
   const doJoin = useCallback(
-    async (force: boolean) => {
+    async (takeRadio: boolean) => {
       if (!ctx || joining) return;
       const target = ssid.trim();
       if (!target) return;
       setJoining(true);
       try {
-        const res = await joinWifi(ctx, {
-          ssid: target,
-          passphrase: passphrase.length > 0 ? passphrase : undefined,
-          force,
-        });
+        const join = { ssid: target, passphrase: passphrase || undefined, force: takeRadio };
+        const res = await withArmedOverride((force) => joinWifi(ctx, join, { force }));
         if (res.joined) {
           // Write-only secret: clear as soon as the node has it.
           setPassphrase("");
@@ -182,20 +190,20 @@ export function useWifiClient(nodeDeviceId: string | null) {
           setForcePrompt(true);
           return;
         }
-        toast(describeAgentError(err, t("wifi.joinFailed")), "error");
+        reportFailure(err, t("wifi.joinFailed"));
       } finally {
         setJoining(false);
       }
       await refresh();
     },
-    [ctx, joining, ssid, passphrase, toast, t, refresh, describeAgentError],
+    [ctx, joining, ssid, passphrase, toast, t, refresh, reportFailure, withArmedOverride],
   );
 
   const onLeave = useCallback(async () => {
     if (!ctx || leaving) return;
     setLeaving(true);
     try {
-      const res = await leaveWifi(ctx);
+      const res = await withArmedOverride((force) => leaveWifi(ctx, { force }));
       toast(
         res.previous_ssid
           ? t("wifi.leftNetwork", { ssid: res.previous_ssid })
@@ -203,28 +211,28 @@ export function useWifiClient(nodeDeviceId: string | null) {
         "success",
       );
     } catch (err) {
-      toast(describeAgentError(err, t("applyFailed")), "error");
+      reportFailure(err, t("applyFailed"));
     } finally {
       setLeaving(false);
     }
     await refresh();
-  }, [ctx, leaving, toast, t, refresh, describeAgentError]);
+  }, [ctx, leaving, toast, t, refresh, reportFailure, withArmedOverride]);
 
   const onForget = useCallback(
     async (name: string) => {
       if (!ctx) return;
       setRowBusy(name);
       try {
-        await forgetWifi(ctx, name);
+        await withArmedOverride((force) => forgetWifi(ctx, name, { force }));
         toast(t("wifi.forgot", { name }), "success");
       } catch (err) {
-        toast(describeAgentError(err, t("applyFailed")), "error");
+        reportFailure(err, t("applyFailed"));
       } finally {
         setRowBusy(null);
       }
       await refresh();
     },
-    [ctx, toast, t, refresh, describeAgentError],
+    [ctx, toast, t, refresh, reportFailure, withArmedOverride],
   );
 
   const onAutoconnect = useCallback(
@@ -232,16 +240,16 @@ export function useWifiClient(nodeDeviceId: string | null) {
       if (!ctx || rowBusy) return;
       setRowBusy(name);
       try {
-        await setWifiAutoconnect(ctx, name, enabled);
+        await withArmedOverride((force) => setWifiAutoconnect(ctx, name, enabled, { force }));
         toast(t("applied"), "success");
       } catch (err) {
-        toast(describeAgentError(err, t("applyFailed")), "error");
+        reportFailure(err, t("applyFailed"));
       } finally {
         setRowBusy(null);
       }
       await refresh();
     },
-    [ctx, rowBusy, toast, t, refresh, describeAgentError],
+    [ctx, rowBusy, toast, t, refresh, reportFailure, withArmedOverride],
   );
 
   const pickNetwork = useCallback((n: WifiScanNetwork) => {
@@ -280,5 +288,6 @@ export function useWifiClient(nodeDeviceId: string | null) {
     onForget,
     onAutoconnect,
     pickNetwork,
+    armedOverrideDialog,
   };
 }

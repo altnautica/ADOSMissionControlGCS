@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { useAgentConnectionStore } from "@/stores/agent-connection";
+import type { NodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
 import { useToast } from "@/components/ui/toast";
@@ -21,6 +22,7 @@ import {
   diagStatTone,
   hopKeyStatusLabel,
   hopKeyStatusTone,
+  tuningWarning,
 } from "@/components/hardware/radio/labels";
 
 // Heartbeat older than this marks the link telemetry as stale. The panel
@@ -42,12 +44,12 @@ const _POLL_INTERVAL_MS = 1000;
  * Renders nothing until the first `/api/video/config` read lands, so a node
  * that cannot be read leaves the rest of the Hardware tab in place.
  */
-export function VideoLinkPanel() {
+export function VideoLinkPanel({ agent }: { agent: NodeDirectAgent }) {
   const tq = useTranslations("hardware.videoLinkPanel");
   const t = useTranslations("hardware.videoLink");
   const tRadio = useTranslations("hardware.radio");
-  const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
-  const apiKey = useAgentConnectionStore((s) => s.apiKey);
+  const describeAgentError = useDescribeAgentError();
+  const { agentUrl, apiKey, client: agentClient } = agent;
 
   const [config, setConfig] = useState<VideoConfig | null>(null);
   const [latency, setLatency] = useState<VideoLatencyReading | null>(null);
@@ -59,15 +61,12 @@ export function VideoLinkPanel() {
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  const storeClient = useAgentConnectionStore((s) => s.client);
-
   const client = useMemo(() => {
     // `mock://demo` is not an HTTP endpoint: the demo reads the attached
     // mock client instead, which serves a simulated ground station's config.
-    if (isDemoMode()) return storeClient;
-    if (!agentUrl) return null;
+    if (isDemoMode()) return agentClient;
     return new AgentClient(agentUrl, apiKey);
-  }, [agentUrl, apiKey, storeClient]);
+  }, [agentUrl, apiKey, agentClient]);
 
   const pollRef = useRef<number | null>(null);
 
@@ -85,11 +84,10 @@ export function VideoLinkPanel() {
       setLatency(lat);
       setError(null);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(msg);
+      setError(describeAgentError(err, tq("readFailed")));
       throw err;
     }
-  }, [client]);
+  }, [client, describeAgentError, tq]);
 
   useEffect(() => {
     if (!client) return;
@@ -137,12 +135,13 @@ export function VideoLinkPanel() {
       if (!client) return;
       setBusy(true);
       try {
-        await withArmedOverride((force) => client.setVideoConfig(update, { force }));
+        const { warnings } = await withArmedOverride((force) => client.setVideoConfig(update, { force }));
+        if (warnings?.length) toast(tuningWarning(tRadio, warnings), "warning");
       } catch (err) {
         // A declined armed prompt leaves the link as it was. Any other refusal
         // is a toast: the next poll clears the inline read error.
         if (!(err instanceof AgentArmedRefusal)) {
-          toast(err instanceof Error ? err.message : String(err), "error");
+          toast(describeAgentError(err, tRadio("applyFailed")), "error");
         }
         return;
       } finally {
@@ -151,7 +150,7 @@ export function VideoLinkPanel() {
       // A failed read-back shows as the panel's own read error.
       await refresh().catch(() => undefined);
     },
-    [client, refresh, toast, withArmedOverride],
+    [client, refresh, toast, withArmedOverride, describeAgentError, tRadio],
   );
   const onSetAuto = (next: boolean) => void applyConfig({ auto: next });
   const onPinTier = (idx: number) => void applyConfig({ tier_idx: idx });

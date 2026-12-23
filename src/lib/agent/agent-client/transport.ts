@@ -55,12 +55,91 @@ export class AgentHttpError extends Error {
   }
 }
 
+type JsonObject = Record<string, unknown>;
+
+function objectOf(value: unknown): JsonObject | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonObject) : null;
+}
+
+function textOf(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** The schema messages of a refused value, flattened to one line. */
+function messagesOf(value: unknown): string | null {
+  const lines = (v: unknown): string[] => {
+    const text = textOf(v);
+    if (text) return [text];
+    return typeof v === "object" && v !== null ? Object.values(v).flatMap(lines) : [];
+  };
+  return lines(value).join("; ") || null;
+}
+
+/** What the agent said when it refused a call. */
+export interface AgentRefusal {
+  /** The machine code (`E_ARMED`, `bad_state`), when the body names one. */
+  code: string | null;
+  /** The agent's own reason, when the body carries one. */
+  message: string | null;
+  /** The config key a refused value belongs to. */
+  field?: string;
+  /** The join was refused only because the node's access point holds the Wi-Fi
+   * radio; the same request with body `force` takes the radio over. */
+  needsForce: boolean;
+}
+
+/**
+ * Read a refusal body (JSON text, or the parsed value), or null when it carries
+ * no reason. The agent writes three forms, each read here and nowhere else:
+ *
+ * - flat: `{"error":"E_ARMED","message"}`, `{"error":"E_INVALID","field",
+ *   "message"}`, `{"error":"Key not found: x"}` or `{"detail":"reason","code"}`;
+ * - a flat object under `detail`: `{"detail":{"error":"E_ARMED","message"}}`;
+ * - coded: `{"detail":{"error":{"code","message"|"messages","key"}}}`.
+ */
+export function agentRefusal(body: unknown): AgentRefusal | null {
+  let parsed = body;
+  if (typeof body === "string") {
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      return null;
+    }
+  }
+  const root = objectOf(parsed);
+  if (!root) return null;
+  const detail = objectOf(root.detail);
+  const coded = objectOf(detail?.error) ?? objectOf(root.error);
+  const layers = [coded, detail, root].filter((layer) => layer !== null);
+  const first = (key: string) => layers.map((layer) => textOf(layer[key])).find((text) => text !== null) ?? null;
+
+  // A string `error` is either the code or, on the config write, the reason.
+  const error = textOf(detail?.error) ?? textOf(root.error);
+  const errorIsCode = error !== null && /^E_[A-Z0-9_]+$/.test(error);
+  const code = (errorIsCode ? error : null) ?? first("code");
+  const message =
+    textOf(root.detail) ??
+    first("message") ??
+    messagesOf(coded?.messages ?? root.messages) ??
+    (errorIsCode ? null : error);
+  const needsForce = root.needs_force === true || detail?.needs_force === true;
+  if (!code && !message && !needsForce) return null;
+  const field = first("field") ?? (code === "E_VALIDATION" ? first("key") : null);
+  return { code, message, ...(field ? { field } : {}), needsForce };
+}
+
+/** The refusal as one sentence, led by the key it is about; null when the agent
+ * gave only a code. */
+export function refusalSentence({ field, message }: AgentRefusal): string | null {
+  return field && message ? `${field}: ${message}` : message;
+}
+
 /**
  * The agent refused a flight-affecting action because the vehicle is armed
  * (HTTP 409, `{"error":"E_ARMED","override":"force"}`). The same request
  * carrying the override (`"force": true` in a JSON body, `?force=1` on a
- * bodiless call) is accepted; `useArmedOverrideConfirm` asks the operator
- * before sending it.
+ * bodiless call or a Wi-Fi join) is accepted; `useArmedOverrideConfirm` asks
+ * the operator before sending it.
  */
 export class AgentArmedRefusal extends AgentHttpError {
   constructor(body: string) {
@@ -69,45 +148,25 @@ export class AgentArmedRefusal extends AgentHttpError {
   }
 }
 
-/** An armed refusal when a non-2xx answer is a 409 naming `E_ARMED`, else
- * null. The code is read at the top level (`{"error":"E_ARMED"}`) or nested
- * under `detail` (`{"detail":{"error":"E_ARMED"}}`). Shared by
- * `agentRequest` and the ground-station `gsRequest`. */
-export function armedRefusalFrom(status: number, body: string): AgentArmedRefusal | null {
-  if (status !== 409) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return null;
+/** An answer the agent gave with a success status, or a write it could not
+ * store: the change did not land. `message` is the reason, ready to show. */
+export class AgentWriteRefusal extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AgentWriteRefusal";
   }
-  if (typeof parsed !== "object" || parsed === null) return null;
-  const root = parsed as Record<string, unknown>;
-  const detail = root.detail;
-  const code =
-    root.error ??
-    (typeof detail === "object" && detail !== null
-      ? (detail as Record<string, unknown>).error
-      : undefined);
-  if (code === "E_ARMED") return new AgentArmedRefusal(body);
-  return null;
 }
 
-/** The agent's own reason on an armed refusal ("Vehicle is armed"), read at
- * the top level or under `detail`, so a declined prompt reports it rather
- * than the raw HTTP body. Falls back to the transport message. */
+/** An armed refusal when a non-2xx answer is a 409 naming `E_ARMED`, else
+ * null. Shared by every transport that reaches the agent. */
+export function armedRefusalFrom(status: number, body: string): AgentArmedRefusal | null {
+  return status === 409 && agentRefusal(body)?.code === "E_ARMED" ? new AgentArmedRefusal(body) : null;
+}
+
+/** The agent's own reason on an armed refusal ("Vehicle is armed"), so a
+ * declined prompt reports it rather than the raw HTTP body. */
 export function armedRefusalReason(err: AgentArmedRefusal): string {
-  try {
-    const parsed = JSON.parse(err.body) as {
-      message?: unknown;
-      detail?: { message?: unknown };
-    };
-    const message = parsed.message ?? parsed.detail?.message;
-    if (typeof message === "string" && message) return message;
-  } catch {
-    // Not JSON; fall through to the transport's message.
-  }
-  return err.message;
+  return agentRefusal(err.body)?.message ?? err.message;
 }
 
 /** Looks up the operator sentence for an agent `E_*` code (a next-intl
@@ -117,55 +176,24 @@ export interface AgentErrorText {
   has(code: string): boolean;
 }
 
-function stringField(value: unknown, key: string): string | undefined {
-  if (typeof value !== "object" || value === null || !(key in value)) return undefined;
-  const field: unknown = Reflect.get(value, key);
-  return typeof field === "string" && field.length > 0 ? field : undefined;
-}
-
 /**
  * The sentence an operator sees for a failed agent call. A known `E_*` code
- * (top level or under `detail`) reads as its localized text; otherwise the
- * agent's own reason (`detail` when it is a string, else a `message` at the
- * top level, under `detail` or under `error`); otherwise `fallback`. A call
- * that never reached the agent, or an answer with no readable reason, gets
- * `fallback`. Never the raw `Agent API <status>: <body>` text.
+ * reads as its localized text, otherwise the agent's own reason, otherwise
+ * `fallback`. A call that never reached the agent, or an answer with no
+ * readable reason, gets `fallback`. Never the raw `Agent API <status>: <body>`
+ * text.
  */
 export function describeAgentError(
   err: unknown,
   fallback: string,
   codeText?: AgentErrorText,
 ): string {
-  if (!(err instanceof AgentHttpError)) return fallback;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(err.body);
-  } catch {
-    return fallback;
-  }
-  const detail: unknown =
-    typeof parsed === "object" && parsed !== null && "detail" in parsed
-      ? Reflect.get(parsed, "detail")
-      : undefined;
-  const errorField: unknown =
-    typeof parsed === "object" && parsed !== null && "error" in parsed
-      ? Reflect.get(parsed, "error")
-      : undefined;
-
-  const code =
-    (typeof errorField === "string" ? errorField : undefined) ??
-    stringField(detail, "error") ??
-    stringField(parsed, "code") ??
-    stringField(detail, "code");
-  if (code && code.startsWith("E_") && codeText?.has(code)) return codeText(code);
-
-  return (
-    (typeof detail === "string" && detail.length > 0 ? detail : undefined) ??
-    stringField(parsed, "message") ??
-    stringField(detail, "message") ??
-    stringField(errorField, "message") ??
-    fallback
-  );
+  if (err instanceof AgentWriteRefusal) return err.message;
+  const refusal = err instanceof AgentHttpError ? agentRefusal(err.body) : null;
+  if (!refusal) return fallback;
+  const { code } = refusal;
+  if (code?.startsWith("E_") && codeText?.has(code)) return codeText(code);
+  return refusalSentence(refusal) ?? fallback;
 }
 
 /** The armed-override options every flight-affecting client call accepts. */

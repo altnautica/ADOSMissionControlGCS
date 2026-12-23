@@ -26,7 +26,6 @@ export function useLinkHealthPoll(agentUrl: string | null, apiKey: string | null
     (s) => s.invalidateLinkHealth,
   );
   const [wfbTxPowerDbm, setWfbTxPowerDbm] = useState<number | null>(null);
-  const [wfbTxReadbackDbm, setWfbTxReadbackDbm] = useState<number | null>(null);
   const [radioPath, setRadioPath] = useState<RadioPath>(NO_RADIO_PATH);
   const [pollError, setPollError] = useState<string | null>(null);
 
@@ -63,19 +62,15 @@ export function useLinkHealthPoll(agentUrl: string | null, apiKey: string | null
           setWfbTxPowerDbm(
             typeof wfb.tx_power_dbm === "number" ? wfb.tx_power_dbm : null,
           );
-          setWfbTxReadbackDbm(
-            typeof wfb.tx_power_readback_dbm === "number" ? wfb.tx_power_readback_dbm : null,
-          );
           setRadioPath({
             backend: typeof wfb.backend === "string" ? wfb.backend : null,
             radiodVersion: typeof wfb.radiod_version === "string" ? wfb.radiod_version : null,
           });
         } catch {
-          // No answer means no reading: the slider shows "—" rather than
-          // the last value as if it were live.
+          // No answer means no reading, never the last value as if it were
+          // live.
           if (!cancelled) {
             setWfbTxPowerDbm(null);
-            setWfbTxReadbackDbm(null);
             setRadioPath(NO_RADIO_PATH);
           }
         }
@@ -99,5 +94,5 @@ export function useLinkHealthPoll(agentUrl: string | null, apiKey: string | null
     };
   }, [agentUrl, apiKey, loadStatus, invalidateLinkHealth]);
 
-  return { wfbTxPowerDbm, wfbTxReadbackDbm, radioPath, pollError };
+  return { wfbTxPowerDbm, radioPath, pollError };
 }

@@ -164,7 +164,7 @@ describe("LcdCameraSwitch", () => {
     mockClient.listCameras.mockRejectedValueOnce(new Error("boom"));
     renderWithIntl(<LcdCameraSwitch nodeDeviceId="node-1" />);
     await waitFor(() => {
-      expect(toastFn).toHaveBeenCalledWith("boom", "error");
+      expect(toastFn).toHaveBeenCalledWith("Could not load cameras", "error");
     });
   });
 });

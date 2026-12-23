@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../locales/en.json";
+import type { AgentClient } from "@/lib/agent/client";
 import { VideoLinkPanel } from "../VideoLinkPanel";
 
 const config = vi.hoisted(() => ({ value: null as unknown }));
@@ -23,10 +24,8 @@ vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<typeof import("@/lib/utils")>()),
   isDemoMode: () => true,
 }));
-vi.mock("@/stores/agent-connection", () => ({
-  useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: null, apiKey: null, client }),
-}));
+
+const agent = { agentUrl: "mock://demo", apiKey: null, client: client as unknown as AgentClient };
 
 function body(hopping: Record<string, unknown>) {
   return {
@@ -40,7 +39,7 @@ function body(hopping: Record<string, unknown>) {
 function renderPanel() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <VideoLinkPanel />
+      <VideoLinkPanel agent={agent} />
     </NextIntlClientProvider>,
   );
 }

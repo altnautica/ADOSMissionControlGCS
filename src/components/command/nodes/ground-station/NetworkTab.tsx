@@ -15,17 +15,21 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Page } from "@/components/ui/page";
 import { CardPairs } from "../CardPairs";
+import { openAgentPage } from "../open-agent-page";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { isDemoMode } from "@/lib/utils";
-import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
+import { AgentArmedRefusal, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
+import { groundStationApiFromAgent, type ApUpdate } from "@/lib/api/ground-station-api";
 import { useGroundStationPoll } from "./use-gs-poll";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { useDemoMode } from "@/hooks/use-demo-mode";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { INITIAL_UPLINK } from "@/stores/ground-station/initial-state";
-import { WifiSection } from "@/components/hardware/network/WifiSection";
+import { AccessPointCard } from "@/components/hardware/network/AccessPointCard";
+import { WifiClientCard } from "@/components/hardware/network/WifiClientCard";
 import { EthernetSection } from "@/components/hardware/network/EthernetSection";
 import { CellularSection } from "@/components/hardware/network/CellularSection";
 import { UplinkPriorityPanel } from "@/components/hardware/network/UplinkPriorityPanel";
@@ -68,13 +72,13 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
   const applyAp = useGroundStationStore((s) => s.applyAp);
   const leaveWifi = useGroundStationStore((s) => s.leaveWifi);
   const loadModem = useGroundStationStore((s) => s.loadModem);
-  const applyModem = useGroundStationStore((s) => s.applyModem);
   const loadPriority = useGroundStationStore((s) => s.loadPriority);
   const applyPriority = useGroundStationStore((s) => s.applyPriority);
   const toggleShareUplink = useGroundStationStore((s) => s.toggleShareUplink);
 
   const { toast } = useToast();
   const t = useTranslations("hardware");
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
 
   // The client for a write. Demo mode has a truthy agent URL but no REST
   // endpoint, so a write there says it is inert instead of doing nothing.
@@ -84,29 +88,12 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
     return client;
   };
 
-  // AP form state
-  const [ssid, setSsid] = useState("");
-  const [passphrase, setPassphrase] = useState("");
-  const [channel, setChannel] = useState<number>(6);
-  // Null while the agent cannot say whether the AP is enabled.
-  const [enabled, setEnabled] = useState<boolean | null>(true);
-  const [revealPass, setRevealPass] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
-
   // Modals / dialogs
   const [pairOpen, setPairOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
-  const [modemOpen, setModemOpen] = useState(false);
   const [ethernetOpen, setEthernetOpen] = useState(false);
   const [leaveWifiConfirmOpen, setLeaveWifiConfirmOpen] = useState(false);
   const [shareUplinkConfirmOpen, setShareUplinkConfirmOpen] = useState(false);
-
-  // Modem form state
-  const [apnDraft, setApnDraft] = useState("");
-  const [capGbDraft, setCapGbDraft] = useState(5);
-  const [modemEnabledDraft, setModemEnabledDraft] = useState(true);
-  const [savingModem, setSavingModem] = useState(false);
 
   // One in-flight request at a time at a fixed cadence (see use-gs-poll).
   useGroundStationPoll(agentUrl, apiKey, POLL_INTERVAL_MS, loadNetwork);
@@ -120,63 +107,32 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
     void loadEthernetConfig(client);
   }, [agentUrl, apiKey, loadModem, loadPriority, loadEthernetConfig]);
 
-  // Sync AP form from store on first load.
-  useEffect(() => {
-    if (!ap || dirty) return;
-    setSsid(ap.ssid);
-    setPassphrase(ap.passphrase);
-    setChannel(ap.channel);
-    setEnabled(ap.enabled);
-  }, [ap, dirty]);
+  /** Run a write the node refuses while the vehicle is armed. Resolves
+   * undefined when the operator declines to override: nothing was sent. */
+  const guarded = async <T,>(attempt: (opts: ArmedOverrideOptions) => Promise<T>): Promise<T | undefined> => {
+    try {
+      return await withArmedOverride((force) => attempt({ force }));
+    } catch (err) {
+      if (err instanceof AgentArmedRefusal) return undefined;
+      throw err;
+    }
+  };
 
-  // Sync modem modal defaults when opened.
-  useEffect(() => {
-    if (!modemOpen || !modem) return;
-    setApnDraft(modem.apn ?? "");
-    const capMb = modem.cap_mb ?? 0;
-    setCapGbDraft(capMb > 0 ? Math.max(1, Math.round(capMb / 1024)) : 5);
-    setModemEnabledDraft(modem.enabled);
-  }, [modemOpen, modem]);
-
-  const handleSave = async () => {
+  const handleSaveAp = async (update: ApUpdate): Promise<boolean> => {
     const client = writeClient();
-    if (!client || !ap) return;
-    setSaving(true);
-    const update: { enabled?: boolean; ssid?: string; passphrase?: string; channel?: number } = {};
-    if (enabled !== null && enabled !== ap.enabled) update.enabled = enabled;
-    if (ssid !== ap.ssid) update.ssid = ssid;
-    if (passphrase !== ap.passphrase) update.passphrase = passphrase;
-    if (channel !== ap.channel) update.channel = channel;
-    const res = await applyAp(client, update);
-    setSaving(false);
-    // A failed write keeps the edits so the operator can retry or revert.
-    if (res) setDirty(false);
+    if (!client) return false;
+    const res = await guarded((opts) => applyAp(client, update, opts));
+    if (res?.error) toast(res.error, "error");
+    else if (res) toast(tk("accessPointSaved"), "success");
+    return res?.ap != null;
   };
 
   const handleConfirmLeaveWifi = async () => {
     setLeaveWifiConfirmOpen(false);
     const client = writeClient();
     if (!client) return;
-    const ok = await leaveWifi(client);
+    const ok = await guarded((opts) => leaveWifi(client, opts));
     if (ok) toast(tk("disconnectedFromWiFiNetwork"), "info");
-  };
-
-  const handleApplyModem = async () => {
-    const client = writeClient();
-    if (!client) return;
-    setSavingModem(true);
-    const res = await applyModem(client, {
-      apn: apnDraft.trim() || undefined,
-      cap_gb: capGbDraft,
-      enabled: modemEnabledDraft,
-    });
-    setSavingModem(false);
-    if (res) {
-      toast(tk("modemConfigurationSaved"), "success");
-      setModemOpen(false);
-    } else {
-      toast(tk("failedToSaveModemConfiguration"), "error");
-    }
   };
 
   const handlePriorityChange = async (next: string[]) => {
@@ -191,8 +147,8 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
   const applyShareUplink = async (next: boolean) => {
     const client = writeClient();
     if (!client) return;
-    const res = await toggleShareUplink(client, next);
-    if (res == null) toast(tk("failedToUpdateShareSetting"), "error");
+    const res = await guarded((opts) => toggleShareUplink(client, next, opts));
+    if (res === null) toast(tk("failedToUpdateShareSetting"), "error");
   };
 
   const handleShareToggle = (next: boolean) => {
@@ -208,13 +164,7 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
     void applyShareUplink(true);
   };
 
-  const hasAgent = direct !== null;
-  const clients = network?.ap.connected_clients?.length ?? null;
-  const wifiClient = network?.wifi_client;
-  const ethernet = network?.ethernet;
-  const shareEnabled = Boolean(network?.share_uplink);
-
-  if (!hasAgent) {
+  if (direct === null) {
     return (
       <Page
         variant="wide"
@@ -238,36 +188,25 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
       }
     >
       <CardPairs>
-        <WifiSection
-          ap={ap}
-          wifiClient={wifiClient}
-          clients={clients}
-          lastError={lastError}
-          form={{ ssid, passphrase, channel, enabled, revealPass, saving, dirty }}
-          setSsid={(v) => { setSsid(v); setDirty(true); }}
-          setPassphrase={(v) => { setPassphrase(v); setDirty(true); }}
-          setChannel={(v) => { setChannel(v); setDirty(true); }}
-          setEnabled={(v) => { setEnabled(v); setDirty(true); }}
-          setRevealPass={setRevealPass}
-          onSave={handleSave}
+        <AccessPointCard ap={ap} lastError={lastError} onSave={handleSaveAp} />
+
+        <WifiClientCard
+          wifiClient={network?.wifi_client}
           onScan={() => setScanOpen(true)}
           onLeave={() => setLeaveWifiConfirmOpen(true)}
         />
 
         <EthernetSection
-          ethernet={ethernet}
+          ethernet={network?.ethernet}
           ethernetConfig={ethernetConfig}
           onConfigure={() => setEthernetOpen(true)}
         />
 
-        <CellularSection
-          modem={modem}
-          onConfigure={() => setModemOpen(true)}
-        />
+        <CellularSection modem={modem} onOpenSettings={() => openAgentPage("cellular")} />
 
         <UplinkPriorityPanel
           uplink={uplink}
-          shareEnabled={shareEnabled}
+          shareEnabled={Boolean(network?.share_uplink)}
           onPriorityChange={handlePriorityChange}
           onShareToggle={handleShareToggle}
         />
@@ -278,6 +217,7 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
       </CardPairs>
 
       <NetworkPageModals
+        nodeDeviceId={nodeDeviceId}
         pairOpen={pairOpen}
         setPairOpen={setPairOpen}
         scanOpen={scanOpen}
@@ -291,18 +231,8 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
         shareUplinkConfirmOpen={shareUplinkConfirmOpen}
         setShareUplinkConfirmOpen={setShareUplinkConfirmOpen}
         onConfirmShareUplink={handleConfirmShareUplink}
-        modemOpen={modemOpen}
-        modemEnabled={modem?.enabled ?? null}
-        setModemOpen={setModemOpen}
-        apnDraft={apnDraft}
-        capGbDraft={capGbDraft}
-        modemEnabledDraft={modemEnabledDraft}
-        savingModem={savingModem}
-        setApnDraft={setApnDraft}
-        setCapGbDraft={setCapGbDraft}
-        setModemEnabledDraft={setModemEnabledDraft}
-        onApplyModem={handleApplyModem}
       />
+      {armedOverrideDialog}
     </Page>
   );
 }

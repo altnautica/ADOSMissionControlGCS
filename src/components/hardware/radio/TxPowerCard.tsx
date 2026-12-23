@@ -3,8 +3,8 @@
 /**
  * @module hardware/radio/TxPowerCard
  * @description TX power slider section. The slider itself lives in the
- * shared TxPowerSlider component; this card wraps it with the heading,
- * the per-driver hard-cap label and the PHY-measured readback.
+ * shared TxPowerSlider component; this card wraps it with the heading and
+ * the per-driver hard-cap label.
  * @license GPL-3.0-only
  */
 
@@ -15,9 +15,6 @@ import type { SetTxPowerResult } from "@/lib/api/ground-station/types";
 
 export interface TxPowerCardProps {
   txPowerDbm: number | null;
-  /** TX power measured back from the PHY; null when not measured, omitted
-   * where no measurement is made. */
-  txPowerReadbackDbm?: number | null;
   txPowerMaxDbm: number;
   hostname: string | null;
   onApply: (dbm: number) => Promise<SetTxPowerResult>;
@@ -29,7 +26,6 @@ export interface TxPowerCardProps {
 
 export function TxPowerCard({
   txPowerDbm,
-  txPowerReadbackDbm,
   txPowerMaxDbm,
   hostname,
   onApply,
@@ -54,11 +50,6 @@ export function TxPowerCard({
         onApply={onApply}
         disabled={blockedReason !== undefined}
       />
-      {txPowerReadbackDbm !== undefined && (
-        <p className="text-2xs text-text-tertiary" data-testid="tx-power-readback">
-          {t("txPowerMeasured", { value: txPowerReadbackDbm != null ? `${txPowerReadbackDbm} dBm` : "—" })}
-        </p>
-      )}
       {blockedReason && <p className="text-xs text-status-warning">{blockedReason}</p>}
     </Card>
   );

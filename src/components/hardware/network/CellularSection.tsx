@@ -2,12 +2,11 @@
 
 /**
  * @module CellularSection
- * @description 4G modem card with Configure button. Shows the configured
- * legs (enabled, APN, data cap) and whatever connectivity the agent reports
- * (state, signal, operator, interface, IP); a leg the agent has not probed
- * reads as a dash rather than as a value. A data-usage bar appears once
- * the data-cap tracker reports usage against a configured cap. The configure
- * modal lives in the parent.
+ * @description 4G modem card. Shows the configured legs (enabled, APN, data
+ * cap) and whatever connectivity the agent reports (state, signal, operator,
+ * interface, IP); a leg the agent has not probed reads as a dash rather than
+ * as a value. A data-usage bar appears once the data-cap tracker reports usage
+ * against a configured cap. The settings are edited on the Cellular page.
  * @license GPL-3.0-only
  */
 
@@ -21,10 +20,10 @@ import { dataCapFromModem } from "@/stores/ground-station/uplink-ws";
 
 interface Props {
   modem: ModemView | null;
-  onConfigure: () => void;
+  onOpenSettings: () => void;
 }
 
-export function CellularSection({ modem, onConfigure }: Props) {
+export function CellularSection({ modem, onOpenSettings }: Props) {
   const tk = useTranslations("hardware.cellularSection");
   const dataCap = dataCapFromModem(modem);
   return (
@@ -34,8 +33,8 @@ export function CellularSection({ modem, onConfigure }: Props) {
       help={tk("capsApplyTo4GOnly")}
       state={modem ? "ready" : "loading"}
       trailing={
-        <Button variant="secondary" size="sm" onClick={onConfigure} disabled={!modem}>
-          {tk("configure")}
+        <Button variant="secondary" size="sm" onClick={onOpenSettings}>
+          {tk("openSettings")}
         </Button>
       }
     >

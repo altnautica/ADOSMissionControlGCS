@@ -22,6 +22,7 @@ vi.mock("lucide-react", () => {
   return {
     __esModule: true,
     Radio: makeStub("Radio"),
+    Plane: makeStub("Plane"),
     AlertTriangle: makeStub("AlertTriangle"),
     AlertCircle: makeStub("AlertCircle"),
     Check: makeStub("Check"),
@@ -32,25 +33,6 @@ vi.mock("lucide-react", () => {
   };
 });
 
-vi.mock("@/stores/agent-connection", () => ({
-  useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: null, apiKey: null, client: null }),
-}));
-
-vi.mock("@/stores/ground-station-store", () => ({
-  useGroundStationStore: (sel: (s: unknown) => unknown) =>
-    sel({
-      linkHealth: {
-        rssi_dbm: null,
-        bitrate_mbps: null,
-        fec_rec: 0,
-        fec_lost: 0,
-        channel: null,
-      },
-      loadStatus: vi.fn(),
-    }),
-}));
-
 vi.mock("@/lib/api/ground-station-api", () => ({
   groundStationApiFromAgent: () => null,
 }));
@@ -59,17 +41,26 @@ vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
+import { nodeIdForDevice } from "@/lib/agent/node-id";
+import { useCommandFleetStore } from "@/stores/command-fleet-store";
+import { useDroneManager } from "@/stores/drone-manager";
+import { useUiStore } from "@/stores/ui-store";
 import { RadioPanel } from "@/components/hardware/radio/RadioPanel";
 import { TxPowerSlider } from "@/components/hardware/TxPowerSlider";
 
 describe("RadioPanel", () => {
-  it("renders the not-supported notice when the agent is not connected", () => {
-    renderWithIntl(<RadioPanel />);
-    // The empty-state copy renders the "Radio control not supported" string
-    // from hardware.radio.notSupported.
-    expect(
-      screen.getByText("Radio control not supported on this agent"),
-    ).toBeDefined();
+  it("sends transmit power, tuning and calibration to the drone it carries", () => {
+    useCommandFleetStore.setState({
+      nodeStatuses: {
+        "gs-1": { deviceId: "gs-1", updatedAt: Date.now(), linkedPeers: [{ deviceId: "drone-7" }] },
+      } as never,
+    });
+    renderWithIntl(<RadioPanel nodeDeviceId="gs-1" agentUrl="http://gs.example:8080" apiKey={null} />);
+    expect(screen.queryByText("Apply")).toBeNull();
+    expect(screen.queryByText("Calibrate")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /drone-7/ }));
+    expect(useDroneManager.getState().selectedDroneId).toBe(nodeIdForDevice("drone-7"));
+    expect(useUiStore.getState().pendingAgentPanel).toBe("radio");
   });
 });
 

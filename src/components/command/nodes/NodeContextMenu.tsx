@@ -23,7 +23,7 @@ import {
   useState,
 } from "react";
 import { useTranslations } from "next-intl";
-import { useUiStore } from "@/stores/ui-store";
+import { openFlightScreen } from "@/components/cockpit/flight/open-flight-screen";
 import {
   Bell,
   BellOff,
@@ -232,12 +232,7 @@ export function NodeContextMenu({
   }
 
   function openCockpit() {
-    // The cockpit is a node-detail tab now (not a route). Request the Cockpit
-    // tab via the reactive pending-tab channel: NodeDetailPanel doesn't remount
-    // when the selected node changes, so setLastTab alone wouldn't take (and
-    // would get clobbered by the last-tab-persist effect).
-    useUiStore.getState().setPendingDetailTab("cockpit");
-    onOpen(node);
+    openFlightScreen(node._id);
     closeMenu();
   }
 

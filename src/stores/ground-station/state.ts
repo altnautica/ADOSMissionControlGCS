@@ -7,7 +7,7 @@
  */
 
 import type {
-  ApStatus,
+  ApView,
   ApUpdate,
   DisplayConfig,
   DisplayUpdate,
@@ -20,7 +20,6 @@ import type {
   WfbConfig,
   MeshGatewayPreferenceUpdate,
   ModemView,
-  ModemUpdate,
   NetworkStatus,
   OledUpdate,
   PeripheralDetail,
@@ -30,8 +29,10 @@ import type {
   WifiScanResult,
 } from "@/lib/api/ground-station-api";
 import type {
+  ApApplyOutcome,
   BluetoothSlice,
   DistributedRxSlice,
+  EthernetApplyOutcome,
   GamepadsSlice,
   MeshSlice,
   PairSlice,
@@ -39,6 +40,7 @@ import type {
   PicSlice,
   RoleSlice,
   UplinkSlice,
+  WifiJoinOutcome,
   WifiScanCache,
 } from "./types";
 import type { ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
@@ -61,7 +63,7 @@ export interface GroundStationState {
 
   // pair / network slice
   network: NetworkStatus | null;
-  ap: ApStatus | null;
+  ap: ApView | null;
   pair: PairSlice;
   ui: UiConfig | null;
   /** Agent origin `ui` belongs to (see pair-store). */
@@ -105,7 +107,11 @@ export interface GroundStationState {
 
   // pair / network actions
   loadNetwork: (api: GroundStationApi) => Promise<void>;
-  applyAp: (api: GroundStationApi, update: ApUpdate) => Promise<ApStatus | null>;
+  applyAp: (
+    api: GroundStationApi,
+    update: ApUpdate,
+    opts?: ArmedOverrideOptions,
+  ) => Promise<ApApplyOutcome>;
   loadUi: (api: GroundStationApi) => Promise<UiConfig | null>;
   applyOled: (api: GroundStationApi, update: OledUpdate) => Promise<UiConfig | null>;
   applyButtons: (
@@ -164,14 +170,11 @@ export interface GroundStationState {
     api: GroundStationApi,
     ssid: string,
     passphrase?: string,
-    force?: boolean,
-  ) => Promise<{ joined: boolean; needsForce: boolean; error: string | null }>;
-  leaveWifi: (api: GroundStationApi) => Promise<boolean>;
+    takeRadio?: boolean,
+    opts?: ArmedOverrideOptions,
+  ) => Promise<WifiJoinOutcome>;
+  leaveWifi: (api: GroundStationApi, opts?: ArmedOverrideOptions) => Promise<boolean>;
   loadModem: (api: GroundStationApi) => Promise<void>;
-  applyModem: (
-    api: GroundStationApi,
-    update: ModemUpdate,
-  ) => Promise<ModemView | null>;
   loadPriority: (api: GroundStationApi) => Promise<void>;
   applyPriority: (
     api: GroundStationApi,
@@ -180,6 +183,7 @@ export interface GroundStationState {
   toggleShareUplink: (
     api: GroundStationApi,
     enabled: boolean,
+    opts?: ArmedOverrideOptions,
   ) => Promise<boolean | null>;
   subscribeUplinkWs: (api: GroundStationApi) => () => void;
   loadEthernetConfig: (
@@ -188,10 +192,8 @@ export interface GroundStationState {
   applyEthernetConfig: (
     api: GroundStationApi,
     update: EthernetConfigUpdate,
-  ) => Promise<{
-    config: EthernetConfig | null;
-    error: string | null;
-  }>;
+    opts?: ArmedOverrideOptions,
+  ) => Promise<EthernetApplyOutcome>;
 
   // mesh actions
   loadRole: (api: GroundStationApi) => Promise<void>;

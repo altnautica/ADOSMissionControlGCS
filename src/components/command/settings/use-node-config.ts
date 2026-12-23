@@ -44,7 +44,11 @@ import {
   type ConfigAccess,
 } from "@/lib/agent/config-access";
 import { configWriteFailure } from "@/lib/agent/config-write";
-import type { ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
+import {
+  AgentHttpError,
+  describeAgentError,
+  type ArmedOverrideOptions,
+} from "@/lib/agent/agent-client/transport";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import { useStableRelayReach } from "@/hooks/use-stable-relay-reach";
 
@@ -212,8 +216,14 @@ export function useNodeConfig(
       // The document on screen is still this node's last good read (a node
       // switch cleared it above), so keep it and report the failure beside
       // it rather than blanking every field over one transient miss.
-      if (isCurrent())
-        setError(err instanceof Error ? err.message : "Failed to load config");
+      if (isCurrent()) {
+        const fallback = "Failed to load config";
+        setError(
+          err instanceof Error && !(err instanceof AgentHttpError)
+            ? err.message
+            : describeAgentError(err, fallback),
+        );
+      }
       return false;
     } finally {
       if (isCurrent()) setLoading(false);

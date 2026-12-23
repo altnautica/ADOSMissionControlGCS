@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import type { VideoCameraRow } from "@/lib/agent/agent-api.generated";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ export function LcdCameraSwitch({ nodeDeviceId }: { nodeDeviceId: string | null 
   const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const t = useTranslations("hardware.lcdCameraSwitch");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   const [cameras, setCameras] = useState<VideoCameraRow[]>([]);
   const [primaryPath, setPrimaryPath] = useState<string | null>(null);
@@ -75,8 +77,7 @@ export function LcdCameraSwitch({ nodeDeviceId }: { nodeDeviceId: string | null 
         // What the node reports now is the answer, also when it kept the old camera.
         setOptimisticPrimary(null);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : t("loadError");
-        toast(msg, "error");
+        toast(describeAgentError(err, t("loadError")), "error");
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -121,8 +122,7 @@ export function LcdCameraSwitch({ nodeDeviceId }: { nodeDeviceId: string | null 
       }, RESTART_INDICATOR_MS);
     } catch (err) {
       setOptimisticPrimary(null);
-      const msg = err instanceof Error ? err.message : t("switchError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("switchError")), "error");
     } finally {
       setPending(false);
     }

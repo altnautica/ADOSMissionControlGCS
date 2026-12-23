@@ -19,6 +19,7 @@ import { Sun, Moon, RefreshCw } from "lucide-react";
 import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -38,6 +39,7 @@ export function LcdThemeToggle({ nodeDeviceId }: { nodeDeviceId: string | null }
   const gcsTheme = useSettingsStore((s) => s.themeMode);
   const t = useTranslations("hardware.lcdTheme");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   const [optimistic, setOptimistic] = useState<AgentTheme | null>(null);
   const [pending, setPending] = useState(false);
@@ -69,8 +71,7 @@ export function LcdThemeToggle({ nodeDeviceId }: { nodeDeviceId: string | null }
       await client.applySetup({ ui: { theme: next } });
     } catch (err) {
       setOptimistic(null);
-      const msg = err instanceof Error ? err.message : t("applyError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("applyError")), "error");
     } finally {
       setPending(false);
     }

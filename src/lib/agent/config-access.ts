@@ -50,6 +50,7 @@ import { timedFetch } from "@/lib/agent/agent-client/timeout";
 import { normaliseHost } from "@/lib/agent/local-pair/transport";
 import { connectionCandidates, nodeFetchInit, targetRoute } from "@/lib/nodes/target-reach";
 import {
+  AgentHttpError,
   armedRefusalFrom,
   type ArmedOverrideOptions,
 } from "@/lib/agent/agent-client/transport";
@@ -266,12 +267,13 @@ const CONFIG_PATHS = {
 } as const;
 
 /** Send the envelope's config call and surface the upstream response the way
- * a direct `agentRequest` would: non-2xx throws with the upstream message, a
- * 2xx body is returned for the caller's own `{error}` check. Identical on the
- * LAN and relay lanes, so a 422 validation message or an `{error}` payload
- * from the drone reads the same either way. A host the browser fetches itself
- * (an https Tailscale address, a loopback node, a Local Network Access target
- * from a secure page) is called direct; any other rides the server proxy. */
+ * a direct `agentRequest` would: non-2xx throws an `AgentHttpError` carrying the
+ * upstream body, a 2xx body is returned for the caller's own `{error}` check.
+ * Identical on the LAN and relay lanes, so a 422 validation message or an
+ * `{error}` payload from the drone reads the same either way. A host the
+ * browser fetches itself (an https Tailscale address, a loopback node, a Local
+ * Network Access target from a secure page) is called direct; any other rides
+ * the server proxy. */
 async function proxyConfigRequest(
   envelope: ProxyEnvelope,
   method: "GET" | "PUT" | "POST",
@@ -338,14 +340,7 @@ async function proxyConfigRequest(
     // / `E_VALIDATION`) are results, so `configWriteFailure` names the
     // node's reason.
     if (method === "PUT" && configWriteRefusalBody(json)) return json;
-    const row = (json ?? {}) as { message?: unknown; error?: unknown };
-    const message =
-      typeof row.message === "string"
-        ? row.message
-        : typeof row.error === "string"
-          ? row.error
-          : `Agent API ${res.status}: ${text || "Unknown error"}`;
-    throw new Error(message);
+    throw new AgentHttpError(res.status, text || "Unknown error");
   }
   return json;
 }

@@ -10,56 +10,23 @@
  */
 
 import type { GroundStationRole } from "@/lib/api/ground-station/types";
-import { AgentArmedRefusal, AgentHttpError } from "@/lib/agent/agent-client/transport";
+import { AgentArmedRefusal, AgentHttpError, agentRefusal } from "@/lib/agent/agent-client/transport";
 import { refusalText } from "@/lib/hud/refusal";
 
-interface ErrorEnvelope {
-  error?: { code?: string; message?: string };
-}
-
-interface ErrorBody {
-  detail?: string | ErrorEnvelope;
-  message?: string;
-  code?: unknown;
-}
-
-function parseBody(body: string): ErrorBody | null {
-  try {
-    const parsed: unknown = JSON.parse(body);
-    return parsed !== null && typeof parsed === "object" ? (parsed as ErrorBody) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The agent's machine-readable error code: `detail.error.code`, else the
- *  top-level `code` of a `{"detail","code"}` refusal body. */
+/** The agent's machine-readable error code, when its answer names one. */
 export function errorCode(err: unknown): string | null {
-  if (!(err instanceof AgentHttpError)) return null;
-  const parsed = parseBody(err.body);
-  const detail = parsed?.detail;
-  if (detail && typeof detail === "object" && detail.error?.code) return detail.error.code;
-  return typeof parsed?.code === "string" ? parsed.code : null;
+  return err instanceof AgentHttpError ? (agentRefusal(err.body)?.code ?? null) : null;
 }
 
 export function errorMessage(err: unknown): { message: string; status: number | null } {
   if (err instanceof AgentHttpError) {
-    const parsed = parseBody(err.body);
-    // A 409 refusal names its code at the top level (`{"detail","code"}`):
-    // the operator reads it through the shared refusal text.
-    if (err.status === 409 && typeof parsed?.code === "string" && parsed.code) {
-      return { message: refusalText(parsed.code), status: err.status };
+    const refusal = agentRefusal(err.body);
+    // A pilot-side 409 names a plain code (`bad_state`): the operator reads it
+    // through the shared refusal text.
+    if (err.status === 409 && refusal?.code && !refusal.code.startsWith("E_")) {
+      return { message: refusalText(refusal.code), status: err.status };
     }
-    let parsedMsg: string | undefined = err.body;
-    if (parsed) {
-      const detail = parsed.detail;
-      const detailMsg =
-        detail && typeof detail === "object"
-          ? (detail.error?.message ?? detail.error?.code)
-          : detail;
-      parsedMsg = detailMsg || parsed.message || err.body;
-    }
-    return { message: parsedMsg || err.message, status: err.status };
+    return { message: refusal?.message ?? refusal?.code ?? (err.body || err.message), status: err.status };
   }
   if (err instanceof Error) return { message: err.message, status: null };
   return { message: "Unknown error", status: null };

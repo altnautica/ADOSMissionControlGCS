@@ -23,6 +23,7 @@ import { useNodeDirectAgent } from "@/components/command/settings/use-node-direc
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import type { RecordingFile, RecordingStopped } from "@/lib/agent/agent-api.generated";
 import { RecordingResultList } from "./RecordingResultList";
 import { cn } from "@/lib/utils";
@@ -67,6 +68,7 @@ export function LcdRecordingMonitor({ nodeDeviceId }: { nodeDeviceId: string | n
   const videoRecording = useAgentCapabilitiesStore((s) => s.videoRecording);
   const t = useTranslations("hardware.lcdRecordingMonitor");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   const [items, setItems] = useState<RecordingFile[]>([]);
   const [loading, setLoading] = useState(false);
@@ -93,12 +95,11 @@ export function LcdRecordingMonitor({ nodeDeviceId }: { nodeDeviceId: string | n
       );
       setItems(sorted);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("listError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("listError")), "error");
     } finally {
       setLoading(false);
     }
-  }, [client, t, toast]);
+  }, [client, t, toast, describeAgentError]);
 
   // Probe the video pipeline once so we can disable Start when no
   // stream is publishing. Safe-fall on agents that don't expose the
@@ -158,8 +159,7 @@ export function LcdRecordingMonitor({ nodeDeviceId }: { nodeDeviceId: string | n
       void fetchList();
     } catch (err) {
       setOptimisticRecording(false);
-      const msg = err instanceof Error ? err.message : t("startError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("startError")), "error");
     } finally {
       setPending(false);
     }
@@ -175,8 +175,7 @@ export function LcdRecordingMonitor({ nodeDeviceId }: { nodeDeviceId: string | n
       void fetchList();
     } catch (err) {
       setOptimisticRecording(true);
-      const msg = err instanceof Error ? err.message : t("stopError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("stopError")), "error");
     } finally {
       setPending(false);
     }

@@ -118,7 +118,7 @@ describe("cellular modem", () => {
           enabled: true, apn: "internet", cap_mb: 2048, connected: null, iface: null, ip: null,
           signal_quality: null, technology: null, operator: null, state: null, data_used_mb: 512, percent: 25,
         }}
-        onConfigure={() => {}}
+        onOpenSettings={() => {}}
       />,
     );
     expect(screen.queryByText(/No modem detected/)).toBeNull();

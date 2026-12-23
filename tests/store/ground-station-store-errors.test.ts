@@ -73,10 +73,10 @@ describe("errorMessage", () => {
     expect(result.status).toBe(422);
   });
 
-  it("handles a JSON body that is neither detail nor message by returning the raw body", () => {
+  it("handles a JSON body that is only a code by returning the code", () => {
     const err = new AgentHttpError(400, JSON.stringify({ code: "X" }));
     const result = errorMessage(err);
-    expect(result.message).toBe(JSON.stringify({ code: "X" }));
+    expect(result.message).toBe("X");
     expect(result.status).toBe(400);
   });
 });

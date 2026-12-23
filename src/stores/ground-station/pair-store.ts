@@ -13,9 +13,9 @@ import { errorCode, errorMessage } from "./error-handler";
 import { INITIAL_PAIR } from "./initial-state";
 import { claimUplink, ownsUplink } from "./uplink-origin";
 import { dataCapFromModem } from "./uplink-ws";
-import type { PairSlice as PairSliceShape } from "./types";
+import type { ApApplyOutcome, PairSlice as PairSliceShape } from "./types";
 import type {
-  ApStatus,
+  ApView,
   ApUpdate,
   GroundStationApi,
   NetworkStatus,
@@ -30,7 +30,7 @@ import {
 
 export interface PairSlice {
   network: NetworkStatus | null;
-  ap: ApStatus | null;
+  ap: ApView | null;
   pair: PairSliceShape;
   ui: UiConfig | null;
   /** The agent origin `ui` belongs to (and the latest load targets). A
@@ -39,7 +39,14 @@ export interface PairSlice {
   uiFor: string | null;
 
   loadNetwork: (api: GroundStationApi) => Promise<void>;
-  applyAp: (api: GroundStationApi, update: ApUpdate) => Promise<ApStatus | null>;
+  /** Save the access point's settings. `error` is the node's reason when it
+   * refused them or the access point did not come up. Rejects only with
+   * `AgentArmedRefusal`. */
+  applyAp: (
+    api: GroundStationApi,
+    update: ApUpdate,
+    opts?: ArmedOverrideOptions,
+  ) => Promise<ApApplyOutcome>;
   /** Resolves with this node's config, or null on failure or when a newer
    * load for another node superseded it. */
   loadUi: (api: GroundStationApi) => Promise<UiConfig | null>;
@@ -108,21 +115,18 @@ export const createPairSlice: GroundStationSliceCreator<PairSlice> = (
     }
   },
 
-  applyAp: async (api, update) => {
+  applyAp: async (api, update, opts) => {
     try {
-      const ap = await api.setAp(update);
-      if (!ownsUplink(api, get)) return ap;
+      const answer = await api.setAp(update, opts);
       const prev = get().network;
-      set({
-        ap,
-        network: prev ? { ...prev, ap } : prev,
-        lastError: null,
-      });
-      return ap;
+      // The write answers without the node's stand-down verdict; the last read
+      // keeps it until the next one.
+      const ap = { ...prev?.ap, ...answer };
+      if (ownsUplink(api, get)) set({ ap, network: prev ? { ...prev, ap } : prev, lastError: null });
+      return { ap, error: null };
     } catch (err) {
-      const { message } = errorMessage(err);
-      set({ lastError: message });
-      return null;
+      if (err instanceof AgentArmedRefusal) throw err;
+      return { ap: null, error: errorMessage(err).message };
     }
   },
 

@@ -260,6 +260,14 @@ export function bandLabel(
   return band;
 }
 
+/** What the agent could not do with a tuning write, in plain words: the write
+ * route answers 200 and names each miss by code. */
+export function tuningWarning(t: ReturnType<typeof useTranslations>, warnings: readonly string[]): string {
+  if (warnings.includes("radio_unavailable")) return t("tuning.warnRadioUnavailable");
+  if (warnings.includes("persist_failed")) return t("tuning.warnNotSaved");
+  return t("tuning.warnRefused", { codes: warnings.join(", ") });
+}
+
 /** A channel with its frequency when known; null when no channel was reported. */
 export function channelText(channel: number | null, freqMhz: number | null): string | null {
   if (channel == null) return null;

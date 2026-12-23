@@ -9,19 +9,19 @@
 import { useCallback, useMemo, type RefObject } from "react";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { CalMeasurement, CalTrio } from "@/lib/api/ground-station/calibration";
-import type { pickReceiverFromStatus } from "./status-radio";
+import type { PickedStatusRadio } from "./status-radio";
 
 export function useRadioCalibration(
   agentUrl: string | null,
   apiKey: string | null,
-  receiverRef: RefObject<ReturnType<typeof pickReceiverFromStatus>>,
+  receiverRef: RefObject<PickedStatusRadio>,
   mcsIndex: number | null,
   fecK: number | null,
   fecN: number | null,
 ) {
   // Calibration callbacks are memoized: the wizard holds a run across parent
-  // renders, and the poll ticks above re-render this panel twice a second.
-  // Sweep the connected (transmit) agent's trio; setFec + setMcs are applied
+  // renders, and every heartbeat re-renders the page.
+  // Sweep the drone's own trio; setFec + setMcs are applied
   // in sequence (the agent persists each) and the wizard's settle window
   // covers the respawns.
   const calibrationSweep = useCallback(
@@ -56,7 +56,6 @@ export function useRadioCalibration(
         : null,
     [mcsIndex, fecK, fecN],
   );
-
 
   return { calibrationSweep, calibrationMeasure, calibrationLastGood };
 }

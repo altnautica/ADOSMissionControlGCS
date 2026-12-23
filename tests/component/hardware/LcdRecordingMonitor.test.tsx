@@ -187,7 +187,7 @@ describe("LcdRecordingMonitor", () => {
     });
     fireEvent.click(screen.getByTestId("start-recording"));
     await waitFor(() => {
-      expect(toastFn).toHaveBeenCalledWith("kaboom", "error");
+      expect(toastFn).toHaveBeenCalledWith("Could not start recording", "error");
     });
     const badge = screen.getByTestId("recording-badge");
     expect(badge.getAttribute("data-recording")).toBe("false");

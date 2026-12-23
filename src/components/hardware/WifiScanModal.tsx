@@ -4,7 +4,9 @@
  * @module WifiScanModal
  * @description WiFi client scan and join modal. Triggers a 10 second
  * scan via the agent, lists results sorted by signal, prompts for a passphrase
- * if required, and handles the 409 needs_force case with a confirm dialog.
+ * if required, and asks before taking the Wi-Fi radio from the access point.
+ * That question and the armed-vehicle one are separate: each has its own
+ * prompt and its own answer on the wire.
  * @license GPL-3.0-only
  */
 
@@ -16,14 +18,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
+import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useGroundStationStore } from "@/stores/ground-station-store";
+import type { WifiJoinOutcome } from "@/stores/ground-station/types";
 import type { WifiScanResult } from "@/lib/api/ground-station-api";
 
 const SCAN_DURATION_S = 10;
 
 interface WifiScanModalProps {
+  /** The node to scan and join from; never the (lagging) focused one. */
+  nodeDeviceId: string | null;
   open: boolean;
   onClose: () => void;
 }
@@ -33,11 +40,13 @@ function isOpenNetwork(security: string): boolean {
   return s === "" || s === "none" || s === "open";
 }
 
-export function WifiScanModal({ open, onClose }: WifiScanModalProps) {
+export function WifiScanModal({ nodeDeviceId, open, onClose }: WifiScanModalProps) {
   const t = useTranslations("hardware.wifiScan");
   const tCommon = useTranslations("common");
-  const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
-  const apiKey = useAgentConnectionStore((s) => s.apiKey);
+  const direct = useNodeDirectAgent(nodeDeviceId);
+  const agentUrl = direct?.agentUrl ?? null;
+  const apiKey = direct?.apiKey ?? null;
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
 
   const wifiScan = useGroundStationStore((s) => s.wifiScan);
   const scanWifiNetworks = useGroundStationStore((s) => s.scanWifiNetworks);
@@ -91,20 +100,28 @@ export function WifiScanModal({ open, onClose }: WifiScanModalProps) {
     await scanWifiNetworks(client, SCAN_DURATION_S);
   };
 
-  const attemptJoin = async (force: boolean) => {
+  const attemptJoin = async (takeRadio: boolean) => {
     if (!selected) return;
     const client = groundStationApiFromAgent(agentUrl, apiKey);
     if (!client) return;
     setJoining(true);
     const pass = isOpenNetwork(selected.security) ? undefined : passphrase;
-    const res = await joinWifi(client, selected.ssid, pass, force);
-    setJoining(false);
+    let res: WifiJoinOutcome;
+    try {
+      res = await withArmedOverride((force) => joinWifi(client, selected.ssid, pass, takeRadio, { force }));
+    } catch (err) {
+      // The operator declined to override the armed vehicle: nothing was sent.
+      if (err instanceof AgentArmedRefusal) return;
+      throw err;
+    } finally {
+      setJoining(false);
+    }
     if (res.joined) {
       toast(t("joined", { ssid: selected.ssid }), "success");
       onClose();
       return;
     }
-    if (res.needsForce && !force) {
+    if (res.needsForce && !takeRadio) {
       setForceDialogOpen(true);
       return;
     }
@@ -273,6 +290,7 @@ export function WifiScanModal({ open, onClose }: WifiScanModalProps) {
         onCancel={() => setForceDialogOpen(false)}
         onConfirm={handleConfirmForce}
       />
+      {armedOverrideDialog}
     </>
   );
 }

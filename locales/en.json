@@ -2014,7 +2014,7 @@
       "enabledLabel": "Cellular uplink",
       "enabledHint": "Bring the cellular modem up as an uplink.",
       "apnLabel": "APN",
-      "apnHint": "Access point name from your SIM provider.",
+      "apnHint": "Access point name from your SIM provider. Leave empty to detect it.",
       "apnPlaceholder": "e.g. internet",
       "capLabel": "Data cap (GB)",
       "capHint": "Monthly data budget. The node warns, throttles, then blocks as usage approaches the cap. 0 disables the cap.",
@@ -2706,8 +2706,7 @@
       "network": "Network",
       "manageEveryUplinkPathWiFi": "Manage every uplink path: Wi-Fi access point, Wi-Fi client, Ethernet, and 4G modem. The active uplink decides which network the agent uses for cloud relay.",
       "disconnectedFromWiFiNetwork": "Disconnected from Wi-Fi network.",
-      "modemConfigurationSaved": "Modem configuration saved.",
-      "failedToSaveModemConfiguration": "Failed to save modem configuration.",
+      "accessPointSaved": "Access point settings saved.",
       "failedToUpdateUplinkPriority": "Failed to update uplink priority.",
       "failedToUpdateShareSetting": "Failed to update share setting.",
       "pairWithDrone": "Pair with drone"
@@ -6324,6 +6323,12 @@
       "applied": "Applied",
       "applyFailed": "Apply failed",
       "notSupported": "Radio control not supported on this agent",
+      "setOnDrone": {
+        "title": "Set these on the drone",
+        "body": "Transmit power, link tuning and calibration belong to the drone, because it transmits the video. Open its Link page to change them.",
+        "none": "This ground station carries no drone right now.",
+        "open": "{name}"
+      },
       "tuning": {
         "title": "Link tuning",
         "description": "Tune the radio rate and error correction for this link. Changes apply live and persist across restarts.",
@@ -6344,8 +6349,9 @@
         "adaptiveActiveTier": "Active rung: {tier}",
         "calibrate": "Calibrate link",
         "calibrateHint": "Measure this link and pick the best settings.",
-        "calibrateComingSoon": "Available soon",
-        "applyPartial": "Applied with warnings"
+        "warnRadioUnavailable": "Not applied: the radio did not answer.",
+        "warnNotSaved": "Applied, but not saved. It is lost when the radio restarts.",
+        "warnRefused": "The radio did not take the change ({codes})."
       },
       "calibration": {
         "title": "Calibrate link",
@@ -6368,6 +6374,7 @@
         "noneWorked": "No setting held the link. Check antennas, distance, and channel.",
         "applyRecommended": "Apply recommended",
         "applied": "Applied recommended settings.",
+        "noAnswer": "the drone did not answer",
         "restored": "Restored previous settings.",
         "failed": "Calibration failed: {msg}"
       },
@@ -6492,7 +6499,6 @@
       "decryptErrors": "Decrypt errors",
       "decryptErrorsHint": "Frames that reached the receiver but failed FEC decode or decryption. A climbing count usually points at a key or link-id mismatch between the two ends.",
       "gsRepairing": "Ground station is re-pairing: its drone is on the air with a different key.",
-      "txPowerMeasured": "Measured: {value}",
       "channelState": "Channel"
     },
     "videoLink": {
@@ -6542,7 +6548,10 @@
     },
     "wifiSection": {
       "accessPoint": "Access point",
-      "n8Characters": "8+ characters",
+      "passphraseUnchanged": "Leave empty to keep the current one",
+      "namePrefix": "The name must start with {prefix}.",
+      "nameLength": "Use at most 32 characters, without control characters.",
+      "notRunning": "The access point is switched on but is not running. The node keeps trying to start it.",
       "channel": "Channel",
       "wifiClient": "Wi-Fi client",
       "wifiClientNotAvailableOn": "Wi-Fi client not available on this hardware.",
@@ -6568,7 +6577,7 @@
       "interface": "Interface",
       "dataCap": "Data cap",
       "capsApplyTo4GOnly": "Caps apply to 4G only. Wi-Fi and Ethernet are uncapped.",
-      "configure": "Configure",
+      "openSettings": "Open Cellular",
       "dataUsage": "Data usage",
       "title": "4G modem",
       "yes": "Yes",
@@ -6589,7 +6598,9 @@
       "enabled": "On",
       "disabled": "Off",
       "failover": "{from} to {to}",
-      "routeNotApplied": "The node chose {uplink}, but its default route is not installed yet. The router retries every few seconds."
+      "routeNotApplied": "The node chose {uplink}, but its default route is not installed yet. The router retries every few seconds.",
+      "shareNotApplied": "Saved, but not in effect: {reason}",
+      "noActiveUplink": "no active uplink to share"
     },
     "joystickCalibrationWizard": {
       "joystickCalibration": "Joystick calibration",
@@ -6611,13 +6622,6 @@
       "browserTitle": "Controller on this computer",
       "calibrate": "Calibrate",
       "recalibrate": "Calibrate again"
-    },
-    "modemConfigModal": {
-      "configure4GModem": "Configure 4G modem",
-      "internet": "internet",
-      "modemEnabled": "Modem enabled",
-      "cancel": "Cancel",
-      "save": "Save"
     },
     "bluetoothPairModal": {
       "pairBluetoothDevice": "Pair Bluetooth device",
@@ -6665,6 +6669,7 @@
       }
     },
     "videoLinkPanel": {
+      "readFailed": "The video link settings could not be read.",
       "latency": "Latency",
       "encoder": "Encoder",
       "radioFEC": "Radio FEC",

@@ -43,6 +43,9 @@ import {
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import { isDemoMode } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
+import { useSuggestedRegion } from "@/hooks/use-suggested-region";
+import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { Button } from "@/components/ui/button";
 import { Select, type SelectOption } from "@/components/ui/select";
@@ -55,6 +58,7 @@ import {
   isCommonRegion,
   normalizeRegionCode,
   regionName,
+  regionPickerValue,
 } from "@/lib/operating-region";
 import { UnrestrictedRegionBadge } from "./UnrestrictedRegionBadge";
 
@@ -96,6 +100,7 @@ export function RegulatoryRegionPanel({
   const nodes = useLocalNodesStore((s) => s.nodes);
   const t = useTranslations("operatingRegion");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   // An operator-pending pick: the unrestricted sentinel, a common region code,
   // or the "other" sentinel that reveals the free-text ISO field. Null follows
@@ -107,6 +112,8 @@ export function RegulatoryRegionPanel({
     applied: boolean;
   } | null>(null);
   const [saving, setSaving] = useState(false);
+  // Only fills the picker; the operator's Apply is what writes it.
+  const suggested = useSuggestedRegion(nodeDeviceId);
 
   const radio = caps?.radio ?? null;
 
@@ -147,9 +154,10 @@ export function RegulatoryRegionPanel({
 
   if (!mayHaveRadio) return null;
 
-  const dirty = pending !== null && !pending.applied;
-  const selection = pending?.selection ?? live?.selection ?? "";
-  const otherCode = pending?.otherCode ?? live?.otherCode ?? "";
+  const start = suggested ? regionPickerValue(suggested) : live;
+  const dirty = pending ? !pending.applied : suggested !== null;
+  const selection = pending?.selection ?? start?.selection ?? "";
+  const otherCode = pending?.otherCode ?? start?.otherCode ?? "";
 
   // The node's own LAN record, so the chosen region is remembered across a
   // re-pair / re-flash of that same node. Keyed strictly by the rendered
@@ -233,7 +241,7 @@ export function RegulatoryRegionPanel({
             : { mode: "unrestricted" },
       });
       if (!result.overall) {
-        throw new Error(result.sections?.regulatory?.message || t("applyFailed"));
+        throw new AgentWriteRefusal(result.sections?.regulatory?.message || t("applyFailed"));
       }
       // Remember the choice against this node so a re-pair / re-flash can
       // re-apply it. Keyed by the agent's stable device id.
@@ -246,8 +254,7 @@ export function RegulatoryRegionPanel({
       toast(t("applied"), "success");
       setPending({ selection, otherCode, applied: true });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("applyFailed");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("applyFailed")), "error");
     } finally {
       setSaving(false);
     }
@@ -327,6 +334,9 @@ export function RegulatoryRegionPanel({
         <p className="text-2xs text-status-error">{t("otherInvalid")}</p>
       ) : null}
 
+      {suggested && !pending && (
+        <p className="text-2xs text-text-secondary">{t("suggestedNote", { region: regionName(suggested) })}</p>
+      )}
       <p className="text-2xs text-text-tertiary">
         {resolvedMode === "unrestricted" ? t("applyHintUnrestricted") : t("applyHintRegion")}
       </p>

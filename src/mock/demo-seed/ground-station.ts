@@ -95,17 +95,21 @@ export function seedGroundStationStore(): void {
     // the Network tab's per-uplink sections.
     ap: {
       enabled: true,
+      running: true,
       ssid: "ADOS-GS-AP",
-      passphrase: "altnautica",
       channel: 6,
+      interface: "wlan0",
+      gateway: "192.168.4.1",
       connected_clients: ["02:00:5e:10:20:30"],
     },
     network: {
       ap: {
         enabled: true,
+        running: true,
         ssid: "ADOS-GS-AP",
-        passphrase: "altnautica",
         channel: 6,
+        interface: "wlan0",
+        gateway: "192.168.4.1",
         connected_clients: ["02:00:5e:10:20:30"],
       },
       wifi_client: {

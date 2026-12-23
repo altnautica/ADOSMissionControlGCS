@@ -15,20 +15,23 @@ import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { pairApiFromAgent } from "@/lib/api/ground-station/pair-source";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 
 interface PairModalProps {
+  /** The ground station to pair; never the (lagging) focused node. */
+  nodeDeviceId: string | null;
   open: boolean;
   onClose: () => void;
 }
 
-export function PairModal({ open, onClose }: PairModalProps) {
+export function PairModal({ nodeDeviceId, open, onClose }: PairModalProps) {
   const t = useTranslations("hardware.pair");
-  const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
-  const apiKey = useAgentConnectionStore((s) => s.apiKey);
+  const direct = useNodeDirectAgent(nodeDeviceId);
+  const agentUrl = direct?.agentUrl ?? null;
+  const apiKey = direct?.apiKey ?? null;
 
   const pair = useGroundStationStore((s) => s.pair);
   const startPair = useGroundStationStore((s) => s.startPair);

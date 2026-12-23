@@ -2,59 +2,46 @@
 
 /**
  * @module hardware/radio/RadioPanel
- * @description Hardware sub-view body for the WFB-ng radio link.
- * Composes link-health, pairing, TX power, and bench-test cards while
- * owning the polling loops and the pair-flow callbacks.
+ * @description Hardware sub-view body for a ground station's WFB-ng radio
+ * link. Composes link-health, channel and pairing cards while owning the
+ * polling loops and the pair-flow callbacks. Transmit power, tuning and
+ * calibration belong to the drone, so a card links there instead.
  * @license GPL-3.0-only
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Radio as RadioIcon } from "lucide-react";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
-import type { SetTxPowerResult, VideoConfigResponse } from "@/lib/api/ground-station/types";
-import type { LinkPreset } from "@/lib/api/ground-station/wfb";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
-import { NodeEmptyState } from "@/components/command/nodes/NodeEmptyState";
 import { LinkHealthCard } from "./LinkHealthCard";
 import { ChannelStateCard } from "./ChannelStateCard";
 import { PairingCard } from "./PairingCard";
-import { TxPowerCard } from "./TxPowerCard";
-import { WfbTuningCard } from "./WfbTuningCard";
-import { CalibrateLinkWizard } from "./CalibrateLinkWizard";
+import { SetOnDroneCard } from "./SetOnDroneCard";
 import { GsRepairingBanner } from "./GsRepairingBanner";
 import { useLinkHealthPoll } from "./use-link-health-poll";
 import { useRadioReadings } from "./use-radio-readings";
 import { useRadioPairActions } from "./use-radio-pair-actions";
-import { useRadioCalibration } from "./use-radio-calibration";
 
-export function RadioPanel() {
+export interface RadioPanelProps {
+  /** The ground station the panel is for, and its own agent connection. */
+  nodeDeviceId: string | null;
+  agentUrl: string;
+  apiKey: string | null;
+}
+
+export function RadioPanel({ nodeDeviceId, agentUrl, apiKey }: RadioPanelProps) {
   const t = useTranslations("hardware.radio");
 
-  const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
-  const apiKey = useAgentConnectionStore((s) => s.apiKey);
-  const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
-  const hasAgent = Boolean(agentUrl);
-
   const radioStackState = useAgentCapabilitiesStore(
-    (s) => s.radioStackState,
+    (s) => selectDeviceCapabilities(s, nodeDeviceId)?.radioStackState,
   );
 
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
-  const [calibrateOpen, setCalibrateOpen] = useState(false);
   const [askUnpair, setAskUnpair] = useState(false);
 
-  const { wfbTxPowerDbm, wfbTxReadbackDbm, radioPath, pollError } = useLinkHealthPoll(
-    agentUrl,
-    apiKey,
-  );
+  const { wfbTxPowerDbm, radioPath, pollError } = useLinkHealthPoll(agentUrl, apiKey);
   const {
-    hostname,
-    receiverName,
-    receiverRef,
     linkState,
     topology,
     rssiDbm,
@@ -77,8 +64,6 @@ export function RadioPanel() {
     adapterInjectionOk,
     adapterUsbDegraded,
     adapterUsbSpeedMbps,
-    txPowerDbm,
-    txPowerMaxDbm,
     fecK,
     fecN,
     adaptiveBitrateEnabled,
@@ -100,7 +85,7 @@ export function RadioPanel() {
     hopState,
     pairedNoVideo,
     showBrownoutWarning,
-  } = useRadioReadings(hasAgent, nodeDeviceId, wfbTxPowerDbm);
+  } = useRadioReadings(nodeDeviceId, wfbTxPowerDbm);
   const {
     pairStatus,
     bindSession,
@@ -110,42 +95,6 @@ export function RadioPanel() {
     handleOpenLocalBind,
     handleUnpair,
   } = useRadioPairActions(agentUrl, apiKey, withArmedOverride);
-  const { calibrationSweep, calibrationMeasure, calibrationLastGood } = useRadioCalibration(
-    agentUrl,
-    apiKey,
-    receiverRef,
-    mcsIndex,
-    fecK,
-    fecN,
-  );
-
-  if (!hasAgent) return <NodeEmptyState icon={RadioIcon} title={t("notSupported")} />;
-
-  const onApply = async (dbm: number): Promise<SetTxPowerResult> => {
-    const api = groundStationApiFromAgent(agentUrl, apiKey);
-    if (!api) {
-      throw new Error("agent not connected");
-    }
-    return withArmedOverride((force) => api.setTxPower(dbm, { force }));
-  };
-
-  // Radio link-tuning callbacks. Each builds the agent API client fresh (the
-  // agent URL / key can change) and drives POST /api/video/config; the card
-  // owns the success / warning / error toasts. An armed refusal asks the
-  // operator before resending with the override.
-  const requireApi = () => {
-    const api = groundStationApiFromAgent(agentUrl, apiKey);
-    if (!api) throw new Error("agent not connected");
-    return api;
-  };
-  const onApplyPreset = (preset: LinkPreset): Promise<VideoConfigResponse> =>
-    withArmedOverride((force) => requireApi().setPreset(preset, { force }));
-  const onApplyFec = (k: number, n: number): Promise<VideoConfigResponse> =>
-    withArmedOverride((force) => requireApi().setFec(k, n, { force }));
-  const onApplyMcs = (mcs: number): Promise<VideoConfigResponse> =>
-    withArmedOverride((force) => requireApi().setMcs(mcs, { force }));
-  const onToggleAdaptive = (enabled: boolean): Promise<VideoConfigResponse> =>
-    withArmedOverride((force) => requireApi().setAdaptive(enabled, { force }));
 
   return (
     <>
@@ -216,36 +165,9 @@ export function RadioPanel() {
           onUnpair={() => setAskUnpair(true)}
         />
 
-        <TxPowerCard
-          txPowerDbm={txPowerDbm}
-          txPowerReadbackDbm={wfbTxReadbackDbm}
-          txPowerMaxDbm={txPowerMaxDbm}
-          hostname={hostname}
-          onApply={onApply}
-        />
-
-        <WfbTuningCard
-          fecK={fecK}
-          fecN={fecN}
-          mcsIndex={mcsIndex}
-          adaptiveBitrateEnabled={adaptiveBitrateEnabled}
-          recommendedTierName={recommendedTierName}
-          onApplyPreset={onApplyPreset}
-          onApplyFec={onApplyFec}
-          onApplyMcs={onApplyMcs}
-          onToggleAdaptive={onToggleAdaptive}
-          onCalibrate={() => setCalibrateOpen(true)}
-        />
+        <SetOnDroneCard nodeDeviceId={nodeDeviceId} />
       </CardPairs>
 
-      <CalibrateLinkWizard
-        open={calibrateOpen}
-        onClose={() => setCalibrateOpen(false)}
-        sweep={calibrationSweep}
-        measure={calibrationMeasure}
-        lastGood={calibrationLastGood}
-        receiverName={receiverName}
-      />
       <ConfirmDialog
         open={askUnpair}
         variant="danger"

@@ -29,6 +29,8 @@ import {
 import { configWriteFailure } from "@/lib/agent/config-write";
 import { formatErrorMessage } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
+import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -78,6 +80,7 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
   const localNodes = useLocalNodesStore((s) => s.nodes);
   const t = useTranslations("hardware.hdmiKiosk");
   const { toast } = useToast();
+  const describeAgentError = useDescribeAgentError();
 
   // The direct client only when it is THIS node's. The touch-calibration
   // routes are direct-only (the server-side config proxy forwards a fixed path
@@ -230,13 +233,12 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
       // kiosk service reads this key at boot, so a RAM-only write is a target
       // that silently reverts at the next start.
       const failure = configWriteFailure(res);
-      if (failure) throw new Error(failure);
+      if (failure) throw new AgentWriteRefusal(failure);
       toast(t("urlSaved"), "success");
       // Re-read so the field reflects the reconciled value the agent stored.
       await refreshUrl();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("urlError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("urlError")), "error");
     } finally {
       setSavingUrl(false);
     }
@@ -250,8 +252,7 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
       setCalibrating(true);
       toast(t("calibrateStarted"), "info");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("calibrateError");
-      toast(msg, "error");
+      toast(describeAgentError(err, t("calibrateError")), "error");
     }
   };
 

@@ -12,16 +12,25 @@ import { errorMessage } from "./error-handler";
 import { INITIAL_UPLINK, INITIAL_WIFI_SCAN } from "./initial-state";
 import { claimUplink, ownsUplink } from "./uplink-origin";
 import { dataCapFromModem, subscribeUplinkWs } from "./uplink-ws";
-import type { UplinkSlice as UplinkSliceShape, WifiScanCache } from "./types";
+import type {
+  EthernetApplyOutcome,
+  UplinkSlice as UplinkSliceShape,
+  WifiJoinOutcome,
+  WifiScanCache,
+} from "./types";
 import type {
   EthernetConfig,
   EthernetConfigUpdate,
   GroundStationApi,
   ModemView,
-  ModemUpdate,
   WifiScanResult,
 } from "@/lib/api/ground-station-api";
-import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import {
+  AgentArmedRefusal,
+  AgentHttpError,
+  agentRefusal,
+  type ArmedOverrideOptions,
+} from "@/lib/agent/agent-client/transport";
 
 export interface UplinkSlice {
   wifiScan: WifiScanCache;
@@ -35,18 +44,19 @@ export interface UplinkSlice {
     api: GroundStationApi,
     timeoutS?: number,
   ) => Promise<WifiScanResult[]>;
+  /** Join a network. `needsForce` is the node saying its access point holds the
+   * Wi-Fi radio: only then may the caller ask and repeat with `takeRadio`. It
+   * and every other write here rejects only with `AgentArmedRefusal` (the
+   * vehicle is armed and `opts.force` is unset). */
   joinWifi: (
     api: GroundStationApi,
     ssid: string,
     passphrase?: string,
-    force?: boolean,
-  ) => Promise<{ joined: boolean; needsForce: boolean; error: string | null }>;
-  leaveWifi: (api: GroundStationApi) => Promise<boolean>;
+    takeRadio?: boolean,
+    opts?: ArmedOverrideOptions,
+  ) => Promise<WifiJoinOutcome>;
+  leaveWifi: (api: GroundStationApi, opts?: ArmedOverrideOptions) => Promise<boolean>;
   loadModem: (api: GroundStationApi) => Promise<void>;
-  applyModem: (
-    api: GroundStationApi,
-    update: ModemUpdate,
-  ) => Promise<ModemView | null>;
   loadPriority: (api: GroundStationApi) => Promise<void>;
   applyPriority: (
     api: GroundStationApi,
@@ -55,6 +65,7 @@ export interface UplinkSlice {
   toggleShareUplink: (
     api: GroundStationApi,
     enabled: boolean,
+    opts?: ArmedOverrideOptions,
   ) => Promise<boolean | null>;
   subscribeUplinkWs: (api: GroundStationApi) => () => void;
   loadEthernetConfig: (
@@ -63,10 +74,8 @@ export interface UplinkSlice {
   applyEthernetConfig: (
     api: GroundStationApi,
     update: EthernetConfigUpdate,
-  ) => Promise<{
-    config: EthernetConfig | null;
-    error: string | null;
-  }>;
+    opts?: ArmedOverrideOptions,
+  ) => Promise<EthernetApplyOutcome>;
 }
 
 export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
@@ -111,9 +120,9 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
       }
     },
 
-    joinWifi: async (api, ssid, passphrase, force) => {
+    joinWifi: async (api, ssid, passphrase, takeRadio, opts) => {
       try {
-        const res = await api.joinWifiClient(ssid, passphrase, force);
+        const res = await api.joinWifiClient(ssid, passphrase, takeRadio, opts);
         if (res.joined) {
           try {
             const net = await api.getNetwork();
@@ -128,28 +137,17 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
             // non-fatal
           }
         }
-        return { joined: res.joined, needsForce: Boolean(res.needs_force), error: null };
+        return { joined: res.joined, needsForce: Boolean(res.needs_force), error: res.error ?? null };
       } catch (err) {
-        const { message, status } = errorMessage(err);
-        let needsForce = status === 409;
-        if (err instanceof AgentHttpError) {
-          try {
-            const parsed = JSON.parse(err.body) as {
-              needs_force?: boolean;
-              detail?: { needs_force?: boolean };
-            };
-            if (parsed.needs_force || parsed.detail?.needs_force) needsForce = true;
-          } catch {
-            // ignore parse failure
-          }
-        }
-        return { joined: false, needsForce, error: message };
+        if (err instanceof AgentArmedRefusal) throw err;
+        const needsForce = err instanceof AgentHttpError && agentRefusal(err.body)?.needsForce === true;
+        return { joined: false, needsForce, error: errorMessage(err).message };
       }
     },
 
-    leaveWifi: async (api) => {
+    leaveWifi: async (api, opts) => {
       try {
-        await api.leaveWifiClient();
+        await api.leaveWifiClient(opts);
         try {
           const net = await api.getNetwork();
           if (owns(api)) set({ network: net, ap: net.ap });
@@ -158,6 +156,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
         }
         return true;
       } catch (err) {
+        if (err instanceof AgentArmedRefusal) throw err;
         const { message } = errorMessage(err);
         set({ lastError: message });
         return false;
@@ -180,26 +179,6 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
       } catch (err) {
         const { message } = errorMessage(err);
         if (owns(api)) set({ lastError: message });
-      }
-    },
-
-    applyModem: async (api, update) => {
-      try {
-        const m = await api.setModem(update);
-        if (!owns(api)) return m;
-        const currentUplink = get().uplink;
-        set({
-          modem: m,
-          uplink: {
-            ...currentUplink,
-            data_cap: dataCapFromModem(m) ?? currentUplink.data_cap,
-          },
-        });
-        return m;
-      } catch (err) {
-        const { message } = errorMessage(err);
-        set({ lastError: message });
-        return null;
       }
     },
 
@@ -238,10 +217,10 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
       }
     },
 
-    toggleShareUplink: async (api, enabled) => {
+    toggleShareUplink: async (api, enabled, opts) => {
       claim(api);
       try {
-        const res = await api.setShareUplink(enabled);
+        const res = await api.setShareUplink(enabled, opts);
         if (!owns(api)) return res.enabled;
         const prev = get().network;
         if (prev) {
@@ -259,6 +238,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
         });
         return res.enabled;
       } catch (err) {
+        if (err instanceof AgentArmedRefusal) throw err;
         const { message } = errorMessage(err);
         set({ lastError: message });
         return null;
@@ -284,14 +264,15 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
       }
     },
 
-    applyEthernetConfig: async (api, update) => {
+    applyEthernetConfig: async (api, update, opts) => {
       try {
-        const cfg = await api.setEthernetConfig(update);
+        const cfg = await api.setEthernetConfig(update, opts);
         const prev = get().ethernetConfig;
         const merged = prev ? { ...prev, ...cfg } : cfg;
         if (owns(api)) set({ ethernetConfig: merged });
         return { config: merged, error: null };
       } catch (err) {
+        if (err instanceof AgentArmedRefusal) throw err;
         return { config: null, error: errorMessage(err).message };
       }
     },

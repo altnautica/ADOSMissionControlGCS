@@ -3,10 +3,8 @@
 /**
  * @module RadioTab
  * @description Command-tab home for a ground-station node's WFB-ng radio link
- * surface: the topology badge, live link stats and the TX power slider. The
- * panels read and write through the focused agent connection, so they render
- * only while that connection serves this node; otherwise one ground station's
- * radio would show (and retune) another's.
+ * surface: the topology badge, live link stats and pairing. The panels read
+ * and write through this node's own connection only.
  *
  * A multi-adapter node also gets the per-adapter cards and the receive
  * diversity summary, read from `GET /api/v1/radio/adapters` when this node is
@@ -99,9 +97,9 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
             <UplinkHandoverCard agentUrl={direct.agentUrl} apiKey={direct.apiKey} />
             <PhoneReceiversCard agentUrl={direct.agentUrl} apiKey={direct.apiKey} />
           </CardPairs>
-          <RadioPanel />
+          <RadioPanel nodeDeviceId={nodeDeviceId} agentUrl={direct.agentUrl} apiKey={direct.apiKey} />
           <CardPairs>
-            <VideoLinkPanel />
+            <VideoLinkPanel agent={direct} />
           </CardPairs>
         </>
       )}

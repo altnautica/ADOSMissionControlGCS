@@ -6,24 +6,12 @@
  * @license GPL-3.0-only
  */
 
-export interface ApStatus {
-  /** Null when the agent could not ask systemd; unknown, never "off". */
-  enabled: boolean | null;
-  /** Whether the AP service is up; null when systemd did not answer. */
-  running?: boolean | null;
-  ssid: string;
-  passphrase: string;
-  channel: number;
-  /** MAC addresses of the devices joined to the access point. */
-  connected_clients?: string[];
-  /** True while the node keeps the access point down so its only Wi-Fi radio
-   * can carry the network connection. */
-  standing_down?: boolean;
-  /** Set by the AP write route: whether the SSID/channel also reached the
-   * node's config, so they survive a restart. Absent on reads. */
-  persisted?: boolean;
-  persist_error?: string;
-}
+import type { ApUpdate, ApView } from "@/lib/agent/agent-api.generated";
+
+/** The access point as the node reports it (`enabled` is the saved switch,
+ * `running` the live state) and the write body. No read returns the
+ * passphrase. */
+export type { ApUpdate, ApView };
 
 export interface WifiClientStatus {
   available: boolean;
@@ -116,20 +104,13 @@ export interface ModemDetailStatus {
 export type UplinkHealth = "ok" | "degraded" | "down";
 
 export interface NetworkStatus {
-  ap: ApStatus;
+  ap: ApView;
   wifi_client: WifiClientStatus;
   ethernet: EthernetStatus | null;
   modem_4g?: ModemView;
   active_uplink?: string | null;
   priority?: string[];
   share_uplink?: boolean;
-}
-
-export interface ApUpdate {
-  enabled?: boolean;
-  ssid?: string;
-  passphrase?: string;
-  channel?: number;
 }
 
 export interface WifiScanResult {
@@ -148,6 +129,8 @@ export interface WifiJoinResult {
   joined: boolean;
   ssid: string;
   needs_force?: boolean;
+  /** Why a join the node tried did not connect. */
+  error?: string | null;
 }
 
 export interface WifiLeaveResult {

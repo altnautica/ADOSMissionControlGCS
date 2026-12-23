@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import {
   runCalibration,
   measureAfter,
@@ -53,6 +54,7 @@ export function CalibrateLinkWizard({
 }: CalibrateLinkWizardProps) {
   const t = useTranslations("hardware.radio.calibration");
   const tCommon = useTranslations("common");
+  const describeAgentError = useDescribeAgentError();
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState({ done: 0, total: DEFAULT_CAL_CONFIG.grid.length });
@@ -129,8 +131,7 @@ export function CalibrateLinkWizard({
         setNote(t("restored"));
         setPhase("idle");
       } else {
-        const msg = err instanceof Error ? err.message : "calibration failed";
-        setNote(t("failed", { msg }));
+        setNote(t("failed", { msg: describeAgentError(err, t("noAnswer")) }));
         setPhase("error");
       }
       return;
@@ -161,8 +162,7 @@ export function CalibrateLinkWizard({
       }
     } catch (err) {
       await restore();
-      const msg = err instanceof Error ? err.message : "apply failed";
-      setNote(t("failed", { msg }));
+      setNote(t("failed", { msg: describeAgentError(err, t("noAnswer")) }));
     } finally {
       runningRef.current = false;
     }

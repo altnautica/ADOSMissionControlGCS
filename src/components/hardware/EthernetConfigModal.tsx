@@ -16,12 +16,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
+import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { EthernetConfig, EthernetConfigUpdate, EthernetMode } from "@/lib/api/ground-station-api";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useGroundStationStore } from "@/stores/ground-station-store";
+import type { EthernetApplyOutcome } from "@/stores/ground-station/types";
 
 interface EthernetConfigModalProps {
+  /** The node to configure; never the (lagging) focused one. */
+  nodeDeviceId: string | null;
   open: boolean;
   onClose: () => void;
   initial?: EthernetConfig | null;
@@ -44,11 +49,11 @@ function isValidCidr(value: string): boolean {
   return prefix >= 0 && prefix <= 32;
 }
 
-export function EthernetConfigModal({ open, onClose, initial }: EthernetConfigModalProps) {
+export function EthernetConfigModal({ nodeDeviceId, open, onClose, initial }: EthernetConfigModalProps) {
   const t = useTranslations("hardware.ethernet");
   const { toast } = useToast();
-  const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
-  const apiKey = useAgentConnectionStore((s) => s.apiKey);
+  const direct = useNodeDirectAgent(nodeDeviceId);
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
   const applyEthernetConfig = useGroundStationStore((s) => s.applyEthernetConfig);
 
   const [mode, setMode] = useState<EthernetMode | null>(null);
@@ -98,7 +103,7 @@ export function EthernetConfigModal({ open, onClose, initial }: EthernetConfigMo
   const canSave = !saving && mode !== null && !hasFieldErrors && !staticIncomplete;
 
   const handleSave = async () => {
-    const client = groundStationApiFromAgent(agentUrl, apiKey);
+    const client = direct && groundStationApiFromAgent(direct.agentUrl, direct.apiKey);
     if (!client || mode === null) return;
 
     setInlineError(null);
@@ -117,8 +122,16 @@ export function EthernetConfigModal({ open, onClose, initial }: EthernetConfigMo
       };
     }
 
-    const res = await applyEthernetConfig(client, update);
-    setSaving(false);
+    let res: EthernetApplyOutcome;
+    try {
+      res = await withArmedOverride((force) => applyEthernetConfig(client, update, { force }));
+    } catch (err) {
+      // The operator declined to override the armed vehicle: nothing was sent.
+      if (err instanceof AgentArmedRefusal) return;
+      throw err;
+    } finally {
+      setSaving(false);
+    }
 
     if (res.config) {
       toast(t("savedToast"), "success");
@@ -130,123 +143,126 @@ export function EthernetConfigModal({ open, onClose, initial }: EthernetConfigMo
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={t("modalTitle")}
-      className="max-w-md"
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
-            {t("cancel")}
-          </Button>
-          <Button variant="primary" onClick={handleSave} loading={saving} disabled={!canSave}>
-            {t("save")}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-xs text-text-secondary">
-            {t("mode")}
-          </legend>
-          <div className="flex items-center gap-4">
-            <label className="flex items-center gap-2 text-sm text-text-primary">
-              <input
-                type="radio"
-                name="ethernet-mode"
-                value="dhcp"
-                checked={mode === "dhcp"}
-                onChange={() => setMode("dhcp")}
-                disabled={saving}
-              />
-              {t("dhcp")}
-            </label>
-            <label className="flex items-center gap-2 text-sm text-text-primary">
-              <input
-                type="radio"
-                name="ethernet-mode"
-                value="static"
-                checked={mode === "static"}
-                onChange={() => setMode("static")}
-                disabled={saving}
-              />
-              {t("static")}
-            </label>
-          </div>
-        </fieldset>
-
-        {mode === "static" ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <Input
-                label={t("ipAddress")}
-                value={ipCidr}
-                onChange={(e) => setIpCidr(e.target.value)}
-                placeholder="192.168.1.42/24"
-                spellCheck={false}
-                autoComplete="off"
-                disabled={saving}
-              />
-              {ipError ? (
-                <span className="text-xs text-status-error">{ipError}</span>
-              ) : null}
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        title={t("modalTitle")}
+        className="max-w-md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={onClose} disabled={saving}>
+              {t("cancel")}
+            </Button>
+            <Button variant="primary" onClick={handleSave} loading={saving} disabled={!canSave}>
+              {t("save")}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-xs text-text-secondary">
+              {t("mode")}
+            </legend>
+            <div className="flex items-center gap-4">
+              <label className="flex items-center gap-2 text-sm text-text-primary">
+                <input
+                  type="radio"
+                  name="ethernet-mode"
+                  value="dhcp"
+                  checked={mode === "dhcp"}
+                  onChange={() => setMode("dhcp")}
+                  disabled={saving}
+                />
+                {t("dhcp")}
+              </label>
+              <label className="flex items-center gap-2 text-sm text-text-primary">
+                <input
+                  type="radio"
+                  name="ethernet-mode"
+                  value="static"
+                  checked={mode === "static"}
+                  onChange={() => setMode("static")}
+                  disabled={saving}
+                />
+                {t("static")}
+              </label>
             </div>
+          </fieldset>
 
-            <div className="flex flex-col gap-1">
-              <Input
-                label={t("gateway")}
-                value={gateway}
-                onChange={(e) => setGateway(e.target.value)}
-                placeholder="192.168.1.1"
-                spellCheck={false}
-                autoComplete="off"
-                disabled={saving}
-              />
-              {gatewayError ? (
-                <span className="text-xs text-status-error">{gatewayError}</span>
-              ) : null}
+          {mode === "static" ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <Input
+                  label={t("ipAddress")}
+                  value={ipCidr}
+                  onChange={(e) => setIpCidr(e.target.value)}
+                  placeholder="192.168.1.42/24"
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={saving}
+                />
+                {ipError ? (
+                  <span className="text-xs text-status-error">{ipError}</span>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <Input
+                  label={t("gateway")}
+                  value={gateway}
+                  onChange={(e) => setGateway(e.target.value)}
+                  placeholder="192.168.1.1"
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={saving}
+                />
+                {gatewayError ? (
+                  <span className="text-xs text-status-error">{gatewayError}</span>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-text-secondary">{t("dns")}</span>
+                <Input
+                  value={dns1}
+                  onChange={(e) => setDns1(e.target.value)}
+                  placeholder="8.8.8.8"
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={saving}
+                />
+                {dns1Error ? (
+                  <span className="text-xs text-status-error">{dns1Error}</span>
+                ) : null}
+                <Input
+                  value={dns2}
+                  onChange={(e) => setDns2(e.target.value)}
+                  placeholder="1.1.1.1"
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={saving}
+                />
+                {dns2Error ? (
+                  <span className="text-xs text-status-error">{dns2Error}</span>
+                ) : null}
+              </div>
             </div>
+          ) : mode === "dhcp" ? (
+            <p className="text-xs text-text-tertiary">{t("dhcpHint")}</p>
+          ) : (
+            <p className="text-xs text-text-tertiary">{t("chooseMode")}</p>
+          )}
 
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-secondary">{t("dns")}</span>
-              <Input
-                value={dns1}
-                onChange={(e) => setDns1(e.target.value)}
-                placeholder="8.8.8.8"
-                spellCheck={false}
-                autoComplete="off"
-                disabled={saving}
-              />
-              {dns1Error ? (
-                <span className="text-xs text-status-error">{dns1Error}</span>
-              ) : null}
-              <Input
-                value={dns2}
-                onChange={(e) => setDns2(e.target.value)}
-                placeholder="1.1.1.1"
-                spellCheck={false}
-                autoComplete="off"
-                disabled={saving}
-              />
-              {dns2Error ? (
-                <span className="text-xs text-status-error">{dns2Error}</span>
-              ) : null}
+          {inlineError ? (
+            <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-xs text-status-error">
+              {inlineError}
             </div>
-          </div>
-        ) : mode === "dhcp" ? (
-          <p className="text-xs text-text-tertiary">{t("dhcpHint")}</p>
-        ) : (
-          <p className="text-xs text-text-tertiary">{t("chooseMode")}</p>
-        )}
-
-        {inlineError ? (
-          <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-xs text-status-error">
-            {inlineError}
-          </div>
-        ) : null}
-      </div>
-    </Modal>
+          ) : null}
+        </div>
+      </Modal>
+      {armedOverrideDialog}
+    </>
   );
 }

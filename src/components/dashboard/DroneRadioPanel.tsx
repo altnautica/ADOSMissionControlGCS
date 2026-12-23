@@ -5,9 +5,9 @@
  * @description Air-side radio view for a single drone. Reads the radio
  * snapshot from THIS node's slice of the capability store (never the
  * focused-agent slice, which can belong to another node) and renders link
- * state, topology, channel, FEC stats, and the TX power slider. The slider
- * commits TX power against this node's own agent transport (direct or through
- * its ground station's relay), because air-side TX is what's being adjusted.
+ * state, topology, channel, FEC stats, the TX power slider and the link
+ * tuning. Changes go to this node's own agent transport (direct or through its
+ * ground station's relay), because the drone is the end that transmits video.
  * @license GPL-3.0-only
  */
 
@@ -26,6 +26,7 @@ import { BROWNOUT_TX_FLOOR_DBM, DEFAULT_TX_MAX_DBM } from "@/components/hardware
 import { linkStateReach } from "@/components/hardware/radio/labels";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { LinkHealthCard } from "@/components/hardware/radio/LinkHealthCard";
+import { LinkTuning } from "@/components/hardware/radio/LinkTuning";
 import { TxPowerCard } from "@/components/hardware/radio/TxPowerCard";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { NodeEmptyState } from "@/components/command/nodes/NodeEmptyState";
@@ -150,6 +151,7 @@ export function DroneRadioPanel({ droneId, nodeDeviceId }: DroneRadioPanelProps)
           help={tDrone("txPowerScopeHint")}
           blockedReason={agentUrl ? undefined : tDrone("noAgent")}
         />
+        {agentUrl && <LinkTuning nodeDeviceId={nodeDeviceId} agentUrl={agentUrl} apiKey={apiKey} radio={radio} />}
         <WifiPowersaveCard />
       </CardPairs>
       {armedOverrideDialog}

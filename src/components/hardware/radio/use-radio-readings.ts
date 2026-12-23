@@ -6,30 +6,22 @@
  * @license GPL-3.0-only
  */
 
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useClockStore } from "@/stores/clock-store";
 import { useClockTick } from "@/lib/agent/freshness";
-import { useCommandFleetStore } from "@/stores/command-fleet-store";
-import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import type {
-  RadioState,
   RadioLinkState,
   RadioTopology,
   RadioPeerLink,
   RadioHopState,
   RadioAcquireState,
 } from "@/lib/api/ground-station/types";
-import { BROWNOUT_TX_FLOOR_DBM, DEFAULT_TX_MAX_DBM } from "./constants";
-import {
-  pickRadioFromStatus,
-  pickReceiverFromStatus,
-  resolveRadioSource,
-  type StatusRadioRow,
-} from "./status-radio";
+import { BROWNOUT_TX_FLOOR_DBM } from "./constants";
+import { pickRadioFromStatus, resolveRadioSource } from "./status-radio";
+import { useStatusRadioRows } from "./use-status-radio-rows";
 
 export function useRadioReadings(
-  hasAgent: boolean,
   nodeDeviceId: string | null,
   wfbTxPowerDbm: number | null,
 ) {
@@ -40,41 +32,13 @@ export function useRadioReadings(
   useClockTick();
   const now = useClockStore((s) => s.now);
 
-  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
-  const localNodes = useLocalNodesStore((s) => s.nodes);
-  // Every fleet status row that carries a radio block, named by its node's
-  // pairing record. Only rows for an agent this panel has will be picked.
-  const rows = useMemo<StatusRadioRow[]>(() => {
-    if (!hasAgent) return [];
-    return Object.values(nodeStatuses).map((st) => {
-      const node = localNodes.find((n) => n.deviceId === st.deviceId);
-      return {
-        status: {
-          deviceId: st.deviceId,
-          radio: (st.radio ?? undefined) as RadioState | undefined,
-          updatedAt: st.updatedAt,
-          peers: [st.peerDeviceId, ...(st.linkedPeers ?? []).map((p) => p.deviceId)].filter((p) => p != null),
-        },
-        drone: { deviceId: st.deviceId, name: node?.name, mdnsHost: node?.mdnsHost },
-      };
-    });
-  }, [hasAgent, nodeStatuses, localNodes]);
+  const rows = useStatusRadioRows();
   // Key the radio block to THIS node — the freshest row anywhere could belong
   // to another node and render its link on this panel (no fabricated reading).
-  const { radio: statusRadioRow, hostname, updatedAt: statusUpdatedAt } = useMemo(
+  const { radio: statusRadioRow, updatedAt: statusUpdatedAt } = useMemo(
     () => pickRadioFromStatus(rows, nodeDeviceId),
     [rows, nodeDeviceId],
   );
-
-  // Calibration measurement source: the fleet node that receives THIS node's
-  // downlink (reports a valid decode rate). The sweep runs on the connected
-  // (transmit) agent; the score reads this receiver's decode-side stats. A ref
-  // tracks the latest snapshot so the calibration loop reads fresh values
-  // between heartbeats without re-rendering the wizard.
-  const receiver = useMemo(() => pickReceiverFromStatus(rows, nodeDeviceId, now), [rows, nodeDeviceId, now]);
-  const receiverName = receiver.hostname;
-  const receiverRef = useRef(receiver);
-  receiverRef.current = receiver;
 
   // Which source may speak: the LAN poll is this node's own agent answering at
   // 2 Hz, and the fleet status row keeps its last value until the next poll.
@@ -131,10 +95,8 @@ export function useRadioReadings(
   const adapterUsbDegraded = statusRadio?.adapterUsbDegraded ?? null;
   const adapterUsbSpeedMbps = statusRadio?.adapterUsbSpeedMbps ?? null;
   const txPowerDbm = statusRadio?.txPowerDbm ?? wfbTxPowerDbm;
-  const txPowerMaxDbm = statusRadio?.txPowerMaxDbm ?? DEFAULT_TX_MAX_DBM;
 
-  // Live radio tuning surface (the running trio + adaptive state). Read-only
-  // display values; the WfbTuningCard drives changes via onApply*.
+  // The running trio and adaptive state.
   const fecK = statusRadio?.fecK ?? null;
   const fecN = statusRadio?.fecN ?? null;
   const adaptiveBitrateEnabled = statusRadio?.adaptiveBitrateEnabled ?? null;
@@ -190,9 +152,6 @@ export function useRadioReadings(
     txPowerDbm > BROWNOUT_TX_FLOOR_DBM;
 
   return {
-    hostname,
-    receiverName,
-    receiverRef,
     linkState,
     topology,
     rssiDbm,
@@ -215,8 +174,6 @@ export function useRadioReadings(
     adapterInjectionOk,
     adapterUsbDegraded,
     adapterUsbSpeedMbps,
-    txPowerDbm,
-    txPowerMaxDbm,
     fecK,
     fecN,
     adaptiveBitrateEnabled,
