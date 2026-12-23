@@ -37,7 +37,7 @@ import type { BfRxConfig } from '../../msp/decoders/config/rx';
 import type { DisplayPortOp } from '../../msp/decoders/config/displayport';
 import type { SdCardSummary } from '../../msp/msp-blackbox';
 import type { MspModeBox, MspModeRange, MspAdjustmentRange } from '../../msp/msp-decoders-status';
-import type { BfProfiles, HsvColor, BfLedModeColor, StripLed, MspVtxTableBand, MspVtxTablePowerLevel } from '../betaflight';
+import type { BfProfileKind, BfProfiles, BfVtxTable, HsvColor, BfLedModeColor, StripLed, MspVtxTablePowerLevel } from '../betaflight';
 import type { SettingsCapability, CliSettingsCapability } from '../settings';
 
 /** One entry from a MAVLink FTP ListDirectory response. */
@@ -131,9 +131,17 @@ export interface MspFacet {
   /** The PID and rate profiles in use (MSP_STATUS_EX). Betaflight only. */
   getProfiles(): Promise<BfProfiles>;
   /** Switch the PID or rate profile (MSP_SELECT_SETTING). Betaflight only. */
-  selectProfile(kind: "pid" | "rate", index: number): Promise<CommandResult>;
-  /** The VTX table's bands in the order the band setting numbers them, from 1; null when the firmware keeps no table of its own. */
-  getVtxBands(): Promise<MspVtxTableBand[] | null>;
+  selectProfile(kind: BfProfileKind, index: number): Promise<CommandResult>;
+  /** The name of the profile in use; null on firmware that does not name them. */
+  getProfileName(kind: BfProfileKind): Promise<string | null>;
+  /** Name the profile in use, up to eight characters. Refuses when the vehicle left the profile the name was read of. */
+  setProfileName(kind: BfProfileKind, name: string): Promise<CommandResult>;
+  /** Overwrite profile `to` with profile `from`, both counted from 0. */
+  copyProfile(kind: BfProfileKind, from: number, to: number): Promise<CommandResult>;
+  /** The VTX table, its bands in the order the band setting numbers them, from 1; null when the firmware keeps no table of its own. */
+  getVtxTable(): Promise<BfVtxTable | null>;
+  /** Write what differs between the two tables. */
+  setVtxTable(table: BfVtxTable, saved: BfVtxTable): Promise<CommandResult>;
   /** Read the VTX table power levels; `BF_VTX_POWER` indexes them from 1. Empty without a VTX table. */
   getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]>;
 

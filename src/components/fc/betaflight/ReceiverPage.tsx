@@ -12,6 +12,8 @@ import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { NumberCell, Row, SelectCell, ToggleCell, optionsFrom } from "@/components/fc/workbench/controls";
+import { bfReceiverPage } from "@/components/fc/pages/bf-receiver";
+import { NO_SETTINGS, heldChanges, readHeld, useHeldFields, type HeldSettings } from "@/components/fc/msp/held-fields";
 import { FcGroups, FcPage } from "@/components/fc/workbench/FcPage";
 import type { FcValues } from "@/components/fc/workbench/page-spec";
 import { accepted, mspOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
@@ -24,9 +26,10 @@ import { BF_SERIALRX_PROVIDERS, RX_MAP_CHANNELS, isRxMapPermutation } from "./re
 interface Receiver {
   config: BfRxConfig | null;
   map: number[];
+  held: HeldSettings;
 }
 
-const EMPTY: Receiver = { config: null, map: [] };
+const EMPTY: Receiver = { config: null, map: [], held: NO_SETTINGS };
 const NO_VALUES: FcValues = { get: () => undefined, has: () => false };
 const NOTHING = new Set<string>();
 const PROVIDERS = optionsFrom(BF_SERIALRX_PROVIDERS);
@@ -40,29 +43,31 @@ type Field = Exclude<keyof BfRxConfig, "raw">;
 const read = async (protocol: DroneProtocol): Promise<Receiver> => {
   const msp = mspOf(protocol);
   const [config, map] = await Promise.all([msp.getRxConfig(), msp.getRxMap()]);
-  return { config, map };
+  return { config, map, held: await readHeld(protocol, bfReceiverPage) };
 };
 const sameMap = (a: Receiver, b: Receiver) => a.map.join() === b.map.join();
 const changedFields = (a: Receiver, b: Receiver) =>
   a.config && b.config ? (Object.keys(a.config) as (keyof BfRxConfig)[]).filter((k) => k !== "raw" && a.config![k] !== b.config![k]) : [];
-const count = (draft: Receiver, saved: Receiver) => changedFields(draft, saved).length + (sameMap(draft, saved) ? 0 : 1);
+const count = (draft: Receiver, saved: Receiver) => changedFields(draft, saved).length + (sameMap(draft, saved) ? 0 : 1) + heldChanges(draft.held, saved.held);
 
 export function ReceiverPage() {
   const t = useTranslations("fcTables");
   const tField = useTranslations("fcFields");
   const tPage = useTranslations("fcPages");
+  const fields = useHeldFields(bfReceiverPage);
   // The serial receiver opens at start: a new protocol waits for one.
   const write = useCallback(async (protocol: DroneProtocol, draft: Receiver, saved: Receiver) => {
     const msp = mspOf(protocol);
+    await fields.write(protocol, draft.held, saved.held);
     if (draft.config && changedFields(draft, saved).length > 0) {
       accepted(await msp.setRxConfig(draft.config));
       if (draft.config.serialrxProvider !== saved.config?.serialrxProvider) noteRestartNeeded(protocol, tField("receiverProtocol"));
     }
     if (!sameMap(draft, saved)) accepted(await msp.setRxMap(draft.map));
-  }, [tField]);
+  }, [tField, fields]);
   const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<Receiver>({
     id: "receiver", initial: EMPTY, read, write, count,
-    problem: ({ map }) => (map.length === 0 || isRxMapPermutation(map) ? null : t("mapRepeats")),
+    problem: ({ map, held }, before) => (map.length === 0 || isRxMapPermutation(map) ? fields.problem(held, before.held) : t("mapRepeats")),
   });
   const { config, map } = draft;
   const locked = page.loading;
@@ -106,6 +111,7 @@ export function ReceiverPage() {
               {number("rcSmoothingAutoFactorRpy", t("autoFactor"), { min: 0, max: 250 })}
               {number("rcSmoothingAutoFactorThrottle", t("autoFactorThrottle"), { min: 0, max: 250 })}
             </Card>
+            {fields.cards(draft.held, saved.held, locked, (next) => setDraft((d) => ({ ...d, held: next(d.held) })))}
             {map.length > 0 && (
               <Card title={t("channelMap")} help={t("channelMapHelp")} className="h-auto">
                 {map.map((input, i) => {

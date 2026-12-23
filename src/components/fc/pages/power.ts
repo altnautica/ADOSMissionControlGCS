@@ -8,7 +8,7 @@
  */
 
 import dynamic from "next/dynamic";
-import type { FcFieldSpec, FcGroupSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import type { FcFieldSpec, FcGroupSpec, FcPageSpec, FcValues } from "@/components/fc/workbench/page-spec";
 import { AP_BATTERIES } from "./ap-batteries";
 import { labelled } from "./fields";
 import { batteryOrder } from "./ordered";
@@ -43,6 +43,14 @@ function battery(prefix: string): FcGroupSpec[] {
 const share = (param: string): FcFieldSpec => ({ param, scale: 100, step: 1, unit: "%" });
 /** Betaflight keeps cell voltages in hundredths of a volt. */
 const cellVolts = (param: string, label: string): FcFieldSpec => ({ param, label, scale: 0.01, step: 0.01, unit: "V" });
+
+/**
+ * `voltageMeterSource_e` and `currentMeterSource_e`: the sensor on the board, and the estimate from throttle.
+ * The estimate adds 21 hundredths of an ampere at full throttle per unit of its scale.
+ */
+const ADC = 1;
+const VIRTUAL = 2;
+const onBoardVolts = (v: FcValues) => v.get("BF_BATT_VOLTAGE_METER_SOURCE") === ADC;
 
 export const powerPage: FcPageSpec = {
   id: "power",
@@ -79,6 +87,25 @@ export const powerPage: FcPageSpec = {
         cellVolts("BF_BATT_WARNING_CELL", "cellWarning"),
         cellVolts("BF_BATT_MIN_CELL", "cellEmpty"),
         { param: "BF_BATT_CAPACITY", label: "batteryCapacity", unit: "mAh", step: 50 },
+      ],
+    },
+    {
+      id: "bf-voltage", title: "voltageSensor", help: "bfVoltageHelp", firmware: ["betaflight"],
+      fields: [
+        { param: "BF_BATT_VOLTAGE_METER_SOURCE", label: "measuredBy" },
+        { param: "BF_VBAT_SCALE", label: "voltageScale", showWhen: onBoardVolts },
+        { param: "BF_VBAT_DIVIDER", label: "voltageDivider", advanced: true, showWhen: onBoardVolts },
+        { param: "BF_VBAT_MULTIPLIER", label: "voltageMultiplier", advanced: true, showWhen: onBoardVolts },
+      ],
+    },
+    {
+      id: "bf-current", title: "currentSensor", help: "bfCurrentHelp", firmware: ["betaflight"],
+      fields: [
+        { param: "BF_BATT_CURRENT_METER_SOURCE", label: "measuredBy" },
+        { param: "BF_CURRENT_SCALE", label: "currentScale", scale: 0.1, step: 0.1, unit: "mV/A", showWhen: (v) => v.get("BF_BATT_CURRENT_METER_SOURCE") === ADC },
+        { param: "BF_CURRENT_OFFSET", label: "currentOffset", unit: "mA", step: 10, showWhen: (v) => v.get("BF_BATT_CURRENT_METER_SOURCE") === ADC },
+        { param: "BF_VIRTUAL_CURRENT_SCALE", label: "currentAtFull", scale: 0.21, step: 0.21, unit: "A", showWhen: (v) => v.get("BF_BATT_CURRENT_METER_SOURCE") === VIRTUAL },
+        { param: "BF_VIRTUAL_CURRENT_OFFSET", label: "currentAtRest", scale: 0.01, step: 0.01, unit: "A", showWhen: (v) => v.get("BF_BATT_CURRENT_METER_SOURCE") === VIRTUAL },
       ],
     },
   ],

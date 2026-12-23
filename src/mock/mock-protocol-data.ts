@@ -96,6 +96,7 @@ export const BETAFLIGHT_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "betaflight", vehicleClass: "copter",
   firmwareVersionString: "Betaflight 4.5.0 (MSP API 1.46)", systemId: 1, componentId: 1,
   autopilotType: 0, vehicleType: 2, mspApiVersion: { major: 1, minor: 46 },
+  hardwareUid: "3b0027001851343037363532",
 };
 
 export const INAV_FW_VEHICLE_INFO: VehicleInfo = {

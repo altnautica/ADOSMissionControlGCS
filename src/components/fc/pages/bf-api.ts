@@ -12,5 +12,11 @@ export const apiAtLeast = (vehicle: FcVehicle, minor: number): boolean => (vehic
 
 /** Betaflight 4.2. */
 export const API_4_2 = 43;
+/** Betaflight 4.4. */
+export const API_4_4 = 45;
+/** Betaflight 4.5. */
+export const API_4_5 = 46;
 /** Betaflight 2025.12. */
 export const API_2025_12 = 47;
+/** Betaflight 2026.6. */
+export const API_2026_6 = 48;

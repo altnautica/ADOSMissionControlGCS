@@ -24,7 +24,7 @@ function makeSettings(n: number, namer: (i: number) => string = (i) => `setting_
 function ctx(over: Partial<MspParamContext>): MspParamContext {
   const queue = over.queue ?? ({} as unknown as MspSerialQueue)
   return {
-    queue, blocks: new MspBlocks(queue), paramNameCache: [], parameterCallbacks: [],
+    queue, blocks: new MspBlocks(queue), apiMinor: 5, paramNameCache: [], parameterCallbacks: [],
     ...over,
   }
 }

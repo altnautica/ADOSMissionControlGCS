@@ -78,12 +78,16 @@ export abstract class INavMockExtras {
   getSdCardSummary() { return this.storage.getSdCardSummary(); }
   /** iNav has no message for either. */
   async getOsdCanvas(): Promise<null> { return null; }
-  async getVtxBands(): Promise<null> { return null; }
+  async getVtxTable(): Promise<null> { return null; }
+  setVtxTable(...a: Parameters<MockBfStorage["setVtxTable"]>) { return this.storage.setVtxTable(...a); }
   getDataflashSummary() { return this.storage.getDataflashSummary(); }
   downloadBlackbox(...a: Parameters<MockBfStorage["downloadBlackbox"]>) { return this.storage.downloadBlackbox(...a); }
   eraseDataflash() { return this.storage.eraseDataflash(); }
   getProfiles() { return this.storage.getProfiles(); }
   selectProfile(...a: Parameters<MockBfStorage["selectProfile"]>) { return this.storage.selectProfile(...a); }
+  getProfileName(...a: Parameters<MockBfStorage["getProfileName"]>) { return this.storage.getProfileName(...a); }
+  setProfileName(...a: Parameters<MockBfStorage["setProfileName"]>) { return this.storage.setProfileName(...a); }
+  copyProfile(...a: Parameters<MockBfStorage["copyProfile"]>) { return this.storage.copyProfile(...a); }
   getVtxPowerLevels() { return this.storage.getVtxPowerLevels(); }
   onDisplayPort(cb: (op: DisplayPortOp) => void): () => void {
     const id = startMockDisplayPort(cb);

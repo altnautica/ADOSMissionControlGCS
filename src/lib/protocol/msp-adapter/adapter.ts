@@ -9,6 +9,8 @@ import { MSP } from '../msp/msp-constants'
 import * as cmds from './commands'
 import * as inav from './inav'
 import * as bf from './bf-config'
+import * as profiles from './bf-profiles'
+import * as vtx from './bf-vtx-table'
 import * as ranges from './ranges'
 import type { MspSerialPort } from '../msp/decoders/config/serial'
 import type { BfRxConfig } from '../msp/decoders/config/rx'
@@ -16,7 +18,7 @@ import type { MspOsdConfig, MspOsdGeneralConfig } from '../msp/decoders/config/o
 import type { HsvColor, BfLedModeColor, StripLed } from '@/lib/protocol/types/betaflight'
 import { decodeMspDisplayPort, type DisplayPortOp } from '../msp/decoders/config/displayport'
 import type { MspAdjustmentRange, MspModeBox, MspModeRange } from '../msp/msp-decoders-status'
-import type { BfProfiles, MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
+import type { BfProfileKind, BfProfiles, BfVtxTable, MspVtxTablePowerLevel } from '@/lib/protocol/types/betaflight'
 import { getFlashSummary, getSdCardSummary, type SdCardSummary, downloadBlackboxLog, eraseBlackboxFlash, type BlackboxDownloadProgress } from '../msp/msp-blackbox'
 import type {
   INavSafehome,
@@ -39,6 +41,7 @@ import type {
 import type { SlotWrite } from '../types/protocol/facets'
 import { INAV_LIMITS } from '../msp/decoders/inav/constants'
 import { assertProfile } from '../msp/profile-guard'
+import type { MspSerialQueue } from '../msp/msp-serial-queue'
 import { MspAdapterCore } from './core'
 
 /**
@@ -256,13 +259,38 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
   async setRxConfig(cfg: BfRxConfig): Promise<CommandResult> { return bf.bfSetRxConfig(this.queue, cfg) }
   async getRxMap(): Promise<number[]> { return bf.bfGetRxMap(this.queue) }
   async setRxMap(map: number[]): Promise<CommandResult> { return bf.bfSetRxMap(this.queue, map) }
-  async getProfiles(): Promise<BfProfiles> { return bf.bfGetProfiles(this.queue) }
-  async selectProfile(kind: 'pid' | 'rate', index: number): Promise<CommandResult> {
-    const result = await bf.bfSelectProfile(this.queue, kind, index)
+  private get link(): MspSerialQueue {
+    if (!this.queue) throw new Error('Not connected to flight controller')
+    return this.queue
+  }
+  async getProfiles(): Promise<BfProfiles> { return profiles.bfGetProfiles(this.link) }
+  async selectProfile(kind: BfProfileKind, index: number): Promise<CommandResult> {
+    const result = await profiles.bfSelectProfile(this.link, kind, index)
     // Everything a profile holds now reads differently.
     this.blocks?.clear()
     return result
   }
-  async getVtxBands() { return bf.mspGetVtxBands(this.queue, this.isBetaflight) }
-  async getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]> { return bf.mspGetVtxPowerLevels(this.queue, this.isBetaflight) }
+  /** The profile each name was last read of: a name belongs to the one in use. */
+  private namedUnder: Partial<Record<BfProfileKind, number>> = {}
+  async getProfileName(kind: BfProfileKind): Promise<string | null> {
+    this.namedUnder[kind] = (await this.getProfiles())[kind]
+    return profiles.bfGetProfileName(this.link, kind)
+  }
+  async setProfileName(kind: BfProfileKind, name: string): Promise<CommandResult> {
+    assertProfile(this.namedUnder[kind], (await this.getProfiles())[kind])
+    return profiles.bfSetProfileName(this.link, kind, name)
+  }
+  async copyProfile(kind: BfProfileKind, from: number, to: number): Promise<CommandResult> {
+    const result = await profiles.bfCopyProfile(this.link, kind, from, to)
+    this.blocks?.clear()
+    return result
+  }
+  /** iNav keeps no table of its own. */
+  async getVtxTable(): Promise<BfVtxTable | null> { return this.isBetaflight ? vtx.bfGetVtxTable(this.link) : null }
+  async setVtxTable(table: BfVtxTable, saved: BfVtxTable): Promise<CommandResult> {
+    const result = await vtx.bfSetVtxTable(this.link, table, saved)
+    this.blocks?.clear()
+    return result
+  }
+  async getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]> { return vtx.mspGetVtxPowerLevels(this.link, this.isBetaflight) }
 }

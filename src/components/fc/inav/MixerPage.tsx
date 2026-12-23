@@ -13,9 +13,10 @@ import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { StatRow } from "@/components/ui/stat";
 import { NumberCell, RemoveButton, SelectCell, TABLE, removeAt, replaceAt } from "@/components/fc/workbench/controls";
 import { FcPage } from "@/components/fc/workbench/FcPage";
+import { inavMixerFields } from "@/components/fc/pages/inav-table-fields";
+import { NO_SETTINGS, heldChanges, readHeld, useHeldFields, type HeldSettings } from "@/components/fc/msp/held-fields";
 import { INavMixerProfile } from "@/components/fc/workbench/ProfilePicker";
 import { countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { MixerVisual } from "@/components/fc/visuals/MixerVisual";
@@ -28,9 +29,10 @@ interface MixerTables {
   motors: MotorMixerRule[];
   servos: INavServoMixerRule[];
   mixer: INavMixer | null;
+  held: HeldSettings;
 }
 
-const EMPTY: MixerTables = { motors: [], servos: [], mixer: null };
+const EMPTY: MixerTables = { motors: [], servos: [], mixer: null, held: NO_SETTINGS };
 const NEW_MOTOR: MotorMixerRule = { throttle: 1, roll: 0, pitch: 0, yaw: 0 };
 const NEW_SERVO: INavServoMixerRule = { targetChannel: 0, inputSource: 0, rate: 100, speed: 0, conditionId: -1 };
 
@@ -45,8 +47,6 @@ const INPUTS: readonly string[] = [
 ];
 const INPUT_OPTIONS = INPUTS.map((label, code) => ({ value: String(code), label }));
 const inputName = (source: number) => INPUTS[source] ?? `Input ${source}`;
-/** `flyingPlatformType_e`. */
-const PLATFORMS = ["Multirotor", "Airplane", "Helicopter", "Tricopter", "Rover", "Boat"];
 /** iNav MAX_LOGIC_CONDITIONS. */
 const CONDITIONS = 64;
 const SERVO_CHANNELS = 18;
@@ -54,15 +54,18 @@ const SERVO_CHANNELS = 18;
 const read = async (protocol: DroneProtocol): Promise<MixerTables> => {
   const inav = inavOf(protocol);
   const [motors, servos, mixer] = await Promise.all([inav.downloadMotorMixer(), inav.downloadServoMixer(), inav.getMixerConfig()]);
-  return { motors, servos, mixer };
+  return { motors, servos, mixer, held: await readHeld(protocol, inavMixerFields) };
 };
 
-const count = (draft: MixerTables, saved: MixerTables) => countRows(draft.motors, saved.motors) + countRows(draft.servos, saved.servos);
+const count = (draft: MixerTables, saved: MixerTables) =>
+  countRows(draft.motors, saved.motors) + countRows(draft.servos, saved.servos) + heldChanges(draft.held, saved.held);
 
 export function MixerPage() {
   const t = useTranslations("fcTables");
   const tPage = useTranslations("fcPages");
+  const fields = useHeldFields(inavMixerFields);
   const write = useCallback(async (protocol: DroneProtocol, draft: MixerTables, saved: MixerTables) => {
+    await fields.write(protocol, draft.held, saved.held);
     const inav = inavOf(protocol);
     if (countRows(draft.motors, saved.motors) > 0) {
       await inav.uploadMotorMixer(draft.motors);
@@ -70,15 +73,16 @@ export function MixerPage() {
       noteRestartNeeded(protocol, t("motorRules"));
     }
     if (countRows(draft.servos, saved.servos) > 0) await inav.uploadServoMixer(draft.servos);
-  }, [t]);
-  const { draft, setDraft, hasLoaded, page } = useDraftPage<MixerTables>({
+  }, [t, fields]);
+  const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<MixerTables>({
     id: "inav-mixer-profile", initial: EMPTY, read, write, count,
-    problem: ({ motors, servos }) => {
+    problem: ({ motors, servos, held }, before) => {
       const motor = motors.findIndex((r) => r.throttle === 0);
       if (motor >= 0) return t("motorEmpty", { n: motor + 1 });
       const servo = servos.findIndex((r) => r.rate === 0);
-      return servo >= 0 ? t("servoEmpty", { n: servo + 1 }) : null;
+      return servo >= 0 ? t("servoEmpty", { n: servo + 1 }) : fields.problem(held, before.held);
     },
+    confirm: (next, before) => (next.held.values.get("platform_type") === before.held.values.get("platform_type") ? null : t("platformAsk")),
   });
   const { motors, servos, mixer } = draft;
   const setMotors = (next: MotorMixerRule[]) => setDraft((d) => ({ ...d, motors: next }));
@@ -160,13 +164,7 @@ export function MixerPage() {
             {t("addServo")}
           </Button>
         </Card>
-        {mixer && (
-          <Card title={t("platform")} className="h-auto">
-            <StatRow label={t("platformType")} value={PLATFORMS[mixer.platformType] ?? String(mixer.platformType)} />
-            <StatRow label={t("spinInverted")} value={mixer.motorDirectionInverted ? t("yes") : t("no")} />
-            <StatRow label={t("flaps")} value={mixer.hasFlaps ? t("yes") : t("no")} />
-          </Card>
-        )}
+        {fields.cards(draft.held, saved.held, locked, (next) => setDraft((d) => ({ ...d, held: next(d.held) })))}
       </div>
     </FcPage>
   );

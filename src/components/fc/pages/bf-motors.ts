@@ -27,8 +27,6 @@ export const bfMotorsPage: FcPageSpec = {
     {
       id: "signal", title: "escSignal",
       fields: [
-        { param: "BF_MIXER", label: "frame" },
-        { param: "BF_MIXER_YAW_REVERSED", label: "yawReversed" },
         { param: "BF_MOTOR_PWM_PROTOCOL", label: "escProtocol" },
         { param: "BF_MOTOR_PWM_RATE", label: "motorPwmRate", unit: "Hz", step: 10, showWhen: analog },
         { param: "BF_MOTOR_USE_DSHOT_TELEMETRY", label: "motorTelemetry", showWhen: (v) => !analog(v) },

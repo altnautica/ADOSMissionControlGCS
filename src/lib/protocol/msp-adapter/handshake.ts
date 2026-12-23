@@ -10,8 +10,12 @@ import { MSP, FEATURE_FLAG } from '../msp/msp-constants'
 import { parseModeRanges, type ModeRange } from '../msp/msp-mode-map'
 import { decodeMspBoardInfo, decodeMspFeatureConfig } from '../msp/msp-decoders-status'
 import { SettingsClient } from '../msp/settings'
+import { hardwareUidHex } from '../hardware-uid'
 import { inavGetMixerConfig } from './inav/mixer'
 import { mspGetBoxIds } from './ranges'
+
+/** Three U32 of the processor's id; later firmware may send more. */
+const UID_BYTES = 12
 
 function u8(buf: Uint8Array, offset: number): number { return buf[offset] }
 
@@ -22,6 +26,8 @@ export interface MspFcIdentity {
   variantStr: string
   firmwareVersionString: string
   boardInfo: ReturnType<typeof decodeMspBoardInfo>
+  /** The processor's own id as hex; undefined on a board that does not report it. */
+  hardwareUid?: string
   boxIds: number[]
   modeRanges: ModeRange[]
   /** True only when the FC's receiver provider is MSP. */
@@ -72,6 +78,11 @@ export async function mspIdentify(queue: MspSerialQueue): Promise<MspFcIdentity>
   const boardInfoFrame = await queue.send(MSP.MSP_BOARD_INFO)
   const boardInfo = decodeMspBoardInfo(new DataView(boardInfoFrame.payload.buffer, boardInfoFrame.payload.byteOffset, boardInfoFrame.payload.byteLength))
 
+  let hardwareUid: string | undefined
+  try {
+    hardwareUid = hardwareUidHex((await queue.send(MSP.MSP_UID)).payload.subarray(0, UID_BYTES))
+  } catch { /* not reported */ }
+
   const boxIds = await mspGetBoxIds(queue, variantStr.trim() === 'BTFL')
 
   let modeRanges: ModeRange[] = []
@@ -92,5 +103,5 @@ export async function mspIdentify(queue: MspSerialQueue): Promise<MspFcIdentity>
 
   const platformType = isInav ? await readPlatformType(queue) : null
 
-  return { apiVersionMajor, apiVersionMinor, variantStr, firmwareVersionString, boardInfo, boxIds, modeRanges, rxMspEnabled, platformType }
+  return { apiVersionMajor, apiVersionMinor, variantStr, firmwareVersionString, boardInfo, hardwareUid, boxIds, modeRanges, rxMspEnabled, platformType }
 }

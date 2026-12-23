@@ -8,7 +8,7 @@
  */
 
 import type {
-  CameraInformationCallback, CommandResult, FenceElement, MspAdjustmentRange, MspModeRange,
+  CameraInformationCallback, CommandResult, FenceElement, MspAdjustmentRange, MspModeRange, MspSerialPort,
   RallyPointItem, VehicleInfo,
 } from "@/lib/protocol/types";
 import type { StripLed } from "@/lib/protocol/types/betaflight";
@@ -114,14 +114,16 @@ export abstract class MockProtocolPeripherals {
   async setAdjustmentRanges(r: readonly SlotWrite<MspAdjustmentRange>[]): Promise<CommandResult> { return this.ranges.setAdjustmentRanges(r); }
 
   // ── Betaflight serial ports (mock, MSP2 32-bit mask) ───
-  async getSerialConfig() {
-    return [
-      { identifier: 20, functions: 1, mspBaudRate: 0, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // USB VCP: MSP
-      { identifier: 51, functions: 1 << 16, mspBaudRate: 5, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART1: FrSky OSD (bit 16)
-      { identifier: 52, functions: 1 << 6, mspBaudRate: 0, gpsBaudRate: 5, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART2: Serial RX
-    ];
+  private serialPorts: MspSerialPort[] = [
+    { identifier: 20, functions: 1, mspBaudRate: 0, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // USB VCP: MSP
+    { identifier: 51, functions: 1 << 16, mspBaudRate: 5, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART1: FrSky OSD (bit 16)
+    { identifier: 52, functions: 1 << 6, mspBaudRate: 0, gpsBaudRate: 5, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART2: Serial RX
+  ];
+  async getSerialConfig(): Promise<MspSerialPort[]> { return this.serialPorts.map((p) => ({ ...p })); }
+  async setSerialConfig(ports: MspSerialPort[]): Promise<CommandResult> {
+    this.serialPorts = ports.map((p) => ({ ...p }));
+    return ok("Serial config written");
   }
-  async setSerialConfig(): Promise<CommandResult> { return ok("Serial config written"); }
   serialFunctionBits(): number { return 0xffffffff; }
   async sendDshotCommand(): Promise<CommandResult> { return ok("DShot command sent"); }
   async uploadOsdFont(glyphs: Uint8Array[], onProgress?: (done: number, total: number) => void): Promise<CommandResult> { onProgress?.(glyphs.length, glyphs.length); return ok(`Uploaded ${glyphs.length} font glyphs`); }
@@ -130,11 +132,15 @@ export abstract class MockProtocolPeripherals {
   writeOsdLayout(...a: Parameters<MockBfStorage["writeOsdLayout"]>) { return this.bfStorage.writeOsdLayout(...a); }
   getOsdCanvas() { return this.bfStorage.getOsdCanvas(); }
   getSdCardSummary() { return this.bfStorage.getSdCardSummary(); }
-  getVtxBands() { return this.bfStorage.getVtxBands(); }
+  getVtxTable() { return this.bfStorage.getVtxTable(); }
+  setVtxTable(...a: Parameters<MockBfStorage["setVtxTable"]>) { return this.bfStorage.setVtxTable(...a); }
   getDataflashSummary() { return this.bfStorage.getDataflashSummary(); }
   downloadBlackbox(...a: Parameters<MockBfStorage["downloadBlackbox"]>) { return this.bfStorage.downloadBlackbox(...a); }
   eraseDataflash() { return this.bfStorage.eraseDataflash(); }
   getProfiles() { return this.bfStorage.getProfiles(); }
   selectProfile(...a: Parameters<MockBfStorage["selectProfile"]>) { return this.bfStorage.selectProfile(...a); }
+  getProfileName(...a: Parameters<MockBfStorage["getProfileName"]>) { return this.bfStorage.getProfileName(...a); }
+  setProfileName(...a: Parameters<MockBfStorage["setProfileName"]>) { return this.bfStorage.setProfileName(...a); }
+  copyProfile(...a: Parameters<MockBfStorage["copyProfile"]>) { return this.bfStorage.copyProfile(...a); }
   getVtxPowerLevels() { return this.bfStorage.getVtxPowerLevels(); }
 }

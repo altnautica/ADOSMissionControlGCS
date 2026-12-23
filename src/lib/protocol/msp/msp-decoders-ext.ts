@@ -2,7 +2,7 @@
  * Extended MSP response payload decoders.
  *
  * Decoders for motor telemetry, dataflash reads, debug values,
- * GPS satellite info, UID, VTX table entries, and MCU info.
+ * GPS satellite info, VTX table entries, and MCU info.
  *
  * Pure functions — each takes a DataView of the MSP response payload
  * (NOT the full MSP frame) and returns a typed object.
@@ -68,10 +68,6 @@ export interface MspGpsSvInfo {
   svId: number;
   quality: number;
   cno: number;
-}
-
-export interface MspUid {
-  uid: number[];
 }
 
 
@@ -217,19 +213,6 @@ export function decodeMspGpsSvInfo(dv: DataView): MspGpsSvInfo[] {
   }
 
   return result;
-}
-
-/**
- * MSP_UID (160)
- * 3x U32 unique chip ID
- */
-export function decodeMspUid(dv: DataView): MspUid {
-  const uid: number[] = [];
-  const count = Math.min(3, Math.floor(dv.byteLength / 4));
-  for (let i = 0; i < count; i++) {
-    uid.push(readU32(dv, i * 4));
-  }
-  return { uid };
 }
 
 /**

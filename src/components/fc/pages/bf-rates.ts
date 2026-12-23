@@ -51,6 +51,8 @@ export const bfRatesPage: FcPageSpec = {
       fields: [
         { param: "BF_THROTTLE_MID", label: "throttleMid", unit: "%", step: 1 }, { param: "BF_THROTTLE_EXPO", label: "throttleExpo", unit: "%", step: 1 },
         { param: "BF_THROTTLE_LIMIT_TYPE", label: "throttleLimit" }, { param: "BF_THROTTLE_LIMIT_PERCENT", label: "throttleLimitAt", unit: "%", step: 1 },
+        // Part of the PID profile since Betaflight 4.4.
+        { param: "BF_RATES_TPA_RATE", label: "tpaRate", unit: "%", step: 1 }, { param: "BF_RATES_TPA_BREAKPOINT", label: "tpaBreakpoint", unit: "µs", step: 10 },
       ],
     },
   ],

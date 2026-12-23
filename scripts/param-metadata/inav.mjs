@@ -24,7 +24,14 @@ const TYPE_MAP = {
 };
 const ON_OFF = [[0, "OFF"], [1, "ON"]];
 /** Read once at start-up: a new value works after a restart. settings.yaml does not say so. */
-const NEEDS_RESTART = new Set(["motor_pwm_protocol", "receiver_type", "serialrx_provider"]);
+const NEEDS_RESTART = new Set([
+  "motor_pwm_protocol", "servo_protocol", "servo_pwm_rate", "servo_center_pulse", "platform_type",
+  "receiver_type", "serialrx_provider", "telemetry_inverted", "telemetry_halfduplex",
+  "looptime", "i2c_speed", "gyro_to_use",
+  "acc_hardware", "baro_hardware", "mag_hardware", "rangefinder_hardware", "opflow_hardware", "pitot_hardware",
+  "align_board_roll", "align_board_pitch", "align_board_yaw", "align_opflow",
+  "align_mag", "align_mag_roll", "align_mag_pitch", "align_mag_yaw", "mag_declination",
+]);
 
 /** Parse a numeric literal; undefined for symbolic macros / non-numbers. */
 function numOrNull(v) {

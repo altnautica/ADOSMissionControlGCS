@@ -65,6 +65,7 @@ export const INAV_VEHICLE_INFO: Omit<VehicleInfo, "vehicleClass" | "vehicleType"
   firmwareType: "inav",
   firmwareVersionString: "INAV 9.1.0 (MSP API 2.5)",
   systemId: 1, componentId: 1, autopilotType: 0,
+  hardwareUid: "2c0041000f51373038363233",
 };
 
 // ── Config interface ──────────────────────────────────────────
@@ -105,6 +106,8 @@ export function seedSettings(vehicleClass: INavVehicleClass): Map<string, Settin
   set("nav_poshold_user_control_mode",        SettingType.UINT8,  0);
   set("nav_wp_max_distance_between_points",   SettingType.UINT32, 10000);
   set("platform_type",                        SettingType.UINT8,  vehicleClass === "plane" ? 1 : 0);
+  set("name",                                 SettingType.STRING, vehicleClass === "plane" ? "WING 1" : "QUAD 1");
+  set("pilot_name",                           SettingType.STRING, "");
   set("motor_count",                          SettingType.UINT8,  vehicleClass === "plane" ? 1 : 4);
   set("servo_count",                          SettingType.UINT8,  vehicleClass === "plane" ? 5 : 0);
   set("safehome_max_distance",                SettingType.UINT32, 20000);

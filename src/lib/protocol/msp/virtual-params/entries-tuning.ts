@@ -11,7 +11,7 @@ import {
   MSP_RC_TUNING, MSP_SET_RC_TUNING,
   MSP_FILTER_CONFIG, MSP_SET_FILTER_CONFIG,
   MSP_ADVANCED_CONFIG, MSP_SET_ADVANCED_CONFIG,
-  getU16, getS16, setU16,
+  MSP_SIMPLIFIED_TUNING, MSP_SET_SIMPLIFIED_TUNING,
   u8Param, u16Param,
   type VirtualParamDef,
 } from "./types";
@@ -19,10 +19,10 @@ import {
 const entries: Array<[string, VirtualParamDef]> = [];
 
 // ── PID params (MSP_PID=112, MSP_SET_PID=202) ──
-// Payload: 3 bytes per axis. Axes: ROLL=0, PITCH=1, YAW=2, ALT=3, POS=4, POSR=5, NAVR=6, LEVEL=7, MAG=8, VEL=9
+// Payload: 3 bytes per axis, in `pidIndex_e` order.
 // Axis n: P at n*3, I at n*3+1, D at n*3+2
 
-const PID_AXES = ['ROLL', 'PITCH', 'YAW', 'ALT', 'POS', 'POSR', 'NAVR', 'LEVEL', 'MAG', 'VEL'] as const;
+const PID_AXES = ['ROLL', 'PITCH', 'YAW', 'LEVEL', 'MAG'] as const;
 for (let ax = 0; ax < PID_AXES.length; ax++) {
   const name = PID_AXES[ax];
   entries.push([`BF_PID_${name}_P`, u8Param(MSP_PID, MSP_SET_PID, ax * 3, ax * 3, `${name} P gain`, 0, 255)]);
@@ -37,6 +37,54 @@ const FF_AXES = [['ROLL', 32], ['PITCH', 34], ['YAW', 36]] as const;
 for (const [name, offset] of FF_AXES) {
   entries.push([`BF_PID_${name}_F`, u16Param(MSP_PID_ADVANCED, MSP_SET_PID_ADVANCED, offset, offset, `${name} feedforward`, 0, 2000)]);
 }
+
+// ── The rest of the advanced tuning (MSP_PID_ADVANCED=94) ──
+const advanced8 = (offset: number, description: string, min: number, max: number) => u8Param(MSP_PID_ADVANCED, MSP_SET_PID_ADVANCED, offset, offset, description, min, max);
+/** Betaflight 4.4 moved the throttle attenuation here from the rate profile. */
+const API_4_4 = 45;
+entries.push(
+  ['BF_ANGLE_LIMIT', advanced8(17, 'Self-level angle limit', 10, 90)],
+  // Thousandths up to Betaflight 4.3, tenths since.
+  ['BF_ANTI_GRAVITY_GAIN', u16Param(MSP_PID_ADVANCED, MSP_SET_PID_ADVANCED, 21, 21, 'Anti-gravity gain', 0, 30000)],
+  ['BF_ITERM_RELAX', advanced8(27, 'I term relax axes', 0, 4)],
+  ['BF_ITERM_RELAX_TYPE', advanced8(28, 'I term relax follows', 0, 1)],
+  ['BF_THROTTLE_BOOST', advanced8(30, 'Throttle boost', 0, 100)],
+  // The other D gain: the lower one up to Betaflight 4.5, the higher one since.
+  ['BF_PID_ROLL_D2', advanced8(39, 'Roll second D gain', 0, 250)],
+  ['BF_PID_PITCH_D2', advanced8(40, 'Pitch second D gain', 0, 250)],
+  ['BF_PID_YAW_D2', advanced8(41, 'Yaw second D gain', 0, 250)],
+  ['BF_PID_D2_GAIN', advanced8(42, 'D boost gain', 0, 100)],
+  ['BF_PID_D2_ADVANCE', advanced8(43, 'D boost advance', 0, 200)],
+  ['BF_ITERM_RELAX_CUTOFF', advanced8(46, 'I term relax cutoff', 1, 50)],
+  ['BF_MOTOR_OUTPUT_LIMIT', advanced8(47, 'Motor output limit', 1, 100)],
+  // -1 keeps the profile whatever the battery, 0 leaves it to the operator.
+  ['BF_AUTO_PROFILE_CELLS', { ...advanced8(48, 'Battery cells of this profile', -1, 8), type: 'int8', decode: (p) => (p[48] << 24) >> 24 }],
+  ['BF_DYN_IDLE_MIN_RPM', advanced8(49, 'Dynamic idle', 0, 200)],
+  ['BF_TPA_MODE', { ...advanced8(57, 'Throttle attenuation of', 0, 2), since: API_4_4 }],
+  ['BF_TPA_RATE', { ...advanced8(58, 'Throttle attenuation', 0, 100), since: API_4_4 }],
+  ['BF_TPA_BREAKPOINT', { ...u16Param(MSP_PID_ADVANCED, MSP_SET_PID_ADVANCED, 59, 59, 'Throttle attenuation from', 1000, 2000), since: API_4_4 }],
+  ['BF_RATES_TPA_RATE', { ...u8Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 5, 5, 'Throttle attenuation', 0, 100), until: API_4_4 }],
+  ['BF_RATES_TPA_BREAKPOINT', { ...u16Param(MSP_RC_TUNING, MSP_SET_RC_TUNING, 8, 8, 'Throttle attenuation from', 1000, 2000), until: API_4_4 }],
+);
+
+// ── Tuning sliders (MSP_SIMPLIFIED_TUNING=140, MSP_SET_SIMPLIFIED_TUNING=141) ──
+// The firmware works the gains and filter cutoffs out from these as they arrive.
+const slider = (offset: number, description: string, min = 0, max = 200) => u8Param(MSP_SIMPLIFIED_TUNING, MSP_SET_SIMPLIFIED_TUNING, offset, offset, description, min, max);
+entries.push(
+  ['BF_SIMPLIFIED_PIDS_MODE', slider(0, 'Sliders set the gains of', 0, 2)],
+  ['BF_SIMPLIFIED_MASTER', slider(1, 'All gains')],
+  ['BF_SIMPLIFIED_PITCH_D', slider(2, 'Pitch D against roll')],
+  ['BF_SIMPLIFIED_I', slider(3, 'I gains')],
+  ['BF_SIMPLIFIED_D', slider(4, 'D gains')],
+  ['BF_SIMPLIFIED_PI', slider(5, 'P and I gains')],
+  ['BF_SIMPLIFIED_D2', slider(6, 'Second D gains')],
+  ['BF_SIMPLIFIED_F', slider(7, 'Stick response')],
+  ['BF_SIMPLIFIED_PITCH_PI', slider(8, 'Pitch P and I against roll')],
+  ['BF_SIMPLIFIED_DTERM_FILTER', slider(17, 'D-term filter slider in use', 0, 1)],
+  ['BF_SIMPLIFIED_DTERM_FILTER_MULTIPLIER', slider(18, 'D-term filter cutoffs', 10, 200)],
+  ['BF_SIMPLIFIED_GYRO_FILTER', slider(35, 'Gyro filter slider in use', 0, 1)],
+  ['BF_SIMPLIFIED_GYRO_FILTER_MULTIPLIER', slider(36, 'Gyro filter cutoffs', 10, 200)],
+);
 
 // ── RC Tuning (MSP_RC_TUNING=111, MSP_SET_RC_TUNING=204) ──
 // Read offsets match decodeMspRcTuning; write offsets match encodeMspSetRcTuning.
@@ -259,10 +307,10 @@ entries.push([
 
 // The low-pass and notch filters of the D term and of yaw are part of the PID
 // profile; the gyro filters in the same message are not.
-const PID_PROFILE = /^BF_(PID_(?!PROCESS)|DTERM_|YAW_LPF_)/;
+const FILTER_IN_PROFILE = /^BF_(DTERM_|YAW_LPF_)/;
 for (const [name, def] of entries) {
   if (def.readCmd === MSP_RC_TUNING) def.profile = 'rate';
-  else if (PID_PROFILE.test(name)) def.profile = 'pid';
+  else if (def.readCmd === MSP_PID || def.readCmd === MSP_PID_ADVANCED || def.readCmd === MSP_SIMPLIFIED_TUNING || FILTER_IN_PROFILE.test(name)) def.profile = 'pid';
 }
 
 export { entries };

@@ -14,6 +14,7 @@ import { MSPAdapter } from '../msp-adapter'
 import { MSP } from '../msp/msp-constants'
 import { INAV_MSP } from '../msp/msp-decoders-inav'
 import { encodeResponseV1, encodeResponseV2 } from '../msp/msp-codec'
+import { connectBoard } from '../../../../tests/helpers/fake-msp-board'
 import type { Transport, TransportEventMap } from '../types'
 
 const ascii = (s: string) => new TextEncoder().encode(s)
@@ -95,6 +96,16 @@ describe('MSP adapter facets', () => {
     replies.set(INAV_MSP.MSP2_INAV_MIXER, mixerReply(1))
     expect((await adapter.selectMixerProfile(1)).success).toBe(true)
     expect(adapter.getVehicleInfo()?.vehicleClass).toBe('plane')
+  })
+
+  it.each([
+    ['its bytes in memory order', [0x2c, 0, 0x41, 0, 0x0f, 0x51, 0x37, 0x30, 0x38, 0x36, 0x32, 0x33], '2c0041000f51373038363233'],
+    ['none where the board refuses the question', () => null, undefined],
+  ])('gives the hardware id as %s', async (_name, uid, expected) => {
+    const link = await connectBoard('BTFL', { replies: [[MSP.MSP_UID, uid]] })
+    adapter = link.adapter
+    expect(link.vehicleInfo.firmwareType).toBe('betaflight')
+    expect(link.vehicleInfo.hardwareUid).toBe(expected)
   })
 
   it('carries the MSP and iNav facets on an iNav board', async () => {

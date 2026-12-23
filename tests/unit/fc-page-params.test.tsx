@@ -259,6 +259,33 @@ describe("page specs", () => {
     expect(shared).toEqual([]);
   });
 
+  it("offer every Betaflight setting the adapter reads", async () => {
+    // Left to the full list: board wiring, debugging, a gain that needs compass hold. The blackbox page has a control of its own.
+    const elsewhere = /^BF_(PID_MAG_|MOTOR_PWM_INVERSION|GYRO_TO_USE|DEBUG_MODE|BLACKBOX_(RATE|P_DENOM))/;
+    const offered = new Set<string>();
+    for (const entry of specPages) for (const group of (await entry.spec!()).groups) for (const field of group.fields ?? []) offered.add(field.param);
+    expect([...VIRTUAL_PARAMS.keys()].filter((name) => !offered.has(name) && !elsewhere.test(name))).toEqual([]);
+  });
+
+  it.each(["copter", "plane"] as const)("offer each iNav setting on one page of a %s", async (vehicleClass) => {
+    const protocol = new INavMockProtocol({ vehicleClass });
+    const pagesOf = new Map<string, string[]>();
+    for (const entry of shownPages(protocol).filter((e) => e.spec)) {
+      const { resolved } = await specNames(entry, protocol, metadataNames("inav"));
+      for (const name of resolved) pagesOf.set(name, [...(pagesOf.get(name) ?? []), entry.id]);
+    }
+    // The braking curve is drawn against the lean the vehicle is allowed.
+    expect([...pagesOf].filter(([name, ids]) => ids.length > 1 && name !== "nav_mc_bank_angle")).toEqual([]);
+    const wanted = [
+      "platform_type", "mixer_automated_switch", "mixer_switch_trans_timer", "servo_protocol", "servo_pwm_rate", "looptime",
+      "align_board_roll", "align_board_pitch", "align_board_yaw", "align_mag", "baro_hardware", "mag_hardware", "pitot_hardware", "rangefinder_hardware", "opflow_hardware",
+      "safehome_usage_mode", "safehome_max_distance", "throttle_scale", "telemetry_inverted", "mavlink_sysid",
+      ...[...metadataNames("inav")].filter((name) => name.startsWith("geozone_") && !(name === "geozone_mr_stop_distance" && vehicleClass === "plane")),
+      ...(vehicleClass === "copter" ? ["nav_mc_pos_deceleration_time"] : ["nav_fw_control_smoothness"]),
+    ];
+    expect(wanted.filter((name) => !pagesOf.has(name))).toEqual([]);
+  });
+
   it("name only settings iNav has", async () => {
     const settingNames = metadataNames("inav");
     const protocol = new INavMockProtocol({ vehicleClass: "plane" });

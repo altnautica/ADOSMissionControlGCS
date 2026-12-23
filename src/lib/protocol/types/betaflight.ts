@@ -56,6 +56,15 @@ export interface MspVtxTablePowerLevel {
   powerLabel: string;
 }
 
+/** The bands and power steps a video transmitter is set by; every band has `channels` frequencies. */
+export interface BfVtxTable {
+  channels: number;
+  bands: MspVtxTableBand[];
+  powerLevels: MspVtxTablePowerLevel[];
+}
+
+export type BfProfileKind = "pid" | "rate";
+
 /** The PID and rate profiles in use, counted from 0, and how many the firmware has. */
 export interface BfProfiles {
   pid: number;

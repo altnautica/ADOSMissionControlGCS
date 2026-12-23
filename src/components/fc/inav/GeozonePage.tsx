@@ -21,6 +21,8 @@ import { noteRestartNeeded } from "@/lib/fc/vehicle-restart";
 import { isMspRefusal } from "@/lib/protocol/msp/msp-serial-queue";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
+import { NO_SETTINGS, heldChanges, readHeld, useHeldFields, type HeldSettings } from "@/components/fc/msp/held-fields";
+import { inavGeozoneFields } from "@/components/fc/pages/inav-table-fields";
 import { FeatureOffNotice } from "./FeatureOffNotice";
 import { INAV_FEATURE } from "./inav-features";
 import type { LatLng } from "@/components/fc/visuals/MapVisual";
@@ -28,7 +30,12 @@ import type { LatLng } from "@/components/fc/visuals/MapVisual";
 
 const MapVisual = dynamic(() => import("@/components/fc/visuals/MapVisual").then((m) => m.MapVisual), { ssr: false });
 
-const EMPTY: EditedZone[] = [];
+interface Geozones {
+  zones: EditedZone[];
+  held: HeldSettings;
+}
+const EMPTY: Geozones = { zones: [], held: NO_SETTINGS };
+const count = (draft: Geozones, saved: Geozones) => countRows(draft.zones, saved.zones) + heldChanges(draft.held, saved.held);
 /** Centimetres; what a circle starts with. */
 const FIRST_RADIUS = 10_000;
 
@@ -36,48 +43,52 @@ export function GeozonePage() {
   const t = useTranslations("fcTables");
   const tPage = useTranslations("fcPages");
   const [picked, setPicked] = useState<number | null>(null);
-  const read = useCallback(async (protocol: DroneProtocol) => {
+  const fields = useHeldFields(inavGeozoneFields);
+  const read = useCallback(async (protocol: DroneProtocol): Promise<Geozones> => {
     try {
       const { zones, vertices } = await inavOf(protocol).downloadGeozones();
-      return zonesFromFc(zones, vertices);
+      return { zones: zonesFromFc(zones, vertices), held: await readHeld(protocol, inavGeozoneFields) };
     } catch (err) {
       throw isMspRefusal(err) ? new Error(t("geozonesNeed")) : err;
     }
   }, [t]);
-  const write = useCallback(async (protocol: DroneProtocol, draft: EditedZone[], saved: EditedZone[]) => {
-    const { zones, vertices } = zoneChanges(draft, saved);
+  const write = useCallback(async (protocol: DroneProtocol, draft: Geozones, saved: Geozones) => {
+    await fields.write(protocol, draft.held, saved.held);
+    if (countRows(draft.zones, saved.zones) === 0) return;
+    const { zones, vertices } = zoneChanges(draft.zones, saved.zones);
     accepted(await inavOf(protocol).uploadGeozones(zones, vertices));
     noteRestartNeeded(protocol, tPage("geozones"));
-  }, [tPage]);
+  }, [tPage, fields]);
   const problemText = (zone: EditedZone) => {
     const problem = zoneProblem(zone);
     return problem && t(`zoneProblem.${problem}`, { n: zone.number + 1 });
   };
-  const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<EditedZone[]>({
-    id: "geozone", initial: EMPTY, read, write, count: countRows,
-    problem: (zones) => {
+  const { draft: { zones, held }, saved, setDraft, hasLoaded, page } = useDraftPage<Geozones>({
+    id: "geozone", initial: EMPTY, read, write, count,
+    problem: ({ zones, held }, before) => {
       const shape = zones.map(problemText).find((text) => text !== null);
       if (shape) return shape;
       const used = verticesUsed(zones);
-      return used > GEOZONE_VERTICES_MAX ? t("zoneVertices", { used, max: GEOZONE_VERTICES_MAX }) : null;
+      return used > GEOZONE_VERTICES_MAX ? t("zoneVertices", { used, max: GEOZONE_VERTICES_MAX }) : fields.problem(held, before.held);
     },
   });
-  const at = Math.max(0, draft.findIndex((z) => z.number === picked));
-  const zone: EditedZone | undefined = draft[at];
+  const setZones = (next: (zones: EditedZone[]) => EditedZone[]) => setDraft((d) => ({ ...d, zones: next(d.zones) }));
+  const at = Math.max(0, zones.findIndex((z) => z.number === picked));
+  const zone: EditedZone | undefined = zones[at];
   const locked = page.loading;
-  const change = (patch: Partial<EditedZone>) => setDraft((d) => replaceAt(d, at, patch));
+  const change = (patch: Partial<EditedZone>) => setZones((d) => replaceAt(d, at, patch));
   const circle = zone?.shape === GEOZONE_SHAPE.CIRCULAR;
   const press = ([lat, lon]: LatLng) => {
     if (circle) change({ corners: [{ lat, lon }], radius: zone.radius || FIRST_RADIUS });
     else change({ corners: [...zone.corners, { lat, lon }] });
   };
   const add = () => {
-    const next = newZone(draft);
-    setDraft((d) => [...d, next]);
+    const next = newZone(zones);
+    setZones((d) => [...d, next]);
     setPicked(next.number);
   };
   const isChanged = (key: keyof EditedZone) => {
-    const before = saved.find((z) => z.number === zone?.number);
+    const before = saved.zones.find((z) => z.number === zone?.number);
     return zone !== undefined && before?.[key] !== zone[key];
   };
   return (
@@ -87,7 +98,7 @@ export function GeozonePage() {
       help={tPage("geozonesHelp")}
       visual={
         <MapVisual
-          areas={draft.map((z) => ({
+          areas={zones.map((z) => ({
             id: String(z.number), points: z.corners.map((c) => [c.lat, c.lon] as const), selected: z.number === zone?.number,
             radius: z.shape === GEOZONE_SHAPE.CIRCULAR ? z.radius / 100 : undefined, tone: z.type === GEOZONE_TYPE.INCLUSIVE ? "keep" : "avoid",
           }))}
@@ -105,12 +116,12 @@ export function GeozonePage() {
         <FeatureOffNotice bit={INAV_FEATURE.GEOZONE} />
         <Card
           title={t("zones")}
-          state={!hasLoaded ? "loading" : draft.length === 0 ? "empty" : "ready"}
+          state={!hasLoaded ? "loading" : zones.length === 0 ? "empty" : "ready"}
           emptyText={t("noZones")}
           className="h-auto"
-          trailing={<Button variant="secondary" size="sm" icon={<Plus size={13} />} disabled={locked || !hasLoaded || draft.length >= GEOZONE_MAX} onClick={add}>{t("addZone")}</Button>}
+          trailing={<Button variant="secondary" size="sm" icon={<Plus size={13} />} disabled={locked || !hasLoaded || zones.length >= GEOZONE_MAX} onClick={add}>{t("addZone")}</Button>}
         >
-          {draft.map((z, i) => (
+          {zones.map((z, i) => (
             <div key={z.number} className={cn("flex items-center gap-2 rounded-md pr-1", z.number === zone?.number && "bg-bg-tertiary")}>
               <button type="button" aria-pressed={z.number === zone?.number} onClick={() => setPicked(z.number)}
                 className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs focus-ring">
@@ -119,7 +130,7 @@ export function GeozonePage() {
                 <span className="truncate text-text-tertiary">{t(z.type === GEOZONE_TYPE.INCLUSIVE ? "stayInside" : "keepOut")}</span>
                 <span className="ml-auto font-mono text-text-tertiary">{z.minAlt / 100}–{z.maxAlt === 0 ? "∞" : z.maxAlt / 100} m</span>
               </button>
-              <RemoveButton label={t("removeZone", { n: z.number + 1 })} disabled={locked} onClick={() => setDraft((d) => removeAt(d, i))} />
+              <RemoveButton label={t("removeZone", { n: z.number + 1 })} disabled={locked} onClick={() => setZones((d) => removeAt(d, i))} />
             </div>
           ))}
         </Card>
@@ -153,6 +164,7 @@ export function GeozonePage() {
             {problemText(zone) && <p className="mt-1 text-xs text-status-warning">{problemText(zone)}</p>}
           </Card>
         )}
+        {fields.cards(held, saved.held, locked, (next) => setDraft((d) => ({ ...d, held: next(d.held) })))}
       </div>
     </FcPage>
   );

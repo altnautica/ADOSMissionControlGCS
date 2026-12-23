@@ -8,7 +8,16 @@
 
 // Read commands
 export const MSP_BATTERY_CONFIG = 32;
+export const MSP_BOARD_ALIGNMENT_CONFIG = 38;
+export const MSP_CURRENT_METER_CONFIG = 40;
 export const MSP_MIXER_CONFIG = 42;
+export const MSP_RSSI_CONFIG = 50;
+export const MSP_VOLTAGE_METER_CONFIG = 56;
+export const MSP_RXFAIL_CONFIG = 77;
+export const MSP_OSD_CONFIG = 84;
+export const MSP_RC_DEADBAND = 125;
+export const MSP_SENSOR_ALIGNMENT = 126;
+export const MSP_SIMPLIFIED_TUNING = 140;
 export const MSP_FEATURE_CONFIG = 36;
 export const MSP_ARMING_CONFIG = 61;
 export const MSP_FAILSAFE_CONFIG = 75;
@@ -40,6 +49,16 @@ export const MSP_SET_MOTOR_CONFIG = 222;
 export const MSP_SET_GPS_CONFIG = 223;
 export const MSP_SET_GPS_RESCUE = 225;
 export const MSP_SET_BEEPER_CONFIG = 185;
+export const MSP_SET_BOARD_ALIGNMENT_CONFIG = 39;
+export const MSP_SET_CURRENT_METER_CONFIG = 41;
+export const MSP_SET_MIXER_CONFIG = 43;
+export const MSP_SET_RSSI_CONFIG = 51;
+export const MSP_SET_VOLTAGE_METER_CONFIG = 57;
+export const MSP_SET_RXFAIL_CONFIG = 78;
+export const MSP_SET_OSD_CONFIG = 85;
+export const MSP_SET_SIMPLIFIED_TUNING = 141;
+export const MSP_SET_RC_DEADBAND = 218;
+export const MSP_SET_SENSOR_ALIGNMENT = 220;
 
 // ── Types ────────────────────────────────────────────────────
 
@@ -57,6 +76,11 @@ export interface VirtualParamDef {
    * not zero.
    */
   readEnd: number;
+  /** Whether the reply holds this param, where a length alone does not say: a list of unknown size comes before it. */
+  present?: (payload: Uint8Array) => boolean;
+  /** MSP API versions (1.x) whose reply still has the field but no longer means it: `until` is the first without, `since` the first with it. */
+  since?: number;
+  until?: number;
   /** The firmware reports this value but does not accept writes to it. */
   readOnly?: boolean;
   /** The value is the state of an attached device, which follows a write only after the device answers. */
@@ -71,10 +95,17 @@ export interface VirtualParamDef {
    */
   encode: (value: number, writePayload: Uint8Array) => Uint8Array;
   /** Data type for UI hints */
-  type: 'uint8' | 'uint16' | 'int16' | 'uint32' | 'float';
+  type: 'uint8' | 'int8' | 'uint16' | 'int16' | 'uint32' | 'float';
   min?: number;
   max?: number;
   description?: string;
+}
+
+/** Whether a flight controller of this MSP API version reports the param in this reply. */
+export function isReported(def: VirtualParamDef, payload: Uint8Array, apiMinor: number): boolean {
+  if (def.since !== undefined && apiMinor < def.since) return false;
+  if (def.until !== undefined && apiMinor >= def.until) return false;
+  return payload.length >= def.readEnd && (def.present?.(payload) ?? true);
 }
 
 // ── Payload read/write helpers ───────────────────────────────
@@ -187,4 +218,9 @@ export function u32Param(
     type: 'uint32',
     description,
   };
+}
+
+/** A signed 16-bit field, at the same place in the reply and in the write. */
+export function s16Param(readCmd: number, writeCmd: number, offset: number, description: string, min: number, max: number): VirtualParamDef {
+  return { ...u16Param(readCmd, writeCmd, offset, offset, description, min, max), decode: (p) => getS16(p, offset), type: 'int16' };
 }

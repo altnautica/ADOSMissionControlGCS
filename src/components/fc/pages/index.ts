@@ -16,8 +16,8 @@ import dynamic from "next/dynamic";
 import {
   Activity, ArrowDownToLine, ArrowLeftRight, AudioWaveform, BarChart3, Battery, Bird, Box, Braces, Bug, Cable, Camera, Compass, Cpu, Crosshair, EthernetPort, Fan,
   Gauge, Grab, HardDrive, HeartPulse, Home, IdCard, Layers, Lightbulb, MapPin, MessageSquareText, Monitor, Move3d, Navigation,
-  Network, Plane, PlaneTakeoff, Radar, Radio, Route, Sailboat, Scale, ScrollText, Settings, Share2, Shield, ShieldAlert, ShieldCheck, Sliders,
-  SlidersHorizontal, Stethoscope, Terminal, Thermometer, ToggleLeft, ToggleRight, Umbrella, Wand2, Waves, Wifi, Wind, Zap,
+  Network, Plane, PlaneTakeoff, Radar, Radio, RadioTower, Route, Sailboat, Scale, ScrollText, Settings, Share2, Shield, ShieldAlert, ShieldCheck, Sliders,
+  SlidersHorizontal, Stethoscope, Table, Terminal, Thermometer, ToggleLeft, ToggleRight, Umbrella, Wand2, Waves, Wifi, Wind, Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
@@ -83,10 +83,11 @@ export const FC_PAGES: readonly FcPageEntry[] = [
   { id: "outputs", section: "airframe", labelKey: "outputs", icon: Cpu, when: { firmware: ["ardupilot", "other"] }, ...specPage(() => import("./outputs").then((m) => m.outputsPage)) },
   { id: "outputs", section: "airframe", labelKey: "actuators", icon: Cpu, when: { firmware: ["px4"] }, ...specPage(() => import("./outputs").then((m) => m.actuatorsPage)) },
   { id: "bf-motors", section: "airframe", labelKey: "motorsEsc", icon: Cpu, when: { capability: "supportsMspMotors", firmware: NOT_INAV }, ...specPage(() => import("./bf-motors").then((m) => m.bfMotorsPage)) },
+  { id: "bf-alignment", section: "airframe", labelKey: "bfAlignment", icon: Move3d, when: { capability: "supportsBetaflightConfig" }, ...specPage(() => import("./bf-alignment").then((m) => m.bfAlignmentPage)) },
   { id: "bf-motors", section: "airframe", labelKey: "motorsEsc", icon: Cpu, when: { capability: "supportsMspMotors", firmware: ["inav"] }, ...specPage(() => import("./inav-motors").then((m) => m.inavMotorsPage)) },
-  { id: "inav-mixer-profile", section: "airframe", labelKey: "inavMixerProfile", icon: Cpu, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/MixerPage").then((m) => m.MixerPage)) },
+  { id: "inav-mixer-profile", section: "airframe", labelKey: "inavMixerProfile", icon: Cpu, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/MixerPage").then((m) => m.MixerPage)), spec: () => import("./inav-table-fields").then((m) => m.inavMixerFields) },
   { id: "inav-output-mapping", section: "airframe", labelKey: "inavOutputMapping", icon: Cpu, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/OutputMappingPage").then((m) => m.OutputMappingPage)) },
-  { id: "inav-servos", section: "airframe", labelKey: "inavServos", icon: Sliders, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/ServosPage").then((m) => m.ServosPage)) },
+  { id: "inav-servos", section: "airframe", labelKey: "inavServos", icon: Sliders, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/ServosPage").then((m) => m.ServosPage)), spec: () => import("./inav-table-fields").then((m) => m.inavServoFields) },
   { id: "ap-heli", section: "airframe", labelKey: "apHeli", icon: Fan, when: { capability: "supportsEkfConfig", vehicleType: 4 }, ...specPage(() => import("./ap-heli").then((m) => m.heliPage)) },
   { id: "vtol", section: "airframe", labelKey: "vtol", icon: Plane, when: { capability: "supportsVtolConfig", vehicleClasses: ["plane", "vtol"] }, ...specPage(() => import("./vtol").then((m) => m.vtolPage)) },
   { id: "px4-vtol", section: "airframe", labelKey: "px4Vtol", icon: ArrowLeftRight, when: { capability: "supportsPx4Tuning", vehicleClasses: ["vtol"] }, ...specPage(() => import("./px4-vtol").then((m) => m.px4VtolPage)) },
@@ -96,8 +97,9 @@ export const FC_PAGES: readonly FcPageEntry[] = [
   { id: "ap-esc", section: "airframe", labelKey: "apEsc", icon: Zap, when: { firmware: ["ardupilot"] }, ...specPage(() => import("./ap-esc").then((m) => m.escPage)) },
 
   { id: "receiver", section: "radio", labelKey: "receiver", icon: Radio, when: { capability: "supportsReceiver", firmware: MAVLINK }, ...specPage(() => import("./receiver").then((m) => m.receiverPage)) },
-  { id: "receiver", section: "radio", labelKey: "receiver", icon: Radio, when: { capability: "supportsReceiver", firmware: ["betaflight"] }, component: page(() => import("@/components/fc/betaflight/ReceiverPage").then((m) => m.ReceiverPage)) },
+  { id: "receiver", section: "radio", labelKey: "receiver", icon: Radio, when: { capability: "supportsReceiver", firmware: ["betaflight"] }, component: page(() => import("@/components/fc/betaflight/ReceiverPage").then((m) => m.ReceiverPage)), spec: () => import("./bf-receiver").then((m) => m.bfReceiverPage) },
   { id: "receiver", section: "radio", labelKey: "receiver", icon: Radio, when: { facet: "inav" }, ...specPage(() => import("./inav-receiver").then((m) => m.inavReceiverPage)) },
+  { id: "inav-telemetry", section: "radio", labelKey: "inavTelemetry", icon: RadioTower, when: { facet: "inav" }, ...specPage(() => import("./inav-telemetry").then((m) => m.inavTelemetryPage)) },
   { id: "modes", section: "radio", labelKey: "flightModes", icon: SlidersHorizontal, when: { capability: "supportsFlightModes", firmware: MAVLINK }, ...specPage(() => import("./modes").then((m) => m.modesPage)) },
   { id: "ap-sub-pilot", section: "radio", labelKey: "subPilot", icon: SlidersHorizontal, when: { firmware: ["ardupilot"], vehicleClasses: ["sub"] }, ...specPage(() => import("./ap-sub-pilot").then((m) => m.subPilotPage)) },
   { id: "aux-modes", section: "radio", labelKey: "auxModes", icon: ToggleLeft, when: { capability: "supportsAuxModes" }, component: page(() => import("@/components/fc/msp/AuxModesPage").then((m) => m.AuxModesPage)) },
@@ -110,6 +112,7 @@ export const FC_PAGES: readonly FcPageEntry[] = [
 
   { id: "calibrate", section: "sensors", labelKey: "calibrate", icon: Move3d, component: page(() => import("@/components/fc/calibration/CalibrationPanel").then((m) => m.CalibrationPanel)) },
   { id: "sensors", section: "sensors", labelKey: "sensors", icon: Gauge, when: { firmware: MAVLINK }, ...specPage(() => import("./sensors").then((m) => m.sensorsPage)) },
+  { id: "inav-board", section: "sensors", labelKey: "inavBoard", icon: Move3d, when: { facet: "inav" }, ...specPage(() => import("./inav-board").then((m) => m.inavBoardPage)) },
   { id: "gps-config", section: "sensors", labelKey: "gpsConfig", icon: MapPin, when: { capability: "supportsGpsConfig", firmware: ["ardupilot"] }, ...specPage(() => import("./gps").then((m) => m.gpsPage)) },
   { id: "gps-config", section: "sensors", labelKey: "gpsConfig", icon: MapPin, when: { capability: "supportsGpsConfig", firmware: ["px4"] }, ...specPage(() => import("./gps").then((m) => m.px4GpsPage)) },
   { id: "gps-config", section: "sensors", labelKey: "gpsConfig", icon: MapPin, when: { capability: "supportsGpsConfig", firmware: ["betaflight"] }, ...specPage(() => import("./bf-gps").then((m) => m.bfGpsPage)) },
@@ -131,8 +134,8 @@ export const FC_PAGES: readonly FcPageEntry[] = [
   { id: "ap-precland", section: "safety", labelKey: "precland", icon: Crosshair, when: { firmware: ["ardupilot"], vehicleClasses: ["copter", "plane", "vtol"], anyParam: ["PLND_ENABLED"] }, ...specPage(() => import("./ap-precland").then((m) => m.preclandPage)) },
   { id: "ap-parachute", section: "safety", labelKey: "parachute", icon: Umbrella, when: { firmware: ["ardupilot"], vehicleClasses: ["copter", "plane", "vtol"] }, ...specPage(() => import("./ap-parachute").then((m) => m.parachutePage)) },
   { id: "ap-remote-id", section: "safety", labelKey: "remoteId", icon: IdCard, when: { firmware: ["ardupilot"], anyParam: ["DID_ENABLE"] }, ...specPage(() => import("./ap-remote-id").then((m) => m.remoteIdPage)) },
-  { id: "safehome", section: "safety", labelKey: "safehome", icon: Home, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/SafehomePage").then((m) => m.SafehomePage)) },
-  { id: "geozone", section: "safety", labelKey: "geozone", icon: MapPin, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/GeozonePage").then((m) => m.GeozonePage)) },
+  { id: "safehome", section: "safety", labelKey: "safehome", icon: Home, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/SafehomePage").then((m) => m.SafehomePage)), spec: () => import("./inav-table-fields").then((m) => m.inavSafehomeFields) },
+  { id: "geozone", section: "safety", labelKey: "geozone", icon: MapPin, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/GeozonePage").then((m) => m.GeozonePage)), spec: () => import("./inav-table-fields").then((m) => m.inavGeozoneFields) },
   { id: "adsb", section: "safety", labelKey: "adsb", icon: Radar, when: { capability: "supportsEkfConfig", vehicleClasses: ["copter", "plane", "vtol"] }, ...specPage(() => import("./adsb").then((m) => m.adsbPage)) },
 
   { id: "ekf3", section: "navigation", labelKey: "ekf3", icon: Compass, when: { capability: "supportsEkfConfig" }, ...specPage(() => import("./ekf").then((m) => m.ekfPage)) },
@@ -148,6 +151,7 @@ export const FC_PAGES: readonly FcPageEntry[] = [
   { id: "bf-pid", section: "tuning", labelKey: "pidTuning", icon: Activity, when: { capability: "supportsBetaflightConfig" }, ...specPage(() => import("./bf-pid").then((m) => m.bfPidPage)) },
   { id: "bf-filters", section: "tuning", labelKey: "filters", icon: AudioWaveform, when: { capability: "supportsBetaflightConfig" }, ...specPage(() => import("./bf-filters").then((m) => m.bfFiltersPage)) },
   { id: "rate-profiles", section: "tuning", labelKey: "rateProfiles", icon: Activity, when: { capability: "supportsRateProfiles", firmware: ["betaflight"] }, ...specPage(() => import("./bf-rates").then((m) => m.bfRatesPage)) },
+  { id: "bf-profiles", section: "tuning", labelKey: "bfProfiles", icon: Layers, when: { capability: "supportsBetaflightConfig" }, component: page(() => import("@/components/fc/betaflight/ProfilesPage").then((m) => m.ProfilesPage)), spec: () => import("./bf-profiles").then((m) => m.bfProfilesPage) },
   { id: "rate-profiles", section: "tuning", labelKey: "acroRates", icon: Gauge, when: { firmware: ["ardupilot", "px4"], vehicleClasses: ["copter", "plane", "vtol", "sub"], except: { px4: ["sub"] } }, ...specPage(() => import("./acro-rates").then((m) => m.acroRatesPage)) },
   { id: "px4-uuv", section: "tuning", labelKey: "px4Sub", icon: Waves, when: { firmware: ["px4"], vehicleClasses: ["sub"] }, ...specPage(() => import("./px4-uuv").then((m) => m.px4SubPage)) },
   { id: "ap-position", section: "tuning", labelKey: "positionControl", icon: Crosshair, when: { firmware: ["ardupilot"], vehicleClasses: ["copter", "sub", "plane", "vtol"], anyParam: ["ATC_ANG_RLL_P", "Q_A_ANG_RLL_P"] }, ...specPage(() => import("./ap-position").then((m) => m.positionPage)) },
@@ -182,12 +186,14 @@ export const FC_PAGES: readonly FcPageEntry[] = [
 
   { id: "osd", section: "display", labelKey: "osdEditor", icon: Layers, when: { capability: "supportsOsd", firmware: MAVLINK }, component: page(() => import("@/components/fc/osd/ApOsdPage").then((m) => m.ApOsdPage)) },
   { id: "osd", section: "display", labelKey: "osdEditor", icon: Layers, when: { capability: "supportsOsd", firmware: ["betaflight"] }, component: page(() => import("@/components/fc/betaflight/OsdPage").then((m) => m.OsdPage)) },
+  { id: "bf-osd-options", section: "display", labelKey: "osdOptions", icon: SlidersHorizontal, when: { capability: "supportsOsd", firmware: ["betaflight"], anyParam: ["BF_OSD_UNITS"] }, ...specPage(() => import("./bf-osd-options").then((m) => m.bfOsdOptionsPage)) },
   { id: "inav-osd", section: "display", labelKey: "inavOsd", icon: Layers, when: { facet: "inav" }, ...specPage(() => import("./inav-osd").then((m) => m.inavOsdPage)) },
   { id: "inav-custom-osd", section: "display", labelKey: "inavCustomOsd", icon: Monitor, when: { facet: "inav" }, component: page(() => import("@/components/fc/inav/CustomOsdPage").then((m) => m.CustomOsdPage)) },
   { id: "displayport-osd", section: "display", labelKey: "displayportOsd", icon: Monitor, when: { capability: "supportsDisplayPort" }, component: page(() => import("@/components/fc/osd/DisplayPortPage").then((m) => m.DisplayPortPage)) },
   { id: "led", section: "display", labelKey: "lights", icon: Lightbulb, when: { capability: "supportsLed", firmware: MAVLINK }, ...specPage(() => import("./led").then((m) => m.lightsPage)) },
   { id: "led", section: "display", labelKey: "ledStrip", icon: Lightbulb, when: { capability: "supportsLed", firmware: ["betaflight", "inav"] }, component: page(() => import("@/components/fc/msp/LedStripPage").then((m) => m.LedStripPage)) },
   { id: "vtx", section: "display", labelKey: "vtx", icon: Radio, when: { capability: "supportsVtx", firmware: NOT_INAV }, ...specPage(() => import("./bf-vtx").then((m) => m.bfVtxPage)) },
+  { id: "bf-vtx-table", section: "display", labelKey: "vtxTable", icon: Table, when: { capability: "supportsVtx", firmware: ["betaflight"] }, component: page(() => import("@/components/fc/betaflight/VtxTablePage").then((m) => m.VtxTablePage)) },
   { id: "vtx", section: "display", labelKey: "vtx", icon: Radio, when: { capability: "supportsVtx", firmware: ["inav"] }, ...specPage(() => import("./inav-vtx").then((m) => m.inavVtxPage)) },
 
   { id: "fc-source", section: "system", labelKey: "fcSource", icon: Cable, agentSide: true, component: page(() => import("./FcSourcePage").then((m) => m.FcSourcePage)) },

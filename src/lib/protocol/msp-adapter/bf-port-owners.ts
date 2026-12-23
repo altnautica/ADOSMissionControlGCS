@@ -60,6 +60,26 @@ function portName(identifier: number): string {
   return `UART${identifier - 50}`
 }
 
+/** The reverse of `portName`; null for NONE and a name this build does not know. */
+function portIdentifier(name: string): number | null {
+  if (name === 'VCP') return 20
+  const [, kind, number] = /^(SOFT|LPUART|PIOUART|UART)(\d+)$/.exec(name) ?? []
+  if (!kind) return null
+  return Number(number) + { SOFT: 29, LPUART: 39, PIOUART: 70, UART: 50 }[kind as 'SOFT' | 'LPUART' | 'PIOUART' | 'UART']
+}
+
+/**
+ * The board leaves a port out of its list while the feature on it cannot use
+ * one, a GPS that comes over MSP. Its owner still names it, so it stays here:
+ * otherwise nothing could be moved off it again.
+ */
+function unlisted(ports: readonly MspSerialPort[], owners: PortOwners): MspSerialPort[] {
+  const named = [...owners].flatMap(([setting, value]) => (setting.endsWith('_uart') ? portIdentifier(value) ?? [] : []))
+  const listed = new Set(ports.map((p) => p.identifier))
+  return [...new Set(named)].filter((identifier) => !listed.has(identifier))
+    .map((identifier) => ({ identifier, functions: 0, mspBaudRate: 0, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }))
+}
+
 async function cliSetting(queue: MspSerialQueue, line: string): Promise<string> {
   const reply = new TextDecoder().decode((await queue.send(MSP2.MSP2_CLI_SETTING, new TextEncoder().encode(line))).payload)
   return reply.slice(reply.indexOf('=') + 1).replace(/\0.*$/, '').trim()
@@ -98,7 +118,7 @@ export function assignableFunctions(owners: PortOwners): number {
 
 /** `ports` with the functions and speeds their owners give them. */
 export function withPortOwners(ports: readonly MspSerialPort[], owners: PortOwners): MspSerialPort[] {
-  return ports.map((port) => {
+  return [...ports, ...unlisted(ports, owners)].sort((a, b) => a.identifier - b.identifier).map((port) => {
     const name = portName(port.identifier)
     const at = (setting: string) => owners.get(setting) === name
     let functions = 0

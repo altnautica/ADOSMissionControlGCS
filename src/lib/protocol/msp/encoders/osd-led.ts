@@ -4,7 +4,7 @@
  * @module protocol/msp/encoders/osd-led
  */
 
-import type { StripLed } from "../../types/betaflight";
+import type { MspVtxTableBand, MspVtxTablePowerLevel, StripLed } from "../../types/betaflight";
 import { makeBuffer, push8, push16, push32 } from "./helpers";
 
 /**
@@ -61,6 +61,21 @@ export function encodeMspOsdCharWrite(address: number, glyph: Uint8Array): Uint8
   return buf;
 }
 
+
+const text = (s: string) => new TextEncoder().encode(s);
+const words = (values: readonly number[]) => values.flatMap((v) => [v & 0xff, (v >> 8) & 0xff]);
+
+/** MSP_SET_VTXTABLE_BAND (227): U8 number from 1, a counted name, the letter, U8 factory band, U8 count and U16 per channel. */
+export function encodeMspSetVtxTableBand({ bandNumber, bandName, bandLetter, isFactoryBand, frequencies }: MspVtxTableBand): Uint8Array {
+  const name = text(bandName);
+  return Uint8Array.of(bandNumber, name.length, ...name, text(bandLetter)[0] ?? 0x20, isFactoryBand ? 1 : 0, frequencies.length, ...words(frequencies));
+}
+
+/** MSP_SET_VTXTABLE_POWERLEVEL (228): U8 number from 1, U16 value, a counted label. */
+export function encodeMspSetVtxTablePowerLevel({ powerNumber, powerValue, powerLabel }: MspVtxTablePowerLevel): Uint8Array {
+  const label = text(powerLabel);
+  return Uint8Array.of(powerNumber, ...words([powerValue]), label.length, ...label);
+}
 
 /** MSP_SET_LED_STRIP_CONFIG (49), one LED per call: U8 index, U32 in Betaflight's bit layout. */
 export function encodeMspSetLedStripConfigEntry(index: number, led: StripLed): Uint8Array {

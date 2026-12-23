@@ -16,9 +16,10 @@ import { ProfileChangedError } from '../msp/profile-guard'
 import type { MspBlocks } from './blocks'
 import { SettingsListIncompleteError, SettingType, type SettingInfo, type SettingsClient } from '../msp/settings'
 import type { ParameterReadOptions } from '../types/protocol'
-import { ParamDownloadIncompleteError } from '../mavlink-adapter/params'
+import { ParamAbsentError, ParamDownloadIncompleteError } from '../mavlink-adapter/params'
 import { VIRTUAL_PARAMS, getParamsByReadCmd, type VirtualParamDef } from '../msp/virtual-params'
-import { toWritePayload } from '../msp/virtual-params/write-layouts'
+import { MSP_SIMPLIFIED_TUNING, isReported } from '../msp/virtual-params/types'
+import { toWriteFrames } from '../msp/virtual-params/write-layouts'
 import { MAV_PARAM_TYPE } from '../param-value-codec'
 
 const NOT_CONNECTED: CommandResult = {
@@ -28,6 +29,7 @@ const NOT_CONNECTED: CommandResult = {
 /** Registry value type → MAV_PARAM_TYPE for the grid's type column. */
 const MAV_TYPE_BY_VIRTUAL_TYPE: Record<VirtualParamDef['type'], number> = {
   uint8: MAV_PARAM_TYPE.UINT8,
+  int8: MAV_PARAM_TYPE.INT8,
   uint16: MAV_PARAM_TYPE.UINT16,
   int16: MAV_PARAM_TYPE.INT16,
   uint32: MAV_PARAM_TYPE.UINT32,
@@ -56,6 +58,8 @@ export interface MspParamContext {
   queue: MspSerialQueue | null
   /** The Betaflight messages behind the virtual parameters; null before a connect. */
   blocks: MspBlocks | null
+  /** The 1.x MSP API version the board reported: it decides what some fields mean. */
+  apiMinor: number
   paramNameCache: string[]
   parameterCallbacks: ParameterCallback[]
   /** iNav named-settings client (present once connected). */
@@ -133,12 +137,12 @@ export async function mspGetAllParameters(ctx: MspParamContext): Promise<Paramet
       replies.set(cmd, await ctx.blocks.read(cmd, true))
     } catch (err) {
       if (isMspRefusal(err)) continue
-      const partial = buildVirtualParams(replies)
+      const partial = buildVirtualParams(replies, ctx.apiMinor)
       throw new ParamDownloadIncompleteError(partial.length, 0, partial)
     }
   }
 
-  const results = buildVirtualParams(replies)
+  const results = buildVirtualParams(replies, ctx.apiMinor)
   ctx.paramNameCache = results.map(p => p.name)
   for (const param of results) {
     for (const cb of ctx.parameterCallbacks) cb(param)
@@ -160,9 +164,7 @@ export async function mspGetParameter(ctx: MspParamContext, name: string, opts?:
   }
 
   const payload = await ctx.blocks.read(def.readCmd, opts?.fresh)
-  if (payload.length < def.readEnd) {
-    throw new Error(`${name} is not reported by this firmware version`)
-  }
+  if (!isReported(def, payload, ctx.apiMinor)) throw new ParamAbsentError(name)
 
   return {
     name, value: def.decode(payload), type: MAV_TYPE_BY_VIRTUAL_TYPE[def.type],
@@ -198,8 +200,11 @@ export async function mspSetParameters(ctx: MspParamContext, values: ReadonlyMap
       messages.set(def.readCmd, entries)
     }
   }
-  for (const [cmd, entries] of messages) {
-    for (const [name, result] of await writeBlock(queue, blocks, cmd, entries)) results.set(name, result)
+  // The tuning sliders go first: the board works gains and filters out from
+  // them as they arrive, and a gain typed in the same save has to outlast that.
+  const order = [...messages].sort(([a], [b]) => Number(b === MSP_SIMPLIFIED_TUNING) - Number(a === MSP_SIMPLIFIED_TUNING))
+  for (const [cmd, entries] of order) {
+    for (const [name, result] of await writeBlock(queue, blocks, ctx.apiMinor, cmd, entries)) results.set(name, result)
   }
   return results
 }
@@ -221,7 +226,7 @@ interface BlockEntry {
   def: VirtualParamDef
 }
 
-async function writeBlock(queue: MspSerialQueue, blocks: MspBlocks, cmd: number, entries: readonly BlockEntry[]): Promise<Map<string, CommandResult>> {
+async function writeBlock(queue: MspSerialQueue, blocks: MspBlocks, apiMinor: number, cmd: number, entries: readonly BlockEntry[]): Promise<Map<string, CommandResult>> {
   const results = new Map<string, CommandResult>()
   const fail = (list: readonly BlockEntry[], say: (name: string) => string) => {
     for (const { name } of list) results.set(name, refused(say(name)))
@@ -238,14 +243,15 @@ async function writeBlock(queue: MspSerialQueue, blocks: MspBlocks, cmd: number,
   } catch (err) {
     return fail(entries, () => (err instanceof ProfileChangedError ? err.message : `Read failed: ${formatErrorMessage(err)}`))
   }
-  const [present, absent] = [entries.filter((e) => current.length >= e.def.readEnd), entries.filter((e) => current.length < e.def.readEnd)]
+  const present = entries.filter((e) => isReported(e.def, current, apiMinor))
+  const absent = entries.filter((e) => !present.includes(e))
   fail(absent, (name) => `${name} is not reported by this firmware version`)
   if (present.length === 0) return results
 
   let after: Uint8Array
   try {
-    const frame = present.reduce((payload, { def, value }) => def.encode(value, payload), toWritePayload(cmd, current))
-    await queue.send(present[0].def.writeCmd, frame)
+    const frames = toWriteFrames(cmd, current, (payload) => present.reduce((next, { def, value }) => def.encode(value, next), payload))
+    for (const frame of frames) await queue.send(present[0].def.writeCmd, frame)
   } catch (err) {
     return fail(present, () => `Write failed: ${formatErrorMessage(err)}`)
   }
@@ -266,13 +272,13 @@ async function writeBlock(queue: MspSerialQueue, blocks: MspBlocks, cmd: number,
   return results
 }
 
-function buildVirtualParams(replies: ReadonlyMap<number, Uint8Array>): ParameterValue[] {
+function buildVirtualParams(replies: ReadonlyMap<number, Uint8Array>, apiMinor: number): ParameterValue[] {
   const results: ParameterValue[] = []
   const total = VIRTUAL_PARAM_NAMES.length
   VIRTUAL_PARAM_NAMES.forEach((name, index) => {
     const def = VIRTUAL_PARAMS.get(name)
     const payload = def && replies.get(def.readCmd)
-    if (!def || !payload || payload.length < def.readEnd) return
+    if (!def || !payload || !isReported(def, payload, apiMinor)) return
     results.push({ name, value: def.decode(payload), type: MAV_TYPE_BY_VIRTUAL_TYPE[def.type], index, count: total })
   })
   return results

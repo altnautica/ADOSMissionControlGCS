@@ -26,6 +26,10 @@ export const inavMcBrakingPage: FcPageSpec = {
       ],
     },
     {
+      id: "plain", title: "stopWithoutBraking", help: "stopWithoutBrakingHelp", vehicleClasses: COPTERS,
+      fields: [{ param: "nav_mc_pos_deceleration_time", label: "stopWithin", scale: 0.01, step: 0.1, unit: "s" }],
+    },
+    {
       id: "boost", title: "brakeBoost", help: "brakeBoostHelp", vehicleClasses: COPTERS,
       fields: [
         speed("nav_mc_braking_boost_speed_threshold", "boostAbove"),

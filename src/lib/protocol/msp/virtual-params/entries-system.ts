@@ -6,7 +6,6 @@
  */
 
 import {
-  MSP_MIXER_CONFIG,
   MSP_MOTOR_CONFIG, MSP_SET_MOTOR_CONFIG,
   MSP_BATTERY_CONFIG, MSP_SET_BATTERY_CONFIG,
   MSP_FEATURE_CONFIG, MSP_SET_FEATURE_CONFIG,
@@ -19,17 +18,6 @@ import {
 } from "./types";
 
 const entries: Array<[string, VirtualParamDef]> = [];
-
-// ── Mixer Config (MSP_MIXER_CONFIG=42): mixerMode_e, then the yaw reversal ──
-// Read only here: a new frame needs a reboot and a motor check.
-entries.push([
-  'BF_MIXER',
-  { ...u8Param(MSP_MIXER_CONFIG, MSP_MIXER_CONFIG, 0, 0, 'Frame', 0, 27), readOnly: true },
-]);
-entries.push([
-  'BF_MIXER_YAW_REVERSED',
-  { ...u8Param(MSP_MIXER_CONFIG, MSP_MIXER_CONFIG, 1, 1, 'Yaw motors reversed', 0, 1), readOnly: true },
-]);
 
 // ── Motor Config (MSP_MOTOR_CONFIG=131, MSP_SET_MOTOR_CONFIG=222) ──
 entries.push([
@@ -177,7 +165,7 @@ entries.push([
 ]);
 entries.push([
   'BF_BEEPER_DSHOT_TONE',
-  u8Param(MSP_BEEPER_CONFIG, MSP_SET_BEEPER_CONFIG, 4, 4, 'DShot Beacon Tone', 0, 5),
+  u8Param(MSP_BEEPER_CONFIG, MSP_SET_BEEPER_CONFIG, 4, 4, 'DShot Beacon Tone', 1, 5),
 ]);
 entries.push([
   'BF_BEEPER_DSHOT_CONDITIONS_MASK',

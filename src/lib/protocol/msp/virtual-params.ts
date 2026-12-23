@@ -12,7 +12,7 @@
  * Pure data + pure functions. No side effects.
  *
  * This module is a facade over the virtual-params/ folder: individual
- * entries are defined per subsystem (tuning, system, peripherals) and
+ * entries are defined per subsystem (tuning, system, peripherals, hardware, OSD) and
  * concatenated into one Map here.
  *
  * @module protocol/msp/virtual-params
@@ -22,6 +22,8 @@ import type { VirtualParamDef } from "./virtual-params/types";
 import { entries as tuningEntries } from "./virtual-params/entries-tuning";
 import { entries as systemEntries } from "./virtual-params/entries-system";
 import { entries as peripheralsEntries } from "./virtual-params/entries-peripherals";
+import { entries as hardwareEntries } from "./virtual-params/entries-hardware";
+import { entries as osdEntries } from "./virtual-params/entries-osd";
 
 // Re-export types + factory helpers so existing imports resolve unchanged.
 export type { VirtualParamDef } from "./virtual-params/types";
@@ -32,6 +34,8 @@ const combinedEntries: Array<[string, VirtualParamDef]> = [
   ...tuningEntries,
   ...systemEntries,
   ...peripheralsEntries,
+  ...hardwareEntries,
+  ...osdEntries,
 ];
 
 export const VIRTUAL_PARAMS: ReadonlyMap<string, VirtualParamDef> = new Map(combinedEntries);

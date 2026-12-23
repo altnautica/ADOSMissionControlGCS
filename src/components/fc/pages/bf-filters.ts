@@ -8,7 +8,7 @@
 import dynamic from "next/dynamic";
 import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { BfPidProfile } from "@/components/fc/workbench/ProfilePicker";
-import { hertz } from "./inav-units";
+import { hertz, percent } from "./inav-units";
 import { ordered } from "./ordered";
 const FilterVisual = dynamic(() => import("@/components/fc/visuals/FilterVisual").then((m) => m.FilterVisual), { ssr: false });
 
@@ -29,8 +29,17 @@ export const bfFiltersPage: FcPageSpec = {
   visual: FilterVisual,
   actions: BfPidProfile,
   problem: pairs,
-  search: ["gyro", "notch", "low pass", "vibration", "dterm", "rpm filter"],
+  search: ["gyro", "notch", "low pass", "vibration", "dterm", "rpm filter", "slider"],
   groups: [
+    {
+      id: "sliders", title: "filterSliders", help: "filterSlidersHelp",
+      fields: [
+        { param: "BF_SIMPLIFIED_GYRO_FILTER", label: "gyroSlider" },
+        { ...percent("BF_SIMPLIFIED_GYRO_FILTER_MULTIPLIER", "gyroCutoffs"), kind: "slider", showWhen: (v) => v.get("BF_SIMPLIFIED_GYRO_FILTER") === 1 },
+        { param: "BF_SIMPLIFIED_DTERM_FILTER", label: "dtermSlider" },
+        { ...percent("BF_SIMPLIFIED_DTERM_FILTER_MULTIPLIER", "dtermCutoffs"), kind: "slider", showWhen: (v) => v.get("BF_SIMPLIFIED_DTERM_FILTER") === 1 },
+      ],
+    },
     {
       id: "gyro", title: "gyroLowPass", help: "gyroLowPassHelp",
       fields: [

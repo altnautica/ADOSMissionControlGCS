@@ -6,9 +6,9 @@
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ascii, connectBoard, settingInfo, u16, u32 } from "../../../../../tests/helpers/fake-msp-board";
+import { ascii, connectBoard, settingInfo, settingReplies, u16, u32 } from "../../../../../tests/helpers/fake-msp-board";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
-import { TEST_DRONE_ID } from "../../../../../tests/helpers/selected-drone";
+import { TEST_DRONE_ID, selectTestProtocol } from "../../../../../tests/helpers/selected-drone";
 
 const scripts = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("@/lib/inav/script-store", () => ({
@@ -21,10 +21,13 @@ import { useFcNavStore } from "@/components/fc/workbench/nav-store";
 import type { MSPAdapter } from "@/lib/protocol/msp-adapter";
 import { MSP } from "@/lib/protocol/msp/msp-constants";
 import { INAV_MSP } from "@/lib/protocol/msp/msp-decoders-inav";
+import { INavMockProtocol } from "@/mock/inav-mock-protocol";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { FeaturesPage } from "../FeaturesPage";
 import { GeozonePage } from "../GeozonePage";
+import { MixerPage } from "../MixerPage";
 import { OsdLayouts } from "../OsdLayouts";
+import { SafehomePage } from "../SafehomePage";
 import { TempSensorsPage } from "../TempSensorsPage";
 import { ScriptPage } from "../programming/ScriptPage";
 
@@ -62,6 +65,65 @@ describe("features page", () => {
     await open(<FeaturesPage />, { version: [7, 1, 2], replies: [[MSP.MSP_FEATURE_CONFIG, u32(MASK)]] });
     await screen.findByRole("switch", { name: "GPS" });
     expect(screen.queryByRole("switch", { name: "Geozones" })).toBeNull();
+  });
+});
+
+describe("names", () => {
+  it("are shown and stored as text", async () => {
+    const protocol = new INavMockProtocol({ vehicleClass: "copter" });
+    const vehicleInfo = await protocol.connect(null as never);
+    selectTestProtocol(protocol, { vehicleInfo });
+    renderWithIntl(<ToastProvider><FeaturesPage /></ToastProvider>);
+    const craft = await screen.findByRole<HTMLInputElement>("textbox", { name: "Craft" });
+    expect(craft.value).toBe("QUAD 1");
+    fireEvent.change(craft, { target: { value: "QUAD 2" } });
+    press("Save");
+    await waitFor(async () => expect(await protocol.settings.getSetting("name")).toMatchObject({ value: "QUAD 2" }));
+  });
+});
+
+describe("settings beside a table", () => {
+  const HOMES = 0x2038, SET_HOME = 0x2039;
+  const connect = (settings: Record<string, number[]>) => open(<SafehomePage />, {
+    replies: [
+      [HOMES, (p) => [p[0], 0, ...u32(0), ...u32(0)]], [SET_HOME, []],
+      [INAV_MSP.MSP2_COMMON_SETTING_INFO, settingReplies(() => settings)], [INAV_MSP.MSP2_COMMON_SET_SETTING, []],
+    ],
+  });
+
+  it("are saved with it, and the untouched table is not sent", async () => {
+    const { board } = await connect({
+      safehome_usage_mode: settingInfo("safehome_usage_mode", 1, { labels: ["OFF", "RTH", "RTH_FS"] }),
+      safehome_max_distance: settingInfo("safehome_max_distance", 100),
+    });
+    const within = await screen.findByRole("spinbutton", { name: "Within" }, { timeout: 4000 });
+    fireEvent.change(within, { target: { value: "2" } });
+    fireEvent.blur(within);
+    press("Save");
+    await waitFor(() => expect(board.payloads(MSP.MSP_EEPROM_WRITE)).toHaveLength(1));
+    expect(board.payloads(INAV_MSP.MSP2_COMMON_SET_SETTING)).toEqual([[...ascii("safehome_max_distance"), 0, 200]]);
+    expect(board.payloads(SET_HOME)).toEqual([]);
+  });
+
+  it("leave the table usable on a release without them", async () => {
+    await connect({});
+    expect(await screen.findByRole("switch", { name: /safehome 1/i }, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByRole("spinbutton", { name: "Within" })).toBeNull();
+  });
+});
+
+describe("mixer page", () => {
+  it("asks before the vehicle becomes another type", async () => {
+    const protocol = new INavMockProtocol({ vehicleClass: "copter" });
+    const vehicleInfo = await protocol.connect(null as never);
+    selectTestProtocol(protocol, { vehicleInfo });
+    renderWithIntl(<ToastProvider><MixerPage /></ToastProvider>);
+    const type = await screen.findByRole("spinbutton", { name: "Type" });
+    fireEvent.change(type, { target: { value: "1" } });
+    fireEvent.blur(type);
+    press("Save");
+    expect(await screen.findByText(/Another type of vehicle changes how every output/)).toBeTruthy();
+    expect(await protocol.settings.getSetting("platform_type")).toMatchObject({ value: 0 });
   });
 });
 

@@ -53,7 +53,7 @@ function useVtxTable(): VtxTable {
       if (current) setTable((now) => ({ ...UNREAD, ...(now?.from === protocol && now), ...patch, from: protocol }));
     };
     // A table that could not be read leaves the channel and the level as numbers.
-    msp.getVtxBands().then((bands) => put({ bands: bands?.map((b) => ({ name: b.bandLetter, mhz: b.frequencies })) ?? BUILT_IN }), () => undefined);
+    msp.getVtxTable().then((table) => put({ bands: table?.bands.map((b) => ({ name: b.bandLetter, mhz: b.frequencies })) ?? BUILT_IN }), () => undefined);
     msp.getVtxPowerLevels().then((levels) => put({ levels }), () => undefined);
     return () => { current = false; };
   }, [protocol]);

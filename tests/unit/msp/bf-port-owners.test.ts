@@ -23,6 +23,12 @@ describe("ports kept with the feature that uses them", () => {
     expect(ports().map((p) => p.functions)).toEqual([MSP, RX, GPS, MSP, 0]);
   });
 
+  it("keeps a port the board left out of its list while a feature is still on it", () => {
+    const shown = withPortOwners(blank.filter((p) => p.identifier !== 52), owners());
+    expect(shown.map((p) => [p.identifier, p.functions])).toContainEqual([52, GPS]);
+    expect(planPortOwners(shown.map((p) => (p.identifier === 52 ? { ...p, functions: 0 } : p)), owners())).toEqual([["gps_uart", "NONE"]]);
+  });
+
   it("changes nothing for an unedited table", () => {
     expect(planPortOwners(ports(), owners())).toEqual([]);
   });

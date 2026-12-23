@@ -8,7 +8,7 @@
  */
 
 import type { CommandResult, MspOsdConfig, MspOsdGeneralConfig } from "@/lib/protocol/types";
-import type { BfProfiles, MspVtxTableBand, MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
+import type { BfProfileKind, BfProfiles, BfVtxTable, MspVtxTableBand, MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
 import type { SdCardSummary } from "@/lib/protocol/msp/msp-blackbox";
 import type { DisplayPortOp } from "@/lib/protocol/msp/decoders/config/displayport";
 
@@ -80,7 +80,12 @@ export class MockBfStorage {
     return { cols: 30, rows: this.general.videoSystem === 2 ? 13 : 16 };
   }
 
-  async getVtxBands(): Promise<MspVtxTableBand[]> { return DEMO_VTX_BANDS.map((b) => ({ ...b, frequencies: [...b.frequencies] })); }
+  private table: BfVtxTable = { channels: 8, bands: DEMO_VTX_BANDS, powerLevels: DEMO_VTX_POWER_LEVELS };
+  async getVtxTable(): Promise<BfVtxTable> { return structuredClone(this.table); }
+  async setVtxTable(table: BfVtxTable): Promise<CommandResult> {
+    this.table = structuredClone(table);
+    return { success: true, resultCode: 0, message: "VTX table written" };
+  }
 
   async getSdCardSummary(): Promise<SdCardSummary> { return { state: "ready", freeBytes: 29 * 1024 ** 3, totalBytes: 32 * 1024 ** 3 }; }
 
@@ -101,14 +106,23 @@ export class MockBfStorage {
 
   private profiles: BfProfiles = { pid: 0, pidCount: 4, rate: 0, rateCount: 4 };
   async getProfiles(): Promise<BfProfiles> { return { ...this.profiles }; }
-  async selectProfile(kind: "pid" | "rate", index: number): Promise<CommandResult> {
+  async selectProfile(kind: BfProfileKind, index: number): Promise<CommandResult> {
     this.profiles[kind] = index;
     return { success: true, resultCode: 0, message: `Profile ${index + 1} selected` };
   }
 
-  async getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]> {
-    return DEMO_VTX_POWER_LEVELS.map((l) => ({ ...l }));
+  private names: Record<BfProfileKind, string[]> = { pid: ["FREESTYL", "RACE", "", ""], rate: ["CINEMA", "", "", ""] };
+  async getProfileName(kind: BfProfileKind): Promise<string> { return this.names[kind][this.profiles[kind]]; }
+  async setProfileName(kind: BfProfileKind, name: string): Promise<CommandResult> {
+    this.names[kind][this.profiles[kind]] = name.slice(0, 8);
+    return { success: true, resultCode: 0, message: "Profile named" };
   }
+  async copyProfile(kind: BfProfileKind, from: number, to: number): Promise<CommandResult> {
+    this.names[kind][to] = this.names[kind][from];
+    return { success: true, resultCode: 0, message: `Profile ${from + 1} copied to ${to + 1}` };
+  }
+
+  async getVtxPowerLevels(): Promise<MspVtxTablePowerLevel[]> { return structuredClone(this.table.powerLevels); }
 }
 
 /**

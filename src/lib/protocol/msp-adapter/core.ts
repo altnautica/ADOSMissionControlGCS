@@ -72,7 +72,7 @@ export class MspAdapterCore {
 
   // ── Context helpers ─────────────────────────────────────────
   protected get cmdCtx(): cmds.MspCommandContext { return { queue: this.queue, modeRanges: this.modeRanges, rc: this.rcOverride, firmwareType: this.vehicleInfo?.firmwareType, isArmed: () => this.lastArmed } }
-  private get prmCtx(): prm.MspParamContext { return { queue: this.queue, blocks: this.blocks, paramNameCache: this.paramNameCache, parameterCallbacks: this.cbs.parameterCallbacks, settingsClient: this.settingsClient, isInav: this.vehicleInfo?.firmwareType === 'inav' } }
+  private get prmCtx(): prm.MspParamContext { return { queue: this.queue, blocks: this.blocks, apiMinor: this.vehicleInfo?.mspApiVersion?.minor ?? Infinity, paramNameCache: this.paramNameCache, parameterCallbacks: this.cbs.parameterCallbacks, settingsClient: this.settingsClient, isInav: this.vehicleInfo?.firmwareType === 'inav' } }
 
   // ── Connection ──────────────────────────────────────────────
   async connect(transport: Transport): Promise<VehicleInfo> {
@@ -144,6 +144,7 @@ export class MspAdapterCore {
       systemId: 0, componentId: 0, autopilotType: 0,
       ...(isInav ? inavAirframe(id.platformType) : { vehicleClass: 'copter', vehicleType: 0 }),
       gyroSampleRateHz: boardInfo.gyroSampleRateHz,
+      hardwareUid: id.hardwareUid,
       boardTargetName: boardInfo.boardName || boardInfo.targetName,
       mspApiVersion: { major: apiVersionMajor, minor: apiVersionMinor },
     }

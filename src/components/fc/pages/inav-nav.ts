@@ -39,7 +39,7 @@ export const inavNavPage: FcPageSpec = {
     {
       id: "plane", title: "planeLimits", vehicleClasses: PLANES,
       fields: [
-        degrees("nav_fw_bank_angle", "maxBank"), degrees("nav_fw_climb_angle", "climbAngle"), degrees("nav_fw_dive_angle", "diveAngle"),
+        degrees("nav_fw_bank_angle", "maxBank"), degrees("nav_fw_climb_angle", "climbAngle"), degrees("nav_fw_dive_angle", "diveAngle"), { param: "nav_fw_control_smoothness", label: "controlSmoothness", step: 1 },
         metres("nav_fw_loiter_radius", "loiterRadius"), { param: "fw_loiter_direction", label: "loiterDirection" },
         pulse("nav_fw_cruise_thr", "cruiseThrottle"), pulse("nav_fw_min_thr", "minThrottle"), pulse("nav_fw_max_thr", "maxThrottle"),
         { param: "nav_fw_pitch2thr", label: "pitchToThrottle", unit: "µs/°" },
@@ -86,7 +86,6 @@ export const inavNavPage: FcPageSpec = {
         { param: "nav_user_control_mode", label: "stickMode" }, seconds("nav_position_timeout", "positionTimeout"),
         { param: "pos_hold_deadband", label: "stickDeadband" }, only({ param: "nav_mc_althold_throttle", label: "holdThrottle" }, COPTERS),
         metres("nav_max_altitude", "maxHeight"), { param: "nav_extra_arming_safety", label: "armingSafety" },
-        { param: "inav_allow_dead_reckoning", label: "deadReckoning" },
       ],
     },
     {

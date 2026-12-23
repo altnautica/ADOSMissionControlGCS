@@ -35,6 +35,7 @@ export const inavMotorsPage: FcPageSpec = {
       id: "behaviour", title: "motorBehaviour",
       fields: [
         { param: "throttle_idle", label: "idleThrottle", unit: "%", step: 0.5 },
+        { param: "throttle_scale", label: "throttleScale", scale: 100, step: 1, unit: "%" },
         { param: "min_command", label: "disarmedPulse", unit: "µs", step: 10 },
         { param: "motorstop_on_low", label: "stopOnLowThrottle" },
         { param: "motor_direction_inverted", label: "motorsReversed" },

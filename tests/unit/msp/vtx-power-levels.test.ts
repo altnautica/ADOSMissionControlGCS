@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { mspGetVtxPowerLevels } from '@/lib/protocol/msp-adapter/bf-config'
+import { mspGetVtxPowerLevels } from '@/lib/protocol/msp-adapter/bf-vtx-table'
 import { MSP } from '@/lib/protocol/msp/msp-constants'
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
 

@@ -21,6 +21,7 @@ const PROFILE_OF: Partial<Record<number, ProfileKind>> = {
   [MSP.MSP_PID]: 'pid',
   [MSP.MSP_PID_ADVANCED]: 'pid',
   [MSP.MSP_FILTER_CONFIG]: 'pid',
+  [MSP.MSP_SIMPLIFIED_TUNING]: 'pid',
   [MSP.MSP_RC_TUNING]: 'rate',
 }
 

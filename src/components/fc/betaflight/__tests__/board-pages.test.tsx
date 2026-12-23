@@ -6,15 +6,19 @@
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ascii, connectBoard, u16, u32 } from "../../../../../tests/helpers/fake-msp-board";
+import { ascii, connectBoard, statusEx, u16, u32 } from "../../../../../tests/helpers/fake-msp-board";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import { ToastProvider } from "@/components/ui/toast";
 import { BlackboxStorage } from "@/components/fc/comms/BlackboxStorage";
 import { VtxVisual } from "@/components/fc/visuals/VtxVisual";
 import type { MSPAdapter } from "@/lib/protocol/msp-adapter";
-import { MSP } from "@/lib/protocol/msp/msp-constants";
+import { MSP, MSP2 } from "@/lib/protocol/msp/msp-constants";
+import { osdWarnings } from "../OsdSwitches";
 import { OsdPage } from "../OsdPage";
+import { ProfilesPage } from "../ProfilesPage";
 import { RateModelDefaults } from "../RateModelDefaults";
+import { ReceiverPage } from "../ReceiverPage";
+import { VtxTablePage } from "../VtxTablePage";
 
 let adapter: MSPAdapter | null = null;
 afterEach(() => adapter?.disconnect());
@@ -94,5 +98,117 @@ describe("another rate model", () => {
   it("is not asked about while the model is the vehicle's own", () => {
     renderWithIntl(<RateModelDefaults values={valuesOf(RATES)} dirty={NOTHING} set={set} />);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("display warnings", () => {
+  const at = (minor: number) => osdWarnings({ mspApiVersion: { major: 1, minor } } as Parameters<typeof osdWarnings>[0]);
+  it.each([[44, "Stick smoothing failed", 17], [46, "Stick smoothing failed", 19], [47, "Failsafe", 19], [49, "Failsafe", 20]])(
+    "of MSP API 1.%i have %s at bit 8, and %i in all", (api, name, count) => {
+      expect(at(api)[8]).toBe(name);
+      expect(Object.keys(at(api))).toHaveLength(count);
+    },
+  );
+});
+
+describe("receiver page", () => {
+  it("saves a dead band with the receiver's own settings, in one go", async () => {
+    let deadband = [0, 0, 0, ...u16(50)];
+    const board = await open(<ReceiverPage />, [
+      [MSP.MSP_RX_CONFIG, new Array(30).fill(0)], [MSP.MSP_SET_RX_CONFIG, []], [MSP.MSP_RX_MAP, [0, 1, 2, 3, 4, 5, 6, 7]],
+      [MSP.MSP_RC_DEADBAND, () => deadband], [MSP.MSP_SET_RC_DEADBAND, (p) => { deadband = [...p]; return []; }],
+    ]);
+    const field = await screen.findByRole("spinbutton", { name: "Roll and pitch deadband" }, { timeout: 4000 });
+    // Not in this release, and no signal strength channel on this board.
+    expect(screen.queryByRole("spinbutton", { name: "Position hold" })).toBeNull();
+    expect(screen.queryByText("Signal strength")).toBeNull();
+    fireEvent.change(field, { target: { value: "5" } });
+    fireEvent.blur(field);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(board.payloads(MSP.MSP_EEPROM_WRITE)).toHaveLength(1));
+    expect(board.payloads(MSP.MSP_SET_RC_DEADBAND)).toEqual([[5, 0, 0, ...u16(50)]]);
+    expect(board.payloads(MSP.MSP_SET_RX_CONFIG)).toEqual([]);
+  });
+});
+
+describe("profiles page", () => {
+  const connect = async (names: Record<number, string> | null) => {
+    let pid = 1;
+    const board = await open(<ProfilesPage />, [
+      [MSP.MSP_STATUS_EX, () => statusEx(pid, 2)], [MSP.MSP_COPY_PROFILE, []],
+      ...(names ? [
+        [MSP2.MSP2_GET_TEXT, (p: Uint8Array) => [p[0], names[p[0]].length, ...ascii(names[p[0]])]] as const,
+        [MSP2.MSP2_SET_TEXT, (p: Uint8Array) => { names[p[0]] = new TextDecoder().decode(p.slice(2)); return []; }] as const,
+      ] : []),
+    ]);
+    return { board, switchTo: (n: number) => { pid = n; } };
+  };
+
+  it("names the profile in use", async () => {
+    const names = { 3: "RACE", 4: "" };
+    const { board } = await connect(names);
+    fireEvent.change(await screen.findByRole("textbox", { name: "Name of the PID profile" }), { target: { value: "FREE" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(board.payloads(MSP.MSP_EEPROM_WRITE)).toHaveLength(1));
+    expect(names).toEqual({ 3: "FREE", 4: "" });
+  });
+
+  it("does not name another profile than the one it read", async () => {
+    const names = { 3: "RACE", 4: "" };
+    const { board, switchTo } = await connect(names);
+    fireEvent.change(await screen.findByRole("textbox", { name: "Name of the PID profile" }), { target: { value: "FREE" } });
+    switchTo(0);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findAllByText(/The vehicle is now on profile 1/);
+    expect(names[3]).toBe("RACE");
+    expect(board.payloads(MSP2.MSP2_SET_TEXT)).toEqual([]);
+  });
+
+  it("says which release names profiles on a board that does not", async () => {
+    await connect(null);
+    expect(await screen.findAllByText("Needs Betaflight 4.4")).toHaveLength(2);
+  });
+
+  it("copies after a question, target first, and stores it", async () => {
+    const { board } = await connect({ 3: "RACE", 4: "" });
+    fireEvent.click(await screen.findByRole("button", { name: "PID profile: copy" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(board.payloads(MSP.MSP_EEPROM_WRITE)).toHaveLength(1));
+    expect(board.payloads(MSP.MSP_COPY_PROFILE)).toEqual([[0, 2, 1]]);
+  });
+});
+
+describe("VTX table page", () => {
+  const NAME = (name: string) => ascii(name.padEnd(8, " "));
+  const connect = () => open(<VtxTablePage />, [
+    [MSP.MSP_VTX_CONFIG, [3, 1, 2, 1, 0, ...u16(5705), 1, 0, ...u16(0), 1, 1, 2, 1]],
+    [MSP.MSP_VTXTABLE_BAND, [1, 8, ...NAME("BAND"), ...ascii("B"), 0, 2, ...u16(5705), ...u16(5685)]],
+    [MSP.MSP_VTXTABLE_POWERLEVEL, [1, ...u16(14), 3, ...ascii("25 ")]],
+    [MSP.MSP_SET_VTX_CONFIG, []], [MSP.MSP_SET_VTXTABLE_BAND, []], [MSP.MSP_SET_VTXTABLE_POWERLEVEL, []],
+  ]);
+  const saved = (board: Awaited<ReturnType<typeof connect>>) => waitFor(() => expect(board.payloads(MSP.MSP_EEPROM_WRITE)).toHaveLength(1));
+
+  it("writes only the band that changed", async () => {
+    const board = await connect();
+    const field = await screen.findByRole("spinbutton", { name: "Frequency of BAND channel 2" });
+    fireEvent.change(field, { target: { value: "5645" } });
+    fireEvent.blur(field);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await saved(board);
+    expect(board.payloads(MSP.MSP_SET_VTXTABLE_BAND)).toEqual([[1, 4, ...ascii("BAND"), ...ascii("B"), 0, 2, ...u16(5705), ...u16(5645)]]);
+    expect(board.payloads(MSP.MSP_SET_VTX_CONFIG)).toEqual([]);
+    expect(board.payloads(MSP.MSP_SET_VTXTABLE_POWERLEVEL)).toEqual([]);
+  });
+
+  it("sends the whole table with a new size, which empties the board's", async () => {
+    const board = await connect();
+    fireEvent.click(await screen.findByRole("button", { name: "Add power step" }));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Label 2" }), { target: { value: "200" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await saved(board);
+    expect(board.payloads(MSP.MSP_SET_VTX_CONFIG)[0].slice(-4)).toEqual([1, 2, 2, 1]);
+    expect(board.payloads(MSP.MSP_SET_VTXTABLE_BAND)).toHaveLength(1);
+    expect(board.payloads(MSP.MSP_SET_VTXTABLE_POWERLEVEL)).toEqual([[1, ...u16(14), 2, ...ascii("25")], [2, ...u16(0), 3, ...ascii("200")]]);
   });
 });

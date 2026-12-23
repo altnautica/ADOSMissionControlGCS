@@ -17,7 +17,7 @@ export const bfConfigPage: FcPageSpec = {
   help: "configurationHelp",
   visual: AttitudeVisual,
   tools: FeatureSwitches,
-  search: ["features", "beeper", "airmode", "motor stop", "small angle", "auto disarm"],
+  search: ["features", "beeper", "airmode", "motor stop", "small angle", "auto disarm", "dshot beacon"],
   groups: [
     {
       id: "arming", title: "arming", help: "bfArmingHelp",
@@ -26,10 +26,14 @@ export const bfConfigPage: FcPageSpec = {
         { param: "BF_AUTO_DISARM_DELAY", label: "autoDisarm", unit: "s", step: 1 },
       ],
     },
+    { id: "beacon", title: "motorBeacon", help: "motorBeaconHelp", fields: [{ param: "BF_BEEPER_DSHOT_TONE", label: "beaconTone" }] },
     {
       id: "masks", title: "features",
       // One bit each, switched in the cards below.
-      fields: [{ param: "BF_FEATURE_MASK", label: "features", showWhen: drawnBelow }, { param: "BF_BEEPER_DISABLED_MASK", label: "mutedSounds", showWhen: drawnBelow }],
+      fields: [
+        { param: "BF_FEATURE_MASK", label: "features", showWhen: drawnBelow }, { param: "BF_BEEPER_DISABLED_MASK", label: "mutedSounds", showWhen: drawnBelow },
+        { param: "BF_BEEPER_DSHOT_CONDITIONS_MASK", label: "mutedMotorSounds", showWhen: drawnBelow },
+      ],
     },
   ],
 };

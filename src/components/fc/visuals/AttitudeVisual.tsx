@@ -11,11 +11,31 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { live, show, useLive, write } from "./live";
-import type { FcVisualProps } from "./types";
+import type { FcValues, FcVisualProps } from "./types";
 import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
 
 const R = 92;
 const PX_PER_DEG = 2;
+
+/** Stored steps to a degree of board yaw, on firmware that keeps an angle. */
+const YAW_STEPS_PER_DEGREE: Readonly<Record<string, number>> = { align_board_yaw: 10, BF_ALIGN_BOARD_YAW: 1 };
+/** With the board also tipped over, a turn seen from above is not how it sits. */
+const TIPPED = ["align_board_roll", "align_board_pitch", "BF_ALIGN_BOARD_ROLL", "BF_ALIGN_BOARD_PITCH"];
+
+/** How the board is mounted, in words, and its turn seen from above; null where that alone does not describe it. */
+export function boardMounting(values: FcValues, optionName: (param: string, value: number) => string | undefined): { label: string | null; yaw: number | null } {
+  const mount = firstOf(values, "AHRS_ORIENTATION", "SENS_BOARD_ROT", ...Object.keys(YAW_STEPS_PER_DEGREE));
+  if (!mount) return { label: null, yaw: null };
+  const steps = YAW_STEPS_PER_DEGREE[mount.name];
+  if (steps !== undefined) {
+    const yaw = mount.value / steps;
+    return { label: shown(yaw, "°", Number.isInteger(yaw) ? 0 : 1), yaw: TIPPED.some((name) => values.get(name)) ? null : yaw };
+  }
+  const label = optionName(mount.name, mount.value) ?? String(mount.value);
+  // The named rotations that are only a turn about the vertical can be drawn.
+  const turn = /^yaw\s*(\d+)$/i.exec(label.trim())?.[1];
+  return { label, yaw: mount.value === 0 ? 0 : turn ? Number(turn) : null };
+}
 
 export function AttitudeVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.attitude");
@@ -36,11 +56,7 @@ export function AttitudeVisual({ values }: FcVisualProps) {
     write(heading.current, shown(a ? (a.yaw + 360) % 360 : null, "°"));
   });
 
-  const mount = firstOf(values, "AHRS_ORIENTATION", "SENS_BOARD_ROT", "align_board_yaw");
-  const mounted = mount && (metadata.get(mount.name)?.values?.get(mount.value) ?? shown(mount.value, "°"));
-  // The named rotations that are only a turn about the vertical can be drawn.
-  const turn = mounted ? /^yaw\s*(\d+)$/i.exec(mounted.trim())?.[1] : undefined;
-  const yaw = mount?.value === 0 ? 0 : turn ? Number(turn) : null;
+  const { label: mounted, yaw } = boardMounting(values, (name, value) => metadata.get(name)?.values?.get(value));
 
   return (
     <VisualFrame label={t("label")} note={note}>
