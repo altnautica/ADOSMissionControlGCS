@@ -12342,6 +12342,7 @@
     "paletteColumns": "色相(度)、彩度と明度(0~255)の順",
     "channelFrequencies": "チャンネル別周波数 (MHz)",
     "macAddress": "MACアドレス",
+    "notAnAddress": "アドレスではありません。{example} のように入力します。",
     "fontFile": {
       "noHeader": "MAX7456フォントファイル (.mcm) ではありません。先頭行がありません",
       "wrongLength": "このフォントファイルは破損しています。データ行数が {count} で、{step} の倍数ではありません",

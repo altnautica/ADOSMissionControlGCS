@@ -12342,6 +12342,7 @@
     "paletteColumns": "Farbton in Grad, dann Sättigung und Helligkeit von 0 bis 255",
     "channelFrequencies": "Frequenz nach Kanal (MHz)",
     "macAddress": "MAC-Adresse",
+    "notAnAddress": "Keine Adresse. Geben Sie eine Adresse wie {example} ein.",
     "fontFile": {
       "noHeader": "Dies ist keine MAX7456-Schriftdatei (.mcm): Die erste Zeile fehlt",
       "wrongLength": "Diese Schriftdatei ist beschädigt: Die Anzahl der Datenzeilen ({count}) ist kein Vielfaches von {step}",

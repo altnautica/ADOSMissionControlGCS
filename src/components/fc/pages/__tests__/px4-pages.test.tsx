@@ -84,7 +84,7 @@ describe("DDS agent address", () => {
     }
   });
 
-  it("stages a whole address and puts back one it cannot read", () => {
+  it("stages a whole address and says why it did not take one it cannot read", () => {
     const set = vi.fn();
     renderWithIntl(<DdsAgentAddress values={new Map([["UXRCE_DDS_AG_IP", 2130706433]])} dirty={new Set()} set={set} />);
     const field = screen.getByRole<HTMLInputElement>("textbox");
@@ -92,7 +92,7 @@ describe("DDS agent address", () => {
     fireEvent.change(field, { target: { value: "192.168.1.300" } });
     fireEvent.blur(field);
     expect(set).not.toHaveBeenCalled();
-    expect(field.value).toBe("127.0.0.1");
+    expect(field).toHaveAccessibleDescription(/not an address/i);
     fireEvent.change(field, { target: { value: "192.168.1.2" } });
     fireEvent.blur(field);
     expect(set).toHaveBeenCalledWith("UXRCE_DDS_AG_IP", -1062731518);

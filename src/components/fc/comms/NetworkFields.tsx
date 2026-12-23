@@ -8,6 +8,7 @@
  * @license GPL-3.0-only
  */
 
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FIELD_GRID } from "@/components/fc/workbench/FcPage";
 import { NumberCell, Row, SelectCell, TABLE } from "@/components/fc/workbench/controls";
@@ -36,12 +37,13 @@ export function parseHardwareAddress(text: string): number[] | null {
 interface AddressKind {
   count: number;
   placeholder: string;
+  example: string;
   parse: (text: string) => number[] | null;
   write: (bytes: readonly number[]) => string;
 }
-const IPV4: AddressKind = { count: 4, placeholder: "0.0.0.0", parse: parseAddress, write: (bytes) => bytes.join(".") };
+const IPV4: AddressKind = { count: 4, placeholder: "0.0.0.0", example: "192.168.1.50", parse: parseAddress, write: (bytes) => bytes.join(".") };
 const HARDWARE: AddressKind = {
-  count: 6, placeholder: "00:00:00:00:00:00", parse: parseHardwareAddress,
+  count: 6, placeholder: "00:00:00:00:00:00", example: "02:00:00:00:00:10", parse: parseHardwareAddress,
   write: (bytes) => bytes.map((byte) => byte.toString(16).padStart(2, "0")).join(":"),
 };
 const names = (base: string, { count }: AddressKind) => Array.from({ length: count }, (_, i) => `${base}${i}`);
@@ -52,24 +54,32 @@ function readAddress(values: FcValues, base: string, kind = IPV4): string | null
   return bytes.length === kind.count ? kind.write(bytes) : null;
 }
 
-function AddressInput({ label, base, kind = IPV4, values, set }: Pick<FcVisualProps, "values" | "set"> & { label: string; base: string; kind?: AddressKind }) {
-  const address = readAddress(values, base, kind);
+/** One address, typed whole. A text that is not an address stays in the box with the reason, and changes nothing. */
+export function AddressBox({ label, address, kind = IPV4, param, onAddress }: { label: string; address: string | null; kind?: AddressKind; param: string; onAddress: (bytes: number[]) => void }) {
+  const t = useTranslations("fcTables");
+  const id = useId();
   const [draft, setDraft] = useSyncedDraft(address ?? "");
+  const [refused, setRefused] = useState(false);
   const commit = () => {
     const bytes = kind.parse(draft);
-    if (bytes) bytes.forEach((byte, i) => set(`${base}${i}`, byte));
-    else setDraft(address ?? "");
+    if (bytes) onAddress(bytes);
+    setRefused(bytes === null);
   };
   return (
-    <div className="w-full min-w-32" data-param={`${base}0`}>
+    <div className="w-full min-w-32" data-param={param}>
       <Input
+        id={id}
         aria-label={label}
         inputMode={kind === IPV4 ? "decimal" : undefined}
         placeholder={kind.placeholder}
         className="font-mono"
         value={draft}
         disabled={address === null}
-        onChange={(e) => setDraft(e.target.value)}
+        error={refused && draft !== address ? t("notAnAddress", { example: kind.example }) : undefined}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          setRefused(false);
+        }}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") commit();
@@ -77,6 +87,10 @@ function AddressInput({ label, base, kind = IPV4, values, set }: Pick<FcVisualPr
       />
     </div>
   );
+}
+
+function AddressInput({ label, base, kind = IPV4, values, set }: Pick<FcVisualProps, "values" | "set"> & { label: string; base: string; kind?: AddressKind }) {
+  return <AddressBox label={label} address={readAddress(values, base, kind)} kind={kind} param={`${base}0`} onAddress={(bytes) => bytes.forEach((byte, i) => set(`${base}${i}`, byte))} />;
 }
 
 /** The vehicle's own address and the way out of its network. */

@@ -12342,6 +12342,7 @@
     "paletteColumns": "Rona dalam derajat, lalu saturasi dan kecerahan dari 0 hingga 255",
     "channelFrequencies": "Frekuensi per kanal (MHz)",
     "macAddress": "Alamat MAC",
+    "notAnAddress": "Bukan alamat. Ketik alamat seperti {example}.",
     "fontFile": {
       "noHeader": "Ini bukan file font MAX7456 (.mcm): baris pertamanya tidak ada",
       "wrongLength": "File font ini rusak: berisi {count} baris data, bukan kelipatan {step}",

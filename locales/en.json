@@ -12342,6 +12342,7 @@
     "paletteColumns": "Hue in degrees, then saturation and brightness from 0 to 255",
     "channelFrequencies": "Frequency by channel (MHz)",
     "macAddress": "MAC address",
+    "notAnAddress": "Not an address. Type one like {example}.",
     "fontFile": {
       "noHeader": "This is not a MAX7456 font file (.mcm): its first line is missing",
       "wrongLength": "This font file is damaged: it has {count} data lines, which is not a multiple of {step}",

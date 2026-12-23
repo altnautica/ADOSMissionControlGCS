@@ -28,7 +28,7 @@ describe("hardware address", () => {
     expect(set.mock.calls).toEqual([2, 0, 0, 0, 0, 10].map((byte, i) => [`NET_MACADDR${i}`, byte]));
   });
 
-  it("puts the address back when what was typed is none", () => {
+  it("says why it did not take a text that is no address", () => {
     const held = new Map(Array.from({ length: 6 }, (_, i) => [`NET_MACADDR${i}`, i]));
     const set = vi.fn();
     renderWithIntl(<HardwareAddress values={held} dirty={new Set()} set={set} />);
@@ -36,6 +36,7 @@ describe("hardware address", () => {
     fireEvent.change(field, { target: { value: "nonsense" } });
     fireEvent.blur(field);
     expect(set).not.toHaveBeenCalled();
-    expect(field).toHaveValue("00:01:02:03:04:05");
+    expect(field).toHaveValue("nonsense");
+    expect(field).toHaveAccessibleDescription(/not an address/i);
   });
 });

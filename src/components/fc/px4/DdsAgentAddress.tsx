@@ -8,12 +8,10 @@
  */
 
 import { useTranslations } from "next-intl";
-import { parseAddress } from "@/components/fc/comms/NetworkFields";
+import { AddressBox } from "@/components/fc/comms/NetworkFields";
 import { FIELD_GRID } from "@/components/fc/workbench/FcPage";
 import { NumberCell, Row } from "@/components/fc/workbench/controls";
 import type { FcVisualProps } from "@/components/fc/workbench/page-spec";
-import { Input } from "@/components/ui/input";
-import { useSyncedDraft } from "@/hooks/use-synced-draft";
 
 const ADDRESS = "UXRCE_DDS_AG_IP";
 const PORT = "UXRCE_DDS_PRT";
@@ -26,31 +24,10 @@ export function DdsAgentAddress({ values, dirty, set }: FcVisualProps) {
   const t = useTranslations("fcTables");
   const stored = values.get(ADDRESS);
   const port = values.get(PORT);
-  const address = stored === undefined ? "" : unpackAddress(stored);
-  const [draft, setDraft] = useSyncedDraft(address);
-  const commit = () => {
-    const bytes = parseAddress(draft);
-    if (bytes) set(ADDRESS, packAddress(bytes));
-    else setDraft(address);
-  };
   return (
     <div className={FIELD_GRID}>
       <Row label={t("address")} changed={dirty.has(ADDRESS)}>
-        <div className="w-full min-w-32" data-param={ADDRESS}>
-          <Input
-            aria-label={t("address")}
-            inputMode="decimal"
-            placeholder="0.0.0.0"
-            className="font-mono"
-            value={draft}
-            disabled={stored === undefined}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commit();
-            }}
-          />
-        </div>
+        <AddressBox label={t("address")} address={stored === undefined ? null : unpackAddress(stored)} param={ADDRESS} onAddress={(bytes) => set(ADDRESS, packAddress(bytes))} />
       </Row>
       {port !== undefined && (
         <Row label={t("portNumber")} changed={dirty.has(PORT)}>

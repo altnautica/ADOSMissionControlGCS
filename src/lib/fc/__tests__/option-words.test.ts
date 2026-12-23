@@ -57,4 +57,8 @@ describe("readableOption", () => {
     expect(readableOptions(documented)).toBe(readableOptions(documented));
     expect(readableOptions(documented).get(0)).toBe("Do not use");
   });
+
+  it("tells two options with one name apart by their value", () => {
+    expect([...readableOptions(new Map([[-1, "None"], [0, "None"], [1, "GPS"]])).values()]).toEqual(["None (-1)", "None (0)", "GPS"]);
+  });
 });

@@ -96,7 +96,10 @@ const readable = new WeakMap<ReadonlyMap<number, string>, ReadonlyMap<number, st
 export function readableOptions(options: ReadonlyMap<number, string>): ReadonlyMap<number, string> {
   let named = readable.get(options);
   if (!named) {
-    named = new Map([...options].map(([code, label]) => [code, readableOption(label)]));
+    const labels = [...options].map(([code, label]) => [code, readableOption(label)] as const);
+    const uses = Map.groupBy(labels, ([, label]) => label);
+    // Two options the firmware calls the same are told apart by their value.
+    named = new Map(labels.map(([code, label]) => [code, (uses.get(label)?.length ?? 0) > 1 ? `${label} (${code})` : label]));
     readable.set(options, named);
   }
   return named;

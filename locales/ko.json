@@ -12342,6 +12342,7 @@
     "paletteColumns": "색조(도), 이어서 채도와 밝기(0~255)",
     "channelFrequencies": "채널별 주파수(MHz)",
     "macAddress": "MAC 주소",
+    "notAnAddress": "주소가 아닙니다. {example} 형식으로 입력합니다.",
     "fontFile": {
       "noHeader": "MAX7456 글꼴 파일(.mcm)이 아닙니다. 첫 줄이 없습니다",
       "wrongLength": "이 글꼴 파일은 손상되었습니다. 데이터 줄이 {count}개로, {step}의 배수가 아닙니다",

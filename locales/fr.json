@@ -12342,6 +12342,7 @@
     "paletteColumns": "Teinte en degrés, puis saturation et luminosité de 0 à 255",
     "channelFrequencies": "Fréquence par canal (MHz)",
     "macAddress": "Adresse MAC",
+    "notAnAddress": "Adresse non valide. Saisissez-en une comme {example}.",
     "fontFile": {
       "noHeader": "Ce n’est pas un fichier de police MAX7456 (.mcm) : sa première ligne est absente",
       "wrongLength": "Ce fichier de police est endommagé : il contient {count} lignes de données, ce qui n’est pas un multiple de {step}",

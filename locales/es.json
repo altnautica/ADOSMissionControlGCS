@@ -12342,6 +12342,7 @@
     "paletteColumns": "Tono en grados, luego saturación y brillo de 0 a 255",
     "channelFrequencies": "Frecuencia por canal (MHz)",
     "macAddress": "Dirección MAC",
+    "notAnAddress": "No es una dirección. Escriba una como {example}.",
     "fontFile": {
       "noHeader": "Este no es un archivo de fuente MAX7456 (.mcm): falta su primera línea",
       "wrongLength": "Este archivo de fuente está dañado: tiene {count} líneas de datos, que no es un múltiplo de {step}",

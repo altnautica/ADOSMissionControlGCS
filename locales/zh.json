@@ -12342,6 +12342,7 @@
     "paletteColumns": "色相（度），然后是饱和度和亮度（0 到 255）",
     "channelFrequencies": "各频道频率 (MHz)",
     "macAddress": "MAC 地址",
+    "notAnAddress": "不是有效地址。请按 {example} 的格式输入。",
     "fontFile": {
       "noHeader": "这不是 MAX7456 字体文件 (.mcm)：缺少首行",
       "wrongLength": "此字体文件已损坏：它有 {count} 行数据，不是 {step} 的倍数",
