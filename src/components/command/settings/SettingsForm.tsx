@@ -21,6 +21,7 @@ import { ChangeBar } from "@/components/ui/change-bar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { useArmedOverrideConfirm, type ArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
+import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import type { ConfigSchema } from "@/lib/agent/config-schema";
@@ -206,9 +207,10 @@ export function SettingsForm({ panelId, node = NO_CONFIG, children }: SettingsFo
   const saveGroup = async (group: string, entries: DraftEntry[]): Promise<{ readBack: boolean; failure: unknown }> => {
     if (group !== CONFIG_GROUP) {
       try {
-        const readBack = await writers.current.get(group)?.(
-          Object.fromEntries(entries.map(([id, d]) => [id, settled(d)])),
-        );
+        // Its card can go while an earlier group is written; nothing is sent then.
+        const write = writers.current.get(group);
+        if (!write) throw new AgentWriteRefusal(t("applyFailed"));
+        const readBack = await write(Object.fromEntries(entries.map(([id, d]) => [id, settled(d)])));
         for (const [id] of entries) stage(id, null);
         return { readBack: readBack !== false, failure: null };
       } catch (failure) {

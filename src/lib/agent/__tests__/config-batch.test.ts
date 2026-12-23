@@ -82,6 +82,7 @@ describe("flattenConfigSchema", () => {
       key: { type: "string", "x-secret": true },
       gain: { type: "number", exclusiveMinimum: 0, maximum: 1, "x-reboot": true },
       mode: { enum: ["a", "b"] },
+      gpio: { type: "boolean", "x-upgrade": true },
       list: { type: "array" },
     },
   });
@@ -101,6 +102,11 @@ describe("flattenConfigSchema", () => {
     expect(leaves.get("mode")?.restart).toBeNull();
   });
 
+  it("knows a key only the installer reads, which no restart applies", () => {
+    expect(leaves.get("gpio")).toMatchObject({ upgrade: true, restart: null });
+    expect(leaves.get("mode")?.upgrade).toBe(false);
+  });
+
   it("checks a number against those bounds", () => {
     const gain = leaves.get("gain")?.kind;
     const power = leaves.get("wfb.power")?.kind;
@@ -109,6 +115,8 @@ describe("flattenConfigSchema", () => {
     expect(numberProblem("0.5", gain)).toBeNull();
     expect(numberProblem("1.5", power)).toBe("notWhole");
     expect(numberProblem("31", power)).toBe("range");
-    expect(numberProblem("", power)).toBe("notWhole");
+    // Empty unsets an optional number, and is no value for any other.
+    expect(numberProblem("", power)).toBeNull();
+    expect(numberProblem("", gain)).toBe("notNumber");
   });
 });

@@ -52,7 +52,7 @@ export function RoleChangeCard({ nodeDeviceId, variant = "switch" }: RoleChangeC
   const target = meshApiFromAgent(agentUrl, apiKey)?.baseUrl ?? null;
   const owned = useGroundStationStore((s) => target !== null && s.meshFor === target);
   const storeRole = useGroundStationStore((s) => s.role);
-  const role = owned ? storeRole : { ...storeRole, info: null, error: null, switching: false };
+  const role = owned ? storeRole : { ...storeRole, info: null, switchError: null, switching: false };
   const applyRole = useGroundStationStore((s) => s.applyRole);
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
 
@@ -82,7 +82,7 @@ export function RoleChangeCard({ nodeDeviceId, variant = "switch" }: RoleChangeC
         timeoutRef.current = null;
       }
       // Role transition resolved (success OR error from the store).
-      // The store writes `role.error` on failure, so our local
+      // The store writes `role.switchError` on failure, so our local
       // timeout banner only duplicates information. Clear it.
       if (localTimeoutError) {
         setLocalTimeoutError(null);
@@ -166,13 +166,13 @@ export function RoleChangeCard({ nodeDeviceId, variant = "switch" }: RoleChangeC
           </span>
         ) : null}
       </div>
-      {role.error && !role.switching ? (
+      {role.switchError && !role.switching ? (
         <p
           className="text-xs text-status-error mt-2"
           role="alert"
           aria-live="polite"
         >
-          {role.error}
+          {role.switchError}
         </p>
       ) : null}
       {localTimeoutError ? (

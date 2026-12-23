@@ -122,3 +122,12 @@ describe("a throwing Agent sub-page", () => {
     expect(queryByText("dronePanel.surfaceError")).toBeNull();
   });
 });
+
+describe("an Agent page taller than the window", () => {
+  it("scrolls: the panel around it clips, so a page without its own scroller is cut off", () => {
+    const { getByText } = render(<AgentTab ctx={ctxFor("node:d1")} />);
+    fireEvent.click(getByText("extensions"));
+    const scroller = getByText("extensions-body").closest(".overflow-y-auto");
+    expect(scroller?.closest("#node-subnav-panel")).toBeTruthy();
+  });
+});

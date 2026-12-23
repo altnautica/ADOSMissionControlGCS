@@ -20,6 +20,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
+import { useAgentReason } from "@/hooks/use-describe-agent-error";
 import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { useGroundStationStore } from "@/stores/ground-station-store";
@@ -53,6 +54,7 @@ export function WifiScanModal({ nodeDeviceId, open, onClose }: WifiScanModalProp
   const joinWifi = useGroundStationStore((s) => s.joinWifi);
 
   const { toast } = useToast();
+  const agentReason = useAgentReason();
   const [selected, setSelected] = useState<WifiScanResult | null>(null);
   const [passphrase, setPassphrase] = useState("");
   const [joining, setJoining] = useState(false);
@@ -125,7 +127,10 @@ export function WifiScanModal({ nodeDeviceId, open, onClose }: WifiScanModalProp
       setForceDialogOpen(true);
       return;
     }
-    toast(res.error || t("joinFailed", { ssid: selected.ssid }), "error");
+    toast(
+      res.error ? t("joinFailedReason", { ssid: selected.ssid, reason: agentReason(res.error) }) : t("joinFailed", { ssid: selected.ssid }),
+      "error",
+    );
   };
 
   const handleJoinClick = () => {

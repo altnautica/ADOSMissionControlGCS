@@ -101,6 +101,7 @@ export const INITIAL_ROLE: RoleSlice = {
   loading: false,
   switching: false,
   error: null,
+  switchError: null,
   fetchedAt: null,
 };
 

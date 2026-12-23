@@ -17,3 +17,10 @@ export function useDescribeAgentError(): (err: unknown, fallback: string) => str
   const t = useTranslations("agentErrors");
   return useCallback((err: unknown, fallback: string) => describeAgentError(err, fallback, t), [t]);
 }
+
+/** A bare reason word the agent answers with (`station_locked`) as a sentence;
+ * any other reason is already text and is shown as it is. */
+export function useAgentReason(): (reason: string) => string {
+  const t = useTranslations("agentErrors");
+  return useCallback((reason: string) => (/^[a-z_]+$/.test(reason) && t.has(reason) ? t(reason) : reason), [t]);
+}

@@ -53,11 +53,6 @@ export const SWARM_CONFIG_KEYS = {
   separationHardM: "swarm.separation.hard_m",
 } as const;
 
-/** Gain bounds, in stored percent. 200% (gain 2.0) is the ceiling any of the
- * three flocking weights is useful at; 0 disables that term outright. */
-export const SWARM_GAIN_MIN_PERCENT = 0;
-export const SWARM_GAIN_MAX_PERCENT = 200;
-
 /**
  * The float weight the runtime applies for a stored integer percent, or null
  * when the config key carries no usable number — a surface reading a missing

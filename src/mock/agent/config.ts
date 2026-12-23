@@ -125,7 +125,7 @@ function buildConfig(profile: NodeProfile): ConfigObject {
       predictive_window_s: 30,
       reserve_percent: 25,
     },
-    discovery: { mdns_enabled: true, service_type: "_ados._tcp" },
+    discovery: { mdns_enabled: true },
     security: {
       setup_token_required: true,
       api: { api_key: "demo-node-key" },

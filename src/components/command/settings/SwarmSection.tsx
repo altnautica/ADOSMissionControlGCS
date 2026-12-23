@@ -80,10 +80,13 @@ export function SwarmSection({ droneId }: {
           label={t("slotLabel")}
           help={t("slotHint")}
           format={(raw) =>
-            typeof raw !== "number" || !Number.isFinite(raw) || raw === 0
+            typeof raw !== "number" || !Number.isFinite(raw)
               ? null
-              : t("slotValue", { slot: raw })
+              : raw === 0
+                ? t("slotUnassigned")
+                : t("slotValue", { slot: raw })
           }
+          warn={(raw) => raw === 0}
         />
         <ConfigToggleField
           configKey={SWARM_CONFIG_KEYS.enabled}

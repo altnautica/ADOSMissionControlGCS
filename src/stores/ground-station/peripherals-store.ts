@@ -177,8 +177,8 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
       peripherals: {
         ...(held.loadedFrom === target ? held : INITIAL_PERIPHERALS),
         loadedFrom: target,
+        // The last error stands until this read answers: the list is polled.
         loading: true,
-        error: null,
       },
     });
     try {

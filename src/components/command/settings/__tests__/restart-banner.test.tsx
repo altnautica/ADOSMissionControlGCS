@@ -14,18 +14,20 @@ import type { ConfigSchema } from "@/lib/agent/config-schema";
 
 const state = vi.hoisted(() => ({
   armed: null as "armed" | "unknown" | null,
+  hostKind: "appliance",
   client: { getServices: vi.fn(), restartService: vi.fn(), rebootNode: vi.fn() },
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("../use-node-armed", () => ({ useNodeArmed: () => state.armed }));
 vi.mock("../use-node-direct-agent", () => ({ useNodeDirectAgent: () => ({ client: state.client }) }));
+vi.mock("../use-node-host", () => ({ useNodeHostKind: () => state.hostKind }));
 
 import { usePendingRestartStore } from "../pending-restart-store";
 import { RestartBanner } from "../RestartBanner";
 
 const NODE = "dev-1";
 const leaf = (key: string, restart: string[] | null) =>
-  [key, { key, kind: { type: "text" }, default: "", secret: false, restart }] as const;
+  [key, { key, kind: { type: "text" }, default: "", secret: false, restart, upgrade: false }] as const;
 const SCHEMA: ConfigSchema = new Map([
   leaf("both", ["ados-mavlink", "ados-groundlink"]),
   leaf("live", null),
@@ -33,9 +35,11 @@ const SCHEMA: ConfigSchema = new Map([
 ]);
 const note = (keys: string[], radio = false) => usePendingRestartStore.getState().note(NODE, SCHEMA, keys, radio);
 const show = () => renderWithIntl(<RestartBanner nodeId={`node:${NODE}`} nodeDeviceId={NODE} />);
+const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
 beforeEach(() => {
   state.armed = null;
+  state.hostKind = "appliance";
   usePendingRestartStore.setState({ byNode: {} });
   state.client.getServices.mockReset().mockResolvedValue([{ name: "ados-mavlink" }]);
   state.client.restartService.mockReset().mockResolvedValue(undefined);
@@ -52,22 +56,32 @@ describe("RestartBanner", () => {
     expect(state.client.restartService.mock.calls).toEqual([["mavlink"]]);
   });
 
-  it("still names the services on a node that cannot list them", async () => {
+  it("names the services of a node that cannot list them, and offers no restart", async () => {
     state.client.getServices.mockResolvedValue([]);
     note(["both"]);
     show();
     await waitFor(() => expect(state.client.getServices).toHaveBeenCalled());
     await Promise.resolve();
     expect(screen.getByRole("status").textContent).toContain("mavlink");
+    expect(button("Restart now").disabled).toBe(true);
+  });
+
+  it("asks the operator to restart their own computer instead of doing it", async () => {
+    state.hostKind = "personal";
+    note(["node"]);
+    show();
+    expect(screen.getByRole("status").textContent).toContain("Restart the computer this node runs on");
+    expect(screen.queryByRole("button", { name: "Restart the node" })).toBeNull();
   });
 
   it("stays after a failed restart", async () => {
     state.client.restartService.mockRejectedValue(new Error("no"));
     note(["both"]);
     show();
-    fireEvent.click(screen.getByRole("button", { name: "Restart now" }));
+    await waitFor(() => expect(button("Restart now").disabled).toBe(false));
+    fireEvent.click(button("Restart now"));
     await waitFor(() => expect(state.client.restartService).toHaveBeenCalled());
-    await waitFor(() => expect((screen.getByRole("button", { name: "Restart now" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(button("Restart now").disabled).toBe(false));
     expect(screen.getByRole("status")).toBeTruthy();
   });
 
@@ -75,7 +89,7 @@ describe("RestartBanner", () => {
     state.armed = armed;
     note(["both"]);
     show();
-    expect((screen.getByRole("button", { name: "Restart now" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(button("Restart now").disabled).toBe(true);
   });
 
   it("asks before it restarts the whole node", async () => {

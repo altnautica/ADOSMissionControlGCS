@@ -152,7 +152,8 @@ export function PeripheralsTab({ nodeDeviceId }: PeripheralsTabProps) {
       {noDirect ? (
         <LinkUpPlaceholder variant="loading" />
       ) : rows.length === 0 ? (
-        <NodeEmptyState icon={Plug} title={t("peripherals.emptyState")} body={t("peripherals.emptyBody")} />
+        // A list that could not be read is not an empty one.
+        !peripherals.error && <NodeEmptyState icon={Plug} title={t("peripherals.emptyState")} body={t("peripherals.emptyBody")} />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border-default bg-bg-secondary">
           <table className="w-full text-xs">

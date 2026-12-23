@@ -13,8 +13,6 @@ import { describe, it, expect } from "vitest";
 import {
   SWARM_COMMAND_MODES,
   SWARM_FORMATIONS,
-  SWARM_GAIN_MAX_PERCENT,
-  SWARM_GAIN_MIN_PERCENT,
   gainFloatToPercent,
   gainPercentToFloat,
 } from "../config-keys";
@@ -26,8 +24,8 @@ describe("swarm gain encoding", () => {
     expect(gainPercentToFloat(150)).toBe(1.5);
   });
 
-  it("round-trips every percent on the 1% grid, including both bounds", () => {
-    for (let p = SWARM_GAIN_MIN_PERCENT; p <= SWARM_GAIN_MAX_PERCENT; p++) {
+  it("round-trips every percent on the 1% grid the config takes, 0 to 200", () => {
+    for (let p = 0; p <= 200; p++) {
       const gain = gainPercentToFloat(p);
       expect(gain).not.toBeNull();
       expect(gainFloatToPercent(gain as number)).toBe(p);

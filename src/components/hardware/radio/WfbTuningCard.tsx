@@ -98,6 +98,8 @@ export function WfbTuningCard({
   const [pendingMcs, setPendingMcs] = useState<number | null>(null);
 
   const adaptiveOn = adaptiveBitrateEnabled === true;
+  // A trio the radio has not reported matches no preset, and is not a custom one.
+  const trioKnown = mcsIndex !== null && fecK !== null && fecN !== null;
   const activePreset = matchPreset(mcsIndex, fecK, fecN);
   const presetValue = activePreset === "custom" ? "" : activePreset;
   const fecValue = fecK != null && fecN != null ? `${fecK}/${fecN}` : "";
@@ -198,7 +200,7 @@ export function WfbTuningCard({
             label={t("tuning.preset")}
             options={presetOptions}
             value={presetValue}
-            placeholder={t("tuning.presetCustom")}
+            placeholder={trioKnown ? t("tuning.presetCustom") : "—"}
             onChange={onPresetChange}
             disabled={disabled}
           />

@@ -14,6 +14,7 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }
 import { flattenConfigSchema } from "@/lib/agent/config-schema";
 import { renderSettingsPage } from "../../../../../tests/helpers/settings-form";
 import { AllSettingsSection } from "../AllSettingsSection";
+import { configLabel } from "../config-words";
 
 const SCHEMA = flattenConfigSchema({
   properties: {
@@ -21,12 +22,13 @@ const SCHEMA = flattenConfigSchema({
       properties: {
         fast_mode: { type: "boolean", "x-restart": ["ados-alpha"] },
         rate: { type: "integer", minimum: 1, maximum: 9 },
+        offset: { anyOf: [{ type: "integer", minimum: 1 }, { type: "null" }], default: null },
       },
     },
     beta: { properties: { token: { type: "string", "x-secret": true } } },
   },
 });
-const CONFIG = { alpha: { fast_mode: false, rate: 3 }, beta: { token: "***" } };
+const CONFIG = { alpha: { fast_mode: false, rate: 3, offset: 5 }, beta: { token: "***" } };
 
 function show(key: string | null = null) {
   const setValue = vi.fn(async () => true);
@@ -51,6 +53,16 @@ describe("AllSettingsSection", () => {
     await waitFor(() => expect(setValue).toHaveBeenCalledWith("alpha.fast_mode", "true"));
   });
 
+  it("clears an optional number, and no other", async () => {
+    const setValue = show("alpha.offset");
+    fireEvent.change(screen.getByLabelText("Rate"), { target: { value: "" } });
+    expect(save().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Rate"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Offset"), { target: { value: "" } });
+    fireEvent.click(save());
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("alpha.offset", ""));
+  });
+
   it("takes the range from the schema", () => {
     show("alpha.rate");
     fireEvent.change(screen.getByLabelText("Rate"), { target: { value: "10" } });
@@ -67,4 +79,14 @@ describe("AllSettingsSection", () => {
     fireEvent.click(save());
     await waitFor(() => expect(setValue).toHaveBeenCalledWith("beta.token", "new"));
   });
+});
+
+describe("configLabel", () => {
+  it.each([
+    ["voltage_drop_mv_per_s", "Voltage drop (mV/s)"],
+    ["repairs_per_window", "Repairs per window"],
+    ["max_current_a", "Max current (A)"],
+    ["lat_deg", "Latitude (°)"],
+    ["mdns_enabled", "mDNS enabled"],
+  ])("%s reads %s", (key, label) => expect(configLabel(key)).toBe(label));
 });

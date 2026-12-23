@@ -43,6 +43,17 @@ describe("errorMessage", () => {
     expect(result.status).toBe(404);
   });
 
+  it("names the cause when the service behind a route does not run", () => {
+    const err = new AgentHttpError(501, JSON.stringify({ detail: "Not Found" }));
+    expect(errorMessage(err).message).toBe("This needs a service that is not running on this node.");
+    expect(err.message).toBe("This needs a service that is not running on this node.");
+  });
+
+  it("carries the reason as its message, not the raw body", () => {
+    const body = { detail: { error: { code: "E_BIND_UNAVAILABLE", message: "bind control socket unavailable" } } };
+    expect(new AgentHttpError(503, JSON.stringify(body)).message).toBe("bind control socket unavailable");
+  });
+
   it("returns null status for a thrown native Error", () => {
     const err = new Error("Network unreachable");
     const result = errorMessage(err);

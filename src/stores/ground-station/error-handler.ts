@@ -10,7 +10,7 @@
  */
 
 import type { GroundStationRole } from "@/lib/api/ground-station/types";
-import { AgentArmedRefusal, AgentHttpError, agentRefusal } from "@/lib/agent/agent-client/transport";
+import { AgentArmedRefusal, AgentHttpError, agentRefusal, serviceAbsent } from "@/lib/agent/agent-client/transport";
 import { refusalText } from "@/lib/hud/refusal";
 
 /** The agent's machine-readable error code, when its answer names one. */
@@ -26,6 +26,7 @@ export function errorMessage(err: unknown): { message: string; status: number | 
     if (err.status === 409 && refusal?.code && !refusal.code.startsWith("E_")) {
       return { message: refusalText(refusal.code), status: err.status };
     }
+    if (serviceAbsent(err.status, refusal)) return { message: err.message, status: err.status };
     return { message: refusal?.message ?? refusal?.code ?? (err.body || err.message), status: err.status };
   }
   if (err instanceof Error) return { message: err.message, status: null };

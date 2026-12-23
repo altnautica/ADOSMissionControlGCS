@@ -49,7 +49,7 @@ export interface MeshSlice {
 
   loadRole: (api: GroundStationApi) => Promise<void>;
   /** Resolves with the new role, or null on a failure recorded in
-   * `role.error`. Rejects only with `AgentArmedRefusal` (the vehicle is armed
+   * `role.switchError`. Rejects only with `AgentArmedRefusal` (the vehicle is armed
    * and `opts.force` is unset), which the caller answers. */
   applyRole: (
     api: GroundStationApi,
@@ -99,7 +99,7 @@ export const createMeshSlice: GroundStationSliceCreator<MeshSlice> = (
       const info = await api.getRole();
       if (get().meshFor !== target) return;
       set({
-        role: { info, loading: false, switching: false, error: null, fetchedAt: Date.now() },
+        role: { ...get().role, info, loading: false, error: null, fetchedAt: Date.now() },
       });
     } catch (err) {
       if (get().meshFor !== target) return;
@@ -113,12 +113,12 @@ export const createMeshSlice: GroundStationSliceCreator<MeshSlice> = (
   },
 
   applyRole: async (api, role, opts) => {
-    set({ role: { ...get().role, switching: true, error: null } });
+    set({ role: { ...get().role, switching: true, switchError: null } });
     try {
       const info = await api.setRole(role, opts);
       if (get().meshFor !== api.baseUrl) return info;
       set({
-        role: { info, loading: false, switching: false, error: null, fetchedAt: Date.now() },
+        role: { info, loading: false, switching: false, error: null, switchError: null, fetchedAt: Date.now() },
       });
       return info;
     } catch (err) {
@@ -128,7 +128,7 @@ export const createMeshSlice: GroundStationSliceCreator<MeshSlice> = (
       }
       if (get().meshFor !== api.baseUrl) return null;
       const friendly = roleSwitchErrorMessage(err, role);
-      set({ role: { ...get().role, switching: false, error: friendly } });
+      set({ role: { ...get().role, switching: false, switchError: friendly } });
       return null;
     }
   },

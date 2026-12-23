@@ -42,5 +42,21 @@ describe("describeAgentError", () => {
     ).toBe(fb);
     expect(describeAgentError(new AgentHttpError(500, "<html>"), fb)).toBe(fb);
     expect(describeAgentError(new TypeError("Failed to fetch"), fb)).toBe(fb);
+    expect(describeAgentError(new AgentHttpError(501, '{"detail":"Not Found"}'), fb)).toBe(fb);
+  });
+
+  it("says a node that never answered did not answer", () => {
+    const text: AgentErrorText = Object.assign((key: string) => key, { has: () => true });
+    expect(describeAgentError(new TypeError("Failed to fetch"), "x", text)).toBe("no_answer");
+    expect(describeAgentError(new DOMException("signal timed out", "TimeoutError"), "x", text)).toBe("no_answer");
+    // A fault in this code is not the node's silence.
+    expect(describeAgentError(new TypeError("a.b is not a function"), "x", text)).toBe("x");
+  });
+
+  it("says the service is missing when the node does not run the one a route needs", () => {
+    const text: AgentErrorText = Object.assign(() => "That service is not running.", { has: () => true });
+    expect(describeAgentError(new AgentHttpError(501, '{"detail":"Not Found"}'), "x", text)).toBe(
+      "That service is not running.",
+    );
   });
 });

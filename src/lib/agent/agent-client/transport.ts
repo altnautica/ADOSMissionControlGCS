@@ -36,9 +36,9 @@ export interface RequestOptions<T> extends Omit<RequestInit, "body"> {
 /**
  * A non-2xx answer FROM the agent, as distinct from never reaching it.
  *
- * The message is unchanged (`Agent API <status>: <body>`) because several
- * callers regex it, but `status` lets a caller tell "this agent does not
- * have this endpoint" (404/501 — durable) from "the request never landed"
+ * The message is the reason the agent gave, so a screen that prints it never
+ * shows a raw body; an answer without one reads `Agent API <status>: <body>`.
+ * `status` lets a caller tell "this agent does not have this endpoint" (404/501 — durable) from "the request never landed"
  * (abort, DNS, refused connection — transient). Caching those two the same
  * way is how a single bring-up glitch pinned an agent's capability set to
  * empty for five minutes.
@@ -48,7 +48,12 @@ export class AgentHttpError extends Error {
   readonly body: string;
 
   constructor(status: number, body: string) {
-    super(`Agent API ${status}: ${body}`);
+    const refusal = agentRefusal(body);
+    super(
+      serviceAbsent(status, refusal)
+        ? "This needs a service that is not running on this node."
+        : (refusal && refusalSentence(refusal)) ?? `Agent API ${status}: ${body}`,
+    );
     this.name = "AgentHttpError";
     this.status = status;
     this.body = body;
@@ -128,6 +133,12 @@ export function agentRefusal(body: unknown): AgentRefusal | null {
   return { code, message, ...(field ? { field } : {}), needsForce };
 }
 
+/** A route whose service does not run on the node answers 501 with a bare
+ * "Not Found", which names no reason. */
+export function serviceAbsent(status: number, refusal: AgentRefusal | null): boolean {
+  return status === 501 && refusal?.message === "Not Found";
+}
+
 /** The refusal as one sentence, led by the key it is about; null when the agent
  * gave only a code. */
 export function refusalSentence({ field, message }: AgentRefusal): string | null {
@@ -176,12 +187,18 @@ export interface AgentErrorText {
   has(code: string): boolean;
 }
 
+/** Whether a call ended without any answer: the connection failed, or the
+ * deadline passed. Browsers word the first one differently. */
+function neverAnswered(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return err.name === "TimeoutError" || (err instanceof TypeError && /fetch|network|load failed/i.test(err.message));
+}
+
 /**
  * The sentence an operator sees for a failed agent call. A known `E_*` code
  * reads as its localized text, otherwise the agent's own reason, otherwise
- * `fallback`. A call that never reached the agent, or an answer with no
- * readable reason, gets `fallback`. Never the raw `Agent API <status>: <body>`
- * text.
+ * `fallback`. A call the node never answered says so; an answer with no
+ * readable reason gets `fallback`.
  */
 export function describeAgentError(
   err: unknown,
@@ -189,8 +206,12 @@ export function describeAgentError(
   codeText?: AgentErrorText,
 ): string {
   if (err instanceof AgentWriteRefusal) return err.message;
+  if (neverAnswered(err)) return codeText?.has("no_answer") ? codeText("no_answer") : fallback;
   const refusal = err instanceof AgentHttpError ? agentRefusal(err.body) : null;
   if (!refusal) return fallback;
+  if (err instanceof AgentHttpError && serviceAbsent(err.status, refusal)) {
+    return codeText?.has("service_absent") ? codeText("service_absent") : fallback;
+  }
   const { code } = refusal;
   if (code?.startsWith("E_") && codeText?.has(code)) return codeText(code);
   return refusalSentence(refusal) ?? fallback;

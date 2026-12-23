@@ -18,12 +18,14 @@ vi.mock("@/lib/agent/local-pair-client", async (original) => ({
 }));
 
 import { renderWithIntl } from "../../../../tests/helpers/intl-wrapper";
+import messages from "../../../../locales/en.json";
 import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 import { useRegionOfferStore } from "@/stores/region-offer-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import type { ProbeResult } from "@/lib/agent/local-pair-client";
 import { ProbeResultCard } from "../disconnected/ProbeResultCard";
 import { PairedRegionOffer } from "../PairedRegionOffer";
@@ -90,6 +92,21 @@ describe("PairedRegionOffer", () => {
     expect(applySetup).toHaveBeenCalledExactlyOnceWith({ regulatory: { mode: "region", region: "IN" } });
     expect(useLocalNodesStore.getState().nodes[0].region).toBe("IN");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("asks before it changes the radio of an armed vehicle", async () => {
+    applySetup.mockRejectedValueOnce(new AgentArmedRefusal('{"error":"E_ARMED"}'));
+    radioReports({ regPosture: "unrestricted" });
+    renderWithIntl(<PairedRegionOffer />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Set region to India" }));
+    });
+    expect(applySetup).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: messages.armedOverride.confirm }));
+    });
+    expect(applySetup).toHaveBeenLastCalledWith({ regulatory: { mode: "region", region: "IN" }, force: true });
+    expect(useLocalNodesStore.getState().nodes[0].region).toBe("IN");
   });
 
   it("writes nothing on Not now", () => {

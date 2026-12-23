@@ -135,7 +135,11 @@ export interface RoleSlice {
   info: RoleSnapshot | null;
   loading: boolean;
   switching: boolean;
+  /** Why the last read of the role failed. */
   error: string | null;
+  /** Why the last role switch was refused. A read does not clear it: the role
+   * is read every few seconds, and the reason has to stay readable. */
+  switchError: string | null;
   /** Epoch ms `info` was last read from the node. Null until the first read. */
   fetchedAt: number | null;
 }

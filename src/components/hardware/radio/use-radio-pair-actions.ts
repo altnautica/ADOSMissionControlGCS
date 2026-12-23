@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
+import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import {
@@ -146,6 +147,8 @@ export function useRadioPairActions(
         setPairStatus(null);
       }
     } catch (exc) {
+      // The operator declined to override the armed vehicle: nothing was sent.
+      if (exc instanceof AgentArmedRefusal) return;
       const msg = exc instanceof Error ? exc.message : String(exc);
       toast(t("pairing.errorAgentError", { message: msg }), "error");
     } finally {

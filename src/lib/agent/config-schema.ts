@@ -13,8 +13,9 @@ type SchemaNode = Record<string, unknown>;
 /** How a leaf is edited. */
 export type ConfigKind =
   | { type: "bool" }
-  /** `above` is a lower bound the value may not equal. */
-  | { type: "number"; integer: boolean; min?: number; max?: number; above?: number }
+  /** `above` is a lower bound the value may not equal. An `optional` number may
+   * be left empty, which unsets it. */
+  | { type: "number"; integer: boolean; optional?: boolean; min?: number; max?: number; above?: number }
   | { type: "text" }
   | { type: "choice"; values: string[] }
   /** A list or an open object: shown, never edited here. */
@@ -32,6 +33,9 @@ export interface ConfigLeaf {
    * the value only at start; empty when no single service does, so the node
    * itself has to restart. */
   restart: readonly string[] | null;
+  /** Only the installer reads it: a change applies at the next install or
+   * upgrade, and no restart applies it. */
+  upgrade: boolean;
 }
 
 export type ConfigSchema = ReadonlyMap<string, ConfigLeaf>;
@@ -67,14 +71,21 @@ function resolve(root: SchemaNode, node: SchemaNode): SchemaNode {
 
 const bound = (v: unknown) => (typeof v === "number" ? v : undefined);
 
-function kindOf(node: SchemaNode): ConfigKind {
+function kindOf(node: SchemaNode, declared: SchemaNode): ConfigKind {
   if (Array.isArray(node.enum)) return { type: "choice", values: node.enum.filter((v) => v !== null).map(String) };
   switch (node.type) {
     case "boolean":
       return { type: "bool" };
     case "integer":
     case "number":
-      return { type: "number", integer: node.type === "integer", min: bound(node.minimum), max: bound(node.maximum), above: bound(node.exclusiveMinimum) };
+      return {
+        type: "number",
+        integer: node.type === "integer",
+        optional: Array.isArray(declared.anyOf) && declared.anyOf.some((b) => isNode(b) && b.type === "null"),
+        min: bound(node.minimum),
+        max: bound(node.maximum),
+        above: bound(node.exclusiveMinimum),
+      };
     case "string":
       return { type: "text" };
     default:
@@ -110,12 +121,13 @@ function walk(
     const text = (k: string) => (typeof node[k] === "string" ? node[k] : undefined);
     out.set(key, {
       key,
-      kind: kindOf(node),
+      kind: kindOf(node, raw),
       default: node.default,
       title: text("title"),
       description: text("description"),
       secret: node["x-secret"] === true,
       restart,
+      upgrade: node["x-upgrade"] === true,
     });
   }
 }
@@ -136,6 +148,7 @@ export function numberProblem(
   text: string,
   kind: Extract<ConfigKind, { type: "number" }> | null,
 ): NumberProblem | null {
+  if (kind?.optional && text.trim() === "") return null;
   const integer = kind?.integer ?? true;
   if (!(integer ? /^-?\d+$/ : /^-?(\d+(\.\d*)?|\.\d+)$/).test(text.trim())) return integer ? "notWhole" : "notNumber";
   const n = Number(text);

@@ -1900,6 +1900,7 @@
       "slotLabel": "Fleet slot",
       "slotHint": "Issued by the ground station at pair time. Formation offsets are indexed by it, so it is reported here and edited nowhere.",
       "slotValue": "Slot {slot}",
+      "slotUnassigned": "Not assigned",
       "enabledLabel": "Enable swarm participation",
       "enabledHint": "Master switch for the node's swarm services.",
       "enableConfirmTitle": "Turn on swarm participation?",
@@ -2385,8 +2386,11 @@
     "secretNotSet": "Not set",
     "restart": {
       "mark": "Applies after a restart",
+      "upgradeMark": "Applies at the next agent install or upgrade",
       "services": "Saved. {count, plural, one {This service has} other {These services have}} to restart before it applies: {names}.",
       "node": "Saved. This node has to restart before every change applies.",
+      "byHand": "Saved. Restart the computer this node runs on before every change applies.",
+      "blockedUnlisted": "Waiting for the node to list the services it runs.",
       "radio": "Saved. The radio restarts with the new fleet address by itself as soon as the vehicle is disarmed.",
       "restartNow": "Restart now",
       "restartNode": "Restart the node",
@@ -2419,10 +2423,9 @@
       "apiKeyConfirmAction": "Replace the key"
     },
     "search": {
-      "label": "Search pages and settings",
+      "label": "Search settings",
       "clear": "Clear search",
-      "none": "Nothing matches.",
-      "placeholder": "Search settings"
+      "none": "Nothing matches."
     }
   },
   "dronePlugins": {
@@ -6573,6 +6576,7 @@
       "join": "Join",
       "joined": "Joined {ssid}",
       "joinFailed": "Failed to join {ssid}",
+      "joinFailedReason": "Could not join {ssid}: {reason}",
       "noAgent": "No ground station connected.",
       "scanningNetworks": "Scanning for networks...",
       "empty": "Tap Scan to look for nearby networks.",
@@ -10860,7 +10864,13 @@
     "gimbalHeadTracker": "Gimbal head tracker"
   },
   "agentErrors": {
-    "E_ARMED": "Refused because the drone is armed. Disarm it and try again."
+    "E_ARMED": "Refused because the drone is armed. Disarm it and try again.",
+    "no_answer": "The node did not answer. Check the connection and try again.",
+    "service_absent": "This needs a service that is not running on this node.",
+    "no_station_interface": "this node has no Wi-Fi adapter to join with.",
+    "station_is_wfb_radio": "the node's Wi-Fi adapter carries the drone link.",
+    "station_locked": "the Wi-Fi adapter is in use by another part of the node. Try again in a moment.",
+    "nmcli_failed": "the node's network service refused."
   },
   "remoteAccess": {
     "title": "Remote access",

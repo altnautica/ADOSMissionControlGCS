@@ -186,6 +186,7 @@ export function seedGroundStationStore(): void {
       loading: false,
       switching: false,
       error: null,
+      switchError: null,
       fetchedAt: Date.now(),
     },
     // batman-adv mesh: neighbors, routes, and the elected cloud gateway for the

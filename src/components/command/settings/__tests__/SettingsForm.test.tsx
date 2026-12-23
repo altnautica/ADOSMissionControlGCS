@@ -16,6 +16,7 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
 import { renderSettingsPage } from "../../../../../tests/helpers/settings-form";
 import { guardLeave, useDirtyPanelsStore } from "@/stores/dirty-panels-store";
 import { ConfigNumberField, ConfigSelectField, ConfigTextField } from "../ConfigFields";
+import { DraftInput } from "../DraftFields";
 
 /** A is a key that asks before it changes. */
 function renderPair(setValue: (key: string, value: string) => Promise<unknown>) {
@@ -93,6 +94,14 @@ describe("SettingsForm drafts", () => {
 });
 
 describe("SettingsForm read-back", () => {
+  it("does not call a value saved when nothing is there to send it", async () => {
+    renderSettingsPage(<DraftInput group="gone" id="gone.name" label="Name" current="one" />);
+    edit("Name", "two");
+    press("Save");
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Name: Could not save the change", "error"));
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("two");
+  });
+
   it("does not call a value saved when it was not read back", async () => {
     renderPair(vi.fn(async () => false));
     edit("B", "9");

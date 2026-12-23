@@ -101,11 +101,15 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
 
   const brightnessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load this node's UI config and seed the OLED controls from THIS load's
-  // result (never from whatever the shared store held for another node).
+  // Demo seeds from the demo config whether or not a client resolves.
   useEffect(() => {
-    // Demo seeds from the demo config whether or not a client resolves.
     if (demo && demoConfig) setBrightness(demoConfig.oled.brightness);
+  }, [demo, demoConfig]);
+
+  // Load this node's UI config and seed the OLED controls from THIS load's
+  // result (never from whatever the shared store held for another node). It
+  // must not depend on the stored config: the load itself replaces that.
+  useEffect(() => {
     if (!client) return;
     let cancelled = false;
     if (!demo) {
@@ -118,7 +122,7 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
     return () => {
       cancelled = true;
     };
-  }, [client, demo, demoConfig, loadUi, loadPairedBluetooth]);
+  }, [client, demo, loadUi, loadPairedBluetooth]);
 
   // The client for a write. Demo mode has a truthy agent URL but no REST
   // endpoint, so a write there says it is inert instead of doing nothing.

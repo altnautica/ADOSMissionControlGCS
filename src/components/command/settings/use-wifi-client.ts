@@ -17,7 +17,7 @@ import {
 } from "@/lib/agent/network-client";
 import { useToast } from "@/components/ui/toast";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
-import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
+import { useAgentReason, useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { startPoll } from "@/lib/poll";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
@@ -32,6 +32,7 @@ export function useWifiClient(nodeDeviceId: string | null) {
   const t = useTranslations("nodeSettings");
   const { toast } = useToast();
   const describeAgentError = useDescribeAgentError();
+  const agentReason = useAgentReason();
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
   /** Say why a write failed; a declined armed prompt sent nothing. */
   const reportFailure = useCallback(
@@ -172,7 +173,7 @@ export function useWifiClient(nodeDeviceId: string | null) {
         } else {
           toast(
             res.error
-              ? t("wifi.joinFailedReason", { reason: res.error })
+              ? t("wifi.joinFailedReason", { reason: agentReason(res.error) })
               : t("wifi.joinFailed"),
             "error",
           );
@@ -188,7 +189,7 @@ export function useWifiClient(nodeDeviceId: string | null) {
       }
       await refresh();
     },
-    [ctx, joining, ssid, passphrase, toast, t, refresh, reportFailure, withArmedOverride],
+    [ctx, joining, ssid, passphrase, toast, t, refresh, reportFailure, withArmedOverride, agentReason],
   );
 
   const onLeave = useCallback(async () => {

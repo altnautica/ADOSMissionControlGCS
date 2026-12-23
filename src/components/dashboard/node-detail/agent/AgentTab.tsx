@@ -345,7 +345,9 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
           ) : activeItem?.isConfigPage ? (
             configChrome(activeItem)
           ) : activeItem ? (
-            <SurfaceBody render={activeItem.render} />
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <SurfaceBody render={activeItem.render} />
+            </div>
           ) : null}
         </SurfaceErrorBoundary>
       </div>

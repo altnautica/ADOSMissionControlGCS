@@ -44,10 +44,12 @@ function KeyAnchor({ configKey, children }: { configKey: string; children: React
   return <div data-config-key={configKey}>{children}</div>;
 }
 
-/** What the node says about a key, and the mark a restart-only one carries. */
+/** What the node says about a key, and the mark of one that waits for a restart
+ * or an upgrade. */
 function useLeaf(configKey: string, live = false): { leaf: ConfigLeaf | null; mark: string | undefined } {
   const t = useTranslations("nodeSettings");
   const leaf = useSettingsForm().schema?.get(configKey) ?? null;
+  if (leaf?.upgrade) return { leaf, mark: t("restart.upgradeMark") };
   return { leaf, mark: !live && leaf?.restart ? t("restart.mark") : undefined };
 }
 

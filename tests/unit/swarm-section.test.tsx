@@ -23,7 +23,6 @@ const BASE_CONFIG = {
   video: { wfb: { fleet_slot: 4 } },
   swarm: {
     enabled: true,
-    role: "member",
     mode: "hold",
     default_formation: "column",
     default_spacing: 5,
@@ -70,6 +69,15 @@ function renderSection(config: Record<string, unknown> | null = BASE_CONFIG) {
 }
 
 describe("SwarmSection honesty", () => {
+  it("tells a drone without a slot from one that reports none", () => {
+    const { utils } = renderSection({ ...BASE_CONFIG, video: { wfb: { fleet_slot: 0 } } });
+    expect(screen.getByText("Not assigned")).toBeTruthy();
+    utils.unmount();
+    renderSection({ ...BASE_CONFIG, video: { wfb: {} } });
+    expect(screen.queryByText("Not assigned")).toBeNull();
+    expect(screen.getByText("not reported")).toBeTruthy();
+  });
+
   it("keeps the runtime notice honest about what Enabled + GUIDED gate", () => {
     renderSection();
     fireEvent.click(screen.getByRole("button", { name: "About Participation" }));

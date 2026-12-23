@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { useSuggestedRegion } from "@/hooks/use-suggested-region";
 import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
@@ -31,6 +32,7 @@ export function PairedRegionOffer() {
   const t = useTranslations("operatingRegion");
   const { toast } = useToast();
   const describeAgentError = useDescribeAgentError();
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
   const node = useRegionOfferStore((s) => s.node);
   const clear = useRegionOfferStore((s) => s.clear);
   const region = useSuggestedRegion(node?.deviceId ?? null);
@@ -50,7 +52,10 @@ export function PairedRegionOffer() {
     try {
       const { client, nodeDeviceId } = useAgentConnectionStore.getState();
       const access = resolveConfigAccess(directClientForNode(client, nodeDeviceId, node.deviceId), node.deviceId, null);
-      const result = await applySetupViaAccess(access, { regulatory: { mode: "region", region } });
+      const update = { regulatory: { mode: "region", region } };
+      const result = await withArmedOverride((force) =>
+        applySetupViaAccess(access, force ? { ...update, force } : update),
+      );
       if (!result.overall) {
         throw new AgentWriteRefusal(result.sections?.regulatory?.message || t("applyFailed"));
       }
@@ -84,6 +89,7 @@ export function PairedRegionOffer() {
         <p>{t("offer.body", { region: regionName(region) })}</p>
         <p className="text-xs text-text-tertiary">{t("offer.changeLater")}</p>
       </div>
+      {armedOverrideDialog}
     </Modal>
   );
 }
