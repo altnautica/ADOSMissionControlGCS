@@ -86,6 +86,7 @@ function contribution(
     version: "1.0.0",
     enabled: true,
     parameters: [],
+    sections: [],
     ...over,
   };
 }
@@ -98,7 +99,7 @@ const PARAM: PluginParameter = {
 };
 
 describe("DroneDetailTabBody", () => {
-  it("renders the native parameter panel above the iframe slot", () => {
+  it("renders the plugin's own page first, then its settings", () => {
     const c = contribution({ parameters: [PARAM] });
     contributionsRef.value = [c];
     render(
@@ -111,17 +112,17 @@ describe("DroneDetailTabBody", () => {
     expect(panel.getAttribute("data-drone")).toBe("drone-1");
     expect(panel.getAttribute("data-plugin")).toBe("com.example.plugin");
     expect(panel.getAttribute("data-count")).toBe("1");
-    // The iframe slot still mounts so a hybrid plugin's iframe renders below.
-    expect(screen.getByTestId("plugin-slot")).toBeTruthy();
+    const page = screen.getByTestId("plugin-slot");
+    expect(page.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("gives a hybrid plugin's iframe a readable height below its parameters", () => {
+  it("gives a hybrid plugin's iframe a readable height above its settings", () => {
     const c = contribution({ parameters: [PARAM] });
     contributionsRef.value = [c];
     slotRef.value = [{ pluginId: c.pluginId, panelId: c.panelId, pluginInstallId: c.installId }];
     render(<DroneDetailTabBody agentId="drone-1" activeTabId={pluginTabId(c)} />);
     const cls = screen.getByTestId("plugin-slot").getAttribute("data-class") ?? "";
-    expect(cls.split(/\s+/)).toEqual(expect.arrayContaining(["flex-1", "min-h-[480px]"]));
+    expect(cls.split(/\s+/)).toEqual(expect.arrayContaining(["shrink-0", "min-h-[480px]"]));
     slotRef.value = [];
   });
 

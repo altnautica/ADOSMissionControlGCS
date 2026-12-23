@@ -8,15 +8,15 @@
 import type { DemoExtensionRelease } from "./types";
 
 export const FOLLOW_ME: DemoExtensionRelease = {
-  tag: "follow-me-v0.5.2",
+  tag: "follow-me-v0.7.2",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/follow-me-v0.5.2/com.altnautica.follow-me-0.5.2.signed.adosplug",
-  archiveSha256: "44fc691661b6adc4f0209d8a39df3da60d9c05051deebe6a962051cc53560f62",
-  archiveSizeBytes: 188245,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/follow-me-v0.7.2/com.altnautica.follow-me-0.7.2.signed.adosplug",
+  archiveSha256: "371fee43f216dd1e15c01ffe82b0490b198a73c411437dc23f6fa3a30a25209c",
+  archiveSizeBytes: 218037,
   manifestYaml: `schema_version: 3
 id: com.altnautica.follow-me
 name: "ADOS Follow-Me"
-version: "0.5.2"
+version: "0.7.2"
 description: "Lock onto an operator-designated subject and follow it at a distance and an angle (behind, side or lead) or orbit it, flown by the agent's pilot with obstacle avoidance. A flight Skill in the cockpit skill picker, a click-a-target Follow action, and a per-drone settings tab."
 description_long: |
   Click a subject in the live video and the drone follows it at a set
@@ -64,6 +64,7 @@ features:
   - "Stick nudges for angle, distance, height, orbit radius and rate while following"
   - "Terrain-following height from a downward rangefinder, barometric fallback"
   - "Range from the feet ray, the box height and an optional planar lidar, fused by uncertainty"
+  - "Flies on the agent's own estimate of the designated subject when it publishes one, and on the operator's phone position alone while vision has lost the subject"
   - "Strict or Smart re-acquire after an occlusion, operator selectable"
   - "Predictive search: the pilot repositions to a vantage point that sees past the obstacle, then the camera sweeps"
   - "Holds for the operator when the search runs out: resume, designate again, return home, land or stop"
@@ -93,8 +94,10 @@ compatibility:
   # in 0.112.1; the cockpit, kiosk, dashboard and terminal UI show the
   # recovery phases and the waiting prompt from 0.115.0; the pilot shapes and
   # flies a goal's complete velocity (vel_mode command) from 0.118.0; the
-  # plugin host lets it subscribe to plugin.navigation.state from 0.122.0.
-  ados_version: ">=0.122.0"
+  # plugin host lets it subscribe to plugin.navigation.state from 0.122.0;
+  # ADOS time (ados.sdk.clock) from 0.124.0; the live config as ctx.config
+  # from 0.124.34.
+  ados_version: ">=0.124.34"
   gcs_version: ">=0.56.0"
   supported_boards: ["cm4", "cm5", "rock-5c-lite", "rk3588s2", "rk3576", "rpi5", "cubie-a7s", "cubie-a7z"]
 
@@ -119,6 +122,11 @@ agent:
     # (plugin.navigation.scan, subscribe capability telemetry.read).
     - id: event.subscribe
     - id: telemetry.read
+    # The agent's world state of the designated subject
+    # (vision.subject.v1, read with event.subscribe).
+    - id: vision.subject.read
+      required: false
+      degraded_behavior: "No subject state from the agent: the follow flies on its own estimate from the boxes, and a lost lock is not followed on the operator's phone position."
     - id: mcp.expose
   mavlink_components:
     # The companion's own component id: the gimbal pitch/yaw frames are
@@ -275,6 +283,19 @@ gcs:
           label: "settings.followAngle"
           group: "settings.title"
           order: 12
+          visible_if: { key: follow_mode, equals: "follow" }
+      # Let the pilot pick the bearing that sees the subject best (a pilot
+      # that takes follow intents; an older one keeps the follow angle).
+      - key: follow_angle_auto
+        binding: plugin.config
+        schema:
+          type: boolean
+          default: false
+        ui:
+          widget: boolean
+          label: "settings.followAngleAuto"
+          group: "settings.title"
+          order: 13
           visible_if: { key: follow_mode, equals: "follow" }
       - key: orbit_radius_m
         binding: plugin.config

@@ -175,20 +175,13 @@ interface DroneDetailTabBodyProps {
 
 /**
  * Body-only render surface. Mount inside the static tabpanel switch
- * when the active tab is a plugin tab. Renders the active plugin's native
- * parameter panel (its declarative `gcs.contributes.parameters`) above the
- * sandboxed iframe slot. A params-only plugin (no iframe entrypoint) renders
- * just the panel — the `<PluginSlot>` mounts nothing when the plugin ships no
- * bundle, so the panel is the whole body. Sibling contributions do not mount
- * until their tab becomes active.
- *
- * Surface dependency: the parameter panel renders ONLY here, inside a
- * `node.detail.tab` body. A plugin that declares `contributesParameters` but
- * no `node.detail.tab` has no surface for those parameters today — there is no
- * Settings → Plugins panel that mounts `PluginParametersPanel`. This is by
- * design (parameters live in the per-node tab body); a fleet-level params home
- * waits on the still-hostless slots landing. So a "params-only plugin" must
- * also declare a `node.detail.tab` to be configurable.
+ * when the active tab is a plugin tab. The extension's own page (its live
+ * status) comes first, then its native settings, whose change bar ends the
+ * scroller. A plugin without a page renders just the settings: the
+ * `<PluginSlot>` mounts nothing when the plugin ships no bundle. Sibling
+ * contributions do not mount until their tab becomes active. A plugin with
+ * settings and no tab is configured on the node's Extensions page
+ * (`DronePluginParametersSection`).
  */
 export function DroneDetailTabBody({
   agentId,
@@ -246,42 +239,37 @@ export function DroneDetailTabBody({
         className,
       )}
     >
-      {hasParameters ? (
-        <div className="p-3 border-b border-border-default">
-          {/* No `values` source today: the agent exposes a config write but no
-              read-back, and the cloud config mirror is deferred. The panel
-              seeds from schema defaults and badges each unconfirmed value as a
-              default rather than presenting it as the drone's live setting.
-              When a confirmed-values source lands, pass it here. */}
-          <PluginParametersPanel
-            droneId={agentId}
-            pluginId={active.pluginId}
-            parameters={active.parameters}
-          />
-        </div>
-      ) : null}
-      {/* The iframe slot mounts only when the plugin ships a GCS bundle; a
-          params-only plugin leaves this empty and the panel above is the
-          whole body. */}
+      {/* The plugin's page mounts only when the plugin ships a GCS bundle; a
+          params-only plugin leaves this empty and the settings are the whole
+          body. */}
       <PluginSlot
         name={NODE_DETAIL_TAB_SLOT}
         contributions={activeSlot}
         className={cn(
           "flex flex-col",
-          // Alone, the iframe owns the panel. Below a parameters block it
-          // still takes the remaining space but never less than a readable
-          // height, and the panel scrolls; without the floor it fell back to
-          // the browser's 150 px default and clipped the plugin's page.
-          // Params-only plugins reserve no empty region.
+          // Alone, the plugin's page owns the panel. Above settings it takes a
+          // readable height and the panel scrolls; without the floor an iframe
+          // fell back to the browser's 150 px default and clipped the page.
           !hasParameters
             ? "flex-1 min-h-0 overflow-hidden"
             : activeSlot.length > 0
-              ? "flex-1 shrink-0 min-h-[480px]"
+              ? "shrink-0 min-h-[480px]"
               : "min-h-0",
         )}
         iframeClassName="flex-1 w-full"
         emptyState={emptyState}
       />
+      {hasParameters && (
+        <div className={cn("flex flex-1 flex-col", activeSlot.length > 0 && "border-t border-border-default")}>
+          <PluginParametersPanel
+            droneId={agentId}
+            pluginId={active.pluginId}
+            parameters={active.parameters}
+            sections={active.sections}
+            className="p-4"
+          />
+        </div>
+      )}
     </div>
   );
 }

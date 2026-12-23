@@ -8,15 +8,15 @@
 import type { DemoExtensionRelease } from "./types";
 
 export const SIYI_POD: DemoExtensionRelease = {
-  tag: "siyi-pod-v0.6.4",
+  tag: "siyi-pod-v0.6.5",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/siyi-pod-v0.6.4/com.altnautica.siyi-pod-0.6.4.signed.adosplug",
-  archiveSha256: "555e7c5216eb9f7f91ae29d1fc391f3cb2b368e80be4b65a2a8e71ed283d473a",
-  archiveSizeBytes: 58997,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/siyi-pod-v0.6.5/com.altnautica.siyi-pod-0.6.5.signed.adosplug",
+  archiveSha256: "a94605501fd233fb7353c320220c3977d5551b5092e9f7ce889482f2262b820f",
+  archiveSizeBytes: 59245,
   manifestYaml: `schema_version: 3
 id: com.altnautica.siyi-pod
 name: "ADOS SIYI Optical Pod"
-version: "0.6.4"
+version: "0.6.5"
 description: "Native driver for the SIYI optical-pod line (A2 mini, A8 mini, ZR10, ZR30, ZT6, ZT30) with per-model capability negotiation: gimbal, zoom, focus, photo/record, thermal palette and gain, and a laser rangefinder with subject geolocation."
 description_long: |
   Speaks the SIYI Gimbal Camera External SDK over UDP, TCP, or a TTL serial port
@@ -56,7 +56,8 @@ license: "GPL-3.0-or-later"
 risk: high
 
 compatibility:
-  ados_version: ">=0.99.179"
+  # The live config as ctx.config from 0.124.34.
+  ados_version: ">=0.124.34"
   gcs_version: ">=0.56.0"
   supported_boards: ["cm4", "cm5", "rock-5c-lite", "rk3588s2", "rk3576", "rpi5", "generic-x86_64"]
 

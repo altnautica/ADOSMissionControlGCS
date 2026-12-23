@@ -34,6 +34,7 @@ import {
   type PluginSlotName,
   type PairedNodeProfile,
 } from "@/lib/plugins/types";
+import type { SettingsSection } from "@/lib/plugins/parameters/plugin-settings";
 import type { PluginParameter } from "@/lib/plugins/parameters/schema";
 
 /**
@@ -68,6 +69,8 @@ export interface DronePluginContribution {
    * can mount the native parameter panel for the active tab without a second
    * fetch. Empty when the plugin declares none. */
   parameters: PluginParameter[];
+  /** Sections the settings panel lays the parameters out in. */
+  sections: SettingsSection[];
 }
 
 /**
@@ -81,6 +84,7 @@ export interface InstallDetailRow {
   name: string;
   gcsContributes: ReadonlyArray<GcsContributeRow>;
   gcsParameters?: PluginParameter[];
+  gcsSettings?: SettingsSection[];
 }
 
 /**
@@ -104,6 +108,7 @@ export function useLiveInstallRows(
           name: r.name,
           gcsContributes: r.gcsContributes,
           gcsParameters: r.gcsParameters,
+          gcsSettings: r.gcsSettings,
         }))
       : null;
   }, [agentId, localDetail]);
@@ -174,6 +179,7 @@ export function useDronePluginContributions(
           enabled: true,
           ...(entry.profile ? { profile: entry.profile } : {}),
           parameters: row.gcsParameters ?? [],
+          sections: row.gcsSettings ?? [],
         });
       }
     }
@@ -190,6 +196,8 @@ export interface DronePluginParameters {
   /** The extension's display name. */
   title: string;
   parameters: PluginParameter[];
+  /** Sections the settings panel lays the parameters out in. */
+  sections: SettingsSection[];
 }
 
 /**
@@ -212,12 +220,14 @@ export function useDronePluginParameters(
           pluginId: c.pluginId,
           title: c.title,
           parameters: c.parameters,
+          sections: c.sections,
         }))
       : (rows ?? []).map((r) => ({
           installId: r.installId,
           pluginId: r.pluginId,
           title: r.name,
           parameters: r.gcsParameters ?? [],
+          sections: r.gcsSettings ?? [],
         }));
     const byPlugin = new Map<string, DronePluginParameters>();
     for (const entry of source) {

@@ -39,6 +39,7 @@ const c: DronePluginContribution = {
   version: "1.0.0",
   enabled: true,
   parameters: [],
+      sections: [],
 };
 
 function renderBody() {

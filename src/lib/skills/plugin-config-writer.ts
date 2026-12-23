@@ -44,7 +44,7 @@ export function canWritePluginConfig(deviceId: string): boolean {
 export type DemoPluginConfigSink = (deviceId: string, pluginId: string, key: string, value: unknown) => void;
 let demoSink: DemoPluginConfigSink | null = null;
 
-/** The demo pilot installs its sink here; `null` removes it. */
+/** The demo pilot installs its sink here while it runs; `null` removes it. */
 export function setDemoPluginConfigSink(sink: DemoPluginConfigSink | null): void {
   demoSink = sink;
 }
@@ -55,8 +55,8 @@ async function putConfig(
   key: string,
   value: unknown,
 ): Promise<boolean> {
-  if (demoSink && isDemoMode()) {
-    demoSink(deviceId, pluginId, key, value);
+  if (isDemoMode()) {
+    demoSink?.(deviceId, pluginId, key, value);
     usePluginConfigCache.getState().record(deviceId, pluginId, key, value);
     return true;
   }

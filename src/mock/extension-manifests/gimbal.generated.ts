@@ -8,15 +8,15 @@
 import type { DemoExtensionRelease } from "./types";
 
 export const GIMBAL: DemoExtensionRelease = {
-  tag: "mavlink-gimbal-v2-v1.5.4",
+  tag: "mavlink-gimbal-v2-v1.5.5",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/mavlink-gimbal-v2-v1.5.4/com.altnautica.mavlink-gimbal-v2-1.5.4.signed.adosplug",
-  archiveSha256: "5385b9694d5049e6cb1d697688016181ce96ddcdada80fb9c67c1767e0547315",
-  archiveSizeBytes: 45118,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/mavlink-gimbal-v2-v1.5.5/com.altnautica.mavlink-gimbal-v2-1.5.5.signed.adosplug",
+  archiveSha256: "fc667cae5e5330252e1b6ff247b60fed694bc9ab311baf9fc126ef9bef9da028",
+  archiveSizeBytes: 45342,
   manifestYaml: `schema_version: 3
 id: com.altnautica.mavlink-gimbal-v2
 name: "ADOS MAVLink Gimbal v2 Controller"
-version: "1.5.4"
+version: "1.5.5"
 description: "MAVLink Gimbal v2 control: manual sliders, ROI lock-on-target, and an 'Aim at this target' action that keeps the gimbal on a vision-locked detection."
 description_long: |
   Drives a MAVLink gimbal-manager (component 154). Beyond manual pitch/yaw
@@ -51,7 +51,8 @@ license: "GPL-3.0-or-later"
 risk: medium
 
 compatibility:
-  ados_version: ">=0.99.125"
+  # The live config as ctx.config from 0.124.34.
+  ados_version: ">=0.124.34"
   gcs_version: ">=0.56.0"
   supported_boards: ["*"]
 

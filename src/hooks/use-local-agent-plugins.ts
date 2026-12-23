@@ -39,7 +39,7 @@ import {
 import { PluginAgentClient } from "@/lib/agent/plugin-client";
 import type { PluginAgentManifestDetail } from "@/lib/agent/plugin-client-types";
 import type { ArchivePin } from "@/lib/plugins/archive-pin";
-import { parseParameterContributions } from "@/lib/plugins/parameters/parse";
+import { parsePluginSettings, type SettingsSection } from "@/lib/plugins/parameters/plugin-settings";
 import { parseTabContributions } from "@/lib/plugins/contributions/parse";
 import { appendTabOnlyContributions } from "@/components/plugins/transports/build-install-contributions";
 import { parseNodePageContributions } from "@/lib/plugins/contributions/node-pages";
@@ -123,6 +123,8 @@ export interface LocalAgentPluginDetail {
   gcsContributes: LocalAgentGcsContribution[];
   /** Declarative parameter contributions the native panel renders. */
   gcsParameters: PluginParameter[];
+  /** Sections the settings panel lays those parameters out in. */
+  gcsSettings: SettingsSection[];
   /** Flight-skill contributions, normalized to the camelCase row shape. */
   flightSkills: LocalAgentSkillRow[];
   /** Target-action contributions, normalized to the reader's row shape. */
@@ -248,6 +250,7 @@ function fleetRecordToDetail(install: LocalPluginInstall): LocalAgentPluginDetai
     grantedCaps: install.grantedCaps,
     gcsContributes: install.gcsContributes,
     gcsParameters: install.gcsParameters ?? [],
+    gcsSettings: [],
     flightSkills: [],
     targetActions: [],
     entrypoint,
@@ -417,8 +420,7 @@ export function useLocalAgentPlugins(
             const m = mapTargetAction(raw);
             if (m) targetActions.push(m);
           }
-          const parameters =
-            parseParameterContributions(gcs?.contributes.parameters) ?? [];
+          const settings = parsePluginSettings(gcs?.contributes);
           const entrypoint = gcs?.entrypoint ?? null;
           return {
             installId: `${deviceId}::${pluginId}`,
@@ -428,7 +430,8 @@ export function useLocalAgentPlugins(
             status: detail.install.status,
             grantedCaps: detail.granted_capabilities,
             gcsContributes: slotEntries,
-            gcsParameters: parameters,
+            gcsParameters: settings.parameters,
+            gcsSettings: settings.sections,
             flightSkills: skills,
             targetActions,
             entrypoint,

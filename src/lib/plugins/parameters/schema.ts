@@ -19,6 +19,7 @@
  */
 
 import { schemaCompiles, validateJsonSchemaValue } from "./json-schema-validator";
+import type { SettingCondition, SettingOption } from "./settings";
 
 /** The JSON-Schema scalar types the parameter subset supports. */
 export type ParameterSchemaType =
@@ -49,17 +50,21 @@ export interface ParameterSchema {
 }
 
 /** The control a parameter renders as. Inferred from `schema.type` when the
- * manifest omits it; `range`/`model`/`model_upload` are always explicit. */
+ * manifest omits it; every widget past `string` is always explicit. */
 export type ParameterWidget =
   | "number"
   | "range"
   | "boolean"
   | "enum"
-  | "bitmask"
   | "string"
+  | "segmented"
+  | "cards"
+  | "angle"
+  | "palette"
+  | "bitmask"
+  | "camera"
   | "model"
   | "model_upload"
-  | "camera"
   | "group";
 
 /** Where a parameter's committed value is written. Drives the renderer's
@@ -77,13 +82,28 @@ export interface ParameterUi {
   widget?: ParameterWidget;
   /** i18n key or literal label. */
   label?: string;
-  /** Section grouping in the rendered panel. */
+  /** Id of the settings section this control sits in. */
   group?: string;
   /** Helper/description text. */
   help?: string;
-  /** Conditional reveal: show this control only when another parameter's
-   * committed value equals `equals`. */
-  visible_if?: { key: string; equals: string | number | boolean };
+  /** Shown in the control. `m` and `m/s` follow the operator's unit setting. */
+  unit?: string;
+  /** The choices of an enum or a small integer range, in order. */
+  options?: readonly SettingOption[];
+  /** What applies while nothing is stored and the schema has no default. */
+  unset?: string;
+  /** `save` (default) waits for Save; `live` writes on release. */
+  apply?: "save" | "live";
+  /** Show this control only while the condition holds. */
+  visible_if?: SettingCondition;
+  /** Allow changes only while the condition holds. */
+  enabled_if?: SettingCondition;
+  /** Why the control cannot be used. */
+  disabled_reason?: string;
+  /** This value stays below, or above, another parameter's. */
+  order_with?: { below: string } | { above: string };
+  /** Asked before the value is written; a switch asks only when turned on. */
+  confirm?: string;
   /** Model-widget filter (the vision task a `model`/`model_upload` picker
    * lists), e.g. "detection" | "reid" | "depth". */
   task?: string;
@@ -125,11 +145,15 @@ const WIDGETS: ReadonlySet<string> = new Set([
   "range",
   "boolean",
   "enum",
-  "bitmask",
   "string",
+  "segmented",
+  "cards",
+  "angle",
+  "palette",
+  "bitmask",
+  "camera",
   "model",
   "model_upload",
-  "camera",
   "group",
 ]);
 
@@ -244,7 +268,8 @@ export function clampValue(
     if (isFiniteNumber(schema.maximum)) v = Math.min(v, schema.maximum);
     if (isFiniteNumber(schema.step) && schema.step > 0) {
       const base = isFiniteNumber(schema.minimum) ? schema.minimum : 0;
-      v = base + Math.round((v - base) / schema.step) * schema.step;
+      // Twelve digits hold every step; the rest is addition noise.
+      v = Number((base + Math.round((v - base) / schema.step) * schema.step).toPrecision(12));
       // re-clamp after quantization
       if (isFiniteNumber(schema.minimum)) v = Math.max(v, schema.minimum);
       if (isFiniteNumber(schema.maximum)) v = Math.min(v, schema.maximum);
@@ -284,20 +309,10 @@ export function resolveBinding(param: PluginParameter): ParameterBinding {
     : "plugin.config";
 }
 
-/** The schema's declared default, or a type-appropriate empty default. */
-export function defaultFor(schema: ParameterSchema): string | number | boolean {
-  if (schema.default !== undefined) return schema.default;
-  if (schema.enum && schema.enum.length > 0) return schema.enum[0];
-  switch (schema.type) {
-    case "boolean":
-      return false;
-    case "number":
-    case "integer":
-      return isFiniteNumber(schema.minimum) ? schema.minimum : 0;
-    case "string":
-    default:
-      return "";
-  }
+/** The schema's declared default. `undefined` when it declares none: the
+ * plugin then decides for itself, and no value may be shown as its default. */
+export function defaultFor(schema: ParameterSchema): string | number | boolean | undefined {
+  return schema.default;
 }
 
 export const PARAMETER_WIDGETS = WIDGETS;

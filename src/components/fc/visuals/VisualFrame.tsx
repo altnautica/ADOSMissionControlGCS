@@ -13,7 +13,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { FcValues } from "./types";
 
-export function VisualFrame({ label, width = 400, height = 300, note, children, className }: {
+export function VisualFrame({ label, width = 400, height = 300, note, interactive, children, className }: {
   /** Names the drawing and says what it reads now. */
   label: string;
   /** Drawing units; text at 11 stays readable at the narrowest page. */
@@ -21,6 +21,8 @@ export function VisualFrame({ label, width = 400, height = 300, note, children, 
   height?: number;
   /** Marks the element shown while nothing live moves the drawing. */
   note?: Ref<HTMLSpanElement>;
+  /** Holds handles the operator moves, which an image would hide. */
+  interactive?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -30,7 +32,7 @@ export function VisualFrame({ label, width = 400, height = 300, note, children, 
       <svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="xMidYMid meet"
-        role="img"
+        role={interactive ? "group" : "img"}
         aria-label={label}
         className="absolute inset-0 h-full w-full select-none"
       >

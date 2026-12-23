@@ -8,15 +8,15 @@
 import type { DemoExtensionRelease } from "./types";
 
 export const NAVIGATION: DemoExtensionRelease = {
-  tag: "navigation-v1.0.0",
+  tag: "navigation-v1.0.3",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/com.altnautica.navigation-1.0.0.signed.adosplug",
-  archiveSha256: "c9ae359bbd01e1bf0bf7fe902b1ded556175d70c445c1eb106d7d27fda993056",
-  archiveSizeBytes: 152686,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/com.altnautica.navigation-1.0.3.signed.adosplug",
+  archiveSha256: "ddd43d1248a1bf92f9ea70a511e2c0c864fe208be8fe3187382a10e406659701",
+  archiveSizeBytes: 156111,
   manifestYaml: `schema_version: 3
 id: com.altnautica.navigation
 name: "ADOS Navigation"
-version: "1.0.0"
+version: "1.0.3"
 description: "GNSS-denied navigation: optical flow, LiDAR SLAM and VIO poses, a live occupancy map, and the external-navigation bridge to the flight controller."
 description_long: |
   Lets the drone hold position when GPS is unreliable — indoors, under bridges, in urban canyons. A downward camera and the flight controller's gyro feed a 30 Hz angular-flow measurement over MAVLink, so position-hold, loiter, and missions keep working unchanged.
@@ -25,7 +25,7 @@ description_long: |
 
   The lidar-slam service runs a pose of its own when the rig carries the sensors for one: planar scan matching on a 2D LiDAR, KISS-ICP on a 3D LiDAR, or stereo visual-inertial odometry on a Visor. It builds a live occupancy map and sweep cloud from that pose and publishes the pose, the binned scans, the map and the LiDAR link on shared topics.
 
-  External navigation (ArduPilot) takes that pose, or one another plugin publishes, and sends it to the flight controller as ODOMETRY at up to 30 Hz. The plugin switches the EKF source set: to the external pose while it tracks, to the flight controller's own fallback set (optical flow) after a second of lost tracking, or, with GPS as primary, to the external pose only while the GPS fix is lost. It sets the EKF origin when the flight controller has none. An optional obstacle feed turns the planar scan into OBSTACLE_DISTANCE for the flight controller's proximity avoidance.
+  External navigation (ArduPilot) takes that pose, or one another plugin publishes, and sends it to the flight controller as ODOMETRY at up to 30 Hz. The plugin switches the EKF source set: to the external pose while it tracks, to the flight controller's own fallback set (optical flow) after a second of lost tracking, or, with GPS as primary, to the external pose only while the GPS fix is lost. It sets the EKF origin when the flight controller has none. Whenever a LiDAR scan runs, the obstacle feed turns it into OBSTACLE_DISTANCE for the flight controller's proximity avoidance, with navigation engaged or not (on by default; it can be turned off).
 
   Every tick it checks itself. If flow quality drops or the scale source goes unhealthy it steps down the scale ladder and warns the GCS at each step; a sustained degraded streak flips the companion node to CRITICAL.
 
@@ -133,7 +133,10 @@ license: "GPL-3.0-or-later"
 risk: high
 
 compatibility:
-  ados_version: ">=0.122.0"
+  # ADOS time (ados_sdk::clock) from 0.124.0; unpacked (\`unpack: zip\`)
+  # payloads, which the KISS-ICP runtime ships as, from 0.124.19; built
+  # against the 0.124.21 SDK.
+  ados_version: ">=0.124.21"
   gcs_version: ">=0.66.0"
   supported_boards: ["*"]
 
@@ -180,74 +183,106 @@ agent:
   # workflow writes the real source, sha256 and size_bytes.
   payloads:
     - path: bin/aarch64-linux/navigation
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-aarch64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-aarch64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: aarch64-linux
     - path: bin/x86_64-linux/navigation
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-x86_64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-x86_64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
     - path: bin/aarch64-linux/navigation-lidar-slam
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-lidar-slam-aarch64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-lidar-slam-aarch64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: aarch64-linux
     - path: bin/x86_64-linux/navigation-lidar-slam
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-lidar-slam-x86_64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-lidar-slam-x86_64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
-    # Native helpers (x86_64-linux; aarch64-linux is a manual release step,
-    # see lidar-slam/basalt/README.md) with their licence texts, and uv for
-    # the on-device KISS-ICP environment sync.
+    # Native helpers with their licence texts: basalt-ados (x86_64-linux;
+    # aarch64-linux is a manual release step, see lidar-slam/basalt/README.md),
+    # the Livox SDK2 library a Mid-360 is driven through (every arch, drone
+    # and visor), and the KISS-ICP runtime a 3D LiDAR's odometry runs on.
     - path: bin/x86_64-linux/basalt-ados
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-basalt-ados-x86_64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-basalt-ados-x86_64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
     - path: bin/x86_64-linux/LICENSE-basalt-ados.txt
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-basalt-ados-LICENSES-x86_64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-basalt-ados-LICENSES-x86_64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
     - path: lib/x86_64-linux/liblivox_lidar_sdk_shared.so
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-livox-sdk2-x86_64-linux.so"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-livox-sdk2-x86_64-linux.so"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
-      profiles: [visor]
+      profiles: [drone, visor]
     - path: lib/x86_64-linux/LICENSE-livox-sdk2.txt
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-livox-sdk2-LICENSE-x86_64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-livox-sdk2-LICENSE-x86_64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
-      profiles: [visor]
-    - path: bin/aarch64-linux/uv
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-uv-aarch64-linux"
+      profiles: [drone, visor]
+    - path: lib/aarch64-linux/liblivox_lidar_sdk_shared.so
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-livox-sdk2-aarch64-linux.so"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: aarch64-linux
-      profiles: [visor]
-    - path: bin/x86_64-linux/uv
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-uv-x86_64-linux"
-      sha256: "0000000000000000000000000000000000000000000000000000000000000000"
-      size_bytes: 1
-      arch_os: x86_64-linux
-      profiles: [visor]
-    - path: bin/aarch64-linux/LICENSE-uv.txt
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-uv-LICENSE-aarch64-linux"
+      profiles: [drone, visor]
+    - path: lib/aarch64-linux/LICENSE-livox-sdk2.txt
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-livox-sdk2-LICENSE-aarch64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: aarch64-linux
-      profiles: [visor]
-    - path: bin/x86_64-linux/LICENSE-uv.txt
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.0/navigation-uv-LICENSE-x86_64-linux"
+      profiles: [drone, visor]
+    # librealsense2, the RealSense depth camera library (every arch, drone
+    # and visor; loads the board's libusb-1.0).
+    - path: lib/x86_64-linux/librealsense2.so
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-librealsense2-x86_64-linux.so"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
-      profiles: [visor]
+      profiles: [drone, visor]
+    - path: lib/x86_64-linux/LICENSE-librealsense2.txt
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-librealsense2-LICENSE-x86_64-linux"
+      sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+      size_bytes: 1
+      arch_os: x86_64-linux
+      profiles: [drone, visor]
+    - path: lib/aarch64-linux/librealsense2.so
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-librealsense2-aarch64-linux.so"
+      sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+      size_bytes: 1
+      arch_os: aarch64-linux
+      profiles: [drone, visor]
+    - path: lib/aarch64-linux/LICENSE-librealsense2.txt
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-librealsense2-LICENSE-aarch64-linux"
+      sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+      size_bytes: 1
+      arch_os: aarch64-linux
+      profiles: [drone, visor]
+    # The KISS-ICP runtime (every arch, drone and visor): a zip of CPython
+    # with the locked odometry wheels and their licences (LICENSES.txt),
+    # unpacked into the install tree, so the odometry runs offline.
+    - path: lib/aarch64-linux/kiss-icp-runtime
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-kiss-icp-runtime-aarch64-linux.zip"
+      sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+      size_bytes: 1
+      arch_os: aarch64-linux
+      profiles: [drone, visor]
+      unpack: zip
+    - path: lib/x86_64-linux/kiss-icp-runtime
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/navigation-kiss-icp-runtime-x86_64-linux.zip"
+      sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+      size_bytes: 1
+      arch_os: x86_64-linux
+      profiles: [drone, visor]
+      unpack: zip
   permissions:
     # navigation (entrypoint): flow from the vision frame bus, the companion
     # rangefinder, the FC bridge. lidar-slam: the stereo frames VIO tracks
@@ -280,6 +315,18 @@ agent:
     - id: network.listen
       required: false
       degraded_behavior: "No Livox LiDAR: its UDP data ports stay closed."
+    # The RealSense depth camera, driven over raw USB by librealsense2.
+    - id: hardware.usb
+      required: false
+      degraded_behavior: "No RealSense depth camera: \`navigation.depth.source = realsense\` reports the source unavailable and the 3D map runs on the other sensors."
+    # The vision engine's camera depth (\`navigation.depth.source = vision\`).
+    - id: vision.depth.read
+      required: false
+      degraded_behavior: "No camera depth from the vision engine: \`navigation.depth.source = vision\` reports the source unavailable and the 3D map runs on the other sensors."
+    # lidar-slam publishes the 3D voxel map the pilot reads (shared memory).
+    - id: shm.voxmap
+      required: false
+      degraded_behavior: "No 3D voxel map for the pilot: it plans and brakes on the flattened scan alone, and the Navigation status names the map's publishing error."
   mavlink_components:
     - component_id: 198
       component_kind: vio

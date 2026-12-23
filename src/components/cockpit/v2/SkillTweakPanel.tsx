@@ -7,56 +7,37 @@
  * choice, a number a stepper that steps by the schema `step` and stays
  * inside `minimum`/`maximum`, a boolean a switch, anything else a text box.
  * A value is validated before it is sent and recorded only once the agent
- * accepts it; a refused write leaves the shown value and says so. Labels and
- * option words come from the extension's own locale bundle.
+ * accepts it; a refused write leaves the shown value and says so. Labels,
+ * option words and units are the ones the extension's settings panel shows.
  *
  * @module cockpit/v2/SkillTweakPanel
  * @license GPL-3.0-only
  */
 
-import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { usePluginConfigCache, pluginConfigKey } from "@/lib/plugins/config-cache";
-import { resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";
-import { loadPluginLocale, type PluginLocaleBundle } from "@/lib/plugins/plugin-locale";
+import type { PluginLocaleBundle } from "@/lib/plugins/plugin-locale";
 import { clampValue, defaultFor, inferWidget, validateValue } from "@/lib/plugins/parameters/schema";
 import type { PluginParameter } from "@/lib/plugins/parameters/schema";
+import { unitView, withUnit } from "@/lib/plugins/parameters/units";
+import { parameterLabel, parameterOptions, readableKey } from "@/lib/plugins/parameters/words";
+import { usePluginStrings } from "@/lib/plugins/use-plugin-strings";
 import { writePluginConfigValue } from "@/lib/skills/plugin-config-writer";
 import type { Skill } from "@/lib/skills";
 import { specString } from "@/lib/cockpit/spec-strings";
-import { isDemoMode } from "@/lib/utils";
 import { useDronePluginParameters } from "@/hooks/use-drone-plugin-contributions";
+import { useSettingsStore } from "@/stores/settings-store";
 
-/** A word from the extension's bundle, else the key itself. */
-function bundled(strings: PluginLocaleBundle | undefined, key: string): string {
-  return strings && Object.prototype.hasOwnProperty.call(strings, key) ? strings[key] : key;
-}
-
-/** Unit suffixes a parameter key may end in, shown in brackets. */
-const KEY_UNITS = new Set(["m", "s", "ms", "deg", "dps", "mps", "hz", "pct"]);
-
-/** A readable label for an unlabelled parameter key:
- *  `orbit_radius_m` → "Orbit radius (m)". */
-export function humanizeParamKey(key: string): string {
-  const words = key.split(/[_\-.]+/).filter(Boolean);
-  if (words.length === 0) return key;
-  const unit = words.length > 1 && KEY_UNITS.has(words[words.length - 1].toLowerCase()) ? words.pop() : undefined;
-  const text = words.join(" ");
-  const head = text.charAt(0).toUpperCase() + text.slice(1);
-  return unit ? `${head} (${unit})` : head;
-}
-
-/** The Tweak row label: the manifest parameter's `ui.label` (a key into the
- *  extension's locale bundle, or a literal), else the key made readable. */
+/** The Tweak row label: the manifest parameter's words, else its key made readable. */
 export function paramLabel(
-  params: readonly { key: string; ui?: { label?: string } }[] | undefined,
+  params: readonly Pick<PluginParameter, "key" | "ui">[] | undefined,
   key: string,
-  strings?: PluginLocaleBundle,
+  strings: PluginLocaleBundle = {},
 ): string {
-  const label = params?.find((p) => p.key === key)?.ui?.label;
-  return label ? bundled(strings, label) : humanizeParamKey(key);
+  const param = params?.find((p) => p.key === key);
+  return param ? parameterLabel(param, strings) : readableKey(key);
 }
 
 /** The next value of a stepper press: one schema step (1 when none), inside
@@ -65,25 +46,6 @@ export function stepValue(param: PluginParameter, current: number, dir: 1 | -1):
   const step = typeof param.schema.step === "number" && param.schema.step > 0 ? param.schema.step : 1;
   const next = clampValue(param.schema, current + dir * step);
   return typeof next === "number" ? next : current;
-}
-
-/** The extension's locale bundle for a drone, read once per plugin and language. */
-function usePluginStrings(droneId: string, pluginId: string): PluginLocaleBundle | undefined {
-  const lang = useLocale();
-  const [strings, setStrings] = useState<PluginLocaleBundle | undefined>(undefined);
-  useEffect(() => {
-    if (!pluginId || isDemoMode()) return;
-    const reach = resolveNodeAgentReach(droneId);
-    if (!reach) return;
-    let alive = true;
-    void loadPluginLocale(reach, pluginId, lang).then((b) => {
-      if (alive) setStrings(b);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [droneId, pluginId, lang]);
-  return strings;
 }
 
 export function SkillTweakPanel({
@@ -109,6 +71,7 @@ export function SkillTweakPanel({
   const values = usePluginConfigCache((s) => s.values[pluginConfigKey(deviceId, pluginId)]);
   const manifestParams = useDronePluginParameters(deviceId).find((p) => p.pluginId === pluginId)?.parameters;
   const strings = usePluginStrings(deviceId, pluginId);
+  const units = useSettingsStore((s) => s.units);
 
   // Validated first; recorded only once the agent took it.
   const write = async (param: PluginParameter | undefined, key: string, raw: unknown) => {
@@ -130,43 +93,46 @@ export function SkillTweakPanel({
         const cached = values?.[key];
         const label = paramLabel(manifestParams, key, strings);
         const widget = param ? inferWidget(param.schema, param.ui) : "string";
+        const options = param ? parameterOptions(param, strings) : [];
+        const numeric = param?.schema.type === "number" || param?.schema.type === "integer";
         const shown = cached ?? (param ? defaultFor(param.schema) : undefined);
+        // A setting nobody stored steps from its lowest value.
+        const from = typeof shown === "number" ? shown : (param?.schema.minimum ?? 0);
         return (
           <div key={key} className="flex items-center justify-between gap-2 text-xs" data-param={key} data-widget={widget}>
             <span className="text-text-secondary">{label}</span>
-            {param && widget === "enum" ? (
+            {param && options.length > 0 ? (
               <span className="flex flex-wrap justify-end gap-1" role="group" aria-label={label}>
-                {(param.schema.enum ?? []).map((opt) => {
-                  const word = bundled(strings, `${key}.${String(opt)}`);
-                  return (
-                    <button
-                      key={String(opt)}
-                      type="button"
-                      aria-pressed={shown === opt}
-                      className="min-h-12 rounded-[var(--fs-radius-sm)] border px-2 aria-pressed:border-accent-primary"
-                      onClick={() => void write(param, key, opt)}
-                    >
-                      {word === `${key}.${String(opt)}` ? String(opt) : word}
-                    </button>
-                  );
-                })}
+                {options.map((option) => (
+                  <button
+                    key={String(option.value)}
+                    type="button"
+                    aria-pressed={shown === option.value}
+                    className="min-h-12 rounded-[var(--fs-radius-sm)] border px-2 aria-pressed:border-accent-primary"
+                    onClick={() => void write(param, key, option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </span>
-            ) : param && (widget === "number" || widget === "range") ? (
+            ) : param && numeric ? (
               <span className="flex items-center gap-1">
                 <button
                   type="button"
                   aria-label={`${label} −`}
                   className="min-h-12 min-w-12 rounded-[var(--fs-radius-sm)] border"
-                  onClick={() => void write(param, key, stepValue(param, Number(shown), -1))}
+                  onClick={() => void write(param, key, stepValue(param, from, -1))}
                 >
                   −
                 </button>
-                <span className="w-10 text-center tabular-nums">{String(shown)}</span>
+                <span className="min-w-10 text-center tabular-nums">
+                  {typeof shown === "number" ? withUnit(unitView(param.ui?.unit, units), shown) : "—"}
+                </span>
                 <button
                   type="button"
                   aria-label={`${label} +`}
                   className="min-h-12 min-w-12 rounded-[var(--fs-radius-sm)] border"
-                  onClick={() => void write(param, key, stepValue(param, Number(shown), 1))}
+                  onClick={() => void write(param, key, stepValue(param, from, 1))}
                 >
                   +
                 </button>

@@ -77,11 +77,13 @@ function PluginQuickCard({
       <h4 className="text-xs font-semibold text-text-primary">
         {contribution.title}
       </h4>
-      {/* The panel reads back the node's current values itself. */}
+      {/* Written on release: there is no Save while flying. */}
       <PluginParametersPanel
         droneId={droneId}
         pluginId={contribution.pluginId}
         parameters={contribution.parameters}
+        sections={contribution.sections}
+        variant="drawer"
       />
     </section>
   );

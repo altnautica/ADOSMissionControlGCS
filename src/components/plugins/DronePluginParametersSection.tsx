@@ -2,11 +2,11 @@
 
 /**
  * @module plugins/DronePluginParametersSection
- * @description The node Extensions page's Parameters section: one card per
- * installed extension that declares parameters, rendering the native
- * schema-driven panel. Independent of tabs, so an extension that contributes
- * parameters but no tab (or only cockpit surfaces) is configurable here.
- * Renders nothing when no installed extension declares parameters.
+ * @description The node Extensions page's settings: one block per installed
+ * extension that declares parameters, rendering the native schema-driven
+ * panel. Independent of tabs, so an extension that contributes parameters but
+ * no tab (or only cockpit surfaces) is configurable here. Renders nothing when
+ * no installed extension declares parameters.
  *
  * @license GPL-3.0-only
  */
@@ -26,17 +26,15 @@ export function DronePluginParametersSection({ agentId }: { agentId: string }) {
         {t("parametersSectionTitle")}
       </h3>
       {plugins.map((p) => (
-        <div
-          key={p.pluginId}
-          className="rounded-lg border border-border-default bg-bg-secondary p-3"
-        >
-          <h4 className="mb-2 text-xs font-semibold text-text-primary">{p.title}</h4>
+        <section key={p.pluginId} aria-label={p.title} className="space-y-2">
+          <h4 className="text-xs font-semibold text-text-primary">{p.title}</h4>
           <PluginParametersPanel
             droneId={agentId}
             pluginId={p.pluginId}
             parameters={p.parameters}
+            sections={p.sections}
           />
-        </div>
+        </section>
       ))}
     </section>
   );

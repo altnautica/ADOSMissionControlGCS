@@ -231,7 +231,7 @@ describe("DEMO_FOLLOW_ME_MODULE", () => {
   it("shows the About section and an off read-back before the skill flies", async () => {
     await mount();
     const all = root!.textContent ?? "";
-    for (const label of ["Follow-Me", "About", "Detector", "Generic person / COCO model", "Requires a guided position-hold mode", "Live", "Lock state", "Range to subject"]) {
+    for (const label of ["Follow-Me", "About", "Detector", "Generic person / COCO model", "Flown by the agent's pilot under a motion lease", "Live", "Lock state", "Range to subject"]) {
       expect(all).toContain(label);
     }
     expect(all).not.toContain("metrics.");

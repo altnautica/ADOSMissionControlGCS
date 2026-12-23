@@ -17,10 +17,9 @@ import {
   type ArchiveSignatureResult,
   type SignerKeyResolver,
 } from "@/lib/plugins/archive-signature";
-import { parseParameterContributions } from "@/lib/plugins/parameters/parse";
+import { parsePluginSettings } from "@/lib/plugins/parameters/plugin-settings";
 import {
   parseTabContributions,
-  parseSettingsContributions,
   parseModelContributions,
   parseMissionTemplateContributions,
   parseMapOverlayContributions,
@@ -167,6 +166,8 @@ export function parseManifestYaml(text: string): ParsedManifest {
   // manifests had this shape, and historical registry rows still carry it.
   collectPermissions(root.permissions, undefined, permissions);
 
+  const settings = parsePluginSettings(gcs?.contributes);
+
   return {
     pluginId: str(root.id) ?? str(root.plugin_id) ?? "",
     version: str(root.version) ?? "",
@@ -200,15 +201,11 @@ export function parseManifestYaml(text: string): ParsedManifest {
         : undefined,
     ),
     contributesSlots: parseSlotContributions(gcs?.contributes),
-    contributesParameters: parseParameterContributions(
-      isObject(gcs?.contributes) ? gcs?.contributes.parameters : undefined,
-    ),
+    contributesParameters: settings.parameters.length > 0 ? settings.parameters : undefined,
     contributesTabs: parseTabContributions(
       isObject(gcs?.contributes) ? gcs?.contributes.tabs : undefined,
     ),
-    contributesSettings: parseSettingsContributions(
-      isObject(gcs?.contributes) ? gcs?.contributes.settings : undefined,
-    ),
+    contributesSettings: settings.sections.length > 0 ? settings.sections : undefined,
     contributesModels: parseModelContributions(
       isObject(gcs?.contributes) ? gcs?.contributes.models : undefined,
     ),

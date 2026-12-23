@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { ConfigPage } from "@/components/config/ConfigPage";
 import { Card } from "@/components/ui/card";
-import { SettingSwitch } from "@/components/ui/setting-row";
+import { SettingRow, SettingSwitch } from "@/components/ui/setting-row";
 import { useSettingsStore } from "@/stores/settings-store";
 import { RegistryPluginGrid } from "@/components/dashboard/drone-plugins/RegistryPluginGrid";
 import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
@@ -152,6 +153,14 @@ export default function PluginsIndexPage() {
           checked={developerMode}
           onChange={setDeveloperMode}
         />
+        <SettingRow label={t("preview.openHint")}>
+          <Link
+            href="/config/plugins/preview"
+            className="focus-ring inline-flex h-7 items-center rounded-md border border-border-default bg-bg-tertiary px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
+          >
+            {t("preview.open")}
+          </Link>
+        </SettingRow>
       </Card>
     </ConfigPage>
   );

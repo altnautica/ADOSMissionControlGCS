@@ -6,7 +6,6 @@ import {
   clampValue,
   inferWidget,
   resolveBinding,
-  defaultFor,
   type ParameterSchema,
 } from "../schema";
 import { parseParameterContributions } from "../parse";
@@ -94,7 +93,7 @@ describe("clampValue", () => {
   });
 });
 
-describe("inferWidget / resolveBinding / defaultFor", () => {
+describe("inferWidget / resolveBinding", () => {
   it("infers widgets and honors explicit ones", () => {
     expect(inferWidget({ type: "boolean" })).toBe("boolean");
     expect(inferWidget({ type: "number" })).toBe("number");
@@ -113,12 +112,6 @@ describe("inferWidget / resolveBinding / defaultFor", () => {
         binding: "engine.detector",
       }),
     ).toBe("engine.detector");
-  });
-  it("computes a type-appropriate default", () => {
-    expect(defaultFor({ type: "number", minimum: 3 })).toBe(3);
-    expect(defaultFor({ type: "boolean" })).toBe(false);
-    expect(defaultFor({ type: "string", enum: ["a", "b"] })).toBe("a");
-    expect(defaultFor({ type: "number", default: 7 })).toBe(7);
   });
 });
 

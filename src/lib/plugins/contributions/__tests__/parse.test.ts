@@ -5,7 +5,6 @@ import { describe, it, expect, vi } from "vitest";
 
 import {
   parseTabContributions,
-  parseSettingsContributions,
   parseModelContributions,
   parseMissionTemplateContributions,
   parseMapOverlayContributions,
@@ -56,43 +55,6 @@ describe("parseTabContributions", () => {
     expect(parseTabContributions([{ title: "no id" }])).toBeUndefined();
     expect(warn).toHaveBeenCalled();
     expect(parseTabContributions("nope")).toBeUndefined();
-    warn.mockRestore();
-  });
-});
-
-describe("parseSettingsContributions", () => {
-  it("parses a section with nested native parameters", () => {
-    const out = parseSettingsContributions([
-      {
-        id: "general",
-        title: "General",
-        order: 10,
-        parameters: [
-          { key: "speed", schema: { type: "number", minimum: 1, maximum: 10 } },
-        ],
-      },
-    ]);
-    expect(out).toHaveLength(1);
-    expect(out?.[0].id).toBe("general");
-    expect(out?.[0].title).toBe("General");
-    expect(out?.[0].parameters).toHaveLength(1);
-    expect(out?.[0].parameters?.[0].key).toBe("speed");
-    // The parameter parser fills the default binding.
-    expect(out?.[0].parameters?.[0].binding).toBe("plugin.config");
-  });
-
-  it("keeps a section whose nested parameters are all invalid (no parameters)", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const out = parseSettingsContributions([
-      { id: "general", parameters: [{ key: "bad", schema: { type: "object" } }] },
-    ]);
-    expect(out).toEqual([{ id: "general" }]);
-    warn.mockRestore();
-  });
-
-  it("drops an entry missing an id", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(parseSettingsContributions([{ title: "x" }])).toBeUndefined();
     warn.mockRestore();
   });
 });

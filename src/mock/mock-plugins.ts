@@ -28,6 +28,7 @@ import type {
   PairedNodeProfile,
 } from "@/lib/plugins/types";
 import { slotToCapability } from "@/lib/plugins/types";
+import type { SettingsSection } from "@/lib/plugins/parameters/plugin-settings";
 import type { PluginParameter } from "@/lib/plugins/parameters/schema";
 import type { ParsedManifest } from "@/lib/plugins/manifest/manifest-types";
 import {
@@ -65,6 +66,8 @@ export interface DemoPluginInstall {
   droneDetailTabProfile?: PairedNodeProfile[];
   /** Declarative parameters the plugin contributes to its tab's native panel. */
   parameters?: PluginParameter[];
+  /** Sections those parameters are laid out in. */
+  sections?: SettingsSection[];
   /** Why the node stopped or refused the plugin (the agent's
    * `failure_reason`). Set on a failed install only. */
   failureReason?: string;
@@ -91,7 +94,8 @@ function releaseInstall(
     droneDetailTabOrder: tab?.order,
     droneDetailTabPanelId: tab?.panelId,
     droneDetailTabProfile: tab?.profile ? [...tab.profile] : undefined,
-    parameters: manifest.contributesParameters ? [...manifest.contributesParameters] : undefined,
+    parameters: manifest.contributesParameters,
+    sections: manifest.contributesSettings,
   };
 }
 
@@ -191,6 +195,7 @@ export function getDemoDronePluginContributions(
       enabled: true,
       profile: p.droneDetailTabProfile,
       parameters: p.parameters ?? [],
+      sections: p.sections ?? [],
     }));
 }
 

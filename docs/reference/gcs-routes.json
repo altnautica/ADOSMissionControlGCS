@@ -46,6 +46,10 @@
       "dynamic": true
     },
     {
+      "path": "/config/plugins/preview",
+      "dynamic": false
+    },
+    {
       "path": "/config/theme",
       "dynamic": false
     },

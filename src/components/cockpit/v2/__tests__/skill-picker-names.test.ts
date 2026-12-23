@@ -21,7 +21,7 @@ describe("skill picker names", () => {
 
   it("labels an unlabelled parameter in words with its unit", () => {
     expect(paramLabel([{ key: "orbit_radius_m" }], "orbit_radius_m")).toBe("Orbit radius (m)");
-    expect(paramLabel([{ key: "follow_angle_deg" }], "follow_angle_deg")).toBe("Follow angle (deg)");
+    expect(paramLabel([{ key: "follow_angle_deg" }], "follow_angle_deg")).toBe("Follow angle (°)");
     expect(paramLabel([{ key: "orbit_direction" }], "orbit_direction")).toBe("Orbit direction");
   });
 

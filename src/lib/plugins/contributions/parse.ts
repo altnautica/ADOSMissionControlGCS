@@ -1,11 +1,10 @@
 /**
  * @module plugins/contributions/parse
  * @description Parse the remaining `gcs.contributes.*` blocks of a plugin
- * manifest into validated contribution rows — node-detail tabs, settings
- * sections (with nested native parameters), model registrations, mission
- * templates, and map overlays. The skills, iframe slots, and parameters live
- * in their own parsers; this module covers the rest of the contribution
- * surface.
+ * manifest into validated contribution rows — node-detail tabs, model
+ * registrations, mission templates, and map overlays. The skills, iframe
+ * slots, and settings live in their own parsers; this module covers the rest
+ * of the contribution surface.
  *
  * Forward-compatible: an entry without a stable id, or one that names a
  * retired/non-matching slot, is dropped with a console warning and never
@@ -18,10 +17,6 @@
 
 import { type PairedNodeProfile } from "@/lib/plugins/types";
 import { KNOWN_NODE_PROFILES } from "@/lib/nodes/node-profile";
-import {
-  parseParameterContributions,
-  type ParsedParameterContribution,
-} from "@/lib/plugins/parameters/parse";
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -223,54 +218,6 @@ export function parsePromptContributions(v: unknown): ParsedPromptContribution[]
     const description = str(entry.description);
     if (title !== undefined) row.title = title;
     if (description !== undefined) row.description = description;
-    out.push(row);
-  }
-  return out.length > 0 ? out : undefined;
-}
-
-/**
- * One `gcs.contributes.settings[]` entry: a section in the plugin's settings
- * panel holding native declarative parameters.
- */
-export interface ParsedSettingsContribution {
-  /** Stable id within the plugin. */
-  id: string;
-  /** Section heading. */
-  title?: string;
-  /** lucide-react icon hint. */
-  icon?: string;
-  /** Sort hint among sections. */
-  order?: number;
-  /** Native declarative parameters rendered in this section. */
-  parameters?: ParsedParameterContribution[];
-}
-
-/**
- * Parse `gcs.contributes.settings[]`. Each entry needs a stable `id`/`key`;
- * its nested `parameters` are parsed via `parseParameterContributions` (invalid
- * parameters drop individually). Entries without an id are dropped + warned.
- */
-export function parseSettingsContributions(
-  v: unknown,
-): ParsedSettingsContribution[] | undefined {
-  if (!Array.isArray(v)) return undefined;
-  const out: ParsedSettingsContribution[] = [];
-  for (const entry of v) {
-    if (!isObject(entry)) continue;
-    const id = readId(entry);
-    if (!id) {
-      warn("Plugin settings section dropped: missing string `id`");
-      continue;
-    }
-    const row: ParsedSettingsContribution = { id };
-    const title = str(entry.title);
-    const icon = str(entry.icon);
-    const order = num(entry.order);
-    if (title !== undefined) row.title = title;
-    if (icon !== undefined) row.icon = icon;
-    if (order !== undefined) row.order = order;
-    const parameters = parseParameterContributions(entry.parameters);
-    if (parameters) row.parameters = parameters;
     out.push(row);
   }
   return out.length > 0 ? out : undefined;

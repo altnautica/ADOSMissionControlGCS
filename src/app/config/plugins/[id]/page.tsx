@@ -162,7 +162,7 @@ export default function PluginDetailPage() {
           </Card>
         </CardPairs>
 
-        <PluginSettingsSections deviceId={deviceId} pluginId={install.plugin_id} />
+        <PluginSettingsSections deviceId={deviceId} pluginId={install.plugin_id} contributes={manifest.gcs?.contributes} />
       </Page>
 
       <ConfirmDialog

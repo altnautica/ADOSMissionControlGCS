@@ -8,15 +8,15 @@
 import type { DemoExtensionRelease } from "./types";
 
 export const CAPTURE: DemoExtensionRelease = {
-  tag: "capture-v1.0.0",
+  tag: "capture-v1.0.1",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.0/com.altnautica.capture-1.0.0.signed.adosplug",
-  archiveSha256: "fe93351022955601d135a9857d31e77e95c736ae96423db8a8ff517c7f3c0b87",
-  archiveSizeBytes: 1543510,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.1/com.altnautica.capture-1.0.1.signed.adosplug",
+  archiveSha256: "c20382c4e0526bb5d8590572b818c6dddb57055e539da977fdd69051b7d8087b",
+  archiveSizeBytes: 1543791,
   manifestYaml: `schema_version: 3
 id: com.altnautica.capture
 name: "ADOS Capture"
-version: "1.0.0"
+version: "1.0.1"
 description: "Record capture sessions on a drone or Visor and hand them to a reconstruction node."
 description_long: |
   A drone or a Visor records capture sessions (every enabled camera, IMU, GNSS, LiDAR from the Navigation extension, and the pose the session is tagged with) and selects pose-tagged keyframes from one camera up to an all-sides rig. Sessions upload to a reconstruction node on the same network, resumably and checksum-verified, and the operator starts a reconstruction from the same page.
@@ -97,28 +97,28 @@ agent:
   # workflow writes the real source, sha256 and size_bytes.
   payloads:
     - path: bin/aarch64-linux/capture-link
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.0/capture-link-aarch64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.1/capture-link-aarch64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: aarch64-linux
     - path: bin/x86_64-linux/capture-link
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.0/capture-link-x86_64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.1/capture-link-x86_64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
     - path: bin/aarch64-macos/capture-link
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.0/capture-link-aarch64-macos"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.1/capture-link-aarch64-macos"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: aarch64-macos
     - path: bin/aarch64-linux/capture-service
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.0/capture-service-aarch64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.1/capture-service-aarch64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: aarch64-linux
       profiles: [drone, visor]
     - path: bin/x86_64-linux/capture-service
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.0/capture-service-x86_64-linux"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.1/capture-service-x86_64-linux"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
       arch_os: x86_64-linux
@@ -126,7 +126,7 @@ agent:
     # The Rerun web viewer's wasm, served to the GCS half as a plugin asset.
     # Every profile serves the GCS module, so every profile fetches it.
     - path: gcs/assets/re_viewer_bg.wasm
-      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.0/re_viewer_bg.wasm"
+      source: "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.1/re_viewer_bg.wasm"
       sha256: "0000000000000000000000000000000000000000000000000000000000000000"
       size_bytes: 1
   permissions:

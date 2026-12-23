@@ -22,7 +22,7 @@ import { pluginConfigKey, usePluginConfigCache } from "@/lib/plugins/config-cach
 import { defaultFor } from "@/lib/plugins/parameters/schema";
 import type { FollowHeightReason, SubjectSource } from "@/lib/hud/nav-types";
 import { FOLLOW_STALE_MS, freshData, useNavStreamStore } from "@/stores/nav-stream-store";
-import { demoExtensionLocale } from "./extension-locales";
+import { demoExtensionLocale } from "./extension-locales.generated";
 import { demoReleaseManifest, FOLLOW_ME } from "./extension-manifests";
 import { mockDetectionStream } from "./mock-detections";
 import {
@@ -62,7 +62,7 @@ function withStandoffReason(value: string, r: FollowMeReadback, t: Translate): s
 }
 
 const manifest = demoReleaseManifest(FOLLOW_ME);
-const PARAM_DEFAULTS: Readonly<Record<string, string | number | boolean>> = Object.fromEntries(
+const PARAM_DEFAULTS: Readonly<Record<string, string | number | boolean | undefined>> = Object.fromEntries(
   (manifest.contributesParameters ?? []).map((p) => [p.key, defaultFor(p.schema)]),
 );
 const BUNDLE = demoExtensionLocale(manifest.pluginId);

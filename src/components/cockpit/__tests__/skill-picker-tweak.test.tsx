@@ -95,7 +95,7 @@ describe("skill picker Tweak panel", () => {
     const panel = screen.getByTestId("tweak-panel");
     expect(panel.textContent).toContain("Follow distance");
     expect(panel.textContent).not.toContain("follow_distance_m");
-    expect(panel.textContent).toContain("Orbit rate (dps)");
+    expect(panel.textContent).toContain("Orbit rate (°/s)");
     expect(panel.textContent).not.toContain("orbit_rate_dps");
     expect(panel.textContent).toContain("Tweak");
     expect(screen.getByRole("button", { name: "Go" })).toBeTruthy();
@@ -103,7 +103,7 @@ describe("skill picker Tweak panel", () => {
   });
 
   it("falls back to the key in words with no manifest entry", () => {
-    expect(paramLabel(undefined, "orbit_rate_dps")).toBe("Orbit rate (dps)");
+    expect(paramLabel(undefined, "orbit_rate_dps")).toBe("Orbit rate (°/s)");
     expect(paramLabel([{ key: "a", ui: { label: "" } }], "a")).toBe("A");
     expect(paramLabel([{ key: "a", ui: { label: "Alpha" } }], "a")).toBe("Alpha");
   });

@@ -7,10 +7,11 @@
  * @license GPL-3.0-only
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { usePluginConfigCache } from "@/lib/plugins/config-cache";
 import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import {
   CAPTURE,
@@ -163,26 +164,63 @@ describe("demo assistant tools", () => {
   });
 });
 
-describe("demo parameter labels", () => {
+describe("demo settings panels", () => {
   beforeEach(() => {
-    useSettingsStore.setState({ _hasHydrated: true, demoMode: true });
+    useSettingsStore.setState({ _hasHydrated: true, demoMode: true, units: "metric" });
+    usePluginConfigCache.setState({ values: {} });
   });
   afterEach(() => {
     useSettingsStore.setState({ demoMode: false });
   });
 
-  it("shows the extension's words, not its locale keys", async () => {
-    const install = installsOf("com.altnautica.follow-me")[0];
-    render(
+  function renderSettings(pluginId: string) {
+    const install = installsOf(pluginId)[0];
+    return render(
       <NextIntlClientProvider locale="en" messages={enMessages}>
         <PluginParametersPanel
           droneId={install.agentId}
           pluginId={install.pluginId}
           parameters={install.parameters ?? []}
+          sections={install.sections}
         />
       </NextIntlClientProvider>,
     );
+  }
+  const UNREAD = enMessages.plugins.parameters.unreadNote;
+
+  it.each(RELEASES.map((r) => parsed(r).pluginId).filter((id) => (installsOf(id)[0].parameters ?? []).length > 0))(
+    "%s shows no locale key",
+    async (pluginId) => {
+      const { container } = renderSettings(pluginId);
+      await waitFor(() => expect(container.querySelector("[data-param]")).toBeTruthy());
+      const words = [...container.querySelectorAll("label, span, h4, button")].map((el) => el.textContent ?? "");
+      expect(words.filter((w) => /^[a-z_]+(\.[A-Za-z_]+)+$/.test(w))).toEqual([]);
+    },
+  );
+
+  it("answers with only what somebody stored, so an untouched setting is not its minimum", async () => {
+    const { container } = renderSettings("com.altnautica.follow-me");
     expect(await screen.findByText("Follow distance (m)")).toBeTruthy();
-    expect(screen.queryByText("settings.followDistance")).toBeNull();
+    await waitFor(() => expect(container.querySelector('[data-param="max_speed_mps"]')?.textContent).toContain("Default"));
+    expect(container.querySelector('[data-param="follow_distance_m"]')?.textContent).not.toContain("Default");
+    const fov = container.querySelector('[data-param="camera_hfov_deg"]');
+    expect(fov?.textContent).toContain("Not set");
+    expect(fov?.querySelector("input")?.value).toBe("");
+    expect(screen.queryByText(UNREAD)).toBeNull();
+  });
+
+  it("shows one drone whose settings could not be read", async () => {
+    renderSettings("com.altnautica.thermal-flir-lepton-usb");
+    expect(await screen.findByText(UNREAD)).toBeTruthy();
+  });
+
+  it("keeps a saved value with the cockpit closed", async () => {
+    renderSettings("com.altnautica.follow-me");
+    const gimbal = await screen.findByRole("switch", { name: /gimbal/i });
+    await waitFor(() => expect((gimbal as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(gimbal);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
+    expect(gimbal.getAttribute("aria-checked")).toBe("false");
   });
 });

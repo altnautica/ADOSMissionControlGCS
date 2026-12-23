@@ -11,7 +11,7 @@
  */
 
 import type { DroneSkillContribution } from "@/lib/skills/plugin-skills";
-import { demoExtensionLocale } from "./extension-locales";
+import { demoExtensionLocale } from "./extension-locales.generated";
 import { getDemoRunningReleaseInstalls } from "./mock-plugins";
 
 export function getDemoDroneSkillContributions(

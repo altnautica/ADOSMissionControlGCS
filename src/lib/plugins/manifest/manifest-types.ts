@@ -7,11 +7,11 @@
  */
 
 import type { ParsedParameterContribution } from "@/lib/plugins/parameters/parse";
+import type { SettingsSection } from "@/lib/plugins/parameters/plugin-settings";
 import type {
   ParsedMapOverlayContribution,
   ParsedMissionTemplateContribution,
   ParsedModelContribution,
-  ParsedSettingsContribution,
   ParsedTabContribution,
   ParsedToolContribution,
 } from "@/lib/plugins/contributions/parse";
@@ -186,9 +186,8 @@ export interface ParsedManifest {
   /** Node-detail tabs the GCS mounts on a node's detail panel (the
    * `node.detail.tab` slot), optionally narrowed by node profile. */
   contributesTabs?: ParsedTabContribution[];
-  /** Settings sections the GCS renders in the plugin's settings panel, each
-   * holding native declarative parameters. */
-  contributesSettings?: ParsedSettingsContribution[];
+  /** Sections the settings panel lays the parameters out in. */
+  contributesSettings?: SettingsSection[];
   /** Model registrations the plugin contributes to the vision model catalog,
    * with per-board variants. */
   contributesModels?: ParsedModelContribution[];
