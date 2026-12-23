@@ -38,11 +38,15 @@ beforeEach(() => {
   useAgentCapabilitiesStore.setState(
     {
       ...initialCaps,
-      loaded: true,
-      display: {
-        type: "spi-lcd",
-        hasTouch: true,
-        activePage: "dashboard",
+      byDevice: {
+        "node-1": {
+          loaded: true,
+          display: {
+            type: "spi-lcd",
+            hasTouch: true,
+            activePage: "dashboard",
+          },
+        } as never,
       },
     },
     true,

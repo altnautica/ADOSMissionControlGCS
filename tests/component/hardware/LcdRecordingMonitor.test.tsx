@@ -85,7 +85,7 @@ beforeEach(() => {
   mockClient.startRecording.mockResolvedValue({ status: "recording", recording: true });
   mockClient.stopRecording.mockResolvedValue({ status: "stopped", recording: false });
   useAgentCapabilitiesStore.setState(
-    { ...initialCaps, videoRecording: false },
+    { ...initialCaps, byDevice: { "node-1": { videoRecording: false } as never } },
     true,
   );
 });
@@ -104,7 +104,7 @@ describe("LcdRecordingMonitor", () => {
 
   it("shows the Recording badge when videoRecording=true", () => {
     useAgentCapabilitiesStore.setState(
-      { ...initialCaps, videoRecording: true },
+      { ...initialCaps, byDevice: { "node-1": { videoRecording: true } as never } },
       true,
     );
     renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);
@@ -146,7 +146,7 @@ describe("LcdRecordingMonitor", () => {
 
   it("fires stopRecording when the operator clicks Stop", async () => {
     useAgentCapabilitiesStore.setState(
-      { ...initialCaps, videoRecording: true },
+      { ...initialCaps, byDevice: { "node-1": { videoRecording: true } as never } },
       true,
     );
     renderWithIntl(<LcdRecordingMonitor nodeDeviceId="node-1" />);

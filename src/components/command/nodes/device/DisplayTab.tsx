@@ -47,7 +47,7 @@ export function DisplayTab({ nodeDeviceId }: DisplayTabProps) {
       ) : (
         <CardPairs>
           <LocalDisplayCard nodeDeviceId={nodeDeviceId} />
-          <LcdPagePreview />
+          <LcdPagePreview nodeDeviceId={nodeDeviceId} />
           <LcdRemoteControl nodeDeviceId={nodeDeviceId} />
           <LcdThemeToggle nodeDeviceId={nodeDeviceId} />
           <HdmiKioskCard nodeDeviceId={nodeDeviceId} />

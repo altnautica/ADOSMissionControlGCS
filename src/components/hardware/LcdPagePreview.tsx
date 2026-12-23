@@ -15,17 +15,18 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Monitor, Loader2, ImageOff } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 
 const POLL_INTERVAL_MS = 1000;
 const PREVIEW_W = 240;
 const PREVIEW_H = 160;
 
-export function LcdPagePreview() {
-  const display = useAgentCapabilitiesStore((s) => s.display);
-  const loaded = useAgentCapabilitiesStore((s) => s.loaded);
-  const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
+export function LcdPagePreview({ nodeDeviceId }: { nodeDeviceId: string | null }) {
+  const caps = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId));
+  const display = caps?.display;
+  const loaded = caps?.loaded ?? false;
+  const agentUrl = useNodeDirectAgent(nodeDeviceId)?.agentUrl;
   const t = useTranslations("hardware.lcdPagePreview");
 
   const containerRef = useRef<HTMLDivElement | null>(null);

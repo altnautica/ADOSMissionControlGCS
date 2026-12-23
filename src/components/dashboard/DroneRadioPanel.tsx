@@ -155,7 +155,7 @@ export function DroneRadioPanel({ droneId, nodeDeviceId }: DroneRadioPanelProps)
           blockedReason={agentUrl ? undefined : tDrone("noAgent")}
         />
         {agentUrl && <LinkTuning nodeDeviceId={nodeDeviceId} agentUrl={agentUrl} apiKey={apiKey} radio={radio} />}
-        <WifiPowersaveCard />
+        <WifiPowersaveCard nodeDeviceId={nodeDeviceId} />
       </CardPairs>
       {armedOverrideDialog}
     </Page>

@@ -29,7 +29,7 @@ vi.mock("lucide-react", () => {
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ agentUrl: "http://gs-node.local:8080", apiKey: null, client: null }),
+    sel({ nodeDeviceId: "gs-1", agentUrl: "http://gs-node.local:8080", apiKey: null, client: {} }),
 }));
 
 import { LcdPagePreview } from "@/components/hardware/LcdPagePreview";
@@ -59,35 +59,47 @@ describe("LcdPagePreview", () => {
   it("renders nothing when no display is bound", () => {
     useAgentCapabilitiesStore.setState({
       ...initial,
-      loaded: true,
-      display: { type: "none" },
+      byDevice: {
+        "gs-1": {
+          loaded: true,
+          display: { type: "none" },
+        } as never,
+      },
     });
-    const { container } = renderWithIntl(<LcdPagePreview />);
+    const { container } = renderWithIntl(<LcdPagePreview nodeDeviceId="gs-1" />);
     expect(container.firstChild).toBeNull();
   });
 
   it("shows the placeholder when no snapshot URL is set", () => {
     useAgentCapabilitiesStore.setState({
       ...initial,
-      loaded: true,
-      display: { type: "spi-lcd", hasTouch: true },
+      byDevice: {
+        "gs-1": {
+          loaded: true,
+          display: { type: "spi-lcd", hasTouch: true },
+        } as never,
+      },
     });
-    renderWithIntl(<LcdPagePreview />);
+    renderWithIntl(<LcdPagePreview nodeDeviceId="gs-1" />);
     expect(screen.getByText("No snapshot")).toBeDefined();
   });
 
   it("renders an img tag with the cache-busted snapshot URL", () => {
     useAgentCapabilitiesStore.setState({
       ...initial,
-      loaded: true,
-      display: {
-        type: "spi-lcd",
-        hasTouch: true,
-        snapshotUrl: "http://gs-node.local:8080/api/v1/display/snapshot.png",
-        activePage: "dashboard",
+      byDevice: {
+        "gs-1": {
+          loaded: true,
+          display: {
+            type: "spi-lcd",
+            hasTouch: true,
+            snapshotUrl: "http://gs-node.local:8080/api/v1/display/snapshot.png",
+            activePage: "dashboard",
+          },
+        } as never,
       },
     });
-    const { container } = renderWithIntl(<LcdPagePreview />);
+    const { container } = renderWithIntl(<LcdPagePreview nodeDeviceId="gs-1" />);
     const img = container.querySelector("img");
     expect(img).not.toBeNull();
     expect(img!.getAttribute("src")).toMatch(
@@ -98,14 +110,18 @@ describe("LcdPagePreview", () => {
   it("asks for the next snapshot only after the last one arrived", async () => {
     useAgentCapabilitiesStore.setState({
       ...initial,
-      loaded: true,
-      display: {
-        type: "spi-lcd",
-        hasTouch: true,
-        snapshotUrl: "http://gs-node.local:8080/api/v1/display/snapshot.png",
+      byDevice: {
+        "gs-1": {
+          loaded: true,
+          display: {
+            type: "spi-lcd",
+            hasTouch: true,
+            snapshotUrl: "http://gs-node.local:8080/api/v1/display/snapshot.png",
+          },
+        } as never,
       },
     });
-    const { container } = renderWithIntl(<LcdPagePreview />);
+    const { container } = renderWithIntl(<LcdPagePreview nodeDeviceId="gs-1" />);
     const firstSrc = container.querySelector("img")!.getAttribute("src");
     // A slow snapshot is left to finish: replacing it would never show one.
     await act(async () => {
@@ -122,29 +138,37 @@ describe("LcdPagePreview", () => {
   it("renders the device caption with hostname and active page", () => {
     useAgentCapabilitiesStore.setState({
       ...initial,
-      loaded: true,
-      display: {
-        type: "spi-lcd",
-        hasTouch: true,
-        snapshotUrl: "http://gs-node.local:8080/snap.png",
-        activePage: "dashboard",
+      byDevice: {
+        "gs-1": {
+          loaded: true,
+          display: {
+            type: "spi-lcd",
+            hasTouch: true,
+            snapshotUrl: "http://gs-node.local:8080/snap.png",
+            activePage: "dashboard",
+          },
+        } as never,
       },
     });
-    renderWithIntl(<LcdPagePreview />);
+    renderWithIntl(<LcdPagePreview nodeDeviceId="gs-1" />);
     expect(screen.getByText("gs-node - dashboard")).toBeDefined();
   });
 
   it("clears the polling timer on unmount", () => {
     useAgentCapabilitiesStore.setState({
       ...initial,
-      loaded: true,
-      display: {
-        type: "spi-lcd",
-        hasTouch: true,
-        snapshotUrl: "http://gs-node.local:8080/snap.png",
+      byDevice: {
+        "gs-1": {
+          loaded: true,
+          display: {
+            type: "spi-lcd",
+            hasTouch: true,
+            snapshotUrl: "http://gs-node.local:8080/snap.png",
+          },
+        } as never,
       },
     });
-    const { unmount } = renderWithIntl(<LcdPagePreview />);
+    const { unmount } = renderWithIntl(<LcdPagePreview nodeDeviceId="gs-1" />);
     const beforeCount = vi.getTimerCount();
     expect(beforeCount).toBeGreaterThan(0);
     unmount();

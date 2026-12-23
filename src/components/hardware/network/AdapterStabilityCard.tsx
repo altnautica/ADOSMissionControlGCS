@@ -14,7 +14,7 @@ import { useTranslations } from "next-intl";
 import type { MacStabilityAdapter } from "@/lib/agent/feature-types";
 import { Card } from "@/components/ui/card";
 import { StatRow, type StatTone } from "@/components/ui/stat";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 /** Pin states with a `hardware.adapterStabilityCard.state.*` label. */
 const STATE_TONE: Record<string, StatTone> = {
@@ -29,14 +29,14 @@ const NO_ADAPTERS: readonly MacStabilityAdapter[] = [];
 
 /** The adapters worth a card: none on a board whose adapters all keep their
  * own address. */
-export function useUnstableAdapters(): readonly MacStabilityAdapter[] {
-  const adapters = useAgentCapabilitiesStore((s) => s.macStability)?.adapters ?? NO_ADAPTERS;
+export function useUnstableAdapters(nodeDeviceId: string | null): readonly MacStabilityAdapter[] {
+  const adapters = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId)?.macStability)?.adapters ?? NO_ADAPTERS;
   return adapters.some((a) => a.state && a.state !== "stable") ? adapters : NO_ADAPTERS;
 }
 
-export function AdapterStabilityCard() {
+export function AdapterStabilityCard({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   const t = useTranslations("hardware.adapterStabilityCard");
-  const adapters = useUnstableAdapters();
+  const adapters = useUnstableAdapters(nodeDeviceId);
   if (adapters.length === 0) return null;
   return (
     <Card className="@container" title={t("adapterStability")} help={t("help")} bodyClassName="gap-3">

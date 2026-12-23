@@ -65,7 +65,7 @@ export function SystemTab({
   const hasRadioSurface = useHasRadioSurface(nodeDeviceId);
   const mayHaveRadio = useMayHaveRadio(nodeDeviceId);
   const hasLocalPairing = useLocalNode(nodeDeviceId) !== null;
-  const hasUnstableAdapters = useUnstableAdapters().length > 0;
+  const hasUnstableAdapters = useUnstableAdapters(nodeDeviceId).length > 0;
   const hasFcSession = useDroneManager((s) => s.selectedDroneId !== null && s.drones.has(s.selectedDroneId));
 
   const blocked = agentGateFallback(gate);
@@ -118,7 +118,7 @@ export function SystemTab({
     region: () => <RegulatoryRegionPanel nodeDeviceId={nodeDeviceId} relayReach={relayReach} />,
     accessPin: () => <DashboardAccessPinCard nodeDeviceId={nodeDeviceId} />,
     fleetNetwork: () => <FleetNetworkPanel />,
-    adapterStability: () => <AdapterStabilityCard />,
+    adapterStability: () => <AdapterStabilityCard nodeDeviceId={nodeDeviceId} />,
   };
   const ids = SYSTEM_LAYOUT.flat(2).filter((id) => present[id]);
 

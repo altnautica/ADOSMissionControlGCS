@@ -99,17 +99,22 @@ beforeEach(() => {
   useAgentCapabilitiesStore.setState(
     {
       ...initialCaps,
-      byDevice: { "gs-1": { loaded: true, displayType: "hdmi" } as never },
       loaded: true,
-      uiTheme: "dark",
-      display: {
-        type: "spi-lcd",
-        controller: "ili9486",
-        resolution: "480x320",
-        hasTouch: true,
-        touchCalibrated: true,
-        activePage: "dashboard",
-        snapshotUrl: "http://gs-node.local:8080/api/v1/display/snapshot.png",
+      byDevice: {
+        "gs-1": {
+          loaded: true,
+          displayType: "hdmi",
+          uiTheme: "dark",
+          display: {
+            type: "spi-lcd",
+            controller: "ili9486",
+            resolution: "480x320",
+            hasTouch: true,
+            touchCalibrated: true,
+            activePage: "dashboard",
+            snapshotUrl: "http://gs-node.local:8080/api/v1/display/snapshot.png",
+          },
+        } as never,
       },
     },
     true,
@@ -139,7 +144,7 @@ describe("HardwareDisplayPage", () => {
     // LcdRemoteControl
     expect(screen.getByText("Remote control")).toBeDefined();
     // LcdThemeToggle
-    expect(screen.getAllByText("Theme").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Theme" })).toBeDefined();
     // LcdCameraSwitch
     expect(screen.getByText("Cameras")).toBeDefined();
     // LcdRecordingMonitor

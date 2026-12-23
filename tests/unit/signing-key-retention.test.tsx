@@ -156,7 +156,7 @@ describe("enrollment that may have reached the FC", () => {
     const rec = await getRecord(DRONE);
     expect(rec?.enrollmentState).toBe("unconfirmed");
     expect(rec?.previous?.keyId).toBe(oldKeyId);
-    expect(result.current.error).toMatch(/first key frame reached the flight controller/);
+    expect(result.current.error).toMatch(/first part of the key reached the flight controller/);
   });
 
   it("discards the new key when the agent answered without sending", async () => {

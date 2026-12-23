@@ -14,7 +14,7 @@ import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { StatRow, type StatTone } from "@/components/ui/stat";
 import { formatDate, formatTime } from "@/lib/utils";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 /** Signal steps in dBm; closer to zero is stronger. */
 function signalTone(dbm: number | null | undefined): StatTone {
@@ -22,9 +22,9 @@ function signalTone(dbm: number | null | undefined): StatTone {
   return dbm >= -75 ? "warning" : "error";
 }
 
-export function WifiPowersaveCard() {
+export function WifiPowersaveCard({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   const t = useTranslations("hardware.wifiPowersaveCard");
-  const interfaces = useAgentCapabilitiesStore((s) => s.wifiPowersave)?.interfaces ?? [];
+  const interfaces = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId)?.wifiPowersave)?.interfaces ?? [];
   if (interfaces.length === 0) return null;
   return (
     <Card className="@container" title={t("wifiPowerSave")} help={t("help")} bodyClassName="gap-3">

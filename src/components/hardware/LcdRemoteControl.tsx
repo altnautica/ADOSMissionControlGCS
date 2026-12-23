@@ -23,7 +23,7 @@ import {
   MoreHorizontal,
   type LucideIcon,
 } from "lucide-react";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
@@ -54,8 +54,9 @@ const PAGES: PageButtonDef[] = [
 const OPTIMISTIC_CONFIRM_MS = 15_000;
 
 export function LcdRemoteControl({ nodeDeviceId }: { nodeDeviceId: string | null }) {
-  const display = useAgentCapabilitiesStore((s) => s.display);
-  const loaded = useAgentCapabilitiesStore((s) => s.loaded);
+  const caps = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId));
+  const display = caps?.display;
+  const loaded = caps?.loaded ?? false;
   // This node's own connection only: a page switch must not land on another box.
   const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   const lastUpdatedAt = useAgentSystemStore((s) => s.lastUpdatedAt);

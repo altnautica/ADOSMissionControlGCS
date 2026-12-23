@@ -209,9 +209,9 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
           onShareToggle={handleShareToggle}
         />
 
-        <AdapterStabilityCard />
+        <AdapterStabilityCard nodeDeviceId={nodeDeviceId} />
 
-        <WifiPowersaveCard />
+        <WifiPowersaveCard nodeDeviceId={nodeDeviceId} />
       </CardPairs>
 
       <NetworkPageModals

@@ -56,7 +56,7 @@ describe("readVehicleFlightParams", () => {
   it("reads PX4's multicopter rates and RTL type", async () => {
     const params = await readVehicleFlightParams(protocolFrom("px4", PX4_MOCK_PARAMS), "copter");
     expect(params.climbRateMps).toBe(3);
-    expect(params.descentRateMps).toBe(1);
+    expect(params.descentRateMps).toBe(1.5);
     expect(params.landSpeedMps).toBeCloseTo(0.7, 6);
     expect(params.px4RtlType).toBe(0);
   });

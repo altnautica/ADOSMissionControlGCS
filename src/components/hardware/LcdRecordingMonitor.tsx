@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Disc, RefreshCw } from "lucide-react";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -65,7 +65,7 @@ const OPTIMISTIC_CONFIRM_MS = 15_000;
 export function LcdRecordingMonitor({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   // This node's own connection only: a start or stop must not land on another box.
   const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
-  const videoRecording = useAgentCapabilitiesStore((s) => s.videoRecording);
+  const videoRecording = useAgentCapabilitiesStore((s) => selectDeviceCapabilities(s, nodeDeviceId)?.videoRecording);
   const t = useTranslations("hardware.lcdRecordingMonitor");
   const { toast } = useToast();
   const describeAgentError = useDescribeAgentError();
