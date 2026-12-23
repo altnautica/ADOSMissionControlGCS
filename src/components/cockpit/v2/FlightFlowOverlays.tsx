@@ -54,6 +54,7 @@ import { usePadStatusStore } from "@/lib/input/pad-status";
 import { useMissionStatus } from "@/lib/mission/use-mission-status";
 import { cn } from "@/lib/utils";
 import { useCockpitPrefsStore } from "@/stores/cockpit-prefs-store";
+import { useSettingsStore } from "@/stores/settings-store";
 
 const HANDOVER_MS = layoutSpec.banners.handover_ms;
 const TAKE_CONTROL_HOLD_MS = layoutSpec.holds_ms.take_control;
@@ -146,11 +147,14 @@ function speak(text: string): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "en";
+  u.volume = useSettingsStore.getState().audioVolume;
   window.speechSynthesis.speak(u);
 }
 
+/** Speaks only while alert sounds are on, at their volume. */
 function useVoicePrompts(droneId: string, pilot: PilotState | null): void {
-  const enabled = useCockpitPrefsStore((s) => s.voicePrompts);
+  const prompts = useCockpitPrefsStore((s) => s.voicePrompts);
+  const enabled = useSettingsStore((s) => s.audioEnabled) && prompts;
   const mission = useMissionStatus(droneId)?.state ?? null;
   const prev = useRef<VoiceState | null>(null);
   const owner = pilot?.owner ?? null;

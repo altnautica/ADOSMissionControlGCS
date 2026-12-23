@@ -121,7 +121,6 @@ describe("settings store slices", () => {
   describe("video slice", () => {
     it("initial state surfaces video defaults", () => {
       const s = useSettingsStore.getState();
-      expect(s.videoWhepUrl).toBe("");
       expect(s.videoTransportMode).toBe("auto");
     });
 
@@ -131,14 +130,6 @@ describe("settings store slices", () => {
       useSettingsStore.getState().setVideoTransportMode("off");
       expect(useSettingsStore.getState().videoTransportMode).toBe("off");
       useSettingsStore.getState().setVideoTransportMode("auto");
-    });
-
-    it("setVideoWhepUrl writes the configured endpoint", () => {
-      useSettingsStore.getState().setVideoWhepUrl("http://drone.local:8889/whep");
-      expect(useSettingsStore.getState().videoWhepUrl).toBe(
-        "http://drone.local:8889/whep",
-      );
-      useSettingsStore.getState().setVideoWhepUrl("");
     });
   });
 });

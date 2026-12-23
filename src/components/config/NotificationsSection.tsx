@@ -2,8 +2,8 @@
 
 /**
  * @module config/NotificationsSection
- * @description Settings › Notifications: the alert sound, the battery levels
- * that raise an alert, which events sound, and the pop-up notices.
+ * @description Settings › Notifications: the alert sound and spoken prompts,
+ * the battery levels that raise an alert, which events sound, and the pop-ups.
  * @license GPL-3.0-only
  */
 
@@ -13,9 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SettingRow, SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
 import { Slider } from "@/components/ui/slider";
-import { useToast } from "@/components/ui/toast";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { audioEngine } from "@/lib/audio-engine";
+import { useCockpitPrefsStore } from "@/stores/cockpit-prefs-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { BatteryThresholdFields } from "./BatteryThresholdFields";
 
@@ -106,16 +106,14 @@ function AlertSoundRow({ row, disabled }: { row: (typeof ALERT_ROWS)[number]; di
 
 export function NotificationsSection() {
   const t = useTranslations("notifications");
-  const { toast } = useToast();
   const audioEnabled = useSettingsStore((s) => s.audioEnabled);
   const audioVolume = useSettingsStore((s) => s.audioVolume);
   const setAudioEnabled = useSettingsStore((s) => s.setAudioEnabled);
   const setAudioVolume = useSettingsStore((s) => s.setAudioVolume);
   const alertPopupDuration = useSettingsStore((s) => s.alertPopupDuration);
   const setAlertPopupDuration = useSettingsStore((s) => s.setAlertPopupDuration);
-  const changelogNotificationsEnabled = useSettingsStore((s) => s.changelogNotificationsEnabled);
-  const setChangelogNotificationsEnabled = useSettingsStore((s) => s.setChangelogNotificationsEnabled);
-  const clearSeenChangelog = useSettingsStore((s) => s.clearSeenChangelog);
+  const voicePrompts = useCockpitPrefsStore((s) => s.voicePrompts);
+  const setVoicePrompts = useCockpitPrefsStore((s) => s.setVoicePrompts);
   const percent = Math.round(audioVolume * 100);
 
   return (
@@ -145,6 +143,13 @@ export function NotificationsSection() {
           />
           <span className="flex w-12 shrink-0 items-center justify-end font-mono text-xs tabular-nums text-text-secondary">{percent}%</span>
         </SettingRow>
+        <SettingSwitch
+          label={t("voicePrompts")}
+          help={t("voicePromptsDesc")}
+          checked={voicePrompts}
+          disabled={!audioEnabled}
+          onChange={setVoicePrompts}
+        />
       </Card>
 
       <Card title={t("thresholdsTitle")}>
@@ -170,25 +175,6 @@ export function NotificationsSection() {
               { value: "never", label: t("neverDismiss") },
             ]}
           />
-          <SettingSwitch
-            label={t("showChangelog")}
-            help={t("changelogDescription")}
-            checked={changelogNotificationsEnabled}
-            onChange={setChangelogNotificationsEnabled}
-          />
-          <SettingRow label={t("seenLabel")}>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="pointer-coarse:min-h-12"
-              onClick={() => {
-                clearSeenChangelog();
-                toast(t("resetSeenDone"), "success");
-              }}
-            >
-              {t("resetSeen")}
-            </Button>
-          </SettingRow>
         </div>
       </Card>
     </CardPairs>

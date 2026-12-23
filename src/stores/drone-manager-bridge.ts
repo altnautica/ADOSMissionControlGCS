@@ -11,11 +11,9 @@ import { useTelemetryStore, computeVioQuality, type TelemetryChannel, type Telem
 import { useDroneStore, syncSelectedFlightState } from "./drone-store";
 import { droneSelection } from "./drone-selection";
 import { useNodeRegistryStore } from "./node-registry";
-import { useSettingsStore } from "./settings-store";
 import { useTrailStore } from "./trail-store";
-import { audioEngine } from "@/lib/audio-engine";
+import { createAlertSounds } from "@/lib/alert-sounds";
 import { isFailsafeAnnouncement } from "@/lib/telemetry/failsafe-text";
-import { knownRemainingPct } from "@/lib/battery";
 import { useDiagnosticsStore } from "./diagnostics-store";
 import { useGeofenceStore } from "./geofence-store";
 import { useCanMonitorStore } from "./can-monitor-store";
@@ -28,7 +26,7 @@ import { asFlightMode } from "@/lib/flight-mode";
 import { useMissionStore } from "./mission-store";
 import { createFleetAlertProducer } from "@/lib/fleet-alerts";
 import { createAdsbTrafficTable } from "@/lib/telemetry/adsb-traffic";
-import { useMissionStateStore } from "@/lib/mission/mission-state";
+import { useMissionStateStore, type MissionInputs } from "@/lib/mission/mission-state";
 
 /**
  * Bridge protocol telemetry callbacks into the Zustand stores
@@ -64,6 +62,16 @@ export function bridgeTelemetry(
 
   /** Fleet alerts (Dashboard counts and feed) raised from this drone's frames. */
   const alerts = createFleetAlertProducer(droneId, droneName);
+
+  /** Alert sounds raised from this drone's frames. */
+  const sounds = createAlertSounds();
+
+  /** Merge mission readings, and sound the mission's end when they show it. */
+  const observeMission = (patch: Partial<MissionInputs>) => {
+    const before = useMissionStateStore.getState().status[droneId]?.state;
+    useMissionStateStore.getState().observe(droneId, patch);
+    sounds.missionState(before, useMissionStateStore.getState().status[droneId]?.state);
+  };
 
   /** This drone's latest SYS_STATUS, frozen into its flight record at arm. */
   let latestSysStatus: SysStatusData | undefined;
@@ -149,21 +157,13 @@ export function bridgeTelemetry(
       telemetry.push("gps", data);
       registry.updateFcTelemetry(droneId, { gps: data });
       rec("gps", data);
-
-      const settings = useSettingsStore.getState();
-      if (settings.audioEnabled && settings.alertGpsLost && data.fixType <= 1) {
-        audioEngine.play("gps_lost");
-      }
+      sounds.gpsFix(data.fixType);
     }),
 
     protocol.onRc((data) => {
       telemetry.push("rc", data);
       rec("rc", data);
-
-      const settings = useSettingsStore.getState();
-      if (settings.audioEnabled && settings.alertRcLost && data.rssi === 0) {
-        audioEngine.play("rc_lost");
-      }
+      sounds.rcSignal(data.rssi);
     }),
 
     protocol.onSysStatus((data) => {
@@ -171,14 +171,7 @@ export function bridgeTelemetry(
       latestSysStatus = data;
       rec("sysStatus", data);
       alerts.batteryRemaining(data.batteryRemaining);
-
-      const settings = useSettingsStore.getState();
-      const remaining = knownRemainingPct(data.batteryRemaining);
-      if (settings.audioEnabled && settings.alertLowBattery && remaining !== null) {
-        if (remaining < settings.batteryCriticalPct) {
-          audioEngine.play("low_battery");
-        }
-      }
+      sounds.batteryRemaining(data.batteryRemaining);
     }),
 
     // Optional telemetry callbacks (bridged with optional chaining)
@@ -256,24 +249,18 @@ export function bridgeTelemetry(
       usePrearmBufferStore.getState().push(droneId, data.text);
       alerts.statusText(data.severity, data.text);
 
-      const settings = useSettingsStore.getState();
-      if (settings.audioEnabled && settings.alertFailsafe && isFailsafeAnnouncement(data.severity, data.text)) {
-        audioEngine.play("failsafe");
-      }
+      if (isFailsafeAnnouncement(data.severity, data.text)) sounds.failsafe();
     }),
 
     protocol.onMissionProgress((data) => {
       if (data.reachedSeq !== undefined) {
-        useMissionStateStore.getState().observe(droneId, { itemReached: data.reachedSeq });
-        const settings = useSettingsStore.getState();
-        if (settings.audioEnabled && settings.alertWaypoint) {
-          audioEngine.play("waypoint_reached");
-        }
+        observeMission({ itemReached: data.reachedSeq });
+        sounds.waypointReached();
       } else {
         // The FC's own count when it sends one; an older FC sends none, so the
         // plan this GCS holds stands in for the mirror.
         const total = data.total ?? (isSelected() ? useMissionStore.getState().waypoints.length : 0);
-        useMissionStateStore.getState().observe(droneId, {
+        observeMission({
           seq: data.currentSeq,
           total,
           missionState: data.missionState ?? null,
@@ -291,7 +278,7 @@ export function bridgeTelemetry(
 
     protocol.onHeartbeat((data) => {
       const droneStore = useDroneStore.getState();
-      useMissionStateStore.getState().observe(droneId, {
+      observeMission({
         armed: data.armed,
         customMode: data.customMode ?? null,
         firmware: data.vehicleInfo?.firmwareType,
@@ -352,11 +339,7 @@ export function bridgeTelemetry(
         useDiagnosticsStore.getState().logEvent("mode_change", `Mode: ${prevMode} → ${mode}`);
       }
 
-      const settings = useSettingsStore.getState();
-      if (settings.audioEnabled && settings.alertArmDisarm) {
-        if (armedNow) audioEngine.play("arm");
-        if (disarmedNow) audioEngine.play("disarm");
-      }
+      if (armedNow || disarmedNow) sounds.armed(armedNow);
 
       // Flight-state mirrors into the registry FC sub-state. The projection
       // derives the fleet row's status / connectionState / arm / mode from it,

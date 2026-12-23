@@ -36,9 +36,9 @@ export const CONFIG_NAV_ITEMS: ConfigNavItem[] = [
   // to type the URL — while `canConfig.slcanHint` tells the operator to
   // "Configure SLCAN via /config/can".
   { href: "/config/can", labelKey: "can", icon: <Network size={14} />, settings: [] },
-  { href: "/config/notifications", labelKey: "notifications", icon: <Bell size={14} />, settings: ["notifications.enableAudio", "notifications.volumeLabel", "notifications.batteryWarning", "notifications.batteryCritical", "notifications.alertSoundsTitle", "notifications.alertDuration", "notifications.showChangelog"] },
-  { href: "/config/theme", labelKey: "theme", icon: <Palette size={14} />, settings: ["settings.theme.theme", "settings.theme.accentColor"] },
-  { href: "/config/data", labelKey: "data", icon: <Database size={14} />, settings: ["data.backup.title", "data.backup.restore", "offlineMapManager.cacheTitle", "offlineMapManager.customSourceTitle", "video.title"] },
+  { href: "/config/notifications", labelKey: "notifications", icon: <Bell size={14} />, settings: ["notifications.enableAudio", "notifications.volumeLabel", "notifications.voicePrompts", "notifications.batteryWarning", "notifications.batteryCritical", "notifications.alertSoundsTitle", "notifications.alertDuration"] },
+  { href: "/config/theme", labelKey: "theme", icon: <Palette size={14} />, settings: ["settings.theme.theme", "settings.theme.accentColor", "settings.theme.pushToNodes"] },
+  { href: "/config/data", labelKey: "data", icon: <Database size={14} />, settings: ["data.backup.title", "data.backup.restore", "offlineMapManager.cacheTitle", "offlineMapManager.customSourceTitle", "video.title", "data.recording.onArm", "data.recording.onConnect"] },
   { href: "/config/firmware", labelKey: "firmware", icon: <Zap size={14} />, settings: [] },
   { href: "/config/plugins", labelKey: "plugins", icon: <Puzzle size={14} />, settings: ["plugins.developerModeLabel"] },
 ];

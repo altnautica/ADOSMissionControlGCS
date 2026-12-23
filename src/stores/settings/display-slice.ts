@@ -60,6 +60,7 @@ export const displayDefaults: Partial<SettingsStoreState> = {
   // persisted user toggle wins.
   demoMode: process.env.NEXT_PUBLIC_DEMO_MODE === "true",
   _hasHydrated: false,
+  _readFailed: false,
   paramColumns: { ...DEFAULT_PARAM_COLUMNS },
   audioEnabled: false,
   audioVolume: 0.7,
@@ -81,8 +82,6 @@ export const displayDefaults: Partial<SettingsStoreState> = {
   showCameraTriggers: true,
   roundedTurnsPreview: false,
   autoFollowOnPlay: false,
-  seenChangelogIds: [],
-  changelogNotificationsEnabled: true,
   autoRecordOnConnect: false,
   autoRecordOnArm: true,
   showNoFlyZones: false,
@@ -141,9 +140,6 @@ export const createDisplayActions: SettingsSliceFactory<
     | "setShowCameraTriggers"
     | "setRoundedTurnsPreview"
     | "setAutoFollowOnPlay"
-    | "markChangelogSeen"
-    | "clearSeenChangelog"
-    | "setChangelogNotificationsEnabled"
     | "setAutoRecordOnConnect"
     | "setAutoRecordOnArm"
     | "setShowNoFlyZones"
@@ -214,13 +210,6 @@ export const createDisplayActions: SettingsSliceFactory<
   setShowCameraTriggers: (showCameraTriggers) => set({ showCameraTriggers }),
   setRoundedTurnsPreview: (roundedTurnsPreview) => set({ roundedTurnsPreview }),
   setAutoFollowOnPlay: (autoFollowOnPlay) => set({ autoFollowOnPlay }),
-  markChangelogSeen: (ids) =>
-    set((s) => ({
-      seenChangelogIds: [...new Set([...s.seenChangelogIds, ...ids])],
-    })),
-  clearSeenChangelog: () => set({ seenChangelogIds: [] }),
-  setChangelogNotificationsEnabled: (changelogNotificationsEnabled) =>
-    set({ changelogNotificationsEnabled }),
   setAutoRecordOnConnect: (autoRecordOnConnect) => set({ autoRecordOnConnect }),
   setAutoRecordOnArm: (autoRecordOnArm) => set({ autoRecordOnArm }),
   setShowNoFlyZones: (showNoFlyZones) => set({ showNoFlyZones }),

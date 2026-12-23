@@ -463,6 +463,10 @@
       "warning": "Your data is saved in this browser only. Clearing browser data will erase it.",
       "backUpNow": "Back up now"
     },
+    "settingsReadBanner": {
+      "message": "Your settings could not be read. Nothing was overwritten. Changes you make now are not saved.",
+      "tryAgain": "Try again"
+    },
     "unsavedChangesDialog": {
       "title": "Unsaved Changes",
       "message": "You have unsaved changes to the current plan. What would you like to do?",
@@ -491,6 +495,8 @@
       "title": "Theme",
       "theme": "Theme",
       "accentColor": "Accent color",
+      "pushToNodes": "Send the theme to paired nodes after setup",
+      "pushToNodesHelp": "Finishing the setup wizard with the Dark or Light theme also sets it on the screen of every paired node.",
       "selected": "Selected: {name}",
       "blue": "Blue",
       "green": "Green",
@@ -639,14 +645,11 @@
     "alertDuration": "Alert popup duration",
     "seconds": "{count} seconds",
     "neverDismiss": "Never dismiss",
-    "showChangelog": "Show changelog notifications",
-    "resetSeen": "Reset seen entries",
-    "changelogDescription": "Get notified about new releases and updates when you open the app",
     "criticalBelowWarning": "Critical threshold must be below the warning threshold",
     "volumeLabel": "Volume",
     "popupsTitle": "Pop-ups",
-    "seenLabel": "Release notes already read",
-    "resetSeenDone": "Read release notes will show again."
+    "voicePrompts": "Spoken flight prompts",
+    "voicePromptsDesc": "Says mission, control and return changes aloud on the flight screen, at the volume above"
   },
   "theme": {
     "title": "Theme",
@@ -696,6 +699,13 @@
       "export": "Export backup",
       "restore": "Restore from backup",
       "exportFailed": "Could not export the backup: {reason}"
+    },
+    "recording": {
+      "title": "Telemetry recording",
+      "onArm": "Record when a drone arms",
+      "onArmHelp": "Every flight then has a recording to replay and chart. It stops when the drone disarms.",
+      "onConnect": "Record when a drone connects",
+      "onConnectHelp": "Also records the time on the ground, so the files are larger."
     }
   },
   "dashboard": {
@@ -4474,13 +4484,14 @@
   "restoreBackup": {
     "title": "Restore this backup?",
     "replaces": "Replaced by the backup",
-    "replacesList": "Settings, operator and aircraft details, battery and equipment lists, saved plans, the open plan and drone names.",
+    "replacesList": "Settings, controller setup, cockpit and layout preferences, operator and aircraft details, battery and equipment lists, saved plans, the open plan and drone names.",
     "merges": "Kept and merged",
     "mergesList": "Flight logs, telemetry recordings and paired nodes.",
     "confirm": "Restore",
     "reload": "Reload now",
     "done": "Restored {stores, plural, one {# data set} other {# data sets}} and merged {records, plural, one {# flight} other {# flights}}. Reload to use them.",
-    "nothingRestored": "Nothing was restored. Your data is unchanged."
+    "nothingRestored": "Nothing was restored. Your data is unchanged.",
+    "restored": "Backup restored"
   },
   "history": {
     "presetCustom": "Custom dates",

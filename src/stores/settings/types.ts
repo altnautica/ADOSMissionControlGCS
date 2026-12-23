@@ -61,7 +61,10 @@ export interface SettingsStoreState {
    * suggested default. Null = unrestricted. */
   operatorRegion: string | null;
   demoMode: boolean;
+  /** The stored settings were read, or the read failed: gates may open. */
   _hasHydrated: boolean;
+  /** The stored settings could not be read: this is the defaults, and nothing is saved over them. */
+  _readFailed: boolean;
   paramColumns: ParamColumnVisibility;
   audioEnabled: boolean;
   audioVolume: number;
@@ -91,8 +94,6 @@ export interface SettingsStoreState {
    * starts, restoring the prior mode on stop. Default off — follow stays a
    * user choice via the camera cluster. */
   autoFollowOnPlay: boolean;
-  seenChangelogIds: string[];
-  changelogNotificationsEnabled: boolean;
   autoRecordOnConnect: boolean;
   autoRecordOnArm: boolean;
   showNoFlyZones: boolean;
@@ -135,7 +136,6 @@ export interface SettingsStoreState {
   panelScrollPositions: Record<string, number>;
 
   // video preferences
-  videoWhepUrl: string;
   videoTransportMode: "auto" | "lan-whep" | "off";
 
   // MAVLink link protocol
@@ -188,9 +188,6 @@ export interface SettingsStoreState {
   setShowCameraTriggers: (show: boolean) => void;
   setRoundedTurnsPreview: (show: boolean) => void;
   setAutoFollowOnPlay: (enabled: boolean) => void;
-  markChangelogSeen: (ids: string[]) => void;
-  clearSeenChangelog: () => void;
-  setChangelogNotificationsEnabled: (enabled: boolean) => void;
   setAutoRecordOnConnect: (enabled: boolean) => void;
   setAutoRecordOnArm: (enabled: boolean) => void;
   setShowNoFlyZones: (show: boolean) => void;
@@ -227,7 +224,6 @@ export interface SettingsStoreState {
   setPanelScrollPosition: (panelId: string, scrollTop: number) => void;
 
   // video actions
-  setVideoWhepUrl: (url: string) => void;
   setVideoTransportMode: (
     mode: "auto" | "lan-whep" | "off",
   ) => void;

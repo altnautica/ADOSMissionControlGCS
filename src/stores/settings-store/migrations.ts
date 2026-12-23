@@ -20,7 +20,7 @@ import {
   type Loadout,
 } from "@/stores/settings/keybindings-slice";
 import { DEFAULT_DENSITY } from "@/lib/cockpit/density";
-import { isReservedGamepadButton } from "@/lib/skills/chord";
+import { isReservedChord, isReservedGamepadButton } from "@/lib/skills/chord";
 import { DEFAULT_PARAM_COLUMNS } from "./constants";
 import {
   DEFAULT_BATTERY_PROFILE_ID,
@@ -83,11 +83,6 @@ export function migrateSettings(
     state.terrainExaggeration = 1;
     state.showPathLabels = false;
   }
-  if (version < 13) {
-    // v13: Changelog notification tracking
-    state.seenChangelogIds = [];
-    state.changelogNotificationsEnabled = true;
-  }
   if (version < 14) {
     // v14: Auto-start recording on drone connect
     state.autoRecordOnConnect = false;
@@ -147,10 +142,6 @@ export function migrateSettings(
     state.guidanceTgtHdgEnabled = true;
   }
   // v25: expanded theme + accent palette, widening only, no migration needed
-  if (version < 26) {
-    // v26: WHEP video endpoint URL for local/SITL video
-    state.videoWhepUrl = "";
-  }
   // v27 and v28 shaped a telemetry deck that v60 removes; the fence stays.
   if (version < 29) {
     // v29: legal disclaimer acceptance tracking
@@ -375,6 +366,21 @@ export function migrateSettings(
     // v60: the telemetry deck had no place in the app; its stored layout goes.
     delete state.telemetryDeckActivePage;
     delete state.telemetryDeckPages;
+  }
+  if (version < 61) {
+    // v61: the release-note switch and the app-wide video address had no
+    // reader. A chord the cockpit has since taken for itself is cleared from
+    // the slots that hold it, since the key would do both things.
+    delete state.seenChangelogIds;
+    delete state.changelogNotificationsEnabled;
+    delete state.videoWhepUrl;
+    const loadouts = state.loadouts as Record<string, Partial<Loadout>> | undefined;
+    for (const loadout of Object.values(loadouts ?? {})) {
+      if (!loadout || !Array.isArray(loadout.slots)) continue;
+      loadout.slots = loadout.slots.map((slot) =>
+        typeof slot.key === "string" && isReservedChord(slot.key) ? { ...slot, key: null } : slot,
+      );
+    }
   }
   return state as Partial<SettingsStoreState>;
 }

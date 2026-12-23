@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
-import { SettingSelect } from "@/components/ui/setting-row";
+import { SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import type { SelectOptionGroup } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ export function ThemeSection(): React.ReactNode {
   const setThemeMode = useSettingsStore((s) => s.setThemeMode);
   const accentColor = useSettingsStore((s) => s.accentColor);
   const setAccentColor = useSettingsStore((s) => s.setAccentColor);
+  const pushThemeToAgents = useSettingsStore((s) => s.pushThemeToAgents);
+  const setPushThemeToAgents = useSettingsStore((s) => s.setPushThemeToAgents);
 
   const themeOptions: SelectOptionGroup[] = useMemo(() => [
     {
@@ -78,6 +80,12 @@ export function ThemeSection(): React.ReactNode {
           placeholder={t("selectTheme")}
           searchable
           maxHeight={480}
+        />
+        <SettingSwitch
+          label={t("pushToNodes")}
+          help={t("pushToNodesHelp")}
+          checked={pushThemeToAgents}
+          onChange={setPushThemeToAgents}
         />
       </Card>
       <Card

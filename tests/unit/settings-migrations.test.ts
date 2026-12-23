@@ -41,8 +41,6 @@ describe("migrateSettings", () => {
     expect(result.cesiumBuildingsEnabled).toBe(false);
     expect(result.terrainExaggeration).toBe(1);
     expect(result.showPathLabels).toBe(false);
-    expect(result.seenChangelogIds).toEqual([]);
-    expect(result.changelogNotificationsEnabled).toBe(true);
     expect(result.autoRecordOnConnect).toBe(false);
     expect(result.panelScrollPositions).toEqual({});
     expect(result.showNoFlyZones).toBe(false);
@@ -53,11 +51,31 @@ describe("migrateSettings", () => {
     expect(result.guidanceHdgEnabled).toBe(true);
     expect(result.guidanceTrackWpEnabled).toBe(true);
     expect(result.guidanceTgtHdgEnabled).toBe(true);
-    expect(result.videoWhepUrl).toBe("");
     expect(result.disclaimerAccepted).toBe(false);
     expect(result.disclaimerVersion).toBe(0);
     expect(result.autoRecordOnArm).toBe(true);
     expect(result.videoTransportMode).toBe("auto");
+  });
+
+  it("v61 drops the settings nothing read and clears chords the cockpit owns", () => {
+    const slots = [
+      { index: 0, skillId: "land", key: "shift+l", gamepadButton: null },
+      { index: 1, skillId: "return", key: "p", gamepadButton: null },
+    ];
+    const result = migrateSettings(
+      {
+        seenChangelogIds: ["a"],
+        changelogNotificationsEnabled: false,
+        videoWhepUrl: "http://localhost/whep",
+        loadouts: { mine: { id: "mine", name: "Mine", slots } },
+      },
+      60,
+    );
+    expect(Object.keys(result)).toEqual(["loadouts"]);
+    expect(result.loadouts?.mine.slots.map((s) => [s.skillId, s.key])).toEqual([
+      ["land", "shift+l"],
+      ["return", null],
+    ]);
   });
 
   it("v17 forces demoMode to false even when v2 set it to true", () => {
@@ -281,6 +299,6 @@ describe("migrateSettings", () => {
     expect(localStorage.getItem("__convexAuthJWT_example")).toBeNull();
     expect(localStorage.getItem("ados:keep")).toBe("1");
     localStorage.removeItem("ados:keep");
-    expect(useSettingsStore.persist.getOptions().version).toBe(60);
+    expect(useSettingsStore.persist.getOptions().version).toBe(61);
   });
 });
