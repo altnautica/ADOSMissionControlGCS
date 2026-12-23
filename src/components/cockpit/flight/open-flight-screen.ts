@@ -8,13 +8,20 @@
  * @license GPL-3.0-only
  */
 
+import { guardLeave } from "@/stores/dirty-panels-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useUiStore } from "@/stores/ui-store";
 
-/** `onOpened` runs once the drone is selected; leaving another one may ask first. */
+/**
+ * `onOpened` runs once the drone is selected. Unsaved edits are asked about
+ * first, on the selected drone too: the Cockpit tab closes the page that holds
+ * them. Leaving another drone may then ask its own question.
+ */
 export function openFlightScreen(droneId: string, onOpened?: () => void): void {
-  useDroneManager.getState().selectDrone(droneId, () => {
-    useUiStore.getState().setPendingDetailTab("cockpit");
-    onOpened?.();
-  });
+  guardLeave(() =>
+    useDroneManager.getState().selectDrone(droneId, () => {
+      useUiStore.getState().setPendingDetailTab("cockpit");
+      onOpened?.();
+    }),
+  );
 }
