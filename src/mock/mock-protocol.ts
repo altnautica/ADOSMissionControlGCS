@@ -282,9 +282,9 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
     for (let i = 0; i < all.length; i++) { const p = all[i]; for (const cb of this.cbs.parameterCallbacks) cb({ name: p.name, value: p.value, type: p.type, index: i, count }); }
     return all.map((p, i) => ({ name: p.name, value: p.value, type: p.type, index: i, count }));
   }
-  // The real adapter resolves a canonical name to the firmware's own (PX4
-  // FENCE_ENABLE is GF_ACTION) and reports the value under the canonical name.
-  // The mock holds each firmware's own names, so it resolves the same way.
+  // The real adapter reads a generic name (FENCE_ENABLE is PX4's GF_ACTION) and
+  // answers under the name it was asked for; lists and frames carry the
+  // vehicle's own names, which are the ones held here.
   async getParameter(name: string, _opts?: ParameterReadOptions): Promise<ParameterValue> {
     const fwName = this.handler.mapParameterName(name);
     const p = this.params.get(fwName);
@@ -299,11 +299,14 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   }
   async setParameter(name: string, value: number): Promise<CommandResult> {
     const fwName = this.handler.mapParameterName(name);
-    const existing = this.params.get(fwName);
-    if (existing) existing.value = value; else this.params.set(fwName, { name: fwName, value, type: 9 });
-    const pv: ParameterValue = { name, value, type: existing?.type ?? 9, index: Array.from(this.params.keys()).indexOf(fwName), count: this.params.size };
+    const held = this.params.get(fwName);
+    if (!held) return { success: false, resultCode: -1, message: "not on this vehicle" };
+    // MAV_PARAM_TYPE 1 to 6 are whole numbers of growing width.
+    const stored = held.type <= 6 ? Math.round(value) : value;
+    held.value = stored;
+    const pv: ParameterValue = { name: fwName, value: stored, type: held.type, index: Array.from(this.params.keys()).indexOf(fwName), count: this.params.size };
     for (const cb of this.cbs.parameterCallbacks) cb(pv);
-    return ok(`${name} = ${value}`);
+    return { ...ok(`${name} = ${stored}`), value: stored };
   }
   async resetParametersToDefault(): Promise<CommandResult> {
     this.params.clear(); for (const p of this.defaults) this.params.set(p.name, { ...p });
@@ -426,9 +429,10 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
       // board_version. The id is decoded and stored exactly as the adapter does.
       const boardVersion = (1106 << 16) >>> 0;
       const boardId = decodeBoardId(boardVersion, this._vehicleInfo.firmwareType);
+      const hardwareUid = `ab${this._vehicleInfo.systemId.toString(16).padStart(2, "0")}00112233445566778899`;
       setTimeout(() => {
-        this._vehicleInfo = { ...this._vehicleInfo, boardId };
-        this.emitAutopilotVersion({ capabilities: 0xFF, flightSwVersion: 0x04050007, middlewareSwVersion: 0, osSwVersion: 0, boardVersion, boardId, uid: 0 });
+        this._vehicleInfo = { ...this._vehicleInfo, boardId, hardwareUid };
+        this.emitAutopilotVersion({ capabilities: 0xFF, flightSwVersion: 0x04050007, middlewareSwVersion: 0, osSwVersion: 0, boardVersion, boardId, hardwareUid });
       }, 0);
     }
     return ok("Message requested");

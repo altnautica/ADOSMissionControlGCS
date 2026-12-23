@@ -6,6 +6,7 @@
  * @license GPL-3.0-only
  */
 
+import { AP_BATTERIES } from "./ap-batteries";
 import type { FcProblem, FcValues } from "@/components/fc/workbench/page-spec";
 
 export interface OrderRule {
@@ -37,8 +38,7 @@ const apBattery = (prefix: string): OrderRule[] => ["VOLT", "MAH"].map((unit) =>
 
 /** The battery levels of every firmware, for the pages that edit them. */
 export const batteryOrder = ordered([
-  ...apBattery("BATT"),
-  ...apBattery("BATT2"),
+  ...AP_BATTERIES.flatMap(apBattery),
   { below: "BAT_CRIT_THR", above: "BAT_LOW_THR", strict: true, offAt: 0, says: "batteryLowAboveCritical" },
   { below: "BAT_EMERGEN_THR", above: "BAT_CRIT_THR", strict: true, offAt: 0, says: "batteryCriticalAboveEmergency" },
 ]);

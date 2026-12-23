@@ -88,6 +88,20 @@ describe('getOutputProtocol', () => {
     [8, 'PWM'],
     [9, 'PWM'],
   ])('MOT_PWM_TYPE %i drives motor outputs as %s', (motPwmType, expected) => {
-    expect(getOutputProtocol(MOTOR1, motPwmType)).toBe(expected);
+    expect(getOutputProtocol(MOTOR1, motPwmType, 'copter')).toBe(expected);
+  });
+
+  // ArduRover has two brushed types, so its DShot types are one number higher,
+  // and its drive motors hang on the throttle functions.
+  it.each<[number, 'DShot' | 'PWM']>([
+    [4, 'PWM'],
+    [5, 'DShot'],
+    [8, 'DShot'],
+  ])('MOT_PWM_TYPE %i drives a rover throttle as %s', (motPwmType, expected) => {
+    for (const fn of [70, 73, 74]) expect(getOutputProtocol(fn, motPwmType, 'rover')).toBe(expected);
+  });
+
+  it('keeps a plane throttle on PWM while its lift motors run DShot', () => {
+    expect(getOutputProtocol(70, 5, 'plane')).toBe('PWM');
   });
 });

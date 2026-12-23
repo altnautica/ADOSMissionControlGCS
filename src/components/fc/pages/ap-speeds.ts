@@ -7,6 +7,7 @@
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcGroupSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { fields } from "./field-labels";
+import { labelled, weathervane } from "./fields";
 
 const SpeedRampVisual = dynamic(() => import("@/components/fc/visuals/SpeedRampVisual").then((m) => m.SpeedRampVisual), { ssr: false });
 const ReturnVisual = dynamic(() => import("@/components/fc/visuals/ReturnVisual").then((m) => m.ReturnVisual), { ssr: false });
@@ -26,13 +27,16 @@ export const speedsPage: FcPageSpec = {
   title: "speeds",
   help: "speedsHelp",
   visual: ReturnVisual,
-  search: [...SEARCH, "return altitude", "landing speed"],
+  search: [...SEARCH, "return altitude", "landing speed", "circle", "orbit", "weathervane", "smart rtl"],
   groups: [
     mission,
     { id: "return", title: "returnHome", fields: fields("RTL_ALT_M", "RTL_ALT_TYPE", "RTL_CLIMB_MIN_M", "RTL_SPEED_MS", "RTL_LOIT_TIME", "RTL_ALT_FINAL_M", "RTL_CONE_SLOPE", "RTL_OPTIONS") },
+    { id: "smart-return", title: "smartReturn", help: "smartReturnHelp", match: /^SRTL_/, fields: labelled({ SRTL_OPTIONS: "options", SRTL_ACCURACY: "pathAccuracy", SRTL_POINTS: "pathPoints" }) },
     { id: "landing", title: "landing", fields: fields("LAND_SPD_HIGH_MS", "LAND_ALT_LOW_M", "LAND_SPD_MS", "LAND_REPOSITION") },
     loiter,
     { id: "pilot", title: "pilotSpeeds", match: /^PILOT_/ },
+    { id: "circle", title: "circleMode", match: /^CIRCLE_/, fields: labelled({ CIRCLE_RADIUS_M: "circleRadius", CIRCLE_RATE: "turnRate", CIRCLE_OPTIONS: "options" }) },
+    { id: "wind", title: "weathervane", help: "weathervaneHelp", match: /^WVANE_/, fields: weathervane("WVANE") },
     missionMore,
   ],
 };

@@ -6,6 +6,7 @@
  */
 
 import { ARDUPILOT_PERIPHERALS } from "./mock-params-ardupilot-peripherals";
+import { ARDUPILOT_FLIGHT } from "./mock-params-flight";
 import { ARDUPILOT_SETUP } from "./mock-params-setup";
 import { mockParams } from "./mock-param";
 import { AP_TUNING } from "./mock-params-tuning";
@@ -319,7 +320,7 @@ export const ARDUPILOT_COMMON_PARAMS = mockParams({
   BATT_AMP_OFFSET: 0,
   BATT_LOW_MAH: 0,
   BATT_CRT_MAH: 0,
-  BATT2_MONITOR: 0,
+  ...ARDUPILOT_FLIGHT,
 
   FS_EKF_THRESH: 0.8,
 

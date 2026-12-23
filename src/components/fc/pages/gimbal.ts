@@ -7,7 +7,7 @@
 
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec, FcValues } from "@/components/fc/workbench/page-spec";
-import { fields } from "./fields";
+import { fields, labelled } from "./fields";
 
 const GimbalVisual = dynamic(() => import("@/components/fc/visuals/GimbalVisual").then((m) => m.GimbalVisual), { ssr: false });
 const GimbalTools = dynamic(() => import("@/components/fc/gimbal/GimbalTools").then((m) => m.GimbalTools), { ssr: false });
@@ -17,8 +17,6 @@ const mounted = (v: FcValues) => v.get("MNT1_TYPE") !== 0;
 const px4Mounted = (v: FcValues) => v.get("MNT_MODE_IN") !== -1;
 /** PX4 only moves servos itself in this output mode. */
 const drivesServos = (v: FcValues) => px4Mounted(v) && v.get("MNT_MODE_OUT") === 0;
-
-const labelled = (names: Record<string, string>): FcFieldSpec[] => Object.entries(names).map(([param, label]) => ({ param, label }));
 
 export const gimbalPage: FcPageSpec = {
   id: "gimbal",

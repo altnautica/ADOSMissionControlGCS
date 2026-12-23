@@ -90,5 +90,12 @@ export const actuatorsPage: FcPageSpec = {
     bank("aux", "auxOutputs", "PWM_AUX", 8, PWM_LIMITS),
     // A CAN ESC stops rather than idles while disarmed.
     bank("can", "canEscs", "UAVCAN_EC", 8, [...RANGE, STOPPED]),
+    { id: "can-bus", title: "canBus", help: "canBusHelp", fields: [{ param: "UAVCAN_ENABLE", label: "canDevices" }] },
+    {
+      id: "reverse", title: "reversedOutputs", help: "reversedOutputsHelp",
+      fields: [
+        { param: "PWM_MAIN_REV", label: "reversedMain" }, { param: "PWM_AUX_REV", label: "reversedAux" }, { param: "UAVCAN_EC_REV", label: "reversedCan" },
+      ],
+    },
   ],
 };

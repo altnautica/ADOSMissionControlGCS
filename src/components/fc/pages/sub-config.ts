@@ -31,6 +31,13 @@ export const subPage: FcPageSpec = {
         columns: [{ col: "PIN", label: "pin" }, { col: "LOGIC", label: "leakLevel" }],
       },
     },
-    { id: "water", title: "water", fields: fields("BARO_SPEC_GRAV", "SURFACE_DEPTH") },
+    {
+      id: "water", title: "water",
+      fields: [
+        ...fields("BARO_SPEC_GRAV", "SURFACE_DEPTH"),
+        { param: "SURFACE_MAX_THR", label: "surfaceThrottle", scale: 100, step: 1, unit: "%" },
+        { param: "SURFTRAK_DEPTH", label: "bottomFollowBelow", scale: 0.01, step: 0.05, unit: "m" },
+      ],
+    },
   ],
 };

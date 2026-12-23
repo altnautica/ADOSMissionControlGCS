@@ -63,6 +63,13 @@ const NOT_PARAMETER_PAGES: Record<string, true> = {
   "sensor-graphs": true, diagnostics: true, debug: true, signing: true,
 };
 
+/** Pages that show the same setting on purpose, because each needs it beside its own. */
+const SHARED_PAGES = new Set([
+  "ap-motors+outputs", "ap-esc+outputs", "failsafe+receiver", "ports+radio", "failsafe+power", "failsafe+geofence", "notch+pid",
+  "frame+vtol", "airspeed+tecs", "airspeed+tecs+vtol", "ap-plane-flight+vtol", "ap-rover-drive+pid", "ap-speeds+ap-sub-pilot",
+  "px4-estimator+sensors", "px4-flight-behavior+px4-safety", "px4-attitude+px4-flight-behavior", "bf-filters+bf-motors",
+]);
+
 const previousNames = new Set(PARAM_RENAMES.map((r) => r.previous));
 const currentNames = new Set(PARAM_RENAMES.map((r) => r.current));
 
@@ -109,9 +116,11 @@ async function specNames(entry: FcPageEntry, protocol: DroneProtocol, has: Set<s
   const vehicle = { family: firmwareFamily(info.firmwareType), vehicleClass: info.vehicleClass, metadata: new Map() };
   const spec = await entry.spec!();
   const named = resolvePage(spec, { ...vehicle, names: null });
+  const resolved = resolvePage(spec, { ...vehicle, names: has });
   return {
+    resolved: resolved.flatMap((g) => g.fields.map((f) => f.param)),
     names: named.flatMap((g) => g.fields.map((f) => f.param)),
-    empty: resolvePage(spec, { ...vehicle, names: has }).filter((g) => g.spec.match && g.fields.length === 0).map((g) => g.spec.id),
+    empty: resolved.filter((g) => g.spec.match && g.fields.length === 0).map((g) => g.spec.id),
   };
 }
 
@@ -235,6 +244,19 @@ describe("page specs", () => {
       expect(names.filter((name, i) => names.indexOf(name) !== i), `${entry.id} names a parameter twice`).toEqual([]);
       expect(empty, `${entry.id} has groups that match nothing`).toEqual([]);
     }
+  });
+
+  it.each(VEHICLES)("offer each setting of %s on one page, apart from pages known to share", async (firmware) => {
+    const protocol = new MockProtocol(firmware);
+    const known = knownByFirmware.get(protocol.getVehicleInfo()!.firmwareType)!;
+    const pagesOf = new Map<string, string[]>();
+    for (const entry of shownPages(protocol).filter((e) => e.spec)) {
+      const { resolved } = await specNames(entry, protocol, known);
+      for (const name of resolved) pagesOf.set(name, [...(pagesOf.get(name) ?? []), entry.id]);
+    }
+    const shared = [...pagesOf].map(([name, ids]) => ({ name, pages: ids.sort().join("+") }))
+      .filter(({ pages }) => pages.includes("+") && !SHARED_PAGES.has(pages));
+    expect(shared).toEqual([]);
   });
 
   it("name only settings iNav has", async () => {

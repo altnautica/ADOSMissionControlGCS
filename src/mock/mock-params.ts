@@ -6,12 +6,14 @@
  */
 
 import { mockParams, type MockParam } from "./mock-param";
+import { COPTER_FLIGHT, SUB_FLIGHT } from "./mock-params-flight";
 import { COPTER_TUNING, SUB_TUNING } from "./mock-params-tuning";
 import { SUB_SETUP } from "./mock-params-setup";
 import { ARDUPILOT_COMMON_PARAMS, TRAFFIC_PARAMS } from "./mock-params-ardupilot";
 
 export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
   ...COPTER_TUNING,
+  ...COPTER_FLIGHT,
   ATC_RAT_RLL_P: 0.135,
   ATC_RAT_RLL_I: 0.135,
   ATC_RAT_RLL_D: 0.0036,
@@ -185,6 +187,7 @@ export const HELI_MOCK_PARAMS: MockParam[] = [...MOCK_PARAMS.filter((p) => !p.na
 
 export const ARDUSUB_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
   ...SUB_SETUP,
+  ...SUB_FLIGHT,
   ...SUB_TUNING,
   BATT_FS_CRT_ACT: 3, // Surface
   ATC_RAT_RLL_P: 0.135,

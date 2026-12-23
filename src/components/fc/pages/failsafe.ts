@@ -52,8 +52,11 @@ export const failsafePage: FcPageSpec = {
       fields: [...on(NOT_PLANES, "FS_GCS_ENABLE", "FS_GCS_TIMEOUT"), ...on(PLANES, "FS_GCS_ENABL")],
     },
     {
-      id: "battery", title: "batteryLevels", help: "batteryLevelsHelp", firmware: ["ardupilot"],
-      fields: fields("BATT_LOW_VOLT", "BATT_LOW_MAH", "BATT_FS_LOW_ACT", "BATT_CRT_VOLT", "BATT_CRT_MAH", "BATT_FS_CRT_ACT"),
+      id: "battery", title: "batteryLevels", help: "batteryTriggersHelp", firmware: ["ardupilot"],
+      fields: [
+        ...fields("BATT_LOW_VOLT", "BATT_LOW_MAH", "BATT_FS_LOW_ACT", "BATT_CRT_VOLT", "BATT_CRT_MAH", "BATT_FS_CRT_ACT"),
+        { param: "BATT_LOW_TIMER", label: "voltageLowFor" },
+      ],
     },
     {
       id: "estimate", title: "positionLoss", help: "positionLossHelp", firmware: ["ardupilot"],

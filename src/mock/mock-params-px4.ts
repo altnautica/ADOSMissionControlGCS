@@ -7,6 +7,7 @@
  */
 
 import { mockParams, type MockParam } from "./mock-param";
+import { PX4_FLIGHT, PX4_WING_FLIGHT } from "./mock-params-flight";
 import { PX4_SETUP } from "./mock-params-setup";
 import { PX4_TUNING, PX4_WING_TUNING } from "./mock-params-tuning-px4";
 
@@ -27,6 +28,7 @@ const OUTPUTS = Object.assign({}, ...["PWM_MAIN", "PWM_AUX"].flatMap((bank) => [
 
 export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   ...PX4_SETUP,
+  ...PX4_FLIGHT,
   ...PX4_TUNING,
   TC_A_ENABLE: 1,
   TC_G_ENABLE: 1,
@@ -398,6 +400,7 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
 /** A standard VTOL with a pusher: the transition group and the fixed-wing controllers. */
 export const PX4_VTOL_MOCK_PARAMS: MockParam[] = [...PX4_MOCK_PARAMS, ...mockParams({
   ...PX4_WING_TUNING,
+  ...PX4_WING_FLIGHT,
   SYS_AUTOSTART: 13000, // Generic Standard VTOL
   VT_TYPE: 2, // standard VTOL
   CA_AIRFRAME: 2, // standard VTOL

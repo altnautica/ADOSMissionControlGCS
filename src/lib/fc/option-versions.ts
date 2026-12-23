@@ -14,6 +14,7 @@
  * - `COM_RC_IN_MODE` 5 to 8: takes no manual control source at all.
  * - `RTL_TYPE` 5: still returns home when home is the closest place.
  * - `COM_RCL_EXCEPT`, `COM_DLL_EXCEPT`, `EKF2_GPS_CHECK`: the bit has no effect.
+ * - `PWM_*_TIM*` -8 to -6: DShot that also reads the motor speed, which the output driver does not know.
  * @license GPL-3.0-only
  */
 
@@ -21,6 +22,9 @@ import type { FirmwareType } from "@/lib/protocol/types";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 
 type Release = readonly [major: number, minor: number];
+
+/** PX4's output timers, whose names come from the board definition. */
+const PX4_TIMERS = ["MAIN", "AUX"].flatMap((bank) => Array.from({ length: 8 }, (_, n) => `PWM_${bank}_TIM${n}`));
 
 /** Option value, or bit index of a bitmask, to the first release that has it. */
 const FIRST_RELEASE: Partial<Record<FirmwareType, Record<string, Record<number, Release>>>> = {
@@ -34,6 +38,7 @@ const FIRST_RELEASE: Partial<Record<FirmwareType, Record<string, Record<number, 
     COM_RCL_EXCEPT: { 3: [1, 17], 4: [1, 17] },
     COM_DLL_EXCEPT: { 3: [1, 18], 4: [1, 18] },
     EKF2_GPS_CHECK: { 10: [1, 17], 11: [1, 18] },
+    ...Object.fromEntries(PX4_TIMERS.map((timer) => [timer, { [-8]: [1, 18], [-7]: [1, 18], [-6]: [1, 18] } satisfies Record<number, Release>])),
   },
 };
 

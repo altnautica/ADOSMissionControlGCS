@@ -58,7 +58,10 @@ export const receiverPage: FcPageSpec = {
     { id: "px4-input", title: "receiverInput", firmware: ["px4"], fields: fields("COM_RC_IN_MODE", "COM_RC_OVERRIDE", "COM_RC_STICK_OV", "MAN_OVERRIDE_SPD", "MAN_DEADZONE", "RC_RSSI_PWM_CHAN", "RC_RSSI_PWM_MIN", "RC_RSSI_PWM_MAX") },
     {
       id: "px4-channels", title: "channels", help: "channelsHelp", firmware: ["px4"],
-      fields: numbered(1, 18, (n) => ["MIN", "TRIM", "MAX", "DZ", "REV"].map((c) => `RC${n}_${c}`)),
+      fields: numbered(1, 18, (n) => [
+        ...["MIN", "TRIM", "MAX", "DZ"].map((c) => `RC${n}_${c}`),
+        { param: `RC${n}_REV`, valueLabels: { [-1]: "reversed", 1: "notReversed" } },
+      ]),
       table: {
         parse: /^RC(?<row>\d+)_(?<col>[A-Z]+)$/, row: "channelN",
         columns: [...channelColumns, { col: "REV", label: "direction" }],

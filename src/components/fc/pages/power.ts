@@ -2,25 +2,43 @@
  * @module fc/pages/power
  * @description Battery monitoring and what happens as the pack runs down.
  * ArduPilot warns at volts or mAh, PX4 at a share of the capacity, Betaflight
- * at volts per cell.
+ * at volts per cell. ArduPilot watches up to sixteen batteries, each with the
+ * same settings; the page shows one of them at a time.
  * @license GPL-3.0-only
  */
 
 import dynamic from "next/dynamic";
-import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import type { FcFieldSpec, FcGroupSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { AP_BATTERIES } from "./ap-batteries";
+import { labelled } from "./fields";
 import { batteryOrder } from "./ordered";
 
 const BatteryVisual = dynamic(() => import("@/components/fc/visuals/BatteryVisual").then((m) => m.BatteryVisual), { ssr: false });
 
-const named = (prefix: string, stems: string[]): FcFieldSpec[] => stems.map((stem) => ({ param: `${prefix}_${stem}` }));
-
 const SOURCE = ["MONITOR", "CAPACITY"];
-const sensor = (prefix: string): FcFieldSpec[] => [
-  ...named(prefix, ["VOLT_MULT", "AMP_PERVLT", "AMP_OFFSET"]),
-  { param: `${prefix}_VOLT_PIN`, label: "voltagePin" },
-  { param: `${prefix}_CURR_PIN`, label: "currentPin" },
-];
-const LEVELS = ["LOW_VOLT", "LOW_MAH", "FS_LOW_ACT", "CRT_VOLT", "CRT_MAH", "FS_CRT_ACT", "LOW_TIMER", "FS_VOLTSRC"];
+const LEVELS = ["LOW_VOLT", "LOW_MAH", "FS_LOW_ACT", "CRT_VOLT", "CRT_MAH", "FS_CRT_ACT"];
+
+/** Everything ArduPilot keeps about one battery. */
+function battery(prefix: string): FcGroupSpec[] {
+  const named = (stems: string[]): FcFieldSpec[] => stems.map((stem) => ({ param: `${prefix}_${stem}` }));
+  const group = (id: string, spec: Omit<FcGroupSpec, "id" | "firmware">): FcGroupSpec => ({ id: `${prefix}-${id}`, firmware: ["ardupilot"], ...spec });
+  return [
+    group("source", { title: "battery", help: "batterySourceHelp", fields: named(SOURCE) }),
+    group("levels", {
+      title: "batteryLevels", help: "batteryTriggersHelp",
+      fields: [...named(LEVELS), { param: `${prefix}_LOW_TIMER`, label: "voltageLowFor" }, ...named(["FS_VOLTSRC"])],
+    }),
+    group("sensor", {
+      title: "powerSensor", help: "powerSensorHelp",
+      fields: [
+        ...named(["VOLT_MULT", "AMP_PERVLT", "AMP_OFFSET"]),
+        ...labelled({ [`${prefix}_VOLT_PIN`]: "voltagePin", [`${prefix}_CURR_PIN`]: "currentPin" }),
+      ],
+    }),
+    group("arming", { title: "batteryArming", help: "batteryArmingHelp", fields: named(["ARM_VOLT", "ARM_MAH"]) }),
+    group("more", { title: "batteryMore", match: new RegExp(`^${prefix}_`) }),
+  ];
+}
 
 const share = (param: string): FcFieldSpec => ({ param, scale: 100, step: 1, unit: "%" });
 /** Betaflight keeps cell voltages in hundredths of a volt. */
@@ -31,19 +49,14 @@ export const powerPage: FcPageSpec = {
   title: "power",
   help: "powerHelp",
   visual: BatteryVisual,
-  search: ["voltage", "current sensor", "mah", "lipo", "low battery"],
+  search: ["voltage", "current sensor", "mah", "lipo", "low battery", "second battery"],
   problem: batteryOrder,
   groups: [
-    { id: "source", title: "battery", firmware: ["ardupilot"], fields: named("BATT", SOURCE) },
-    { id: "levels", title: "batteryLevels", help: "batteryLevelsHelp", firmware: ["ardupilot"], fields: named("BATT", LEVELS) },
-    { id: "sensor", title: "powerSensor", help: "powerSensorHelp", firmware: ["ardupilot"], fields: sensor("BATT") },
-    { id: "arming", title: "batteryArming", help: "batteryArmingHelp", firmware: ["ardupilot"], fields: named("BATT", ["ARM_VOLT", "ARM_MAH"]) },
-    { id: "more", title: "batteryMore", firmware: ["ardupilot"], match: /^BATT_/ },
-    { id: "second", title: "battery2", firmware: ["ardupilot"], fields: [...named("BATT2", [...SOURCE, ...LEVELS]), ...sensor("BATT2")] },
+    ...AP_BATTERIES.flatMap(battery),
 
     {
       id: "px4-source", title: "battery", firmware: ["px4"],
-      fields: named("BAT1", ["SOURCE", "N_CELLS", "CAPACITY", "V_CHARGED", "V_EMPTY", "R_INTERNAL"]),
+      fields: ["SOURCE", "N_CELLS", "CAPACITY", "V_CHARGED", "V_EMPTY", "R_INTERNAL"].map((stem) => ({ param: `BAT1_${stem}` })),
     },
     {
       id: "px4-levels", title: "batteryLevels", help: "batteryLevelsShareHelp", firmware: ["px4"],
@@ -70,3 +83,9 @@ export const powerPage: FcPageSpec = {
     },
   ],
 };
+
+/** The page with the settings of one ArduPilot battery only. */
+export const powerPageFor = (prefix: string): FcPageSpec => ({
+  ...powerPage,
+  groups: powerPage.groups.filter(({ id, firmware }) => !firmware?.includes("ardupilot") || id.startsWith(`${prefix}-`)),
+});

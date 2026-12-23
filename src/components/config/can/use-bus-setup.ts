@@ -22,6 +22,8 @@ const port = (n: number): FcFieldSpec[] => [
   { param: `CAN_P${n}_BITRATE`, label: "canSpeed", unit: "kbit/s", scale: 0.001 },
   { param: `CAN_P${n}_FDBITRATE`, label: "canFdSpeed" },
   { param: `CAN_D${n}_UC_NODE`, label: "canOwnNode" },
+  { param: `CAN_D${n}_UC_ESC_BM`, label: "canMotors" },
+  { param: `CAN_D${n}_UC_SRV_BM`, label: "canServos" },
   { param: `CAN_D${n}_UC_OPTION`, label: "options" },
   { param: `CAN_P${n}_OPTIONS`, label: "canPortOptions" },
 ];

@@ -5,11 +5,13 @@
  */
 
 import { mockParams, type MockParam } from "./mock-param";
+import { BOAT_FLIGHT, ROVER_FLIGHT } from "./mock-params-flight";
 import { ROVER_TUNING } from "./mock-params-tuning";
 import { ARDUPILOT_COMMON_PARAMS } from "./mock-params-ardupilot";
 
 export const ROVER_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockParams({
   ...ROVER_TUNING,
+  ...ROVER_FLIGHT,
   FRAME_CLASS: 1, // 1 = Rover
   FRAME_TYPE: 0,
 
@@ -116,6 +118,7 @@ export const BOAT_MOCK_PARAMS: MockParam[] = [...ROVER_MOCK_PARAMS, ...mockParam
   WNDVN_DIR_PIN: 13,
   WNDVN_SPEED_TYPE: 0,
   WNDVN_DIR_OFS: 0,
+  ...BOAT_FLIGHT,
 
   SERVO4_FUNCTION: 89, // MainSail
 })];

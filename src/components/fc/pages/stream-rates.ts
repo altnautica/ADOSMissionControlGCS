@@ -25,11 +25,15 @@ export const streamRatesPage: FcPageSpec = {
   groups: [
     {
       id: "rates", title: "messageRates", help: "messageRatesHelp",
-      match: /^MAV\d_(RAW_SENS|EXT_STAT|RC_CHAN|RAW_CTRL|POSITION|EXTRA[123]|PARAMS|ADSB)$/,
+      match: /^MAV\d+_(RAW_SENS|EXT_STAT|RC_CHAN|RAW_CTRL|POSITION|EXTRA[123]|PARAMS|ADSB)$/,
       table: {
-        parse: /^MAV(?<row>\d)_(?<col>\w+)$/, row: "linkN",
+        parse: /^MAV(?<row>\d+)_(?<col>\w+)$/, row: "linkN",
         columns: GROUPS.map(([col, label]) => ({ col, label })),
       },
+    },
+    {
+      id: "options", title: "linkOptions", help: "linkOptionsHelp", match: /^MAV\d+_OPTIONS$/,
+      table: { parse: /^MAV(?<row>\d+)_(?<col>\w+)$/, row: "linkN", columns: [{ col: "OPTIONS", label: "options" }] },
     },
   ],
 };

@@ -20,7 +20,7 @@
 import type { FirmwareType } from "@/lib/protocol/types";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { olderReleaseBitmask } from "@/lib/fc/older-release-params";
-import { px4BoardParamEnum, px4DocumentedTwin } from "@/lib/fc/px4-board-params";
+import { px4BoardParamBits, px4BoardParamEnum, px4DocumentedTwin } from "@/lib/fc/px4-board-params";
 import tables from "./param-enum-fallbacks.json";
 
 export type EnumEntries = ReadonlyArray<readonly [number, string]>;
@@ -136,6 +136,8 @@ export function resolveParamBitmask(
   metadata: ReadonlyMap<string, ParamMetadata>,
   firmwareType: FirmwareType | null | undefined,
 ): ReadonlyMap<number, string> {
+  const board = firmwareType === "px4" && px4BoardParamBits(nativeName);
+  if (board) return board;
   const live = metadata.get(nativeName)?.bitmask;
   if (live && live.size > 0) return live;
   return fallbackTable("bitmask", nativeName, firmwareType) ?? olderReleaseBitmask(nativeName, firmwareType) ?? EMPTY;
