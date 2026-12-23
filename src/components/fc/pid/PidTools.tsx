@@ -23,9 +23,10 @@ import type { TuningVehicleType } from "@/lib/analysis/types";
 import { useAgentFcSetup } from "@/lib/fc-setup/use-fc-setup";
 import type { FirmwareType, VehicleClass } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
-import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+import { selectSelectedDrone, selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
 import { usePidAnalysisStore, type SuggestionTarget } from "@/stores/pid-analysis-store";
+import { isHelicopter } from "../visuals/airframe-geometry";
 import { PidAnalysisSection } from "./PidAnalysisSection";
 import { COPTER_PRESETS } from "./pid-presets";
 
@@ -47,6 +48,9 @@ export function PidTools({ values, dirty, set }: FcVisualProps) {
   const arduCopter = firmwareType === "ardupilot-copter";
   const setup = useAgentFcSetup(arduCopter ? droneId : null);
   const { values: known } = useVehicleParams();
+  const vehicleType = useDroneManager((s) => selectSelectedDrone(s)?.vehicleInfo?.vehicleType);
+  // A helicopter runs the same firmware with gains several times smaller, so these would shake it apart.
+  const presets = arduCopter && !isHelicopter(vehicleType, known);
   const tuned = useMemo(() => [...(known?.keys() ?? [])].filter((name) => TUNED.test(name)), [known]);
 
   // An analysis describes one vehicle; another drone's never paints here.
@@ -67,8 +71,8 @@ export function PidTools({ values, dirty, set }: FcVisualProps) {
 
   return (
     <>
-      <FcGroups count={arduCopter ? 3 : 1}>
-        {arduCopter && <Presets set={set} />}
+      <FcGroups count={1 + (arduCopter ? 1 : 0) + (presets ? 1 : 0)}>
+        {presets && <Presets set={set} />}
         {arduCopter && (
           <AgentSetupStep setup={setup} wizard="air" step="autotune">
             <Autotune />
