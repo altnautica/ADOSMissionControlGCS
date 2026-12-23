@@ -128,7 +128,7 @@ export function handleAutopilotVersion(
     osSwVersion: raw.osSwVersion,
     boardVersion: raw.boardVersion,
     boardId: decodeBoardId(raw.boardVersion, firmwareType),
-    uid: raw.uid,
+    hardwareUid: raw.hardwareUid,
   }
   for (const cb of callbacks) cb(data)
   return data

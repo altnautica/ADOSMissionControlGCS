@@ -10,7 +10,9 @@
  * @license GPL-3.0-only
  */
 
+import { aircraftIdOf } from "@/lib/aircraft-id";
 import { useTranslations } from "next-intl";
+import { useUnitFormat } from "@/hooks/use-unit-format";
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +87,7 @@ export function ExportTab(props: ExportTabProps) {
 
 function DataExports({ record, matchedRecording }: ExportTabProps) {
   const t = useTranslations("history.exportTab");
+  const fmt = useUnitFormat();
   const { busy, run } = useExportRunner();
   const fileBase = fileBaseFor(record);
   const path = record.path ?? [];
@@ -94,8 +97,8 @@ function DataExports({ record, matchedRecording }: ExportTabProps) {
       name: record.customName || `${record.droneName} flight`,
       description: [
         `Duration ${record.duration}s`,
-        record.distance !== undefined ? `${(record.distance / 1000).toFixed(2)} km` : undefined,
-        record.maxAlt !== undefined ? `max alt ${record.maxAlt} m` : undefined,
+        record.distance !== undefined ? fmt.distance(record.distance) : undefined,
+        record.maxAlt !== undefined ? `max alt ${fmt.altitude(record.maxAlt)}` : undefined,
       ]
         .filter(Boolean)
         .join(" · "),
@@ -172,7 +175,7 @@ function ComplianceExport({ record }: { record: FlightRecord }) {
     () => resolveJurisdiction(operator.defaultJurisdiction, "GENERIC"),
   );
 
-  const issues = validateForJurisdiction(record, operator, aircraftIndex[record.droneId], jurisdiction);
+  const issues = validateForJurisdiction(record, operator, aircraftIndex[aircraftIdOf(record)], jurisdiction);
   const errors = issues.filter((i) => i.severity === "error").length;
   const warnings = issues.filter((i) => i.severity === "warning").length;
   const formats: ("pdf" | "csv" | "json" | "xml")[] = ["pdf", "csv", "json"];

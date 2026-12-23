@@ -9,6 +9,7 @@
  * @license GPL-3.0-only
  */
 
+import { aircraftIdOf } from "@/lib/aircraft-id";
 import type {
   FlightRecord,
   OperatorProfile,
@@ -67,7 +68,7 @@ export function exportComplianceJson(
     },
     operator,
     flights: records.map((record) => {
-      const aircraft = aircraftIndex[record.droneId];
+      const aircraft = aircraftIndex[aircraftIdOf(record)];
       const required: Record<string, unknown> = {};
       const optional: Record<string, unknown> = {};
       for (const ref of spec.requiredFields) {

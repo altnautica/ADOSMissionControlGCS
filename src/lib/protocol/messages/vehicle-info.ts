@@ -5,6 +5,8 @@
  * @module protocol/messages/vehicle-info
  */
 
+import { autopilotVersionUid } from '../hardware-uid'
+
 // ── AUTOPILOT_VERSION (ID 148) ──────────────────────────────
 
 export interface AutopilotVersionMsg {
@@ -13,7 +15,8 @@ export interface AutopilotVersionMsg {
   middlewareSwVersion: number;
   osSwVersion: number;
   boardVersion: number;
-  uid: number;
+  /** The processor's unique id as hex; undefined when not reported. */
+  hardwareUid?: string;
   vendorId: number;
   productId: number;
 }
@@ -35,17 +38,16 @@ export interface AutopilotVersionMsg {
  * | 36     | uint8[8]  | flightCustomVersion  |
  * | 44     | uint8[8]  | middlewareCustomVer  |
  * | 52     | uint8[8]  | osCustomVersion      |
+ * | 60     | uint8[18] | uid2 (extension)     |
  */
 export function decodeAutopilotVersion(dv: DataView): AutopilotVersionMsg {
   // capabilities is uint64 — read as two uint32
   const capLow = dv.getUint32(0, true);
   const capHigh = dv.getUint32(4, true);
-  const uidLow = dv.getUint32(8, true);
-  const uidHigh = dv.getUint32(12, true);
 
   return {
     capabilities: capHigh * 0x100000000 + capLow,
-    uid: uidHigh * 0x100000000 + uidLow,
+    hardwareUid: autopilotVersionUid(dv),
     flightSwVersion: dv.getUint32(16, true),
     middlewareSwVersion: dv.getUint32(20, true),
     osSwVersion: dv.getUint32(24, true),

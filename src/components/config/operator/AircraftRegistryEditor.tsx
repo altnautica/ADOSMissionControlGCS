@@ -4,7 +4,7 @@
  * Aircraft registry editor — table of all known aircraft + per-row edit form.
  *
  * Reads from {@link useAircraftRegistryStore}. Aircraft are auto-seeded by
- * the flight lifecycle on first connect, but can also be manually added here
+ * the flight lifecycle at the first arm, but can also be manually added here
  * for off-platform / pre-existing fleet entries.
  *
  * @license GPL-3.0-only
@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Plus, Trash2 } from "lucide-react";
 import { useAircraftRegistryStore } from "@/stores/aircraft-registry-store";
+import { LinkedControllerSelect } from "./LinkedControllerSelect";
+import { AmountField, OpenRecordButton } from "./registry-fields";
 import type { AircraftRecord, VehicleType, AircraftCategory } from "@/lib/types/operator";
 
 const VEHICLE_TYPES: VehicleType[] = ["copter", "plane", "vtol", "rover", "sub"];
@@ -44,7 +46,6 @@ export function AircraftRegistryEditor() {
     const fresh: AircraftRecord = {
       id,
       name: t("newName"),
-      vehicleType: "copter",
       totalFlightHours: 0,
       totalFlights: 0,
     };
@@ -96,7 +97,9 @@ export function AircraftRegistryEditor() {
                       selectedId === a.id ? "bg-accent-primary/10" : ""
                     }`}
                   >
-                    <td className="px-2 py-1.5 text-text-primary">{a.name}</td>
+                    <td className="px-2 py-1.5">
+                      <OpenRecordButton name={a.name} open={selectedId === a.id} onOpen={() => setSelectedId(a.id)} />
+                    </td>
                     <td className="px-2 py-1.5 text-text-primary font-mono">{a.registrationNumber ?? "—"}</td>
                     <td className="px-2 py-1.5 text-text-secondary">
                       {a.vehicleType ? t(`vehicleType.${a.vehicleType}`) : "—"}
@@ -113,8 +116,8 @@ export function AircraftRegistryEditor() {
                           e.stopPropagation();
                           setPendingDeleteId(a.id);
                         }}
-                        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error transition-colors focus-ring pointer-coarse:size-12"
-                        aria-label={t("delete")}
+                        className="ml-auto flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error transition-colors focus-ring pointer-coarse:size-12"
+                        aria-label={t("deleteNamed", { name: a.name })}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -127,7 +130,7 @@ export function AircraftRegistryEditor() {
         )}
 
         {selected && (
-          <div className="rounded-md bg-bg-tertiary/50 p-3">
+          <div key={selected.id} className="rounded-md bg-bg-tertiary/50 p-3">
             <h4 className="mb-2 text-xs font-medium text-text-primary">
               {selected.name}
             </h4>
@@ -165,22 +168,22 @@ export function AircraftRegistryEditor() {
               />
               <Select
                 label={t("vehicleTypeLabel")}
-                value={selected.vehicleType ?? "copter"}
+                value={selected.vehicleType ?? ""}
+                placeholder={t("notSet")}
                 onChange={(v) => update(selected.id, { vehicleType: v as VehicleType })}
                 options={vehicleOptions}
               />
               <Select
                 label={t("categoryLabel")}
-                value={selected.category ?? "small"}
+                value={selected.category ?? ""}
+                placeholder={t("notSet")}
                 onChange={(v) => update(selected.id, { category: v as AircraftCategory })}
                 options={categoryOptions}
               />
-              <Input
+              <AmountField
                 label={t("mtomKg")}
-                type="number"
-                step="0.1"
-                value={selected.mtomKg?.toString() ?? ""}
-                onChange={(e) => update(selected.id, { mtomKg: e.target.value ? Number(e.target.value) : undefined })}
+                value={selected.mtomKg}
+                onChange={(v) => update(selected.id, { mtomKg: v })}
               />
               <Input
                 label={t("airworthinessCert")}
@@ -199,6 +202,7 @@ export function AircraftRegistryEditor() {
                 value={selected.lastMaintenanceDate ?? ""}
                 onChange={(e) => update(selected.id, { lastMaintenanceDate: e.target.value })}
               />
+              <LinkedControllerSelect aircraft={selected} />
             </div>
           </div>
         )}

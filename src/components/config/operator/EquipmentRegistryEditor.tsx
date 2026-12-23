@@ -20,6 +20,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Plus, Trash2, Archive, Wrench, AlertTriangle } from "lucide-react";
 import { useEquipmentRegistryStore } from "@/stores/equipment-registry-store";
+import { AmountField, OpenRecordButton } from "./registry-fields";
 import type { EquipmentItem, EquipmentType } from "@/lib/types/operator";
 import { isInspectionDue } from "@/lib/equipment-inspection";
 
@@ -153,7 +154,7 @@ export function EquipmentRegistryEditor() {
                       <td className="px-2 py-1.5 text-text-secondary">{t(`typeShort.${i.type}`)}</td>
                       <td className="px-2 py-1.5 text-text-primary">
                         <span className="inline-flex items-center gap-1.5">
-                          {i.label}
+                          <OpenRecordButton name={i.label} open={selectedId === i.id} onOpen={() => setSelectedId(i.id)} />
                           {due && (
                             <span title={t("inspectionDue")}>
                               <AlertTriangle size={10} className="text-status-warning" />
@@ -182,7 +183,7 @@ export function EquipmentRegistryEditor() {
                                 handleInspected(i.id);
                               }}
                               className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-success transition-colors focus-ring pointer-coarse:size-12"
-                              aria-label={t("markInspected")}
+                              aria-label={t("markInspectedNamed", { name: i.label })}
                               title={t("markInspected")}
                             >
                               <Wrench size={14} />
@@ -195,7 +196,7 @@ export function EquipmentRegistryEditor() {
                                 setPending({ kind: "retire", id: i.id });
                               }}
                               className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-warning transition-colors focus-ring pointer-coarse:size-12"
-                              aria-label={t("retire")}
+                              aria-label={t("retireNamed", { name: i.label })}
                               title={t("retireItem")}
                             >
                               <Archive size={14} />
@@ -207,7 +208,7 @@ export function EquipmentRegistryEditor() {
                               setPending({ kind: "delete", id: i.id });
                             }}
                             className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error transition-colors focus-ring pointer-coarse:size-12"
-                            aria-label={t("delete")}
+                            aria-label={t("deleteNamed", { name: i.label })}
                             title={t("deleteItem")}
                           >
                             <Trash2 size={14} />
@@ -223,7 +224,7 @@ export function EquipmentRegistryEditor() {
         )}
 
         {selected && (
-          <div className="rounded-md bg-bg-tertiary/50 p-3">
+          <div key={selected.id} className="rounded-md bg-bg-tertiary/50 p-3">
             <h4 className="mb-2 text-xs font-medium text-text-primary">{selected.label}</h4>
             <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]">
               <Select
@@ -264,44 +265,33 @@ export function EquipmentRegistryEditor() {
                 value={selected.installDate ?? ""}
                 onChange={(e) => update(selected.id, { installDate: e.target.value })}
               />
-              <Input
+              <AmountField
                 label={t("inspectEvery")}
-                type="number"
-                min={0}
-                value={selected.inspectionIntervalHours?.toString() ?? ""}
-                onChange={(e) =>
-                  update(selected.id, {
-                    inspectionIntervalHours: e.target.value ? Number(e.target.value) : undefined,
-                  })
-                }
+                value={selected.inspectionIntervalHours}
+                onChange={(v) => update(selected.id, { inspectionIntervalHours: v })}
                 placeholder="25"
               />
               <Input
                 label={t("lastInspected")}
                 type="date"
                 value={selected.lastInspectedAt ?? ""}
-                onChange={(e) => update(selected.id, { lastInspectedAt: e.target.value })}
+                // The interval restarts from today's hours, as the wrench does.
+                onChange={(e) =>
+                  e.target.value
+                    ? markInspected(selected.id, e.target.value)
+                    : update(selected.id, { lastInspectedAt: undefined, hoursAtLastInspection: undefined })
+                }
               />
-              <Input
+              <AmountField
                 label={t("totalFlightHours")}
-                type="number"
-                step="0.01"
-                value={selected.totalFlightHours?.toString() ?? "0"}
-                onChange={(e) =>
-                  update(selected.id, {
-                    totalFlightHours: e.target.value ? Number(e.target.value) : 0,
-                  })
-                }
+                value={selected.totalFlightHours ?? 0}
+                onChange={(v) => update(selected.id, { totalFlightHours: v ?? 0 })}
               />
-              <Input
+              <AmountField
                 label={t("totalFlights")}
-                type="number"
-                value={selected.totalFlights?.toString() ?? "0"}
-                onChange={(e) =>
-                  update(selected.id, {
-                    totalFlights: e.target.value ? Number(e.target.value) : 0,
-                  })
-                }
+                whole
+                value={selected.totalFlights ?? 0}
+                onChange={(v) => update(selected.id, { totalFlights: v ?? 0 })}
               />
             </div>
           </div>

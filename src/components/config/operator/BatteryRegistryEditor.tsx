@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Plus, Trash2, Archive } from "lucide-react";
 import { useBatteryRegistryStore } from "@/stores/battery-registry-store";
 import { batteryHealthPercent } from "@/lib/battery-pack-health";
+import { AmountField, OpenRecordButton } from "./registry-fields";
 import type { BatteryPack, BatteryChemistry } from "@/lib/types/operator";
 
 const CHEMISTRIES: BatteryChemistry[] = ["LiPo", "Li-Ion", "LiFePO4", "Li-HV", "NiMH", "Other"];
@@ -127,7 +128,7 @@ export function BatteryRegistryEditor() {
                     } ${p.retiredAt ? "opacity-50" : ""}`}
                   >
                     <td className="px-2 py-1.5 text-text-primary">
-                      {p.label}
+                      <OpenRecordButton name={p.label} open={selectedId === p.id} onOpen={() => setSelectedId(p.id)} />
                       {p.retiredAt && <span className="ml-1 text-2xs text-text-tertiary">{t("retiredTag")}</span>}
                     </td>
                     <td className="px-2 py-1.5 text-text-secondary">{p.chemistry ?? "—"}</td>
@@ -152,7 +153,7 @@ export function BatteryRegistryEditor() {
                               setPending({ kind: "retire", id: p.id });
                             }}
                             className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-warning transition-colors focus-ring pointer-coarse:size-12"
-                            aria-label={t("retire")}
+                            aria-label={t("retireNamed", { name: p.label })}
                             title={t("retirePack")}
                           >
                             <Archive size={14} />
@@ -164,7 +165,7 @@ export function BatteryRegistryEditor() {
                             setPending({ kind: "delete", id: p.id });
                           }}
                           className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error transition-colors focus-ring pointer-coarse:size-12"
-                          aria-label={t("delete")}
+                          aria-label={t("deleteNamed", { name: p.label })}
                           title={t("deletePack")}
                         >
                           <Trash2 size={14} />
@@ -179,7 +180,7 @@ export function BatteryRegistryEditor() {
         )}
 
         {selected && (
-          <div className="rounded-md bg-bg-tertiary/50 p-3">
+          <div key={selected.id} className="rounded-md bg-bg-tertiary/50 p-3">
             <h4 className="mb-2 text-xs font-medium text-text-primary">{selected.label}</h4>
             <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))]">
               <Input
@@ -194,21 +195,22 @@ export function BatteryRegistryEditor() {
               />
               <Select
                 label={t("chemistry")}
-                value={selected.chemistry ?? "LiPo"}
+                value={selected.chemistry ?? ""}
+                placeholder={t("notSet")}
                 onChange={(v) => update(selected.id, { chemistry: v as BatteryChemistry })}
                 options={chemistryOptions}
               />
-              <Input
+              <AmountField
                 label={t("cellCount")}
-                type="number"
-                value={selected.cells?.toString() ?? ""}
-                onChange={(e) => update(selected.id, { cells: e.target.value ? Number(e.target.value) : undefined })}
+                whole
+                value={selected.cells}
+                onChange={(v) => update(selected.id, { cells: v })}
               />
-              <Input
+              <AmountField
                 label={t("capacityMah")}
-                type="number"
-                value={selected.capacityMah?.toString() ?? ""}
-                onChange={(e) => update(selected.id, { capacityMah: e.target.value ? Number(e.target.value) : undefined })}
+                whole
+                value={selected.capacityMah}
+                onChange={(v) => update(selected.id, { capacityMah: v })}
               />
               <Input
                 label={t("cRating")}
@@ -238,32 +240,20 @@ export function BatteryRegistryEditor() {
                 value={selected.lastChargedAt?.slice(0, 10) ?? ""}
                 onChange={(e) => update(selected.id, { lastChargedAt: e.target.value })}
               />
-              <Input
+              <AmountField
                 label={t("cycleCount")}
-                type="number"
-                value={selected.cycleCount?.toString() ?? "0"}
-                onChange={(e) =>
-                  update(selected.id, {
-                    cycleCount: e.target.value ? Number(e.target.value) : 0,
-                  })
-                }
+                whole
+                value={selected.cycleCount ?? 0}
+                onChange={(v) => update(selected.id, { cycleCount: v ?? 0 })}
               />
-              <Input
+              <AmountField
                 label={t("healthOverride")}
-                type="number"
-                min={0}
                 max={100}
                 placeholder={t("healthProjected", {
                   value: batteryHealthPercent({ ...selected, healthOverridePercent: undefined }).toFixed(1),
                 })}
-                value={selected.healthOverridePercent?.toString() ?? ""}
-                onChange={(e) =>
-                  update(selected.id, {
-                    healthOverridePercent: e.target.value
-                      ? Math.max(0, Math.min(100, Number(e.target.value)))
-                      : undefined,
-                  })
-                }
+                value={selected.healthOverridePercent}
+                onChange={(v) => update(selected.id, { healthOverridePercent: v })}
               />
             </div>
           </div>

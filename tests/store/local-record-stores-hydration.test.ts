@@ -186,8 +186,8 @@ describe("aircraft registry store", () => {
     idb.store.set(AIRCRAFT_KEY, stored);
 
     const { useAircraftRegistryStore } = await import("@/stores/aircraft-registry-store");
-    useAircraftRegistryStore.getState().getOrCreate("drone-1", "Alpha");
-    useAircraftRegistryStore.getState().getOrCreate("drone-3", "Charlie");
+    useAircraftRegistryStore.getState().resolveForFlight({ droneId: "drone-1", droneName: "Alpha" });
+    useAircraftRegistryStore.getState().resolveForFlight({ droneId: "drone-3", droneName: "Charlie" });
     await settle();
 
     const written = idb.store.get(AIRCRAFT_KEY) as Record<string, AircraftRecord>;

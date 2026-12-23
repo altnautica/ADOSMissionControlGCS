@@ -14,6 +14,7 @@
  * @license GPL-3.0-only
  */
 
+import { aircraftIdOf } from "@/lib/aircraft-id";
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { styles as baseStyles } from "../styles";
 import type {
@@ -193,7 +194,7 @@ export function GenericLogbookTemplate({
               <Text style={[tableStyles.th, tableStyles.colStatus]}>Status</Text>
             </View>
             {records.map((r) => {
-              const aircraft = aircraftIndex[r.droneId];
+              const aircraft = aircraftIndex[aircraftIdOf(r)];
               const rowPilot = resolvePilot(r, operator);
               return (
                 <View key={r.id} style={tableStyles.bodyRow} wrap={false}>

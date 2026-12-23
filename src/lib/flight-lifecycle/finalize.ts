@@ -7,6 +7,7 @@
  * @license GPL-3.0-only
  */
 
+import { aircraftIdOf } from "@/lib/aircraft-id";
 import { haversineDistance } from "@/lib/geo/distance";
 import { useAircraftRegistryStore } from "@/stores/aircraft-registry-store";
 import { useHistoryStore } from "@/stores/history-store";
@@ -152,7 +153,7 @@ export async function finalizeFlight(flight: FinishedFlight): Promise<void> {
   const flightSeconds = Math.max(0, Math.round((endTime - startTime) / 1000));
   const draft = recordNow();
   if (!draft) return;
-  if (flightSeconds > 0) useAircraftRegistryStore.getState().recordFlight(flight.droneId, flightSeconds);
+  if (flightSeconds > 0) useAircraftRegistryStore.getState().recordFlight(aircraftIdOf(draft), flightSeconds);
 
   // A lookup that found nothing at arm (no fix, no network) is tried again
   // from the landing point.

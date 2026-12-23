@@ -10,6 +10,7 @@
  * @license GPL-3.0-only
  */
 
+import { aircraftIdOf } from "@/lib/aircraft-id";
 import type {
   FlightRecord,
   OperatorProfile,
@@ -50,7 +51,7 @@ export function exportComplianceCsv(
   lines.push(headers.map(csvEscape).join(","));
 
   for (const record of records) {
-    const aircraft = aircraftIndex[record.droneId];
+    const aircraft = aircraftIndex[aircraftIdOf(record)];
     const row: string[] = [
       csvEscape(record.id),
       csvEscape(record.droneName),

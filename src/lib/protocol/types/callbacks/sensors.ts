@@ -70,7 +70,8 @@ export interface AutopilotVersionData {
    * 16 bits). Undefined when the firmware does not report a board id there.
    */
   boardId?: number;
-  uid: number;
+  /** The processor's unique id as hex. Undefined when the firmware does not report one. */
+  hardwareUid?: string;
 }
 
 export type AutopilotVersionCallback = (data: AutopilotVersionData) => void;

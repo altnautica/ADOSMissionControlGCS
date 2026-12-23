@@ -11,12 +11,14 @@
  */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useOperatorProfileStore } from "@/stores/operator-profile-store";
+import { AmountField } from "./registry-fields";
 import type { OperatorProfile } from "@/lib/types/operator";
 import { listJurisdictions } from "@/lib/compliance/jurisdictions";
 
@@ -88,11 +90,10 @@ export function OperatorProfileEditor() {
             value={draft.pilotLicenseExpiry ?? ""}
             onChange={(e) => set("pilotLicenseExpiry", e.target.value)}
           />
-          <Input
+          <AmountField
             label={t("priorPicHours")}
-            type="number"
-            value={draft.pilotTotalHoursPriorPic?.toString() ?? ""}
-            onChange={(e) => set("pilotTotalHoursPriorPic", e.target.value ? Number(e.target.value) : undefined)}
+            value={draft.pilotTotalHoursPriorPic}
+            onChange={(v) => set("pilotTotalHoursPriorPic", v)}
             placeholder="0"
           />
           <Input
@@ -179,6 +180,11 @@ export function OperatorProfileEditor() {
             placeholder={t("notSet")}
             options={JURISDICTION_OPTIONS}
           />
+          <p className="self-end text-2xs text-text-tertiary">
+            {t.rich("jurisdictionUse", {
+              link: (text) => <Link href="/config" className="text-accent-primary hover:underline">{text}</Link>,
+            })}
+          </p>
         </div>
       </Card>
       </CardPairs>

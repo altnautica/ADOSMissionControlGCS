@@ -11,6 +11,7 @@
  * @license GPL-3.0-only
  */
 
+import { aircraftIdOf } from "@/lib/aircraft-id";
 import type { FlightRecord, OperatorProfile, AircraftRecord } from "@/lib/types";
 import type { JurisdictionCode, ExportFormat } from "./jurisdictions";
 import { JURISDICTIONS } from "./jurisdictions";
@@ -69,7 +70,7 @@ export async function exportFlights(input: ExportInput): Promise<Blob> {
         throw new Error("DGCA single-flight template expects exactly one record");
       }
       const record = records[0];
-      const aircraft = aircraftIndex[record.droneId];
+      const aircraft = aircraftIndex[aircraftIdOf(record)];
       const { DgcaIndiaTemplate } = await import("./pdf/templates/dgca-india");
       return await pdf(
         <DgcaIndiaTemplate

@@ -21,7 +21,10 @@ import { useBatteryRegistryStore } from "@/stores/battery-registry-store";
 import { useEquipmentRegistryStore } from "@/stores/equipment-registry-store";
 
 vi.mock("next-intl", () => ({
-  useTranslations: (ns?: string) => (k: string) => (ns ? `${ns}.${k}` : k),
+  useTranslations: (ns?: string) => {
+    const t = (k: string) => (ns ? `${ns}.${k}` : k);
+    return Object.assign(t, { rich: t });
+  },
 }));
 
 const ENGLISH_LITERALS = [
@@ -66,7 +69,7 @@ describe("Operator page i18n", () => {
     fireEvent.click(screen.getByText("operatorRegistry.aircraft.add"));
     expect(Object.keys(useAircraftRegistryStore.getState().aircraft)).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "operatorRegistry.aircraft.delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "operatorRegistry.aircraft.deleteNamed" }));
     expect(nativeConfirm).not.toHaveBeenCalled();
     expect(Object.keys(useAircraftRegistryStore.getState().aircraft)).toHaveLength(1);
     expect(screen.getByText("operatorRegistry.aircraft.deleteMessage")).toBeDefined();
@@ -82,7 +85,7 @@ describe("Operator page i18n", () => {
     vi.stubGlobal("confirm", nativeConfirm);
     render(<BatteryRegistryEditor />);
     fireEvent.click(screen.getByText("operatorRegistry.battery.add"));
-    fireEvent.click(screen.getByRole("button", { name: "operatorRegistry.battery.retire" }));
+    fireEvent.click(screen.getByRole("button", { name: "operatorRegistry.battery.retireNamed" }));
     expect(nativeConfirm).not.toHaveBeenCalled();
     const [pack] = Object.values(useBatteryRegistryStore.getState().packs);
     expect(pack.retiredAt).toBeUndefined();

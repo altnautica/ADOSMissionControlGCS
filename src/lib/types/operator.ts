@@ -64,8 +64,10 @@ export type VehicleType = "copter" | "plane" | "vtol" | "rover" | "sub";
 export type AircraftCategory = "nano" | "micro" | "small" | "medium" | "large";
 
 export interface AircraftRecord {
-  /** Matches FlightRecord.droneId — primary key. */
   id: string;
+  /** Hardware ids of the flight controllers this aircraft flew with. A direct
+   * link gets a new drone id on every connection; these do not change. */
+  hardwareUids?: string[];
   name: string;
   manufacturer?: string;
   model?: string;

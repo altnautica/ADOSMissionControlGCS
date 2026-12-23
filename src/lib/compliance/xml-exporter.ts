@@ -12,6 +12,7 @@
  * @license GPL-3.0-only
  */
 
+import { aircraftIdOf } from "@/lib/aircraft-id";
 import type {
   FlightRecord,
   OperatorProfile,
@@ -66,7 +67,7 @@ export function exportComplianceXml(
 
   const flightsXml = records
     .map((record) => {
-      const aircraft = aircraftIndex[record.droneId];
+      const aircraft = aircraftIndex[aircraftIdOf(record)];
       const flightPilot = resolvePilot(record, operator);
       return [
         `    <flight id="${xmlEscape(record.id)}">`,

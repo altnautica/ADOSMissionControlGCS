@@ -11,6 +11,7 @@
  * @license GPL-3.0-only
  */
 
+import { aircraftIdOf } from "@/lib/aircraft-id";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +62,7 @@ export function BulkExportModal({ open, records, onClose }: BulkExportModalProps
     const sum = { errors: 0, warnings: 0, recordsWithErrors: 0 };
     if (!open) return sum;
     for (const r of records) {
-      const issues = validateForJurisdiction(r, operator, aircraftIndex[r.droneId], jurisdiction);
+      const issues = validateForJurisdiction(r, operator, aircraftIndex[aircraftIdOf(r)], jurisdiction);
       const errors = issues.filter((i) => i.severity === "error").length;
       sum.errors += errors;
       sum.warnings += issues.filter((i) => i.severity === "warning").length;
