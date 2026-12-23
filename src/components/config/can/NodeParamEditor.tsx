@@ -31,6 +31,7 @@ import { RotateCcw, Save, Trash2, RefreshCw, Hash, FlaskConical, Upload } from "
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { guardLeave } from "@/stores/dirty-panels-store";
@@ -309,6 +310,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
               max={MAX_ASSIGNABLE_NODE_ID}
               value={newNodeIdStr}
               onChange={(e) => setNewNodeIdStr(e.target.value)}
+              onWheel={blurOnWheel}
               placeholder={`1..${MAX_ASSIGNABLE_NODE_ID}`}
               className="px-2 py-1 text-xs font-mono bg-bg-tertiary border border-border-default rounded w-24 text-text-primary"
               aria-label={tQuick("newNodeIdLabel")}

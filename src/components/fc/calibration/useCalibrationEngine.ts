@@ -24,7 +24,7 @@ import {
 import { subscribePx4CalStatus } from "./px4-cal-parser";
 import { compassSaveEntries } from "./compass-save-entries";
 import { withPreviousNames } from "@/lib/fc/param-renames";
-import { describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
+import { describeParamBatch, writeParamBatch, writeParamToFc } from "@/lib/fc/param-write";
 
 // ── Calibration snapshot params (before/after comparison) ──
 const CAL_SNAPSHOT_PARAMS: Record<string, string[]> = {
@@ -173,10 +173,15 @@ export function useCalibrationEngine() {
     if (!succeeded) lastSuccessRef.current = null;
   }, [calStates, calSnapshot, fetchCalDiff]);
 
-  // Keyboard handler for accel cal confirm
+  // Space or Enter confirms an accelerometer position. On a control they keep their own meaning, so Cancel can be reached and pressed.
   useEffect(() => {
     if (!accel.waitingForConfirm) return;
-    const handler = (e: KeyboardEvent) => { if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return; e.preventDefault(); confirmAccelPosition(); };
+    const handler = (e: KeyboardEvent) => {
+      if ((e.key !== " " && e.key !== "Enter") || e.repeat) return;
+      if (e.target instanceof Element && e.target.closest("button, a, input, select, textarea, [role]")) return;
+      e.preventDefault();
+      confirmAccelPosition();
+    };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,7 +267,7 @@ export function useCalibrationEngine() {
       setCalSnapshot(snap);
     } else { setCalSnapshot(null); }
     if (!isPx4 && type === "compass" && typeof compassParams.COMPASS_AUTO_ROT === "number" && compassParams.COMPASS_AUTO_ROT !== 3) {
-      const autoRot = await protocol.setParameter("COMPASS_AUTO_ROT", 3).catch(() => null);
+      const autoRot = await writeParamToFc({ writer: protocol, name: "COMPASS_AUTO_ROT", value: 3, oldValue: compassParams.COMPASS_AUTO_ROT, panelId: "calibration" }).catch(() => null);
       if (autoRot?.success) {
         setCompassParams((p) => ({ ...p, COMPASS_AUTO_ROT: 3 }));
         toast(t("compassAutoRotSet"), "info");

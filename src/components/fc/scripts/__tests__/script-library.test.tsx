@@ -13,9 +13,13 @@ import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import { selectTestProtocol } from "../../../../../tests/helpers/selected-drone";
 import { useDroneStore } from "@/stores/drone-store";
 
+import type * as ParamWrite from "@/lib/fc/param-write";
 const confirmWrite = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/fc/param-write", () => ({ confirmArmedParamWrite: confirmWrite }));
+vi.mock("@/lib/fc/param-write", async (importOriginal) => ({
+  ...(await importOriginal<typeof ParamWrite>()),
+  confirmArmedParamWrite: confirmWrite,
+}));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
 
 import { ScriptLibrary } from "../ScriptLibrary";

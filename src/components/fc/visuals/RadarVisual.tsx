@@ -11,7 +11,7 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { isFresh } from "@/lib/telemetry/freshness";
-import { live, useLive, write } from "./live";
+import { live, show, useLive, write } from "./live";
 import type { FcVisualProps } from "./types";
 import { Label, VisualFrame, firstOf } from "./VisualFrame";
 
@@ -41,6 +41,24 @@ function Rings({ reach, unit }: { reach: number; unit: string }) {
   );
 }
 
+interface Place {
+  lat: number;
+  lon: number;
+}
+
+/** Everyone within reach, nearest first, with the way there. */
+export function trafficAround<T extends Place>(me: Place, vehicles: readonly T[], reachKm: number): { vehicle: T; bearing: number; km: number }[] {
+  const cos = Math.cos((me.lat * Math.PI) / 180);
+  return vehicles
+    .map((vehicle) => {
+      const north = ((vehicle.lat - me.lat) * M_PER_DEG) / 1000;
+      const east = ((vehicle.lon - me.lon) * M_PER_DEG * cos) / 1000;
+      return { vehicle, bearing: (Math.atan2(east, north) * 180) / Math.PI, km: Math.hypot(north, east) };
+    })
+    .filter(({ km }) => km <= reachKm)
+    .sort((a, b) => a.km - b.km);
+}
+
 /** Traffic around the vehicle. */
 export function TrafficRadarVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.radar");
@@ -54,25 +72,16 @@ export function TrafficRadarVisual({ values }: FcVisualProps) {
     const { adsbVehicles, adsbUpdatedAt } = useTelemetryStore.getState();
     const heard = me !== null && isFresh(adsbUpdatedAt || undefined, Date.now());
     if (note.current) note.current.hidden = heard;
-    let near = 0;
-    for (let i = 0; i < MAX_CONTACTS; i++) {
-      const dot = dots.current[i];
-      const v = heard ? adsbVehicles[i] : undefined;
-      let on = false;
-      if (v && me) {
-        const north = ((v.lat - me.lat) * M_PER_DEG) / 1000;
-        const east = ((v.lon - me.lon) * M_PER_DEG * Math.cos((me.lat * Math.PI) / 180)) / 1000;
-        const far = Math.hypot(north, east);
-        on = far <= reachKm;
-        if (on) {
-          near++;
-          const deg = (Math.atan2(east, north) * 180) / Math.PI - (me.heading ?? 0);
-          dot?.setAttribute("transform", `translate(${polar(deg, (far / reachKm) * R)}) rotate(${v.heading - (me.heading ?? 0)})`);
-        }
+    const near = heard ? trafficAround(me, adsbVehicles, reachKm) : [];
+    const heading = me?.heading ?? 0;
+    dots.current.forEach((dot, i) => {
+      const contact = near.at(i);
+      show(dot, contact !== undefined);
+      if (contact) {
+        dot?.setAttribute("transform", `translate(${polar(contact.bearing - heading, (contact.km / reachKm) * R)}) rotate(${contact.vehicle.heading - heading})`);
       }
-      if (dot) dot.style.display = on ? "" : "none";
-    }
-    write(count.current, heard ? t("contacts", { count: near }) : "—");
+    });
+    write(count.current, heard ? t("contacts", { count: near.length }) : "—");
   });
 
   return (

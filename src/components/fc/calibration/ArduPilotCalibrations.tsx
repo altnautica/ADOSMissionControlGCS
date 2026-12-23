@@ -7,6 +7,7 @@ import { CalibrationWizard } from "./CalibrationWizard";
 import { CalibrationRebootBanner } from "./CalibrationRebootBanner";
 import { RcCalibrationWizard } from "./RcCalibrationWizard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
+import { rebootVehicle } from "@/lib/fc/vehicle-restart";
 import {
   LEVEL_STEPS, AIRSPEED_STEPS, BARO_STEPS, ESC_CAL_STEPS, COMPASSMOT_STEPS,
 } from "./calibration-types";
@@ -48,6 +49,7 @@ export function ArduPilotCalibrations({
   const ol = useOptionLabels();
   const tr = useTranslations("fcPanels.arduPilotCalibrations");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const reboot = () => void (selectedProtocol && rebootVehicle(selectedProtocol));
 
   return (
     <>
@@ -65,7 +67,7 @@ export function ArduPilotCalibrations({
       /></AgentSetupStep>
 
       {level.needsReboot && level.status === "success" && (
-        <CalibrationRebootBanner label={tr("levelCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
+        <CalibrationRebootBanner label={tr("levelCalibrationSaved")} onReboot={reboot} />
       )}
 
       {gates.airspeed && <AgentSetupStep setup={setup} wizard="ground" step="airspeed" title={tr("airspeedCalibration")}><CalibrationWizard
@@ -120,7 +122,7 @@ export function ArduPilotCalibrations({
       />}
 
       {esc.needsReboot && esc.status === "success" && (
-        <CalibrationRebootBanner label={tr("escCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
+        <CalibrationRebootBanner label={tr("escCalibrationSaved")} onReboot={reboot} />
       )}
 
       {gates.compassmot && <CalibrationWizard
@@ -139,7 +141,7 @@ export function ArduPilotCalibrations({
       />}
 
       {compassmot.needsReboot && compassmot.status === "success" && (
-        <CalibrationRebootBanner label={tr("compassmotCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
+        <CalibrationRebootBanner label={tr("compassmotCalibrationSaved")} onReboot={reboot} />
       )}
     </>
   );

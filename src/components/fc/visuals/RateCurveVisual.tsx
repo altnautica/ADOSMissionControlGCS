@@ -24,8 +24,12 @@ export interface RateAxis {
   rate: (x: number) => number;
 }
 
-/** ArduPilot: cubic expo towards the full rate. */
-const apCurve = (max: number, expo: number) => (x: number) => max * (expo * x ** 3 + (1 - expo) * x);
+/** Cubic expo towards the full rate: iNav and ArduSub, and the plain line of a wing. */
+const cubicCurve = (max: number, expo: number) => (x: number) => max * (expo * x ** 3 + (1 - expo) * x);
+/** ArduCopter from this expo on ignores it. */
+const COPTER_EXPO_LIMIT = 0.95;
+const copterCurve = (max: number, expo: number) => (x: number) =>
+  max * (expo < COPTER_EXPO_LIMIT ? ((1 - expo) * x) / (1 - expo * Math.abs(x)) : x);
 /** PX4: expo, then super expo that sharpens the ends. */
 const px4Curve = (max: number, expo: number, sup: number) => (x: number) => {
   const e = (1 - expo) * x + expo * x ** 3;
@@ -60,17 +64,17 @@ export function rateAxes(values: FcValues): RateAxis[] {
   if (inav !== undefined) {
     const expo = (v("rc_expo") ?? 0) / 100;
     return [
-      { axis: "roll", rate: apCurve(inav * 10, expo) },
-      { axis: "pitch", rate: apCurve((v("pitch_rate") ?? inav) * 10, expo) },
-      { axis: "yaw", rate: apCurve((v("yaw_rate") ?? inav) * 10, (v("rc_yaw_expo") ?? 0) / 100) },
+      { axis: "roll", rate: cubicCurve(inav * 10, expo) },
+      { axis: "pitch", rate: cubicCurve((v("pitch_rate") ?? inav) * 10, expo) },
+      { axis: "yaw", rate: cubicCurve((v("yaw_rate") ?? inav) * 10, (v("rc_yaw_expo") ?? 0) / 100) },
     ];
   }
   const wing = v("FW_ACRO_X_MAX");
   if (wing !== undefined) {
     return [
-      { axis: "roll", rate: apCurve(wing, 0) },
-      { axis: "pitch", rate: apCurve(v("FW_ACRO_Y_MAX") ?? wing, 0) },
-      ...(v("FW_ACRO_Z_MAX") === undefined ? [] : [{ axis: "yaw" as const, rate: apCurve(v("FW_ACRO_Z_MAX")!, 0) }]),
+      { axis: "roll", rate: cubicCurve(wing, 0) },
+      { axis: "pitch", rate: cubicCurve(v("FW_ACRO_Y_MAX") ?? wing, 0) },
+      ...(v("FW_ACRO_Z_MAX") === undefined ? [] : [{ axis: "yaw" as const, rate: cubicCurve(v("FW_ACRO_Z_MAX")!, 0) }]),
     ];
   }
   // ArduSub: the gain turns the full 45 degree stick into a rate.
@@ -78,9 +82,9 @@ export function rateAxes(values: FcValues): RateAxis[] {
   if (subGain !== undefined) {
     const expo = v("ACRO_EXPO") ?? 0;
     return [
-      { axis: "roll", rate: apCurve(45 * subGain, expo) },
-      { axis: "pitch", rate: apCurve(45 * subGain, expo) },
-      { axis: "yaw", rate: apCurve(45 * (v("ACRO_YAW_P") ?? subGain), expo) },
+      { axis: "roll", rate: cubicCurve(45 * subGain, expo) },
+      { axis: "pitch", rate: cubicCurve(45 * subGain, expo) },
+      { axis: "yaw", rate: cubicCurve(45 * (v("ACRO_YAW_P") ?? subGain), expo) },
     ];
   }
   const rp = firstOf(values, "ACRO_RP_RATE", "ACRO_ROLL_RATE")?.value;
@@ -88,9 +92,9 @@ export function rateAxes(values: FcValues): RateAxis[] {
   const pitch = v("ACRO_PITCH_RATE") ?? rp;
   const yaw = firstOf(values, "ACRO_Y_RATE", "ACRO_YAW_RATE")?.value;
   return [
-    { axis: "roll", rate: apCurve(rp, v("ACRO_RP_EXPO") ?? 0) },
-    { axis: "pitch", rate: apCurve(pitch, v("ACRO_RP_EXPO") ?? 0) },
-    ...(yaw === undefined ? [] : [{ axis: "yaw" as const, rate: apCurve(yaw, v("ACRO_Y_EXPO") ?? 0) }]),
+    { axis: "roll", rate: copterCurve(rp, v("ACRO_RP_EXPO") ?? 0) },
+    { axis: "pitch", rate: copterCurve(pitch, v("ACRO_RP_EXPO") ?? 0) },
+    ...(yaw === undefined ? [] : [{ axis: "yaw" as const, rate: copterCurve(yaw, v("ACRO_Y_EXPO") ?? 0) }]),
   ];
 }
 

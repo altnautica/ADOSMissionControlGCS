@@ -16,6 +16,7 @@ import { detectBoardProfile, detectTimerGroupConflicts, UNKNOWN_BOARD, type Boar
 import { getServoFunctionLabel } from "@/lib/servo-functions";
 import { acceptsServoCommand } from "@/lib/servo-command-outputs";
 import { selectSelectedDrone, selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 import type { FcVisualProps } from "../visuals/types";
 import { useVehicleParams } from "../workbench/use-vehicle-params";
 import { motorTestPlan } from "./motor-test-plan";
@@ -42,6 +43,9 @@ export function OutputTools({ values }: FcVisualProps) {
   const vehicle = useDroneManager((s) => selectSelectedDrone(s)?.vehicleInfo);
   // The frame is not on this page, and a test runs on what the vehicle has now, not on a staged edit.
   const { values: held } = useVehicleParams();
+  // ArduPlane sets its lift motors up at a start, so a new frame is not what the test would spin yet.
+  const droneId = useDroneManager((s) => s.selectedDroneId);
+  const frameWaits = useParamSafetyStore((s) => [...paramRecordsOf(s, droneId).rebootRequired].some((name) => name.startsWith("Q_FRAME_")));
   const plan = useMemo(
     () => motorTestPlan({ vehicleClass: vehicle?.vehicleClass, vehicleType: vehicle?.vehicleType }, held),
     [vehicle, held],
@@ -61,7 +65,8 @@ export function OutputTools({ values }: FcVisualProps) {
     return known;
   }, [values]);
   const signal = values.get("MOT_PWM_TYPE") ?? values.get("Q_M_PWM_TYPE") ?? 0;
-  const conflicts = useMemo(() => detectTimerGroupConflicts(board, functions, signal), [board, functions, signal]);
+  const vehicleClass = vehicle?.vehicleClass;
+  const conflicts = useMemo(() => detectTimerGroupConflicts(board, functions, signal, vehicleClass), [board, functions, signal, vehicleClass]);
   const repeated = repeatedMotors(functions);
   const testable = [...functions]
     .filter(([n, fn]) => acceptsServoCommand(held?.get(`SERVO${n}_FUNCTION`) ?? fn))
@@ -82,9 +87,9 @@ export function OutputTools({ values }: FcVisualProps) {
           {t("sameMotor", { motor: getServoFunctionLabel(fn), outputs: list(outputs) })}
         </p>
       ))}
-      <TimerGroupDiagram board={board} functions={functions} motPwmType={signal} conflicts={conflicts} onBoardOverride={setPicked} />
+      <TimerGroupDiagram board={board} functions={functions} motPwmType={signal} vehicleClass={vehicleClass} conflicts={conflicts} onBoardOverride={setPicked} />
       <div className="grid items-start gap-3 @min-[760px]:grid-cols-2">
-        <MotorTestSection protocol={protocol} plan={plan} isHardBlocked={isHardBlocked} hardBlockMessage={hardBlockMessage} />
+        <MotorTestSection protocol={protocol} plan={plan} frameWaits={frameWaits} isHardBlocked={isHardBlocked} hardBlockMessage={hardBlockMessage} />
         <ServoTestSection protocol={protocol} isHardBlocked={isHardBlocked} hardBlockMessage={hardBlockMessage} outputs={testable} />
       </div>
     </div>

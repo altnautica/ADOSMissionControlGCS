@@ -29,6 +29,18 @@ export function live<K extends LiveChannel>(channel: K): Sample<K> | null {
   return sample && isFresh(sample.timestamp, Date.now()) ? sample : null;
 }
 
+/** The newest output pulses of one bank: a vehicle sends each bank as a message of its own, one after another. */
+export function liveOutputs(port: number): Sample<"servoOutput"> | null {
+  const { servoOutput } = useTelemetryStore.getState();
+  const now = Date.now();
+  for (let i = servoOutput.length - 1; i >= 0; i--) {
+    const sample = servoOutput.get(i)!;
+    if (!isFresh(sample.timestamp, now)) return null;
+    if (sample.port === port) return sample;
+  }
+  return null;
+}
+
 const AGEING_MS = 1000;
 const painters = new Set<() => void>();
 let raf = 0;

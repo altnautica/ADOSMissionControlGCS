@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { clamp01, live, show, useLive, write } from "./live";
 import type { FcVisualProps } from "./types";
@@ -20,8 +20,10 @@ const DOWN = 25;
 
 export function RangeVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.range");
-  const min = firstOf(values, "RNGFND1_MIN", "EKF2_MIN_RNG")?.value ?? null;
-  const max = firstOf(values, "RNGFND1_MAX", "EKF2_RNG_A_HMAX")?.value ?? null;
+  // The span the sensor itself reports, for a vehicle with no settings for it.
+  const [reported, setReported] = useState<{ min: number; max: number } | null>(null);
+  const min = values.get("RNGFND1_MIN") ?? reported?.min ?? null;
+  const max = values.get("RNGFND1_MAX") ?? reported?.max ?? null;
   const span = Math.max(max ?? 0, 1);
   const beam = useRef<SVGGElement>(null);
   const reading = useRef<SVGTextElement>(null);
@@ -35,6 +37,9 @@ export function RangeVisual({ values }: FcVisualProps) {
     show(beam.current, m !== null);
     if (m !== null) beam.current?.setAttribute("transform", `translate(0 ${TOP + clamp01(m / span) * TALL})`);
     write(reading.current, shown(m, "m", 2));
+    if (d && (d.minDistance / 100 !== reported?.min || d.maxDistance / 100 !== reported.max)) {
+      setReported({ min: d.minDistance / 100, max: d.maxDistance / 100 });
+    }
   });
 
   const yMin = TOP + clamp01((min ?? 0) / span) * TALL;

@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import { useOptionLabels } from "@/lib/i18n/option-labels";
 import { useTranslations } from "next-intl";
 import { useDroneManager, selectSelectedDrone, selectSelectedProtocol } from "@/stores/drone-manager";
+import { rebootVehicle } from "@/lib/fc/vehicle-restart";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { useAgentFcSetup } from "@/lib/fc-setup/use-fc-setup";
 import { AttitudeVisual } from "../visuals/AttitudeVisual";
@@ -67,7 +68,7 @@ function MavlinkCalibrations({ values }: { values: ReadonlyMap<string, number> |
   // An agent-connected drone runs each calibration as one setup-engine step;
   // a direct-serial FC keeps the MAVLink wizards.
   const setup = useAgentFcSetup(selectedDroneId);
-  const reboot = () => void selectedProtocol?.reboot();
+  const reboot = () => void (selectedProtocol && rebootVehicle(selectedProtocol));
 
   const compassResults: CompassResultEntry[] = Array.from(cal.compass.compassResults, ([id, r]) => ({ ...r, compassId: id }));
   const compassDone = cal.compass.status === "success";

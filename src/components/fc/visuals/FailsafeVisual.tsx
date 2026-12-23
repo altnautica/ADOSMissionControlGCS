@@ -109,10 +109,12 @@ export function failsafeRows(values: FcValues, vehicleClass: string | null): Fai
     const action = firstOf(values, ...trigger.action);
     if (!action) return [];
     const switchedOff = Object.entries(trigger.enable ?? {}).some(([name, offs]) => offs.includes(values.get(name) ?? NaN));
-    const limits = trigger.limits?.map((name) => values.get(name)).filter((v) => v !== undefined) ?? [];
+    // ArduPilot ends a low voltage in a failsafe only after a wait, and never with a wait of 0.
+    const level = (name: string) => (name.endsWith("_VOLT") && values.get("BATT_LOW_TIMER") === 0 ? 0 : values.get(name));
+    const limits = trigger.limits?.map(level).filter((v) => v !== undefined) ?? [];
     const unlimited = limits.length > 0 && limits.every((v) => v <= 0);
     const offValues = trigger.zeroReports?.some((c) => c === vehicleClass) ? [] : trigger.off?.[action.name] ?? [0];
-    const after = trigger.after?.find(([name]) => (values.get(name) ?? 0) > 0);
+    const after = trigger.after?.find(([name]) => (level(name) ?? 0) > 0);
     const raw = after && values.get(after[0]);
     return [{
       id: trigger.id,

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { cn } from "@/lib/utils";
-import { confirmArmedParamWrite } from "@/lib/fc/param-write";
+import { confirmArmedParamWrite, writeParamToFc } from "@/lib/fc/param-write";
 import type { CompassParams } from "./calibration-types";
 
 interface CompassPreflightChecksProps {
@@ -35,13 +35,14 @@ export function CompassPreflightChecks({ compassParams, setCompassParams }: Comp
     const droneId = selectedDroneId;
     if (!protocol || !droneId) return;
     if (!(await confirmArmedParamWrite(droneId, "compass-preflight", [name]))) return;
-    const result = await protocol.setParameter(name, value).catch(() => null);
+    const result = await writeParamToFc({ writer: protocol, name, value, oldValue: compassParams[name] ?? undefined, panelId: "compass-preflight" }).catch(() => null);
     if (!result?.success) {
       toast(tm("notChanged", { name, reason: result?.message || tm("noReply") }), "error");
       return;
     }
-    setCompassParams((p) => ({ ...p, [name]: value }));
-    toast(tm("setTo", { name, value }), "success");
+    const stored = result.value ?? value;
+    setCompassParams((p) => ({ ...p, [name]: stored }));
+    toast(tm("setTo", { name, value: stored }), "success");
   }
 
   const { COMPASS_USE, COMPASS_ORIENT, COMPASS_AUTO_ROT, COMPASS_OFFS_MAX, COMPASS_LEARN, COMPASS_EXTERNAL } = compassParams;

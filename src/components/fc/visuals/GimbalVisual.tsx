@@ -11,14 +11,11 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { live, show, useLive, write } from "./live";
 import type { FcVisualProps } from "./types";
-import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
+import { Label, VisualFrame, shown } from "./VisualFrame";
+import { mountLimits } from "../gimbal/mount-limits";
 
 const R = 48;
-const AXES = [
-  { key: "roll", min: ["MNT1_ROLL_MIN"], max: ["MNT1_ROLL_MAX"], full: ["MNT_RANGE_ROLL"], zero: -90 },
-  { key: "pitch", min: ["MNT1_PITCH_MIN", "MNT_MIN_PITCH"], max: ["MNT1_PITCH_MAX", "MNT_MAX_PITCH"], full: ["MNT_RANGE_PITCH"], zero: 0 },
-  { key: "yaw", min: ["MNT1_YAW_MIN"], max: ["MNT1_YAW_MAX"], full: ["MNT_RANGE_YAW"], zero: -90 },
-] as const;
+const AXES = [{ key: "roll", zero: -90 }, { key: "pitch", zero: 0 }, { key: "yaw", zero: -90 }] as const;
 
 const point = (deg: number, r: number) => {
   const a = (deg * Math.PI) / 180;
@@ -44,20 +41,17 @@ export function GimbalVisual({ values }: FcVisualProps) {
   return (
     <VisualFrame label={t("label")} note={note} height={250}>
       {AXES.map((axis, i) => {
-        const full = firstOf(values, ...axis.full)?.value;
-        const min = firstOf(values, ...axis.min)?.value ?? (full === undefined ? null : -full / 2);
-        const max = firstOf(values, ...axis.max)?.value ?? (full === undefined ? null : full / 2);
+        const limits = mountLimits(values, axis.key);
         const sign = axis.key === "pitch" ? -1 : 1;
-        const known = min !== null && max !== null && max > min;
-        const whole = known && max - min >= 360;
-        const a = known ? axis.zero + sign * min : 0;
-        const b = known ? axis.zero + sign * max : 0;
+        const whole = limits !== null && limits.max - limits.min >= 360;
+        const a = limits ? axis.zero + sign * limits.min : 0;
+        const b = limits ? axis.zero + sign * limits.max : 0;
         const [from, to] = a < b ? [a, b] : [b, a];
         return (
           <g key={axis.key} transform={`translate(${70 + i * 130} 100)`}>
             <circle r={R} className="fill-bg-tertiary/60 stroke-border-strong" />
             {whole && <circle r={R} className="fill-accent-primary/20 stroke-accent-primary" strokeWidth={2} />}
-            {known && !whole && (
+            {limits && !whole && (
               <path d={`M0 0L${point(from, R)}A${R} ${R} 0 ${to - from > 180 ? 1 : 0} 1 ${point(to, R)}z`} className="fill-accent-primary/20 stroke-accent-primary" strokeWidth={2} strokeLinejoin="round" />
             )}
             <g ref={(el) => { hands.current[i] = el; }} style={{ display: "none" }}>
@@ -66,7 +60,7 @@ export function GimbalVisual({ values }: FcVisualProps) {
             <circle r={5} className="fill-text-primary" />
             <Label x={0} y={R + 22} tone="ink" size={16} bold textRef={(el) => { numbers.current[i] = el; }} />
             <Label x={0} y={R + 40}>{t(axis.key)}</Label>
-            <Label x={0} y={R + 56} size={10}>{known ? `${min}° … ${max}°` : t("noLimits")}</Label>
+            <Label x={0} y={R + 56} size={10}>{limits ? `${limits.min}° … ${limits.max}°` : t("noLimits")}</Label>
           </g>
         );
       })}

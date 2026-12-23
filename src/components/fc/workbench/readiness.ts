@@ -76,6 +76,20 @@ const RADIO_FAILSAFE_OFF: Readonly<Record<string, readonly number[]>> = {
   FS_ACTION: [0],
 };
 
+const OUTPUT_FUNCTION = /^(SERVO\d+_FUNCTION|PWM_(MAIN|AUX)_FUNC\d+|UAVCAN_EC_FUNC\d+)$/;
+/** By the parameter map, which stays the same one until a value changes; the overview asks every second. */
+const countedOutputs = new WeakMap<ReadonlyMap<string, number>, number | null>();
+
+/** How many outputs have a function; null for a vehicle that names none. */
+function assignedOutputs(params: ReadonlyMap<string, number>): number | null {
+  const counted = countedOutputs.get(params);
+  if (counted !== undefined) return counted;
+  const functions = [...params].filter(([name]) => OUTPUT_FUNCTION.test(name));
+  const assigned = functions.length > 0 ? functions.filter(([, value]) => value > 0).length : null;
+  countedOutputs.set(params, assigned);
+  return assigned;
+}
+
 export function setupReadiness(input: ReadinessInput): Readiness[] {
   const { info, params, sensors, rc, battery, liveOutputs, flightMode, arming, prearm } = input;
   const family = firmwareFamily(info.firmwareType);
@@ -190,8 +204,7 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
     pages: blocked ? ["health", "failsafe"] : ["failsafe", "bf-failsafe", "inav-failsafe", "health"],
   };
 
-  const functions = params && [...params].filter(([name]) => /^(SERVO\d+_FUNCTION|PWM_(MAIN|AUX)_FUNC\d+|UAVCAN_EC_FUNC\d+)$/.test(name));
-  const used = functions && functions.length > 0 ? functions.filter(([, value]) => value > 0).length : null;
+  const used = params && assignedOutputs(params);
   const outputs: Readiness = {
     id: "outputs",
     state: used === null ? "unknown" : used > 0 ? "ready" : "attention",

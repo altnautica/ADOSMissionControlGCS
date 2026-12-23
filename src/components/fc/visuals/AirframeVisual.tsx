@@ -10,7 +10,7 @@
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { rotorsOf, silhouetteOf, thrustersOf, type Silhouette } from "./airframe-geometry";
-import { live, pulse01, show, useLive } from "./live";
+import { liveOutputs, pulse01, show, useLive } from "./live";
 import type { FcVisualProps } from "./types";
 import { useVehicle } from "./use-vehicle";
 import { Label, VisualFrame } from "./VisualFrame";
@@ -70,7 +70,7 @@ export function AirframeVisual({ values }: FcVisualProps) {
   const note = useRef<HTMLSpanElement>(null);
 
   useLive(() => {
-    const out = live("servoOutput");
+    const out = liveOutputs(0);
     if (note.current) note.current.hidden = out !== null || rotors.length === 0;
     for (const [number, ring] of rings.current) {
       const us = out?.servos[number - 1];

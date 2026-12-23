@@ -204,7 +204,7 @@ export function subscribeToCalibrationStatus(
         progress: ((stepIndex + 1) / stepCount) * 100,
         waitingForConfirm: true,
         accelCalPosition: position,
-        message: `Place vehicle ${ACCEL_STEPS[stepIndex]?.label ?? `position ${position}`} — press any key or click Confirm`,
+        message: `Place vehicle ${ACCEL_STEPS[stepIndex]?.label ?? `position ${position}`}, then press Space or Enter, or click Confirm Position`,
       }));
       resetTimeout(manager, calType, setter);
     });

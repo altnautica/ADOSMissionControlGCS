@@ -948,20 +948,6 @@ export function motorBodyPosition(motor: MotorPosition): { forward: number; righ
   return { forward: motor.pitch, right: -motor.roll };
 }
 
-export type MotorPlace =
-  | "frontLeft" | "front" | "frontRight" | "left" | "center" | "right" | "rearLeft" | "rear" | "rearRight";
-
-/** Mixer factors below this are rounding, not an offset from the centre line. */
-const ON_CENTRE_LINE = 0.05;
-
-/** Where a motor sits, as an operator standing behind the vehicle says it. */
-export function motorPlace(motor: MotorPosition): MotorPlace {
-  const { forward, right } = motorBodyPosition(motor);
-  const side = Math.abs(right) < ON_CENTRE_LINE ? "" : right > 0 ? "Right" : "Left";
-  if (Math.abs(forward) < ON_CENTRE_LINE) return side === "" ? "center" : side === "Right" ? "right" : "left";
-  return `${forward > 0 ? "front" : "rear"}${side}`;
-}
-
 // ── Dedup Helpers ────────────────────────────────────────────
 
 export interface UniqueFrameType {

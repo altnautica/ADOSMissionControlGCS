@@ -43,24 +43,41 @@ function Shutter({ protocol }: { protocol: DroneProtocol }) {
   const t = useTranslations("fcCamera");
   const { toast } = useToast();
   const [taken, setTaken] = useState(0);
+  const [refused, setRefused] = useState(0);
   const [seconds, setSeconds] = useState(5);
   const [running, setRunning] = useState(false);
 
   const shoot = useCallback(async () => {
     const result = await protocol.cameraTrigger();
     if (result.success) setTaken((n) => n + 1);
+    else setRefused((n) => n + 1);
     return result;
   }, [protocol]);
   useEffect(() => {
     if (!running) return;
-    const fire = () => void shoot();
-    fire();
-    const timer = setInterval(fire, seconds * 1000);
+    let failing = false;
+    const fire = async () => {
+      const result = await shoot();
+      // One message when the camera starts refusing; the count beside it goes on.
+      if (!result.success && !failing) toast(result.message || t("refused"), "error");
+      failing = !result.success;
+    };
+    void fire();
+    const timer = setInterval(() => void fire(), seconds * 1000);
     return () => clearInterval(timer);
-  }, [running, seconds, shoot]);
+  }, [running, seconds, shoot, toast, t]);
 
   return (
-    <Card title={t("shutter")} className="h-auto" trailing={<span className="text-xs tabular-nums text-text-tertiary">{t("taken", { count: taken })}</span>}>
+    <Card
+      title={t("shutter")}
+      className="h-auto"
+      trailing={
+        <span className="text-xs tabular-nums text-text-tertiary">
+          <span>{t("taken", { count: taken })}</span>
+          {refused > 0 && <span className="ml-2 text-status-warning">{t("notTaken", { count: refused })}</span>}
+        </span>
+      }
+    >
       <Button
         variant="secondary"
         className="self-start"

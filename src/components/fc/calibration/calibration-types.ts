@@ -74,12 +74,6 @@ export const BARO_STEPS: WizardStep[] = [
   { label: "Stabilize", description: "Keep vehicle still in current environment — do not cover barometer" },
 ];
 
-export const RC_CAL_STEPS: WizardStep[] = [
-  { label: "Center Sticks", description: "Move all sticks to center position and all switches to default" },
-  { label: "Move Sticks", description: "Move all sticks and switches to their full extent in all directions" },
-  { label: "Center Again", description: "Return all sticks to center position" },
-];
-
 /** PX4 runs both end points itself; ArduPilot does it at a start, without these steps. */
 export const ESC_CAL_STEPS: WizardStep[] = [
   { label: "Disconnect the battery", description: "Take the propellers off and disconnect the battery. Keep the flight controller on USB power" },

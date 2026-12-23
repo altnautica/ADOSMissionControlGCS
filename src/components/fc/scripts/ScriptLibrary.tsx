@@ -18,7 +18,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Meter } from "@/components/ui/meter";
 import { useToast } from "@/components/ui/toast";
 import { downloadBlob } from "@/lib/download";
-import { confirmArmedParamWrite } from "@/lib/fc/param-write";
+import { rebootVehicle } from "@/lib/fc/vehicle-restart";
 import type { FtpDirEntry } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
 import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
@@ -127,17 +127,17 @@ export function ScriptLibrary({ onParamsSet }: { onParamsSet: () => void }) {
           return;
         }
         if (!(await confirmArmedParamWrite(droneId, "scripts", [param.name]))) return;
-        const written = await protocol.setParameter(param.name, param.value);
-        if (!written.success) throw new Error(written.message || t("notConfirmed", { param: param.name }));
-        const kept = await protocol.commitParamsToFlash();
-        if (!kept.success) throw new Error(kept.message || t("notConfirmed", { param: param.name }));
+        const { written, failed, flash } = await writeParamBatch(protocol, [{ name: param.name, value: param.value, oldValue: undefined }], "scripts");
+        if (!written.has(param.name) || flash === "failed") {
+          throw new Error(failed.get(param.name)?.message || t("notConfirmed", { param: param.name }));
+        }
         onParamsSet();
       }
       await send(filename, new TextEncoder().encode(body));
     });
 
   const reboot = async () => {
-    const result = await protocol?.reboot();
+    const result = protocol && await rebootVehicle(protocol);
     if (result) toast(result.success ? t("rebooting") : result.message || t("rebootRefused"), result.success ? "info" : "error");
   };
 

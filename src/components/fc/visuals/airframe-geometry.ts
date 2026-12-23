@@ -108,7 +108,8 @@ export function isHelicopter(vehicleType: number | null | undefined, params: Pic
 }
 
 export function silhouetteOf(values: FcValues, vehicleClass: string | null): Silhouette {
-  if (values.get("Q_TAILSIT_ENABLE") === 1 || values.get("VT_TYPE") === 0) return "tailsitter";
+  // Q_TAILSIT_ENABLE 2 is a tailsitter that hovers on its motors alone.
+  if ((values.get("Q_TAILSIT_ENABLE") ?? 0) > 0 || values.get("VT_TYPE") === 0) return "tailsitter";
   if (vehicleClass === "vtol" || values.get("Q_ENABLE") === 1 || values.has("VT_TYPE")) return "vtol";
   if (vehicleClass === "plane") return "plane";
   if (vehicleClass === "sub") return "sub";

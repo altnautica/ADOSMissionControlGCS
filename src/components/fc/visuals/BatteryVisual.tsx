@@ -9,6 +9,7 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
+import { AP_BATTERIES } from "../pages/ap-batteries";
 import { clamp01, live, show, useLive, write } from "./live";
 import type { FcValues, FcVisualProps } from "./types";
 import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
@@ -24,8 +25,8 @@ interface PackMarks {
 /** Series cells the vehicle counted itself, when no setting states them. */
 const liveCells = () => live("battery")?.cellCount ?? null;
 
-/** Marks in pack volts. PX4 and iNav store volts per cell. */
-export function packMarks(values: FcValues): PackMarks {
+/** Marks in pack volts. PX4 and iNav store volts per cell. `battery` is the prefix of one of ArduPilot's. */
+export function packMarks(values: FcValues, battery = AP_BATTERIES[0]): PackMarks {
   const cells = firstOf(values, "BAT1_N_CELLS", "bat_cells")?.value || liveCells();
   const perCell = (name: string, scale = 1) => {
     const v = values.get(name);
@@ -42,12 +43,14 @@ export function packMarks(values: FcValues): PackMarks {
     const v = values.get(name);
     return v !== undefined && px4Full !== null && px4Empty !== null ? px4Empty + v * (px4Full - px4Empty) : null;
   };
+  // The motors' voltage range is that of the battery they run from.
+  const drives = AP_BATTERIES.indexOf(battery) === (values.get("MOT_BAT_IDX") ?? 0);
   return {
-    full: volts("BATT_MAX_VOLT") ?? volts("MOT_BAT_VOLT_MAX") ?? px4Full ?? perCell("vbat_max_cell_voltage", 0.01) ?? perCell("BF_BATT_MAX_CELL", 0.01),
-    low: volts("BATT_LOW_VOLT") ?? share("BAT_LOW_THR") ?? perCell("vbat_warning_cell_voltage", 0.01) ?? perCell("BF_BATT_WARNING_CELL", 0.01),
-    critical: volts("BATT_CRT_VOLT") ?? share("BAT_CRIT_THR") ?? perCell("BF_BATT_MIN_CELL", 0.01),
-    empty: volts("MOT_BAT_VOLT_MIN") ?? px4Empty ?? perCell("vbat_min_cell_voltage", 0.01),
-    capacityMah: firstOf(values, "BATT_CAPACITY", "BAT1_CAPACITY", "battery_capacity", "BF_BATT_CAPACITY")?.value ?? null,
+    full: volts(`${battery}_MAX_VOLT`) ?? (drives ? volts("MOT_BAT_VOLT_MAX") : null) ?? px4Full ?? perCell("vbat_max_cell_voltage", 0.01) ?? perCell("BF_BATT_MAX_CELL", 0.01),
+    low: volts(`${battery}_LOW_VOLT`) ?? share("BAT_LOW_THR") ?? perCell("vbat_warning_cell_voltage", 0.01) ?? perCell("BF_BATT_WARNING_CELL", 0.01),
+    critical: volts(`${battery}_CRT_VOLT`) ?? share("BAT_CRIT_THR") ?? perCell("BF_BATT_MIN_CELL", 0.01),
+    empty: (drives ? volts("MOT_BAT_VOLT_MIN") : null) ?? px4Empty ?? perCell("vbat_min_cell_voltage", 0.01),
+    capacityMah: firstOf(values, `${battery}_CAPACITY`, "BAT1_CAPACITY", "battery_capacity", "BF_BATT_CAPACITY")?.value ?? null,
   };
 }
 
@@ -68,20 +71,22 @@ function axis(marks: PackMarks, now: number | null): [number, number] {
   return [Math.max(0, lo - pad), hi + pad];
 }
 
-export function BatteryVisual({ values }: FcVisualProps) {
+export function BatteryVisual({ values, battery = AP_BATTERIES[0] }: FcVisualProps & { battery?: string }) {
   const t = useTranslations("fcVisuals.battery");
-  const marks = packMarks(values);
+  const marks = packMarks(values, battery);
+  /** Telemetry follows the first battery only. */
+  const reading = () => (battery === AP_BATTERIES[0] ? live("battery") : null);
   const needle = useRef<SVGGElement>(null);
   const volts = useRef<SVGTextElement>(null);
   const amps = useRef<SVGTextElement>(null);
   const used = useRef<SVGTextElement>(null);
   const note = useRef<HTMLSpanElement>(null);
   // The axis is set by the marks; only a reading outside them stretches it.
-  const [lo, hi] = axis(marks, live("battery")?.voltage || null);
+  const [lo, hi] = axis(marks, reading()?.voltage || null);
   const at = (v: number) => X + clamp01((v - lo) / (hi - lo)) * W;
 
   useLive(() => {
-    const b = live("battery");
+    const b = reading();
     const v = b && b.voltage > 0 ? b.voltage : null;
     show(needle.current, v !== null);
     if (note.current) note.current.hidden = b !== null;

@@ -7,6 +7,7 @@ import { LEVEL_STEPS } from "./calibration-types";
 import { CalibrationWizard } from "./CalibrationWizard";
 import { CalibrationRebootBanner } from "./CalibrationRebootBanner";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
+import { rebootVehicle } from "@/lib/fc/vehicle-restart";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 
@@ -33,6 +34,7 @@ export function PX4CalibrationsSection({
   const ol = useOptionLabels();
   const tr = useTranslations("fcPanels.pX4CalibrationsSection");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const reboot = () => void (selectedProtocol && rebootVehicle(selectedProtocol));
   // The command calibrates against this yaw, so it is never defaulted: an
   // empty field is NaN and the protocol layer refuses it.
   const [yawText, setYawText] = useState("");
@@ -57,7 +59,7 @@ export function PX4CalibrationsSection({
 
       {/* PX4 Quick Level Reboot Banner */}
       {px4QuickLevel.needsReboot && px4QuickLevel.status === "success" && (
-        <CalibrationRebootBanner label={tr("quickLevelCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
+        <CalibrationRebootBanner label={tr("quickLevelCalibrationSaved")} onReboot={reboot} />
       )}
 
       <CalibrationWizard
@@ -90,7 +92,7 @@ export function PX4CalibrationsSection({
 
       {/* GNSS Mag Cal Reboot Banner */}
       {px4GnssMagCal.needsReboot && px4GnssMagCal.status === "success" && (
-        <CalibrationRebootBanner label={tr("compassCalibrationSaved")} onReboot={() => { const p = selectedProtocol; if (p) p.reboot(); }} />
+        <CalibrationRebootBanner label={tr("compassCalibrationSaved")} onReboot={reboot} />
       )}
     </>
   );

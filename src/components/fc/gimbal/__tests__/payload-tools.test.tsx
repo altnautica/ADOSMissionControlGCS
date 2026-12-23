@@ -64,6 +64,12 @@ describe("aiming the gimbal", () => {
     expect(toast).toHaveBeenCalledWith("denied", "error");
   });
 
+  it("aims a PX4 mount that drives servos no further than they turn", () => {
+    renderWithIntl(<GimbalTools {...props({ MNT_MODE_IN: 0, MNT_MODE_OUT: 0, MNT_MIN_PITCH: -70, MNT_MAX_PITCH: 20 })} />);
+    const pitch = screen.getByRole("slider", { name: "Pitch" });
+    expect([pitch.getAttribute("min"), pitch.getAttribute("max")]).toEqual(["-70", "20"]);
+  });
+
   it("treats PX4's input mode 0 as a mount and -1 as none", () => {
     const { rerender } = renderWithIntl(<GimbalTools {...props({ MNT_MODE_IN: 0 })} />);
     expect(screen.getByRole("slider", { name: "Pitch" })).toBeInTheDocument();
@@ -94,6 +100,17 @@ describe("taking photos", () => {
     unmount();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(cameraTrigger).toHaveBeenCalledTimes(2);
+  });
+
+  it("says once that a timed series is refused, and counts what was missed", async () => {
+    vi.useFakeTimers();
+    cameraTrigger.mockResolvedValue(denied);
+    renderWithIntl(<CameraTools {...props({ CAM1_TYPE: 1 })} />);
+    await press("Start");
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+    expect(cameraTrigger).toHaveBeenCalledTimes(3);
+    expect(toast).toHaveBeenCalledExactlyOnceWith("denied", "error");
+    expect(screen.getByText("3 refused")).toBeInTheDocument();
   });
 
   it("stages the survey distance on PX4's own parameter", async () => {

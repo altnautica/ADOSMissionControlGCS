@@ -15,6 +15,7 @@ import {
   getBoardProfileByName, getBoardProfileListGrouped, getOutputProtocol, UNKNOWN_BOARD,
   type BoardProfile, type TimerGroupConflict,
 } from "@/lib/board-profiles";
+import type { VehicleClass } from "@/lib/protocol/types";
 import { getServoFunctionLabel } from "@/lib/servo-functions";
 import { cn } from "@/lib/utils";
 
@@ -23,12 +24,13 @@ interface TimerGroupDiagramProps {
   /** Output number, from 1, to its SERVOn_FUNCTION. */
   functions: Map<number, number>;
   motPwmType: number;
+  vehicleClass: VehicleClass | undefined;
   conflicts: readonly TimerGroupConflict[];
   /** The operator names a board that did not identify itself. */
   onBoardOverride: (board: BoardProfile) => void;
 }
 
-export function TimerGroupDiagram({ board, functions, motPwmType, conflicts, onBoardOverride }: TimerGroupDiagramProps) {
+export function TimerGroupDiagram({ board, functions, motPwmType, vehicleClass, conflicts, onBoardOverride }: TimerGroupDiagramProps) {
   const t = useTranslations("fcPanels.timerGroupDiagram");
   const [picked, setPicked] = useState("");
   const boards = useMemo(() => getBoardProfileListGrouped(), []);
@@ -64,7 +66,7 @@ export function TimerGroupDiagram({ board, functions, motPwmType, conflicts, onB
                       <li key={n} className="flex w-16 flex-col" title={note}>
                         <span className="font-mono text-xs text-text-primary">{n}{note && " *"}</span>
                         <span className="truncate text-2xs text-text-secondary">{fn === undefined ? "—" : used ? getServoFunctionLabel(fn) : t("unused")}</span>
-                        <span className="text-2xs text-text-tertiary">{used ? getOutputProtocol(fn, motPwmType) : "\u00a0"}</span>
+                        <span className="text-2xs text-text-tertiary">{used ? getOutputProtocol(fn, motPwmType, vehicleClass) : "\u00a0"}</span>
                       </li>
                     );
                   })}

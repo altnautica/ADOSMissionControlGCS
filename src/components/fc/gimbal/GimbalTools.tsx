@@ -20,6 +20,7 @@ import { FcGroups } from "@/components/fc/workbench/FcPage";
 import type { FcVisualProps } from "@/components/fc/workbench/page-spec";
 import type { CommandResult } from "@/lib/protocol/types";
 import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+import { mountLimits } from "./mount-limits";
 
 /** MAV_MOUNT_MODE, in code order. */
 const MODES = ["retract", "neutral", "mavlink", "stick", "place", "vehicle", "home"] as const;
@@ -41,8 +42,11 @@ export function GimbalTools({ values }: FcVisualProps) {
   if (!protocol || !mounted) return null;
   const camera = protocol.facets.camera;
 
-  // The mount's own limits when it reports them, else what the command takes.
-  const reach = (min: string, max: string, widest: number) => ({ min: values.get(min) ?? -widest, max: values.get(max) ?? widest });
+  // The mount's own limits when it reports them, never past what the command takes.
+  const reach = (axis: "pitch" | "yaw", widest: number) => {
+    const limits = mountLimits(values, axis);
+    return { min: Math.max(limits?.min ?? -widest, -widest), max: Math.min(limits?.max ?? widest, widest) };
+  };
   const aim = async (toPitch: number, toYaw: number) => {
     const result = await protocol.setGimbalAngle(toPitch, 0, toYaw);
     if (!result.success) toast(result.message || t("angleRefused"), "error");
@@ -58,8 +62,8 @@ export function GimbalTools({ values }: FcVisualProps) {
     <FcGroups count={camera ? 2 : 1}>
       <Card title={t("aim")} help={t("aimHelp")} className="h-auto">
         {([
-          { axis: "pitch", value: pitch, set: setPitch, ...reach("MNT1_PITCH_MIN", "MNT1_PITCH_MAX", 90) },
-          { axis: "yaw", value: yaw, set: setYaw, ...reach("MNT1_YAW_MIN", "MNT1_YAW_MAX", 180) },
+          { axis: "pitch", value: pitch, set: setPitch, ...reach("pitch", 90) },
+          { axis: "yaw", value: yaw, set: setYaw, ...reach("yaw", 180) },
         ] as const).map(({ axis, value, set, min, max }) => (
           <div key={axis} className="flex min-h-9 items-center gap-3 text-ui">
             <span className="w-14 shrink-0 text-text-secondary">{t(axis)}</span>

@@ -8,9 +8,23 @@
  */
 
 import type { VehicleClass } from "@/lib/protocol/types";
-import { getMotorLayout, motorPlace, type MotorPlace } from "@/lib/motor-layouts";
+import { getMotorLayout, motorBodyPosition, type MotorPosition } from "@/lib/motor-layouts";
 import { isHelicopter } from "../visuals/airframe-geometry";
 import type { FcValues } from "../visuals/types";
+
+export type MotorPlace =
+  | "frontLeft" | "front" | "frontRight" | "left" | "center" | "right" | "rearLeft" | "rear" | "rearRight";
+
+/** Mixer factors below this are rounding, not an offset from the centre line. */
+const ON_CENTRE_LINE = 0.05;
+
+/** Where a motor sits, as an operator standing behind the vehicle says it. */
+function motorPlace(motor: MotorPosition): MotorPlace {
+  const { forward, right } = motorBodyPosition(motor);
+  const side = Math.abs(right) < ON_CENTRE_LINE ? "" : right > 0 ? "Right" : "Left";
+  if (Math.abs(forward) < ON_CENTRE_LINE) return side === "" ? "center" : side === "Right" ? "right" : "left";
+  return `${forward > 0 ? "front" : "rear"}${side}`;
+}
 
 /** ArduRover tests functions, not motors; in the order it numbers them from 1. */
 export const ROVER_DRIVES = ["throttle", "steering", "leftThrottle", "rightThrottle"] as const;

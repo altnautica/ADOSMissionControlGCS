@@ -8,11 +8,13 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import messages from "../../../../../locales/en.json";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import type { MockFirmware } from "@/mock/mock-firmware";
 import { MockProtocol } from "@/mock/mock-protocol";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
+import { useParamSafetyStore } from "@/stores/param-safety-store";
 
 vi.mock("@/hooks/use-board-id", () => ({ useBoardId: () => null }));
 vi.mock("@/hooks/use-armed-lock", () => ({ useArmedLock: () => ({ isHardBlocked: false, hardBlockMessage: "" }) }));
@@ -35,6 +37,7 @@ async function show(firmware: MockFirmware, staged: Record<string, number> = {})
 
 afterEach(() => {
   cleanup();
+  useParamSafetyStore.setState(useParamSafetyStore.getInitialState(), true);
   useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
 });
 
@@ -67,6 +70,15 @@ describe("OutputTools", () => {
   it("has no motor test on a plane without lift motors", async () => {
     await show("ardupilot-plane");
     expect(screen.queryByText("Motor test")).toBeNull();
+  });
+
+  it("warns while a new lift motor layout waits for a restart", async () => {
+    await show("ardupilot-plane-vtol");
+    const note = messages.fcPanels.motorTestSection.frameWaits;
+    fireEvent.click(screen.getByRole("switch", { name: /motor test/i }));
+    expect(screen.queryByText(note)).toBeNull();
+    act(() => useParamSafetyStore.getState().trackRebootParam("d1", "Q_FRAME_TYPE"));
+    expect(screen.getByText(note)).toBeTruthy();
   });
 
   it("names the outputs that share a motor", async () => {

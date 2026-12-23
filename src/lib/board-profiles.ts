@@ -14,6 +14,7 @@
 import { ARDUPILOT_BOARDS, findArduPilotBoard } from './boards/ardupilot-boards'
 import type { ArduPilotBoardEntry } from './boards/ardupilot-boards'
 import type { SelectOptionGroup } from "@/lib/types"
+import type { VehicleClass } from "@/lib/protocol/types"
 
 // ── Types ────────────────────────────────────────────────────
 
@@ -33,28 +34,23 @@ export interface BoardProfile {
   hasTimerData: boolean
 }
 
-// ── Motor function IDs (from servo-functions.ts) ─────────────
+// ── Motor outputs ────────────────────────────────────────────
 
 /** Motor function IDs: Motor1-Motor8 (33-40), Motor9-Motor12 (82-85) */
 export const MOTOR_FUNCTION_IDS = new Set([33, 34, 35, 36, 37, 38, 39, 40, 82, 83, 84, 85])
+/** What drives a rover: Throttle, ThrottleLeft, ThrottleRight. */
+const ROVER_THROTTLES = new Set([70, 73, 74])
 
-/** MOT_PWM_TYPE values: 0-3 analog PWM variants, 4-7 DShot, 8-9 PWM range/angle */
-export const MOT_PWM_TYPE = {
-  NORMAL: 0,
-  ONESHOT: 1,
-  ONESHOT125: 2,
-  BRUSHED: 3,
-  DSHOT150: 4,
-  DSHOT300: 5,
-  DSHOT600: 6,
-  DSHOT1200: 7,
-  PWM_RANGE: 8,
-  PWM_ANGLE: 9,
-} as const
+/** The MOT_PWM_TYPE values that are DShot. ArduRover has one more brushed type before them. */
+const DSHOT_TYPES = { from: 4, to: 7 } as const
+const ROVER_DSHOT_TYPES = { from: 5, to: 8 } as const
 
-/** Returns true if the MOT_PWM_TYPE value indicates DShot protocol */
-export function isDShotType(motPwmType: number): boolean {
-  return motPwmType >= MOT_PWM_TYPE.DSHOT150 && motPwmType <= MOT_PWM_TYPE.DSHOT1200
+/** True for an output that sends DShot: one that drives a motor, while the motor signal type is DShot. */
+function sendsDShot(fn: number, motPwmType: number, vehicleClass: VehicleClass | undefined): boolean {
+  const rover = vehicleClass === 'rover'
+  const { from, to } = rover ? ROVER_DSHOT_TYPES : DSHOT_TYPES
+  if (motPwmType < from || motPwmType > to) return false
+  return MOTOR_FUNCTION_IDS.has(fn) || (rover && ROVER_THROTTLES.has(fn))
 }
 
 // ── Convert registry entries to board profiles ──────────────
@@ -148,7 +144,7 @@ export interface TimerGroupConflict {
   groupIndex: number
   /** Output numbers in this group (1-based) */
   outputs: number[]
-  /** Outputs running DShot (motor functions with MOT_PWM_TYPE >= 4) */
+  /** Outputs running DShot (motors while the motor signal type is DShot) */
   dshotOutputs: number[]
   /** Outputs running PWM (non-motor, non-disabled, non-GPIO functions) */
   pwmOutputs: number[]
@@ -164,16 +160,17 @@ export interface TimerGroupConflict {
  *
  * @param board - Board profile with timer group layout
  * @param functions - Map of output number (1-based) to SERVOx_FUNCTION value
- * @param motPwmType - Value of MOT_PWM_TYPE parameter (0=PWM, 4+=DShot)
+ * @param motPwmType - Value of the MOT_PWM_TYPE parameter
+ * @param vehicleClass - Vehicles number the signal types differently
  */
 export function detectTimerGroupConflicts(
   board: BoardProfile,
   functions: Map<number, number>,
   motPwmType: number,
+  vehicleClass: VehicleClass | undefined,
 ): TimerGroupConflict[] {
   if (board.timerGroups.length === 0) return []
 
-  const useDShot = isDShotType(motPwmType)
   const conflicts: TimerGroupConflict[] = []
 
   for (let gi = 0; gi < board.timerGroups.length; gi++) {
@@ -185,7 +182,7 @@ export function detectTimerGroupConflicts(
       const fn = functions.get(output) ?? 0
       if (fn === 0 || fn === -1) continue // Disabled or GPIO — no conflict contribution
 
-      if (MOTOR_FUNCTION_IDS.has(fn) && useDShot) {
+      if (sendsDShot(fn, motPwmType, vehicleClass)) {
         dshotOutputs.push(output)
       } else if (fn > 0) {
         pwmOutputs.push(output)
@@ -214,10 +211,11 @@ export function detectTimerGroupConflicts(
 export function getOutputProtocol(
   fn: number,
   motPwmType: number,
+  vehicleClass: VehicleClass | undefined,
 ): 'DShot' | 'PWM' | 'Disabled' | 'GPIO' {
   if (fn === -1) return 'GPIO'
   if (fn === 0) return 'Disabled'
-  if (MOTOR_FUNCTION_IDS.has(fn) && isDShotType(motPwmType)) return 'DShot'
+  if (sendsDShot(fn, motPwmType, vehicleClass)) return 'DShot'
   return 'PWM'
 }
 

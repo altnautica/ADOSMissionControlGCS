@@ -10,7 +10,6 @@ import { confirmArmedParamWrite, describeParamBatch, writeParamBatch, type Param
 import { setupText } from "@/lib/fc-setup/strings";
 import { Button } from "@/components/ui/button";
 import { CalibrationStep, type StepTone } from "./CalibrationStep";
-import { RC_CAL_STEPS } from "./calibration-types";
 import { RcChannelBar, RcCalSummaryTable } from "./RcChannelBar";
 import { MIN_TRAVEL_US, RC_CHANNEL_COUNT, rcCalibrationEntries, stickAxes, type CurrentValues, type RcChannelCapture } from "./rc-calibration-entries";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
@@ -31,8 +30,8 @@ const NOT_KNOWN: CurrentValues = new Map<string, number>();
 const isPulse = (us: number | undefined): us is number => us !== undefined && us > 0 && us < NO_CHANNEL;
 
 type RcCalStep = "idle" | "center" | "move" | "confirm" | "saving" | "done" | "error";
-/** The steps that ask the pilot to do something. */
-const STEP_INDEX: Partial<Record<RcCalStep, number>> = { center: 0, move: 1, confirm: 2 };
+/** The steps that ask the pilot to do something, as the keys of their instructions. */
+const INSTRUCTIONS: Partial<Record<RcCalStep, string>> = { center: "centerSticks", move: "moveSticks", confirm: "centerAgain" };
 
 function defaultCaptures(): RcChannelCapture[] {
   return Array.from({ length: RC_CHANNEL_COUNT }, () => ({ min: RC_PWM_MAX, max: RC_PWM_MIN, trim: RC_CENTER_VALUE }));
@@ -191,7 +190,7 @@ export function RcCalibrationWizard({ connected, onWritten }: RcCalibrationWizar
   }
 
   return (
-    <CalibrationStep title={setupText("setup.radio.title")} description={tr("calibrateRCTransmitterStickEndpoints")} status={status} tone={tone} busy={STEP_INDEX[step] !== undefined || step === "saving"}>
+    <CalibrationStep title={setupText("setup.radio.title")} description={tr("calibrateRCTransmitterStickEndpoints")} status={status} tone={tone} busy={INSTRUCTIONS[step] !== undefined || step === "saving"}>
       {step === "idle" && (
         <div className="rounded-md bg-bg-tertiary/50 px-3 py-2.5">
           <p className="text-2xs font-medium text-text-secondary mb-1.5">{tr("beforeYouStart")}</p>
@@ -203,10 +202,10 @@ export function RcCalibrationWizard({ connected, onWritten }: RcCalibrationWizar
         </div>
       )}
 
-      {STEP_INDEX[step] !== undefined && (
+      {INSTRUCTIONS[step] !== undefined && (
         <div className="rounded-md bg-bg-tertiary/50 px-3 py-2.5">
-          <p className="text-xs font-medium text-text-primary">{RC_CAL_STEPS[STEP_INDEX[step]].label}</p>
-          <p className="mt-0.5 text-xs text-text-secondary">{RC_CAL_STEPS[STEP_INDEX[step]].description}</p>
+          <p className="text-xs font-medium text-text-primary">{tr(`${INSTRUCTIONS[step]}.title`)}</p>
+          <p className="mt-0.5 text-xs text-text-secondary">{tr(`${INSTRUCTIONS[step]}.text`)}</p>
         </div>
       )}
 

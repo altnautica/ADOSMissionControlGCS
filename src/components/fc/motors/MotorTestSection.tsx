@@ -19,6 +19,8 @@ interface MotorTestSectionProps {
   protocol: DroneProtocol | null;
   /** The motors of this vehicle, each with the position that spins it. */
   plan: MotorTestPlan;
+  /** A changed frame has not taken effect: the names are the new frame's, the motors still the old one's. */
+  frameWaits?: boolean;
   /**
    * Hard-block flag. Motor test is genuinely unsafe in flight — never
    * allow it while armed regardless of user override.
@@ -27,7 +29,7 @@ interface MotorTestSectionProps {
   hardBlockMessage: string;
 }
 
-export function MotorTestSection({ protocol, plan, isHardBlocked, hardBlockMessage }: MotorTestSectionProps) {
+export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlocked, hardBlockMessage }: MotorTestSectionProps) {
   const tr = useTranslations("fcPanels.motorTestSection");
   const tBf = useTranslations("fcPanels.bfMotorTest");
   const [propsOff, setPropsOff] = useState(false);
@@ -127,6 +129,7 @@ export function MotorTestSection({ protocol, plan, isHardBlocked, hardBlockMessa
             disabled={testRunning}
           />
           {plan.kind === "positions" && <p className="text-xs text-text-tertiary">{tr("positionsHelp")}</p>}
+          {frameWaits && <p className="text-xs text-status-warning">{tr("frameWaits")}</p>}
           <div>
             <span className="text-xs text-text-secondary">{tr("throttleLabel", { value: testThrottle, max: MOTOR_TEST_MAX_THROTTLE })}</span>
             <Slider label={tr("throttle")} min={0} max={MOTOR_TEST_MAX_THROTTLE} value={testThrottle} onChange={setTestThrottle} />

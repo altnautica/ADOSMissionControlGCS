@@ -9,19 +9,29 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { clamp01, live, show, useLive, write } from "./live";
+import { clamp01, liveOutputs, show, useLive, write } from "./live";
 import type { FcValues, FcVisualProps } from "./types";
 import { Label, VisualFrame } from "./VisualFrame";
+
+/** PX4 groups its outputs by the hardware behind them, each group numbered from 1. */
+const PX4_BANKS = [
+  { bank: "main", prefix: "PWM_MAIN" },
+  { bank: "aux", prefix: "PWM_AUX" },
+  { bank: "can", prefix: "UAVCAN_EC" },
+] as const;
 
 export interface OutputMarks {
   /** Output number as the firmware counts it, from 1. */
   n: number;
+  bank?: (typeof PX4_BANKS)[number]["bank"];
   min?: number;
   trim?: number;
   max?: number;
 }
 
-const MAX_OUTPUTS = 16;
+const MOST_OUTPUTS = 32;
+/** Outputs one SERVO_OUTPUT_RAW message carries. */
+const PER_MESSAGE = 16;
 const LO = 800;
 const HI = 2200;
 const TOP = 30;
@@ -29,17 +39,26 @@ const TALL = 200;
 
 const y = (us: number) => TOP + TALL * (1 - clamp01((us - LO) / (HI - LO)));
 
-/** Outputs the vehicle describes: ArduPilot servo rows, or PX4 main outputs. */
+/** Outputs the vehicle describes: ArduPilot servo rows, or PX4's main, auxiliary and CAN outputs. An output with no function drives nothing and would only be noise. */
 export function outputMarks(values: FcValues): OutputMarks[] {
-  const rows: OutputMarks[] = [];
-  for (let n = 1; n <= MAX_OUTPUTS; n++) {
-    const ap = values.get(`SERVO${n}_FUNCTION`);
-    const px4 = values.get(`PWM_MAIN_FUNC${n}`);
-    // An output with no function drives nothing and would only be noise.
-    if (ap) rows.push({ n, min: values.get(`SERVO${n}_MIN`), trim: values.get(`SERVO${n}_TRIM`), max: values.get(`SERVO${n}_MAX`) });
-    else if (px4) rows.push({ n, min: values.get(`PWM_MAIN_MIN${n}`), max: values.get(`PWM_MAIN_MAX${n}`) });
-  }
-  return rows;
+  const numbers = Array.from({ length: MOST_OUTPUTS }, (_, i) => i + 1);
+  const servos = numbers.filter((n) => values.get(`SERVO${n}_FUNCTION`)).map((n) => ({
+    n, min: values.get(`SERVO${n}_MIN`), trim: values.get(`SERVO${n}_TRIM`), max: values.get(`SERVO${n}_MAX`),
+  }));
+  if (servos.length > 0) return servos;
+  return PX4_BANKS.flatMap(({ bank, prefix }) => numbers.filter((n) => values.get(`${prefix}_FUNC${n}`)).map((n) => ({
+    n,
+    bank,
+    // A CAN speed controller counts throttle steps, which have no place on a pulse axis.
+    ...(bank === "can" ? {} : { min: values.get(`${prefix}_MIN${n}`), max: values.get(`${prefix}_MAX${n}`) }),
+  })));
+}
+
+/** Which message reports an output, and where in it. PX4 does not say which one its CAN outputs are in. */
+export function outputSource({ n, bank }: Pick<OutputMarks, "n" | "bank">): { port: number; index: number } | null {
+  if (bank === "can") return null;
+  if (bank === "aux") return { port: 1, index: n - 1 };
+  return { port: Math.floor((n - 1) / PER_MESSAGE), index: (n - 1) % PER_MESSAGE };
 }
 
 /** The bars alone, for a page that knows its outputs from elsewhere. */
@@ -52,32 +71,35 @@ export function OutputBarsDrawing({ outputs, reported = true, none }: {
 }) {
   const t = useTranslations("fcVisuals.outputs");
   const nothing = none ?? t("none");
-  const bars = useRef(new Map<number, { bar: SVGRectElement | null; value: SVGTextElement | null }>());
+  const bars = useRef<({ bar: SVGRectElement | null; value: SVGTextElement | null } | undefined)[]>([]);
   const note = useRef<HTMLSpanElement>(null);
   const slot = Math.min(56, 360 / Math.max(outputs.length, 1));
   const width = Math.min(26, slot * 0.55);
   const left = 200 - (slot * outputs.length) / 2 + slot / 2;
+  const banks = [...new Set(outputs.map((o) => o.bank))];
+  /** Every group numbers from 1; only the main one alone needs no name. */
+  const named = banks.some((bank) => bank !== undefined && bank !== "main");
 
   useLive(() => {
-    const out = reported ? live("servoOutput") : null;
-    if (note.current) note.current.hidden = out !== null;
-    for (const [n, el] of bars.current) {
-      const us = out?.servos[n - 1];
-      show(el.bar, Boolean(us));
-      if (us && el.bar) {
+    let any = false;
+    outputs.forEach((o, i) => {
+      const el = bars.current[i];
+      const source = reported ? outputSource(o) : null;
+      const message = source && liveOutputs(source.port);
+      any ||= message !== null;
+      const us = source && message?.servos[source.index];
+      show(el?.bar ?? null, Boolean(us));
+      if (us && el?.bar) {
         const top = y(us);
         el.bar.setAttribute("y", String(top));
         el.bar.setAttribute("height", String(Math.max(2, TOP + TALL - top)));
       }
-      write(el.value, us ? String(us) : "—");
-    }
+      write(el?.value ?? null, us ? String(us) : "—");
+    });
+    if (note.current) note.current.hidden = any;
   });
-  const bind = (n: number, part: "bar" | "value") => (el: SVGRectElement | SVGTextElement | null) => {
-    const entry = bars.current.get(n) ?? { bar: null, value: null };
-    if (part === "bar") entry.bar = el as SVGRectElement | null;
-    else entry.value = el as SVGTextElement | null;
-    if (entry.bar || entry.value) bars.current.set(n, entry);
-    else bars.current.delete(n);
+  const bind = (i: number, part: "bar" | "value") => (el: SVGRectElement | SVGTextElement | null) => {
+    bars.current[i] = { bar: null, value: null, ...bars.current[i], [part]: el };
   };
 
   if (outputs.length === 0) {
@@ -88,7 +110,7 @@ export function OutputBarsDrawing({ outputs, reported = true, none }: {
     );
   }
   return (
-    <VisualFrame label={t("label", { count: outputs.length })} note={note} height={284}>
+    <VisualFrame label={t("label", { count: outputs.length })} note={note} height={named ? 300 : 284}>
       {[1000, 1500, 2000].map((us) => (
         <g key={us}>
           <line x1={24} x2={390} y1={y(us)} y2={y(us)} className="stroke-border-default" strokeDasharray="2 4" />
@@ -98,19 +120,24 @@ export function OutputBarsDrawing({ outputs, reported = true, none }: {
       {outputs.map((o, i) => {
         const x = left + i * slot + 8;
         return (
-          <g key={o.n}>
+          <g key={`${o.bank ?? ""}${o.n}`}>
             <rect x={x - width / 2} y={TOP} width={width} height={TALL} rx={4} className="fill-bg-tertiary" />
-            <rect ref={bind(o.n, "bar")} x={x - width / 2} width={width} rx={3} className="fill-accent-primary/80" style={{ display: "none" }} />
+            <rect ref={bind(i, "bar")} x={x - width / 2} width={width} rx={3} className="fill-accent-primary/80" style={{ display: "none" }} />
             {([o.min, o.max] as const).map((us, k) =>
               us === undefined ? null : (
                 <line key={k} x1={x - width / 2 - 3} x2={x + width / 2 + 3} y1={y(us)} y2={y(us)} className="stroke-text-primary" strokeWidth={2} />
               ),
             )}
             {o.trim !== undefined && <path d={`M${x + width / 2 + 1} ${y(o.trim)}l6 -4v8z`} className="fill-status-warning" />}
-            <Label x={x} y={TOP + TALL + 14} tone="ink" size={11} bold>{o.n}</Label>
-            {slot >= 26 && <Label x={x} y={TOP + TALL + 29} size={9} textRef={bind(o.n, "value")} />}
+            <Label x={x} y={TOP + TALL + 14} tone="ink" size={slot < 18 ? 8 : 11} bold>{o.n}</Label>
+            {slot >= 26 && <Label x={x} y={TOP + TALL + 29} size={9} textRef={bind(i, "value")} />}
           </g>
         );
+      })}
+      {named && banks.map((bank) => {
+        const first = outputs.findIndex((o) => o.bank === bank);
+        const count = outputs.filter((o) => o.bank === bank).length;
+        return bank && <Label key={bank} x={left + (first + (count - 1) / 2) * slot + 8} y={TOP + TALL + 46} size={10}>{t(`bank.${bank}`)}</Label>;
       })}
       <Label x={24} y={12} anchor="start" size={10}>{t("legend")}</Label>
     </VisualFrame>

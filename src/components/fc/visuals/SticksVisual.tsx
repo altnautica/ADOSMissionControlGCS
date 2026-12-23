@@ -30,9 +30,25 @@ export function stickChannels(values: FcValues, firmware: string | null): { roll
   };
 }
 
+/** Where each stick stands, -0.5 to 0.5, up and right positive; null where its channel is silent. */
+export function stickPositions(values: FcValues, firmware: string | null, channels: readonly number[] | undefined) {
+  const map = stickChannels(values, firmware);
+  const at = (axis: keyof typeof map) => {
+    const n = map[axis];
+    const us = channels?.[n - 1];
+    if (!us) return null;
+    const reversed = values.get(`RC${n}_REVERSED`) === 1 || (values.get(`RC${n}_REV`) ?? 1) < 0;
+    // ArduPilot reads a long pitch pulse as nose up, which is the stick pulled back.
+    const back = axis === "pitch" && firmware?.startsWith("ardupilot") === true;
+    return (pulse01(us) - 0.5) * (reversed === back ? 1 : -1);
+  };
+  return { roll: at("roll"), pitch: at("pitch"), throttle: at("throttle"), yaw: at("yaw") };
+}
+
 export function SticksVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.sticks");
-  const map = stickChannels(values, useVehicle().firmware);
+  const { firmware } = useVehicle();
+  const map = stickChannels(values, firmware);
   const left = useRef<SVGCircleElement>(null);
   const right = useRef<SVGCircleElement>(null);
   const bars = useRef<(SVGRectElement | null)[]>([]);
@@ -46,12 +62,13 @@ export function SticksVisual({ values }: FcVisualProps) {
     const move = (dot: SVGCircleElement | null, x: number | null, y: number | null) => {
       show(dot, x !== null && y !== null);
       if (dot && x !== null && y !== null) {
-        dot.setAttribute("cx", String((pulse01(x) - 0.5) * BOX));
-        dot.setAttribute("cy", String((0.5 - pulse01(y)) * BOX));
+        dot.setAttribute("cx", String(x * BOX));
+        dot.setAttribute("cy", String(-y * BOX));
       }
     };
-    move(left.current, us(map.yaw), us(map.throttle));
-    move(right.current, us(map.roll), us(map.pitch));
+    const sticks = stickPositions(values, firmware, rc?.channels);
+    move(left.current, sticks.yaw, sticks.throttle);
+    move(right.current, sticks.roll, sticks.pitch);
     for (let i = 0; i < CHANNELS; i++) {
       const v = us(i + 1);
       const bar = bars.current[i];
