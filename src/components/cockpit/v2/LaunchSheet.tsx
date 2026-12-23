@@ -47,6 +47,7 @@ import { useMissionStatus } from "@/lib/mission/use-mission-status";
 import { useSkillRegistry } from "@/lib/skills";
 import { skillDisplayLabel } from "@/lib/skills/skill-label";
 import { cn } from "@/lib/utils";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 import { useTranslations } from "next-intl";
 
 export type LaunchAfter = "hold" | "skill" | "mission" | "goto";
@@ -326,6 +327,7 @@ export function LaunchSheet({ droneId, pilot, onClose }: LaunchSheetProps) {
                 <span className="text-text-secondary">{specString(key)} (m)</span>
                 <input
                   type="number"
+                  onWheel={blurOnWheel}
                   value={gotoNE[i] ?? ""}
                   onChange={(e) => {
                     const v = e.target.value === "" ? null : Number(e.target.value);

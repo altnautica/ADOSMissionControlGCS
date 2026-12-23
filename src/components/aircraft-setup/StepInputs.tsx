@@ -11,6 +11,7 @@
 
 import { formatValue, optionText, setupImageUrl, setupText } from "@/lib/fc-setup/strings";
 import type { InputOption, SetupValue, StepInput } from "@/lib/fc-setup/types";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 import { cn } from "@/lib/utils";
 
 const CONTROL = "min-h-12 rounded-md border border-border-default bg-bg-primary px-3 text-sm text-text-primary";
@@ -28,6 +29,7 @@ export function InputField({ input, value, onChange }: { input: StepInput; value
         <span className="relative flex items-center">
           <input
             type="number"
+            onWheel={blurOnWheel}
             inputMode="decimal"
             value={value === null ? "" : String(value)}
             min={input.min ?? undefined}

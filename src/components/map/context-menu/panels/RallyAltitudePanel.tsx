@@ -9,6 +9,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 
 interface RallyAltitudePanelProps {
   /** Altitude field text, metres relative to home. */
@@ -28,6 +29,7 @@ export function RallyAltitudePanel({ alt, setAlt, onConfirm, onCancel }: RallyAl
         <label className="text-2xs text-text-tertiary w-12">{t("rally.altitude")}</label>
         <input
           type="number"
+          onWheel={blurOnWheel}
           value={alt}
           onChange={(e) => setAlt(e.target.value)}
           min={1}

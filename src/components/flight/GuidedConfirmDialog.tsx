@@ -24,6 +24,7 @@ import { FLY_HERE_ALTITUDE_M, parseFlyHereAltitude } from "@/lib/skills/builtins
 import { X, Navigation } from "lucide-react";
 import { haversineDistance } from "@/lib/geo/distance";
 import { specString } from "@/lib/cockpit/spec-strings";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 import { fmtDistance, fmtEta } from "@/lib/hud/format";
 import { useConfirmHold } from "@/components/cockpit/confirm/use-confirm-hold";
 import { HoldControl } from "@/components/cockpit/confirm/HoldControl";
@@ -222,6 +223,7 @@ function FlyHereDialog({
           <input
             id="fly-here-altitude"
             type="number"
+            onWheel={blurOnWheel}
             value={altitudeText}
             onChange={(e) => setAltitudeText(e.target.value)}
             min={FLY_HERE_ALTITUDE_M.min}

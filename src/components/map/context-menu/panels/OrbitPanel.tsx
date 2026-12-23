@@ -11,6 +11,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 
 export const ORBIT_RADIUS_MIN_M = 5;
 export const ORBIT_RADIUS_MAX_M = 500;
@@ -57,6 +58,7 @@ export function OrbitPanel({
         <label className="text-2xs text-text-tertiary w-12">{t("orbit.radius")}</label>
         <input
           type="number"
+          onWheel={blurOnWheel}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}

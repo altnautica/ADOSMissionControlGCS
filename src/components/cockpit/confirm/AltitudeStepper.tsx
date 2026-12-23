@@ -15,6 +15,7 @@ import { Minus, Plus } from "lucide-react";
 import type { ConfirmAltitude } from "@/lib/skills/types";
 import { parseTakeoffAltitude } from "@/lib/skills/builtins/takeoff";
 import { specString } from "@/lib/cockpit/spec-strings";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 
 /** The unit after the input: the spec's metre format with the number, which
  *  the input itself carries, left out. */
@@ -67,6 +68,7 @@ export function AltitudeStepper({ spec, value, onChange }: AltitudeStepperProps)
           <input
             id="skill-confirm-altitude"
             type="number"
+            onWheel={blurOnWheel}
             inputMode="decimal"
             min={spec.minM}
             max={spec.maxM}

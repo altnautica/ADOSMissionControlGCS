@@ -7,6 +7,7 @@ import { useGuidanceLine } from "@/components/flight/use-guidance-line";
 import { GUIDANCE_LENGTH_RANGE, GUIDANCE_WIDTH_RANGE } from "@/stores/settings/display-slice";
 import { Select } from "@/components/ui/select";
 import { ChevronDown, RotateCcw } from "lucide-react";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 
 interface LineConfig {
   id: string;
@@ -196,6 +197,7 @@ function DraftInput({
   return (
     <input
       {...inputProps}
+      onWheel={inputProps.type === "number" ? blurOnWheel : undefined}
       value={draft ?? String(value)}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}

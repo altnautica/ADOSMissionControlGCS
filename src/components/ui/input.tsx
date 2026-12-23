@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { blurOnWheel } from "./number-input-guard";
 import type { InputHTMLAttributes, ReactNode } from "react";
 
 interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
@@ -36,6 +37,10 @@ export function Input({ label, error, unit, className, id, ...props }: InputProp
             className
           )}
           {...props}
+          onWheel={(e) => {
+            if (props.type === "number") blurOnWheel(e);
+            props.onWheel?.(e);
+          }}
         />
         {unit && (
           <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-text-tertiary font-mono">

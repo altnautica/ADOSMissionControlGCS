@@ -12,6 +12,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 import { Toggle } from "@/components/ui/toggle";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
@@ -153,6 +154,7 @@ export function CameraCaptureFields({
             <span className="text-xs text-text-secondary">{t("exposure")}</span>
             <input
               type="number"
+              onWheel={blurOnWheel}
               min={1}
               step={1}
               value={draft.exposure}
@@ -165,6 +167,7 @@ export function CameraCaptureFields({
             <span className="text-xs text-text-secondary">{t("gain")}</span>
             <input
               type="number"
+              onWheel={blurOnWheel}
               step="any"
               value={draft.gain}
               onChange={(e) => set({ gain: e.target.value })}
@@ -176,6 +179,7 @@ export function CameraCaptureFields({
             <span className="text-xs text-text-secondary">{t("keyframe")}</span>
             <input
               type="number"
+              onWheel={blurOnWheel}
               min={0}
               max={MAX_KEYFRAME_INTERVAL}
               step={1}

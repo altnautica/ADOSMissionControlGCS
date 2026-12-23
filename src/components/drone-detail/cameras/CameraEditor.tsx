@@ -24,6 +24,7 @@ import {
 } from "@/lib/agent/camera-roster-types";
 import type { CameraPatch } from "@/lib/agent/camera-roster";
 import { cn } from "@/lib/utils";
+import { blurOnWheel } from "@/components/ui/number-input-guard";
 import {
   CameraCaptureFields,
   captureDraftFrom,
@@ -235,6 +236,7 @@ export function CameraEditor({
               </span>
               <input
                 type="number"
+                onWheel={blurOnWheel}
                 value={fov}
                 onChange={(e) => setFov(e.target.value)}
                 className={INPUT_CLASS}
@@ -246,6 +248,7 @@ export function CameraEditor({
               </span>
               <input
                 type="number"
+                onWheel={blurOnWheel}
                 value={mount}
                 onChange={(e) => setMount(e.target.value)}
                 className={INPUT_CLASS}

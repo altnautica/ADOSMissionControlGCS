@@ -88,3 +88,26 @@
 @utility duration-panel {
   transition-duration: var(--alt-dur-panel);
 }
+
+/* Native controls (date pickers, select arrows, scrollbars) follow the theme:
+   without this their glyphs are drawn black on every dark theme. */
+:root {
+  color-scheme: dark;
+}
+html[data-theme="light"],
+html[data-theme="solarized-light"],
+html[data-theme="catppuccin-latte"],
+html[data-theme="gruvbox-light"] {
+  color-scheme: light;
+}
+
+/* No native spinner: its arrows cover the digits and the unit in a narrow
+   field. The arrow keys still step the value. */
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
