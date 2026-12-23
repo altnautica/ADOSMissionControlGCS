@@ -18,7 +18,7 @@ import { countRows, useDraftPage } from "@/components/fc/workbench/use-draft-pag
 import { isFreeLogicCondition } from "@/lib/inav/lc-placement";
 import type { INavLogicCondition } from "@/lib/protocol/types/inav";
 import { cn } from "@/lib/utils";
-import { LOGIC_SLOTS, NO_CONDITIONS, readConditions, writeConditions } from "./logic-table";
+import { NO_CONDITIONS, readConditions, writeConditions } from "./logic-table";
 import { OperandCell, VariableStrip, useProgramStatus } from "./operands";
 import { LOGIC_OPERATION_OPTIONS } from "./programming-constants";
 
@@ -39,7 +39,7 @@ export function LogicConditionsPage() {
   const change = (slot: number, patch: Partial<INavLogicCondition>) => setDraft((d) => replaceAt(d, slot, patch));
   const activators = [
     { value: "-1", label: t("always") },
-    ...Array.from({ length: LOGIC_SLOTS }, (_, i) => ({ value: String(i), label: t("whileCondition", { n: i }) })),
+    ...draft.map((_, i) => ({ value: String(i), label: t("whileCondition", { n: i }) })),
   ];
   return (
     <FcPage id="inav-logic-conditions" title={tPage("logicConditions")} help={tPage("logicConditionsHelp")} {...page}>
@@ -52,7 +52,7 @@ export function LogicConditionsPage() {
           className="h-auto"
           trailing={
             <div className="flex items-center gap-3">
-              <span className="text-xs text-text-tertiary">{t("used", { used: rows.length, max: LOGIC_SLOTS })}</span>
+              <span className="text-xs text-text-tertiary">{t("used", { used: rows.length, max: draft.length })}</span>
               <Button variant="secondary" size="sm" icon={<Plus size={13} />} disabled={locked || !hasLoaded || nextFree < 0}
                 onClick={() => {
                   setOpened((o) => [...o, nextFree]);

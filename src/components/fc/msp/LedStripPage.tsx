@@ -15,6 +15,8 @@ import { Card } from "@/components/ui/card";
 import { NumberCell, Row, SelectCell, TABLE, optionsFrom, replaceAt } from "@/components/fc/workbench/controls";
 import { FcGroups, FcPage } from "@/components/fc/workbench/FcPage";
 import { accepted, countRows, mspOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
+import { FeatureOffNotice } from "@/components/fc/inav/FeatureOffNotice";
+import { INAV_FEATURE } from "@/components/fc/inav/inav-features";
 import { LedVisual } from "@/components/fc/visuals/LedVisual";
 import { useVehicle } from "@/components/fc/visuals/use-vehicle";
 import type { DroneProtocol } from "@/lib/protocol/types";
@@ -128,6 +130,7 @@ export function LedStripPage() {
       {...page}
     >
       <div className="flex flex-col gap-3">
+        <FeatureOffNotice bit={INAV_FEATURE.LED_STRIP} />
         <Card
           title={led ? t("ledN", { n: selected! }) : t("leds")}
           state={!hasLoaded ? "loading" : led ? "ready" : "empty"}

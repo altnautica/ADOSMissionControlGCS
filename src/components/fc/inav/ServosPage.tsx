@@ -10,10 +10,13 @@ import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { NumberCell, TABLE, replaceAt } from "@/components/fc/workbench/controls";
 import { FcPage } from "@/components/fc/workbench/FcPage";
+import { changedSlots } from "@/components/fc/msp/changed-slots";
 import { accepted, countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { OutputBarsDrawing } from "@/components/fc/visuals/OutputsVisual";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import type { INavServoConfig } from "@/lib/protocol/types/inav";
+import { FeatureOffNotice } from "./FeatureOffNotice";
+import { INAV_FEATURE } from "./inav-features";
 
 
 const EMPTY: INavServoConfig[] = [];
@@ -24,7 +27,8 @@ const RATE = 125;
 const DRAWN = 16;
 
 const read = (protocol: DroneProtocol) => inavOf(protocol).getServoConfigs();
-const write = async (protocol: DroneProtocol, draft: INavServoConfig[]) => accepted(await inavOf(protocol).setServoConfigs(draft));
+const write = async (protocol: DroneProtocol, draft: INavServoConfig[], saved: INavServoConfig[]) =>
+  accepted(await inavOf(protocol).setServoConfigs(changedSlots(draft, saved)));
 
 export function ServosPage() {
   const t = useTranslations("fcTables");
@@ -45,6 +49,7 @@ export function ServosPage() {
       visual={<OutputBarsDrawing reported={false} outputs={draft.slice(0, DRAWN).map((s, n) => ({ n, min: s.min, trim: s.middle, max: s.max }))} />}
       {...page}
     >
+      <div className="mb-3 empty:hidden"><FeatureOffNotice bit={INAV_FEATURE.OUTPUTS} /></div>
       <Card title={t("servoLimits")} state={!hasLoaded ? "loading" : draft.length === 0 ? "empty" : "ready"} emptyText={t("noServos")} className="h-auto">
         <table className={TABLE}>
           <thead>

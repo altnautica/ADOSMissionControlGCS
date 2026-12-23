@@ -17,9 +17,6 @@ export const PWM_RANGE_STEPS = 48;
 export const stepToPwm = (step: number) => 900 + step * 25;
 export const pwmToStep = (pwm: number) => Math.min(PWM_RANGE_STEPS, Math.max(0, Math.round((pwm - 900) / 25)));
 
-const AUX_CHANNELS = 14;
-export const AUX_OPTIONS = Array.from({ length: AUX_CHANNELS }, (_, i) => ({ value: String(i), label: `AUX ${i + 1}` }));
-
 /**
  * Which thumb a press at `step` grabs: the start thumb at or left of the
  * range, the end thumb at or right of it, otherwise the closer one.

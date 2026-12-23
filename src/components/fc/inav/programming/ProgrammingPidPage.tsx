@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { NumberCell, Row, ToggleCell, replaceAt } from "@/components/fc/workbench/controls";
 import { FcPage } from "@/components/fc/workbench/FcPage";
+import { changedSlots } from "@/components/fc/msp/changed-slots";
 import { accepted, countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { useLiveRead } from "@/components/fc/workbench/use-live-read";
 import type { DroneProtocol } from "@/lib/protocol/types";
@@ -22,7 +23,8 @@ const EMPTY: INavProgrammingPid[] = [];
 const MAX_GAIN = 32_767;
 
 const read = (protocol: DroneProtocol) => inavOf(protocol).downloadProgrammingPids();
-const write = async (protocol: DroneProtocol, draft: INavProgrammingPid[]) => accepted(await inavOf(protocol).uploadProgrammingPids(draft));
+const write = async (protocol: DroneProtocol, draft: INavProgrammingPid[], saved: INavProgrammingPid[]) =>
+  accepted(await inavOf(protocol).uploadProgrammingPids(changedSlots(draft, saved)));
 
 export function ProgrammingPidPage() {
   const t = useTranslations("fcTables");

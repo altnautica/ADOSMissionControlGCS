@@ -1,9 +1,49 @@
-import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
-import { selectTestProtocol } from "../../../../../tests/helpers/selected-drone";
+import { TEST_DRONE_ID, selectTestProtocol } from "../../../../../tests/helpers/selected-drone";
+import { ToastProvider } from "@/components/ui/toast";
+import { useDroneStore } from "@/stores/drone-store";
+import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { FeatureSwitches } from "../FeatureSwitches";
-import { refusedText } from "../SettingsPage";
+import { SettingsPage, refusedText } from "../SettingsPage";
+
+describe("all settings", () => {
+  const showPage = (minor: number) => {
+    const enumerate = vi.fn(async () => [{ name: "small_angle", value: "25" }]);
+    selectTestProtocol({
+      facets: { msp: { cliSettings: { enumerate } } }, getVehicleInfo: () => ({ mspApiVersion: { major: 1, minor } }),
+    });
+    renderWithIntl(<ToastProvider><SettingsPage /></ToastProvider>);
+    return enumerate;
+  };
+  const waiting = () => [...(useParamSafetyStore.getState().records.get(TEST_DRONE_ID)?.rebootRequired ?? [])];
+
+  beforeEach(() => {
+    useParamSafetyStore.getState().clear();
+    useDroneStore.setState({ connectionState: "connected", armState: "disarmed" });
+  });
+
+  it("are read when asked for, and then the board waits for a restart", async () => {
+    const enumerate = showPage(46);
+    expect(screen.getByText(/cannot arm again until it restarts/)).toBeTruthy();
+    expect(enumerate).not.toHaveBeenCalled();
+    expect(waiting()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Read settings" }));
+    await waitFor(() => expect(waiting()).toEqual(["All settings"]));
+    expect(enumerate).toHaveBeenCalledTimes(1);
+  });
+
+  it("ask for no restart of a board that restarts by itself", async () => {
+    const enumerate = showPage(45);
+    expect(screen.getByText(/restarts when the read is done/)).toBeTruthy();
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Read settings" });
+    fireEvent.click(button);
+    await waitFor(() => expect(enumerate).toHaveBeenCalled());
+    await waitFor(() => expect(button.disabled).toBe(false));
+    expect(waiting()).toEqual([]);
+  });
+});
 
 const NOTHING = new Set<string>();
 

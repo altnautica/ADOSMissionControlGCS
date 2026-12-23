@@ -7,15 +7,20 @@
  * @license GPL-3.0-only
  */
 
+import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { SelectCell, Row, replaceAt } from "@/components/fc/workbench/controls";
 import { FcPage, FcGroups } from "@/components/fc/workbench/FcPage";
+import { changedSlots } from "@/components/fc/msp/changed-slots";
 import { accepted, countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { PortsDiagram } from "@/components/fc/visuals/PortsVisual";
 import { useOptionLabels } from "@/lib/i18n/option-labels";
+import { noteRestartNeeded } from "@/lib/fc/vehicle-restart";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import type { INavOutputMappingExt2Entry, INavTimerOutputModeEntry } from "@/lib/protocol/types/inav";
+import { FeatureOffNotice } from "./FeatureOffNotice";
+import { INAV_FEATURE } from "./inav-features";
 import { TIMER_OUTPUT_MODE_OPTIONS, timerUsageLabel } from "./inav-output-mapping";
 
 
@@ -31,13 +36,16 @@ const read = async (protocol: DroneProtocol): Promise<Outputs> => {
   const [mapping, modes] = await Promise.all([inav.getOutputMapping(), inav.getTimerOutputModes()]);
   return { mapping, modes };
 };
-const write = async (protocol: DroneProtocol, draft: Outputs) => accepted(await inavOf(protocol).setTimerOutputMode(draft.modes));
 const count = (draft: Outputs, saved: Outputs) => countRows(draft.modes, saved.modes);
 
 export function OutputMappingPage() {
   const t = useTranslations("fcTables");
   const tPage = useTranslations("fcPages");
   const optionLabels = useOptionLabels();
+  const write = useCallback(async (protocol: DroneProtocol, draft: Outputs, saved: Outputs) => {
+    accepted(await inavOf(protocol).setTimerOutputMode(changedSlots(draft.modes, saved.modes).map(({ rule }) => rule)));
+    noteRestartNeeded(protocol, t("timerModes"));
+  }, [t]);
   const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<Outputs>({ id: "inav-output-mapping", initial: EMPTY, read, write, count });
   const outputs = draft.mapping.map((entry, i) => {
     const timer = draft.modes.findIndex((m) => m.timerId === entry.timerId);
@@ -50,6 +58,7 @@ export function OutputMappingPage() {
   });
   return (
     <FcPage id="inav-output-mapping" title={tPage("outputMapping")} help={tPage("outputMappingHelp")} visual={<PortsDiagram ports={outputs} />} {...page}>
+      <div className="mb-3 empty:hidden"><FeatureOffNotice bit={INAV_FEATURE.OUTPUTS} /></div>
       <FcGroups count={2}>
         <Card title={t("timerModes")} help={t("timerModesHelp")} state={!hasLoaded ? "loading" : draft.modes.length === 0 ? "empty" : "ready"} emptyText={t("noTimers")} className="h-auto">
           {draft.modes.map((entry, i) => {

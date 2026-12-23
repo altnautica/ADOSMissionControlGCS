@@ -10,64 +10,93 @@ import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { RemoveButton, Row, SelectCell, optionsFrom, removeAt, replaceAt } from "@/components/fc/workbench/controls";
+import { RemoveButton, Row, SelectCell, optionsFrom, replaceAt } from "@/components/fc/workbench/controls";
 import { FcGroups, FcPage } from "@/components/fc/workbench/FcPage";
 import { accepted, countRows, mspOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { AuxTracksVisual } from "@/components/fc/visuals/AuxTracksVisual";
 import { useVehicle } from "@/components/fc/visuals/use-vehicle";
 import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import type { DroneProtocol, MspAdjustmentRange } from "@/lib/protocol/types";
-import { ADJUSTMENT_SLOTS, BF_ADJUSTMENTS, INAV_ADJUSTMENTS } from "./adjustment-functions";
-import { AUX_OPTIONS, PwmRangeSlider, pwmToStep, stepToPwm } from "./PwmRangeSlider";
+import { BF_ADJUSTMENTS, INAV_ADJUSTERS, INAV_ADJUSTMENTS } from "./adjustment-functions";
+import { changedSlots } from "./changed-slots";
+import { PwmRangeSlider, pwmToStep, stepToPwm } from "./PwmRangeSlider";
+import { auxChannelCount, auxOptions, clearSlot, inUse, placeSlot } from "./range-slots";
 
+interface Adjustments {
+  /** Every slot of the vehicle's table. */
+  slots: MspAdjustmentRange[];
+  auxChannels: number;
+}
 
-const EMPTY: MspAdjustmentRange[] = [];
-const NEW: MspAdjustmentRange = { slotIndex: 0, auxChannelIndex: 0, rangeStart: 1300, rangeEnd: 1700, adjustmentFunction: 0, auxSwitchChannelIndex: 0 };
+const EMPTY: Adjustments = { slots: [], auxChannels: 0 };
+const CLEARED: MspAdjustmentRange = { slotIndex: 0, auxChannelIndex: 0, rangeStart: 900, rangeEnd: 900, adjustmentFunction: 0, auxSwitchChannelIndex: 0 };
+const ADJUSTERS = Array.from({ length: INAV_ADJUSTERS }, (_, i) => ({ value: String(i), label: String(i + 1) }));
 
-const read = async (protocol: DroneProtocol) => (await mspOf(protocol).getAdjustmentRanges()).filter((r) => r.rangeStart < r.rangeEnd);
-const write = async (protocol: DroneProtocol, draft: MspAdjustmentRange[]) => accepted(await mspOf(protocol).setAdjustmentRanges(draft));
+const read = async (protocol: DroneProtocol): Promise<Adjustments> => ({
+  slots: await mspOf(protocol).getAdjustmentRanges(),
+  auxChannels: await auxChannelCount(protocol),
+});
+const write = async (protocol: DroneProtocol, draft: Adjustments, saved: Adjustments) =>
+  accepted(await mspOf(protocol).setAdjustmentRanges(changedSlots(draft.slots, saved.slots)));
+const count = (draft: Adjustments, saved: Adjustments) => countRows(draft.slots, saved.slots);
+
+/** The number the fewest adjustments use, the lowest of them first. */
+function freeAdjuster(used: readonly MspAdjustmentRange[]): number {
+  const users = Array.from({ length: INAV_ADJUSTERS }, (_, n) => used.filter((r) => r.slotIndex === n).length);
+  return users.indexOf(Math.min(...users));
+}
 
 export function AdjustmentsPage() {
   const t = useTranslations("fcTables");
   const tPage = useTranslations("fcPages");
   const inav = useVehicle().firmware === "inav";
   const functions: readonly string[] = inav ? INAV_ADJUSTMENTS : BF_ADJUSTMENTS;
-  const slots = ADJUSTMENT_SLOTS[inav ? "inav" : "betaflight"];
   const rc = useFreshTelemetry("rc");
-  const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<MspAdjustmentRange[]>({ id: "adjustments", initial: EMPTY, read, write, count: countRows });
+  const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<Adjustments>({ id: "adjustments", initial: EMPTY, read, write, count });
+  const rows = draft.slots.flatMap((r, slot) => (inUse(r) ? [{ r, slot, before: saved.slots[slot] }] : []));
+  const channels = auxOptions(draft.auxChannels);
   const locked = page.loading || !hasLoaded;
-  const change = (i: number, patch: Partial<MspAdjustmentRange>) => setDraft((d) => replaceAt(d, i, patch));
+  const setSlots = (next: (now: MspAdjustmentRange[]) => MspAdjustmentRange[]) => setDraft((d) => ({ ...d, slots: next(d.slots) }));
+  const change = (slot: number, patch: Partial<MspAdjustmentRange>) => setSlots((now) => replaceAt(now, slot, patch));
+  // Where the table carries a centre and a scale, a cleared slot has neither.
+  const cleared = draft.slots[0]?.center === undefined ? CLEARED : { ...CLEARED, center: 0, scale: 0 };
+  const add = () => setSlots((now) => placeSlot(now, { ...cleared, rangeStart: 1300, rangeEnd: 1700, slotIndex: inav ? freeAdjuster(now.filter(inUse)) : 0 }));
   const name = (r: MspAdjustmentRange) => functions[r.adjustmentFunction] ?? t("functionN", { n: r.adjustmentFunction });
   return (
     <FcPage
       id="adjustments"
       title={tPage("adjustments")}
       help={tPage("adjustmentsHelp")}
-      visual={<AuxTracksVisual ranges={draft.map((r, i) => ({ id: String(i), aux: r.auxChannelIndex, from: r.rangeStart, to: r.rangeEnd, label: name(r) }))} />}
+      visual={<AuxTracksVisual ranges={rows.map(({ r, slot }) => ({ id: String(slot), aux: r.auxChannelIndex, from: r.rangeStart, to: r.rangeEnd, label: name(r) }))} />}
       {...page}
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
-          <Button variant="secondary" size="sm" icon={<Plus size={13} />} disabled={locked || draft.length >= slots} onClick={() => setDraft((d) => [...d, NEW])}>{t("addAdjustment")}</Button>
-          <span className="text-xs text-text-tertiary">{t("used", { used: draft.length, max: slots })}</span>
+          <Button variant="secondary" size="sm" icon={<Plus size={13} />} disabled={locked || rows.length >= draft.slots.length} onClick={add}>{t("addAdjustment")}</Button>
+          <span className="text-xs text-text-tertiary">{t("used", { used: rows.length, max: draft.slots.length })}</span>
         </div>
-        {!hasLoaded || draft.length === 0 ? (
+        {!hasLoaded || rows.length === 0 ? (
           <Card state={hasLoaded ? "empty" : "loading"} emptyText={t("noAdjustments")} />
         ) : (
-          <FcGroups count={draft.length}>
-            {draft.map((r, i) => (
-              <Card key={i} title={name(r)} className="h-auto" trailing={<RemoveButton label={t("removeAdjustment", { n: i + 1 })} disabled={locked} onClick={() => setDraft((d) => removeAt(d, i))} />}>
-                <Row label={t("changes")} changed={r.adjustmentFunction !== saved[i]?.adjustmentFunction}>
-                  <SelectCell label={t("changesN", { n: i + 1 })} value={r.adjustmentFunction} options={optionsFrom(functions)} disabled={locked} onChange={(adjustmentFunction) => change(i, { adjustmentFunction })} />
+          <FcGroups count={rows.length}>
+            {rows.map(({ r, slot, before }, i) => (
+              <Card key={slot} title={name(r)} className="h-auto" trailing={<RemoveButton label={t("removeAdjustment", { n: i + 1 })} disabled={locked} onClick={() => setSlots((now) => clearSlot(now, slot, saved.slots, cleared))} />}>
+                <Row label={t("changes")} changed={r.adjustmentFunction !== before?.adjustmentFunction}>
+                  <SelectCell label={t("changesN", { n: i + 1 })} value={r.adjustmentFunction} options={optionsFrom(functions)} disabled={locked} onChange={(adjustmentFunction) => change(slot, { adjustmentFunction })} />
                 </Row>
-                <Row label={t("adjustWith")} changed={r.auxSwitchChannelIndex !== saved[i]?.auxSwitchChannelIndex}>
-                  <SelectCell label={t("adjustWithN", { n: i + 1 })} value={r.auxSwitchChannelIndex} options={AUX_OPTIONS} disabled={locked} onChange={(auxSwitchChannelIndex) => change(i, { auxSwitchChannelIndex })} />
+                <Row label={t("adjustWith")} changed={r.auxSwitchChannelIndex !== before?.auxSwitchChannelIndex}>
+                  <SelectCell label={t("adjustWithN", { n: i + 1 })} value={r.auxSwitchChannelIndex} options={channels} disabled={locked} onChange={(auxSwitchChannelIndex) => change(slot, { auxSwitchChannelIndex })} />
                 </Row>
-                <Row label={t("activeWhile")} changed={r.auxChannelIndex !== saved[i]?.auxChannelIndex}>
-                  <SelectCell label={t("activeWhileN", { n: i + 1 })} value={r.auxChannelIndex} options={AUX_OPTIONS} disabled={locked} onChange={(auxChannelIndex) => change(i, { auxChannelIndex })} />
+                <Row label={t("activeWhile")} changed={r.auxChannelIndex !== before?.auxChannelIndex}>
+                  <SelectCell label={t("activeWhileN", { n: i + 1 })} value={r.auxChannelIndex} options={channels} disabled={locked} onChange={(auxChannelIndex) => change(slot, { auxChannelIndex })} />
                 </Row>
+                {inav && (
+                  <Row label={t("adjuster")} help={t("adjusterHelp")} changed={r.slotIndex !== before?.slotIndex}>
+                    <SelectCell label={t("adjusterN", { n: i + 1 })} value={r.slotIndex} options={ADJUSTERS} disabled={locked} onChange={(slotIndex) => change(slot, { slotIndex })} />
+                  </Row>
+                )}
                 <PwmRangeSlider name={name(r)} start={pwmToStep(r.rangeStart)} end={pwmToStep(r.rangeEnd)} activePwm={rc?.channels[r.auxChannelIndex + 4]} disabled={locked}
-                  onChange={(start, end) => change(i, { rangeStart: stepToPwm(start), rangeEnd: stepToPwm(end) })} />
+                  onChange={(start, end) => change(slot, { rangeStart: stepToPwm(start), rangeEnd: stepToPwm(end) })} />
               </Card>
             ))}
           </FcGroups>

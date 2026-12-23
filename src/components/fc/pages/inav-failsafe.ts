@@ -8,6 +8,7 @@
 
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { INavBatteryProfile } from "@/components/fc/workbench/ProfilePicker";
 import type { VehicleClass } from "@/lib/protocol/types";
 
 const FailsafeVisual = dynamic(() => import("@/components/fc/visuals/FailsafeVisual").then((m) => m.FailsafeVisual), { ssr: false });
@@ -21,6 +22,7 @@ export const inavFailsafePage: FcPageSpec = {
   title: "failsafe",
   help: "failsafeHelp",
   visual: FailsafeVisual,
+  actions: INavBatteryProfile,
   search: ["signal loss", "return to home", "rth", "link lost"],
   groups: [
     {

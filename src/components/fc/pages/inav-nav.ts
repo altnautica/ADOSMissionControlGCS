@@ -7,6 +7,7 @@
 
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { INavBatteryProfile } from "@/components/fc/workbench/ProfilePicker";
 import { COPTERS, PLANES, degrees, metres, millis, percent, pulse, speed } from "./inav-units";
 const ReturnVisual = dynamic(() => import("@/components/fc/visuals/ReturnVisual").then((m) => m.ReturnVisual), { ssr: false });
 
@@ -18,6 +19,7 @@ export const inavNavPage: FcPageSpec = {
   title: "navigation",
   help: "navigationHelp",
   visual: ReturnVisual,
+  actions: INavBatteryProfile,
   search: ["rth", "return to home", "landing", "climb rate", "launch", "loiter", "waypoint"],
   groups: [
     {

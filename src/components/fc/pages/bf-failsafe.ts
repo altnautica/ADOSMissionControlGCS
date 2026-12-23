@@ -6,6 +6,7 @@
 
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { API_2025_12, apiAtLeast } from "./bf-api";
 const FailsafeVisual = dynamic(() => import("@/components/fc/visuals/FailsafeVisual").then((m) => m.FailsafeVisual), { ssr: false });
 
 /** Betaflight keeps these times in tenths of a second. */
@@ -23,7 +24,11 @@ export const bfFailsafePage: FcPageSpec = {
       fields: [
         { param: "BF_FS_PROCEDURE", label: "failsafeProcedure" },
         { param: "BF_FS_THROTTLE", label: "landingThrottle", unit: "µs", step: 10, showWhen: (v) => v.get("BF_FS_PROCEDURE") === 0 },
-        { ...tenths("BF_FS_OFF_DELAY", "motorsOffDelay"), showWhen: (v) => v.get("BF_FS_PROCEDURE") === 0 },
+        {
+          param: "BF_FS_OFF_DELAY", label: "motorsOffDelay", unit: "s", showWhen: (v) => v.get("BF_FS_PROCEDURE") === 0,
+          // Whole seconds since the setting became `failsafe_landing_time`.
+          reads: (_, vehicle) => (apiAtLeast(vehicle, API_2025_12) ? { scale: 1, step: 1 } : { scale: 0.1, step: 0.1 }),
+        },
       ],
     },
     {

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NumberCell, TABLE, ToggleCell, asDegrees, replaceAt } from "@/components/fc/workbench/controls";
 import { FcPage } from "@/components/fc/workbench/FcPage";
+import { changedSlots } from "@/components/fc/msp/changed-slots";
 import { accepted, countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { INAV_LIMITS } from "@/lib/protocol/msp/msp-decoders-inav";
 import type { DroneProtocol } from "@/lib/protocol/types";
@@ -30,7 +31,8 @@ const slots = (known: readonly INavSafehome[]): INavSafehome[] =>
 const EMPTY = slots([]);
 
 const read = async (protocol: DroneProtocol) => slots(await inavOf(protocol).downloadSafehomes());
-const write = async (protocol: DroneProtocol, draft: INavSafehome[]) => accepted(await inavOf(protocol).uploadSafehomes(draft));
+const write = async (protocol: DroneProtocol, draft: INavSafehome[], saved: INavSafehome[]) =>
+  accepted(await inavOf(protocol).uploadSafehomes(changedSlots(draft, saved).map(({ rule }) => rule)));
 
 export function SafehomePage() {
   const t = useTranslations("fcTables");

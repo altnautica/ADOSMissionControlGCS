@@ -31,17 +31,22 @@ interface Osd {
   video: VideoSystem;
   /** As read: what the page does not edit is written back unchanged. */
   config: MspOsdConfig | null;
+  /** The canvas the board draws on; null on firmware that does not say. */
+  canvas: { cols: number; rows: number } | null;
 }
 
-const EMPTY: Osd = { elements: [], video: "AUTO", config: null };
+const EMPTY: Osd = { elements: [], video: "AUTO", config: null, canvas: null };
 
 const read = async (protocol: DroneProtocol): Promise<Osd> => {
-  const config = await mspOf(protocol).getOsdConfig();
+  const msp = mspOf(protocol);
+  const config = await msp.getOsdConfig();
+  const canvas = await msp.getOsdCanvas();
   return {
     // Positions arrive in `osd_items_e` order: the index is the element.
     elements: config.items.map((item, id) => decodePosition(item.position, id)),
     video: videoSystemFromCode(config.videoSystem),
     config,
+    canvas,
   };
 };
 const write = async (protocol: DroneProtocol, draft: Osd, saved: Osd) => {
@@ -62,7 +67,7 @@ const count = (draft: Osd, saved: Osd) => countRows(draft.elements, saved.elemen
 export function OsdPage() {
   const t = useTranslations("fcTables");
   const tPage = useTranslations("fcPages");
-  const { draft, setDraft, hasLoaded, page } = useDraftPage<Osd>({ id: "osd", initial: EMPTY, read, write, count });
+  const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<Osd>({ id: "osd", initial: EMPTY, read, write, count });
   const { elements, video, config } = draft;
   const profiles = Math.min(OSD_PROFILE_COUNT, config?.osdProfileCount ?? 1);
   const [picked, setPicked] = useState<number | null>(null);
@@ -72,7 +77,8 @@ export function OsdPage() {
   const locked = page.loading;
   const change = (id: number, patch: Partial<BfOsdElement>) =>
     setDraft((d) => ({ ...d, elements: d.elements.map((el) => (el.id === id ? { ...el, ...patch } : el)) }));
-  const [cols, rows] = [VIDEO_COLS[video], VIDEO_ROWS[video]];
+  // The board's canvas is that of the video system it runs now; another one brings its usual size.
+  const { cols, rows } = draft.canvas && video === saved.video ? draft.canvas : { cols: VIDEO_COLS[video], rows: VIDEO_ROWS[video] };
   const chosen = elements.find((el) => el.id === selected);
   const shown = useMemo(() => {
     const query = filter.toLowerCase();

@@ -8,6 +8,7 @@
  * @license GPL-3.0-only
  */
 
+import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { FcPage } from "@/components/fc/workbench/FcPage";
 import { INavMixerProfile } from "@/components/fc/workbench/ProfilePicker";
 import { countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { MixerVisual } from "@/components/fc/visuals/MixerVisual";
+import { noteRestartNeeded } from "@/lib/fc/vehicle-restart";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import type { INavMixer, INavServoMixerRule, MotorMixerRule } from "@/lib/protocol/types/inav";
 
@@ -55,17 +57,20 @@ const read = async (protocol: DroneProtocol): Promise<MixerTables> => {
   return { motors, servos, mixer };
 };
 
-const write = async (protocol: DroneProtocol, draft: MixerTables, saved: MixerTables) => {
-  const inav = inavOf(protocol);
-  if (countRows(draft.motors, saved.motors) > 0) await inav.uploadMotorMixer(draft.motors);
-  if (countRows(draft.servos, saved.servos) > 0) await inav.uploadServoMixer(draft.servos);
-};
-
 const count = (draft: MixerTables, saved: MixerTables) => countRows(draft.motors, saved.motors) + countRows(draft.servos, saved.servos);
 
 export function MixerPage() {
   const t = useTranslations("fcTables");
   const tPage = useTranslations("fcPages");
+  const write = useCallback(async (protocol: DroneProtocol, draft: MixerTables, saved: MixerTables) => {
+    const inav = inavOf(protocol);
+    if (countRows(draft.motors, saved.motors) > 0) {
+      await inav.uploadMotorMixer(draft.motors);
+      // The servo rules are loaded as they arrive, the motor ones at start.
+      noteRestartNeeded(protocol, t("motorRules"));
+    }
+    if (countRows(draft.servos, saved.servos) > 0) await inav.uploadServoMixer(draft.servos);
+  }, [t]);
   const { draft, setDraft, hasLoaded, page } = useDraftPage<MixerTables>({
     id: "inav-mixer-profile", initial: EMPTY, read, write, count,
     problem: ({ motors, servos }) => {

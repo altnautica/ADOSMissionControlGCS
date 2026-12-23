@@ -6,6 +6,7 @@
 
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcGroupSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { INavControlProfile } from "@/components/fc/workbench/ProfilePicker";
 import { COPTERS, PLANES } from "./inav-units";
 const ResponseVisual = dynamic(() => import("@/components/fc/visuals/ResponseVisual").then((m) => m.ResponseVisual), { ssr: false });
 
@@ -20,6 +21,7 @@ export const inavNavPidPage: FcPageSpec = {
   title: "navGains",
   help: "navGainsHelp",
   visual: ResponseVisual,
+  actions: INavControlProfile,
   search: ["position hold", "altitude hold", "navigation pid"],
   groups: [
     copter("mc-pos-xy", "holdPosition", gains("nav_mc_pos_xy", ["p"])),

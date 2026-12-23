@@ -13,6 +13,8 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { RingBuffer } from "@/lib/ring-buffer";
 import { cn } from "@/lib/utils";
+import { noteRestartNeeded } from "@/lib/fc/vehicle-restart";
+import { betaflightCli } from "@/lib/protocol/msp/cli-session";
 import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
 import { CommandLine, ConsolePage, OUTPUT } from "./Console";
 
@@ -82,7 +84,9 @@ export function CliPage() {
     if (count > 0) rows.scrollToIndex(count - 1, { align: "end" });
   }, [version, count, rows]);
 
-  const hint = firmwareType === "betaflight" || firmwareType === "inav" ? firmwareType : "messages";
+  // Older Betaflight leaves its command line the way iNav does: by restarting.
+  const restartsItself = firmwareType === "inav" || (firmwareType === "betaflight" && betaflightCli(protocol?.getVehicleInfo()?.mspApiVersion).exitReboots);
+  const hint = restartsItself ? "inav" : firmwareType === "betaflight" ? "betaflight" : "messages";
   return (
     <ConsolePage
       title={t("commandLine")}
@@ -126,7 +130,10 @@ export function CliPage() {
         onSend={(line) => {
           append(INFO, `> ${line}`);
           // The protocol turns the line into the firmware's own form.
-          protocol?.sendSerialData(line);
+          if (!protocol) return;
+          protocol.sendSerialData(line);
+          // Once its command line was open the board refuses to arm until it restarts.
+          if (hint === "betaflight") noteRestartNeeded(protocol, t("commandLine"));
         }}
       />
     </ConsolePage>

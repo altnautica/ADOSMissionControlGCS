@@ -7,6 +7,7 @@
 
 import dynamic from "next/dynamic";
 import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { MotorProfiles } from "@/components/fc/inav/MotorProfiles";
 const AirframeVisual = dynamic(() => import("@/components/fc/visuals/AirframeVisual").then((m) => m.AirframeVisual), { ssr: false });
 const MotorBench = dynamic(() => import("@/components/fc/motors/MotorBench").then((m) => m.MotorBench), { ssr: false });
 
@@ -18,6 +19,7 @@ export const inavMotorsPage: FcPageSpec = {
   title: "motors",
   help: "motorsHelp",
   visual: AirframeVisual,
+  actions: MotorProfiles,
   tools: MotorBench,
   search: ["esc", "dshot", "idle", "motor test"],
   groups: [

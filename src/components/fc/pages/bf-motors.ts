@@ -7,6 +7,7 @@
 
 import dynamic from "next/dynamic";
 import type { FcValues, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { API_4_2, apiAtLeast } from "./bf-api";
 const AirframeVisual = dynamic(() => import("@/components/fc/visuals/AirframeVisual").then((m) => m.AirframeVisual), { ssr: false });
 const MotorBench = dynamic(() => import("@/components/fc/motors/MotorBench").then((m) => m.MotorBench), { ssr: false });
 
@@ -43,6 +44,7 @@ export const bfMotorsPage: FcPageSpec = {
         { param: "BF_MOTOR_MAX_THROTTLE", label: "maxThrottle", unit: "µs", step: 10, showWhen: analog },
       ],
     },
-    { id: "loops", title: "loopRates", help: "loopRatesHelp", fields: [{ param: "BF_GYRO_SYNC_DENOM", label: "gyroDivider" }, { param: "BF_PID_PROCESS_DENOM", label: "pidDivider" }] },
+    // Newer firmware always runs the gyro at its full rate.
+    { id: "loops", title: "loopRates", help: "loopRatesHelp", fields: [{ param: "BF_GYRO_SYNC_DENOM", label: "gyroDivider", showWhen: (_, vehicle) => !apiAtLeast(vehicle, API_4_2) }, { param: "BF_PID_PROCESS_DENOM", label: "pidDivider" }] },
   ],
 };

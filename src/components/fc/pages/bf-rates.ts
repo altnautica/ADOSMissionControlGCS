@@ -8,6 +8,7 @@
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcGroupSpec, FcValues, FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { BfRateProfile } from "@/components/fc/workbench/ProfilePicker";
+const RateModelDefaults = dynamic(() => import("@/components/fc/betaflight/RateModelDefaults").then((m) => m.RateModelDefaults), { ssr: false });
 const RateCurveVisual = dynamic(() => import("@/components/fc/visuals/RateCurveVisual").then((m) => m.RateCurveVisual), { ssr: false });
 
 /** `rates_type`. */
@@ -38,6 +39,7 @@ export const bfRatesPage: FcPageSpec = {
   help: "bfRatesHelp",
   visual: RateCurveVisual,
   actions: BfRateProfile,
+  tools: RateModelDefaults,
   search: ["rates", "expo", "super rate", "throttle curve"],
   groups: [
     { id: "model", title: "rateModel", help: "rateModelHelp", fields: [{ param: "BF_RATES_TYPE", label: "rateModel" }] },

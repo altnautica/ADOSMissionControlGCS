@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
@@ -17,8 +17,12 @@ import { NumberCell, RemoveButton, Row, SelectCell, ToggleCell, asDegrees, optio
 import { FcPage } from "@/components/fc/workbench/FcPage";
 import { accepted, countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { GEOZONE_MAX, GEOZONE_SHAPE, GEOZONE_TYPE, GEOZONE_VERTICES_MAX, newZone, verticesUsed, zoneChanges, zoneProblem, zonesFromFc, type EditedZone } from "@/lib/inav/geozones";
+import { noteRestartNeeded } from "@/lib/fc/vehicle-restart";
+import { isMspRefusal } from "@/lib/protocol/msp/msp-serial-queue";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
+import { FeatureOffNotice } from "./FeatureOffNotice";
+import { INAV_FEATURE } from "./inav-features";
 import type { LatLng } from "@/components/fc/visuals/MapVisual";
 
 
@@ -28,19 +32,23 @@ const EMPTY: EditedZone[] = [];
 /** Centimetres; what a circle starts with. */
 const FIRST_RADIUS = 10_000;
 
-const read = async (protocol: DroneProtocol) => {
-  const { zones, vertices } = await inavOf(protocol).downloadGeozones();
-  return zonesFromFc(zones, vertices);
-};
-const write = async (protocol: DroneProtocol, draft: EditedZone[], saved: EditedZone[]) => {
-  const { zones, vertices } = zoneChanges(draft, saved);
-  accepted(await inavOf(protocol).uploadGeozones(zones, vertices));
-};
-
 export function GeozonePage() {
   const t = useTranslations("fcTables");
   const tPage = useTranslations("fcPages");
   const [picked, setPicked] = useState<number | null>(null);
+  const read = useCallback(async (protocol: DroneProtocol) => {
+    try {
+      const { zones, vertices } = await inavOf(protocol).downloadGeozones();
+      return zonesFromFc(zones, vertices);
+    } catch (err) {
+      throw isMspRefusal(err) ? new Error(t("geozonesNeed")) : err;
+    }
+  }, [t]);
+  const write = useCallback(async (protocol: DroneProtocol, draft: EditedZone[], saved: EditedZone[]) => {
+    const { zones, vertices } = zoneChanges(draft, saved);
+    accepted(await inavOf(protocol).uploadGeozones(zones, vertices));
+    noteRestartNeeded(protocol, tPage("geozones"));
+  }, [tPage]);
   const problemText = (zone: EditedZone) => {
     const problem = zoneProblem(zone);
     return problem && t(`zoneProblem.${problem}`, { n: zone.number + 1 });
@@ -94,6 +102,7 @@ export function GeozonePage() {
       {...page}
     >
       <div className="flex flex-col gap-3">
+        <FeatureOffNotice bit={INAV_FEATURE.GEOZONE} />
         <Card
           title={t("zones")}
           state={!hasLoaded ? "loading" : draft.length === 0 ? "empty" : "ready"}

@@ -26,5 +26,5 @@ export const INAV_ADJUSTMENTS = [
   "Mission number", "Altitude response",
 ] as const;
 
-/** MAX_ADJUSTMENT_RANGE_COUNT. */
-export const ADJUSTMENT_SLOTS = { betaflight: 30, inav: 20 } as const;
+/** iNav's MAX_SIMULTANEOUS_ADJUSTMENT_COUNT: of the adjustments that share a number only the first active one works. */
+export const INAV_ADJUSTERS = 4;

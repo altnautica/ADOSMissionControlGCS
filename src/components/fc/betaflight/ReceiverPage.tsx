@@ -8,7 +8,7 @@
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
+import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { NumberCell, Row, SelectCell, ToggleCell, optionsFrom } from "@/components/fc/workbench/controls";
@@ -16,6 +16,7 @@ import { FcGroups, FcPage } from "@/components/fc/workbench/FcPage";
 import type { FcValues } from "@/components/fc/workbench/page-spec";
 import { accepted, mspOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { SticksVisual } from "@/components/fc/visuals/SticksVisual";
+import { noteRestartNeeded } from "@/lib/fc/vehicle-restart";
 import type { BfRxConfig, DroneProtocol } from "@/lib/protocol/types";
 import { BF_SERIALRX_PROVIDERS, RX_MAP_CHANNELS, isRxMapPermutation } from "./receiver-config";
 
@@ -51,15 +52,14 @@ export function ReceiverPage() {
   const tField = useTranslations("fcFields");
   const tPage = useTranslations("fcPages");
   // The serial receiver opens at start: a new protocol waits for one.
-  const [waiting, setWaiting] = useState(false);
-  const [write] = useState(() => async (protocol: DroneProtocol, draft: Receiver, saved: Receiver) => {
+  const write = useCallback(async (protocol: DroneProtocol, draft: Receiver, saved: Receiver) => {
     const msp = mspOf(protocol);
     if (draft.config && changedFields(draft, saved).length > 0) {
       accepted(await msp.setRxConfig(draft.config));
-      if (draft.config.serialrxProvider !== saved.config?.serialrxProvider) setWaiting(true);
+      if (draft.config.serialrxProvider !== saved.config?.serialrxProvider) noteRestartNeeded(protocol, tField("receiverProtocol"));
     }
     if (!sameMap(draft, saved)) accepted(await msp.setRxMap(draft.map));
-  });
+  }, [tField]);
   const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<Receiver>({
     id: "receiver", initial: EMPTY, read, write, count,
     problem: ({ map }) => (map.length === 0 || isRxMapPermutation(map) ? null : t("mapRepeats")),
@@ -80,7 +80,6 @@ export function ReceiverPage() {
     <FcPage id="receiver" title={tPage("receiver")} help={tPage("receiverHelp")} visual={<SticksVisual values={NO_VALUES} dirty={NOTHING} set={() => undefined} />} {...page}>
       {!hasLoaded || !config ? <Card state="loading" /> : (
         <div className="flex flex-col gap-3">
-          {waiting && <p className="rounded-md bg-status-warning/10 px-3 py-2 text-xs text-status-warning">{t("receiverRestart")}</p>}
           <FcGroups count={3}>
             <Card title={t("receiverInput")} className="h-auto">
               <Row label={tField("receiverProtocol")} changed={isChanged("serialrxProvider")}>

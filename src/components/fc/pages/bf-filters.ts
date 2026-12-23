@@ -9,7 +9,18 @@ import dynamic from "next/dynamic";
 import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { BfPidProfile } from "@/components/fc/workbench/ProfilePicker";
 import { hertz } from "./inav-units";
+import { ordered } from "./ordered";
 const FilterVisual = dynamic(() => import("@/components/fc/visuals/FilterVisual").then((m) => m.FilterVisual), { ssr: false });
+
+/** What the flight controller switches off by itself when it stores the settings. */
+const pairs = ordered([
+  { below: "BF_GYRO_LPF_DYN_MIN_HZ", above: "BF_GYRO_LPF_DYN_MAX_HZ" },
+  { below: "BF_DTERM_LPF_DYN_MIN_HZ", above: "BF_DTERM_LPF_DYN_MAX_HZ" },
+  { below: "BF_DYN_NOTCH_MIN_HZ", above: "BF_DYN_NOTCH_MAX_HZ" },
+  { below: "BF_GYRO_NOTCH_CUTOFF", above: "BF_GYRO_NOTCH_HZ", strict: true, offAt: 0, says: "notchCutoffBelowCentre" },
+  { below: "BF_GYRO_NOTCH2_CUTOFF", above: "BF_GYRO_NOTCH2_HZ", strict: true, offAt: 0, says: "notchCutoffBelowCentre" },
+  { below: "BF_DTERM_NOTCH_CUTOFF", above: "BF_DTERM_NOTCH_HZ", strict: true, offAt: 0, says: "notchCutoffBelowCentre" },
+]);
 
 export const bfFiltersPage: FcPageSpec = {
   id: "bf-filters",
@@ -17,6 +28,7 @@ export const bfFiltersPage: FcPageSpec = {
   help: "filtersHelp",
   visual: FilterVisual,
   actions: BfPidProfile,
+  problem: pairs,
   search: ["gyro", "notch", "low pass", "vibration", "dterm", "rpm filter"],
   groups: [
     {

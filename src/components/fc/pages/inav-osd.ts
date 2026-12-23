@@ -7,6 +7,7 @@
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { OsdFontUpload } from "@/components/fc/osd/OsdFontUpload";
+const OsdLayouts = dynamic(() => import("@/components/fc/inav/OsdLayouts").then((m) => m.OsdLayouts), { ssr: false });
 const OsdVisual = dynamic(() => import("@/components/fc/visuals/OsdVisual").then((m) => m.OsdVisual), { ssr: false });
 
 const alarm = (name: string, label: string, unit: string, scale?: number, step = 1): FcFieldSpec => ({ param: `osd_${name}`, label, unit, scale, step });
@@ -17,7 +18,8 @@ export const inavOsdPage: FcPageSpec = {
   help: "osdHelp",
   visual: OsdVisual,
   actions: OsdFontUpload,
-  search: ["on-screen display", "alarm", "units", "crosshair", "video system"],
+  tools: OsdLayouts,
+  search: ["on-screen display", "alarm", "units", "crosshair", "video system", "layout", "elements"],
   groups: [
     {
       id: "display", title: "osdDisplay",
