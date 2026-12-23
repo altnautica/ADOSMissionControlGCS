@@ -37,21 +37,49 @@ describe("battery marks", () => {
 });
 
 describe("failsafe rows", () => {
-  const row = (rows: ReturnType<typeof failsafeRows>, id: string) => rows.find((r) => r.id === id);
+  /** The row of one trigger: whether it is off, and the parameter that decides. */
+  const row = (id: string, values: Record<string, number>, vehicleClass = "copter") => {
+    const found = failsafeRows(params(values), vehicleClass).find((r) => r.id === id);
+    return found && [found.off, found.param];
+  };
 
   it("marks a trigger that is switched off, by each firmware's own off value", () => {
-    expect(row(failsafeRows(params({ FS_THR_ENABLE: 0 })), "radio")?.off).toBe(true);
-    // Plane: 3 disables the short action, 0 is a real one; THR_FAILSAFE gates it.
-    expect(row(failsafeRows(params({ FS_SHORT_ACTN: 0, THR_FAILSAFE: 1 })), "radio")?.off).toBe(false);
-    expect(row(failsafeRows(params({ FS_SHORT_ACTN: 3, THR_FAILSAFE: 1 })), "radio")?.off).toBe(true);
-    expect(row(failsafeRows(params({ FS_SHORT_ACTN: 0, THR_FAILSAFE: 0 })), "radio")?.off).toBe(true);
+    expect(row("radio", { FS_THR_ENABLE: 0 })).toEqual([true, "FS_THR_ENABLE"]);
+    // Plane: 3 disables the short action, 0 is a real one; THR_FAILSAFE gates it, and its 2 takes no action.
+    expect(row("radio", { FS_SHORT_ACTN: 0, THR_FAILSAFE: 1 }, "plane")).toEqual([false, "FS_SHORT_ACTN"]);
+    expect(row("radio", { FS_SHORT_ACTN: 3, THR_FAILSAFE: 1 }, "plane")![0]).toBe(true);
+    expect(row("radio", { FS_SHORT_ACTN: 0, THR_FAILSAFE: 0 }, "plane")![0]).toBe(true);
+    expect(row("radio", { FS_SHORT_ACTN: 0, THR_FAILSAFE: 2 }, "plane")![0]).toBe(true);
     // iNav: 0 is Land, 3 is None.
-    expect(row(failsafeRows(params({ failsafe_procedure: 0 })), "radio")?.off).toBe(false);
-    expect(row(failsafeRows(params({ failsafe_procedure: 3 })), "radio")?.off).toBe(true);
+    expect(row("radio", { failsafe_procedure: 0 })![0]).toBe(false);
+    expect(row("radio", { failsafe_procedure: 3 })![0]).toBe(true);
+  });
+
+  it("shows the action a rover takes, for the radio and the ground station", () => {
+    const rover = { FS_THR_ENABLE: 1, FS_GCS_ENABLE: 1 };
+    for (const id of ["radio", "groundStation"]) {
+      expect(row(id, { ...rover, FS_ACTION: 2 }, "rover")).toEqual([false, "FS_ACTION"]);
+      expect(row(id, { ...rover, FS_ACTION: 0 }, "rover")).toEqual([true, "FS_ACTION"]);
+      expect(row(id, { FS_THR_ENABLE: 0, FS_GCS_ENABLE: 0, FS_ACTION: 2 }, "rover")![0]).toBe(true);
+    }
+  });
+
+  it("has no battery failsafe without a level to trigger on, and shows one that only warns", () => {
+    expect(row("batteryLow", { BATT_FS_LOW_ACT: 2, BATT_LOW_VOLT: 0, BATT_LOW_MAH: 0 })![0]).toBe(true);
+    expect(row("batteryLow", { BATT_FS_LOW_ACT: 2, BATT_LOW_VOLT: 0, BATT_LOW_MAH: 500 })![0]).toBe(false);
+    expect(row("batteryCritical", { BATT_FS_CRT_ACT: 1, BATT_CRT_VOLT: 0, BATT_CRT_MAH: 0 })![0]).toBe(true);
+    expect(row("batteryLow", { BATT_FS_LOW_ACT: 0, BATT_LOW_VOLT: 14, BATT_LOW_MAH: 0 })![0]).toBe(false);
+  });
+
+  it("does not call a report off, where 0 is one", () => {
+    expect(row("position", { FS_EKF_ACTION: 0 }, "copter")![0]).toBe(false);
+    expect(row("position", { FS_EKF_ACTION: 0 }, "rover")![0]).toBe(true);
+    expect(row("fence", { FENCE_ACTION: 0, FENCE_ENABLE: 1 })![0]).toBe(false);
+    expect(row("fence", { GF_ACTION: 0 })![0]).toBe(true);
   });
 
   it("leaves out a trigger the vehicle does not have", () => {
-    expect(failsafeRows(params({ FENCE_ACTION: 1, FENCE_ENABLE: 0 })).map((r) => [r.id, r.off])).toEqual([["fence", true]]);
+    expect(failsafeRows(params({ FENCE_ACTION: 1, FENCE_ENABLE: 0 }), "copter").map((r) => [r.id, r.off])).toEqual([["fence", true]]);
   });
 
   it("reads the outcome from the option's words", () => {
@@ -113,6 +141,14 @@ describe("airframe", () => {
 describe("return profile", () => {
   it("uses the mission speed where ArduPilot stores 0", () => {
     expect(returnProfile(params({ RTL_ALT_M: 30, RTL_SPEED_MS: 0, WP_SPD: 10, RTL_LOIT_TIME: 5000 }))).toMatchObject({ height: 30, cruise: 10, wait: 5 });
+  });
+
+  it("draws a quadplane by the way it comes back", () => {
+    const quadplane = { RTL_ALTITUDE: 100, LAND_FLARE_ALT: 3, Q_RTL_ALT: 15, Q_LAND_FINAL_ALT: 6, Q_WP_SPD: 5 };
+    for (const mode of [0, 1, 2]) {
+      expect(returnProfile(params({ ...quadplane, Q_RTL_MODE: mode }))).toMatchObject({ height: 100, slowBelow: 3, hover: false });
+    }
+    expect(returnProfile(params({ ...quadplane, Q_RTL_MODE: 3 }))).toMatchObject({ height: 15, slowBelow: 6, cruise: 5, hover: true });
   });
 
   it("converts iNav centimetres", () => {

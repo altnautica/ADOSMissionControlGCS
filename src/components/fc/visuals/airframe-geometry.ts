@@ -99,6 +99,13 @@ export function rotorsOf(values: FcValues): Rotor[] {
 
 /** Frame classes that are helicopters. */
 export const HELI_CLASSES: readonly number[] = [6, 11, 13];
+/** MAV_TYPE_HELICOPTER. */
+const MAV_HELICOPTER = 4;
+
+/** A helicopter by its own report or by its frame class: it has a swashplate where others have motors. */
+export function isHelicopter(vehicleType: number | null | undefined, params: Pick<FcValues, "get"> | null): boolean {
+  return vehicleType === MAV_HELICOPTER || HELI_CLASSES.includes(params?.get("FRAME_CLASS") ?? -1);
+}
 
 export function silhouetteOf(values: FcValues, vehicleClass: string | null): Silhouette {
   if (values.get("Q_TAILSIT_ENABLE") === 1 || values.get("VT_TYPE") === 0) return "tailsitter";

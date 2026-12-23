@@ -42,6 +42,15 @@ describe("setupReadiness", () => {
     });
   });
 
+  it("flags a lost radio link that ends in no action, by each vehicle's own setting", () => {
+    const issue = (entries: Record<string, number>) => card("safety", { params: new Map(Object.entries(entries)), sensors: sensors(PREARM, PREARM) }).issue;
+    expect(issue({ THR_FAILSAFE: 1, FS_SHORT_ACTN: 0 })).toBeUndefined();
+    expect(issue({ THR_FAILSAFE: 0, FS_SHORT_ACTN: 0 })).toBe("radioFailsafeOff");
+    expect(issue({ THR_FAILSAFE: 2, FS_SHORT_ACTN: 0 })).toBe("radioFailsafeOff");
+    expect(issue({ FS_THR_ENABLE: 1, FS_ACTION: 2 })).toBeUndefined();
+    expect(issue({ FS_THR_ENABLE: 1, FS_ACTION: 0 })).toBe("radioFailsafeOff");
+  });
+
   it("believes the current pre-arm verdict over failures named earlier", () => {
     const prearm = ["PreArm: Compass not calibrated"];
     expect(card("safety", { prearm })).toMatchObject({ state: "attention", detail: "Compass not calibrated", issue: "notReadyToArm" });

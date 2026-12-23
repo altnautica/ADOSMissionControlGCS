@@ -20,7 +20,12 @@ export interface ReturnProfile {
   slowBelow: number | null;
   descend: number | null;
   touchdown: number | null;
+  /** Comes back and lands on its lift motors, although it has a wing. */
+  hover: boolean;
 }
+
+/** `Q_RTL_MODE`: return on the lift motors instead of flying home. */
+const QRTL_ALWAYS = 3;
 
 const scaled = (values: FcValues, ...names: (string | [string, number])[]): number | null => {
   for (const entry of names) {
@@ -35,13 +40,27 @@ const scaled = (values: FcValues, ...names: (string | [string, number])[]): numb
 const speedOr = (values: FcValues, name: string, fallback: string): number | null => values.get(name) || (values.get(fallback) ?? null);
 
 export function returnProfile(values: FcValues): ReturnProfile {
+  if (values.get("Q_RTL_MODE") === QRTL_ALWAYS) {
+    return {
+      height: scaled(values, "Q_RTL_ALT"),
+      cruise: scaled(values, "Q_WP_SPD"),
+      wait: null,
+      slowBelow: scaled(values, "Q_LAND_FINAL_ALT"),
+      descend: scaled(values, "Q_WP_SPD_DN"),
+      touchdown: scaled(values, "Q_LAND_FINAL_SPD"),
+      hover: true,
+    };
+  }
+  const height = scaled(values, "RTL_ALT_M", "RTL_RETURN_ALT", "RTL_ALTITUDE", ["nav_rth_altitude", 0.01]);
   return {
-    height: scaled(values, "RTL_ALT_M", "RTL_RETURN_ALT", "Q_RTL_ALT", "RTL_ALTITUDE", ["nav_rth_altitude", 0.01]),
+    hover: false,
+    // A plane stores -1 for "stay at the height it has".
+    height: height !== null && height < 0 ? null : height,
     cruise: speedOr(values, "RTL_SPEED_MS", "WP_SPD") ?? scaled(values, "MPC_XY_CRUISE", "AIRSPEED_CRUISE", "FW_AIRSPD_TRIM", ["nav_auto_speed", 0.01]),
     wait: scaled(values, ["RTL_LOIT_TIME", 0.001], "RTL_LAND_DELAY"),
-    slowBelow: scaled(values, "LAND_ALT_LOW_M", "MPC_LAND_ALT2", "Q_LAND_FINAL_ALT", "LAND_FLARE_ALT", ["nav_land_slowdown_minalt", 0.01]),
+    slowBelow: scaled(values, "LAND_ALT_LOW_M", "MPC_LAND_ALT2", "LAND_FLARE_ALT", ["nav_land_slowdown_minalt", 0.01]),
     descend: speedOr(values, "LAND_SPD_HIGH_MS", "WP_SPD_DN") ?? scaled(values, "MPC_Z_V_AUTO_DN", ["nav_land_maxalt_vspd", 0.01]),
-    touchdown: scaled(values, "LAND_SPD_MS", "MPC_LAND_SPEED", "Q_LAND_FINAL_SPD", ["nav_land_minalt_vspd", 0.01]),
+    touchdown: scaled(values, "LAND_SPD_MS", "MPC_LAND_SPEED", ["nav_land_minalt_vspd", 0.01]),
   };
 }
 
@@ -52,7 +71,8 @@ export function ReturnVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.return");
   const { vehicleClass } = useVehicle();
   const r = returnProfile(values);
-  const winged = (firstOf(values, "LAND_FLARE_ALT", "FW_AIRSPD_TRIM") !== null && !values.has("LAND_SPD_MS")) || (vehicleClass === "plane" && values.has("nav_rth_altitude"));
+  const wingLands = (firstOf(values, "LAND_FLARE_ALT", "FW_AIRSPD_TRIM") !== null && !values.has("LAND_SPD_MS")) || (vehicleClass === "plane" && values.has("nav_rth_altitude"));
+  const winged = wingLands && !r.hover;
   const slowY = r.slowBelow !== null && r.height ? GROUND - Math.min(0.75, Math.max(0.12, r.slowBelow / r.height)) * (GROUND - TOP) : null;
   const way = winged ? `M330 170C312 110 300 ${TOP} 270 ${TOP}H180C130 ${TOP} 120 ${GROUND - 10} 56 ${GROUND - 4}` : `M330 170V${TOP}H92V${GROUND - 6}`;
   return (

@@ -65,6 +65,17 @@ const NOT_A_SENSOR: Record<string, true> = {
 
 const MODE_SLOTS = 6;
 
+/**
+ * Settings that leave a lost radio link without an answer. ArduPilot's switch
+ * can be off, a rover's action can be "Nothing", and Plane's 2 stops reading
+ * the dead receiver without acting on it.
+ */
+const RADIO_FAILSAFE_OFF: Readonly<Record<string, readonly number[]>> = {
+  FS_THR_ENABLE: [0],
+  THR_FAILSAFE: [0, 2],
+  FS_ACTION: [0],
+};
+
 export function setupReadiness(input: ReadinessInput): Readiness[] {
   const { info, params, sensors, rc, battery, liveOutputs, flightMode, arming, prearm } = input;
   const family = firmwareFamily(info.firmwareType);
@@ -160,8 +171,12 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
   const verdict = bit("pre_arm_check");
   const blocked = arming ? !arming.okToArm : verdict?.present ? verdict.status === "error" : prearm.length > 0;
   const passes = arming ? arming.okToArm : verdict?.status === "healthy";
-  const radioAction = param("FS_THR_ENABLE", "FS_SHORT_ACTN", "NAV_RCL_ACT", "failsafe_procedure");
-  const unprotected = radioAction?.[0] === "FS_THR_ENABLE" && radioAction[1] === 0;
+  const radioOff = Object.entries(RADIO_FAILSAFE_OFF).flatMap(([name, offs]) => {
+    const found = param(name);
+    return found && offs.includes(found[1]) ? [found] : [];
+  }).at(0);
+  const radioAction = radioOff ?? param("FS_ACTION", "FS_THR_ENABLE", "FS_SHORT_ACTN", "NAV_RCL_ACT", "failsafe_procedure");
+  const unprotected = radioOff !== undefined;
   const reason = arming ? arming.blockers.join(", ") : prearm.at(-1)?.replace(/^PreArm:\s*/, "");
   const safety: Readiness = {
     id: "safety",

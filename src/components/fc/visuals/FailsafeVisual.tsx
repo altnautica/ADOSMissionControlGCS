@@ -11,8 +11,10 @@
 import { useTranslations } from "next-intl";
 import { ArrowRight, BatteryLow, Compass, Hexagon, Home, OctagonX, Pause, PlaneLanding, Radio, RadioTower, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import type { VehicleClass } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
 import type { FcValues, FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
 import { firstOf, shown } from "./VisualFrame";
 
 interface TriggerSpec {
@@ -20,20 +22,26 @@ interface TriggerSpec {
   icon: LucideIcon;
   /** Parameter names that hold the action, by firmware; the first present wins. */
   action: readonly string[];
-  /** On or off lives elsewhere: the trigger is off while this one is 0. */
-  enable?: readonly string[];
+  /** On or off lives elsewhere: these parameters, with the values that switch the trigger off. */
+  enable?: Readonly<Record<string, readonly number[]>>;
+  /** The levels it watches; with every one at 0 there is nothing to trigger on. */
+  limits?: readonly string[];
   /** When it counts as failed: unit, decimals, and what one stored step is worth. */
   after?: readonly (readonly [name: string, unit: string, digits?: number, step?: number])[];
   /** Action values that switch the trigger off. Default: 0. */
   off?: Readonly<Record<string, readonly number[]>>;
+  /** Vehicles on which action 0 still reports the event, where others do nothing. */
+  zeroReports?: readonly VehicleClass[];
 }
 
 export const FAILSAFE_TRIGGERS: readonly TriggerSpec[] = [
   {
     id: "radio",
     icon: Radio,
-    action: ["FS_THR_ENABLE", "NAV_RCL_ACT", "FS_SHORT_ACTN", "failsafe_procedure", "BF_FS_PROCEDURE"],
-    enable: ["THR_FAILSAFE"],
+    // A rover's FS_THR_ENABLE only switches it on; FS_ACTION says what follows.
+    action: ["FS_ACTION", "FS_THR_ENABLE", "NAV_RCL_ACT", "FS_SHORT_ACTN", "failsafe_procedure", "BF_FS_PROCEDURE"],
+    // THR_FAILSAFE 2 ignores the dead receiver and takes no action.
+    enable: { THR_FAILSAFE: [0, 2], FS_THR_ENABLE: [0] },
     after: [["COM_RC_LOSS_T", "s", 1], ["RC_FS_TIMEOUT", "s", 1], ["FS_THR_VALUE", "µs"], ["THR_FS_VALUE", "µs"], ["failsafe_delay", "s", 1, 0.1], ["BF_FS_DELAY", "s", 1, 0.1]],
     // 3 disables Plane's short action and is "none" on iNav; Betaflight has no off.
     off: { FS_SHORT_ACTN: [3], failsafe_procedure: [3], BF_FS_PROCEDURE: [], NAV_RCL_ACT: [] },
@@ -41,21 +49,30 @@ export const FAILSAFE_TRIGGERS: readonly TriggerSpec[] = [
   {
     id: "groundStation",
     icon: RadioTower,
-    action: ["NAV_DLL_ACT", "FS_LONG_ACTN", "FS_GCS_ENABLE"],
-    enable: ["FS_GCS_ENABL"],
+    action: ["FS_ACTION", "NAV_DLL_ACT", "FS_LONG_ACTN", "FS_GCS_ENABLE"],
+    enable: { FS_GCS_ENABL: [0], FS_GCS_ENABLE: [0] },
     after: [["COM_DL_LOSS_T", "s"], ["FS_LONG_TIMEOUT", "s"], ["FS_GCS_TIMEOUT", "s"]],
   },
   {
     id: "batteryLow",
     icon: BatteryLow,
     action: ["BATT_FS_LOW_ACT", "COM_LOW_BAT_ACT"],
-    after: [["BATT_LOW_VOLT", "V", 1], ["BAT_LOW_THR", "%"]],
-    // PX4's 0 still warns.
-    off: { COM_LOW_BAT_ACT: [] },
+    limits: ["BATT_LOW_VOLT", "BATT_LOW_MAH"],
+    after: [["BATT_LOW_VOLT", "V", 1], ["BATT_LOW_MAH", "mAh"], ["BAT_LOW_THR", "%"]],
+    // 0 still warns, on ArduPilot and on PX4.
+    off: { BATT_FS_LOW_ACT: [], COM_LOW_BAT_ACT: [] },
   },
-  { id: "batteryCritical", icon: BatteryLow, action: ["BATT_FS_CRT_ACT"], after: [["BATT_CRT_VOLT", "V", 1]] },
-  { id: "position", icon: Compass, action: ["FS_EKF_ACTION"], after: [["FS_EKF_THRESH", "", 1]] },
-  { id: "fence", icon: Hexagon, action: ["FENCE_ACTION", "GF_ACTION"], enable: ["FENCE_ENABLE"] },
+  {
+    id: "batteryCritical",
+    icon: BatteryLow,
+    action: ["BATT_FS_CRT_ACT"],
+    limits: ["BATT_CRT_VOLT", "BATT_CRT_MAH"],
+    after: [["BATT_CRT_VOLT", "V", 1], ["BATT_CRT_MAH", "mAh"]],
+    off: { BATT_FS_CRT_ACT: [] },
+  },
+  { id: "position", icon: Compass, action: ["FS_EKF_ACTION"], after: [["FS_EKF_THRESH", "", 1]], zeroReports: ["copter"] },
+  // ArduPilot's 0 is "report only", PX4's is none.
+  { id: "fence", icon: Hexagon, action: ["FENCE_ACTION", "GF_ACTION"], enable: { FENCE_ENABLE: [0] }, off: { FENCE_ACTION: [] } },
 ];
 
 export type FailsafeOutcome = "return" | "land" | "stop" | "hold" | "warn";
@@ -87,12 +104,14 @@ export interface FailsafeRow {
   after: string | null;
 }
 
-export function failsafeRows(values: FcValues): FailsafeRow[] {
+export function failsafeRows(values: FcValues, vehicleClass: string | null): FailsafeRow[] {
   return FAILSAFE_TRIGGERS.flatMap((trigger) => {
     const action = firstOf(values, ...trigger.action);
     if (!action) return [];
-    const enable = trigger.enable ? firstOf(values, ...trigger.enable) : null;
-    const offValues = trigger.off?.[action.name] ?? [0];
+    const switchedOff = Object.entries(trigger.enable ?? {}).some(([name, offs]) => offs.includes(values.get(name) ?? NaN));
+    const limits = trigger.limits?.map((name) => values.get(name)).filter((v) => v !== undefined) ?? [];
+    const unlimited = limits.length > 0 && limits.every((v) => v <= 0);
+    const offValues = trigger.zeroReports?.some((c) => c === vehicleClass) ? [] : trigger.off?.[action.name] ?? [0];
     const after = trigger.after?.find(([name]) => (values.get(name) ?? 0) > 0);
     const raw = after && values.get(after[0]);
     return [{
@@ -100,7 +119,7 @@ export function failsafeRows(values: FcValues): FailsafeRow[] {
       icon: trigger.icon,
       param: action.name,
       value: action.value,
-      off: enable?.value === 0 || offValues.includes(action.value),
+      off: switchedOff || unlimited || offValues.includes(action.value),
       // PX4 stores a share of the pack, 0 to 1.
       after: after ? shown(raw! * (after[3] ?? (after[1] === "%" ? 100 : 1)), after[1], after[2] ?? 0) : null,
     }];
@@ -110,7 +129,7 @@ export function failsafeRows(values: FcValues): FailsafeRow[] {
 export function FailsafeVisual({ values, dirty }: FcVisualProps) {
   const t = useTranslations("fcVisuals.failsafe");
   const metadata = useParamMetadataMap();
-  const rows = failsafeRows(values);
+  const rows = failsafeRows(values, useVehicle().vehicleClass);
   if (rows.length === 0) return <p className="m-auto text-xs text-text-tertiary">{t("none")}</p>;
   return (
     <ul aria-label={t("label")} className="flex h-full min-h-[220px] flex-col justify-center gap-1.5">
