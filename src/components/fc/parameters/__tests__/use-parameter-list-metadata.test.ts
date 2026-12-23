@@ -33,7 +33,7 @@ vi.mock("@/stores/param-list-cache", () => ({
   beginParamDownload: vi.fn(),
   commitParamDownload: vi.fn(),
   getCachedParamList: () => [],
-  updateCachedParamList: vi.fn(),
+  endParamDownload: vi.fn(),
 }));
 
 const pending = new Map<string, (m: Map<string, unknown>) => void>();

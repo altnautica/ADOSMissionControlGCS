@@ -12,7 +12,7 @@ import { HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChangeBar as EditsBar, type ChangeItem } from "@/components/ui/change-bar";
 import { useFlashCommit } from "@/hooks/use-flash-commit";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { useParamRecords } from "@/hooks/use-param-records";
 
 export interface PageChanges {
   count: number;
@@ -27,7 +27,7 @@ export interface PageChanges {
 
 export function ChangeBar({ changes }: { changes?: PageChanges }) {
   const t = useTranslations("fcWorkbench");
-  const unflashed = useParamSafetyStore((s) => s.pendingWrites.size);
+  const unflashed = useParamRecords().pendingWrites.size;
   const { committing, commit } = useFlashCommit();
   if (changes && changes.count > 0) {
     const { save, discard, ...bar } = changes;

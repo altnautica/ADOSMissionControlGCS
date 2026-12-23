@@ -54,14 +54,16 @@ export function useVehicleParams(): VehicleParams {
   const [failed, setFailed] = useState<object | null>(null);
   const [attempt, setAttempt] = useState(0);
 
+  // Also when something the vehicle did (a profile switch) made the list void.
+  const missing = list === null;
   useEffect(() => {
-    if (!droneId || !protocol?.isConnected) return;
+    if (!missing || !droneId || !protocol?.isConnected) return;
     let current = true;
     void ensureParamList(droneId, protocol).then((complete) => {
       if (current) setFailed(complete ? null : protocol);
     });
     return () => { current = false; };
-  }, [droneId, protocol, attempt]);
+  }, [droneId, protocol, attempt, missing]);
 
   const values = useMemo(() => {
     if (!list) return null;

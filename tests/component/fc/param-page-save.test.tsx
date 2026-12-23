@@ -29,7 +29,7 @@ import { usePanelParams } from "@/hooks/use-panel-params";
 import { useDroneStore } from "@/stores/drone-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 
 const NAMES = ["BATT_LOW_VOLT", "BATT_MONITOR"];
 const DRONE = "power-drone";
@@ -134,9 +134,9 @@ describe("a parameter page", () => {
     renderWithIntl(<Page />);
     fireEvent.change(await field("BATT_LOW_VOLT"), { target: { value: "11" } });
     await press("Save");
-    expect(useParamSafetyStore.getState().rebootRequiredParams.size).toBe(0);
+    expect(paramRecordsOf(useParamSafetyStore.getState(), DRONE).rebootRequired.size).toBe(0);
     fireEvent.change(await field("BATT_MONITOR"), { target: { value: "3" } });
     await press("Save");
-    expect([...useParamSafetyStore.getState().rebootRequiredParams]).toEqual(["BATT_MONITOR"]);
+    expect([...paramRecordsOf(useParamSafetyStore.getState(), DRONE).rebootRequired]).toEqual(["BATT_MONITOR"]);
   });
 });

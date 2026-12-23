@@ -13,6 +13,8 @@ import { useCallback, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { useDroneManager } from "@/stores/drone-manager";
 import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
+import { rebootVehicle } from "@/lib/fc/vehicle-restart";
+import { sameParamValue } from "@/lib/protocol/param-value-codec";
 import type { PanelSaveResult } from "@/stores/dirty-panels-store";
 import type { ParameterValue } from "@/lib/protocol/types";
 import { exportParamFile } from "./param-file-io";
@@ -26,7 +28,7 @@ import { useParameterList, type ParameterListState } from "./use-parameter-list"
  */
 const PANEL_ID = "parameters";
 
-export interface ParameterEditsState extends Omit<ParameterListState, "applyWritten"> {
+export interface ParameterEditsState extends ParameterListState {
   /** Staged values by parameter name, not yet on the vehicle. */
   modified: Map<string, number>;
   /** Values the vehicle holds, without staged edits. */
@@ -53,8 +55,8 @@ export function useParameterEdits(): ParameterEditsState {
   const { toast } = useToast();
   const [modified, setModified] = useState<Map<string, number>>(new Map());
   const resetModified = useCallback(() => setModified(new Map()), []);
-  const { applyWritten, ...list } = useParameterList(resetModified);
-  const { parameters, metadata, setError, downloadParams } = list;
+  const list = useParameterList(resetModified);
+  const { parameters, metadata, setError, downloadParams, applyWritten } = list;
   const [saving, setSaving] = useState(false);
   const [writeProgress, setWriteProgress] = useState({ current: 0, total: 0 });
   const [showRebootPrompt, setShowRebootPrompt] = useState(false);
@@ -77,7 +79,7 @@ export function useParameterEdits(): ParameterEditsState {
   const stage = useCallback((name: string, value: number) => {
     setModified((prev) => {
       const original = paramsByName.get(name);
-      if (original && original.value === value) { const next = new Map(prev); next.delete(name); return next; }
+      if (original && sameParamValue(original.value, value)) { const next = new Map(prev); next.delete(name); return next; }
       return new Map(prev).set(name, value);
     });
   }, [paramsByName]);
@@ -125,32 +127,26 @@ export function useParameterEdits(): ParameterEditsState {
       (current, total) => setWriteProgress({ current, total }),
     );
     const { written, failures } = outcome;
-
-    // Commit what landed, whether or not the rest did.
-    if (written.size > 0) {
-      const landed = new Map<string, number>();
-      for (const name of written) {
-        const nv = modified.get(name);
-        if (nv !== undefined) landed.set(name, nv);
-      }
-      applyWritten(landed);
-      setModified((prev) => {
-        const next = new Map(prev);
-        for (const name of written) next.delete(name);
-        return next;
-      });
-    }
+    const summary = describeParamBatch(outcome);
+    toast(summary.message, summary.level);
+    setSaving(false); setWriteProgress({ current: 0, total: 0 });
 
     const failure = failures.length > 0
       ? `Failed to write ${failures.length} of ${entries.length} param(s): ${failures.join(", ")}`
       : undefined;
+    // The grid shows another drone by now: nothing below is about it, a reboot
+    // prompt least of all.
+    if (useDroneManager.getState().selectedDroneId !== selectedDroneId) return { ok: failure === undefined, message: failure };
+
+    // Commit what landed, whether or not the rest did.
+    if (written.size > 0) {
+      applyWritten(protocol, written);
+      setModified((prev) => new Map([...prev].filter(([name, value]) => !written.has(name) || value !== modified.get(name))));
+    }
     if (failure) setError(failure);
 
-    const summary = describeParamBatch(outcome);
-    toast(summary.message, summary.level);
     // Only the parameters that landed can require a reboot.
     if (outcome.rebootRequired) setShowRebootPrompt(true);
-    setSaving(false); setWriteProgress({ current: 0, total: 0 });
     return { ok: failure === undefined, message: failure };
   }, [modified, paramsByName, metadata, toast, applyWritten, setError, t]);
 
@@ -167,7 +163,7 @@ export function useParameterEdits(): ParameterEditsState {
     const protocol = useDroneManager.getState().getSelectedProtocol();
     if (!protocol) { setShowRebootPrompt(false); return; }
     try {
-      const result = await protocol.reboot();
+      const result = await rebootVehicle(protocol);
       if (!result.success) {
         toast(result.message || tToast("rebootRefused"), "error");
       }
@@ -179,7 +175,8 @@ export function useParameterEdits(): ParameterEditsState {
   }, [toast, tToast]);
 
   const resetToDefaults = useCallback(async () => {
-    const protocol = useDroneManager.getState().getSelectedProtocol();
+    const { getSelectedProtocol, selectedDroneId } = useDroneManager.getState();
+    const protocol = getSelectedProtocol();
     if (!protocol) { setError(t("noDroneConnected")); return; }
     // The confirmation can sit open while the vehicle arms; never reset then.
     if (vehicleMayBeArmed()) { toast(tToast("resetNotSentArmed"), "error"); return; }
@@ -191,6 +188,8 @@ export function useParameterEdits(): ParameterEditsState {
         const settled = Promise.withResolvers<void>();
         setTimeout(settled.resolve, 1000);
         await settled.promise;
+        // Another drone is on screen: neither its list nor its reboot is meant.
+        if (useDroneManager.getState().selectedDroneId !== selectedDroneId) return;
         await downloadParams();
         setShowRebootPrompt(true);
       } else {

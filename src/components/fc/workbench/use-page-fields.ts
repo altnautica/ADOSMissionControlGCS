@@ -26,6 +26,10 @@ export interface PageField {
   meta: ParamMetadata | undefined;
   values: ReadonlyMap<number, string> | undefined;
   bitmask: ReadonlyMap<number, string> | undefined;
+  /** What a toggle writes when on, where that is not 1. */
+  onValue?: number;
+  /** What is wrong with it beside the page's other values. */
+  problem?: string;
   /** A stored value in shown units. */
   shown: (value: number) => number;
   /** A stored value as text: an option's name, the bits set, or a number with its unit. */
@@ -57,14 +61,18 @@ export function readableName(param: string): string {
 
 export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (spec: FcFieldSpec, value: number | undefined) => PageField {
   const t = useTranslations("fcFields");
+  const tWorkbench = useTranslations("fcWorkbench");
   const tParam = useTranslations("fcParams");
   const { enumValues, bitmaskBits } = useParamEnums(metadata);
   return useCallback((spec, value) => {
-    const { param, scale = 1, step } = spec;
+    const { param, scale = 1, step, options, valueLabels, onValue } = spec;
     const meta = metadata.get(param);
-    const all = enumValues(param);
-    const { options } = spec;
-    const values = options && all
+    const documented = enumValues(param);
+    // The page's own names come first, as its labels do.
+    const all = valueLabels
+      ? new Map([...documented, ...Object.entries(valueLabels).map(([code, key]) => [Number(code), t(key)] as const)])
+      : documented;
+    const values = options
       ? new Map([...all].filter(([code]) => options.includes(code) || code === value))
       : all;
     const bitmask = bitmaskBits(param);
@@ -81,14 +89,16 @@ export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (sp
       meta,
       values,
       bitmask,
+      onValue,
       shown,
       format: (v) => {
         if (kind === "bitmask") return formatParamDisplayValue(v, { ...EMPTY_META, bitmask: new Map(bitmask) });
+        if (kind === "toggle" && onValue !== undefined && (v === 0 || v === onValue)) return tWorkbench(v === 0 ? "off" : "on");
         if (kind === "enum" || kind === "toggle") return values.get(v) ?? formatParamNumber(v);
         return [formatParamNumber(shown(v)), unit].filter(Boolean).join(" ");
       },
     };
-  }, [t, tParam, metadata, enumValues, bitmaskBits]);
+  }, [t, tWorkbench, tParam, metadata, enumValues, bitmaskBits]);
 }
 
 /** The part of each name that tells it from the others: "1" and "2" of RC1_OPTION and RC2_OPTION. */

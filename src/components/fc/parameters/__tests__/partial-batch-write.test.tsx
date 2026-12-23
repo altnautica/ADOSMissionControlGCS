@@ -15,7 +15,7 @@ import type { CommandResult, ParameterValue } from "@/lib/protocol/types";
 import { useDroneStore } from "@/stores/drone-store";
 import { clearTargetArmState, setTargetArmState } from "../../../../../tests/helpers/target-arm-state";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -202,6 +202,7 @@ beforeEach(() => {
   invalidateParamList();
   useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
   clearTargetArmState();
+  setTargetArmState("d1", "disarmed", protocol);
   useArmedConfirmStore.setState({ open: false, context: null, _resolve: null });
   useParamSafetyStore.getState().clear();
   toast.mockClear();
@@ -299,7 +300,7 @@ describe("ParametersPanel batch write outcome", () => {
 describe("ParametersPanel FC panel write conventions", () => {
   it("asks for confirmation before writing to an armed vehicle, and honours a cancel", async () => {
     useDroneStore.setState({ armState: "armed", connectionState: "armed" });
-    setTargetArmState("d1", "armed");
+    setTargetArmState("d1", "armed", protocol);
     await renderWithEdits();
     await save();
 
@@ -328,7 +329,7 @@ describe("ParametersPanel FC panel write conventions", () => {
 
   it("writes after the operator confirms an armed write", async () => {
     useDroneStore.setState({ armState: "armed", connectionState: "armed" });
-    setTargetArmState("d1", "armed");
+    setTargetArmState("d1", "armed", protocol);
     await renderWithEdits();
     await save();
 
@@ -357,7 +358,7 @@ describe("ParametersPanel FC panel write conventions", () => {
     await save();
 
     await waitFor(() => expect(written).toHaveLength(3));
-    const pending = useParamSafetyStore.getState().pendingWrites;
+    const pending = paramRecordsOf(useParamSafetyStore.getState(), "d1").pendingWrites;
     expect([...pending.keys()].sort()).toEqual([
       "ATC_RAT_PIT_P",
       "ATC_RAT_RLL_P",
@@ -371,6 +372,7 @@ describe("ParametersPanel FC panel write conventions", () => {
   });
 
   it("blocks a factory reset of every parameter while the vehicle is armed", async () => {
+    setTargetArmState("d1", "armed", protocol);
     useDroneStore.setState({ armState: "armed", connectionState: "armed" });
     await renderWithEdits();
     expect(

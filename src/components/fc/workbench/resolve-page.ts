@@ -84,9 +84,12 @@ export function fieldKind(
   const kind = spec.kind ?? (bitmask?.size ? "bitmask" : values?.size ? "enum" : "number");
   if (kind === "bitmask" && !bitmask?.size) return "number";
   if (kind === "slider" && !meta?.range) return "number";
+  // Its own number is neither off nor any listed option, and still a switch.
+  if (kind === "toggle" && spec.onValue !== undefined) return kind;
   if (kind !== "enum" && kind !== "toggle") return kind;
   if (values && isSwitch(values)) return value === undefined || value === 0 || value === 1 ? "toggle" : "enum";
   if (spec.kind) return values?.size || value === 0 || value === 1 ? spec.kind : "number";
+  if (spec.valueLabels) return "enum";
   const codes = [...values!.keys()];
   if (codes.some((code) => !Number.isInteger(code))) return "number";
   const range = meta?.range;

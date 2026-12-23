@@ -18,6 +18,8 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
 import { cn } from "@/lib/utils";
+import { guardLeave } from "@/stores/dirty-panels-store";
+import { SaveQuestionDialog } from "../shared/SaveQuestionDialog";
 import { ChangeBar, type PageChanges } from "./ChangeBar";
 
 interface FcPageProps {
@@ -36,6 +38,7 @@ interface FcPageProps {
   loading?: boolean;
   /** Why the last read did not finish; the page stays, with a way to retry. */
   error?: string | null;
+  /** Reads the page again. Unsaved edits are asked about first. */
   onRefresh?: () => void;
   changes?: PageChanges;
 }
@@ -44,16 +47,18 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
   const t = useTranslations("fcWorkbench");
   const scrollRef = usePanelScroll(id);
   const { isArmed, lockMessage } = useArmedLock();
+  const refresh = onRefresh && (() => guardLeave(onRefresh));
   return (
-    <div ref={scrollRef} data-fc-page={id} className="@container flex min-h-0 flex-1 flex-col overflow-y-auto">
+    // Positioned, so hidden labels inside stay in this scroller instead of stretching the app's shell.
+    <div ref={scrollRef} data-fc-page={id} className="@container relative flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="flex flex-1 flex-col gap-3 p-4">
         <header className="flex min-h-8 items-center gap-2">
           <h1 className="min-w-0 truncate text-base font-semibold text-text-primary">{title}</h1>
           {help && <HelpTip subject={title}>{help}</HelpTip>}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {actions}
-            {onRefresh && (
-              <Button variant="ghost" size="icon" aria-label={t("refresh")} title={t("refresh")} disabled={loading} onClick={onRefresh}>
+            {refresh && (
+              <Button variant="ghost" size="icon" aria-label={t("refresh")} title={t("refresh")} disabled={loading} onClick={refresh}>
                 <RefreshCw size={14} className={cn(loading && "animate-spin")} />
               </Button>
             )}
@@ -69,7 +74,7 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
           <div role="alert" className="flex items-center gap-2 rounded-md bg-status-error/10 px-3 py-1.5 text-xs text-status-error">
             <CircleAlert size={14} className="shrink-0" aria-hidden />
             <span className="mr-auto min-w-0 break-words">{error}</span>
-            {onRefresh && <Button variant="secondary" size="sm" onClick={onRefresh}>{t("retry")}</Button>}
+            {refresh && <Button variant="secondary" size="sm" onClick={refresh}>{t("retry")}</Button>}
           </div>
         )}
         {visual ? (
@@ -90,6 +95,7 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
         {below && <div className="flex flex-col gap-3">{below}</div>}
       </div>
       <ChangeBar changes={changes} />
+      <SaveQuestionDialog />
     </div>
   );
 }

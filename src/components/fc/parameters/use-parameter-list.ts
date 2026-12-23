@@ -18,12 +18,12 @@ import { useDroneManager } from "@/stores/drone-manager";
 import {
   beginParamDownload,
   commitParamDownload,
+  endParamDownload,
   getCachedParamList,
-  updateCachedParamList,
 } from "@/stores/param-list-cache";
 import { loadParamMetadata, type ParamMetadata } from "@/lib/protocol/param-metadata";
 import { loadParamDefaults } from "@/lib/protocol/param-defaults";
-import type { ParameterValue } from "@/lib/protocol/types";
+import type { DroneProtocol, ParameterValue } from "@/lib/protocol/types";
 import { ParamDownloadIncompleteError } from "@/lib/protocol/mavlink-adapter/params";
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -39,8 +39,8 @@ export interface ParameterListState {
   setError: (error: string | null) => void;
   /** Re-read every parameter from the FC. */
   downloadParams: () => Promise<void>;
-  /** Apply values the FC acknowledged to the grid and the cache. */
-  applyWritten: (values: Map<string, number>) => void;
+  /** Show values the vehicle acknowledged over this protocol; nothing when the grid shows another by now. */
+  applyWritten: (protocol: DroneProtocol, values: ReadonlyMap<string, number>) => void;
 }
 
 /**
@@ -76,7 +76,7 @@ export function useParameterList(onReset: () => void): ParameterListState {
     const droneId = manager.selectedDroneId;
     const protocol = manager.getSelectedProtocol();
     if (!droneId || !protocol) { setError(tRef.current("noDroneConnected")); return; }
-    const generation = beginParamDownload(droneId);
+    const generation = beginParamDownload(droneId, protocol);
     activeGeneration.current = generation;
     setLoading(true); setError(null); setProgress({ current: 0, total: 0 });
     onResetRef.current();
@@ -102,8 +102,9 @@ export function useParameterList(onReset: () => void): ParameterListState {
     try {
       const params = [...await protocol.getAllParameters()];
       params.sort((a, b) => collator.compare(a.name, b.name));
+      // With what was written while it ran; the stream may carry older values.
       const current = commitParamDownload(droneId, protocol, generation, params);
-      if (current && activeGeneration.current === generation) setParameters(params);
+      if (current && activeGeneration.current === generation) setParameters(current);
     } catch (err) {
       if (activeGeneration.current !== generation) return;
       if (err instanceof ParamDownloadIncompleteError) {
@@ -118,6 +119,7 @@ export function useParameterList(onReset: () => void): ParameterListState {
       }
     } finally {
       unsub();
+      endParamDownload(protocol, generation);
       if (activeGeneration.current === generation) setLoading(false);
     }
   }, []);
@@ -169,18 +171,12 @@ export function useParameterList(onReset: () => void): ParameterListState {
     return () => { cancelled = true; };
   }, [listReady, selectedProtocol, metadata]);
 
-  const applyWritten = useCallback((values: Map<string, number>) => {
-    const manager = useDroneManager.getState();
-    const droneId = manager.selectedDroneId;
-    const protocol = manager.getSelectedProtocol();
-    setParameters((prev) => {
-      const updated = prev.map((p) => {
-        const nv = values.get(p.name);
-        return nv !== undefined ? { ...p, value: nv } : p;
-      });
-      if (droneId && protocol) updateCachedParamList(droneId, protocol, updated);
-      return updated;
-    });
+  const applyWritten = useCallback((protocol: DroneProtocol, values: ReadonlyMap<string, number>) => {
+    if (useDroneManager.getState().getSelectedProtocol() !== protocol) return;
+    setParameters((prev) => prev.map((p) => {
+      const value = values.get(p.name);
+      return value === undefined ? p : { ...p, value };
+    }));
   }, []);
 
   const firmware = useReportedFirmware();

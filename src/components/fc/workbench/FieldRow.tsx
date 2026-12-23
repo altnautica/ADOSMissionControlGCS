@@ -8,7 +8,7 @@
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BitmaskEditor } from "@/components/ui/bitmask-editor";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -18,9 +18,9 @@ import { Toggle } from "@/components/ui/toggle";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { decodeBitmaskFlags, formatParamNumber } from "@/lib/protocol/param-display";
 import { describeRefusal } from "@/lib/protocol/param-fixed-limits";
+import { isFrameGeometryParam } from "@/lib/fc/frame-geometry-params";
 import { cn } from "@/lib/utils";
 import { ParamNumberInput } from "../shared/ParamNumberInput";
-import { isFrameGeometryParam } from "../shared/frame-geometry-params";
 import { FieldInfo } from "./FieldInfo";
 import type { PageField } from "./use-page-fields";
 import type { PageModel } from "./page-model";
@@ -37,7 +37,8 @@ export function useFieldLock(field: PageField): { locked: boolean; reason: strin
 export function FieldRow({ field, model }: { field: PageField; model: PageModel }) {
   const t = useTranslations("fcWorkbench");
   const { locked, reason } = useFieldLock(field);
-  const { param, label, unit } = field;
+  const { param, label, unit, problem } = field;
+  const problemId = useId();
   const changed = model.dirty.has(param);
   const numeric = field.kind === "number" || field.kind === "slider";
   const before = changed ? model.previous(param) : undefined;
@@ -45,7 +46,7 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
     <div
       data-param={param}
       title={reason}
-      className="flex min-h-9 items-center gap-2 rounded-md py-1"
+      className="flex min-h-9 flex-wrap items-center gap-x-2 rounded-md py-1"
     >
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className="min-w-0 text-ui leading-tight text-text-secondary">
@@ -58,18 +59,25 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
         <HelpTip subject={label}><FieldInfo name={param} metadata={model.metadata} /></HelpTip>
       </div>
       <div className={cn("flex shrink-0 items-center gap-2", numeric ? "w-[42%] min-w-32" : "w-[46%] max-w-52 min-w-32", field.kind === "number" && "max-w-46", field.kind === "slider" && "max-w-64")}>
-        <FieldControl field={field} model={model} locked={locked} />
+        <FieldControl field={field} model={model} locked={locked} describedBy={problem && problemId} />
         {/* Kept without a unit too, so the numbers of a card line up. */}
         {numeric && <span className="w-12 shrink-0 truncate text-2xs text-text-tertiary" title={unit}>{unit}</span>}
       </div>
+      {problem && <p id={problemId} className="basis-full text-2xs text-status-error">{problem}</p>}
     </div>
   );
 }
 
-export function FieldControl({ field, model, locked }: { field: PageField; model: PageModel; locked: boolean }) {
+export function FieldControl({ field, model, locked, describedBy }: {
+  field: PageField;
+  model: PageModel;
+  locked: boolean;
+  /** The element that says what is wrong with the value. */
+  describedBy?: string;
+}) {
   const t = useTranslations("fcWorkbench");
   const [editingBits, setEditingBits] = useState(false);
-  const { param, label, kind, meta, values: options, bitmask, scale, step } = field;
+  const { param, label, kind, meta, values: options, bitmask, scale, step, onValue } = field;
   const value = model.values.get(param);
   const set = (next: number) => model.set(param, next);
 
@@ -83,11 +91,14 @@ export function FieldControl({ field, model, locked }: { field: PageField; model
   // The vehicle's own value may lie outside the advised range, as many
   // defaults do; only an edit is judged.
   const refused = model.dirty.has(param) ? describeRefusal(param, value, meta) : null;
+  const wrong = refused !== null || field.problem !== undefined;
 
   switch (kind) {
     case "toggle":
       return (
-        <Toggle label={label} checked={value !== 0} disabled={locked} onChange={(on) => set(on ? 1 : 0)}
+        // With a number of its own the switch is on at that number only.
+        <Toggle label={label} checked={onValue === undefined ? value !== 0 : value === onValue} disabled={locked}
+          onChange={(on) => set(on ? onValue ?? 1 : 0)}
           className="ml-auto [&>span:first-child]:sr-only" />
       );
     case "enum": {
@@ -124,13 +135,14 @@ export function FieldControl({ field, model, locked }: { field: PageField; model
           scale={scale}
           integer={model.isInteger(param)}
           aria-label={label}
-          aria-invalid={refused !== null || undefined}
-          title={refused ?? undefined}
+          aria-invalid={wrong || undefined}
+          aria-describedby={describedBy}
+          title={refused ?? field.problem}
           disabled={locked}
           min={range && field.shown(range.min)}
           max={range && field.shown(range.max)}
           step={step ?? (meta?.increment ? field.shown(meta.increment) : "any")}
-          className={cn(INPUT, refused ? "border-status-error" : "border-border-default", kind === "slider" && "w-16! shrink-0")}
+          className={cn(INPUT, wrong ? "border-status-error" : "border-border-default", kind === "slider" && "w-16! shrink-0")}
         />
       );
       if (kind !== "slider" || !range) return number;

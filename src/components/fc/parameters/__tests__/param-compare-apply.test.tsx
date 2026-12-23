@@ -15,7 +15,8 @@ import type { CommandResult } from "@/lib/protocol/types";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { useDroneStore } from "@/stores/drone-store";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { paramRecordsOf, useParamSafetyStore } from "@/stores/param-safety-store";
+import { setTargetArmState } from "../../../../../tests/helpers/target-arm-state";
 
 const toast = vi.fn();
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
@@ -25,6 +26,7 @@ let flashResult: CommandResult | null = null;
 const written: Array<[string, number]> = [];
 
 const protocol = {
+  isConnected: true,
   setParameter: async (name: string, value: number): Promise<CommandResult> => {
     if (refuse.has(name)) return { success: false, resultCode: 4, message: "timeout" };
     written.push([name, value]);
@@ -69,6 +71,7 @@ async function loadFileAndApply(onApplied = vi.fn()) {
 
 beforeEach(() => {
   useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
+  setTargetArmState("d1", "disarmed", protocol);
   useArmedConfirmStore.setState({ open: false, context: null, _resolve: null });
   useParamSafetyStore.getState().clear();
   toast.mockClear();
@@ -79,6 +82,7 @@ beforeEach(() => {
 
 describe("ParamCompare apply", () => {
   it("refuses a batch import while the vehicle may be armed", async () => {
+    setTargetArmState("d1", "armed", protocol);
     useDroneStore.setState({ armState: "armed", connectionState: "connected" });
     const { container } = render(
       <ParamCompare fcParams={FC} metadata={META} onApplied={vi.fn()} />,
@@ -105,7 +109,7 @@ describe("ParamCompare apply", () => {
       ),
     );
     // A failed commit leaves both writes pending: they are RAM-only.
-    expect([...useParamSafetyStore.getState().pendingWrites.keys()].sort()).toEqual([
+    expect([...paramRecordsOf(useParamSafetyStore.getState(), "d1").pendingWrites.keys()].sort()).toEqual([
       "ATC_RAT_PIT_P",
       "WPNAV_SPEED",
     ]);
@@ -116,7 +120,7 @@ describe("ParamCompare apply", () => {
     const onApplied = await loadFileAndApply();
 
     await waitFor(() =>
-      expect(onApplied).toHaveBeenCalledWith({ allLanded: false, rebootRequired: true }),
+      expect(onApplied).toHaveBeenCalledWith({ protocol, written: new Map([["WPNAV_SPEED", 510]]), allLanded: false, rebootRequired: true }),
     );
     expect(written).toEqual([["WPNAV_SPEED", 510]]);
     expect(toast).toHaveBeenCalledWith(

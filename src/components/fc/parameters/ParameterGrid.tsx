@@ -6,7 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { RotateCw, Star, ChevronUp, ChevronDown, Lock, AlertTriangle, HardDrive } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
+import { useParamRecords } from "@/hooks/use-param-records";
 import { ParamTooltip } from "./ParamTooltip";
 import { isReadOnly, getDangerousWarning, buildSearchHaystack, filterBySearch } from "./parameter-grid-utils";
 import { isValueOutOfRange } from "@/lib/protocol/param-fixed-limits";
@@ -55,7 +55,7 @@ export function ParameterGrid({ parameters, modified, onModify, filter, showModi
   const parentRef = useRef<HTMLDivElement>(null);
   const toggleFavorite = useSettingsStore((s) => s.toggleFavorite);
   const favoriteParams = useSettingsStore((s) => s.favoriteParams);
-  const pendingWrites = useParamSafetyStore((s) => s.pendingWrites);
+  const { pendingWrites } = useParamRecords();
 
   // O(1) favorite lookup instead of O(n) .includes()
   const favSet = useMemo(() => new Set(favoriteParams), [favoriteParams]);

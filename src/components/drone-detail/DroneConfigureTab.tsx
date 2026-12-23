@@ -22,7 +22,6 @@ import { useGateVehicle } from "@/components/fc/workbench/use-vehicle-params";
 import { firmwareFamily, type FirmwareFamily } from "@/components/fc/workbench/vehicle-gate";
 import { RebootRequiredBanner } from "@/components/indicators/RebootRequiredBanner";
 import { guardLeave } from "@/stores/dirty-panels-store";
-import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { PluginSlot } from "@/components/plugins/PluginSlot";
 import { PluginHostProvider } from "@/components/plugins/PluginHostProvider";
 import { useFleetPluginContributions } from "@/hooks/use-fleet-plugin-contributions";
@@ -88,9 +87,6 @@ export function DroneConfigureTab({
   const saveToRam = useFcPanelActionsStore((s) => s.saveToRam);
   const refresh = useFcPanelActionsStore((s) => s.refresh);
   useFcKeyboardShortcuts(saveToRam ?? undefined, refresh ?? undefined);
-
-  const rebootRequiredParams = useParamSafetyStore((s) => s.rebootRequiredParams);
-  const rebootParamsList = useMemo(() => Array.from(rebootRequiredParams), [rebootRequiredParams]);
 
   const vehicle = useGateVehicle();
   const pages = useMemo(() => visiblePages(vehicle), [vehicle]);
@@ -246,7 +242,7 @@ export function DroneConfigureTab({
           <>
             {/* A page with the shared shell offers the flash write in its own bar. */}
             <div className="shrink-0 [&:has(~[data-fc-page])]:hidden"><FlashCommitBanner /></div>
-            <RebootRequiredBanner rebootParams={rebootParamsList} />
+            <RebootRequiredBanner />
             {panel}
           </>
         )}

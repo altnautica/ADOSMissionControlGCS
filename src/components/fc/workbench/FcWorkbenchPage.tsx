@@ -13,14 +13,19 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import { revealIn } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
+import { guardLeave } from "@/stores/dirty-panels-store";
+import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
 import { useUiStore } from "@/stores/ui-store";
 import { FcGroups, FcPage, FIELD_GRID } from "./FcPage";
 import { FieldRow } from "./FieldRow";
 import { FieldTable, tableCell } from "./FieldTable";
 import { useFcNavStore } from "./nav-store";
+import { blockingProblem, pageProblems, usePageChecks, type PageChecks } from "./page-checks";
 import type { PageModel } from "./page-model";
-import type { FcFieldSpec, FcPageSpec, FcTableSpec } from "./page-spec";
+import type { FcFieldSpec, FcPageSpec, FcTableSpec, FcVehicle } from "./page-spec";
 import { resolvePage, type PageGroup, type PageVehicle } from "./resolve-page";
 import { usePageFields, withDistinctLabels, type PageField } from "./use-page-fields";
 import { useParamPage } from "./use-param-page";
@@ -34,7 +39,9 @@ export function FcWorkbenchPage({ spec }: { spec: FcPageSpec }) {
   const { firmwareType, vehicleClass = null } = useGateVehicle();
   const metadata = useParamMetadataMap();
   const vehicleParams = useVehicleParams();
-  const { values: known, status } = vehicleParams;
+  const { values: known } = vehicleParams;
+  const vehicle = useDroneManager((s) => selectSelectedDrone(s)?.vehicleInfo) ?? null;
+  const checks = usePageChecks(spec, vehicle);
   const family = firmwareType && firmwareFamily(firmwareType);
   const finds = spec.groups.some((g) => g.match);
 
@@ -45,47 +52,56 @@ export function FcWorkbenchPage({ spec }: { spec: FcPageSpec }) {
     if (!family) return [];
     // iNav's list takes seconds over a slow port; a page that names all its
     // settings asks for just those instead of waiting.
-    const vehicle: PageVehicle = { family, vehicleClass, metadata, names: family === "inav" && !finds ? null : names };
-    return resolvePage(spec, vehicle);
+    const has: PageVehicle = { family, vehicleClass, metadata, names: family === "inav" && !finds ? null : names };
+    return resolvePage(spec, has);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- names is compared by content
   }, [spec, family, vehicleClass, metadata, nameKey, finds]);
   const wantedKey = groups.flatMap((g) => g.fields.map((f) => f.param)).join();
   const wanted = useMemo(() => (wantedKey ? wantedKey.split(",") : []), [wantedKey]);
 
   if (!family) return null;
-  const props = { spec, groups, wanted, metadata, vehicleParams, finds };
-  if (family !== "inav") return <ParamPage {...props} />;
-  // A read of settings is all or nothing, so it waits for the list it needs.
-  return <SettingsPage key={finds ? status : "named"} {...props} />;
+  const props = { spec, groups, wanted, metadata, vehicleParams, finds, vehicle, checks };
+  return family === "inav" ? <SettingsPage {...props} /> : <ParamPage {...props} />;
 }
 
 interface BackedPageProps {
   spec: FcPageSpec;
   groups: PageGroup[];
   wanted: readonly string[];
-  metadata: ReturnType<typeof useParamMetadataMap>;
+  metadata: ReadonlyMap<string, ParamMetadata>;
   vehicleParams: VehicleParams;
   finds: boolean;
+  vehicle: FcVehicle;
+  checks: PageChecks;
 }
 
 function ParamPage(props: BackedPageProps) {
-  const model = useParamPage({ pageId: props.spec.id, params: props.wanted, known: props.vehicleParams.values, metadata: props.metadata });
+  const { spec, wanted, vehicleParams, metadata, checks } = props;
+  const model = useParamPage({ pageId: spec.id, params: wanted, known: vehicleParams.values, metadata, checks });
   return <PageView {...props} model={model} />;
 }
 
 function SettingsPage(props: BackedPageProps) {
-  const known = props.finds ? props.vehicleParams.values : null;
-  const model = useSettingsPage({ pageId: props.spec.id, params: props.wanted, known, metadata: props.metadata });
+  const { spec, wanted, vehicleParams, metadata, checks, finds } = props;
+  const model = useSettingsPage({ pageId: spec.id, params: wanted, known: finds ? vehicleParams.values : null, metadata, checks });
   return <PageView {...props} model={model} />;
 }
 
-function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps & { model: PageModel }) {
+function PageView({ spec, groups, vehicleParams, finds, vehicle, model }: BackedPageProps & { model: PageModel }) {
   const t = useTranslations("fcWorkbench");
   const tPage = useTranslations("fcPages");
   const tField = useTranslations("fcFields");
   const describe = usePageFields(model.metadata);
   const listing = finds && vehicleParams.status === "loading";
   const pending = listing || (!model.hasLoaded && !model.error);
+
+  const problems = pageProblems(spec, model.values, vehicle);
+  // Each parameter a problem is about says so in its own row.
+  const reasons = new Map(problems.flatMap((p) => (p.params ?? []).map((param) => [param, tPage(p.key, p.values)] as const)));
+  const fieldOf = (f: FcFieldSpec): PageField => ({
+    ...describe(f.reads ? { ...f, ...f.reads(model.values, vehicle) } : f, model.values.get(f.param)),
+    problem: reasons.get(f.param),
+  });
 
   /** A cell's own name, for its control and for Review: "Output 3 minimum". */
   const named = (table: FcTableSpec, field: PageField): PageField => {
@@ -98,14 +114,14 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
   // the vehicle does not have is left out.
   const shown = (field: FcFieldSpec) =>
     (model.values.has(field.param) || pending || model.isUnread(field.param)) &&
-    (!field.showWhen || field.showWhen(model.values));
+    (!field.showWhen || field.showWhen(model.values, vehicle));
   const visible = groups
     .filter((g) => !g.spec.showWhen || g.spec.showWhen(model.values))
     .map(({ spec: group, fields: all }) => {
       const { table } = group;
       const used = table?.rows?.(model.values) ?? Infinity;
       const fields = all.filter((f) => shown(f) && (!table || (tableCell(table, f.param)?.row ?? Infinity) <= used))
-        .map((f) => describe(f.reads ? { ...f, ...f.reads(model.values) } : f, model.values.get(f.param)));
+        .map(fieldOf);
       return {
         spec: group,
         waiting: listing && group.match !== undefined,
@@ -119,7 +135,7 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
   const items = groups.flatMap((g) => g.fields)
     .filter((f) => model.dirty.has(f.param))
     .map((f) => {
-      const field = onScreen.get(f.param) ?? describe(f, model.values.get(f.param));
+      const field = onScreen.get(f.param) ?? fieldOf(f);
       const before = model.previous(field.param);
       return {
         id: field.param,
@@ -129,7 +145,7 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
       };
     });
 
-  const problem = model.dirty.size > 0 ? spec.problem?.(model.values) : null;
+  const problem = blockingProblem(problems, model.dirty);
   const inColumns = visible.filter((g) => !g.spec.table && !g.spec.body);
   const wide = visible.filter((g) => (g.spec.table || g.spec.body) && !isManyColumned(g.spec));
   const widest = visible.filter((g) => isManyColumned(g.spec));
@@ -143,13 +159,15 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
   const Tools = spec.tools;
   const Actions = spec.actions;
   const content = useFocusedField(spec.id, model.hasLoaded && !listing);
+  // A tool or a profile changed what the vehicle holds; what is staged here is asked about first.
+  const reload = () => guardLeave(model.refresh);
 
   return (
     <FcPage
       id={spec.id}
       title={tPage(spec.title)}
       help={tPage(spec.help)}
-      actions={Actions && <Actions reload={model.refresh} />}
+      actions={Actions && <Actions reload={reload} />}
       loading={model.loading || listing}
       error={error}
       onRefresh={() => {
@@ -171,7 +189,7 @@ function PageView({ spec, groups, vehicleParams, finds, model }: BackedPageProps
         )}
         {Tools && visible.length > 0 && (
           <div className="flex flex-col gap-3">
-            <Tools values={model.values} dirty={model.dirty} set={model.set} reload={model.refresh} />
+            <Tools values={model.values} dirty={model.dirty} set={model.set} reload={reload} />
           </div>
         )}
       </div>
@@ -262,9 +280,10 @@ function useFocusedField(page: string, ready: boolean) {
   const content = useRef<HTMLDivElement>(null);
   const focus = useFcNavStore((s) => (s.focus?.page === page ? s.focus : null));
   const bring = useCallback((param: string) => {
-    const row = content.current?.closest("[data-fc-page]")?.querySelector<HTMLElement>(`[data-param="${CSS.escape(param)}"]`);
-    if (!row) return;
-    row.scrollIntoView({ block: "center" });
+    const scroller = content.current?.closest<HTMLElement>("[data-fc-page]");
+    const row = scroller?.querySelector<HTMLElement>(`[data-param="${CSS.escape(param)}"]`);
+    if (!scroller || !row) return;
+    revealIn(scroller, row);
     row.querySelector<HTMLElement>("input, [role=switch], [role=combobox]")?.focus({ preventScroll: true });
     row.animate(
       [{ backgroundColor: "color-mix(in srgb, var(--color-accent-primary) 28%, transparent)" }, { backgroundColor: "transparent" }],

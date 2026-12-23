@@ -10,6 +10,7 @@ import { parseParamFile, compareParams, type ParamDiff } from "@/lib/formats/par
 import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
+import type { DroneProtocol } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
 import {
   Upload, Search, CheckSquare, Square, FileText, PenLine, HardDrive,
@@ -23,6 +24,9 @@ import { isIdentityParam, isReadOnly } from "./parameter-grid-utils";
 const PANEL_ID = "parameters";
 
 export interface ParamCompareApplied {
+  protocol: DroneProtocol;
+  /** What landed, with the values the vehicle holds now. */
+  written: ReadonlyMap<string, number>;
   /** Every selected parameter landed on the vehicle. */
   allLanded: boolean;
   /** A parameter that landed needs an FC restart. */
@@ -177,14 +181,15 @@ export function ParamCompare({ fcParams, metadata, onApplied }: ParamCompareProp
         : t("batchFailed", { summary: summary.message, params: shown });
     toast(message, summary.level);
 
-    if (outcome.written.size > 0) {
+    // The drone the file went to may no longer be the one on screen.
+    if (outcome.written.size > 0 && useDroneManager.getState().selectedDroneId === selectedDroneId) {
       // What landed now matches the file; what failed stays selected so the
       // operator can retry it without re-loading the file.
       setDiffs((prev) => prev.map((d) => (
-        outcome.written.has(d.name) ? { ...d, fcValue: d.fileValue, status: "unchanged" } : d
+        outcome.written.has(d.name) ? { ...d, fcValue: outcome.written.get(d.name)!, status: "unchanged" } : d
       )));
       setSelected((prev) => new Set([...prev].filter((n) => !outcome.written.has(n))));
-      onApplied({ allLanded: outcome.failures.length === 0, rebootRequired: outcome.rebootRequired });
+      onApplied({ protocol, written: outcome.written, allLanded: outcome.failures.length === 0, rebootRequired: outcome.rebootRequired });
     }
 
     setApplying(false);

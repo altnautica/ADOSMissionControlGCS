@@ -8,11 +8,12 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Search, X } from "lucide-react";
 import type { FcPageEntry } from "@/components/fc/pages";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { revealIn } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 import { buildSearchIndex, searchItems, type SearchItem } from "./search-index";
 import { useVehicleParams } from "./use-vehicle-params";
@@ -29,6 +30,7 @@ export function ConfigSearch({ entries, vehicle, onOpen, children }: {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
   const items = useSearchIndex(entries, vehicle, query !== "");
   const results = useMemo(() => searchItems(items ?? [], query), [items, query]);
   const current = Math.min(active, results.length - 1);
@@ -47,7 +49,10 @@ export function ConfigSearch({ entries, vehicle, onOpen, children }: {
       e.preventDefault();
       const next = Math.max(0, Math.min(results.length - 1, current + (e.key === "ArrowDown" ? 1 : -1)));
       setActive(next);
-      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
+      const option = document.getElementById(`${listId}-${next}`);
+      const scroller = listRef.current?.closest("nav");
+      // Centred, so a result never stops under the search box that stays on top.
+      if (option && scroller) revealIn(scroller, option);
     }
   };
 
@@ -81,7 +86,7 @@ export function ConfigSearch({ entries, vehicle, onOpen, children }: {
         </div>
       </div>
       {query === "" ? children : (
-        <div id={listId} role="listbox" aria-label={t("search")} className="px-2 pb-3">
+        <div ref={listRef} id={listId} role="listbox" aria-label={t("search")} className="px-2 pb-3">
           {results.map((item, i) => (
             <div
               key={item.key}

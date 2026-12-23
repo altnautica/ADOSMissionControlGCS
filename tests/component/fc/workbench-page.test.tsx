@@ -173,7 +173,8 @@ describe("numbered parameters as a table", () => {
     const write = vi.spyOn(protocol, "setParameter");
     renderWithIntl(<FcWorkbenchPage spec={outputs} />);
     fireEvent.change(await input("SERVO2_MIN"), { target: { value: "2100" } });
-    expect(await screen.findByText(/Output 2: the minimum must be below the maximum/)).toBeInTheDocument();
+    // In the bar, and under the output it is about.
+    expect(await screen.findAllByText(/Output 2: the minimum must be below the maximum/)).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     fireEvent.change(await input("SERVO2_MIN"), { target: { value: "1000" } });
     expect(write).not.toHaveBeenCalled();

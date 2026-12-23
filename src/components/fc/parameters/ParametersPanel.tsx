@@ -24,6 +24,7 @@ import { ParameterSearchFilter } from "./ParameterSearchFilter";
 import { ParamCompare, type ParamCompareApplied } from "./ParamCompare";
 import { ParamDefaultsDiff } from "./ParamDefaultsDiff";
 import { FavoritesQuickAccess } from "./FavoritesQuickAccess";
+import { guardLeave } from "@/stores/dirty-panels-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -58,7 +59,7 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 export function ParametersPanel() {
   const t = useTranslations("parameters");
   const {
-    parameters, metadata, defaults, loading, progress, error, downloadParams,
+    parameters, metadata, defaults, loading, progress, error, downloadParams, applyWritten,
     modified, fcParamMap, saving, writeProgress, writeChanges,
     showRebootPrompt, setShowRebootPrompt,
     stage: handleModify, revert: handleRevert, writeStaged, resetToDefaults, reboot: handleReboot,
@@ -99,6 +100,7 @@ export function ParametersPanel() {
   useUnsavedGuard({
     panelId: "parameters",
     count: modified.size,
+    saving,
     save: writeStaged,
     discard: handleRevert,
   });
@@ -161,13 +163,15 @@ export function ParametersPanel() {
     await resetToDefaults();
   }, [resetToDefaults]);
 
-  // Re-read the vehicle whenever any compare write landed; close the compare
-  // view only when all of it did, so the failures stay in front of the operator.
-  const handleCompareApplied = useCallback(({ allLanded, rebootRequired }: ParamCompareApplied) => {
+  // Close the compare view only when all of it landed, so the failures stay in
+  // front of the operator. What landed shows at once; reading the vehicle again
+  // drops staged edits, so it asks about them first.
+  const handleCompareApplied = useCallback(({ protocol, written, allLanded, rebootRequired }: ParamCompareApplied) => {
     if (allLanded) setShowCompare(false);
     if (rebootRequired) setShowRebootPrompt(true);
-    downloadParams();
-  }, [downloadParams, setShowRebootPrompt]);
+    applyWritten(protocol, written);
+    guardLeave(() => void downloadParams());
+  }, [applyWritten, downloadParams, setShowRebootPrompt]);
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">

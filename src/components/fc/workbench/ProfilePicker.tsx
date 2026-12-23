@@ -14,9 +14,11 @@ import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useLinkRead } from "@/hooks/use-link-read";
+import { managedDroneId } from "@/lib/fc/vehicle-restart";
 import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+import { invalidateParamList } from "@/stores/param-list-cache";
 import type { FcActionsProps } from "./page-spec";
 
 interface ProfileSource {
@@ -25,6 +27,8 @@ interface ProfileSource {
   /** Null when the link carries no such profiles. */
   read: (protocol: DroneProtocol) => Promise<{ active: number | null; count: number } | null>;
   select: (protocol: DroneProtocol, index: number) => Promise<CommandResult>;
+  /** What else the switch changed about the vehicle. */
+  selected?: (protocol: DroneProtocol, droneId: string) => void;
 }
 
 const NOT_HERE: CommandResult = { success: false, resultCode: -1, message: "Not supported" };
@@ -50,7 +54,13 @@ function profilePicker(source: ProfileSource) {
       setBusy(true);
       try {
         const result = await source.select(protocol, index);
+        const droneId = managedDroneId(protocol);
         if (!result.success) toast(result.message, "error");
+        else if (droneId !== null) {
+          source.selected?.(protocol, droneId);
+          // Its values were the other profile's.
+          invalidateParamList(droneId);
+        }
       } catch (err) {
         toast(err instanceof Error ? err.message : String(err), "error");
       }
@@ -102,6 +112,13 @@ export const INavMixerProfile = profilePicker({
   label: "mixerProfile",
   read: async (p) => (p.facets.inav ? { active: (await p.facets.inav.getActiveProfiles()).mixerProfile, count: MIXER_PROFILES } : null),
   select: async (p, i) => p.facets.inav?.selectMixerProfile(i) ?? NOT_HERE,
+  // The other profile may be another kind of aircraft: a VTOL's hover and cruise.
+  selected: (p, droneId) => {
+    const info = p.getVehicleInfo();
+    if (!info) return;
+    const { vehicleClass, vehicleType } = info;
+    useDroneManager.getState().updateVehicleIdentity(droneId, { vehicleClass, vehicleType });
+  },
 });
 
 const betaflight = (kind: "pid" | "rate", label: ProfileSource["label"]) => profilePicker({
