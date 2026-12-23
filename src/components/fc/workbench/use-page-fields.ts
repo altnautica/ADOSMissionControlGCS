@@ -56,8 +56,7 @@ export function sentenceCase(text: string): string {
 /** A metadata name as a label: in sentence case, without the unit the field shows anyway and without how it is stored: "Altitude noise (m)", "Failsafe options bitmask". */
 export function documentedName(meta: ParamMetadata | undefined): string | undefined {
   if (!meta?.humanName) return undefined;
-  const unit = meta.units && ` (${meta.units})`;
-  return sentenceCase(unit && meta.humanName.endsWith(unit) ? meta.humanName.slice(0, -unit.length) : meta.humanName);
+  return sentenceCase(withoutUnit(meta.humanName, meta.units).replace(/(?<=.)\s*\(?\bbitmask\)?$/i, ""));
 }
 
 /** "failsafe_off_delay" reads as "Failsafe off delay" when nothing names it better. */

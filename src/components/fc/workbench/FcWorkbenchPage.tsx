@@ -19,6 +19,7 @@ import { revealIn } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
+import { changesParamList } from "@/stores/param-list-cache";
 import { FcGroups, FcPage, FIELD_GRID, NothingHere } from "./FcPage";
 import { ArmedFields } from "./ArmedFields";
 import { FieldRow } from "./FieldRow";

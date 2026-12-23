@@ -48,7 +48,7 @@ interface FcPageProps {
   readsOnly?: boolean;
 }
 
-export function FcPage({ id, title, help, actions, visual, children, below, loading = false, error, onRefresh, changes }: FcPageProps) {
+export function FcPage({ id, title, help, actions, visual, children, below, loading = false, error, absent = false, onRefresh, changes, readsOnly = false }: FcPageProps) {
   const t = useTranslations("fcWorkbench");
   const scrollRef = usePanelScroll(id);
   const { isArmed, lockMessage } = useArmedLock();

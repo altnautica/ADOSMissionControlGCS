@@ -62,7 +62,10 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
   const t = useTranslations("fcWorkbench");
   const { locked, reason } = useFieldLock(field);
   const { param, label, unit } = field;
-  const note = useFieldNote(model)(field);
+  const said = useFieldNote(model)(field);
+  // Its card says once why it is locked.
+  const reasonId = useLockReasonId();
+  const note: FieldNote | null = said ?? (reason && !reasonId ? { text: reason, tone: "muted" } : null);
   const noteId = useId();
   const changed = model.dirty.has(param);
   const numeric = field.kind === "number" || field.kind === "slider";

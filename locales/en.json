@@ -12338,7 +12338,15 @@
       "cruise": "Cruise",
       "minimal": "Minimal"
     },
-    "value": "Value"
+    "value": "Value",
+    "paletteColumns": "Hue in degrees, then saturation and brightness from 0 to 255",
+    "channelFrequencies": "Frequency by channel (MHz)",
+    "macAddress": "MAC address",
+    "fontFile": {
+      "noHeader": "This is not a MAX7456 font file (.mcm): its first line is missing",
+      "wrongLength": "This font file is damaged: it has {count} data lines, which is not a multiple of {step}",
+      "badLine": "This font file is damaged at data line {line}: \"{text}\""
+    }
   },
   "fcConsole": {
     "copied": "Copied to the clipboard",
@@ -12607,6 +12615,10 @@
     "px4SubHelp": "How the vehicle holds its angle, place and depth, and what the sticks do.",
     "throttleMinBelowMax": "The lowest throttle has to be below the highest.",
     "flarePitchCrossed": "The lowest pitch in the flare has to be below the highest.",
+    "speedAboveLimit": "A mission speed is above its limit. The flight controller would lower it to the limit.",
+    "landingTiltAboveMax": "The tilt for takeoff and landing cannot be above the highest tilt.",
+    "hoverOutsideThrottle": "The hover throttle has to lie between the lowest and the highest throttle.",
+    "airmodeNeedsNoGesture": "Airmode with yaw needs arming by stick turned off first. Turn it off on the Arming page.",
     "breakerConfirm": "This takes away a protection. {CBRK_FLIGHTTERM, select, off {Flight termination will not run when the aircraft loses control. } other {}}{CBRK_SUPPLY_CHK, select, off {The power supply will not be checked before arming. } other {}}{CBRK_USB_CHK, select, off {The vehicle will arm with a USB cable connected. } other {}}{CBRK_IO_SAFETY, select, off {The safety switch will be ignored. } other {}}{CBRK_UAVCAN_FW, select, off {The vehicle will arm while a CAN device is being updated. } other {}}{CBRK_VTOLARMING, select, off {The vehicle will arm in wing flight. } other {}}{CBRK_BUZZER, select, off {The buzzer will stay silent, warnings included. } other {}}",
     "scriptsHelp": "Lua scripts that run on the flight controller itself, with no companion computer.",
     "power": "Power",
