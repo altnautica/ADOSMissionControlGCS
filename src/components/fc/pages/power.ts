@@ -8,6 +8,7 @@
 
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
+import { batteryOrder } from "./ordered";
 
 const BatteryVisual = dynamic(() => import("@/components/fc/visuals/BatteryVisual").then((m) => m.BatteryVisual), { ssr: false });
 
@@ -31,6 +32,7 @@ export const powerPage: FcPageSpec = {
   help: "powerHelp",
   visual: BatteryVisual,
   search: ["voltage", "current sensor", "mah", "lipo", "low battery"],
+  problem: batteryOrder,
   groups: [
     { id: "source", title: "battery", firmware: ["ardupilot"], fields: named("BATT", SOURCE) },
     { id: "levels", title: "batteryLevels", help: "batteryLevelsHelp", firmware: ["ardupilot"], fields: named("BATT", LEVELS) },

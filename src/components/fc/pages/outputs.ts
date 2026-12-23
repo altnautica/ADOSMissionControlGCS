@@ -29,14 +29,12 @@ export const outputsPage: FcPageSpec = {
   visual: OutputsVisual,
   tools: OutputTools,
   search: ["servo", "motor test", "pwm", "dshot", "reverse", "timer group"],
-  problem: (v) => {
-    for (let n = 1; n <= 32; n++) {
-      const [min, trim, max] = LIMITS.map((limit) => v.get(`SERVO${n}_${limit}`));
-      if (min === undefined || trim === undefined || max === undefined || v.get(`SERVO${n}_FUNCTION`) === GPIO) continue;
-      if (min >= max || trim < min || trim > max) return { key: "outputLimits", values: { n } };
-    }
-    return null;
-  },
+  problem: (v) => Array.from({ length: 32 }, (_, i) => i + 1).flatMap((n) => {
+    const params = LIMITS.map((limit) => `SERVO${n}_${limit}`);
+    const [min, trim, max] = params.map((param) => v.get(param));
+    if (min === undefined || trim === undefined || max === undefined || v.get(`SERVO${n}_FUNCTION`) === GPIO) return [];
+    return min >= max || trim < min || trim > max ? [{ key: "outputLimits", values: { n }, params }] : [];
+  }),
   groups: [
     {
       id: "signal", title: "outputSignal",

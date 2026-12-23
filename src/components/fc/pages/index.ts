@@ -15,7 +15,7 @@ import { createElement, type ComponentType } from "react";
 import dynamic from "next/dynamic";
 import {
   Activity, ArrowDownToLine, ArrowLeftRight, AudioWaveform, BarChart3, Battery, Bird, Box, Braces, Bug, Cable, Camera, Compass, Cpu, Crosshair, EthernetPort, Fan,
-  Gauge, Grab, HardDrive, HeartPulse, Home, Layers, Lightbulb, MapPin, Monitor, Move3d, Navigation,
+  Gauge, Grab, HardDrive, HeartPulse, Home, Layers, Lightbulb, MapPin, MessageSquareText, Monitor, Move3d, Navigation,
   Network, Plane, Radar, Radio, Sailboat, ScrollText, Settings, Shield, ShieldAlert, ShieldCheck, Sliders,
   SlidersHorizontal, Stethoscope, Terminal, Thermometer, ToggleLeft, ToggleRight, Umbrella, Wand2, Waves, Wifi, Wind, Zap,
   type LucideIcon,
@@ -211,7 +211,8 @@ export const FC_PAGES: readonly FcPageEntry[] = [
   { id: "blackbox", section: "diagnostics", labelKey: "blackbox", icon: HardDrive, when: { capability: "supportsBlackbox", firmware: ["inav"] }, ...specPage(() => import("./inav-blackbox").then((m) => m.inavBlackboxPage)) },
   { id: "debug", section: "diagnostics", labelKey: "debugPanel", icon: Bug, when: { capability: "supportsDebugValues" }, component: page(() => import("@/components/fc/misc/DebugPage").then((m) => m.DebugPage)) },
   { id: "diagnostics", section: "diagnostics", labelKey: "diagnostics", icon: Stethoscope, component: page(() => import("@/components/diagnostics/DiagnosticsPage").then((m) => m.DiagnosticsPage)) },
-  { id: "cli", section: "diagnostics", labelKey: "cli", icon: Terminal, when: { capability: "supportsCliShell", firmware: ["ardupilot", "betaflight", "inav", "other"] }, component: page(() => import("@/components/fc/comms/CliPage").then((m) => m.CliPage)) },
+  { id: "cli", section: "diagnostics", labelKey: "fcMessages", icon: MessageSquareText, when: { firmware: ["ardupilot"] }, component: page(() => import("@/components/fc/comms/MessagesPage").then((m) => m.MessagesPage)) },
+  { id: "cli", section: "diagnostics", labelKey: "cli", icon: Terminal, when: { capability: "supportsCliShell", firmware: ["betaflight", "inav"] }, component: page(() => import("@/components/fc/comms/CliPage").then((m) => m.CliPage)) },
   { id: "cli", section: "diagnostics", labelKey: "shell", icon: Terminal, when: { capability: "supportsCliShell", firmware: ["px4"] }, component: page(() => import("@/components/fc/comms/ShellPage").then((m) => m.ShellPage)) },
 ];
 

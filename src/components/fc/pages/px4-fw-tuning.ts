@@ -7,6 +7,7 @@
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { fields } from "./field-labels";
+import { airspeedOrder } from "./ordered";
 
 const SpeedEnvelopeVisual = dynamic(() => import("@/components/fc/visuals/SpeedEnvelopeVisual").then((m) => m.SpeedEnvelopeVisual), { ssr: false });
 
@@ -21,6 +22,7 @@ export const px4FwTuningPage: FcPageSpec = {
   help: "fwTuningHelp",
   visual: SpeedEnvelopeVisual,
   search: ["tecs", "npfg", "bank angle", "climb rate", "wing"],
+  problem: airspeedOrder,
   groups: [
     { id: "roll", title: "rollRate", fields: axis("FW_RR") },
     { id: "pitch", title: "pitchRate", fields: axis("FW_PR") },

@@ -9,6 +9,7 @@
 import dynamic from "next/dynamic";
 import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
 import type { VehicleClass } from "@/lib/protocol/types";
+import { batteryOrder } from "./ordered";
 
 const FailsafeVisual = dynamic(() => import("@/components/fc/visuals/FailsafeVisual").then((m) => m.FailsafeVisual), { ssr: false });
 
@@ -32,6 +33,7 @@ export const failsafePage: FcPageSpec = {
   help: "failsafeHelp",
   visual: FailsafeVisual,
   search: ["signal loss", "return to launch", "rtl", "link lost", "low battery"],
+  problem: batteryOrder,
   groups: [
     {
       id: "radio", title: "radioLoss", help: "radioLossHelp", firmware: ["ardupilot"], vehicleClasses: NOT_PLANES,

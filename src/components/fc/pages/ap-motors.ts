@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import type { FcGroupSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
 import type { VehicleClass } from "@/lib/protocol/types";
 import { fields } from "./field-labels";
+import { ordered } from "./ordered";
 
 const ThrustCurveVisual = dynamic(() => import("@/components/fc/visuals/CurveVisual").then((m) => m.ThrustCurveVisual), { ssr: false });
 
@@ -29,5 +30,9 @@ export const motorsPage: FcPageSpec = {
   help: "motorThrustHelp",
   visual: ThrustCurveVisual,
   search: ["hover throttle", "spin min", "thrust expo", "battery compensation", "esc"],
+  problem: ordered(["MOT", "Q_M"].flatMap((prefix) => [
+    { below: `${prefix}_SPIN_ARM`, above: `${prefix}_SPIN_MIN`, says: "spinArmBelowMin" },
+    { below: `${prefix}_SPIN_MIN`, above: `${prefix}_SPIN_MAX`, strict: true, says: "spinMinBelowMax" },
+  ])),
   groups: [...motors("copter", ["copter"], "MOT"), ...motors("vtol", ["plane", "vtol"], "Q_M")],
 };

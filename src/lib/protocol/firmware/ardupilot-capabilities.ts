@@ -57,7 +57,7 @@ export const ARDUPILOT_CAPABILITIES: ProtocolCapabilities = {
   supportsPowerConfig: true,
   supportsReceiver: true,
   supportsFirmwareFlash: true,
-  supportsCliShell: true,
+  supportsCliShell: false,
   supportsMavlinkInspector: true,
   supportsGimbal: true,
   supportsCamera: true,

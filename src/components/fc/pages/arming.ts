@@ -17,8 +17,10 @@ export const apArmingPage: FcPageSpec = {
   visual: PreArmVisual,
   search: ["pre-arm", "rudder arming", "skip checks"],
   groups: [
-    { id: "checks", title: "armingChecks", help: "armingSkipHelp", fields: fields("ARMING_SKIPCHK", "ARMING_MIS_ITEMS") },
-    { id: "how", title: "armingHow", fields: [field("ARMING_RUDDER", { vehicleClasses: ["copter", "plane", "vtol", "rover"] }), field("ARMING_REQUIRE", { vehicleClasses: ["plane", "vtol", "rover"] }), ...fields("ARMING_OPTIONS")] },
+    { id: "checks", title: "armingChecks", help: "armingSkipHelp", fields: fields("ARMING_SKIPCHK") },
+    // Up to ArduPilot 4.6 the list is the other way round: the checks to make.
+    { id: "checks-older", title: "armingChecks", help: "armingCheckHelp", fields: [field("ARMING_CHECK", { label: "checksMade", kind: "bitmask" })] },
+    { id: "how", title: "armingHow", fields: [field("ARMING_RUDDER", { vehicleClasses: ["copter", "plane", "vtol", "rover"] }), field("ARMING_REQUIRE", { vehicleClasses: ["plane", "vtol", "rover"] }), ...fields("ARMING_MIS_ITEMS", "ARMING_OPTIONS")] },
     { id: "more", title: "armingLimits", match: /^ARMING_/ },
   ],
 };

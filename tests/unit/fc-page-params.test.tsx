@@ -41,6 +41,7 @@ import { FC_PAGES, visiblePages, type FcPageEntry } from "@/components/fc/pages"
 import { resolvePage } from "@/components/fc/workbench/resolve-page";
 import { firmwareFamily, type GateVehicle } from "@/components/fc/workbench/vehicle-gate";
 import { COPTER_PRESETS } from "@/components/fc/pid/pid-presets";
+import { OLDER_RELEASE_PARAMS } from "@/lib/fc/older-release-params";
 import { PARAM_RENAMES } from "@/lib/fc/param-renames";
 import { isPx4BoardParam } from "@/lib/fc/px4-board-params";
 import { VIRTUAL_PARAMS } from "@/lib/protocol/msp/virtual-params";
@@ -82,8 +83,8 @@ function unknownNames(protocol: DroneProtocol, names: Iterable<string>): string[
   for (const name of names) {
     const native = handler.mapParameterName(name);
     if (known.has(native) || (firmware === "px4" && isPx4BoardParam(native))) continue;
-    // A previous spelling is asked for only beside its current one.
-    if (firmware.startsWith("ardupilot") && previousNames.has(native)) continue;
+    // A previous spelling is asked for only beside its current one, and a dropped one only of a vehicle that has it.
+    if (firmware.startsWith("ardupilot") && (previousNames.has(native) || native in OLDER_RELEASE_PARAMS)) continue;
     bad.push(native === name ? name : `${name} -> ${native}`);
   }
   return bad.sort();

@@ -8,6 +8,7 @@
 import dynamic from "next/dynamic";
 import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { fields } from "./field-labels";
+import { airspeedOrder } from "./ordered";
 
 const SpeedEnvelopeVisual = dynamic(() => import("@/components/fc/visuals/SpeedEnvelopeVisual").then((m) => m.SpeedEnvelopeVisual), { ssr: false });
 
@@ -17,6 +18,7 @@ export const tecsPage: FcPageSpec = {
   help: "tecsHelp",
   visual: SpeedEnvelopeVisual,
   search: ["climb rate", "sink rate", "l1", "speed weight", "path tracking"],
+  problem: airspeedOrder,
   groups: [
     { id: "speeds", title: "airspeeds", fields: fields("AIRSPEED_CRUISE", "AIRSPEED_MIN", "AIRSPEED_MAX", "AIRSPEED_STALL") },
     { id: "rates", title: "climbAndSink", fields: fields("TECS_CLMB_MAX", "TECS_SINK_MIN", "TECS_SINK_MAX", "TECS_PITCH_MAX", "TECS_PITCH_MIN") },

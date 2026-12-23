@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import type { FcPageSpec, FcValues } from "@/components/fc/workbench/page-spec";
 import type { VehicleClass } from "@/lib/protocol/types";
 import { field, fields } from "./field-labels";
+import { ordered } from "./ordered";
 
 const FenceVisual = dynamic(() => import("@/components/fc/visuals/FenceVisual").then((m) => m.FenceVisual), { ssr: false });
 const FenceTools = dynamic(() => import("@/components/fc/safety/FenceTools").then((m) => m.FenceTools), { ssr: false });
@@ -21,6 +22,7 @@ const CEILING = 0;
 const CIRCLE = 1;
 const FLOOR = 3;
 const has = (bit: number) => (v: FcValues) => ((v.get("FENCE_TYPE") ?? 0) & (1 << bit)) !== 0;
+const heights = ordered([{ below: "FENCE_ALT_MIN", above: "FENCE_ALT_MAX", strict: true, says: "fenceFloorBelowCeiling" }]);
 
 export const geofencePage: FcPageSpec = {
   id: "geofence",
@@ -29,6 +31,8 @@ export const geofencePage: FcPageSpec = {
   visual: FenceVisual,
   tools: FenceTools,
   search: ["boundary", "radius", "ceiling", "maximum altitude", "zones"],
+  // A limit that is not switched on is not on the page either.
+  problem: (v) => (has(CEILING)(v) && has(FLOOR)(v) ? heights(v) : null),
   groups: [
     { id: "fence", title: "fence", firmware: ["ardupilot"], fields: fields("FENCE_ENABLE", "FENCE_TYPE", "FENCE_ACTION") },
     {
