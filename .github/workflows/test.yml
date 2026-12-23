@@ -152,16 +152,56 @@ jobs:
         env:
           NEXT_PUBLIC_DEMO_MODE: 'true'
           NODE_OPTIONS: --max-old-space-size=6144
-      - name: Open every main surface and settings page
+      - name: Open every main surface
         run: |
           npm start > server.log 2>&1 &
           timeout 60 bash -c 'until curl -sf http://127.0.0.1:4000/ > /dev/null; do sleep 1; done'
-          npx playwright test demo-smoke settings-walk
+          npx playwright test demo-smoke
       - name: Upload traces and server log
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: demo-smoke
+          path: |
+            test-results/
+            server.log
+
+  # Opens every settings page of every demo vehicle and node, saves a change
+  # and reads it back. Split over machines, because one takes over an hour.
+  settings-walk:
+    name: Settings Walk (${{ matrix.shard }} of 4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build in demo mode
+        run: npm run build
+        env:
+          NEXT_PUBLIC_DEMO_MODE: 'true'
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Walk every settings page
+        run: |
+          npm start > server.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:4000/ > /dev/null; do sleep 1; done'
+          npx playwright test settings-walk --fully-parallel --workers=2 --shard=${{ matrix.shard }}/4
+      - name: Upload traces and server log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: settings-walk-${{ matrix.shard }}
           path: |
             test-results/
             server.log
