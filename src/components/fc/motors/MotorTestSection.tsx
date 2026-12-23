@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,15 @@ import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { Zap, AlertTriangle, Square } from "lucide-react";
 import type { DroneProtocol } from "@/lib/protocol/types";
+import type { MotorTestPlan, MotorTestTarget } from "./motor-test-plan";
 
 /** Highest throttle a bench motor test may command, percent. */
 export const MOTOR_TEST_MAX_THROTTLE = 20;
 
 interface MotorTestSectionProps {
   protocol: DroneProtocol | null;
+  /** The motors of this vehicle, each with the position that spins it. */
+  plan: MotorTestPlan;
   /**
    * Hard-block flag. Motor test is genuinely unsafe in flight — never
    * allow it while armed regardless of user override.
@@ -24,20 +27,21 @@ interface MotorTestSectionProps {
   hardBlockMessage: string;
 }
 
-export function MotorTestSection({ protocol, isHardBlocked, hardBlockMessage }: MotorTestSectionProps) {
+export function MotorTestSection({ protocol, plan, isHardBlocked, hardBlockMessage }: MotorTestSectionProps) {
   const tr = useTranslations("fcPanels.motorTestSection");
   const tBf = useTranslations("fcPanels.bfMotorTest");
   const [propsOff, setPropsOff] = useState(false);
   const { toast } = useToast();
   const t = useTranslations("fcToasts.motors");
   const [motorTestEnabled, setMotorTestEnabled] = useState(false);
-  const [testMotor, setTestMotor] = useState("1");
+  /** The position picked; the first motor until then. */
+  const [picked, setPicked] = useState<number | null>(null);
   const [testThrottle, setTestThrottle] = useState(5);
   const [testDuration, setTestDuration] = useState(3);
   const [motorTesting, setMotorTesting] = useState(false);
-  // The motor a test was started on, until its duration runs out or Stop is
-  // pressed. Stop targets this motor, not whatever the select shows now.
-  const [runningMotor, setRunningMotor] = useState<number | null>(null);
+  // The position a test was started on, until its duration runs out or Stop is
+  // pressed. Stop ends this one, not whatever the select shows now.
+  const [running, setRunning] = useState<number | null>(null);
   const runningTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(runningTimer.current), []);
 
@@ -48,18 +52,24 @@ export function MotorTestSection({ protocol, isHardBlocked, hardBlockMessage }: 
     }
   }, [isHardBlocked]);
 
-  const runMotorTest = useCallback(async () => {
-    if (!protocol || !motorTestEnabled || !propsOff) return;
-    const motor = Number(testMotor);
+  const target = plan.targets.find((o) => o.position === picked) ?? plan.targets.at(0);
+  const nameOf = (o: MotorTestTarget): string =>
+    "motor" in o ? tr("motorAt", { n: o.motor, place: tr(`place.${o.place}`) })
+      : "drive" in o ? tr(`drive.${o.drive}`)
+        : tr("positionN", { n: o.position });
+
+  const runMotorTest = async () => {
+    if (!protocol || !target || !motorTestEnabled || !propsOff) return;
+    const motor = nameOf(target);
     setMotorTesting(true);
-    setRunningMotor(motor);
+    setRunning(target.position);
     clearTimeout(runningTimer.current);
-    runningTimer.current = setTimeout(() => setRunningMotor(null), testDuration * 1000);
+    runningTimer.current = setTimeout(() => setRunning(null), testDuration * 1000);
     try {
       // The FC can refuse (armed, wrong mode, safety switch) or never answer;
       // both resolve with success=false rather than throwing.
       const result = await protocol.motorTest(
-        motor,
+        target.position,
         Math.min(testThrottle, MOTOR_TEST_MAX_THROTTLE),
         testDuration,
       );
@@ -67,7 +77,7 @@ export function MotorTestSection({ protocol, isHardBlocked, hardBlockMessage }: 
         toast(t("motorTestRunning", { motor }), "info");
       } else {
         clearTimeout(runningTimer.current);
-        setRunningMotor(null);
+        setRunning(null);
         toast(t("motorTestNotRun", { motor, reason: result.message || t("motorTestNoReason") }), "error");
       }
     } catch {
@@ -75,22 +85,26 @@ export function MotorTestSection({ protocol, isHardBlocked, hardBlockMessage }: 
     } finally {
       setMotorTesting(false);
     }
-  }, [protocol, motorTestEnabled, propsOff, testMotor, testThrottle, testDuration, toast, t]);
+  };
 
   // Zero throttle with a one-second hold ends any test still spinning.
+  const stopPosition = running ?? target?.position;
   const stopMotorTest = useCallback(() => {
-    if (!protocol) return;
-    void protocol.motorTest(runningMotor ?? Number(testMotor), 0, 1).catch(() => undefined);
+    if (!protocol || stopPosition === undefined) return;
+    void protocol.motorTest(stopPosition, 0, 1).catch(() => undefined);
     clearTimeout(runningTimer.current);
-    setRunningMotor(null);
-  }, [protocol, runningMotor, testMotor]);
-  const testRunning = motorTesting || runningMotor !== null;
+    setRunning(null);
+  }, [protocol, stopPosition]);
+  const testRunning = motorTesting || running !== null;
 
-  const motorOptions = useMemo(
-    () => Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: tr("motorN", { n: i + 1 }) })),
-    [tr],
-  );
-
+  if (plan.kind === "none") return null;
+  if (!target) {
+    return (
+      <Card title={tr("motorTest")} className="h-auto">
+        <p className="text-xs text-text-secondary">{tr("notOnThisFirmware")}</p>
+      </Card>
+    );
+  }
   return (
     <Card title={tr("motorTest")} className="h-auto">
       <p className="mb-2 flex gap-2 rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
@@ -105,7 +119,14 @@ export function MotorTestSection({ protocol, isHardBlocked, hardBlockMessage }: 
             <input type="checkbox" className="accent-accent-primary" checked={propsOff} onChange={(e) => setPropsOff(e.target.checked)} />
             {tBf("iConfirmAllPropellersHave")}
           </label>
-          <Select label={tr("motor")} options={motorOptions} value={testMotor} onChange={setTestMotor} disabled={testRunning} />
+          <Select
+            label={tr("motor")}
+            options={plan.targets.map((o) => ({ value: String(o.position), label: nameOf(o) }))}
+            value={String(target.position)}
+            onChange={(value) => setPicked(Number(value))}
+            disabled={testRunning}
+          />
+          {plan.kind === "positions" && <p className="text-xs text-text-tertiary">{tr("positionsHelp")}</p>}
           <div>
             <span className="text-xs text-text-secondary">{tr("throttleLabel", { value: testThrottle, max: MOTOR_TEST_MAX_THROTTLE })}</span>
             <Slider label={tr("throttle")} min={0} max={MOTOR_TEST_MAX_THROTTLE} value={testThrottle} onChange={setTestThrottle} />
@@ -118,11 +139,11 @@ export function MotorTestSection({ protocol, isHardBlocked, hardBlockMessage }: 
       )}
       {/* Stop stays reachable while a test may be spinning, even after the
           safety toggle goes off. */}
-      {(motorTestEnabled || runningMotor !== null) && (
+      {(motorTestEnabled || running !== null) && (
         <div className="mt-2 flex gap-2">
           {motorTestEnabled && (
-            <Button variant="danger" size="sm" icon={<Zap size={12} />} loading={motorTesting} disabled={!propsOff} onClick={runMotorTest}>
-              {tr("testMotorN", { n: testMotor })}
+            <Button variant="danger" size="sm" icon={<Zap size={12} />} loading={motorTesting} disabled={!propsOff} onClick={() => void runMotorTest()}>
+              {tr("startTest")}
             </Button>
           )}
           <Button variant="secondary" size="sm" icon={<Square size={12} />} onClick={stopMotorTest}>{tr("stop")}</Button>

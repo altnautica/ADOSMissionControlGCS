@@ -14,15 +14,16 @@ import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useBoardId } from "@/hooks/use-board-id";
 import { detectBoardProfile, detectTimerGroupConflicts, UNKNOWN_BOARD, type BoardProfile } from "@/lib/board-profiles";
 import { getServoFunctionLabel } from "@/lib/servo-functions";
-import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+import { acceptsServoCommand } from "@/lib/servo-command-outputs";
+import { selectSelectedDrone, selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
 import type { FcVisualProps } from "../visuals/types";
+import { useVehicleParams } from "../workbench/use-vehicle-params";
+import { motorTestPlan } from "./motor-test-plan";
 import { MotorTestSection } from "./MotorTestSection";
 import { ServoTestSection } from "./ServoTestSection";
 import { TimerGroupDiagram } from "./TimerGroupDiagram";
 
-const OUTPUTS = 16;
-/** The pin is a general input or output, not a servo or motor signal. */
-const GPIO = -1;
+const OUTPUTS = 32;
 
 /** Motor1-8, Motor9-12 and the QuadPlane tilt motors: one output each. */
 export function isMotorFunction(fn: number): boolean {
@@ -38,6 +39,13 @@ export function repeatedMotors(functions: ReadonlyMap<number, number>): [fn: num
 export function OutputTools({ values }: FcVisualProps) {
   const t = useTranslations("fcPanels.outputTools");
   const protocol = useDroneManager(selectSelectedProtocol);
+  const vehicle = useDroneManager((s) => selectSelectedDrone(s)?.vehicleInfo);
+  // The frame is not on this page, and a test runs on what the vehicle has now, not on a staged edit.
+  const { values: held } = useVehicleParams();
+  const plan = useMemo(
+    () => motorTestPlan({ vehicleClass: vehicle?.vehicleClass, vehicleType: vehicle?.vehicleType }, held),
+    [vehicle, held],
+  );
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
   // 0 is an unknown board, until AUTOPILOT_VERSION names one.
   const detected = detectBoardProfile(useBoardId(protocol) ?? 0);
@@ -55,8 +63,9 @@ export function OutputTools({ values }: FcVisualProps) {
   const signal = values.get("MOT_PWM_TYPE") ?? values.get("Q_M_PWM_TYPE") ?? 0;
   const conflicts = useMemo(() => detectTimerGroupConflicts(board, functions, signal), [board, functions, signal]);
   const repeated = repeatedMotors(functions);
-  // Driving a pin that is not a servo could switch a relay or a camera.
-  const testable = [...functions].filter(([, fn]) => fn !== GPIO).map(([n]) => n);
+  const testable = [...functions]
+    .filter(([n, fn]) => acceptsServoCommand(held?.get(`SERVO${n}_FUNCTION`) ?? fn))
+    .map(([n]) => n);
   const list = (outputs: readonly number[]) => outputs.join(", ");
 
   return (
@@ -75,7 +84,7 @@ export function OutputTools({ values }: FcVisualProps) {
       ))}
       <TimerGroupDiagram board={board} functions={functions} motPwmType={signal} conflicts={conflicts} onBoardOverride={setPicked} />
       <div className="grid items-start gap-3 @min-[760px]:grid-cols-2">
-        <MotorTestSection protocol={protocol} isHardBlocked={isHardBlocked} hardBlockMessage={hardBlockMessage} />
+        <MotorTestSection protocol={protocol} plan={plan} isHardBlocked={isHardBlocked} hardBlockMessage={hardBlockMessage} />
         <ServoTestSection protocol={protocol} isHardBlocked={isHardBlocked} hardBlockMessage={hardBlockMessage} outputs={testable} />
       </div>
     </div>

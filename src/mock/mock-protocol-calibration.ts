@@ -17,8 +17,10 @@ import type {
 } from "@/lib/protocol/types";
 
 export interface CalibrationContext {
-  vehicleFirmwareType: string;
   isPX4: boolean;
+  /** ArduCopter with motors rather than a swashplate. */
+  isMulticopter: boolean;
+  param(name: string): number | undefined;
   /** Every timeout/interval handle a calibration run schedules. */
   calTimers: CalTimer[];
   magCalProgressCbs: MagCalProgressCallback[];
@@ -50,6 +52,12 @@ export function mockStartCalibration(
   ctx: CalibrationContext,
   type: "accel" | "gyro" | "compass" | "level" | "airspeed" | "baro" | "rc" | "esc" | "compassmot",
 ): CommandResult {
+  if (!ctx.isPX4) {
+    if (type === "airspeed" || type === "baro") return mockGroundPressureCal(ctx);
+    if (type === "esc" || (type === "compassmot" && !ctx.isMulticopter)) {
+      return { success: false, resultCode: 3, message: "Command not supported" };
+    }
+  }
   ctx.emitStatusText(6, `${type} calibration started`);
 
   if (type === "accel") {
@@ -97,10 +105,10 @@ export function mockStartCalibration(
   } else if (type === "rc") {
     return { success: true, resultCode: 0, message: "RC calibration ready — follow on-screen instructions" };
   } else if (type === "esc") {
-    ctx.emitStatusText(3, "WARNING: ESC calibration will spin motors! Remove props!");
-    after(ctx, () => ctx.emitStatusText(6, "ESC calibration: Set throttle to maximum"), 1000);
-    after(ctx, () => ctx.emitStatusText(6, "ESC calibration: 50%"), 2000);
-    after(ctx, () => ctx.emitStatusText(5, "ESC calibration successful"), 3500);
+    ctx.emitStatusText(6, "[cal] calibration started: 2 esc");
+    ctx.emitStatusText(6, "[cal] Connect battery now");
+    after(ctx, () => ctx.emitStatusText(6, "[cal] Battery connected"), 2000);
+    after(ctx, () => ctx.emitStatusText(6, "[cal] calibration done: esc"), 5000);
   } else if (type === "compassmot") {
     after(ctx, () => ctx.emitStatusText(6, "CompassMot: Increasing throttle..."), 1000);
     after(ctx, () => ctx.emitStatusText(6, "CompassMot interference: 12% — Good"), 3000);
@@ -143,26 +151,35 @@ export function mockStartCalibration(
       after(ctx, () => ctx.emitStatusText(5, "level calibration successful"), 2000);
     }
   } else {
-    if (ctx.isPX4) {
-      const calTypeId = type === "airspeed" ? 7 : 8;
-      ctx.emitStatusText(6, `[cal] calibration started: ${calTypeId}`);
-      let progress = 0;
-      const iv = every(ctx, () => {
-        progress += 20;
-        if (progress < 100) {
-          ctx.emitStatusText(6, `[cal] progress <${progress}>`);
-        } else {
-          clearInterval(iv);
-          ctx.emitStatusText(6, `[cal] calibration done: ${type}`);
-        }
-      }, 500);
-    } else {
-      after(ctx, () => ctx.emitStatusText(6, `${type} calibration: 50%`), 1000);
-      after(ctx, () => ctx.emitStatusText(5, `${type} calibration successful`), 2000);
-    }
+    const calTypeId = type === "airspeed" ? 7 : 8;
+    ctx.emitStatusText(6, `[cal] calibration started: ${calTypeId}`);
+    let progress = 0;
+    const iv = every(ctx, () => {
+      progress += 20;
+      if (progress < 100) {
+        ctx.emitStatusText(6, `[cal] progress <${progress}>`);
+      } else {
+        clearInterval(iv);
+        ctx.emitStatusText(6, `[cal] calibration done: ${type}`);
+      }
+    }, 500);
   }
 
   return ok(`${type} calibration started`);
+}
+
+/** ArduPilot takes a new ground pressure, and zeroes each airspeed sensor that is switched on. */
+function mockGroundPressureCal(ctx: CalibrationContext): CommandResult {
+  ctx.emitStatusText(6, "Updating barometer calibration");
+  ctx.emitStatusText(6, "Barometer calibration complete");
+  if (ctx.param("ARSPD_ENABLE") === 1) {
+    for (const [n, name] of [[1, "ARSPD_TYPE"], [2, "ARSPD2_TYPE"]] as const) {
+      if (!ctx.param(name)) continue;
+      ctx.emitStatusText(6, `Airspeed ${n} calibration started`);
+      after(ctx, () => ctx.emitStatusText(6, `Airspeed ${n} calibrated`), 1500);
+    }
+  }
+  return ok("Command accepted");
 }
 
 function mockStartArduCompassCal(ctx: CalibrationContext): void {

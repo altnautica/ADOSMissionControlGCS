@@ -38,6 +38,7 @@ import type { ManualControlSample } from "./mock-control-samples";
 import { setMockEkfSourceSet } from "./mock-ekf-source";
 import * as E from "./mock-protocol-emitters";
 import { mockStartCalibration, type CalibrationContext, type CalTimer } from "./mock-protocol-calibration";
+import { mockMotorTest, mockSetServo, type BenchContext } from "./mock-protocol-bench";
 import { MockFlightState } from "./mock-protocol-flight";
 import { handleSerialCommand, startTelemetryTick, type TelemetryTickContext } from "./mock-protocol-serial";
 import { MOCK_VEHICLE_INFO, HELI_VEHICLE_INFO, PX4_VEHICLE_INFO, PX4_VTOL_VEHICLE_INFO, ARDUPLANE_VEHICLE_INFO, ARDUPLANE_VTOL_VEHICLE_INFO, ARDUPLANE_TAILSITTER_VEHICLE_INFO, ARDUPLANE_TILTROTOR_VEHICLE_INFO, ARDUROVER_VEHICLE_INFO, ARDUBOAT_VEHICLE_INFO, ARDUSUB_VEHICLE_INFO, BETAFLIGHT_VEHICLE_INFO, INAV_FW_VEHICLE_INFO } from "./mock-protocol-data";
@@ -189,7 +190,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   async connect(_t: Transport): Promise<VehicleInfo> { this._connected = true; return this._vehicleInfo; }
   async disconnect(): Promise<void> {
     const was = this._connected;
-    this.stopMockTelemetryTick(); this.clearCalTimers(); this._connected = false;
+    this.stopMockTelemetryTick(); this.clearCalTimers(); clearTimeout(this.motorTestEnd); this._connected = false;
     if (was) for (const cb of [...this.disconnectCbs]) cb();
   }
   private disconnectCbs: Array<() => void> = [];
@@ -226,7 +227,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   async changeSpeed(): Promise<CommandResult> { return ok("Speed changed"); }
   async setYaw(): Promise<CommandResult> { return ok("Yaw set"); }
   async setGeoFenceEnabled(): Promise<CommandResult> { return ok("Geofence updated"); }
-  async setServo(): Promise<CommandResult> { return ok("Servo set"); }
+  async setServo(output: number, _pwm: number): Promise<CommandResult> { return mockSetServo(this.bench, output); }
   async cameraTrigger(): Promise<CommandResult> { return ok("Camera triggered"); }
   async setGimbalAngle(): Promise<CommandResult> { return ok("Gimbal set"); }
   async setGimbalMode(): Promise<CommandResult> { return ok("Gimbal mode set"); }
@@ -331,7 +332,9 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   // ── Calibration (delegated) ────────────────────────────
   async startCalibration(type: "accel" | "gyro" | "compass" | "level" | "airspeed" | "baro" | "rc" | "esc" | "compassmot"): Promise<CommandResult> {
     const ctx: CalibrationContext = {
-      vehicleFirmwareType: this._vehicleInfo.firmwareType, isPX4: this._vehicleInfo.firmwareType === "px4",
+      isPX4: this._vehicleInfo.firmwareType === "px4",
+      isMulticopter: this._vehicleInfo.firmwareType === "ardupilot-copter" && this._vehicleInfo.vehicleType !== 4,
+      param: (name) => this.params.get(name)?.value,
       calTimers: this.calTimers,
       magCalProgressCbs: this.cbs.magCalProgressCallbacks, magCalReportCbs: this.cbs.magCalReportCallbacks, accelCalPosCbs: this.cbs.accelCalPosCallbacks,
       emitStatusText: (s, t) => this.emitStatusText(s, t), emitAccelCalPos: (p) => E.emitAccelCalPos(this.cbs, p),
@@ -387,7 +390,16 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   setRxMap(...a: Parameters<MspFacet["setRxMap"]>) { return this.bfRx.setRxMap(...a); }
 
   // ── Motor Test / Reboot ────────────────────────────────
-  async motorTest(motor: number, throttle: number, duration: number): Promise<CommandResult> { this.emitStatusText(6, `Motor ${motor} test: ${throttle}% for ${duration}s`); return ok(`Motor ${motor} tested`); }
+  private motorTestEnd: ReturnType<typeof setTimeout> | undefined;
+  private get bench(): BenchContext {
+    return {
+      info: this._vehicleInfo, armed: this.flight.armed,
+      param: (name) => this.params.get(name)?.value,
+      emitStatusText: (severity, text) => this.emitStatusText(severity, text),
+      schedule: (done, ms) => { clearTimeout(this.motorTestEnd); this.motorTestEnd = setTimeout(done, ms); },
+    };
+  }
+  async motorTest(position: number, _throttle: number, duration: number): Promise<CommandResult> { return mockMotorTest(this.bench, position, duration); }
   async setMotorTestOutputs(throttlesPct: readonly number[], durationSeconds: number): Promise<CommandResult> {
     if (throttlesPct.some((t) => t > 0)) this.emitStatusText(6, `Motor outputs ${throttlesPct.join("/")}% for ${durationSeconds}s`);
     return ok("Motor outputs set");
@@ -397,7 +409,11 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   async reboot(): Promise<CommandResult> { this.emitStatusText(5, "Rebooting..."); return ok("Reboot (mock)"); }
 
   // ── Serial / Telemetry Tick (delegated) ────────────────
-  sendSerialData(text: string): void { handleSerialCommand({ serialDataCbs: this.cbs.serialDataCallbacks }, text.trim()); }
+  /** ArduPilot reads nothing from the shell device, so a line sent there gets no answer. */
+  sendSerialData(text: string): void {
+    if (this._vehicleInfo.firmwareType.startsWith("ardupilot-")) return;
+    handleSerialCommand({ serialDataCbs: this.cbs.serialDataCallbacks }, text.trim());
+  }
   startMockTelemetryTick(): void {
     this.stopMockTelemetryTick();
     const ctx: TelemetryTickContext = { emitDebug: (d) => this.emitDebug(d), emitGimbalAttitude: (d) => this.emitGimbalAttitude(d), emitObstacleDistance: (d) => this.emitObstacleDistance(d), emitLocalPosition: (d) => this.emitLocalPosition(d), emitCameraImageCaptured: (d) => this.emitCameraImageCaptured(d) };

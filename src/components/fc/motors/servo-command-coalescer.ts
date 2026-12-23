@@ -6,7 +6,7 @@
  * queue on a slow link and unrelated commands (a mode change) fail with
  * "queue full". This keeps at most one command in flight, spaces commands at
  * least `intervalMs` apart, and for each output sends only the latest value
- * requested since the last send.
+ * requested since the last send. A command that did not take is reported.
  *
  * @module fc/motors/servo-command-coalescer
  * @license GPL-3.0-only
@@ -17,6 +17,8 @@ import type { CommandResult } from "@/lib/protocol/types";
 export const SERVO_SEND_INTERVAL_MS = 100;
 
 type SendServo = (output: number, pwm: number) => Promise<CommandResult>;
+/** Told of a refused command; no reason when the command was not answered. */
+type OnRefused = (output: number, reason: string | null) => void;
 
 export class ServoCommandCoalescer {
   private readonly pending = new Map<number, number>();
@@ -26,6 +28,7 @@ export class ServoCommandCoalescer {
 
   constructor(
     private readonly send: SendServo,
+    private readonly onRefused: OnRefused,
     private readonly intervalMs: number = SERVO_SEND_INTERVAL_MS,
   ) {}
 
@@ -55,7 +58,13 @@ export class ServoCommandCoalescer {
     this.inFlight = true;
     const startedAt = Date.now();
     void this.send(output, pwm)
-      .catch(() => undefined)
+      .then(
+        (result) => (result.success ? undefined : result.message || null),
+        () => null,
+      )
+      .then((refused) => {
+        if (refused !== undefined && !this.disposed) this.onRefused(output, refused);
+      })
       .finally(() => {
         this.inFlight = false;
         if (this.disposed) return;
