@@ -9,8 +9,28 @@
  */
 
 import type { ComponentType } from "react";
-import type { VehicleClass } from "@/lib/protocol/types";
+import type { VehicleClass, VehicleInfo } from "@/lib/protocol/types";
 import type { FirmwareFamily } from "./vehicle-gate";
+
+/** What a page may ask about the vehicle itself: its release, its MSP API version, its class. Null until it identified itself. */
+export type FcVehicle = Readonly<VehicleInfo> | null;
+
+/** A sentence about the page's values: an `fcPages.*` key and what it names. */
+export interface FcMessage {
+  key: string;
+  values?: Record<string, string | number>;
+}
+
+/** Why the page cannot be saved as it is. */
+export interface FcProblem extends FcMessage {
+  /**
+   * The parameters it is about. Each of their rows shows the sentence, and Save
+   * is refused only when one of them was edited: a vehicle that already holds a
+   * crossed pair must still be able to save something else. Without a list the
+   * problem refuses every save.
+   */
+  params?: readonly string[];
+}
 
 /** The page's values as the vehicle reported them, staged edits included. */
 export interface FcValues {
@@ -49,11 +69,15 @@ export interface FcFieldSpec {
   step?: number;
   /** Of an enum's values, the ones that fit; the vehicle's own value always stays. */
   options?: readonly number[];
-  /** How the field reads when that depends on another setting: a rate model, a unit switch, a frame class. */
-  reads?: (v: FcValues) => Pick<FcFieldSpec, "label" | "unit" | "scale" | "step" | "options">;
+  /** Names for values the metadata does not name, as `fcFields.*` keys. Gives an enum its options where the metadata has none. */
+  valueLabels?: Readonly<Record<number, string>>;
+  /** What a toggle writes when switched on, where that is not 1: a circuit breaker's own number. Off is 0. */
+  onValue?: number;
+  /** How the field reads when that depends on another setting or on the vehicle: a rate model, a unit switch, a release. */
+  reads?: (v: FcValues, vehicle: FcVehicle) => Pick<FcFieldSpec, "label" | "unit" | "scale" | "step" | "options" | "valueLabels">;
   /** Vehicles that have it, when only some of the page's vehicles do. */
   vehicleClasses?: VehicleClass[];
-  showWhen?: (v: FcValues) => boolean;
+  showWhen?: (v: FcValues, vehicle: FcVehicle) => boolean;
 }
 
 /** A family of numbered parameters laid out as a table: SERVO1_MIN is row 1, column MIN. */
@@ -104,8 +128,10 @@ export interface FcPageSpec {
   tools?: ComponentType<FcVisualProps & FcActionsProps> | ComponentType<FcVisualProps> | ComponentType;
   /** Right end of the title row, for what decides which settings these are: a profile. */
   actions?: ComponentType<FcActionsProps>;
-  /** Why the page cannot be saved as it is: an `fcPages.*` key and what it names. */
-  problem?: (v: FcValues) => { key: string; values?: Record<string, string | number> } | null;
+  /** Why the page cannot be saved as it is; several when more than one pair is wrong. */
+  problem?: (v: FcValues, vehicle: FcVehicle) => FcProblem | readonly FcProblem[] | null;
+  /** Asked before a save that has a consequence beyond its values: `changed` holds the edited names. */
+  confirm?: (v: FcValues, changed: ReadonlySet<string>, vehicle: FcVehicle) => FcMessage | null;
   /** Words the settings search also finds this page by, as an operator would type them. */
   search?: string[];
 }
