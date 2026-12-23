@@ -6,6 +6,8 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-23
+
 This release goes through every settings page. Each page of the app, of the
 nodes and of the vehicles was opened, changed and read back: on ArduPilot
 copter, quadplane, rover and submarine, on PX4 copter, airplane and VTOL, on
