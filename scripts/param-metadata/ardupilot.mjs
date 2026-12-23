@@ -10,16 +10,19 @@
 
 import { join } from "node:path";
 import {
-  PUBLIC_DIR, httpsGetJson, trimDescription, codeLabelEntries, compact, writeSnapshot,
+  PUBLIC_DIR, httpsGetBuffer, httpsGetJson, trimDescription, codeLabelEntries, compact, writeSnapshot,
 } from "./_shared.mjs";
+import { parsePdefXml } from "./_pdef-xml.mjs";
 
 const BASE = "https://autotest.ardupilot.org/Parameters";
 const VEHICLES = [
-  { vehicle: "ArduCopter", file: "ardupilot-copter", min: 800 },
-  { vehicle: "ArduPlane",  file: "ardupilot-plane",  min: 800 },
-  { vehicle: "Rover",      file: "ardupilot-rover",  min: 600 },
-  { vehicle: "ArduSub",    file: "ardupilot-sub",    min: 600 },
+  { vehicle: "ArduCopter", stable: "Copter", file: "ardupilot-copter", min: 800 },
+  { vehicle: "ArduPlane",  stable: "Plane",  file: "ardupilot-plane",  min: 800 },
+  { vehicle: "Rover",      stable: "Rover",  file: "ardupilot-rover",  min: 600 },
+  { vehicle: "ArduSub",    stable: "Sub",    file: "ardupilot-sub",    min: 600 },
 ];
+/** The release most aircraft are on. What the newest definitions dropped since is kept from it. */
+const STABLE = "stable-4.7.1";
 /** Read only at start-up, though their documentation does not say so (Copter's FRAME_CLASS and FRAME_TYPE do). */
 const NEEDS_RESTART = new Set(["Q_FRAME_CLASS", "Q_FRAME_TYPE"]);
 
@@ -45,7 +48,28 @@ function toMeta(name, p) {
   });
 }
 
-async function generate({ vehicle, file, min }) {
+/** The codes of `now`, and those only the stable release still names. */
+function withDropped(now, stable) {
+  const missing = now && stable?.filter(([code]) => !now.some(([known]) => known === code));
+  return missing?.length ? [...now, ...missing].sort(([a], [b]) => a - b) : now;
+}
+
+/** Adds what an aircraft on the stable release has and the newest definitions no longer describe. */
+function keepStable(byName, stable) {
+  for (const old of stable) {
+    const now = byName.get(old.name);
+    if (!now) {
+      byName.set(old.name, old);
+      continue;
+    }
+    if (now.values) now.values = withDropped(now.values, old.values);
+    if (now.bitmask) now.bitmask = withDropped(now.bitmask, old.bitmask);
+    // Up to 4.7 a system id is one byte: a larger one wraps to another vehicle's.
+    if (/SYSID/.test(old.name) && old.range) now.range = old.range;
+  }
+}
+
+async function generate({ vehicle, stable, file, min }) {
   const url = `${BASE}/${vehicle}/apm.pdef.json`;
   const j = await httpsGetJson(url);
   const byName = new Map();
@@ -63,10 +87,11 @@ async function generate({ vehicle, file, min }) {
       }
     }
   }
+  keepStable(byName, parsePdefXml((await httpsGetBuffer(`${BASE}/versioned/${stable}/${STABLE}/apm.pdef.xml`)).toString("utf8")));
   const params = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
   const count = await writeSnapshot(
     join(PUBLIC_DIR, `${file}.json.gz`),
-    { firmware: file, version: "latest", sourceUrl: url, generatedAt: new Date().toISOString() },
+    { firmware: file, version: `latest + ${STABLE.replace("stable-", "")}`, sourceUrl: url, generatedAt: new Date().toISOString() },
     params,
     min,
   );

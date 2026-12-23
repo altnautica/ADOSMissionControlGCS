@@ -71,7 +71,7 @@ export function parsePdefXml(xml) {
     seen.add(name);
 
     const user = attr(openTag, "user");
-    let range, units, increment, fieldValues, fieldBitmask;
+    let range, units, increment, fieldValues, fieldBitmask, rebootRequired;
     const fieldRe = /<field\s+name="([^"]+)"[^>]*>([\s\S]*?)<\/field>/g;
     let fm;
     while ((fm = fieldRe.exec(body)) !== null) {
@@ -89,6 +89,8 @@ export function parsePdefXml(xml) {
         fieldValues = codeLabelField(txt, false);
       } else if (fn === "bitmask") {
         fieldBitmask = codeLabelField(txt, true);
+      } else if (fn === "rebootrequired" && txt === "True") {
+        rebootRequired = true;
       }
     }
 
@@ -105,6 +107,7 @@ export function parsePdefXml(xml) {
       values: (valuesBlock ? codeLabels(valuesBlock[1], "value") : undefined) ?? fieldValues,
       bitmask: (bitmaskBlock ? codeLabels(bitmaskBlock[1], "bit") : undefined) ?? fieldBitmask,
       increment,
+      rebootRequired,
       advanced: user === "Advanced" ? true : (user === "Standard" ? false : undefined),
     }));
   }

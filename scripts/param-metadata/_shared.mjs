@@ -40,13 +40,11 @@ export async function httpsGetJson(url) {
   return JSON.parse((await httpsGetBuffer(url)).toString("utf8"));
 }
 
-/** Trim a long description to its first sentence (≤240 chars) for tooltips. */
+/** A description whole, up to 600 characters and then to the last full word. */
 export function trimDescription(d) {
-  if (!d) return d;
-  const m = d.match(/^(.+?[.!?])(\s|$)/);
-  let s = m && m[1].length <= 240 ? m[1] : d;
-  if (s.length > 240) s = s.slice(0, 239).trimEnd() + "…";
-  return s;
+  const text = d?.trim();
+  if (!text || text.length <= 600) return text;
+  return `${text.slice(0, 599).replace(/\s+\S*$/, "")}…`;
 }
 
 /** Convert a `{ "0": "label", "0.1": "label" }` object to number-keyed entries.
