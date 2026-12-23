@@ -6,6 +6,68 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+This release goes through every settings page. Each page of the app, of the
+nodes and of the vehicles was opened, changed and read back: on ArduPilot
+copter, quadplane, rover and submarine, on PX4 copter, airplane and VTOL, on
+Betaflight and on iNav, all in simulators with a second program reading the
+result, and on a running agent as a drone and as a ground station.
+
+Three threads run through it. A page shows what the vehicle holds, before and
+after a save, and says so when the vehicle refused or changed a value. Settings
+that had no page have one. And pages speak plain words, in the usual units and
+in all 15 languages.
+
+Motor tests, port changes, the access point, joining Wi-Fi, the modem, the
+kiosk, factory reset, and ESC and airspeed calibration were checked against
+simulators or the agent's own tests, not on hardware. Take the propellers off
+for the first motor test after the update.
+
+### Added
+
+- **Pages for settings that had none.** ArduPilot: Remote ID, throttle and airspeed, balance and docking, up to sixteen batteries, the safety switch and more. PX4: mission, collision prevention, takeoff and landing, submarine control, the DDS bridge, circuit breakers and outputs. Betaflight: alignment and mixer, OSD options, profiles and the video transmitter table. iNav: features, OSD layouts, board and sensors, and telemetry.
+- **Extension settings with a drawing.** An extension describes sections, choices, conditions, presets and a drawing in its manifest, and the app draws them with the same save bar as every other page. Navigation, Capture and Reconstruct show their settings under their own page. A preview page checks a manifest without installing anything.
+- **All settings of a node.** Every key the node has, with its own range, and a search that finds pages, keys and extension settings. The node can be renamed and an adapter's address pinned.
+- **Restarts are named.** A setting that needs a restart says which services restart, and the page offers it. Restart notes of a flight controller belong to one vehicle and go when it restarts or when the value is put back.
+- **Region offer.** After pairing, the app offers to set your operating region on the node. Nothing is written until you press.
+- **Resets and undo.** General, Notifications and Theme can go back to their defaults, and a key binding that was moved can be undone.
+
+### Changed
+
+- **A value outside its documented range now asks instead of being refused.** The question names the range, and Save anyway writes the value. A value the vehicle cannot store is still refused.
+- **The motor test names the motor that turns.** The command takes a place in the test order, not a motor number, so Motor 2 on a quad X turned another motor. Every motor of the frame is listed, and a rover lists its throttle and steering.
+- **Factory reset clears more** on Drone Agent 0.128.0: the flight log database, the saved Wi-Fi networks and the Tailscale login go too. The dialog says so first.
+- **Units.** Values a flight controller keeps in centimetres, hundredths of a degree or as a fraction are shown in metres, degrees, percent and seconds. The planner takes and shows your units in every field.
+- **Names.** About 430 parameters read as words with the parameter name beside them, and options read as sentences.
+- **Alert sounds** follow events: the signal lost, not the signal never there, and the battery at its warning level.
+- **Backups** carry the controller setup and the cockpit preferences.
+- ArduPilot's command line page, which never answered, is now a list of the vehicle's messages.
+- Betaflight's full settings list is read only when you ask for it, because reading it blocks arming.
+
+### Fixed
+
+- **A save stays with its vehicle.** It stops when another drone is selected or the vehicle arms. Fly, Refresh, Retry and Compare ask before unsaved settings are dropped.
+- **Refused and changed values.** A value the vehicle put back, lowered or rounded is shown as the vehicle has it, with the reason where there is one. A value it holds is no longer reported as refused.
+- **Betaflight and iNav tables.** A reply that never came no longer reads as an empty table, so a save cannot erase logic conditions or landing approaches. A page save writes the memory once, and a port table the board would reset is refused with the reason.
+- **iNav geozones** the flight controller cannot use are refused before they are sent, and clockwise borders are turned round.
+- **Calibration.** Airspeed and ESC calibration on ArduPilot use the commands it answers, radio calibration covers every reported channel, and gyroscope calibration reports its end.
+- **Helicopters** are no longer offered multicopter tuning presets.
+- **Failsafe drawings** show a failsafe that is off, or that nothing triggers, as off.
+- **Parameter files.** Import reads command-line files, words and renamed parameters. Exports use the vehicle's own names. An interrupted download resumes, and the list shows what a calibration or another ground station wrote.
+- **Node pages write to the node on screen** and show the node's own reason when it refuses. An armed refusal asks its own question. The network page opens on a ground station, and the access point's passphrase is sent only when it was typed.
+- **Settings that could not be read are never saved over.** A banner offers to try again, and a restored backup is no longer overwritten by the open app.
+- **Page behaviour.** A search result no longer slides the whole app, the wheel no longer changes a focused number, messages no longer cover Save, and every page scrolls to its end.
+- **Aircraft records** follow the flight controller's own id, so a new connection no longer starts a new record.
+- The fleet's status card waits before it opens, closes on a click and no longer shows an armed drone as disconnected.
+
+### Removed
+
+- App settings that nothing read. A stored value for one of them is dropped when the app opens.
+
+### Notes
+
+- Naming the services that restart, saving several node settings at once and the wider factory reset need Drone Agent 0.128.0. An older agent keeps working with the settings it has.
+- The settings pages of Navigation, Capture, Reconstruct and the other first-party extensions use words and drawings from newer extension versions. With an installed older version the settings still work and show simpler rows.
+
 ## [0.69.0] - 2026-12-22
 
 This release covers the work from 2026-12-13 to 2026-12-22, since 0.68.0.
