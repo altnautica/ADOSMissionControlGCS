@@ -109,6 +109,8 @@ const KEY_SCALES: Record<string, Record<string, number>> = {
 /** Keys assembled from several wire fields, checked by their own tests. */
 const COMPOSITE_KEYS: Record<string, string[]> = {
   RC_CHANNELS: ["channels"],
+  // The bytes of `uid2`, else of `uid`, as hex.
+  AUTOPILOT_VERSION: ["hardwareUid"],
   // Whether the text field held a NUL, i.e. the last chunk of a long message.
   STATUSTEXT: ["terminated"],
 };

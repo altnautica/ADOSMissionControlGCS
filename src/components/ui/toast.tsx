@@ -118,7 +118,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={contextValue}>
       {children}
-      <div className="toast-host fixed bottom-4 right-4 z-[100] flex flex-col gap-2">
+      {/* Above the bar with a page's Save button: a "Saved" message lay over it
+          and the next save had to wait until it was gone. */}
+      <div className="toast-host fixed right-4 bottom-16 z-[100] flex flex-col gap-2">
         <div role="status" aria-live="polite" aria-atomic="false" className="flex flex-col gap-2">
           {politeToasts.map((t) => (
             <div
