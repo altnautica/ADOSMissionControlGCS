@@ -90,7 +90,7 @@ export function CurvePlot({ label, domain, xLabel, yLabel, curves, marks = [], l
         <circle r={9} className="fill-text-primary/20" />
         <circle r={4.5} className="fill-text-primary" />
       </g>
-      <Label x={BOX.x + BOX.w} y={BOX.y + BOX.h + 32} anchor="end">{xLabel}</Label>
+      <Label x={BOX.x + BOX.w / 2} y={BOX.y + BOX.h + 32}>{xLabel}</Label>
       <Label x={BOX.x} y={9} anchor="start">{yLabel}</Label>
       {curves.filter((c) => c.name).toReversed().map((c, i) => (
         <g key={c.id} transform={`translate(${BOX.x + BOX.w - 88 * (i + 1)} 9)`}>

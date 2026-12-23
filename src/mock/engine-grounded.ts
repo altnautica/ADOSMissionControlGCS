@@ -49,7 +49,8 @@ export function tickGroundedDrone(
   if (position) protocol.emitPosition(position);
   // A landed drone keeps reporting its pack and fix, so the take-off checks
   // read real values again after a Land instead of going stale.
-  if (battery) protocol.emitBattery({ ...battery, id: 0 });
+  // An MSP board counts its cells.
+  if (battery) protocol.emitBattery({ ...battery, id: 0, ...(protocol.facets.msp && { cellCount: 6 }) });
   if (gps) protocol.emitGps(gps);
   protocol.emitVfr({ timestamp: now, airspeed: 0, groundspeed: 0, heading, throttle: 0, alt: position?.alt ?? 0, climb: 0 });
   // MSP links report the sticks as roll, pitch, yaw, throttle.

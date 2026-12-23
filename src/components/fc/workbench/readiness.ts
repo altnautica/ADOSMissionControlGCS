@@ -11,6 +11,7 @@ import type { DecodeArmingFlagsResult } from "@/lib/protocol/msp/inav-arming-fla
 import type { SensorInfo } from "@/lib/sensor-health";
 import type { BatteryData, RcData } from "@/lib/types";
 import { knownRemainingPct } from "@/lib/battery";
+import { px4AirframeName } from "../frame/px4-airframes";
 import { firmwareFamily } from "./vehicle-gate";
 
 export type ReadinessId = "airframe" | "sensors" | "radio" | "modes" | "power" | "safety" | "outputs" | "firmware";
@@ -102,6 +103,8 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
   };
   const option = (label: string, found: [string, number] | null): ReadinessFact =>
     ({ label, value: found?.[1] ?? null, option: found?.[0] });
+  // Betaflight and iNav put modes on ranges of any channel and name no output functions.
+  const msp = family === "betaflight" || family === "inav";
   const bit = (name: string) => sensors?.find((s) => s.name === name);
 
   // A plane or an MSP board has no frame parameter: its type is all there is.
@@ -114,7 +117,7 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
     ...(frameUnset ? { issue: "noFrame" } : {}),
     facts: [
       { label: "vehicle", value: info.vehicleClass },
-      ...(params === null || frame ? [option("frame", frame)] : []),
+      ...(params === null || frame ? [frame?.[0] === "SYS_AUTOSTART" ? { label: "frame", value: px4AirframeName(frame[1]) } : option("frame", frame)] : []),
       ...(family === "px4" ? [{ label: "motors", value: param("CA_ROTOR_COUNT")?.[1] ?? null }] : []),
     ],
     pages: ["frame", "bf-motors", "inav-mixer-profile", "outputs"],
@@ -154,12 +157,14 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
   const noChannel = channel?.[1] === 0;
   const modes: Readiness = {
     id: "modes",
-    state: channel === null ? "unknown" : noChannel ? "attention" : assigned > 0 ? "ready" : "unknown",
+    state: msp ? (flightMode === null ? "unknown" : "ready") : channel === null ? "unknown" : noChannel ? "attention" : assigned > 0 ? "ready" : "unknown",
     ...(noChannel ? { issue: "noModeChannel" } : {}),
     facts: [
       { label: "currentMode", value: flightMode },
-      { label: "modeChannel", value: channel && channel[1] > 0 ? `CH${channel[1]}` : null },
-      { label: "modesAssigned", value: slots.length > 0 ? assigned : null },
+      ...(msp ? [] : [
+        { label: "modeChannel", value: channel && channel[1] > 0 ? `CH${channel[1]}` : null },
+        { label: "modesAssigned", value: slots.length > 0 ? assigned : null },
+      ]),
     ],
     pages: ["modes", "aux-modes"],
   };
@@ -189,7 +194,7 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
     const found = param(name);
     return found && offs.includes(found[1]) ? [found] : [];
   }).at(0);
-  const radioAction = radioOff ?? param("FS_ACTION", "FS_THR_ENABLE", "FS_SHORT_ACTN", "NAV_RCL_ACT", "failsafe_procedure");
+  const radioAction = radioOff ?? param("FS_ACTION", "FS_THR_ENABLE", "FS_SHORT_ACTN", "NAV_RCL_ACT", "failsafe_procedure", "BF_FS_PROCEDURE");
   const unprotected = radioOff !== undefined;
   const reason = arming ? arming.blockers.join(", ") : prearm.at(-1)?.replace(/^PreArm:\s*/, "");
   const safety: Readiness = {
@@ -199,7 +204,7 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
     facts: [
       { label: "preArm", value: blocked ? "blocked" : passes ? "passed" : null },
       option("radioLoss", radioAction),
-      option("lowBattery", param("BATT_FS_LOW_ACT", "COM_LOW_BAT_ACT")),
+      ...(msp ? [] : [option("lowBattery", param("BATT_FS_LOW_ACT", "COM_LOW_BAT_ACT"))]),
     ],
     pages: blocked ? ["health", "failsafe"] : ["failsafe", "bf-failsafe", "inav-failsafe", "health"],
   };
@@ -209,7 +214,7 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
     id: "outputs",
     state: used === null ? "unknown" : used > 0 ? "ready" : "attention",
     ...(used === 0 ? { issue: "noOutputs" } : {}),
-    facts: [{ label: "assigned", value: used }, { label: "liveOutputs", value: liveOutputs }],
+    facts: [...(msp ? [] : [{ label: "assigned", value: used }]), { label: "liveOutputs", value: liveOutputs }],
     pages: ["outputs", "bf-motors", "inav-output-mapping"],
   };
 

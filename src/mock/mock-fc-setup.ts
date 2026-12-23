@@ -16,7 +16,7 @@ import { fcSetupUrls, SetupRequestError, type SetupTransport } from "@/lib/fc-se
 import { parseFrame } from "@/lib/fc-setup/parse";
 import type { SetupFrame, StepState, Wizard } from "@/lib/fc-setup/types";
 import { resolveNodeId, useNodeRegistryStore } from "@/stores/node-registry";
-import { detected } from "./mock-fc-detected";
+import { detected, UNSUPPORTED_FIRMWARE } from "./mock-fc-detected";
 import { demoFcProfile } from "./mock-pilot-wire";
 
 type Json = Record<string, unknown>;
@@ -127,7 +127,7 @@ function isArmed(e: DemoState): boolean {
 function wizardOf(e: DemoState, id: "ground" | "air"): Json {
   const groundDone = e.wizards.ground.state === "done";
   // Like the agent, an armed aircraft blocks the ground wizard (its calibrations).
-  const blockers = id === "air" && !groundDone ? ["setup.blocker.ground_required"] : id === "ground" && isArmed(e) ? ["setup.blocker.armed"] : [];
+  const blockers = UNSUPPORTED_FIRMWARE.includes(detected(e.deviceId).firmware) ? ["setup.blocker.unsupported_firmware"] : id === "air" && !groundDone ? ["setup.blocker.ground_required"] : id === "ground" && isArmed(e) ? ["setup.blocker.armed"] : [];
   return {
     id,
     state: e.wizards[id].state,

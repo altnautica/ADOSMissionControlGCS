@@ -16,6 +16,7 @@ import { visiblePages } from "@/components/fc/pages";
 import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
+import { readableOption } from "@/lib/fc/option-words";
 import { optionLabel } from "@/lib/protocol/param-display";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { cn } from "@/lib/utils";
@@ -105,7 +106,10 @@ function ReadinessCard({ card, metadata, className, onOpen }: {
   const t = useTranslations("fcSetup");
   const show = ({ value, option }: ReadinessFact) => {
     if (typeof value === "string" && WORDS[value]) return t(`values.${value}`);
-    if (option && typeof value === "number") return optionLabel(metadata.get(option)?.values, value) ?? value;
+    if (option && typeof value === "number") {
+      const label = optionLabel(metadata.get(option)?.values, value);
+      return label === undefined ? value : readableOption(label);
+    }
     return value;
   };
   return (

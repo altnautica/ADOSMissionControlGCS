@@ -81,6 +81,7 @@ export function dispatchMspTelemetry(
       // U8 cellCount, U16 capacity mAh, U8 voltage 0.1 V, U16 mAh drawn,
       // I16 amperage 0.01 A, U8 battery state, U16 voltage 0.01 V.
       if (payload.length < 9) break
+      const cellCount = u8(payload, 0) || undefined
       const volts = u8(payload, 3) / 10
       const mahDrawn = u16(payload, 4)
       const amps = i16(payload, 6) / 100
@@ -88,7 +89,7 @@ export function dispatchMspTelemetry(
       // Betaflight reports no state of charge over MSP, so remaining stays
       // -1 (not reported) rather than being estimated from pack voltage.
       for (const cb of cbs.batteryCallbacks) {
-        cb({ id: 0, voltage, current: amps, remaining: -1, consumed: mahDrawn, timestamp: ts })
+        cb({ id: 0, voltage, current: amps, remaining: -1, consumed: mahDrawn, cellCount, timestamp: ts })
       }
       break
     }
@@ -103,6 +104,7 @@ export function dispatchMspTelemetry(
           current: analog.amperage,
           remaining: analog.batteryPercent ?? -1,
           consumed: analog.mAhDrawn,
+          cellCount: analog.cellCount || undefined,
           timestamp: ts,
         })
       }

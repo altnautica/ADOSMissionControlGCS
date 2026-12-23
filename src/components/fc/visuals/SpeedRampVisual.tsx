@@ -80,8 +80,10 @@ export function SpeedRampVisual({ values }: FcVisualProps) {
   useLive(() => {
     const speed = live("vfr")?.groundspeed ?? null;
     if (note.current) note.current.hidden = speed !== null;
-    show(line.current, speed !== null);
-    if (speed !== null) {
+    // Faster than the drawing goes: the number says it, and a line at the top edge would read as a limit.
+    const drawn = speed !== null && speed <= top;
+    show(line.current, drawn);
+    if (drawn) {
       const y = String(project(BOX, { x: [0, 1], y: [0, top] }, 0, speed)[1]);
       line.current?.setAttribute("y1", y);
       line.current?.setAttribute("y2", y);

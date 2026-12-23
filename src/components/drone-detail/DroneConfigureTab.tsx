@@ -19,7 +19,7 @@ import { ConfigNav, type PluginPage } from "@/components/fc/workbench/ConfigNav"
 import { ConfigSearch } from "@/components/fc/workbench/ConfigSearch";
 import { useFcNavStore } from "@/components/fc/workbench/nav-store";
 import { useGateVehicle } from "@/components/fc/workbench/use-vehicle-params";
-import { firmwareFamily, type FirmwareFamily } from "@/components/fc/workbench/vehicle-gate";
+import { FIRMWARE_NAMES, firmwareFamily } from "@/components/fc/workbench/vehicle-gate";
 import { RebootRequiredBanner } from "@/components/indicators/RebootRequiredBanner";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { PluginSlot } from "@/components/plugins/PluginSlot";
@@ -51,13 +51,6 @@ interface DroneConfigureTabProps {
   nodeDeviceId?: string | null;
 }
 
-
-const FIRMWARE_NAMES: Record<Exclude<FirmwareFamily, "other">, string> = {
-  ardupilot: "ArduPilot",
-  px4: "PX4",
-  betaflight: "Betaflight",
-  inav: "iNav",
-};
 
 export function DroneConfigureTab({
   droneId,

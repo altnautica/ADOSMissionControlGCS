@@ -223,7 +223,7 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
 
   MPC_XY_VEL_MAX: 12,
   MPC_Z_VEL_MAX_UP: 3,
-  MPC_Z_VEL_MAX_DN: 1,
+  MPC_Z_VEL_MAX_DN: 1.5,
   MPC_ACC_HOR: 3,
   MPC_ACC_UP_MAX: 4,
   MPC_LAND_SPEED: 0.7,

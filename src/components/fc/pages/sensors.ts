@@ -73,7 +73,7 @@ export const sensorsPage: FcPageSpec = {
         ...fields("EKF2_RNG_CTRL", "EKF2_RNG_A_HMAX", "EKF2_MIN_RNG", "EKF2_RNG_NOISE"),
       ],
     },
-    { id: "px4-compass", title: "compass", firmware: ["px4"], fields: fields("SYS_HAS_MAG", "SENS_MAG_MODE", "SENS_MAG_AUTOCAL", "SENS_MAG_AUTOROT", "SENS_MAG_SIDES") },
+    { id: "px4-compass", title: "compass", firmware: ["px4"], fields: [...fields("SYS_HAS_MAG", "SENS_MAG_MODE", "SENS_MAG_AUTOCAL", "SENS_MAG_AUTOROT"), { param: "SENS_MAG_SIDES", kind: "enum" }] },
     { id: "px4-baro", title: "barometer", firmware: ["px4"], fields: fields("SYS_HAS_BARO", "SENS_BARO_QNH", "SENS_BARO_RATE") },
     { id: "px4-flow", title: "opticalFlow", help: "opticalFlowHelp", firmware: ["px4"], match: /^SENS_FLOW_/ },
     {

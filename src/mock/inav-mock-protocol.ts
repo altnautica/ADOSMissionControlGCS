@@ -304,6 +304,8 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
   // other name is refused rather than answered with a 0.
   getCachedParameterNames(): string[] { return [...this.settingStore.keys()]; }
   async getAllParameters(): Promise<ParameterValue[]> {
+    // The list may be asked for before the link is up; a real one names every setting.
+    await this.loadDefaultSettings();
     const settings = await this.settings.enumerate();
     const params = settings.map((s, i) => settingToParam(s, i, settings.length));
     for (const param of params) for (const cb of this.cbs.parameterCallbacks) cb(param);

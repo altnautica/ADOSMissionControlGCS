@@ -17,33 +17,48 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatRow } from "@/components/ui/stat";
 import { FcPage } from "@/components/fc/workbench/FcPage";
 import { EmptyNote } from "@/components/fc/workbench/full-page";
+import { firmwareFamily, type FirmwareFamily } from "@/components/fc/workbench/vehicle-gate";
 import { summarizeDataflashOffThread, type DataflashSummary } from "@/lib/dataflash/summary";
+import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
 import { FlightCharts } from "./FlightCharts";
 
 const GpsTrackMap = dynamic(() => import("./GpsTrackMap").then((m) => m.GpsTrackMap), { ssr: false });
 
-const ANALYSERS = [
+/** Web tools that read the log each firmware writes. */
+const ARDUPILOT = [
   { name: "ArduPilot Log Plotter", url: "https://plot.ardupilot.org", help: "plotterHelp" },
   { name: "ArduPilot Log Reviewer", url: "https://review.ardupilot.org", help: "reviewerHelp" },
 ] as const;
+const ANALYSERS = {
+  ardupilot: ARDUPILOT,
+  other: ARDUPILOT,
+  px4: [{ name: "PX4 Flight Review", url: "https://logs.px4.io", help: "flightReviewHelp" }],
+  betaflight: [{ name: "Betaflight Blackbox Explorer", url: "https://blackbox.betaflight.com", help: "blackboxExplorerHelp" }],
+  inav: [{ name: "INAV Blackbox Explorer", url: "https://github.com/iNavFlight/blackbox-log-viewer", help: "blackboxExplorerHelp" }],
+} as const satisfies Record<FirmwareFamily, readonly { name: string; url: string; help: string }[]>;
 
 type LogFile = { name: string; summary: DataflashSummary } | { name: string; error: string } | { name: string; progress: number };
 
 export function LogsPage() {
   const t = useTranslations("fcLive");
   const tNav = useTranslations("fcNav");
-  const [tab, setTab] = useState<"live" | "file">("live");
+  const firmware = useDroneManager((s) => selectSelectedDrone(s)?.vehicleInfo.firmwareType);
+  const analysers = ANALYSERS[firmware ? firmwareFamily(firmware) : "other"];
+  // Only ArduPilot writes the DataFlash logs this page reads.
+  const readsFiles = analysers === ARDUPILOT;
+  const [picked, setTab] = useState<"live" | "file">("live");
+  const tab = readsFiles ? picked : "live";
   const [file, setFile] = useState<LogFile | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const reading = file !== null && "progress" in file;
 
-  const read = async (picked: File) => {
-    const { name } = picked;
+  const read = async (log: File) => {
+    const { name } = log;
     setTab("file");
     setFile({ name, progress: 0 });
     try {
       // Only the message counts are shown, so nothing is decoded or kept.
-      const summary = await summarizeDataflashOffThread(await picked.arrayBuffer(), (progress) => setFile({ name, progress }));
+      const summary = await summarizeDataflashOffThread(await log.arrayBuffer(), (progress) => setFile({ name, progress }));
       setFile({ name, summary });
     } catch (err) {
       setFile({ name, error: err instanceof Error ? err.message : t("fileUnreadable") });
@@ -58,8 +73,8 @@ export function LogsPage() {
       readsOnly
       id="logs"
       title={tNav("logAnalysis")}
-      help={t("logsHelp")}
-      actions={
+      help={t(readsFiles ? "logsHelp" : "flightChartsHelp")}
+      actions={readsFiles &&
         <>
           <SegmentedControl ariaLabel={t("logSource")} value={tab} options={[{ value: "live", label: t("thisFlight") }, { value: "file", label: t("logFile") }]} onChange={setTab} />
           {openFile}
@@ -70,10 +85,10 @@ export function LogsPage() {
             aria-label={t("openLog")}
             className="hidden"
             onChange={(e) => {
-              const picked = e.target.files?.[0];
+              const log = e.target.files?.[0];
               // Cleared so the same file can be picked again.
               e.target.value = "";
-              if (picked) void read(picked);
+              if (log) void read(log);
             }}
           />
         </>
@@ -103,7 +118,7 @@ export function LogsPage() {
           </Card>
         )}
         <div className="grid gap-3 @min-[760px]:grid-cols-2">
-          {ANALYSERS.map(({ name, url, help }) => (
+          {analysers.map(({ name, url, help }) => (
             <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-lg border border-border-default bg-bg-secondary px-3 py-2 text-ui text-text-primary transition-colors duration-press hover:bg-bg-tertiary focus-ring">
               <span className="min-w-0 flex-1">
                 {name}

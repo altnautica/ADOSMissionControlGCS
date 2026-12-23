@@ -17,7 +17,11 @@ const DETECTED: Record<string, { firmware: string; version: string; vehicleClass
   "ardupilot-rover": { firmware: "ArduRover", version: "4.5.7", vehicleClass: null },
   "ardupilot-boat": { firmware: "ArduRover", version: "4.5.7", vehicleClass: null },
   "ardupilot-sub": { firmware: "ArduSub", version: "4.5.7", vehicleClass: null },
+  betaflight: { firmware: "Betaflight", version: "4.5.0", vehicleClass: null },
+  "inav-plane": { firmware: "INAV", version: "9.1.0", vehicleClass: null },
 };
+/** Firmware the agent's setup does not work with: it speaks MAVLink to ArduPilot and PX4. */
+export const UNSUPPORTED_FIRMWARE: readonly string[] = ["Betaflight", "INAV"];
 const COPTER = { firmware: "ArduCopter", version: "4.5.7", vehicleClass: "multirotor" as const };
 
 /** What was detected on a demo drone; an ArduCopter quad unless it names another firmware. */

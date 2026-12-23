@@ -324,6 +324,21 @@ describe('MSP_STATUS_EX system status', () => {
   });
 });
 
+describe('MSP_BATTERY_STATE', () => {
+  const cells = (count: number) => {
+    const cbs = createCallbackStore();
+    const cb = vi.fn();
+    cbs.batteryCallbacks.push(cb);
+    dispatchMspTelemetry(MSP.MSP_BATTERY_STATE, new Uint8Array([count, 0, 0, 168, 0, 0, 0, 0, 0, 0x90, 6]), cbs, vehicle('betaflight'), [], createMspTelemetryState());
+    return cb.mock.calls[0][0].cellCount;
+  };
+
+  it('passes on how many cells the board counted, and none before it has', () => {
+    expect(cells(4)).toBe(4);
+    expect(cells(0)).toBeUndefined();
+  });
+});
+
 describe('MSP_NAV_STATUS', () => {
   it('emits mode, state and active waypoint action from bytes 0, 1 and 2', () => {
     const payload = new Uint8Array([2, 2, 4, 3, 0, 0, 0]);

@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { HelpTip } from "@/components/ui/help-tip";
 import { cn } from "@/lib/utils";
 import { FieldControl, noteClass, useFieldLock, useFieldNote, type FieldNote } from "./FieldRow";
+import { useLockReasonId } from "./ArmedFields";
 import { FieldInfo } from "./FieldInfo";
 import type { PageModel } from "./page-model";
 import type { FcTableSpec } from "./page-spec";
@@ -33,15 +34,16 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
   });
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-x-1.5 border-spacing-y-0 text-ui">
+      <table className={cn("w-full", columns.length < 3 && "max-w-lg", "border-separate border-spacing-x-1.5 border-spacing-y-0 text-ui")}>
         <thead>
           <tr className="text-left text-2xs text-text-tertiary">
             <td />
             {columns.map(({ col, label, sample }) => (
               <th key={col} scope="col" className="pb-1 align-bottom font-medium">
-                <span className="inline-flex items-center gap-1">
-                  <span>{t(label)}{sample.unit && <span className="font-normal"> ({sample.unit})</span>}</span>
-                  <HelpTip subject={t(label)}><FieldInfo name={sample.param} metadata={model.metadata} /></HelpTip>
+                {/* In the flow of the words, so a narrow column wraps before the table outgrows its card. */}
+                <span>
+                  {t(label)}{sample.unit && <span className="font-normal"> ({sample.unit})</span>}{" "}
+                  <HelpTip subject={t(label)} className="align-[-3px]"><FieldInfo name={sample.param} metadata={model.metadata} field={sample} /></HelpTip>
                 </span>
               </th>
             ))}
@@ -86,11 +88,13 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
   );
 }
 
-const WIDTH = { number: "w-24 min-w-14", slider: "w-24 min-w-14", toggle: "w-14", enum: "min-w-24", bitmask: "min-w-24" } as const;
+/** A list of names gets twice the room of a number. */
+const WIDTH = { number: "w-24 min-w-12", slider: "w-24 min-w-12", toggle: "w-14", enum: "w-48 min-w-24", bitmask: "w-48 min-w-24" } as const;
 
 function Cell({ field, model, note, describedBy }: { field: PageField; model: PageModel; note: FieldNote | null; describedBy: string | undefined }) {
   const t = useTranslations("fcWorkbench");
   const { locked, reason } = useFieldLock(field);
+  const reasonId = useLockReasonId();
   const changed = model.dirty.has(field.param);
   const before = changed ? model.previous(field.param) : undefined;
   return (
@@ -99,7 +103,7 @@ function Cell({ field, model, note, describedBy }: { field: PageField; model: Pa
       title={reason ?? (before === undefined ? undefined : t("was", { value: field.format(before) }))}
       className={cn("flex items-center rounded-md", (field.kind === "enum" || field.kind === "bitmask") && "min-w-24 [contain:inline-size]", changed && "ring-1 ring-accent-primary")}
     >
-      <FieldControl field={field.kind === "slider" ? { ...field, kind: "number" } : field} model={model} locked={locked} note={note} describedBy={describedBy} />
+      <FieldControl field={field.kind === "slider" ? { ...field, kind: "number" } : field} model={model} locked={locked} note={note} describedBy={describedBy ?? (reason && reasonId)} />
     </div>
   );
 }

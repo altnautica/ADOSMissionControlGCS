@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
+import type { VehicleClass } from "@/lib/protocol/types";
 import { gateOpen, type FirmwareFamily, type GateVehicle, type VehicleGate } from "@/components/fc/workbench/vehicle-gate";
 import { PageLoading } from "./PageLoading";
 
@@ -70,13 +71,15 @@ const specPage = (spec: () => Promise<FcPageSpec>) => ({
 });
 
 const MAVLINK: readonly FirmwareFamily[] = ["ardupilot", "px4", "other"];
+/** The agent sets up ArduPilot and PX4 only. Not a `firmware` list: the page also serves a link that is down. */
+const EVERY_CLASS: readonly VehicleClass[] = ["copter", "plane", "vtol", "rover", "sub", "unknown"];
 const NOT_INAV: readonly FirmwareFamily[] = [...MAVLINK, "betaflight"];
 
 export const DEFAULT_FC_PAGE = "setup-overview";
 
 export const FC_PAGES: readonly FcPageEntry[] = [
   { id: "setup-overview", section: "overview", labelKey: "setupOverview", icon: Gauge, component: page(() => import("@/components/fc/workbench/SetupOverview").then((m) => m.SetupOverview)) },
-  { id: "aircraft-setup", section: "overview", labelKey: "aircraftSetup", icon: Wand2, agentSide: true, component: page(() => import("./AircraftSetupPage").then((m) => m.AircraftSetupPage)) },
+  { id: "aircraft-setup", section: "overview", labelKey: "aircraftSetup", icon: Wand2, agentSide: true, when: { except: { betaflight: EVERY_CLASS, inav: EVERY_CLASS } }, component: page(() => import("./AircraftSetupPage").then((m) => m.AircraftSetupPage)) },
 
   { id: "frame", section: "airframe", labelKey: "frameSetup", icon: Box, when: { firmware: ["ardupilot", "other"] }, ...specPage(() => import("./frame").then((m) => m.framePage)) },
   { id: "frame", section: "airframe", labelKey: "airframe", icon: Box, when: { firmware: ["px4"] }, ...specPage(() => import("./frame").then((m) => m.px4FramePage)) },

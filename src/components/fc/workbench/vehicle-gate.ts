@@ -12,6 +12,14 @@ import type { FirmwareType, ProtocolCapabilities, ProtocolFacets, VehicleClass }
 /** `other` is a vehicle that identified itself as none of the known ones. */
 export type FirmwareFamily = "ardupilot" | "px4" | "betaflight" | "inav" | "other";
 
+/** How each firmware writes its own name. */
+export const FIRMWARE_NAMES: Record<Exclude<FirmwareFamily, "other">, string> = {
+  ardupilot: "ArduPilot",
+  px4: "PX4",
+  betaflight: "Betaflight",
+  inav: "iNav",
+};
+
 export function firmwareFamily(firmware: FirmwareType): FirmwareFamily {
   if (firmware.startsWith("ardupilot-")) return "ardupilot";
   return firmware === "px4" || firmware === "betaflight" || firmware === "inav" ? firmware : "other";

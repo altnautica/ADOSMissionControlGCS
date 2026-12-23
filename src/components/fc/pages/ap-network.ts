@@ -11,6 +11,8 @@ import { fields } from "./fields";
 
 const NetworkVisual = dynamic(() => import("@/components/fc/visuals/NetworkVisual").then((m) => m.NetworkVisual), { ssr: false });
 const OwnAddress = dynamic(() => import("@/components/fc/comms/NetworkFields").then((m) => m.OwnAddress), { ssr: false });
+const HardwareAddress = dynamic(() => import("@/components/fc/comms/NetworkFields").then((m) => m.HardwareAddress), { ssr: false });
+const TestAddress = dynamic(() => import("@/components/fc/comms/NetworkFields").then((m) => m.TestAddress), { ssr: false });
 const NetworkPorts = dynamic(() => import("@/components/fc/comms/NetworkFields").then((m) => m.NetworkPorts), { ssr: false });
 
 const on = (v: FcValues) => v.get("NET_ENABLE") === 1;
@@ -29,6 +31,7 @@ export const networkPage: FcPageSpec = {
         { param: "NET_ENABLE", label: "enabled" },
         { param: "NET_DHCP", label: "addressByNetwork", showWhen: on },
         { param: "NET_OPTIONS", label: "options", showWhen: on },
+        { param: "NET_TESTS", advanced: true, showWhen: on },
       ],
     },
     {
@@ -39,7 +42,8 @@ export const networkPage: FcPageSpec = {
       id: "ports", title: "networkPorts", help: "networkPortsHelp", showWhen: on, body: NetworkPorts,
       fields: [1, 2, 3, 4].flatMap((n) => [...fields(`NET_P${n}_TYPE`, `NET_P${n}_PROTOCOL`, `NET_P${n}_PORT`), ...bytes(`NET_P${n}_IP`)]),
     },
-    { id: "hardware", title: "networkHardware", showWhen: on, match: /^NET_MACADDR/ },
-    { id: "more", title: "networkTest", showWhen: on, match: /^NET_/ },
+    { id: "hardware", title: "networkHardware", showWhen: on, body: HardwareAddress, fields: bytes("NET_MACADDR", 6) },
+    { id: "test", title: "networkTest", showWhen: on, body: TestAddress, fields: bytes("NET_TEST_IP") },
+    { id: "more", title: "networkMore", showWhen: on, match: /^NET_/ },
   ],
 };

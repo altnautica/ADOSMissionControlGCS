@@ -62,6 +62,8 @@ export function LedStripPage() {
   const change = (index: number, patch: Partial<StripLed>) => setDraft((d) => ({ ...d, leds: replaceAt(d.leds, index, patch) }));
   const css = (index: number) => (palette[index] ? hsvToHex(palette[index]) : "transparent");
   const colors = Array.from({ length: LED_COLOR_COUNT }, (_, i) => ({ value: String(i), label: t("colorN", { n: i }) }));
+  /** The table has no room for more than the number; the swatch beside it shows the color. */
+  const colorNumbers = colors.map(({ value }) => ({ value, label: value }));
   const modeColor = (mode: number, fun: number) => modes.find((m) => m.mode === mode && m.fun === fun)?.color;
   const setModeColor = (mode: number, fun: number, color: number) =>
     setDraft((d) => ({ ...d, modes: d.modes.map((m) => (m.mode === mode && m.fun === fun ? { ...m, color } : m)) }));
@@ -89,13 +91,13 @@ export function LedStripPage() {
       </div>
     </div>
   );
-  const colorCell = (label: string, mode: number, fun: number) => {
+  const colorCell = (label: string, mode: number, fun: number, options = colors) => {
     const value = modeColor(mode, fun);
     if (value === undefined) return <span className="text-xs text-text-tertiary">—</span>;
     return (
       <span className="flex w-full items-center gap-1.5">
         <span className="size-3.5 shrink-0 rounded-xs border border-border-strong" style={{ backgroundColor: css(value) }} />
-        <SelectCell className="min-w-20" label={label} value={value} options={colors} disabled={locked} onChange={(v) => setModeColor(mode, fun, v)} />
+        <SelectCell className="min-w-14" label={label} value={value} options={options} disabled={locked} onChange={(v) => setModeColor(mode, fun, v)} />
       </span>
     );
   };
@@ -109,7 +111,7 @@ export function LedStripPage() {
             {modeNames.map((name, mode) => (
               <tr key={name}>
                 <td className="whitespace-nowrap text-text-secondary">{name}</td>
-                {LED_DIRECTIONS.map((d, fun) => <td key={d}>{colorCell(`${name} ${d}`, mode, fun)}</td>)}
+                {LED_DIRECTIONS.map((d, fun) => <td key={d}>{colorCell(`${name} ${d}`, mode, fun, colorNumbers)}</td>)}
               </tr>
             ))}
           </tbody>
@@ -163,6 +165,7 @@ export function LedStripPage() {
         </Card>
         {palette.length > 0 && (
           <Card title={t("palette")} help={t("paletteHelp")} className="h-auto">
+            <p className="pb-1 text-2xs text-text-tertiary">{t("paletteColumns")}</p>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-x-6">
               {palette.map((color, i) => (
                 <div key={i} className="flex min-h-9 items-center gap-1.5">

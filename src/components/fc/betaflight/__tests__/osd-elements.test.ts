@@ -50,17 +50,17 @@ describe("Betaflight OSD element table", () => {
 
   it("puts the elements whose ids are easy to confuse at their firmware ordinals", () => {
     const at = (cName: (typeof FIRMWARE_ITEMS)[number]) => BF_OSD_ELEMENT_DEFS[FIRMWARE_ITEMS.indexOf(cName)].name;
-    expect(at("NUMERICAL_HEADING")).toBe("Numerical Heading");
-    expect(at("NUMERICAL_VARIO")).toBe("Numerical Vario");
-    expect(at("COMPASS_BAR")).toBe("Compass Bar");
-    expect(at("FLIP_ARROW")).toBe("Flip Arrow");
-    expect(at("LINK_QUALITY")).toBe("Link Quality");
-    expect(at("FLIGHT_DIST")).toBe("Flight Distance");
-    expect(at("PILOT_NAME")).toBe("Pilot Name");
-    expect(at("RC_CHANNELS")).toBe("RC Channels");
-    expect(at("CAMERA_FRAME")).toBe("Camera Frame");
-    expect(at("TX_UPLINK_POWER")).toBe("TX Uplink Power");
-    expect(at("GPS_LAP_TIME_BEST3")).toBe("Lap Time Best 3");
+    expect(at("NUMERICAL_HEADING")).toBe("Heading");
+    expect(at("NUMERICAL_VARIO")).toBe("Vertical speed");
+    expect(at("COMPASS_BAR")).toBe("Compass bar");
+    expect(at("FLIP_ARROW")).toBe("Flip arrow");
+    expect(at("LINK_QUALITY")).toBe("Link quality");
+    expect(at("FLIGHT_DIST")).toBe("Distance flown");
+    expect(at("PILOT_NAME")).toBe("Pilot name");
+    expect(at("RC_CHANNELS")).toBe("RC channels");
+    expect(at("CAMERA_FRAME")).toBe("Camera frame");
+    expect(at("TX_UPLINK_POWER")).toBe("Transmitter power");
+    expect(at("GPS_LAP_TIME_BEST3")).toBe("Best three laps");
   });
 
   it("names an element newer than the table by its id", () => {

@@ -72,6 +72,12 @@ export function AirframePicker({ values, dirty, set }: FcVisualProps) {
           {t("needsReboot")}
         </p>
       )}
+      {isHardBlocked && (
+        <p className="flex items-center gap-2 text-xs text-status-warning">
+          <AlertTriangle size={14} className="shrink-0" aria-hidden />
+          {hardBlockMessage}
+        </p>
+      )}
       <div className="grid items-end gap-3 @min-[560px]:grid-cols-3">
         <Input label={t("search")} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
         <Select label={t("kind")} value={category} onChange={setCategory} options={[{ value: "", label: t("allKinds") }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]} />

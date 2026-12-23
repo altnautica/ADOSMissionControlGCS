@@ -18,6 +18,7 @@ import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
 import { usePrearmBufferStore } from "@/stores/prearm-buffer-store";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import { liveOutputs } from "../visuals/live";
 import { setupReadiness, type Readiness } from "./readiness";
 
 const NONE: Readiness[] = [];
@@ -32,7 +33,8 @@ export function useSetupReadiness(params: ReadonlyMap<string, number> | null): R
     const telemetry = useTelemetryStore.getState();
     const info = drone.vehicleInfo;
     const sys = freshOnly(telemetry.sysStatus.latest(), now);
-    const servos = freshOnly(telemetry.servoOutput.latest(), now);
+    // Each bank of outputs is a message of its own; the newest alone may be the unused one.
+    const banks = [0, 1].map(liveOutputs).filter((bank) => bank !== null);
     const { armingFlags, armingFlagCount, armingFlagsUpdatedAt } = telemetry;
     const flags = armingFlags !== null && isFresh(armingFlagsUpdatedAt, now) ? armingFlags : null;
     const mode = useDroneStore.getState().flightMode;
@@ -42,7 +44,7 @@ export function useSetupReadiness(params: ReadonlyMap<string, number> | null): R
       sensors: sys ? decodeSensorHealth(sys) : null,
       rc: freshOnly(telemetry.rc.latest(), now) ?? undefined,
       battery: freshOnly(telemetry.battery.latest(), now) ?? undefined,
-      liveOutputs: servos ? servos.servos.filter((us) => us > 0).length : null,
+      liveOutputs: banks.length > 0 ? banks.flatMap((bank) => bank.servos).filter((us) => us > 0).length : null,
       flightMode: mode === "UNKNOWN" ? null : mode,
       arming: flags === null ? null
         : info.firmwareType === "betaflight" ? decodeBetaflightArmingFlags(flags, armingFlagCount ?? undefined)

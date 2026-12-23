@@ -5,6 +5,8 @@ import type { FlashMethod, FirmwareStack } from "@/lib/protocol/firmware/types";
 import { AlertTriangle, Zap, Usb } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { UsbDeviceInfo } from "@/lib/usb-device-manager";
+import type { FirmwareType } from "@/lib/protocol/types";
+import { FIRMWARE_NAMES, firmwareFamily } from "../workbench/vehicle-gate";
 import { FIRMWARE_STACKS } from "./firmware-constants";
 
 // ── DFU Status Banner ──────────────────────────────────
@@ -62,17 +64,19 @@ export function DfuStatusBanner({
 // ── Firmware Stack Selector ────────────────────────────
 
 export function FirmwareStackSelector({
-  firmwareStack, setFirmwareStack, isFlashing, setUseCustom, droneType,
+  firmwareStack, setFirmwareStack, isFlashing, setUseCustom, firmwareType,
 }: {
   firmwareStack: FirmwareStack;
   setFirmwareStack: (s: FirmwareStack) => void;
   isFlashing: boolean;
   setUseCustom: (v: boolean) => void;
-  droneType?: string;
+  /** What the connected flight controller runs. */
+  firmwareType?: FirmwareType;
 }) {
   const ol = useOptionLabels();
   const tm = useTranslations("fcPanels.firmwareCommonSections");
   const t = useTranslations("flashTool.ados");
+  const connected = firmwareType && firmwareFamily(firmwareType);
   return (
     <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
       <h2 className="text-ui font-medium text-text-primary">{tm("firmwareStack")}</h2>
@@ -97,7 +101,7 @@ export function FirmwareStackSelector({
           );
         })}
       </div>
-      {droneType && <p className="text-2xs text-text-tertiary">{tm("detected", { vehicle: droneType })}</p>}
+      {connected && connected !== "other" && <p className="text-2xs text-text-tertiary">{tm("detected", { vehicle: FIRMWARE_NAMES[connected] })}</p>}
     </div>
   );
 }

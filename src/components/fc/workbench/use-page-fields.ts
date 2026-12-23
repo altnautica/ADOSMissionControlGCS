@@ -13,6 +13,7 @@ import { useParamEnums } from "../shared/use-param-enums";
 import { formatParamDisplayValue, formatParamNumber, optionLabel } from "@/lib/protocol/param-display";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import type { FcFieldKind, FcFieldSpec } from "./page-spec";
+import { shownUnit, withoutUnit } from "./field-units";
 import { fieldKind } from "./resolve-page";
 
 export interface PageField {
@@ -37,12 +38,6 @@ export interface PageField {
   /** A stored value as text: an option's name, the bits set, or a number with its unit. */
   format: (value: number) => string;
 }
-
-/** Units as an operator reads them; `norm` and `fraction` say nothing. */
-const UNITS: Record<string, string | undefined> = {
-  mGauss: "mG", Gauss: "G", gauss: "G", "gauss/s": "G/s", gravities: "g",
-  norm: undefined, fraction: undefined, PWM: "µs", us: "µs", Ohm: "Ω", deg: "°", degC: "°C", celcius: "°C", "deg/s": "°/s",
-};
 
 /** Words with one capital that are names, units or symbols wherever they stand. */
 const NAMES = new Set(["Kalman", "Euler", "Ackerman", "Ackermann", "Rockblock", "Hz", "Kv"]);
@@ -78,7 +73,7 @@ export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (sp
   const tParam = useTranslations("fcParams");
   const { enumValues, bitmaskBits } = useParamEnums(metadata);
   return useCallback((spec, value) => {
-    const { param, scale = 1, step, options, valueLabels, onValue } = spec;
+    const { param, step, options, valueLabels, onValue } = spec;
     const meta = metadata.get(param);
     const documented = enumValues(param);
     // The page's own names come first, as its labels do.
@@ -89,7 +84,9 @@ export function usePageFields(metadata: ReadonlyMap<string, ParamMetadata>): (sp
       ? new Map([...all].filter(([code]) => options.includes(code) || code === value))
       : all;
     const bitmask = bitmaskBits(param);
-    const unit = spec.unit ?? unitText(meta?.units);
+    const documentedUnit = shownUnit(param, meta);
+    const unit = spec.unit ?? documentedUnit.unit;
+    const scale = spec.scale ?? (spec.unit === undefined ? documentedUnit.scale : 1);
     const shown = (v: number) => (scale === 1 ? v : Number((v * scale).toPrecision(9)));
     const kind = fieldKind(spec, meta, { values, bitmask }, value);
     return {

@@ -11,6 +11,9 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { LiveChart, type LiveSeries } from "@/components/shared/LiveChart";
 import { Card } from "@/components/ui/card";
+import { stickChannels } from "@/components/fc/visuals/SticksVisual";
+import { useVehicle } from "@/components/fc/visuals/use-vehicle";
+import { useVehicleParams } from "@/components/fc/workbench/use-vehicle-params";
 import { useRingStamp } from "@/hooks/use-telemetry-latest";
 import { SERIES_COLORS, XYZ_COLORS } from "@/lib/theme/chart-palette";
 import { useTelemetryStore } from "@/stores/telemetry-store";
@@ -30,6 +33,8 @@ export function FlightCharts() {
   const batteryAt = useRingStamp("battery");
   const vibrationAt = useRingStamp("vibration");
   const rcAt = useRingStamp("rc");
+  const { firmware } = useVehicle();
+  const { values: params } = useVehicleParams();
 
   const [height, climb] = useMemo((): LiveSeries[][] => {
     void positionAt;
@@ -59,9 +64,11 @@ export function FlightCharts() {
   const sticks = useMemo((): LiveSeries[] => {
     void rcAt;
     const all = rc.toArray();
+    // Which channel is which stick is the vehicle's to say.
+    const channel = stickChannels({ get: (name) => params?.get(name), has: (name) => params?.has(name) ?? false }, firmware);
     // A channel the receiver did not report is a gap, not a centred stick.
-    return STICKS.map((stick, i) => ({ label: t(`stick.${stick}`), color: SERIES_COLORS[i], data: all.map((r) => ({ t: r.timestamp, v: r.channels[i] ?? null })) }));
-  }, [rc, rcAt, t]);
+    return STICKS.map((stick, i) => ({ label: t(`stick.${stick}`), color: SERIES_COLORS[i], data: all.map((r) => ({ t: r.timestamp, v: r.channels[channel[stick] - 1] ?? null })) }));
+  }, [rc, rcAt, params, firmware, t]);
 
   return (
     <>

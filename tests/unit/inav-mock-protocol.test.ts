@@ -8,6 +8,7 @@
  * @license GPL-3.0-only
  */
 
+import { readFile } from "node:fs/promises";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { INavMockProtocol } from "@/mock/inav-mock-protocol";
 import { SettingType } from "@/lib/protocol/msp/settings";
@@ -28,6 +29,16 @@ function makePlane() {
 function fakeTransport(): MockTransport {
   return new MockTransport();
 }
+
+describe("the settings list", () => {
+  it("names every setting of the firmware, also when it is asked for before the link is up", async () => {
+    const file = await readFile("public/param-metadata/inav.json.gz");
+    vi.stubGlobal("fetch", async () => new Response(new Uint8Array(file)));
+    const list = await makePlane().getAllParameters();
+    vi.unstubAllGlobals();
+    expect(list.map((p) => p.name)).toEqual(expect.arrayContaining(["fw_p_pitch", "gyro_main_lpf_hz", "osd_ahi_style"]));
+  });
+});
 
 // ── Connect / VehicleInfo ────────────────────────────────────
 

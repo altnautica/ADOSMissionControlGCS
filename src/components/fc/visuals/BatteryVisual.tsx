@@ -23,7 +23,10 @@ interface PackMarks {
 }
 
 /** Series cells the vehicle counted itself, when no setting states them. */
-const liveCells = () => live("battery")?.cellCount ?? null;
+const liveCells = () => {
+  const pack = live("battery");
+  return pack?.cellCount ?? pack?.cellVoltages?.length ?? null;
+};
 
 /** Marks in pack volts. PX4 and iNav store volts per cell. `battery` is the prefix of one of ArduPilot's. */
 export function packMarks(values: FcValues, battery = AP_BATTERIES[0]): PackMarks {
@@ -103,7 +106,7 @@ export function BatteryVisual({ values, battery = AP_BATTERIES[0] }: FcVisualPro
       <Label x={X} y={46} anchor="start" tone="ink" size={24} bold textRef={volts} />
       <Label x={200} y={22}>{t("current")}</Label>
       <Label x={200} y={46} tone="ink" size={15} textRef={amps} />
-      <Label x={X + W} y={22} anchor="end">{t("used", { capacity: shown(marks.capacityMah, "mAh") })}</Label>
+      <Label x={X + W} y={22} anchor="end">{marks.capacityMah ? t("used", { capacity: shown(marks.capacityMah, "mAh") }) : t("usedSoFar")}</Label>
       <Label x={X + W} y={46} anchor="end" tone="ink" size={15} textRef={used} />
 
       <rect x={X} y={TOP} width={W} height={H} rx={8} className={marks.low === null && marks.full === null ? "fill-bg-tertiary" : "fill-status-success/20"} />

@@ -64,32 +64,32 @@ export function ServosPage() {
       visual={<OutputBarsDrawing reported={false} outputs={servos.slice(0, DRAWN).map((s, n) => ({ n, min: s.min, trim: s.middle, max: s.max }))} />}
       {...page}
     >
-      <div className="mb-3 empty:hidden"><FeatureOffNotice bit={INAV_FEATURE.OUTPUTS} /></div>
-      <Card title={t("servoLimits")} state={!hasLoaded ? "loading" : servos.length === 0 ? "empty" : "ready"} emptyText={t("noServos")} className="h-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr><th className="w-14">{t("servo")}</th>{pulses.map(([key, name]) => <th key={key}>{name} (µs)</th>)}<th>{t("rate")} (%)</th></tr>
-          </thead>
-          <tbody>
-            {servos.map((servo, i) => (
-              <tr key={i}>
-                <td className="font-mono text-text-tertiary">{i}</td>
-                {pulses.map(([key, name]) => (
-                  <td key={key}>
-                    <NumberCell label={`${name} ${i}`} value={servo[key]} min={PULSE.min} max={PULSE.max} step={5} disabled={page.loading}
-                      onChange={(v) => change(i, { [key]: v })} />
+      <div className="flex flex-col gap-3">
+        <div className="empty:hidden"><FeatureOffNotice bit={INAV_FEATURE.OUTPUTS} /></div>
+        <Card title={t("servoLimits")} state={!hasLoaded ? "loading" : servos.length === 0 ? "empty" : "ready"} emptyText={t("noServos")} className="h-auto">
+          <table className={TABLE}>
+            <thead>
+              <tr><th className="w-14">{t("servo")}</th>{pulses.map(([key, name]) => <th key={key}>{name} (µs)</th>)}<th>{t("rate")} (%)</th></tr>
+            </thead>
+            <tbody>
+              {servos.map((servo, i) => (
+                <tr key={i}>
+                  <td className="font-mono text-text-tertiary">{i}</td>
+                  {pulses.map(([key, name]) => (
+                    <td key={key}>
+                      <NumberCell label={`${name} ${i}`} value={servo[key]} min={PULSE.min} max={PULSE.max} step={5} disabled={page.loading}
+                        onChange={(v) => change(i, { [key]: v })} />
+                    </td>
+                  ))}
+                  <td>
+                    <NumberCell label={`${t("rate")} ${i}`} value={servo.rate} min={-RATE} max={RATE} disabled={page.loading}
+                      onChange={(rate) => change(i, { rate })} />
                   </td>
-                ))}
-                <td>
-                  <NumberCell label={`${t("rate")} ${i}`} value={servo.rate} min={-RATE} max={RATE} disabled={page.loading}
-                    onChange={(rate) => change(i, { rate })} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-      <div className="mt-3 flex flex-col gap-3">
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
         {fields.cards(held, saved.held, page.loading, (next) => setDraft((d) => ({ ...d, held: next(d.held) })))}
       </div>
     </FcPage>

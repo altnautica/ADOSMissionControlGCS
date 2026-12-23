@@ -3,7 +3,8 @@
 /**
  * @module fc/comms/NetworkFields
  * @description ArduPilot stores an IPv4 address as four parameters of one
- * byte. Here it is one field, typed as it is written everywhere else.
+ * byte, and the hardware address as six. Here each is one field, typed as it
+ * is written everywhere else.
  * @license GPL-3.0-only
  */
 
@@ -15,28 +16,47 @@ import { Input } from "@/components/ui/input";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { useSyncedDraft } from "@/hooks/use-synced-draft";
 
-const BYTES = [0, 1, 2, 3] as const;
 const PORTS = [1, 2, 3, 4] as const;
 
 /** "192.168.1.10" as its bytes; null when it is not an address. */
 export function parseAddress(text: string): number[] | null {
   const parts = text.trim().split(".");
-  if (parts.length !== BYTES.length || !parts.every((part) => /^\d{1,3}$/.test(part))) return null;
+  if (parts.length !== 4 || !parts.every((part) => /^\d{1,3}$/.test(part))) return null;
   const bytes = parts.map(Number);
   return bytes.every((byte) => byte <= 255) ? bytes : null;
 }
 
-/** The address the four parameters spell; null while one is missing. */
-function readAddress(values: FcValues, base: string): string | null {
-  const bytes = BYTES.map((i) => values.get(`${base}${i}`));
-  return bytes.includes(undefined) ? null : bytes.join(".");
+/** "c2:af:51:03:cf:2e" as its bytes, also written with dashes; null when it is not a hardware address. */
+export function parseHardwareAddress(text: string): number[] | null {
+  const parts = text.trim().split(/[:-]/);
+  return parts.length === 6 && parts.every((part) => /^[0-9a-f]{1,2}$/i.test(part)) ? parts.map((part) => parseInt(part, 16)) : null;
 }
 
-function AddressInput({ label, base, values, set }: Pick<FcVisualProps, "values" | "set"> & { label: string; base: string }) {
-  const address = readAddress(values, base);
+/** An address kept a byte per parameter: how it is written, and how many bytes it has. */
+interface AddressKind {
+  count: number;
+  placeholder: string;
+  parse: (text: string) => number[] | null;
+  write: (bytes: readonly number[]) => string;
+}
+const IPV4: AddressKind = { count: 4, placeholder: "0.0.0.0", parse: parseAddress, write: (bytes) => bytes.join(".") };
+const HARDWARE: AddressKind = {
+  count: 6, placeholder: "00:00:00:00:00:00", parse: parseHardwareAddress,
+  write: (bytes) => bytes.map((byte) => byte.toString(16).padStart(2, "0")).join(":"),
+};
+const names = (base: string, { count }: AddressKind) => Array.from({ length: count }, (_, i) => `${base}${i}`);
+
+/** The address the parameters spell; null while one is missing. */
+function readAddress(values: FcValues, base: string, kind = IPV4): string | null {
+  const bytes = names(base, kind).map((name) => values.get(name)).filter((byte) => byte !== undefined);
+  return bytes.length === kind.count ? kind.write(bytes) : null;
+}
+
+function AddressInput({ label, base, kind = IPV4, values, set }: Pick<FcVisualProps, "values" | "set"> & { label: string; base: string; kind?: AddressKind }) {
+  const address = readAddress(values, base, kind);
   const [draft, setDraft] = useSyncedDraft(address ?? "");
   const commit = () => {
-    const bytes = parseAddress(draft);
+    const bytes = kind.parse(draft);
     if (bytes) bytes.forEach((byte, i) => set(`${base}${i}`, byte));
     else setDraft(address ?? "");
   };
@@ -44,8 +64,8 @@ function AddressInput({ label, base, values, set }: Pick<FcVisualProps, "values"
     <div className="w-full min-w-32" data-param={`${base}0`}>
       <Input
         aria-label={label}
-        inputMode="decimal"
-        placeholder="0.0.0.0"
+        inputMode={kind === IPV4 ? "decimal" : undefined}
+        placeholder={kind.placeholder}
         className="font-mono"
         value={draft}
         disabled={address === null}
@@ -66,7 +86,7 @@ export function OwnAddress({ values, dirty, set }: FcVisualProps) {
   return (
     <div className={FIELD_GRID}>
       {rows.map(({ base, label }) => (
-        <Row key={base} label={label} changed={BYTES.some((i) => dirty.has(`${base}${i}`))}>
+        <Row key={base} label={label} changed={names(base, IPV4).some((name) => dirty.has(name))}>
           <AddressInput label={label} base={base} values={values} set={set} />
         </Row>
       ))}
@@ -78,6 +98,23 @@ export function OwnAddress({ values, dirty, set }: FcVisualProps) {
     </div>
   );
 }
+
+const single = (key: string, base: string, kind: AddressKind) => function SingleAddress({ values, dirty, set }: FcVisualProps) {
+  const t = useTranslations("fcTables");
+  const label = t(key);
+  return (
+    <div className={FIELD_GRID}>
+      <Row label={label} changed={names(base, kind).some((name) => dirty.has(name))}>
+        <AddressInput label={label} base={base} kind={kind} values={values} set={set} />
+      </Row>
+    </div>
+  );
+};
+
+/** The address the network hardware answers to. */
+export const HardwareAddress = single("macAddress", "NET_MACADDR", HARDWARE);
+/** Where the firmware's own network tests send to. */
+export const TestAddress = single("address", "NET_TEST_IP", IPV4);
 
 /** The serial ports that run over the network. */
 export function NetworkPorts({ values, set }: FcVisualProps) {

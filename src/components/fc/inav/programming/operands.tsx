@@ -19,11 +19,13 @@ export const OPERAND = { VALUE: 0, RC: 1, LOGIC: 4, GVAR: 5, PID: 6 } as const;
 /** iNav MAX_GLOBAL_VARIABLES. */
 export const GVAR_COUNT = 8;
 
-export function OperandCell({ name, type, value, disabled, onChange }: {
+export function OperandCell({ name, type, value, disabled, stacks, onChange }: {
   name: string;
   type: number;
   value: number;
   disabled: boolean;
+  /** In a table with no room for both, the value goes under its source. */
+  stacks?: boolean;
   onChange: (type: number, value: number) => void;
 }) {
   const t = useTranslations("fcTables");
@@ -34,7 +36,7 @@ export function OperandCell({ name, type, value, disabled, onChange }: {
     onChange(next, !names || names.some((o) => o.value === String(value)) ? value : Number(names[0].value));
   };
   return (
-    <div className={cn("flex gap-1", list ? "min-w-68" : "min-w-48")}>
+    <div className={cn("flex gap-1", list ? "min-w-68" : "min-w-48", stacks && "@max-[860px]:min-w-36 @max-[860px]:flex-col")}>
       <SelectCell label={t("sourceOf", { name })} value={type} options={LOGIC_OPERAND_TYPE_OPTIONS} disabled={disabled} onChange={changeType} />
       {list
         ? <SelectCell className="flex-[1.6]!" label={t("valueOf", { name })} value={value} options={[...list]} disabled={disabled} onChange={(v) => onChange(type, v)} />

@@ -21,6 +21,7 @@ import { decodeBitmaskFlags, formatParamNumber, optionCode } from "@/lib/protoco
 import { isFrameGeometryParam } from "@/lib/fc/frame-geometry-params";
 import { cn } from "@/lib/utils";
 import { ParamNumberInput } from "../shared/ParamNumberInput";
+import { useLockReasonId } from "./ArmedFields";
 import { FieldInfo } from "./FieldInfo";
 import { shownNumber, type PageField } from "./use-page-fields";
 import type { PageModel } from "./page-model";
@@ -79,10 +80,10 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
             <span className="block text-2xs text-text-tertiary">{t("was", { value: field.format(before) })}</span>
           )}
         </span>
-        <HelpTip subject={label}><FieldInfo name={param} metadata={model.metadata} /></HelpTip>
+        <HelpTip subject={label}><FieldInfo name={param} metadata={model.metadata} field={field} /></HelpTip>
       </div>
       <div className={cn("flex min-w-32 shrink-0 items-center gap-2", field.kind === "slider" ? "w-[55%] max-w-96" : "w-[46%] max-w-52")}>
-        <FieldControl field={field} model={model} locked={locked} note={note} describedBy={note ? noteId : undefined} />
+        <FieldControl field={field} model={model} locked={locked} note={note} describedBy={note ? noteId : reason && reasonId} />
         {/* Kept without a unit too, so the numbers of a card line up. */}
         {numeric && <span className="w-12 shrink-0 truncate text-2xs text-text-tertiary" title={unit}>{unit}</span>}
       </div>

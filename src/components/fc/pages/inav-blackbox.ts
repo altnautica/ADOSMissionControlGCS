@@ -19,7 +19,7 @@ export const inavBlackboxPage: FcPageSpec = {
       id: "recording", title: "logRecording",
       fields: [
         { param: "blackbox_device", label: "logDevice" },
-        { param: "blackbox_arm_control", label: "logWhen" },
+        { param: "blackbox_arm_control", label: "logAfterDisarm", unit: "s" },
       ],
     },
     {

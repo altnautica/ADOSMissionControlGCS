@@ -20,6 +20,7 @@ import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
 import { getListedNames } from "@/stores/param-list-cache";
 import { bindParam } from "./resolve-page";
+import { shownNumber, type PageField } from "./use-page-fields";
 
 /** Undefined while it is being read, null when the vehicle cannot say. */
 function useDefault(name: string, metadata: ReadonlyMap<string, ParamMetadata>): number | null | undefined {
@@ -43,10 +44,12 @@ function useDefault(name: string, metadata: ReadonlyMap<string, ParamMetadata>):
 }
 
 /** Mounted only while the tip is open, so a page never asks for defaults it does not show. */
-export function FieldInfo({ name, metadata }: {
+export function FieldInfo({ name, metadata, field }: {
   /** The vehicle's own name for the parameter. */
   name: string;
   metadata: ReadonlyMap<string, ParamMetadata>;
+  /** The row it explains: its range and default are then in the unit the row shows. */
+  field?: PageField;
 }) {
   const t = useTranslations("fcWorkbench");
   const meta = metadata.get(name);
@@ -70,10 +73,12 @@ export function FieldInfo({ name, metadata }: {
       </div>
       {meta?.description && <p>{meta.description}</p>}
       <div>
-        {meta?.range && <StatRow label={t("range")} value={`${formatParamNumber(meta.range.min)} – ${formatParamNumber(meta.range.max)}`} unit={meta.units} />}
+        {meta?.range && (field
+          ? <StatRow label={t("range")} value={`${formatParamNumber(field.shown(meta.range.min))} – ${shownNumber(field, meta.range.max)}`} />
+          : <StatRow label={t("range")} value={`${formatParamNumber(meta.range.min)} – ${formatParamNumber(meta.range.max)}`} unit={meta.units} />)}
         <StatRow
           label={t("default")}
-          value={byDefault === undefined ? "…" : byDefault === null ? null : formatParamDisplayValue(byDefault, meta)}
+          value={byDefault === undefined ? "…" : byDefault === null ? null : field ? field.format(byDefault) : formatParamDisplayValue(byDefault, meta)}
           text={byDefault === null}
         />
       </div>

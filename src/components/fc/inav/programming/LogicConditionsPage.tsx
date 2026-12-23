@@ -78,8 +78,8 @@ export function LogicConditionsPage() {
                       {/* A condition gated on itself never runs. */}
                       <td><SelectCell className="min-w-24" label={t("activatorOf", { n: slot })} value={c.activatorId} options={activators.filter((o) => o.value !== String(slot))} disabled={locked} onChange={(activatorId) => change(slot, { activatorId })} /></td>
                       <td><SelectCell className="min-w-36" label={t("operationOf", { n: slot })} value={c.operation} options={LOGIC_OPERATION_OPTIONS} disabled={locked} onChange={(operation) => change(slot, { operation })} /></td>
-                      <td><OperandCell name={`A ${slot}`} type={c.operandAType} value={c.operandAValue} disabled={locked} onChange={(operandAType, operandAValue) => change(slot, { operandAType, operandAValue })} /></td>
-                      <td><OperandCell name={`B ${slot}`} type={c.operandBType} value={c.operandBValue} disabled={locked} onChange={(operandBType, operandBValue) => change(slot, { operandBType, operandBValue })} /></td>
+                      <td><OperandCell stacks name={`A ${slot}`} type={c.operandAType} value={c.operandAValue} disabled={locked} onChange={(operandAType, operandAValue) => change(slot, { operandAType, operandAValue })} /></td>
+                      <td><OperandCell stacks name={`B ${slot}`} type={c.operandBType} value={c.operandBValue} disabled={locked} onChange={(operandBType, operandBValue) => change(slot, { operandBType, operandBValue })} /></td>
                       <td className="font-mono tabular-nums">
                         <span className={cn("mr-1.5 inline-block size-2 rounded-full", result ? "bg-status-success" : "bg-border-strong")} />
                         {result ?? "—"}

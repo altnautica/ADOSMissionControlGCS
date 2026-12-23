@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Toggle } from "@/components/ui/toggle";
 import { TextCell } from "@/components/fc/msp/TextCell";
 import { Row } from "@/components/fc/workbench/controls";
-import { FcGroups, FcPage } from "@/components/fc/workbench/FcPage";
+import { FIELD_GRID, FcGroups, FcPage } from "@/components/fc/workbench/FcPage";
 import { accepted, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { noteRestartNeeded } from "@/lib/fc/vehicle-restart";
 import type { DroneProtocol } from "@/lib/protocol/types";
@@ -76,10 +76,12 @@ export function FeaturesPage() {
         </Card>
         {INAV_FEATURE_GROUPS.map(({ id, bits }) => (
           <Card key={id} title={t(`inavFeatures.${id}`)} state={hasLoaded ? "ready" : "loading"} className="h-auto">
-            {bits.filter((bit) => hasFeature(vehicle, bit)).map((bit) => (
-              <Toggle key={bit} label={t(`inavFeature.${bit}`)} checked={isOn(draft.mask, bit)} disabled={page.loading} className="min-h-9 justify-between"
-                onChange={() => setDraft((d) => ({ ...d, mask: (d.mask ^ (1 << bit)) >>> 0 }))} />
-            ))}
+            <div className={FIELD_GRID}>
+              {bits.filter((bit) => hasFeature(vehicle, bit)).map((bit) => (
+                <Toggle key={bit} label={t(`inavFeature.${bit}`)} checked={isOn(draft.mask, bit)} disabled={page.loading} className="min-h-9 justify-between"
+                  onChange={() => setDraft((d) => ({ ...d, mask: (d.mask ^ (1 << bit)) >>> 0 }))} />
+              ))}
+            </div>
           </Card>
         ))}
       </FcGroups>

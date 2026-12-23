@@ -22,6 +22,10 @@ export interface PortUse {
   changed?: boolean;
 }
 
+/** Width of a character of the small mono text, and the room beside the board for it. */
+const DETAIL_CHAR = 6.1;
+const SIDE = 99;
+
 const MAX_PORTS = 10;
 /** ArduPilot stores 57600 as 57 and 1500000 as 1500. */
 const baud = (v: number) => (v < 2000 ? ({ 1: 1200, 2: 2400, 4: 4800, 9: 9600, 19: 19200, 38: 38400, 57: 57600, 111: 111100, 115: 115200, 230: 230400, 460: 460800, 921: 921600 }[v] ?? v * 1000) : v);
@@ -30,8 +34,11 @@ export function PortsDiagram({ ports, label }: { ports: readonly PortUse[]; labe
   const t = useTranslations("fcVisuals.ports");
   const half = Math.ceil(ports.length / 2);
   const step = Math.min(50, 260 / Math.max(half, 1));
+  // A long address beside a port ("192.168.144.20:14550") widens the drawing instead of leaving it.
+  const side = Math.max(0, Math.max(0, ...ports.map((p) => p.detail?.length ?? 0)) * DETAIL_CHAR - SIDE);
   return (
-    <VisualFrame label={label ?? t("label", { used: ports.filter((p) => p.use !== null).length, count: ports.length })} height={310}>
+    <VisualFrame label={label ?? t("label", { used: ports.filter((p) => p.use !== null).length, count: ports.length })} width={400 + side * 2} height={310}>
+      <g transform={`translate(${side} 0)`}>
       <rect x={135} y={20} width={130} height={270} rx={12} className="fill-bg-tertiary stroke-border-strong" strokeWidth={1.5} />
       <path d="M200 34l8 13h-16z" className="fill-text-tertiary" />
       {ports.map((p, i) => {
@@ -52,6 +59,7 @@ export function PortsDiagram({ ports, label }: { ports: readonly PortUse[]; labe
           </g>
         );
       })}
+      </g>
     </VisualFrame>
   );
 }

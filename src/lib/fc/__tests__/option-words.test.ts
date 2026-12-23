@@ -26,13 +26,18 @@ describe("readableOption", () => {
     ["L25W28P5", "25 × 28.5 m"],
     ["AUTO", "Automatic"],
     ["EnforcePreArmChecks", "Enforce pre-arm checks"],
+    ["ATTI", "Attitude"],
+    ["AT_LEAST", "At least"],
+    ["ALLOW_BYPASS", "Allow bypass"],
+    ["METRIC", "Metric"],
+    ["MAH", "mAh"],
     ["Retry Landing(Normal Strictness)", "Retry Landing (Normal Strictness)"],
   ])("reads %s as %s", (documented, read) => {
     expect(readableOption(documented)).toBe(read);
   });
 
   it.each([
-    "RTL or Land", "SmartRTL", "AltHold", "uBlox", "u-blox", "SToRM32", "6DoF", "BLHeli_S", "DroneCAN", "OneShot125", "H3_120", "MAVLink", "PWM", "ATTI",
+    "RTL or Land", "SmartRTL", "AltHold", "uBlox", "u-blox", "SToRM32", "6DoF", "BLHeli_S", "DroneCAN", "OneShot125", "H3_120", "MAVLink", "PWM",
     "RunCam Split", "Mount ROI Everest",
   ])("leaves %s alone", (name) => {
     expect(readableOption(name)).toBe(name);

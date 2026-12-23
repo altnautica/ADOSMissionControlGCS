@@ -6,10 +6,14 @@
  */
 
 import dynamic from "next/dynamic";
-import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
+import type { FcFieldSpec, FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { INavBatteryProfile } from "@/components/fc/workbench/ProfilePicker";
 const BatteryVisual = dynamic(() => import("@/components/fc/visuals/BatteryVisual").then((m) => m.BatteryVisual), { ssr: false });
 
+/** Counted in charge or in energy, by a setting of its own. */
+const capacity = (param: string, label: string): FcFieldSpec => ({
+  param, label, step: 50, reads: (v) => ({ unit: v.get("battery_capacity_unit") === 1 ? "mWh" : "mAh" }),
+});
 const cellVolts = (param: string, label: string) => ({ param, label, scale: 0.01, step: 0.01, unit: "V" });
 
 export const inavBatteryPage: FcPageSpec = {
@@ -34,9 +38,9 @@ export const inavBatteryPage: FcPageSpec = {
       id: "capacity", title: "batteryCapacity", help: "batteryCapacityHelp",
       fields: [
         { param: "battery_capacity_unit", label: "capacityUnit" },
-        { param: "battery_capacity", label: "batteryCapacity", step: 50 },
-        { param: "battery_capacity_warning", label: "capacityWarning", step: 50 },
-        { param: "battery_capacity_critical", label: "capacityCritical", step: 50 },
+        capacity("battery_capacity", "batteryCapacity"),
+        capacity("battery_capacity_warning", "capacityWarning"),
+        capacity("battery_capacity_critical", "capacityCritical"),
         { param: "rth_energy_margin", label: "returnMargin", unit: "%" },
       ],
     },

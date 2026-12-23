@@ -11,12 +11,12 @@ import { INAV_MSP } from '@/lib/protocol/msp/msp-decoders-inav'
 
 describe('iNav timer usage flags', () => {
   it('names the timerUsageFlag_e bits', () => {
-    expect(timerUsageLabel(1 << 2)).toBe('MOTOR')
-    expect(timerUsageLabel((1 << 2) | (1 << 3))).toBe('MOTOR+SERVO')
+    expect(timerUsageLabel(1 << 2)).toBe('Motor')
+    expect(timerUsageLabel((1 << 2) | (1 << 3))).toBe('Motor, Servo')
     expect(timerUsageLabel(1 << 24)).toBe('LED')
     expect(timerUsageLabel(1 << 1)).toBe('PWM')
-    expect(timerUsageLabel(0)).toBe('NONE')
-    expect(timerUsageLabel((1 << 2) | (1 << 30))).toBe('MOTOR+0x40000000')
+    expect(timerUsageLabel(0)).toBe('None')
+    expect(timerUsageLabel((1 << 2) | (1 << 30))).toBe('Motor, 0x40000000')
   })
 
   it('offers the outputMode_e overrides', () => {

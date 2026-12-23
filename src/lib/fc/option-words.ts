@@ -10,20 +10,20 @@
 
 /** Plain words: split out of an identifier, and lower case inside a label. */
 const WORDS = new Set((
-  "a above accel accept action active actuator add affinity after ahead airborne airplane airspeed all allow always amplitude analog and angle antenna any applied approach arm armed arming arrow arrows as at attitude automatic auxiliary available avoidance " +
-  "back backup band bank baro barometer base baseline battery beacon before below best bitrate body boost both bottom braking brighter brightness bus button by " +
-  "calibrate calibration camera cancel cell center centered change channel channels check checks clear climb clockwise closed coil commands compass compensated complete config configuration conflicts constant continue control controller cooling correction critical cruise current curve custom cycle " +
+  "a above accel accept action active actuator adaptive add affinity after ahead airborne airplane airspeed all allow always amplitude analog and angle antenna any applied approach arm armed arming arrow arrows as at attitude automatic auxiliary available avoidance " +
+  "back backup band bank baro barometer base baseline battery beacon before below best bitrate body boost both bottom braking brighter brightness bus button by bypass " +
+  "calibrate calibration camera cancel cell center centered change channel channels check checks clear climb clockwise closed coil commands compact compass compensated complete config configuration conflicts constant continue control controller cooling correction critical cruise current curve custom cycle " +
   "data database debug default delay deploy depth descend descent detect detection device differential digital dimmer direct direction directions disable disabled disarm disarmed discrete disk do does down download drive driver drop dual during " +
   "either emergency enable enabled enforce engine error every everything except exclusion expected extended external " +
   "failsafe fallback fast feed fence field fifth filter filtered finder first fixed flag flight floor flow focus follow force forced forward fourth frame frames from front fuel full function fuse " +
   "gain gear generic gimbal gripper ground harmonic has head heading headroom height helicopter hexacopter high hold home horizontal hot hover " +
-  "ignore image in include inclusion increase indicator info initial input instance interlock internal invert inverted is " +
-  "landing last lateral launch learn left level leveling lens light limit limited limits location lock log logging longer longitudinal loss lost low lower " +
-  "main maintenance manual master matrix max maximum measured medium memory messages mid middle min minimum mismatch mission mixer mode momentary monitor motor motors mount move moving multicast multirotor " +
+  "ignore image imperial in include inclusion increase indicator info initial input instance interlock internal invert inverted is " +
+  "landing last lateral launch learn least left level leveling lens light limit limited limits location lock log logging longer longitudinal loss lost low lower " +
+  "main maintenance manual master matrix max maximum measured medium memory messages metric mid middle min minimum mismatch mission mixer mode momentary monitor motor motors mount move moving multicast multirotor " +
   "navigation nearest neutral never no none normal not nothing number obstacle octocopter of off offset on once one only operation optical option options or origin other out output outputs over override overrides own " +
-  "parachute passthrough pause per performance pilot pin pitch plane point position power precision preferred pressure primary priority processing profile proximity pulse pump " +
+  "parachute passthrough pause per percent performance pilot pin pitch plane point position power precision preferred pressure primary priority processing profile proximity pulse pump " +
   "quadcopter quality radio raising rally range rangefinder rate ratio raw rear receiver record recorded recording recovery relative relay release replay report require required reset rest restart resume retract return reverse reversed right roll rotation rover rudder runtime " +
-  "safety satellite save screen scripting second secondary select selected send sensor sensors sent serial servo servos set setting settings setup seventh short show shutter shutdown signal simple single sixth slow small soft source speed spinner spoiler sprayer stabilization standard start state steering step stick sticks stop storage stream strict surface switch system " +
+  "safety satellite save screen scripting second secondary select selected send sensor sensors sent serial servo servos set setting settings setup seventh short show shutter shutdown signal simple single sixth slow small soft source speed spinner spoiler sprayer stabilization standard start state static steering step stick sticks stop storage stream strict surface switch system " +
   "takeoff target targeting telemetry temperature terrain test than the then thermal third throttle through throw tilt time timer to toggle top towards track tracking traffic trainer transition transmitter trigger trim turn turns two type ultra unchanged until unhealthy up update upward use used user using " +
   "vane velocity vertical very video visual voltage wait warning warnings waypoint waypoints when while wind wing with without yaw yes zero zoom"
 ).split(" "));
@@ -35,7 +35,11 @@ const MODES = new Set("auto land loiter circle brake guided acro stabilize flip 
 const IDENTIFIERS: Readonly<Record<string, string>> = {
   ArmDisarm: "arm/disarm", EnforcePreArmChecks: "enforce pre-arm checks", SetPoint: "setpoint", FlowHold: "flow hold", FLOWHOLD: "flow hold", ALTHOLD: "AltHold", POSHOLD: "PosHold", SMARTRTL: "SmartRTL", AUTOTUNE: "AutoTune",
 };
-const LABELS: Readonly<Record<string, string>> = { AUTO: "Automatic", NO_DATA: "No data", Rx: "Receive", Tx: "Transmit" };
+const LABELS: Readonly<Record<string, string>> = { AUTO: "Automatic", NO_DATA: "No data", Rx: "Receive", Tx: "Transmit",
+  MAH: "mAh", MWH: "mWh", WH: "Wh", ATTI: "Attitude", SPIFLASH: "Flash memory", SDCARD: "SD card",
+  FREQUENCYGROUP_5G8: "5.8 GHz", FREQUENCYGROUP_2G4: "2.4 GHz", FREQUENCYGROUP_1G3: "1.3 GHz",
+  PEDESTRIAN: "Pedestrian", AUTOMOTIVE: "Automotive", AIR_1G: "Airborne, up to 1 g", AIR_2G: "Airborne, up to 2 g", AIR_4G: "Airborne, up to 4 g", SEA: "Sea", MOWER: "Mower",
+};
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const isPlain = (word: string) => WORDS.has(word.toLowerCase());

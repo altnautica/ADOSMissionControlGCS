@@ -18,9 +18,14 @@ const BatteryVisual = dynamic(() => import("@/components/fc/visuals/BatteryVisua
 const SOURCE = ["MONITOR", "CAPACITY"];
 const LEVELS = ["LOW_VOLT", "LOW_MAH", "FS_LOW_ACT", "CRT_VOLT", "CRT_MAH", "FS_CRT_ACT"];
 
+/** The names ArduPilot documents are long or turn the words round: "Battery critical capacity", "AMP offset". */
+const LABELS: Readonly<Record<string, string | undefined>> = {
+  FS_LOW_ACT: "lowBatteryAction", FS_CRT_ACT: "criticalBatteryAction", CRT_MAH: "criticalCapacity", AMP_OFFSET: "currentOffset",
+};
+
 /** Everything ArduPilot keeps about one battery. */
 function battery(prefix: string): FcGroupSpec[] {
-  const named = (stems: string[]): FcFieldSpec[] => stems.map((stem) => ({ param: `${prefix}_${stem}` }));
+  const named = (stems: string[]): FcFieldSpec[] => stems.map((stem) => ({ param: `${prefix}_${stem}`, label: LABELS[stem] }));
   const group = (id: string, spec: Omit<FcGroupSpec, "id" | "firmware">): FcGroupSpec => ({ id: `${prefix}-${id}`, firmware: ["ardupilot"], ...spec });
   return [
     group("source", { title: "battery", help: "batterySourceHelp", fields: named(SOURCE) }),

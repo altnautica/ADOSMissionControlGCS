@@ -46,6 +46,6 @@ export const geofencePage: FcPageSpec = {
     },
     // FENCE_TOTAL is the count of stored points, which the vehicle keeps itself.
     { id: "more", title: "fenceMore", firmware: ["ardupilot"], match: /^FENCE_(?!TOTAL$)/ },
-    { id: "px4", title: "fence", firmware: ["px4"], fields: fields("GF_ACTION", "GF_MAX_HOR_DIST", "GF_MAX_VER_DIST", "GF_SOURCE", "GF_PREDICT") },
+    { id: "px4", title: "fence", firmware: ["px4"], fields: [...fields("GF_ACTION", "GF_MAX_HOR_DIST", "GF_MAX_VER_DIST"), field("GF_SOURCE", { valueLabels: { 0: "estimatedPosition", 1: "gpsPosition" } }), field("GF_PREDICT")] },
   ],
 };

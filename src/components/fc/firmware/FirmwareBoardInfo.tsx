@@ -11,6 +11,7 @@ interface FirmwareBoardInfoProps {
 
 export function FirmwareBoardInfo({ firmwareVersionString, vehicleClass, systemId }: FirmwareBoardInfoProps) {
   const tr = useTranslations("fcPanels.firmwareBoardInfo");
+  const tSetup = useTranslations("fcSetup");
   return (
     <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-2">
       <div className="flex items-center gap-2">
@@ -20,11 +21,11 @@ export function FirmwareBoardInfo({ firmwareVersionString, vehicleClass, systemI
       <div className="grid grid-cols-3 gap-3 text-xs">
         <div>
           <p className="text-2xs text-text-tertiary">{tr("firmware")}</p>
-          <p className="font-mono text-text-primary">{firmwareVersionString || "Unknown"}</p>
+          <p className="font-mono text-text-primary">{firmwareVersionString || tSetup("notReported")}</p>
         </div>
         <div>
           <p className="text-2xs text-text-tertiary">{tr("vehicle")}</p>
-          <p className="font-mono text-text-primary capitalize">{vehicleClass}</p>
+          <p className="text-text-primary">{tSetup.has(`values.${vehicleClass}`) ? tSetup(`values.${vehicleClass}`) : vehicleClass}</p>
         </div>
         <div>
           <p className="text-2xs text-text-tertiary">{tr("systemID")}</p>

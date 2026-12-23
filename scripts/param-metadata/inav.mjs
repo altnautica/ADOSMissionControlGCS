@@ -33,6 +33,11 @@ const NEEDS_RESTART = new Set([
   "align_mag", "align_mag_roll", "align_mag_pitch", "align_mag_yaw", "mag_declination",
 ]);
 
+/** Settings that are bits, which settings.yaml only says in their description. */
+const BITS = {
+  sim_transmit_flags: [[0, "Always"], [1, "In failsafe"], [2, "Weak GPS signal"], [3, "Hard acceleration"], [4, "Low height"]],
+};
+
 /** Parse a numeric literal; undefined for symbolic macros / non-numbers. */
 function numOrNull(v) {
   if (v === undefined || v === null) return undefined;
@@ -63,18 +68,15 @@ for (const group of doc.groups ?? []) {
     const min = numOrNull(m.min);
     const max = numOrNull(m.max);
     const range = min !== undefined && max !== undefined ? { min, max } : undefined;
-    // default_value: a literal number, or an enum-table label → its index.
-    let defaultValue = numOrNull(m.default_value);
-    if (defaultValue === undefined && values && m.default_value !== undefined) {
-      const hit = values.find(([, label]) => label === String(m.default_value));
-      if (hit) defaultValue = hit[0];
-    }
+    // default_value: an enum-table label → its index, also where the label is a number ("230400"), or a literal number.
+    const defaultValue = values?.find(([, label]) => label === String(m.default_value))?.[0] ?? numOrNull(m.default_value);
     params.push(compact({
       name: m.name,
       humanName: "",
       description: trimDescription(String(m.description ?? "")),
       range,
       values: values && values.length ? values : undefined,
+      bitmask: BITS[m.name],
       defaultValue,
       valueType,
       rebootRequired: NEEDS_RESTART.has(m.name) ? true : undefined,

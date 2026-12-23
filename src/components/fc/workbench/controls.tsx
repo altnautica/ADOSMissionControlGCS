@@ -45,6 +45,7 @@ export function NumberCell({ label, value, onChange, min, max, step = 1, scale =
   step?: number | "any";
   scale?: number;
   integer?: boolean;
+  /** Kept without one ("") where the numbers below it have units, so they line up. */
   unit?: string;
   format?: (value: number) => string;
   disabled?: boolean;
@@ -66,7 +67,7 @@ export function NumberCell({ label, value, onChange, min, max, step = 1, scale =
         disabled={disabled}
         className={cn(INPUT, "text-right font-mono tabular-nums", className)}
       />
-      {unit && <span className="shrink-0 text-2xs text-text-tertiary">{unit}</span>}
+      {unit !== undefined && <span className="w-12 shrink-0 truncate text-2xs text-text-tertiary">{unit}</span>}
     </>
   );
 }

@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
 import { FcGroups, FcPage, FIELD_GRID, NothingHere } from "./FcPage";
+import { ArmedFields } from "./ArmedFields";
 import { FieldRow } from "./FieldRow";
 import { FieldTable } from "./FieldTable";
 import { useFcNavStore } from "./nav-store";
@@ -217,7 +218,7 @@ function GroupCard({ page, group, fields, waiting, model }: {
     return (
       <Card title={tGroup(group.title)} help={group.help && tGroup(group.help)} className="h-auto">
         {Body && <Body values={model.values} dirty={model.dirty} set={model.set} />}
-        {group.table && <FieldTable table={group.table} fields={fields} model={model} />}
+        {group.table && <ArmedFields fields={fields}><FieldTable table={group.table} fields={fields} model={model} /></ArmedFields>}
       </Card>
     );
   }
@@ -231,32 +232,34 @@ function GroupCard({ page, group, fields, waiting, model }: {
 
   return (
     <Card title={tGroup(group.title)} help={group.help && tGroup(group.help)} className="h-auto">
-      <div className={FIELD_GRID}>
-        {rows(basic)}
-        {waiting && ["w-1/2", "w-2/3", "w-2/5", "w-3/5"].map((width) => (
-          <div key={width} className="flex min-h-9 items-center justify-between gap-6">
-            <span className={cn("h-3 animate-pulse rounded-sm bg-bg-tertiary", width)} />
-            <span className="h-7 w-28 animate-pulse rounded-md bg-bg-tertiary" />
-          </div>
-        ))}
-      </div>
-      {folds && (
-        <>
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => {
-              setOpened(!open);
-              clearFocus();
-            }}
-            className="-mx-1 mt-1 flex min-h-8 cursor-pointer items-center gap-1.5 self-start rounded-md px-1 text-xs text-text-tertiary transition-colors duration-press hover:text-text-primary focus-ring"
-          >
-            <ChevronDown size={14} className={cn("transition-transform duration-press", !open && "-rotate-90")} aria-hidden />
-            {t("advanced", { count: advanced.length })}
-          </button>
-          {open && <div className={FIELD_GRID}>{rows(advanced)}</div>}
-        </>
-      )}
+      <ArmedFields fields={open ? fields : basic}>
+        <div className={FIELD_GRID}>
+          {rows(basic)}
+          {waiting && ["w-1/2", "w-2/3", "w-2/5", "w-3/5"].map((width) => (
+            <div key={width} className="flex min-h-9 items-center justify-between gap-6">
+              <span className={cn("h-3 animate-pulse rounded-sm bg-bg-tertiary", width)} />
+              <span className="h-7 w-28 animate-pulse rounded-md bg-bg-tertiary" />
+            </div>
+          ))}
+        </div>
+        {folds && (
+          <>
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => {
+                setOpened(!open);
+                clearFocus();
+              }}
+              className="-mx-1 mt-1 flex min-h-8 cursor-pointer items-center gap-1.5 self-start rounded-md px-1 text-xs text-text-tertiary transition-colors duration-press hover:text-text-primary focus-ring"
+            >
+              <ChevronDown size={14} className={cn("transition-transform duration-press", !open && "-rotate-90")} aria-hidden />
+              {t("advanced", { count: advanced.length })}
+            </button>
+            {open && <div className={FIELD_GRID}>{rows(advanced)}</div>}
+          </>
+        )}
+      </ArmedFields>
     </Card>
   );
 }

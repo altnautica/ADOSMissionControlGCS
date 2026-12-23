@@ -85,12 +85,12 @@ export function VtxVisual({ values, set }: FcVisualProps) {
         </span>
       </p>
       {bands?.length === 0 && <p className="text-xs text-text-tertiary">{t("noTable")}</p>}
-      {bands && bands.length > 0 && <div className="grid gap-1" style={{ gridTemplateColumns: `1.25rem repeat(${bands[0].mhz.length}, minmax(0, 1fr))` }}>
+      {bands && bands.length > 0 && <div className="grid gap-1" style={{ gridTemplateColumns: `1.75rem repeat(${bands[0].mhz.length}, minmax(0, 1fr))` }}>
         <span />
         {bands[0].mhz.map((_, i) => <span key={i} className="text-center text-2xs text-text-tertiary">{i + 1}</span>)}
         {bands.map((b, bi) => (
           <div key={bi} className="contents">
-            <span className="self-center text-xs font-medium text-text-secondary">{b.name}</span>
+            <span className="self-center text-xs font-medium text-text-secondary"><span className="mr-1 font-mono text-2xs font-normal text-text-tertiary">{bi + 1}</span>{b.name}</span>
             {b.mhz.map((f, ci) => {
               if (f === 0) return <span key={ci} className="self-center text-center text-2xs text-text-tertiary">—</span>;
               const on = band.value === bi + 1 && channel.value === ci + 1;
@@ -117,7 +117,9 @@ export function VtxVisual({ values, set }: FcVisualProps) {
         ))}
       </div>}
       {levels.length > 0 && (
-        <p className="text-2xs text-text-tertiary">{levels.map((l) => `${l.powerNumber} = ${l.powerLabel.trim() || l.powerValue}`).join("   ")}</p>
+        <p className="flex flex-wrap gap-x-4 text-2xs text-text-tertiary">
+          {levels.map((l) => <span key={l.powerNumber}>{t("powerIs", { n: l.powerNumber, name: l.powerLabel.trim() || l.powerValue })}</span>)}
+        </p>
       )}
     </div>
   );

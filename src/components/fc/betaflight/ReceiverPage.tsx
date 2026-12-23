@@ -75,7 +75,7 @@ export function ReceiverPage() {
   const isChanged = (field: Field) => saved.config !== null && config?.[field] !== saved.config[field];
   const number = (field: Field, label: string, limits: { min?: number; max?: number; unit?: string; step?: number }) => (
     <Row label={label} changed={isChanged(field)}>
-      <NumberCell label={label} value={Number(config![field])} {...limits} disabled={locked} onChange={(v) => change({ [field]: v })} />
+      <NumberCell label={label} value={Number(config![field])} unit="" {...limits} disabled={locked} onChange={(v) => change({ [field]: v })} />
     </Row>
   );
   const pulses = { ...PULSE, unit: "µs", step: 5 };

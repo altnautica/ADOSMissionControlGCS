@@ -65,6 +65,20 @@ describe("setupReadiness", () => {
     expect(card("sensors", { sensors: sensors(PREARM, PREARM) }).state).toBe("unknown");
   });
 
+  it("asks a Betaflight or iNav board for nothing it cannot report", () => {
+    const labels = (id: string) => card(id, { info: { ...COPTER, firmwareType: "betaflight" }, flightMode: "ACRO", liveOutputs: 4, params: new Map([["BF_FS_PROCEDURE", 0]]) });
+    expect(labels("modes")).toMatchObject({ state: "ready", facts: [{ label: "currentMode", value: "ACRO" }] });
+    expect(labels("outputs").facts).toEqual([{ label: "liveOutputs", value: 4 }]);
+    expect(labels("safety").facts.map((f) => f.label)).not.toContain("lowBattery");
+    expect(labels("safety").facts).toContainEqual(expect.objectContaining({ label: "radioLoss", value: 0, option: "BF_FS_PROCEDURE" }));
+  });
+
+  it("names the airframe a PX4 vehicle flies, and shows the number of one it does not know", () => {
+    const frame = (id: number) => card("airframe", { info: { ...COPTER, firmwareType: "px4" }, params: new Map([["SYS_AUTOSTART", id]]) }).facts.find((f) => f.label === "frame")?.value;
+    expect(frame(4001)).toBe("Generic Quadrotor X");
+    expect(frame(99999)).toBe(99999);
+  });
+
   it("marks the page that deals with each problem, among those the vehicle has", () => {
     const cards = setupReadiness({ ...SILENT, params: new Map([["BATT_MONITOR", 0]]), sensors: sensors(GYRO, 0) });
     expect(flaggedPages(cards, [{ id: "power" }, { id: "calibrate" }])).toEqual(new Set(["power", "calibrate"]));

@@ -17,6 +17,7 @@ import { TextCell } from "@/components/fc/msp/TextCell";
 import { NumberCell, RemoveButton, TABLE, ToggleCell, removeAt, replaceAt } from "@/components/fc/workbench/controls";
 import { FcPage } from "@/components/fc/workbench/FcPage";
 import { accepted, countRows, mspOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
+import { cn } from "@/lib/utils";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import type { BfVtxTable, MspVtxTableBand, MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
 
@@ -71,11 +72,14 @@ export function VtxTablePage() {
           trailing={<label className="flex w-32 items-center gap-2 text-xs text-text-tertiary">{t("channelsPerBand")}<NumberCell label={t("channelsPerBand")} value={channels} min={1} max={MOST} disabled={locked} onChange={resize} /></label>}>
           {bands.length > 0 && (
             <div className="overflow-x-auto">
-              <table className={TABLE}>
+              <table className={cn(TABLE, "border-spacing-x-1")}>
                 <thead>
                   <tr>
-                    <th className="w-6">#</th><th className="min-w-24">{t("bandName")}</th><th className="w-12">{t("bandLetter")}</th><th className="w-14">{t("factoryBand")}</th>
-                    {Array.from({ length: channels }, (_, i) => <th key={i} className="min-w-16">{t("channelMhz", { n: i + 1 })}</th>)}
+                    <td colSpan={4} /><th colSpan={channels} scope="colgroup">{t("channelFrequencies")}</th>
+                  </tr>
+                  <tr>
+                    <th className="w-6">#</th><th className="min-w-20">{t("bandName")}</th><th className="w-12">{t("bandLetter")}</th><th className="w-14">{t("factoryBand")}</th>
+                    {Array.from({ length: channels }, (_, i) => <th key={i} className="min-w-10">{i + 1}</th>)}
                     <th className="w-8" />
                   </tr>
                 </thead>
@@ -88,7 +92,7 @@ export function VtxTablePage() {
                       <td><ToggleCell label={`${t("factoryBand")} ${i + 1}`} checked={band.isFactoryBand} disabled={locked} onChange={(isFactoryBand) => setBand(i, { isFactoryBand })} /></td>
                       {band.frequencies.map((mhz, ch) => (
                         <td key={ch}>
-                          <NumberCell label={t("frequencyOf", { band: band.bandName || i + 1, n: ch + 1 })} value={mhz} min={0} max={HIGHEST_MHZ} disabled={locked}
+                          <NumberCell label={t("frequencyOf", { band: band.bandName || i + 1, n: ch + 1 })} value={mhz} min={0} max={HIGHEST_MHZ} disabled={locked} className="px-1! text-2xs!"
                             onChange={(v) => setBand(i, { frequencies: band.frequencies.map((f, k) => (k === ch ? v : f)) })} />
                         </td>
                       ))}

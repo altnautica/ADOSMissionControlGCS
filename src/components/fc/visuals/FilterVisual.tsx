@@ -87,7 +87,8 @@ export function FilterVisual({ values }: FcVisualProps) {
         bar.setAttribute("height", String(h));
         bar.setAttribute("data-level", value >= VIBE_FULL ? "bad" : value >= VIBE_FULL / 2 ? "warn" : "ok");
       }
-      write(numbers.current[i], value === undefined ? "—" : value.toFixed(0));
+      // The note of the drawing says that nothing arrives.
+      write(numbers.current[i], value === undefined ? "" : value.toFixed(0));
     });
   });
 

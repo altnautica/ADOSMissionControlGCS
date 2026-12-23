@@ -74,3 +74,6 @@ export const PX4_AIRFRAMES: readonly AirframeEntry[] = [
   { id: 17003, name: "TF-G2", category: "Autogyro" },
   { id: 18001, name: "TF-B1", category: "Balloon" },
 ];
+
+/** What a SYS_AUTOSTART value selects; the number itself for an airframe that is not in the list. */
+export const px4AirframeName = (id: number): string | number => PX4_AIRFRAMES.find((a) => a.id === id)?.name ?? id;

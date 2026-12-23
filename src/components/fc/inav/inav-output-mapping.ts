@@ -20,16 +20,16 @@ export const TIMER_OUTPUT_MODE_OPTIONS = [
 const TIM_USE_BITS: ReadonlyArray<[number, string]> = [
   [1 << 0, "PPM"],
   [1 << 1, "PWM"],
-  [1 << 2, "MOTOR"],
-  [1 << 3, "SERVO"],
+  [1 << 2, "Motor"],
+  [1 << 3, "Servo"],
   [1 << 24, "LED"],
-  [1 << 25, "BEEPER"],
+  [1 << 25, "Beeper"],
   [1 << 26, "PINIO"],
 ];
 
 /** The usage flags as labels, with any unnamed bits shown in hex. */
 export function timerUsageLabel(flags: number): string {
-  if (flags === 0) return "NONE";
+  if (flags === 0) return "None";
   const parts: string[] = [];
   let known = 0;
   for (const [bit, label] of TIM_USE_BITS) {
@@ -40,5 +40,5 @@ export function timerUsageLabel(flags: number): string {
   }
   const rest = (flags & ~known) >>> 0;
   if (rest) parts.push(`0x${rest.toString(16)}`);
-  return parts.join("+");
+  return parts.join(", ");
 }

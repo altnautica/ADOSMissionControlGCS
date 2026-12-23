@@ -103,7 +103,7 @@ export function FirmwarePanel() {
         <FirmwareStackSelector
           firmwareStack={fw.firmwareStack} setFirmwareStack={fw.setFirmwareStack}
           isFlashing={fw.isFlashing} setUseCustom={fw.setUseCustom}
-          droneType={fw.drone?.vehicleInfo.firmwareType}
+          firmwareType={fw.drone?.vehicleInfo.firmwareType}
         />
 
         <div className="flex min-w-0 flex-col gap-3">

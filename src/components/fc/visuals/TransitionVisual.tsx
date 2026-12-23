@@ -23,7 +23,9 @@ export function TransitionVisual({ values }: FcVisualProps) {
   const read = (...names: string[]) => firstOf(values, ...names)?.value ?? null;
   const blend = read("Q_ASSIST_SPEED", "VT_ARSP_BLEND");
   const done = read("AIRSPEED_MIN", "VT_ARSP_TRANS");
-  const time = read("VT_F_TRANS_DUR") ?? (values.has("Q_TRANSITION_MS") ? values.get("Q_TRANSITION_MS")! / 1000 : null);
+  // When the vehicle gives up; ArduPilot takes 0 as never.
+  const limit = read("VT_TRANS_TIMEOUT", "Q_TRANS_FAIL");
+  const time = limit ? shown(limit, "s", 1) : limit === 0 ? t("noLimit") : "—";
   const top = Math.max(done ?? 0, blend ?? 0, 10) * 1.6;
   const at = (v: number) => X + clamp01(v / top) * W;
   const from = blend !== null && blend > 0 ? at(blend) : X;
@@ -40,7 +42,7 @@ export function TransitionVisual({ values }: FcVisualProps) {
   });
   const bottom = TOP + TALL;
   return (
-    <VisualFrame label={t("label", { done: shown(done, "m/s", 1), time: shown(time, "s", 1) })} note={note} height={280}>
+    <VisualFrame label={t("label", { done: shown(done, "m/s", 1), time })} note={note} height={280}>
       <path d={`M${X} ${TOP}H${from}L${to} ${bottom}H${X}z`} className="fill-accent-primary/30" />
       <path d={`M${X + W} ${TOP}H${to}L${from} ${bottom}H${X + W}z`} className="fill-status-success/25" />
       <path d={`M${X} ${TOP}H${from}L${to} ${bottom}`} className="fill-none stroke-accent-primary" strokeWidth={2.5} />
@@ -63,7 +65,7 @@ export function TransitionVisual({ values }: FcVisualProps) {
       <Label x={X + W} y={bottom + 18} anchor="end">{t("airspeed")}</Label>
       <line ref={needle} y1={TOP - 6} y2={bottom + 6} className="stroke-text-primary" strokeWidth={3} strokeLinecap="round" style={{ display: "none" }} />
       <Label x={X} y={20} anchor="start" tone="ink" size={18} bold textRef={now} />
-      <Label x={X + W} y={20} anchor="end">{t("time", { s: shown(time, "s", 1) })}</Label>
+      <Label x={X + W} y={20} anchor="end">{t("time", { s: time })}</Label>
       <Label x={X} y={bottom + 46} anchor="start">{t("caption")}</Label>
     </VisualFrame>
   );
