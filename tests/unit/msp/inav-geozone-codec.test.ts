@@ -120,15 +120,15 @@ describe('geozone download and upload over the link', () => {
     expect(vertexFrames.map((f) => f.payload)).toEqual([CIRCLE_FRAME])
   })
 
-  it('writes every FC slot, emptying the ones with no zone', async () => {
+  it('writes the given zones only, the ones that give up vertices first', async () => {
     const { queue, sent } = fakeFc()
-    const zone: INavGeozone = { ...ZONE, number: 4, shape: 0, vertexCount: 2 }
-    const centre = { geozoneId: 4, vertexIdx: 0, lat: -33.8688197, lon: 151.2092955, radius: 15000 }
-    await inavUploadGeozones(queue, [zone], [centre])
-    const zoneFrames = sent.filter((f) => f.command === INAV_MSP.MSP2_INAV_SET_GEOZONE)
-    // A zone deleted in the editor still has geometry in its FC slot until it is overwritten.
-    expect(zoneFrames.map((f) => f.payload[0])).toEqual(Array.from({ length: 63 }, (_, i) => i))
-    const emptied = zoneFrames.filter((f) => f.payload[0] !== 4)
-    expect(emptied.every((f) => f.payload[13] === 0)).toBe(true)
+    const grown: INavGeozone = { ...ZONE, number: 4, vertexCount: 3 }
+    const shrunk: INavGeozone = { ...ZONE, number: 2, vertexCount: 3 }
+    const cleared: INavGeozone = { ...ZONE, number: 1, shape: 0, vertexCount: 0 }
+    const corners = [2, 4].flatMap((geozoneId) => [0, 1, 2].map((vertexIdx) => ({ geozoneId, vertexIdx, lat: vertexIdx, lon: 1 })))
+    expect((await inavUploadGeozones(queue, [grown, shrunk, cleared], corners)).success).toBe(true)
+    const writes = sent.filter((f) => f.command === INAV_MSP.MSP2_INAV_SET_GEOZONE || f.command === INAV_MSP.MSP2_INAV_SET_GEOZONE_VERTEX)
+    // Slot 2 held six vertices, slot 1 two and slot 4 none.
+    expect(writes.map((f) => f.payload[0])).toEqual([2, 2, 2, 2, 1, 4, 4, 4, 4])
   })
 })

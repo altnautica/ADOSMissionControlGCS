@@ -16,7 +16,7 @@ import { Card } from "@/components/ui/card";
 import { NumberCell, RemoveButton, Row, SelectCell, ToggleCell, asDegrees, optionsFrom, removeAt, replaceAt } from "@/components/fc/workbench/controls";
 import { FcPage } from "@/components/fc/workbench/FcPage";
 import { accepted, countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
-import { GEOZONE_MAX, GEOZONE_SHAPE, GEOZONE_TYPE, newZone, zoneProblem, zonesFromFc, zonesToFc, type EditedZone } from "@/lib/inav/geozones";
+import { GEOZONE_MAX, GEOZONE_SHAPE, GEOZONE_TYPE, GEOZONE_VERTICES_MAX, newZone, verticesUsed, zoneChanges, zoneProblem, zonesFromFc, type EditedZone } from "@/lib/inav/geozones";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { cn } from "@/lib/utils";
 import type { LatLng } from "@/components/fc/visuals/MapVisual";
@@ -32,8 +32,8 @@ const read = async (protocol: DroneProtocol) => {
   const { zones, vertices } = await inavOf(protocol).downloadGeozones();
   return zonesFromFc(zones, vertices);
 };
-const write = async (protocol: DroneProtocol, draft: EditedZone[]) => {
-  const { zones, vertices } = zonesToFc(draft);
+const write = async (protocol: DroneProtocol, draft: EditedZone[], saved: EditedZone[]) => {
+  const { zones, vertices } = zoneChanges(draft, saved);
   accepted(await inavOf(protocol).uploadGeozones(zones, vertices));
 };
 
@@ -47,7 +47,12 @@ export function GeozonePage() {
   };
   const { draft, saved, setDraft, hasLoaded, page } = useDraftPage<EditedZone[]>({
     id: "geozone", initial: EMPTY, read, write, count: countRows,
-    problem: (zones) => zones.map(problemText).find((text) => text !== null) ?? null,
+    problem: (zones) => {
+      const shape = zones.map(problemText).find((text) => text !== null);
+      if (shape) return shape;
+      const used = verticesUsed(zones);
+      return used > GEOZONE_VERTICES_MAX ? t("zoneVertices", { used, max: GEOZONE_VERTICES_MAX }) : null;
+    },
   });
   const at = Math.max(0, draft.findIndex((z) => z.number === picked));
   const zone: EditedZone | undefined = draft[at];
