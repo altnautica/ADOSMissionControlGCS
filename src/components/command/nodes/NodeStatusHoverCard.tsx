@@ -253,6 +253,7 @@ function DroneBody({
     fcVariant: node.fcVariant,
     fcFirmware: node.fcFirmware,
     transportOpen: node.transportOpen,
+    fcConnected: node.fcConnected,
     mavlinkAlive: status?.mavlinkAlive,
   }, tq);
   const flav = fcFlavorLabel(node.fcFirmware, node.frameType);

@@ -56,6 +56,12 @@ interface TooltipProps {
   // that opens it, and with no pointer to leave it stays open over whatever
   // the tap opened. For hover-only extras such as a row's status card.
   openOnTouch?: boolean;
+  // How long the pointer or focus must rest on the trigger before the
+  // overlay opens. For a large card that passing over a list should not open.
+  openDelayMs?: number;
+  // True closes the overlay when the trigger, or a button inside it, is
+  // clicked: the click opened something the overlay would cover.
+  closeOnTriggerClick?: boolean;
 }
 
 interface OverlayPosition {
@@ -80,10 +86,12 @@ export function Tooltip({
   className,
   triggerClassName = "relative inline-flex",
   openOnTouch = true,
+  openDelayMs = 0,
+  closeOnTriggerClick = false,
 }: TooltipProps) {
   const triggerRef = useRef<HTMLSpanElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tooltipId = useId();
 
   const [show, setShow] = useState(false);
@@ -94,19 +102,25 @@ export function Tooltip({
     content !== undefined &&
     !(typeof content === "string" && content.length === 0);
 
-  const cancelClose = useCallback(() => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
+  // At most one of the two is pending: opening late or closing late.
+  const cancelTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
   }, []);
 
+  const closeNow = useCallback(() => {
+    cancelTimer();
+    setShow(false);
+  }, [cancelTimer]);
+
   const scheduleClose = useCallback(() => {
-    cancelClose();
-    closeTimerRef.current = setTimeout(() => {
+    cancelTimer();
+    timerRef.current = setTimeout(() => {
       setShow(false);
     }, CLOSE_DELAY_MS);
-  }, [cancelClose]);
+  }, [cancelTimer]);
 
   // Whether the last pointer over the trigger was a finger. A tap's
   // emulated mouseenter and focus follow its pointer events.
@@ -115,11 +129,12 @@ export function Tooltip({
     touchRef.current = e.pointerType === "touch";
   }, []);
 
-  const openNow = useCallback(() => {
+  const open = useCallback(() => {
     if (!openOnTouch && touchRef.current) return;
-    cancelClose();
-    setShow(true);
-  }, [cancelClose, openOnTouch]);
+    cancelTimer();
+    if (openDelayMs === 0) setShow(true);
+    else timerRef.current = setTimeout(() => setShow(true), openDelayMs);
+  }, [cancelTimer, openDelayMs, openOnTouch]);
 
   const onBlur = useCallback(() => {
     touchRef.current = false;
@@ -250,27 +265,19 @@ export function Tooltip({
     };
   }, [show, recompute]);
 
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) {
-        clearTimeout(closeTimerRef.current);
-      }
-    };
-  }, []);
+  useEffect(() => cancelTimer, [cancelTimer]);
 
-  // Esc closes the tooltip when the trigger or overlay holds focus.
+  // Esc closes the tooltip, or calls off one that is about to open.
   useEffect(() => {
-    if (!show) return;
+    if (!show && openDelayMs === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setShow(false);
-      }
+      if (e.key === "Escape") closeNow();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [show]);
+  }, [show, openDelayMs, closeNow]);
 
   if (!hasContent) {
     return <>{children}</>;
@@ -288,7 +295,7 @@ export function Tooltip({
           multiline ? "whitespace-normal break-words" : "whitespace-nowrap",
           className,
         )}
-        onMouseEnter={cancelClose}
+        onMouseEnter={cancelTimer}
         onMouseLeave={scheduleClose}
       >
         {content}
@@ -303,10 +310,12 @@ export function Tooltip({
         aria-describedby={show ? tooltipId : undefined}
         onPointerEnter={notePointer}
         onPointerDown={notePointer}
-        onMouseEnter={openNow}
+        onMouseEnter={open}
         onMouseLeave={scheduleClose}
-        onFocus={openNow}
+        onFocus={open}
         onBlur={onBlur}
+        // Capture: a button inside the trigger may stop the click there.
+        onClickCapture={closeOnTriggerClick ? closeNow : undefined}
       >
         {children}
       </span>

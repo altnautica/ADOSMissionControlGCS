@@ -224,6 +224,10 @@ export const NodeRow = memo(function NodeRow({ node, selected, onSelect, onConte
       // A tap opens the node; the status card is a hover extra, and on a
       // phone it would stay open over the detail the tap just opened.
       openOnTouch={false}
+      // Passing over the list opens nothing, and a click opens the node
+      // without leaving the card over it.
+      openDelayMs={500}
+      closeOnTriggerClick
       content={<NodeStatusHoverCard node={node} />}
     >
       {row}
