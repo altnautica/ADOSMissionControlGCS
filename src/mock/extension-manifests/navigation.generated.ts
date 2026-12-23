@@ -10,9 +10,9 @@ import type { DemoExtensionRelease } from "./types";
 export const NAVIGATION: DemoExtensionRelease = {
   tag: "navigation-v1.1.0",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.0.3/com.altnautica.navigation-1.0.3.signed.adosplug",
-  archiveSha256: "ddd43d1248a1bf92f9ea70a511e2c0c864fe208be8fe3187382a10e406659701",
-  archiveSizeBytes: 156111,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/navigation-v1.1.0/com.altnautica.navigation-1.1.0.signed.adosplug",
+  archiveSha256: "9267e5d1addbf31628d59f97b71b96b61163888f006b0ee317411c16add943bc",
+  archiveSizeBytes: 162282,
   manifestYaml: `schema_version: 3
 id: com.altnautica.navigation
 name: "ADOS Navigation"

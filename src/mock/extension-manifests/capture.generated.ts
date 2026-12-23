@@ -10,9 +10,9 @@ import type { DemoExtensionRelease } from "./types";
 export const CAPTURE: DemoExtensionRelease = {
   tag: "capture-v1.1.0",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.0.1/com.altnautica.capture-1.0.1.signed.adosplug",
-  archiveSha256: "c20382c4e0526bb5d8590572b818c6dddb57055e539da977fdd69051b7d8087b",
-  archiveSizeBytes: 1543791,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/capture-v1.1.0/com.altnautica.capture-1.1.0.signed.adosplug",
+  archiveSha256: "5d528e8175025055f85e04ab920fd7d2b929093160b52f9586b9f6b418e72ba1",
+  archiveSizeBytes: 1547329,
   manifestYaml: `schema_version: 3
 id: com.altnautica.capture
 name: "ADOS Capture"

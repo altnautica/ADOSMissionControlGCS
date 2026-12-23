@@ -10,9 +10,9 @@ import type { DemoExtensionRelease } from "./types";
 export const GIMBAL: DemoExtensionRelease = {
   tag: "mavlink-gimbal-v2-v1.6.0",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/mavlink-gimbal-v2-v1.5.5/com.altnautica.mavlink-gimbal-v2-1.5.5.signed.adosplug",
-  archiveSha256: "fc667cae5e5330252e1b6ff247b60fed694bc9ab311baf9fc126ef9bef9da028",
-  archiveSizeBytes: 45342,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/mavlink-gimbal-v2-v1.6.0/com.altnautica.mavlink-gimbal-v2-1.6.0.signed.adosplug",
+  archiveSha256: "8a4f205b6b627d4ab9c10c49dffe07efaa9013017c7c66d70eb17c39821e3800",
+  archiveSizeBytes: 48873,
   manifestYaml: `schema_version: 3
 id: com.altnautica.mavlink-gimbal-v2
 name: "ADOS MAVLink Gimbal v2 Controller"

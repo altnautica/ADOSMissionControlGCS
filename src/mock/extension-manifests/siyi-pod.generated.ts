@@ -10,9 +10,9 @@ import type { DemoExtensionRelease } from "./types";
 export const SIYI_POD: DemoExtensionRelease = {
   tag: "siyi-pod-v0.7.0",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/siyi-pod-v0.6.5/com.altnautica.siyi-pod-0.6.5.signed.adosplug",
-  archiveSha256: "a94605501fd233fb7353c320220c3977d5551b5092e9f7ce889482f2262b820f",
-  archiveSizeBytes: 59245,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/siyi-pod-v0.7.0/com.altnautica.siyi-pod-0.7.0.signed.adosplug",
+  archiveSha256: "48edf5efc935dcfe8003bb37fac04bd7b8c963b07f98768cfbe9c604608376ac",
+  archiveSizeBytes: 62146,
   manifestYaml: `schema_version: 3
 id: com.altnautica.siyi-pod
 name: "ADOS SIYI Optical Pod"

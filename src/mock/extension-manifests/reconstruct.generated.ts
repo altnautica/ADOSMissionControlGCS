@@ -10,9 +10,9 @@ import type { DemoExtensionRelease } from "./types";
 export const RECONSTRUCT: DemoExtensionRelease = {
   tag: "reconstruct-v1.1.0",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/reconstruct-v1.0.0/com.altnautica.reconstruct-1.0.0.signed.adosplug",
-  archiveSha256: "b80e4a771066ace1994d5d84437f02def2516f9a29b86d1a787bd692090b2a83",
-  archiveSizeBytes: 2909926,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/reconstruct-v1.1.0/com.altnautica.reconstruct-1.1.0.signed.adosplug",
+  archiveSha256: "2b60e9b1946dfab19e6557968437b8c360d6f4e1c8013e13976807ade5c4fd92",
+  archiveSizeBytes: 2909491,
   manifestYaml: `schema_version: 3
 id: com.altnautica.reconstruct
 name: "ADOS Reconstruct"

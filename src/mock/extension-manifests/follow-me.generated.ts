@@ -10,9 +10,9 @@ import type { DemoExtensionRelease } from "./types";
 export const FOLLOW_ME: DemoExtensionRelease = {
   tag: "follow-me-v0.8.0",
   downloadUrl:
-    "https://github.com/altnautica/ADOSExtensions/releases/download/follow-me-v0.7.2/com.altnautica.follow-me-0.7.2.signed.adosplug",
-  archiveSha256: "371fee43f216dd1e15c01ffe82b0490b198a73c411437dc23f6fa3a30a25209c",
-  archiveSizeBytes: 218037,
+    "https://github.com/altnautica/ADOSExtensions/releases/download/follow-me-v0.8.0/com.altnautica.follow-me-0.8.0.signed.adosplug",
+  archiveSha256: "258c30e32a5b27755b0b805c7e26bb304ae0595057e1389252d5bcfbdd785a95",
+  archiveSizeBytes: 219206,
   manifestYaml: `schema_version: 3
 id: com.altnautica.follow-me
 name: "ADOS Follow-Me"
