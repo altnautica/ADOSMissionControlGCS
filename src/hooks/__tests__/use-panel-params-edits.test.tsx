@@ -88,6 +88,16 @@ describe("edits of a parameter page", () => {
     expect(page().dirtyParams.size).toBe(0);
   });
 
+  it("shows a value the vehicle uses but could not store, and says so", async () => {
+    setParameter.mockResolvedValueOnce({ success: false, resultCode: -1, message: "in use, not stored", value: 3 });
+    const { page, set, save } = await open();
+    set(3);
+    await save();
+    expect(page().loadedValue("X")).toBe(3);
+    expect(page().dirtyParams.size).toBe(0);
+    expect(page().error).toMatch(/in use, not stored/);
+  });
+
   it("takes the shown digits of a float32 as the same value", async () => {
     held = Math.fround(0.15);
     const { page, set } = await open();

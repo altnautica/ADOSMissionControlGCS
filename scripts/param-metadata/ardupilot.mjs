@@ -25,6 +25,8 @@ const VEHICLES = [
 const STABLE = "stable-4.7.1";
 /** Read only at start-up, though their documentation does not say so (Copter's FRAME_CLASS and FRAME_TYPE do). */
 const NEEDS_RESTART = new Set(["Q_FRAME_CLASS", "Q_FRAME_TYPE"]);
+/** Written by the vehicle only and refused from a ground station, though their documentation does not say so. */
+const VEHICLE_WRITES = /^MNT\d_DEVID$/;
 
 function toMeta(name, p) {
   const range = p.Range && p.Range.low !== undefined
@@ -41,7 +43,7 @@ function toMeta(name, p) {
     bitmask: codeLabelEntries(p.Bitmask, true),
     increment: increment !== undefined && !Number.isNaN(increment) ? increment : undefined,
     rebootRequired: p.RebootRequired === "True" || NEEDS_RESTART.has(name) ? true : undefined,
-    readOnly: p.ReadOnly === "True" ? true : undefined,
+    readOnly: p.ReadOnly === "True" || VEHICLE_WRITES.test(name) ? true : undefined,
     volatile: p.Volatile === "True" ? true : undefined,
     calibration: p.Calibration === "True" ? true : undefined,
     advanced: p.User === "Advanced" ? true : (p.User === "Standard" ? false : undefined),

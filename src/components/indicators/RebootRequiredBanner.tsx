@@ -13,7 +13,9 @@ import { RebootFcDialog } from "@/components/fc/shared/RebootFcButton";
 
 /**
  * Amber banner naming the selected drone's written parameters that take effect
- * after a restart. It goes away when the drone's records do, once it restarted.
+ * after a restart. It goes away when the drone's records do, once it restarted
+ * or the values are back to the ones in effect. A long list stops after two
+ * lines, so it never pushes the page away; the tooltip has all of it.
  * Dismissing hides only the current set: a later change that also needs a
  * reboot shows the banner again. The Reboot action is refused while armed,
  * confirmed first, and its result shown.
@@ -74,7 +76,7 @@ export function RebootRequiredBanner({ className }: { className?: string }) {
           <X size={12} />
         </button>
       </div>
-      <div className="mt-1 text-2xs font-mono text-text-tertiary">
+      <div className="mt-1 line-clamp-2 text-2xs font-mono text-text-tertiary" title={names}>
         {names}
       </div>
       {answer?.key === key && (

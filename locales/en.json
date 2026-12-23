@@ -11845,6 +11845,8 @@
     "notOnVehicle": "This vehicle does not have these settings.",
     "openParameters": "Open Parameters",
     "listIncomplete": "The parameter list did not finish loading, so some settings may be missing.",
+    "otherSettingsNow": "That change can add or remove settings on this page.",
+    "readThem": "Read them again",
     "search": "Search settings",
     "clearSearch": "Clear search",
     "noResults": "No matching setting",

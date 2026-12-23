@@ -28,7 +28,7 @@ import { blockingProblem, pageProblems, usePageChecks, type PageChecks } from ".
 import type { PageModel } from "./page-model";
 import type { FcFieldSpec, FcPageSpec, FcTableSpec, FcValues, FcVehicle } from "./page-spec";
 import { resolvePage, type PageGroup, type PageVehicle } from "./resolve-page";
-import { shownNumber, withDistinctLabels, type PageField } from "./use-page-fields";
+import { labelsOffCard, shownNumber, withDistinctLabels, type PageField } from "./use-page-fields";
 import { useParamPage } from "./use-param-page";
 import { tableCell, useSpecFields } from "./use-spec-fields";
 import { useSettingsPage } from "./use-settings-page";
@@ -57,11 +57,15 @@ export function FcWorkbenchPage({ spec }: { spec: FcPageSpec }) {
   const wanted = useMemo(() => (wantedKey ? wantedKey.split(",") : []), [wantedKey]);
 
   const fieldAt = useSpecFields(metadata, vehicle);
+  const tGroup = useTranslations("fcGroups");
   const words = useCallback((param: string, values: FcValues): ParamWords => {
-    const group = groups.find((g) => g.fields.some((f) => f.param === param));
-    const field = fieldAt(group?.fields.find((f) => f.param === param) ?? { param }, values, group?.spec.table);
-    return { label: field.label, show: (value) => shownNumber(field, value) };
-  }, [groups, fieldAt]);
+    const cards = groups.map(({ spec: { title, table }, fields }) => {
+      const read = fields.map((f) => fieldAt(f, values, table));
+      return { title: tGroup(title), fields: table ? read : withDistinctLabels(read) };
+    });
+    const field = cards.flatMap((card) => card.fields).find((f) => f.param === param) ?? fieldAt({ param }, values);
+    return { label: labelsOffCard(cards).get(param) ?? field.label, show: (value) => shownNumber(field, value) };
+  }, [groups, fieldAt, tGroup]);
   const checks = usePageChecks(spec, vehicle, words);
 
   if (!family) return null;
@@ -96,6 +100,7 @@ function SettingsPage(props: BackedPageProps) {
 function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle, model }: BackedPageProps & { model: PageModel }) {
   const t = useTranslations("fcWorkbench");
   const tPage = useTranslations("fcPages");
+  const tGroup = useTranslations("fcGroups");
   const tParameters = useTranslations("parameters");
   const fieldAt = useSpecFields(model.metadata, vehicle);
   const listing = finds && vehicleParams.status === "loading";
@@ -128,6 +133,7 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
 
   // Every change is saved, also one whose row another setting has since hidden.
   const onScreen = new Map(visible.flatMap((g) => g.fields).map((field) => [field.param, field]));
+  const labels = labelsOffCard(visible.map((g) => ({ title: tGroup(g.spec.title), fields: g.fields })));
   const items = groups.flatMap((g) => g.fields)
     .filter((f) => model.dirty.has(f.param))
     .map((f) => {
@@ -135,7 +141,7 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
       const before = model.previous(field.param);
       return {
         id: field.param,
-        label: field.label,
+        label: labels.get(field.param) ?? field.label,
         before: before === undefined ? "—" : field.format(before),
         after: field.format(model.values.get(field.param)!),
       };
@@ -163,13 +169,16 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
   };
   // A tool or a profile changed what the vehicle holds; what is staged here is asked about first.
   const reload = () => guardLeave(refresh);
+  // A switch on this page was written since the list was read: the rows it brings are not here yet.
+  const offersMore = vehicleParams.stale && !vehicleParams.refreshing && !model.saving && model.dirty.size === 0
+    && groups.some((g) => g.fields.some((f) => changesParamList(f.param)));
   return (
     <FcPage
       id={spec.id}
       title={tPage(spec.title)}
       help={tPage(spec.help)}
       actions={Actions && <Actions reload={reload} />}
-      loading={model.loading || listing}
+      loading={model.loading || listing || vehicleParams.refreshing}
       error={error}
       onRefresh={refresh}
       visual={Visual && visible.length > 0 ? <Visual values={model.values} dirty={model.dirty} set={model.set} /> : undefined}
@@ -178,6 +187,12 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
     >
       <div ref={content} className="contents">
         {metadataFailed && <p role="status" className="mb-2 text-xs text-status-warning">{tParameters("metadataFailed")}</p>}
+        {offersMore && (
+          <div role="status" className="mb-3 flex items-center gap-2 rounded-md bg-accent-primary/10 px-3 py-1.5 text-xs text-text-secondary">
+            <span className="mr-auto min-w-0">{t("otherSettingsNow")}</span>
+            <Button variant="secondary" size="sm" onClick={refresh}>{t("readThem")}</Button>
+          </div>
+        )}
         {visible.length === 0 ? (
           !error && <NothingHere />
         ) : (

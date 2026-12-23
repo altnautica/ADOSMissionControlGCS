@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import type { DroneProtocol, ParameterValue } from "@/lib/protocol/types";
+import type { DroneProtocol, ParameterCallback, ParameterValue } from "@/lib/protocol/types";
 import {
   PARAM_LIST_CACHE_TTL_MS,
   beginParamDownload,
@@ -119,6 +119,41 @@ describe("param list cache", () => {
     await refreshParamList("A", p);
     expect(isParamListStale(p)).toBe(false);
     expect(getListedNames(p)?.has("FENCE_ALT_MAX")).toBe(true);
+  });
+
+  it.each(["BATT3_MONITOR", "CAN_P1_DRIVER", "RELAY2_FUNCTION", "CUST_ROT_EN"])("is read again after %s, which hides the settings beside it", async (name) => {
+    const p = protocol();
+    commitParamDownload("A", p, beginParamDownload("A", p), list(1), 0);
+    noteParamsWritten(p, new Map([["SERVO3_FUNCTION", 4]]));
+    expect(isParamListStale(p)).toBe(false);
+    noteParamsWritten(p, new Map([[name, 1]]));
+    expect(isParamListStale(p)).toBe(true);
+  });
+
+  it("takes over what the vehicle reports by itself, such as a calibration's result, in one go", () => {
+    vi.useFakeTimers();
+    try {
+      let report: ParameterCallback = () => undefined;
+      const p = { onParameter: (cb: ParameterCallback) => { report = cb; return () => undefined; } } as Partial<DroneProtocol> as DroneProtocol;
+      const params: ParameterValue[] = ["COMPASS_OFS_X", "COMPASS_OFS_Y"].map((name, index) => ({ name, value: 0, type: 9, index, count: 2 }));
+      const generation = beginParamDownload("A", p);
+      commitParamDownload("A", p, generation, params, Date.now());
+      endParamDownload(p, generation);
+      const told = vi.fn();
+      const stop = subscribeParamLists(told);
+      report({ name: "COMPASS_OFS_X", value: 41, type: 9, index: 0, count: 2 });
+      report({ name: "COMPASS_OFS_Y", value: -7, type: 9, index: 1, count: 2 });
+      vi.advanceTimersByTime(300);
+      expect(getCachedParamList("A", p)?.map((x) => x.value)).toEqual([41, -7]);
+      expect(told).toHaveBeenCalledTimes(1);
+
+      report({ name: "COMPASS_OFS_X", value: 41, type: 9, index: 0, count: 2 });
+      vi.advanceTimersByTime(300);
+      expect(told).toHaveBeenCalledTimes(1);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stays stale when the switch was written while the list was being read", async () => {

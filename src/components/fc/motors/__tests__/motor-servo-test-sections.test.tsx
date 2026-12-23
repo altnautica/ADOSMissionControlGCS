@@ -6,8 +6,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
-import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { IntlWrapper, renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
 
 const toast = vi.fn();
@@ -77,6 +77,32 @@ describe("MotorTestSection", () => {
     fireEvent.click(screen.getByRole("switch"));
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(motorTest).toHaveBeenLastCalledWith(1, 0, 1);
+  });
+
+  it("keeps what was confirmed while the vehicle arms itself for the test, and clears it on any other arming", async () => {
+    vi.useFakeTimers();
+    try {
+      const protocol = { motorTest: vi.fn(ok) } as Partial<DroneProtocol> as DroneProtocol;
+      const card = (armed: boolean) => (
+        <IntlWrapper><MotorTestSection protocol={protocol} plan={QUAD_X} isHardBlocked={armed} hardBlockMessage="Armed" /></IntlWrapper>
+      );
+      const { rerender } = render(card(false));
+      allow();
+      await act(async () => { fireEvent.click(start()); });
+      rerender(card(true));
+      expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(true);
+      expect(start().disabled).toBe(true);
+      await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+      rerender(card(false));
+      await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+      expect(start().disabled).toBe(false);
+
+      rerender(card(true));
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(screen.getByText("Armed")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says that positions are not motor numbers while the frame is unknown", () => {

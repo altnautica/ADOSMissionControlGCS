@@ -39,6 +39,10 @@ export interface VehicleParams {
   values: ReadonlyMap<string, number> | null;
   /** Their names. It stays the same set when a value changes. */
   names: ReadonlySet<string> | null;
+  /** The vehicle may have other parameters by now; `refresh` finds out. */
+  stale: boolean;
+  /** `refresh` is reading the list. */
+  refreshing: boolean;
   /** Ask for the list again after a failure. */
   retry: () => void;
   /** Read the list again when the vehicle may have other parameters by now; done at once when not. */
@@ -82,8 +86,12 @@ export function useVehicleParams(): VehicleParams {
     setRefreshing((now) => (now === protocol ? null : now));
   }, [droneId, protocol]);
 
+  const stale = useSyncExternalStore(subscribeParamLists, () => isParamListStale(protocol), () => false);
+  const refreshes = refreshing !== null && refreshing === protocol;
   return {
-    status: refreshing !== null && refreshing === protocol ? "loading" : values ? "ready" : failed !== null && failed === protocol ? "failed" : "loading",
+    status: refreshes ? "loading" : values ? "ready" : failed !== null && failed === protocol ? "failed" : "loading",
+    stale,
+    refreshing: refreshes,
     values,
     names: useListedNames(),
     refresh,

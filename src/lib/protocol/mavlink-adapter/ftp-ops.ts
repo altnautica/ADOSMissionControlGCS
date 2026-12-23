@@ -269,33 +269,39 @@ export async function uploadFileViaFtp(
   });
 }
 
-/** List the directory `path` on the FC. */
+/** Listings on the way, so a page opened twice in a row waits for one instead of being refused. */
+const listings = new WeakMap<FtpOpState, Promise<FtpDirEntry[]>>();
+
+/** List the directory `path` on the FC. Asked again while it is being listed, the answer is the same one. */
 export async function listDirectoryViaFtp(
   ctx: FtpContext,
   path: string,
 ): Promise<FtpDirEntry[]> {
   if (!ctx.transport?.isConnected) throw new Error("Not connected");
+  const running = ctx.ftpOp?.path === path && listings.get(ctx.ftpOp);
+  if (running) return running;
   if (ctx.ftpDownload || ctx.ftpOp)
     throw new Error("An FTP operation is already in progress");
-  return new Promise<FtpDirEntry[]>((resolve, reject) => {
-    startOp(ctx, {
-      kind: "list",
-      path,
-      phase: "listing",
-      session: 0,
-      seq: 0,
-      payload: new Uint8Array(0),
-      writeOffset: 0,
-      entries: [],
-      listOffset: 0,
-      resolve: resolve as (v: unknown) => void,
-      reject,
-      lastRequest: null,
-      inactivityTimer: null,
-      retryCount: 0,
-    });
-    sendRequest(ctx, pathFrame(ctx, FtpOpcode.ListDirectory, 0, 0, path));
+  const { promise, resolve, reject } = Promise.withResolvers<FtpDirEntry[]>();
+  startOp(ctx, {
+    kind: "list",
+    path,
+    phase: "listing",
+    session: 0,
+    seq: 0,
+    payload: new Uint8Array(0),
+    writeOffset: 0,
+    entries: [],
+    listOffset: 0,
+    resolve: resolve as (v: unknown) => void,
+    reject,
+    lastRequest: null,
+    inactivityTimer: null,
+    retryCount: 0,
   });
+  if (ctx.ftpOp) listings.set(ctx.ftpOp, promise);
+  sendRequest(ctx, pathFrame(ctx, FtpOpcode.ListDirectory, 0, 0, path));
+  return promise;
 }
 
 /** Remove the file `path` on the FC. */

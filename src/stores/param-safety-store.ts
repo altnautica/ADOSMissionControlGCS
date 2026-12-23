@@ -8,6 +8,7 @@
 
 import { create } from "zustand";
 import { isCriticalParam } from "@/lib/protocol/critical-params";
+import { sameParamValue } from "@/lib/protocol/param-value-codec";
 
 export interface PendingWrite {
   panel: string;
@@ -22,9 +23,11 @@ export interface DroneParamRecords {
   pendingWrites: ReadonlyMap<string, PendingWrite>;
   /** Written, in effect after a restart. */
   rebootRequired: ReadonlySet<string>;
+  /** What those held before the first such write, where that is known: the value the vehicle runs with. */
+  inEffect: ReadonlyMap<string, number>;
 }
 
-const NO_RECORDS: DroneParamRecords = { pendingWrites: new Map(), rebootRequired: new Set() };
+const NO_RECORDS: DroneParamRecords = { pendingWrites: new Map(), rebootRequired: new Set(), inEffect: new Map() };
 
 interface ParamSafetyState {
   records: ReadonlyMap<string, DroneParamRecords>;
@@ -32,7 +35,8 @@ interface ParamSafetyState {
   refusedSaves: number;
   noteSaveRefused: () => void;
   trackWrites: (droneId: string, writes: readonly PendingWrite[]) => void;
-  trackRebootParam: (droneId: string, paramName: string) => void;
+  /** `write` says what it changed; a value put back to the one in effect waits for nothing. */
+  trackRebootParam: (droneId: string, paramName: string, write?: { before: number | undefined; now: number }) => void;
   /** The drone's flash holds what was written; nothing is pending any more. */
   commitFlash: (droneId: string) => void;
   /** Forget one drone's records: it restarted, or its writes were given up. */
@@ -66,8 +70,20 @@ export const useParamSafetyStore = create<ParamSafetyState>((set) => {
         pendingWrites: new Map([...pendingWrites, ...writes.map((write) => [write.paramName, write] as const)]),
       })),
 
-    trackRebootParam: (droneId, paramName) =>
-      change(droneId, ({ rebootRequired }) => ({ rebootRequired: new Set(rebootRequired).add(paramName) })),
+    trackRebootParam: (droneId, paramName, write) =>
+      change(droneId, ({ rebootRequired, inEffect }) => {
+        const names = new Set(rebootRequired);
+        const held = new Map(inEffect);
+        if (!names.has(paramName) && write?.before !== undefined) held.set(paramName, write.before);
+        const running = held.get(paramName);
+        if (write && running !== undefined && sameParamValue(running, write.now)) {
+          names.delete(paramName);
+          held.delete(paramName);
+        } else {
+          names.add(paramName);
+        }
+        return { rebootRequired: names, inEffect: held };
+      }),
 
     commitFlash: (droneId) => change(droneId, () => ({ pendingWrites: NO_RECORDS.pendingWrites })),
 

@@ -30,6 +30,16 @@ describe("one drone's records", () => {
     // A flash write does not restart the vehicle.
     expect([...recordsOf("a").rebootRequired]).toEqual(["SERIAL1_PROTOCOL"]);
   });
+
+  it("wait for a restart only while a value differs from the one in effect", () => {
+    const store = useParamSafetyStore.getState();
+    const write = (before: number, now: number) => store.trackRebootParam("a", "SERIAL2_BAUD", { before, now });
+    write(57, 115);
+    write(115, 230);
+    expect(recordsOf("a").rebootRequired.has("SERIAL2_BAUD")).toBe(true);
+    write(230, 57);
+    expect(recordsOf("a").rebootRequired.size).toBe(0);
+  });
 });
 
 describe("isCriticalParam", () => {

@@ -39,8 +39,12 @@ interface Entry {
   generation: number;
 }
 
-/** Writing one of these can add parameters to the vehicle or take them away. */
-const CHANGES_THE_LIST = /_(ENABLED?|TYPE)$/;
+/**
+ * Writing one of these can add parameters to the vehicle or take them away:
+ * the parameters ArduPilot hides the rest of a group behind, whatever they are
+ * called (BATT3_MONITOR, CAN_P1_DRIVER, RELAY2_FUNCTION, H_RSC_AROT_ENBL).
+ */
+const CHANGES_THE_LIST = /_(ENABLED?|EN|ENBL|TYPE|MONITOR|DRIVER|AXIS)$|^RELAY\d+_FUNCTION$|^SERVO_FTW_MASK$/;
 
 const entries = new Map<string, Entry>();
 let nextGeneration = 1;
@@ -92,6 +96,9 @@ export function listedParamType(protocol: object | null, name: string): number |
   return entryOver(protocol)?.types.get(name);
 }
 
+/** Whether writing this parameter can change which parameters there are. */
+export const changesParamList = (name: string): boolean => CHANGES_THE_LIST.test(name);
+
 /** The vehicle may have other parameters than its list says. */
 export function isParamListStale(protocol: object | null): boolean {
   return entryOver(protocol)?.stale === true;
@@ -102,7 +109,9 @@ export function markParamListStale(protocol: object): void {
   const now = running.get(protocol);
   if (now) now.stale = true;
   const entry = entryOver(protocol);
-  if (entry) entry.stale = true;
+  if (!entry || entry.stale) return;
+  entry.stale = true;
+  changed();
 }
 
 function entryFor(droneId: string): Entry {
@@ -169,8 +178,37 @@ export function commitParamDownload(
     ? params.map((p) => ({ ...p, value: writes?.get(p.name) ?? p.value, ...(texts?.has(p.name) && { text: texts.get(p.name) }) }))
     : params;
   entry.storedAt = now;
+  followVehicle(protocol);
   changed();
   return entry.params;
+}
+
+/** Values heard outside a download, waiting to go onto the list together. */
+const heard = new WeakMap<DroneProtocol, Map<string, number>>();
+/** A page that reads or writes a hundred values changes the list once, not a hundred times. */
+const HEARD_TOGETHER_MS = 250;
+
+/** Keep the list true to what the vehicle reports by itself: a calibration's
+ * result, or a value another ground station wrote. */
+function followVehicle(protocol: DroneProtocol): void {
+  if (heard.has(protocol)) return;
+  const waiting = new Map<string, number>();
+  heard.set(protocol, waiting);
+  protocol.onParameter?.(({ name, value }) => {
+    if (running.has(protocol)) return;
+    if (waiting.size === 0) {
+      setTimeout(() => {
+        const news = new Map<string, number>();
+        for (const p of entryOver(protocol)?.params ?? []) {
+          const value = waiting.get(p.name);
+          if (value !== undefined && value !== p.value && p.text === undefined) news.set(p.name, value);
+        }
+        waiting.clear();
+        noteParamsWritten(protocol, news);
+      }, HEARD_TOGETHER_MS);
+    }
+    waiting.set(name, value);
+  });
 }
 
 const downloads = new WeakMap<DroneProtocol, Promise<boolean>>();

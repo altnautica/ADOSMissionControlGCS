@@ -14,6 +14,8 @@ import type { MotorTestPlan, MotorTestTarget } from "./motor-test-plan";
 
 /** Highest throttle a bench motor test may command, percent. */
 export const MOTOR_TEST_MAX_THROTTLE = 20;
+/** After a test ends, how long until the vehicle has said that it is disarmed again: two heartbeats and a slow link. */
+const DISARM_REPORT_MS = 3000;
 
 interface MotorTestSectionProps {
   protocol: DroneProtocol | null;
@@ -45,14 +47,26 @@ export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlo
   // pressed. Stop ends this one, not whatever the select shows now.
   const [running, setRunning] = useState<number | null>(null);
   const runningTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(runningTimer.current), []);
+  // Rover arms itself for as long as a test runs. That is this card's own
+  // doing, so it keeps what the operator confirmed; any other arming clears it.
+  const [armedByTest, setArmedByTest] = useState(false);
+  const armedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const expectArmedFor = useCallback((seconds: number | null) => {
+    clearTimeout(armedTimer.current);
+    setArmedByTest(seconds !== null);
+    if (seconds !== null) armedTimer.current = setTimeout(() => setArmedByTest(false), seconds * 1000 + DISARM_REPORT_MS);
+  }, []);
+  useEffect(() => () => {
+    clearTimeout(runningTimer.current);
+    clearTimeout(armedTimer.current);
+  }, []);
 
   useEffect(() => {
-    if (isHardBlocked) {
+    if (isHardBlocked && !armedByTest) {
       setMotorTestEnabled(false);
       setPropsOff(false);
     }
-  }, [isHardBlocked]);
+  }, [isHardBlocked, armedByTest]);
 
   const target = plan.targets.find((o) => o.position === picked) ?? plan.targets.at(0);
   const nameOf = (o: MotorTestTarget): string =>
@@ -61,12 +75,13 @@ export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlo
         : tr("positionN", { n: o.position });
 
   const runMotorTest = async () => {
-    if (!protocol || !target || !motorTestEnabled || !propsOff) return;
+    if (!protocol || !target || !motorTestEnabled || !propsOff || isHardBlocked) return;
     const motor = nameOf(target);
     setMotorTesting(true);
     setRunning(target.position);
     clearTimeout(runningTimer.current);
     runningTimer.current = setTimeout(() => setRunning(null), testDuration * 1000);
+    expectArmedFor(testDuration);
     try {
       // The FC can refuse (armed, wrong mode, safety switch) or never answer;
       // both resolve with success=false rather than throwing.
@@ -80,6 +95,7 @@ export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlo
       } else {
         clearTimeout(runningTimer.current);
         setRunning(null);
+        expectArmedFor(null);
         toast(t("motorTestNotRun", { motor, reason: result.message || t("motorTestNoReason") }), "error");
       }
     } catch {
@@ -96,7 +112,8 @@ export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlo
     void protocol.motorTest(stopPosition, 0, 1).catch(() => undefined);
     clearTimeout(runningTimer.current);
     setRunning(null);
-  }, [protocol, stopPosition]);
+    expectArmedFor(1);
+  }, [protocol, stopPosition, expectArmedFor]);
   const testRunning = motorTesting || running !== null;
 
   if (plan.kind === "none") return null;
@@ -114,7 +131,7 @@ export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlo
         {tr("removePropellersBeforeTestingMotors")}
       </p>
       <Toggle label={tr("enableMotorTestSafetyMaster")} checked={motorTestEnabled} onChange={setMotorTestEnabled} disabled={isHardBlocked} />
-      {isHardBlocked && <p className="mt-2 text-xs text-status-warning">{hardBlockMessage}</p>}
+      {isHardBlocked && !armedByTest && <p className="mt-2 text-xs text-status-warning">{hardBlockMessage}</p>}
       {motorTestEnabled && (
         <div className="mt-2 flex flex-col gap-2">
           <label className="flex items-center gap-2 text-ui text-text-primary">
@@ -145,7 +162,7 @@ export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlo
       {(motorTestEnabled || running !== null) && (
         <div className="mt-2 flex gap-2">
           {motorTestEnabled && (
-            <Button variant="danger" size="sm" icon={<Zap size={12} />} loading={motorTesting} disabled={!propsOff} onClick={() => void runMotorTest()}>
+            <Button variant="danger" size="sm" icon={<Zap size={12} />} loading={motorTesting} disabled={!propsOff || isHardBlocked} onClick={() => void runMotorTest()}>
               {tr("startTest")}
             </Button>
           )}

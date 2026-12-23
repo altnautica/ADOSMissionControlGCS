@@ -9,7 +9,7 @@
 
 import type { Transport, ParameterValue, CommandResult, FirmwareHandler, ParameterCallback } from '../types'
 import { encodeParamRequestList, encodeParamRequestRead, encodeParamSet } from '../encoders'
-import { MAV_PARAM_TYPE, usesBytewiseParamValues } from '../param-value-codec'
+import { MAV_PARAM_TYPE, sameParamValue, usesBytewiseParamValues } from '../param-value-codec'
 import { commandRefusal } from '../command-refusal'
 import { formatParamNumber } from '../param-display'
 import type { ParameterReadOptions } from '../types/protocol'
@@ -346,6 +346,8 @@ export async function getParameter(ctx: ParamContext, name: string, opts?: Param
  */
 const PARAM_SET_ATTEMPTS = 3
 const PARAM_SET_ATTEMPT_MS = 1000
+/** How long after an answer with the old value the new one may still come. */
+const CROSSED_ANSWER_MS = 400
 
 /**
  * Write one parameter. The MAV_PARAM_TYPE sent, and on PX4 how the value is
@@ -386,37 +388,66 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
     let timer: ReturnType<typeof setTimeout>
     /** Another value heard for this name while the parameter list streams. */
     let other: ParameterValue | null = null
+    /** No write was confirmed; the vehicle was asked what it holds instead. */
+    let asking = false
     const matches = (param: ParameterValue) => Math.abs(param.value - storable) <= Math.abs(storable) * 1e-6
-    const settle = (param: ParameterValue) => resolve({
-      success: matches(param),
-      resultCode: 0,
-      message: matches(param) ? 'OK' : `the vehicle kept ${formatParamNumber(param.value)}`,
-      value: param.value,
-    })
-
-    // One subscription for the whole exchange, released on EVERY exit path.
-    // The timeout path used to resolve without unsubscribing, so each timed-out
-    // write left a permanent callback still writing paramCache for that name —
-    // one leaked subscriber per failed write, and a bulk panel save on a lossy
-    // link leaks one per parameter.
-    const unsub = ctx.onParameter((param) => {
-      if (param.name !== firmwareName) return
-      // The list streams the same names, so the value from before the write may
-      // arrive first; it answers the write only when nothing better comes.
-      if (ctx.parameterDownload && !matches(param)) {
-        other = param
-        return
-      }
+    // The one way out with an answer: the subscription ends on every path.
+    const settle = (param: ParameterValue) => {
       clearTimeout(timer)
       unsub()
       ctx.paramCache.set(firmwareName, { value: param.value, timestamp: Date.now(), type: param.type, index: param.index, count: param.count })
+      if (asking && matches(param)) {
+        // ArduPilot takes a value it has no room left to store without saying
+        // so: it flies with it and has forgotten it after a restart.
+        resolve({
+          success: false,
+          resultCode: -1,
+          message: 'in use now, but the vehicle did not confirm storing it: its parameter storage may be full, and a restart would bring the old value back',
+          value: param.value,
+        })
+        return
+      }
+      resolve({
+        success: matches(param),
+        resultCode: 0,
+        message: matches(param) ? 'OK' : `the vehicle kept ${formatParamNumber(param.value)}`,
+        value: param.value,
+      })
+    }
+
+    // One subscription for the whole exchange. The timeout path used to
+    // resolve without unsubscribing, so each timed-out write left a permanent
+    // callback still writing paramCache for that name — one leaked subscriber
+    // per failed write, and a bulk panel save on a lossy link leaks one per
+    // parameter.
+    const unsub = ctx.onParameter((param) => {
+      if (param.name !== firmwareName) return
+      if (matches(param) || asking) {
+        settle(param)
+        return
+      }
+      // The list streams the same names, so the value from before the write may
+      // arrive first; it answers the write only when nothing better comes.
+      if (ctx.parameterDownload) {
+        other = param
+        return
+      }
+      // So may the answer to a read asked for just before the write: the old
+      // value is the vehicle's answer only when the new one does not follow.
+      if (cached && sameParamValue(param.value, cached.value)) {
+        if (other) return
+        other = param
+        clearTimeout(timer)
+        timer = setTimeout(() => settle(param), CROSSED_ANSWER_MS)
+        return
+      }
       settle(param)
     })
 
-    const attemptWrite = () => {
-      attempt += 1
+    const send = (frame: Uint8Array): boolean => {
       try {
-        ctx.transport!.send(encodeParamSet(ctx.targetSysId, ctx.targetCompId, firmwareName, value, type, ctx.sysId, ctx.compId, bytewise))
+        ctx.transport!.send(frame)
+        return true
       } catch (err) {
         unsub()
         resolve({
@@ -424,23 +455,32 @@ export async function setParameter(ctx: ParamContext, name: string, value: numbe
           resultCode: -1,
           message: `Param set failed: ${err instanceof Error ? err.message : String(err)}`,
         })
-        return
+        return false
       }
+    }
+
+    const attemptWrite = () => {
+      attempt += 1
+      if (!send(encodeParamSet(ctx.targetSysId, ctx.targetCompId, firmwareName, value, type, ctx.sysId, ctx.compId, bytewise))) return
       timer = setTimeout(() => {
         if (attempt < PARAM_SET_ATTEMPTS) {
           attemptWrite()
           return
         }
-        unsub()
         if (other) {
           settle(other)
           return
         }
-        resolve({
-          success: false,
-          resultCode: -1,
-          message: `no answer after ${attempt} attempts`,
-        })
+        asking = true
+        if (!send(encodeParamRequestRead(ctx.targetSysId, ctx.targetCompId, firmwareName, -1, ctx.sysId, ctx.compId))) return
+        timer = setTimeout(() => {
+          unsub()
+          resolve({
+            success: false,
+            resultCode: -1,
+            message: `no answer after ${attempt} attempts`,
+          })
+        }, PARAM_SET_ATTEMPT_MS)
       }, PARAM_SET_ATTEMPT_MS)
     }
 

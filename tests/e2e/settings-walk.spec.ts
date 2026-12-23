@@ -13,7 +13,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedSettings } from "./seed-settings";
 import {
-  change, firstControl, namelessControls, pressTab, put, rawKeys, reading, refresh, save, settled, shiftedAreas, type ControlKind,
+  change, connect, firstControl, namelessControls, outOfReach, pressTab, put, rawKeys, reading, refresh, save, settled, shiftedAreas, type ControlKind,
 } from "./settings-page";
 
 declare global {
@@ -68,16 +68,20 @@ async function inspect(page: Page, where: string): Promise<string[]> {
   found.push(...(await rawKeys(page)).map((key) => `raw key ${key}`));
   found.push(...(await namelessControls(page)).map((html) => `no name: ${html}`));
   found.push(...(await shiftedAreas(page)).map((area) => `shifted: ${area}`));
+  found.push(...(await outOfReach(page)).map((what) => `cannot be scrolled to: ${what}`));
   return found.map((fault) => `${where}: ${fault}`);
 }
+
+/** On a real link: its own ports, and the ids the vehicle answers to. Changing one would end the walk. */
+const OF_THE_LINK = /^(SERIAL[01]_|MAV_\d_|MAV_(SYS|GCS_SYS|COMP_)|SYSID_|MAV_OPTIONS$)/;
 
 /** Changes the first control of each kind, saves, reads it again and puts it back. */
 async function editPage(page: Page, where: string): Promise<string[]> {
   const faults: string[] = [];
   const area = page.locator("[data-fc-page]");
   for (const kind of KINDS) {
-    const control = firstControl(area, kind);
-    if ((await control.count()) === 0) continue;
+    const control = await firstControl(area, kind, LINK ? OF_THE_LINK : undefined);
+    if (!control) continue;
     const name = await control.getAttribute("aria-label");
     try {
       const before = await reading(control, kind);
@@ -88,8 +92,7 @@ async function editPage(page: Page, where: string): Promise<string[]> {
       const after = await reading(control, kind);
       edits++;
       if (after !== wanted) faults.push(`${where}: ${name} was saved as ${wanted} and reads ${after}`);
-      await put(page, control, kind, before);
-      await save(page);
+      if (await put(page, control, kind, before)) await save(page);
     } catch (err) {
       faults.push(`${where}: ${name}: ${(err as Error).message.split("\n")[0]}`);
       await page.keyboard.press("Escape");
@@ -170,11 +173,7 @@ test("the app's settings", async ({ page }) => {
 if (LINK) {
   test("the connected vehicle", async ({ page }) => {
     await openApp(page);
-    await page.getByRole("button", { name: /connect/i }).first().click();
-    await page.getByRole("tab", { name: /websocket/i }).click();
-    await page.getByRole("textbox", { name: /url/i }).fill(LINK);
-    await page.getByRole("dialog").getByRole("button", { name: /^connect/i }).click();
-    await expect(page.getByRole("option").first()).toBeVisible({ timeout: 60_000 });
+    await connect(page, LINK);
     expect(await openNode(page, null, "Setup")).toBe(true);
     expect(await walkVehicle(page, null)).toEqual([]);
   });
@@ -193,6 +192,12 @@ if (LINK) {
       if (!(await openNode(page, name, "Agent"))) return;
       const nav = page.locator("main nav").filter({ has: page.getByRole("heading", { name: "Agent", exact: true }) });
       const items = nav.locator("button:enabled");
+      await settled(page);
+      if ((await nav.count()) === 0) {
+        // A vehicle without an agent has one page here and no menu.
+        expect(await inspect(page, `${name} / Agent`)).toEqual([]);
+        return;
+      }
       await expect(items.first()).toBeVisible();
       const pages = await items.allInnerTexts();
       const faults: string[] = [];

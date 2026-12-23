@@ -11,7 +11,7 @@ import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { fieldKind, resolvePage, type PageVehicle } from "@/components/fc/workbench/resolve-page";
 import { buildSearchIndex } from "@/components/fc/workbench/search-index";
 import { searchItems } from "@/lib/search-items";
-import { withDistinctLabels, type PageField } from "@/components/fc/workbench/use-page-fields";
+import { labelsOffCard, withDistinctLabels, type PageField } from "@/components/fc/workbench/use-page-fields";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { visiblePages } from "@/components/fc/pages";
 import { inavOsdPage } from "@/components/fc/pages/inav-osd";
@@ -66,6 +66,19 @@ describe("fieldKind", () => {
   it("keeps a free number that only has a few named values a number", () => {
     expect(fieldKind({ param: "PIN" }, { range: { min: -1, max: 127 } }, options([-1, "Disabled"], [2, "Pixhawk"]), 2)).toBe("number");
     expect(fieldKind({ param: "THR" }, undefined, options([0.6, "Strict"], [0.8, "Default"]), 0.8)).toBe("number");
+  });
+});
+
+describe("labelsOffCard", () => {
+  it("names the card only where another card has the same label", () => {
+    const field = (param: string, label: string) => ({ param, label }) as PageField;
+    const labels = labelsOffCard([
+      { title: "Roll", fields: [field("ATC_RAT_RLL_FF", "Feedforward"), field("ATC_ANG_RLL_P", "Angle gain")] },
+      { title: "Pitch", fields: [field("ATC_RAT_PIT_FF", "Feedforward")] },
+    ]);
+    expect(labels.get("ATC_RAT_RLL_FF")).toBe("Roll · Feedforward");
+    expect(labels.get("ATC_RAT_PIT_FF")).toBe("Pitch · Feedforward");
+    expect(labels.get("ATC_ANG_RLL_P")).toBe("Angle gain");
   });
 });
 

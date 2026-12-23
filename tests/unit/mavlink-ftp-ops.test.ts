@@ -108,6 +108,15 @@ describe("MAVLink FTP write ops", () => {
     ]);
   });
 
+  it("list: a folder asked for again while it is listed gets the same answer", async () => {
+    const { ctx, sent } = makeCtx();
+    const first = listDirectoryViaFtp(ctx, "APM/scripts");
+    const second = listDirectoryViaFtp(ctx, "APM/scripts");
+    expect(sent).toHaveLength(1);
+    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Nak, data: new Uint8Array([FtpError.EndOfFile]), size: 1 }));
+    await expect(Promise.all([first, second])).resolves.toEqual([[], []]);
+  });
+
   it("remove: RemoveFile ACK resolves", async () => {
     const { ctx } = makeCtx();
     const p = removeFileViaFtp(ctx, "APM/scripts/x.lua");

@@ -266,12 +266,25 @@ describe("setParameter write path", () => {
   it("leaks no subscription when every attempt is lost", async () => {
     const h = writeCtx();
     const promise = setParameter(h.ctx, "SR0_POSITION", 4);
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(4000);
     const result = await promise;
     expect(result.success).toBe(false);
     expect(result.message).toMatch(/no answer after 3 attempts/);
     // The timeout path used to resolve without unsubscribing, so a bulk panel
     // save on a lossy link left one permanent callback per failed write.
+    expect(h.subs.size).toBe(0);
+  });
+
+  it("says a value is in use but not stored when only a read answers", async () => {
+    const h = writeCtx();
+    const promise = setParameter(h.ctx, "SR0_POSITION", 4);
+    // Three silent writes, then the vehicle is asked what it holds.
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(h.sent()).toBe(4);
+    h.echo("SR0_POSITION", 4);
+    const result = await promise;
+    expect(result).toMatchObject({ success: false, value: 4 });
+    expect(result.message).toMatch(/did not confirm storing/);
     expect(h.subs.size).toBe(0);
   });
 
@@ -282,6 +295,22 @@ describe("setParameter write path", () => {
     const result = await promise;
     expect(result.success).toBe(false);
     expect(result.message).toBe("the vehicle kept 0");
+    expect(h.subs.size).toBe(0);
+  });
+
+  it("does not take the late answer to an earlier read for a refusal", async () => {
+    const h = writeCtx();
+    h.ctx.paramCache.set("GPS2_POS_Z", { value: 0.01, timestamp: 0, type: 9, index: 0, count: 1 });
+    const crossed = setParameter(h.ctx, "GPS2_POS_Z", 0);
+    h.echo("GPS2_POS_Z", 0.01);
+    h.echo("GPS2_POS_Z", 0);
+    expect(await crossed).toMatchObject({ success: true, value: 0 });
+
+    h.ctx.paramCache.set("GPS2_POS_Z", { value: 0.01, timestamp: 0, type: 9, index: 0, count: 1 });
+    const kept = setParameter(h.ctx, "GPS2_POS_Z", 0);
+    h.echo("GPS2_POS_Z", 0.01);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(await kept).toMatchObject({ success: false, message: "the vehicle kept 0.01" });
     expect(h.subs.size).toBe(0);
   });
 

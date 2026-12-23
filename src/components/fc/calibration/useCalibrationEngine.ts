@@ -289,6 +289,12 @@ export function useCalibrationEngine() {
         const msg = result.resultCode === 5 ? t("calAlreadyInProgress") : result.resultCode === 1 ? t("calFcBusy") : result.message || t("calRejected");
         setter((prev) => ({ ...prev, status: "error", message: msg }));
         toast(t("calTypeFailed", { type, message: msg }), "error");
+      } else if (type === "gyro" && firmwareType?.startsWith("ardupilot-")) {
+        // ArduPilot answers once the gyros are done and sends no message about it.
+        cleanupSubs(manager, type);
+        setter({ ...INITIAL_STATE, status: "success", currentStep: stepCount, progress: 100, message: t("calTypeComplete", { type }) });
+        notifyCalOutcome(type, true);
+        useDiagnosticsStore.getState().logCalibration(type, "success");
       } else {
         setter((prev) => ({ ...prev, commandAccepted: true }));
         toast(t("calTypeStarted", { type }), "info");
@@ -298,7 +304,7 @@ export function useCalibrationEngine() {
       setter((prev) => ({ ...prev, status: "error", message: t("calSendFailed") }));
       toast(t("calSendFailed"), "error");
     }
-  }, [selectedProtocol, toast, t, notifyCalOutcome, compassParams.COMPASS_AUTO_ROT, setCompassParams, isPx4, refuseWhileArmed]);
+  }, [selectedProtocol, toast, t, notifyCalOutcome, compassParams.COMPASS_AUTO_ROT, setCompassParams, firmwareType, isPx4, refuseWhileArmed]);
 
   const startPx4QuickLevel = useCallback(async () => {
     const protocol = selectedProtocol;

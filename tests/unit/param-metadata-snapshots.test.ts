@@ -92,6 +92,11 @@ describe("bundled parameter snapshots — golden labels", () => {
     expect(map.get("FLTMODE1")?.values?.get(5)).toBe("Loiter");
   });
 
+  it("a gimbal's device id is read only: ArduPilot refuses to have it written", () => {
+    const { map } = load("ardupilot-copter.json.gz");
+    expect(map.get("MNT1_DEVID")?.readOnly).toBe(true);
+  });
+
   it("PX4 COM_RC_OVERRIDE bitmask is present", () => {
     const { map } = load("px4.json.gz");
     expect(map.get("COM_RC_OVERRIDE")?.bitmask?.size).toBeGreaterThanOrEqual(2);

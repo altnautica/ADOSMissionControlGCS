@@ -129,8 +129,9 @@ export function usePanelParamWrites({ panelId, droneId, limits, checks, values, 
     const landed = new Map(written);
     const failures: string[] = [];
     for (const [name, { value, message }] of failed) {
-      if (onMsp && value !== undefined) landed.set(name, value);
-      else failures.push(t("valueFailed", { label: page?.words?.(name, params).label ?? name, reason: message }));
+      // Also a value the vehicle uses but may not have stored: it is what the page has to show.
+      if (value !== undefined && (onMsp || sameParamValue(value, params.get(name)!))) landed.set(name, value);
+      if (value === undefined || !onMsp) failures.push(t("valueFailed", { label: page?.words?.(name, params).label ?? name, reason: message }));
     }
 
     // Everything written goes to the board's storage in one go. It checks the

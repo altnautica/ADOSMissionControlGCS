@@ -134,6 +134,32 @@ describe("a spec page over parameters", () => {
     expect(useDirtyPanelsStore.getState().panels.size).toBe(0);
   });
 
+  it("offers to read the settings a saved switch brought", async () => {
+    const protocol = connect("ardupilot-copter");
+    const { getAllParameters, getParameter } = protocol;
+    const held = new Map([["GRIP_ENABLE", 0], ["GRIP_GRAB", 1900]]);
+    const answer = (name: string) => ({ name, value: held.get(name)!, type: 9, index: 0, count: 2 });
+    // The vehicle lists the rest of the group only while the switch is on.
+    protocol.getAllParameters = async () => [
+      ...(await getAllParameters.call(protocol)).filter((p) => !p.name.startsWith("GRIP_")),
+      ...[...held.keys()].filter((name) => name === "GRIP_ENABLE" || held.get("GRIP_ENABLE") === 1).map(answer),
+    ];
+    protocol.getParameter = async (name) => (held.has(name) ? answer(name) : getParameter.call(protocol, name));
+    vi.spyOn(protocol, "setParameter").mockImplementation(async (name, value) => {
+      held.set(name, value);
+      return { success: true, resultCode: 0, message: "", value };
+    });
+    renderWithIntl(<FcWorkbenchPage spec={{ id: "gripper", title: "power", help: "powerHelp", groups: [{ id: "g", title: "battery", match: /^GRIP_/ }] }} />);
+    fireEvent.click(await screen.findByRole("switch"));
+    expect(screen.queryByRole("button", { name: messages.fcWorkbench.readThem })).toBeNull();
+    await press("Save");
+    expect(row("GRIP_GRAB")).toBeNull();
+    await press(messages.fcWorkbench.readThem);
+    fireEvent.click(await screen.findByRole("button", { name: /^Advanced/ }));
+    expect((await input("GRIP_GRAB")).value).toBe("1900");
+    expect(screen.queryByRole("button", { name: messages.fcWorkbench.readThem })).toBeNull();
+  });
+
   describe("a value outside the documented range", () => {
     const gripper: FcPageSpec = { id: "gripper", title: "power", help: "powerHelp", groups: [{ id: "g", title: "battery", fields: [{ param: "GRIP_AUTOCLOSE" }, { param: "GRIP_CAN_ID" }] }] };
     async function edit(params: Record<string, string>) {

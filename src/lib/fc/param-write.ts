@@ -125,7 +125,9 @@ function recordWritten(
     if (!writer.storesParamsOnWrite) {
       safety.trackWrites(droneId, landed.map(({ name, oldValue }) => ({ panel: panelId, paramName: name, oldValue, newValue: written.get(name)! })));
     }
-    for (const { name, rebootRequired } of landed) if (rebootRequired) safety.trackRebootParam(droneId, name);
+    for (const { name, rebootRequired, oldValue } of landed) {
+      if (rebootRequired) safety.trackRebootParam(droneId, name, { before: oldValue, now: written.get(name)! });
+    }
   }
   // Every cached copy of these parameters now holds the old value.
   usePanelCacheStore.getState().invalidateParams(new Set(written.keys()));

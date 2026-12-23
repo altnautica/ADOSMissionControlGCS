@@ -141,4 +141,13 @@ export function withDistinctLabels(fields: readonly PageField[]): PageField[] {
   });
 }
 
+/** Labels for where a row's card is not in sight: "Roll · Feedforward", when more than one card has a "Feedforward". */
+export function labelsOffCard(cards: readonly { title: string; fields: readonly PageField[] }[]): Map<string, string> {
+  const seen = Map.groupBy(cards.flatMap(({ title, fields }) => fields.map((field) => ({ title, field }))), ({ field }) => field.label);
+  return new Map([...seen.values()].flatMap((rows) => {
+    const shared = new Set(rows.map(({ title }) => title)).size > 1;
+    return rows.map(({ title, field }) => [field.param, shared ? `${title} · ${field.label}` : field.label] as const);
+  }));
+}
+
 const EMPTY_META: ParamMetadata = { name: "", humanName: "", description: "" };
