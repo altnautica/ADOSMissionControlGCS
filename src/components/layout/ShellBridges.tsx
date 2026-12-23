@@ -5,7 +5,8 @@
  * @description The headless connection layer every route needs to receive
  * data: auto-reconnect, the agent MAVLink session, the agent state bridges,
  * the node-presence bridges that write the node registry, the fleet
- * projector, and the demo engine. All of it renders null.
+ * projector, and the demo engine. All of it renders null, except the
+ * dialog that asks for a reload after another window restored a backup.
  *
  * Mounted once by CommandShell. A page opened in a fresh tab starts with
  * empty stores, so without these it would never see a vehicle.
@@ -26,6 +27,7 @@ import { LocalDroneBridge } from "@/components/dashboard/LocalDroneBridge";
 import { RelayedDroneBridge } from "@/components/dashboard/RelayedDroneBridge";
 import { RelayedMavlinkBridge } from "@/components/dashboard/RelayedMavlinkBridge";
 import { BackupRestoredNotice } from "./BackupRestoredNotice";
+import { RestoredElsewhereDialog } from "./RestoredElsewhereDialog";
 
 /**
  * Demo mode pulls in the whole `src/mock/` tree: the mock protocols, the iNav
@@ -53,6 +55,7 @@ export function ShellBridges() {
       {/* Every drone's STATUSTEXT, kept whether or not the Logs rail is open. */}
       <StatusTextLogBridge />
       <BackupRestoredNotice />
+      <RestoredElsewhereDialog />
       <AudioSettingsBridge />
       {/* The presence bridges WRITE the node registry (local presence,
           plus relayed presence for a WFB-linked drone reached

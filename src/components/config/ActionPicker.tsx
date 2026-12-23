@@ -9,23 +9,16 @@ import { Select, type SelectOptionGroup } from "@/components/ui/select";
 import { DS4_ACTIONS } from "@/lib/input/ds4-bindings";
 import { useSkillRegistry } from "@/lib/skills";
 
-const GROUP_LABEL: Record<string, string> = {
-  flight: "Flight",
-  skills: "Skills",
-  camera: "Camera",
-  view: "View & layers",
-  profile: "Profile",
-  none: "None",
-};
+const GROUPS = ["flight", "skills", "camera", "view", "profile", "none"] as const;
 
 export function ActionPicker({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const tq = useTranslations("configUi.controlsSettings");
   const registry = useSkillRegistry((s) => s.skills);
   const options = useMemo<SelectOptionGroup[]>(() => {
     const skills = [...registry.values()].filter((s) => s.source === "plugin");
-    return Object.keys(GROUP_LABEL)
+    return GROUPS
       .map((g) => ({
-        label: GROUP_LABEL[g],
+        label: tq(`group.${g}`),
         options:
           g === "none"
             ? [{ value: "none", label: tq("none") }]

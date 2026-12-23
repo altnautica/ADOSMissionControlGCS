@@ -82,10 +82,9 @@ export function ManualFrameInjectCard({
       typeof performance !== "undefined" ? performance.now() : Date.now();
     let echoSeen = false;
 
-    // Read the O(1) ring length directly. toArray() would allocate a full copy
-    // of the (potentially large) CAN ring just to read its count. The later
-    // echo-detection loop legitimately needs toArray() to scan contents.
-    const startCount = useDroneCanBusStore.getState().frames.length;
+    // The last frame before the send marks where to stop looking. A count
+    // would not do: a full ring keeps its length as frames arrive.
+    const before = useDroneCanBusStore.getState().frames.latest();
 
     try {
       const frame: CanFrame = {
@@ -98,9 +97,10 @@ export function ManualFrameInjectCard({
 
       await new Promise<void>((resolve) => {
         const check = () => {
-          const ring = useDroneCanBusStore.getState().frames.toArray();
-          for (let i = startCount; i < ring.length; i++) {
-            const f = ring[i];
+          const ring = useDroneCanBusStore.getState().frames;
+          for (let i = ring.length - 1; i >= 0; i--) {
+            const f = ring.get(i);
+            if (!f || f === before) break;
             if (
               f.canId === parsed.id &&
               payloadMatches(f.payload, parsed.bytes)

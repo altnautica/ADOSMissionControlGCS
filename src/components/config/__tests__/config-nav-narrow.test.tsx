@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { IntlWrapper } from "../../../../tests/helpers/intl-wrapper";
 import { ConfigNav } from "../ConfigNav";
 import ConfigLayout from "@/app/config/layout";
@@ -39,6 +39,31 @@ describe("ConfigNav search", () => {
     const links = screen.getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/config"]);
     expect(links[0].textContent).toContain("Units");
+  });
+
+  it.each([
+    ["expo", "/config/input"],
+    ["on-screen", "/config/input"],
+    ["spoken", "/config/notifications"],
+    ["node parameters", "/config/can"],
+    ["flash firmware", "/config/firmware"],
+    ["setup steps", "/config/aircraft-setup"],
+  ])("finds %s", (query, href) => {
+    render(<ConfigNav />, { wrapper: IntlWrapper });
+    find(query);
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toContain(href);
+  });
+
+  it("offers the update check only where its row is shown", () => {
+    render(<ConfigNav />, { wrapper: IntlWrapper });
+    find("check for updates");
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    cleanup();
+    vi.stubGlobal("electronAPI", { isElectron: true, platform: "darwin" });
+    render(<ConfigNav />, { wrapper: IntlWrapper });
+    find("check for updates");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/config");
+    vi.unstubAllGlobals();
   });
 
   it("says when nothing matches", () => {

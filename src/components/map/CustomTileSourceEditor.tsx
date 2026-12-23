@@ -11,21 +11,43 @@
 
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
 import {
+  DEFAULT_CUSTOM_TILE_MAX_ZOOM,
   MAX_CUSTOM_TILE_MAX_ZOOM,
   MIN_CUSTOM_TILE_MAX_ZOOM,
-  clampTileZoom,
   validateTileUrlTemplate,
 } from "@/lib/tile-math";
 import { cn } from "@/lib/utils";
-import { useSettingsStore } from "@/stores/settings-store";
+import { useSettingsStore, type MapTileSource } from "@/stores/settings-store";
 import { useTileHealthStore } from "@/stores/tile-health-store";
 import { useHasMounted } from "@/hooks/use-has-mounted";
 
+interface StoredSource {
+  source: MapTileSource;
+  url: string;
+  maxZoom: number;
+  attribution: string;
+}
+
+/** The typed zoom, or null when the map cannot use it. */
+function parseZoom(text: string): number | null {
+  const zoom = Number(text);
+  return text.trim() !== "" &&
+    Number.isInteger(zoom) &&
+    zoom >= MIN_CUSTOM_TILE_MAX_ZOOM &&
+    zoom <= MAX_CUSTOM_TILE_MAX_ZOOM
+    ? zoom
+    : null;
+}
+
 export function CustomTileSourceEditor({ className }: { className?: string }) {
+  const t = useTranslations("basemap.custom");
+  const { toast } = useToast();
   const source = useSettingsStore((s) => s.mapTileSource);
   const storedUrl = useSettingsStore((s) => s.customTileUrl);
   const storedMaxZoom = useSettingsStore((s) => s.customTileMaxZoom);
@@ -47,8 +69,8 @@ export function CustomTileSourceEditor({ className }: { className?: string }) {
   // The settings store rehydrates from IndexedDB after mount, so the first
   // render sees the empty defaults. Without this the editor showed a blank URL
   // for an operator who already had one configured. Re-syncing on a stored
-  // change is safe: the only other writer is this component's own Apply, which
-  // sets the store to what the drafts already hold.
+  // change is safe: the only other writer is this component, which sets the
+  // store to what the drafts should then hold.
   const [synced, setSynced] = useState({
     url: storedUrl,
     maxZoom: storedMaxZoom,
@@ -70,7 +92,8 @@ export function CustomTileSourceEditor({ className }: { className?: string }) {
   const mounted = useHasMounted();
   const pageIsHttps = mounted && window.location.protocol === "https:";
 
-  const urlError = validateTileUrlTemplate(draftUrl);
+  const urlProblem = validateTileUrlTemplate(draftUrl);
+  const zoom = parseZoom(draftMaxZoom);
   const trimmed = draftUrl.trim();
   const blockedMixedContent =
     pageIsHttps &&
@@ -78,58 +101,85 @@ export function CustomTileSourceEditor({ className }: { className?: string }) {
     !/^http:\/\/(localhost|127\.|\[?::1\]?)/i.test(trimmed);
   const dirty =
     trimmed !== storedUrl ||
-    clampTileZoom(Number(draftMaxZoom)) !== storedMaxZoom ||
+    zoom !== storedMaxZoom ||
     draftAttribution !== storedAttribution ||
     source !== "custom";
 
-  const apply = useCallback(() => {
-    setUrl(draftUrl);
-    setMaxZoom(Number(draftMaxZoom));
-    setAttribution(draftAttribution);
-    setSource("custom");
-  }, [draftUrl, draftMaxZoom, draftAttribution, setUrl, setMaxZoom, setAttribution, setSource]);
+  const store = (next: StoredSource) => {
+    setUrl(next.url);
+    setMaxZoom(next.maxZoom);
+    setAttribution(next.attribution);
+    setSource(next.source);
+  };
+
+  const apply = () => {
+    if (zoom === null) return;
+    store({ source: "custom", url: draftUrl, maxZoom: zoom, attribution: draftAttribution });
+    toast(t("inUse"), "success");
+  };
+
+  const remove = () => {
+    const before: StoredSource = { source, url: storedUrl, maxZoom: storedMaxZoom, attribution: storedAttribution };
+    store({
+      source: source === "custom" ? "satellite" : source,
+      url: "",
+      maxZoom: DEFAULT_CUSTOM_TILE_MAX_ZOOM,
+      attribution: "",
+    });
+    toast(t("removed"), "success", { action: { label: t("undo"), onClick: () => store(before) } });
+  };
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <Input
-        label="Tile URL template"
+        label={t("url")}
         value={draftUrl}
         onChange={(e) => setDraftUrl(e.target.value)}
-        error={trimmed === "" ? undefined : (urlError ?? undefined)}
+        error={trimmed === "" || !urlProblem ? undefined : t(`problem.${urlProblem.key}`, { token: urlProblem.token ?? "" })}
         placeholder="http://localhost:8080/tiles/{z}/{x}/{y}.png"
         spellCheck={false}
         autoComplete="off"
         autoCapitalize="off"
       />
       <Input
-        label="Max zoom"
+        label={t("maxZoom")}
         type="number"
         min={MIN_CUSTOM_TILE_MAX_ZOOM}
         max={MAX_CUSTOM_TILE_MAX_ZOOM}
         value={draftMaxZoom}
         onChange={(e) => setDraftMaxZoom(e.target.value)}
+        error={
+          zoom === null
+            ? t("zoomRange", { min: MIN_CUSTOM_TILE_MAX_ZOOM, max: MAX_CUSTOM_TILE_MAX_ZOOM })
+            : undefined
+        }
       />
       <Input
-        label="Attribution (optional)"
+        label={t("attribution")}
         value={draftAttribution}
         onChange={(e) => setDraftAttribution(e.target.value)}
       />
       {/* A warning, not a validation error: http://localhost and http://127.*
           are potentially-trustworthy origins and load fine from an https page. */}
       {blockedMixedContent && (
-        <span className="text-2xs text-status-warning leading-snug">
-          This page is served over HTTPS, so the browser blocks http:// tiles from a
-          non-loopback host. Serve the tiles over https, or open Mission Control over http.
-        </span>
+        <span className="text-2xs text-status-warning leading-snug">{t("mixedContent")}</span>
       )}
-      <Button
-        variant="primary"
-        size="sm"
-        onClick={apply}
-        disabled={urlError !== null || !dirty}
-      >
-        Use this map
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="primary"
+          size="sm"
+          className="flex-1"
+          onClick={apply}
+          disabled={urlProblem !== null || zoom === null || !dirty}
+        >
+          {t("use")}
+        </Button>
+        {storedUrl !== "" && (
+          <Button variant="secondary" size="sm" onClick={remove}>
+            {t("remove")}
+          </Button>
+        )}
+      </div>
       {/* Only meaningful while the counters describe the persisted template —
           on the settings page with no map mounted they would read as stale. */}
       {healthTemplate === storedUrl && storedUrl !== "" && loaded + errors > 0 && (
@@ -139,14 +189,12 @@ export function CustomTileSourceEditor({ className }: { className?: string }) {
             errors > 0 && loaded === 0 ? "text-status-error" : "text-text-tertiary",
           )}
         >
-          {loaded} tiles loaded, {errors} failed
-          {lastErrorUrl ? ` — last failure: ${lastErrorUrl}` : ""}
+          {t("health", { loaded, errors })}
+          {lastErrorUrl && <span className="block break-all">{t("lastError", { url: lastErrorUrl })}</span>}
         </span>
       )}
       <p className="text-2xs text-text-tertiary leading-snug">
-        Placeholders: {"{z}"}/{"{x}"}/{"{y}"}, optional {"{s}"} (a/b/c) and {"{r}"} (@2x).
-        Tiles from a custom server are not kept from browsing. To use one offline, download an
-        area; the server must send Access-Control-Allow-Origin.
+        {t("help", { placeholders: "{z}, {x}, {y}", optional: "{s} (a/b/c), {r} (@2x)" })}
       </p>
     </div>
   );

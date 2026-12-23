@@ -258,7 +258,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
   const missingLabelKey = subpageLabelKey(active);
 
   return (
-    <div className="flex-1 flex min-h-0 overflow-hidden">
+    <div className="flex-1 flex min-h-0 min-w-0 overflow-clip">
       <NodeSubNav
         title={tRoot("dronePanel.agent")}
         sections={subNavSections}
@@ -268,7 +268,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
       <div
         id="node-subnav-panel"
         tabIndex={-1}
-        className="flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col"
+        className="flex-1 min-w-0 min-h-0 overflow-clip flex flex-col"
       >
         {requestedMissing && (
           <div className="m-3" role="status">

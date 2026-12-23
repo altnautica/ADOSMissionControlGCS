@@ -81,6 +81,22 @@ export function stopHoldRow(b: Ds4Binding): Ds4Binding {
   return { ...b, gesture: "hold", hold_ms: STOP_HOLD_MS };
 }
 
+/** The hold times the editor takes, in ms. */
+const HOLD_RANGE_MS = { min: 300, max: 3000 } as const;
+/** How far a safety hold may be lengthened. */
+const SAFETY_HOLD_MAX_MS = 5000;
+
+/**
+ * The hold times allowed for `action`. A safety action held on the controller
+ * is never quicker than the hold it ships with, whichever control it is on.
+ */
+export function holdLimitsMs(action: string): { min: number; max: number; safety: boolean } {
+  const safety = LOCKED_ACTIONS.some((l) => l.action === action && l.gesture === "hold");
+  if (!safety) return { ...HOLD_RANGE_MS, safety };
+  const shipped = SPEC_BINDINGS.filter((b) => b.action === action && b.gesture === "hold").map((b) => b.hold_ms ?? 0);
+  return { min: Math.max(HOLD_RANGE_MS.min, ...shipped), max: SAFETY_HOLD_MAX_MS, safety };
+}
+
 /** Spec label for an action id; a `skill:<plugin>:<skill>` id shows the skill id. */
 export function actionLabel(id: string): string {
   const def = DS4_ACTIONS.find((a) => a.id === id);

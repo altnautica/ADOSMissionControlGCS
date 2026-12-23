@@ -31,6 +31,7 @@ import { formatChord } from "@/lib/skills/chord";
 import { DEFAULT_LOADOUT_ID } from "@/stores/settings/keybindings-slice";
 import type { HotbarSlot } from "@/stores/settings/keybindings-slice";
 import { useKeyCapture, useButtonCapture } from "@/hooks/use-binding-capture";
+import { useKeyRebind } from "@/hooks/use-key-rebind";
 import { SkillDrawer } from "./SkillDrawer";
 import { EditableSkillSlot } from "./EditableSkillSlot";
 import { LoadoutPresetBar } from "./LoadoutPresetBar";
@@ -96,34 +97,20 @@ export function SkillBarEditor({ onClose }: SkillBarEditorProps) {
     [resolvedById, t, tRoot],
   );
 
+  const rebind = useKeyRebind(
+    useCallback(
+      (index: number) => labelForSkillId(loadout?.slots.find((s) => s.index === index)?.skillId ?? null),
+      [loadout, labelForSkillId],
+    ),
+  );
+
   // ── Key / button capture for the active slot ────────────────────────────
   const keyCapture = useKeyCapture({
     onCapture: (chord) => {
       const target = capturing;
       setCapturing(null);
       if (!target || !loadout) return;
-      // Identify a slot that already holds this chord, so we can name what got
-      // reassigned (the slice's last-write-wins clears it under us).
-      const prevHolder = loadout.slots.find(
-        (s) => s.key === chord && s.index !== target.index,
-      );
-      setSlotKey(loadout.id, target.index, chord);
-      const skillLabel = labelForSkillId(
-        loadout.slots.find((s) => s.index === target.index)?.skillId ?? null,
-      );
-      if (prevHolder) {
-        announce(
-          t("announceKeyReassigned", {
-            key: formatChord(chord),
-            label: skillLabel,
-            previous: labelForSkillId(prevHolder.skillId),
-          }),
-        );
-      } else {
-        announce(
-          t("announceKeyBound", { key: formatChord(chord), label: skillLabel }),
-        );
-      }
+      announce(rebind(loadout.id, target.index, chord));
     },
     onReserved: (chord) => {
       setCapturing(null);

@@ -72,6 +72,8 @@ export interface HealthSummary {
 export interface FlightRecord {
   id: string;
   droneId: string;
+  /** The aircraft record flown, when it is not stored under `droneId`. */
+  aircraftId?: string;
   droneName: string;
   /** Legacy timestamp field — equals startTime. Kept for back-compat with existing components. */
   date: number;

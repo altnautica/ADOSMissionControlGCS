@@ -2,11 +2,12 @@ import { AboutSection } from "@/components/config/AboutSection";
 import { ConfigPage } from "@/components/config/ConfigPage";
 import { GuidesCard, LocationCard, RegionalCard, StartupCard } from "@/components/config/GeneralSection";
 import { PluginSettingsSection } from "@/components/config/PluginSettingsSection";
+import { ResetPageButton } from "@/components/config/ResetPageButton";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 
 export default function ConfigurationPage() {
   return (
-    <ConfigPage titleKey="general">
+    <ConfigPage titleKey="general" actions={<ResetPageButton page="general" />}>
       <CardPairs>
         <RegionalCard />
         <StartupCard />

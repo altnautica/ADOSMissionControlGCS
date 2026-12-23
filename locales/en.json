@@ -448,7 +448,7 @@
       "otherFieldLabel": "ISO country code",
       "otherFieldPlaceholder": "e.g. FR",
       "unrestrictedNote": "Operator responsible for local RF compliance.",
-      "perDroneNote": "This is the default applied when a drone is paired. Each drone can be set individually on its System tab.",
+      "perDroneNote": "Suggested when you pair a node. Nothing changes on a node until you confirm it there.",
       "otherInvalid": "Enter a valid two-letter ISO country code."
     },
     "dialogLabel": "Mission Control setup"
@@ -476,6 +476,7 @@
     },
     "confirmTypePhrase": "Type <phrase></phrase> to confirm",
     "delete": "Delete",
+    "deleteNamed": "Delete {name}",
     "mixed": "Mixed",
     "dragToAdjust": "Drag to adjust",
     "search": "Search…"
@@ -490,6 +491,17 @@
     "online": "Online"
   },
   "settings": {
+    "resetPage": {
+      "button": "Reset this page",
+      "title": "Reset this page?",
+      "confirm": "Reset",
+      "done": "This page is back to its defaults.",
+      "message": {
+        "general": "Region, units, start-up, demo mode and location go back to their defaults. Your language stays.",
+        "notifications": "Sounds, volume, spoken prompts, battery levels, events and pop-ups go back to their defaults. Alert sounds are off by default.",
+        "theme": "The colors, the accent and sending the theme to nodes go back to their defaults."
+      }
+    },
     "language": "Language",
     "languageNote": "Help translate — contribute on GitHub",
     "theme": {
@@ -531,10 +543,10 @@
       "everforestDark": "Everforest Dark",
       "groupCore": "Core",
       "groupSolarized": "Solarized",
-      "groupDarkThemes": "Dark Themes",
-      "groupLightThemes": "Light Themes",
+      "groupDarkThemes": "Dark themes",
+      "groupLightThemes": "Light themes",
       "groupMidTone": "Mid-tone",
-      "selectTheme": "Select Theme",
+      "selectTheme": "Select theme",
       "nvg": "Night vision",
       "colours": "Colors"
     }
@@ -584,11 +596,27 @@
     "aircraftSetup": "Aircraft setup",
     "firmware": "Firmware",
     "search": "Search settings",
-    "noResults": "No matching setting"
+    "noResults": "No matching setting",
+    "find": {
+      "setupChecks": "Setup steps",
+      "calibration": "Calibration",
+      "radio": "Radio and receiver",
+      "canBus": "Bus setup and speed",
+      "canNodes": "CAN nodes",
+      "canParams": "Node parameters",
+      "canMonitor": "Bus monitor",
+      "canDiagnostics": "Bus diagnostics",
+      "canTools": "Test tools",
+      "flash": "Flash firmware",
+      "canFirmware": "CAN node firmware",
+      "restoreParams": "Restore parameters"
+    }
   },
   "general": {
-    "title": "General Settings",
+    "title": "General settings",
     "jurisdiction": "Regulatory region (optional)",
+    "jurisdictionHelp": "Sets planning limits and the starting units. Compliance reports use the default jurisdiction in <link>Operator</link>.",
+    "noPositionYet": "No position arrived. Check that location is on for this computer, then try again.",
     "notSet": "— Not set",
     "units": "Units",
     "metric": "Metric (m, m/s)",
@@ -604,12 +632,12 @@
     "permDenied": "Permission denied",
     "permUnavailable": "Geolocation not available",
     "permNotRequested": "Not yet requested",
-    "requestPermission": "Request Permission",
+    "requestPermission": "Request permission",
     "requesting": "Requesting...",
     "geoUnavailable": "Geolocation not available in this browser.",
-    "setupWizard": "Re-run Setup Wizard",
-    "setupWizardDesc": "Re-run the initial configuration wizard",
-    "rerun": "Re-run",
+    "setupWizard": "Run the setup wizard again",
+    "setupWizardDesc": "Goes through the first-start questions again, starting from what you chose.",
+    "rerun": "Run again",
     "tipsResetDone": "Tips will show again.",
     "unitsScope": "Applies to Plan, Simulate and Flight logs. Flight views stay metric.",
     "regionalTitle": "Region and language",
@@ -628,7 +656,7 @@
     "soundDescription": "Controls all audio alerts and feedback sounds",
     "alertSoundsTitle": "Which events sound",
     "lowBattery": "Low battery",
-    "lowBatteryDesc": "Alert when battery drops below warning threshold",
+    "lowBatteryDesc": "Once at the warning level, then repeated below the critical level",
     "gpsLost": "GPS lost",
     "gpsLostDesc": "Alert when GPS fix is lost",
     "rcLost": "RC link lost",
@@ -669,7 +697,7 @@
     "noneReceived": "No video received in this session. Select a drone to open its encoder settings."
   },
   "inputDevices": {
-    "title": "Input Devices",
+    "title": "Input devices",
     "detectedControllers": "Detected controller",
     "keyboard": "Keyboard",
     "gamepadConnected": "Gamepad",
@@ -691,7 +719,7 @@
     "tuningHelp": "The controller plugged into this computer. It feeds the sticks only while this tab is open."
   },
   "data": {
-    "title": "Data Management",
+    "title": "Data management",
     "backup": {
       "title": "Backup",
       "description": "Everything here lives in this browser. Export a backup file to keep it safe or move it to another device.",
@@ -3069,7 +3097,7 @@
         "lon": "Longitude",
         "altitude": "Altitude",
         "speed": "Speed",
-        "defaultSpeed": "Default ({speed} m/s)",
+        "speedDefault": "Default ({speed})",
         "useDefaultSpeed": "Use the mission default speed",
         "behaviour": "Command",
         "command": "Type",
@@ -4122,7 +4150,7 @@
       "groundUnknown": "ground unknown",
       "vehicleHome": "Drone home",
       "useAsPlannedHome": "Use as planned home",
-      "transitAlt": "↑ {m} m",
+      "transitAt": "↑ {altitude}",
       "clipsTerrain": "Clips terrain by {m} m",
       "lowOverTerrain": "Only {m} m above terrain",
       "insertWaypoint": "Insert waypoint",
@@ -4205,6 +4233,28 @@
     "fieldPackUnreachable": "No field pack reachable. Showing Streets until the ground station serves one.",
     "fieldPackSelect": "Field pack",
     "switch": "Map style",
+    "custom": {
+      "url": "Tile URL template",
+      "problem": {
+        "empty": "Enter a tile URL template.",
+        "scheme": "Tile URL must start with http:// or https://.",
+        "tms": "TMS templates with an inverted y are not supported. Use {token}.",
+        "missing": "Tile URL must contain {token}.",
+        "repeated": "Tile URL must contain {token} only once."
+      },
+      "maxZoom": "Max zoom",
+      "zoomRange": "Enter a whole number from {min} to {max}.",
+      "attribution": "Attribution (optional)",
+      "mixedContent": "This page is served over HTTPS, so the browser blocks http:// tiles from other computers. Serve the tiles over https, or open Mission Control over http.",
+      "use": "Use this map",
+      "inUse": "The map now uses your tile server.",
+      "remove": "Remove custom map",
+      "removed": "Custom map removed.",
+      "undo": "Undo",
+      "health": "{loaded} tiles loaded, {errors} failed",
+      "lastError": "Last failure: {url}",
+      "help": "Placeholders: {placeholders}. Optional: {optional}. Tiles from a custom server are not kept from browsing. To use one offline, download an area; the server must send Access-Control-Allow-Origin."
+    },
     "customInvalid": "Custom map URL not usable. Showing Dark until it is fixed.",
     "noFlyZones": "No-fly zones",
     "regionNotSet": "Region not set",
@@ -4227,7 +4277,7 @@
     "downloadTitle": "Download geofence",
     "replaceLocalConfirm": "Replace the planned geofence with the one on the aircraft?",
     "autoFence": "Auto-fence",
-    "autoFenceBuffer": "Fence buffer (m)",
+    "autoFenceBuffer": "Fence buffer",
     "autoFenceNoBoundary": "Draw a boundary or add waypoints first",
     "title": "Geofence",
     "polygon": "Polygon",
@@ -4495,14 +4545,16 @@
   "restoreBackup": {
     "title": "Restore this backup?",
     "replaces": "Replaced by the backup",
-    "replacesList": "Settings, controller setup, cockpit and layout preferences, operator and aircraft details, battery and equipment lists, saved plans, the open plan and drone names.",
+    "replacesList": "Settings, controller setup, cockpit and layout preferences, node labels and colors, operator and aircraft details, battery and equipment lists, saved plans, the open plan and drone names.",
     "merges": "Kept and merged",
     "mergesList": "Flight logs, telemetry recordings and paired nodes.",
     "confirm": "Restore",
     "reload": "Reload now",
     "done": "Restored {stores, plural, one {# data set} other {# data sets}} and merged {records, plural, one {# flight} other {# flights}}. Reload to use them.",
     "nothingRestored": "Nothing was restored. Your data is unchanged.",
-    "restored": "Backup restored"
+    "restored": "Backup restored",
+    "elsewhereTitle": "Reload this window",
+    "elsewhereMessage": "A backup was restored in another window. This one still shows the old data and no longer saves changes."
   },
   "history": {
     "presetCustom": "Custom dates",
@@ -7566,6 +7618,7 @@
       "noCan": "This vehicle has no CAN port settings."
     },
     "nodeBrowser": {
+      "openNode": "Open node {nodeId}, {name}",
       "title": "Detected DroneCAN nodes",
       "autoRefresh": "Auto-refresh",
       "noNodes": "No DroneCAN nodes detected yet.",
@@ -7624,16 +7677,16 @@
         "description": "Range"
       },
       "footer": {
-        "dirty": "{count} dirty",
-        "sendAll": "Send all dirty",
+        "dirty": "{count} not sent",
+        "sendAll": "Send all changes",
         "saveToNode": "Save to node",
         "erase": "Erase",
         "reload": "Reload"
       },
       "status": {
-        "saved": "Saved {saved}",
-        "savedWithFailures": "Saved {saved}, failed {failed}",
-        "savedToNode": "Saved to node",
+        "sent": "Sent to the node, not stored ({saved}). Press Save to node to keep them after a restart.",
+        "sentWithFailures": "Sent {saved}, failed {failed}. Nothing is stored yet.",
+        "savedToNode": "Stored on the node",
         "saveFailed": "Save failed",
         "restartRequested": "Restart requested",
         "restartFailed": "Restart failed",
@@ -7861,7 +7914,15 @@
     "applyHintRegion": "Pinning a region enables the strict regulatory gate and the region’s legal power limit. The agent re-reads this on its next restart.",
     "readOnlyNoAgent": "No connection path to this node — connect or pair it to change its operating region.",
     "postureUnknown": "Posture unknown",
-    "liveUnknown": "Not reported by this node yet."
+    "liveUnknown": "Not reported by this node yet.",
+    "suggestedNote": "Suggested: {region}. The node has no region set. Press Apply to set it.",
+    "offer": {
+      "title": "{name} is paired",
+      "body": "This node's radio has no operating region, so it is not held to any country's limits. You chose {region} for your nodes.",
+      "set": "Set region to {region}",
+      "later": "Not now",
+      "changeLater": "You can set it later on the node's operating region page."
+    }
   },
   "cockpit": {
     "layout": {
@@ -8031,7 +8092,7 @@
   },
   "skillBindings": {
     "title": "Skill and keyboard bindings",
-    "configHint": "Bind Cockpit skills to keyboard chords and gamepad buttons. These bindings apply to the active preset and drive the cockpit Skill Bar.",
+    "configHint": "The key that fires each skill in the active preset. The cockpit Skill Bar uses the same preset. Set controller buttons in the Controls card above.",
     "editorTitle": "Edit Skill Bar",
     "editorHint": "Drag a skill onto a slot to bind it. Click a slot, then press a key or a gamepad button to bind it. Drag a slot onto the clear zone to empty it. The dispatcher is paused while editing.",
     "doneEditing": "Done",
@@ -8058,6 +8119,12 @@
     "rebindKeyFrom": "Rebind from key {key}",
     "pressKey": "Press a key…",
     "clearKey": "Clear key",
+    "clearKeyOf": "Clear the key of {label}",
+    "captureKeyOf": "Set a key for {label}",
+    "rebindKeyOf": "Change the key of {label}, now {key}",
+    "keyMoved": "{key} now does {label}. {previous} has no key.",
+    "undo": "Undo",
+    "staysHere": "These bindings stay on this computer.",
     "captureButton": "Press a gamepad button to bind",
     "rebindButtonFrom": "Rebind from button {button}",
     "pressButton": "Press a button…",
@@ -8077,7 +8144,6 @@
     "deletePresetConfirm": "\"{name}\" and its key and button bindings are deleted from this browser.",
     "colSkill": "Skill",
     "colKey": "Key",
-    "colButton": "Button",
     "announceBound": "{label} bound to slot {slot}.",
     "announceSwapped": "Swapped slot {a} and slot {b}.",
     "announceCleared": "Slot {slot} cleared.",
@@ -9482,13 +9548,17 @@
       "coverageAmount": "Coverage amount",
       "defaults": "Defaults",
       "defaultJurisdiction": "Default jurisdiction",
+      "jurisdictionUse": "Used for compliance reports. Planning limits and units follow the region in <link>General</link>.",
       "notSet": "Not set"
     },
+    "notNegative": "Enter 0 or more. Not saved.",
+    "atMost": "Enter {max} or less. Not saved.",
+    "wholeNumber": "Enter a whole number. Not saved.",
     "aircraft": {
       "title": "Aircraft",
       "registeredCount": "{count} aircraft registered",
       "add": "Add aircraft",
-      "empty": "No aircraft yet. Connect a drone to auto-create an entry, or click Add.",
+      "empty": "No aircraft yet. One is added the first time a drone arms, or click Add aircraft.",
       "newName": "New aircraft",
       "colName": "Name",
       "colReg": "Reg",
@@ -9496,6 +9566,12 @@
       "colHours": "Hours",
       "colFlights": "Flights",
       "delete": "Delete",
+      "deleteNamed": "Delete {name}",
+      "notSet": "Not set",
+      "controllerLabel": "Linked flight controller",
+      "controllerNone": "Not linked",
+      "controllerOffline": "Linked, not connected",
+      "controllerHelp": "Flights with this controller are recorded for this aircraft, whichever way it connects.",
       "deleteTitle": "Delete aircraft",
       "deleteMessage": "Delete this aircraft record?",
       "name": "Name",
@@ -9544,6 +9620,9 @@
       "retiredTag": "retired",
       "retire": "Retire",
       "retirePack": "Retire pack",
+      "retireNamed": "Retire {name}",
+      "deleteNamed": "Delete {name}",
+      "notSet": "Not set",
       "delete": "Delete",
       "deletePack": "Delete pack",
       "deleteTitle": "Delete battery pack",
@@ -9582,6 +9661,9 @@
       "markInspected": "Mark inspected",
       "retire": "Retire",
       "retireItem": "Retire item",
+      "markInspectedNamed": "Mark {name} inspected",
+      "retireNamed": "Retire {name}",
+      "deleteNamed": "Delete {name}",
       "delete": "Delete",
       "deleteItem": "Delete item",
       "deleteTitle": "Delete equipment item",
@@ -10419,7 +10501,26 @@
       "moveToControl": "Move to control",
       "none": "None",
       "saved": "Saved",
-      "imported": "Imported. Save to keep it.",
+      "imported": "Imported and saved.",
+      "staysHere": "These bindings stay on this computer.",
+      "holdFor": "Hold for",
+      "holdRange": "Enter {min} to {max} s.",
+      "holdSafetyRange": "Safety action: enter {min} to {max} s. It cannot be quicker than it shipped.",
+      "error": {
+        "boundTwice": "A control does two things at once. Change one before saving.",
+        "missingSafety": "Safety bindings missing: {detail}",
+        "notAFile": "This is not a controls file.",
+        "unknownBinding": "Unknown binding: {detail}",
+        "holdTooShort": "{detail} would act after a shorter hold than it shipped with."
+      },
+      "group": {
+        "flight": "Flight",
+        "skills": "Extension skills",
+        "camera": "Camera",
+        "view": "View and layers",
+        "profile": "Profile",
+        "none": "None"
+      },
       "resetPending": "ADOS default loaded. Save to keep it or Cancel to go back.",
       "cancel": "Cancel",
       "tourReplayDone": "The controller tour will play the next time you open Flight.",

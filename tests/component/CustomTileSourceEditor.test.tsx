@@ -4,7 +4,8 @@
  * switches `mapTileSource` to "custom".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithIntl } from "../helpers/intl-wrapper";
 
 vi.mock("idb-keyval", () => {
   const store = new Map<string, unknown>();
@@ -37,7 +38,7 @@ describe("CustomTileSourceEditor", () => {
   });
 
   it("blocks apply and names the missing placeholder", () => {
-    render(<CustomTileSourceEditor />);
+    renderWithIntl(<CustomTileSourceEditor />);
     fireEvent.change(screen.getByLabelText("Tile URL template"), {
       target: { value: "https://h/{z}/{x}.png" },
     });
@@ -47,7 +48,7 @@ describe("CustomTileSourceEditor", () => {
   });
 
   it("applying a usable template selects the custom basemap", () => {
-    render(<CustomTileSourceEditor />);
+    renderWithIntl(<CustomTileSourceEditor />);
     fireEvent.change(screen.getByLabelText("Tile URL template"), {
       target: { value: SELF_HOSTED },
     });
@@ -61,7 +62,7 @@ describe("CustomTileSourceEditor", () => {
 
   it("disables apply when the persisted source already matches the draft", () => {
     useSettingsStore.setState({ mapTileSource: "custom", customTileUrl: SELF_HOSTED });
-    render(<CustomTileSourceEditor />);
+    renderWithIntl(<CustomTileSourceEditor />);
     expect(screen.getByRole("button", { name: "Use this map" })).toHaveProperty("disabled", true);
   });
 });

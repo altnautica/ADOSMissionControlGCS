@@ -1,7 +1,7 @@
 /**
  * Smoke tests for NodeParamEditor. Verifies the slide-over renders rows
  * from a mock client, tracks dirty edits, and invokes saveAllDirty when
- * the Send all dirty button is clicked.
+ * the Send all changes button is clicked.
  *
  * @license GPL-3.0-only
  */
@@ -110,7 +110,7 @@ describe("NodeParamEditor", () => {
     expect(screen.getByTestId("node-param-editor-dirty-count").textContent).toContain("0");
   });
 
-  it("invokes saveAllDirty when Send all dirty is clicked", async () => {
+  it("invokes saveAllDirty when Send all changes is clicked", async () => {
     const { client } = buildClient();
     renderWithIntl(<NodeParamEditor nodeId={11} client={client} onClose={() => undefined} />);
     await waitFor(() => expect(screen.getByText("GPS_TYPE")).toBeDefined());
@@ -128,6 +128,29 @@ describe("NodeParamEditor", () => {
     await waitFor(() => {
       expect(client.paramSet).toHaveBeenCalled();
     });
+  });
+
+  it("says sent values are not stored, until Save to node", async () => {
+    const { client } = buildClient();
+    renderWithIntl(<NodeParamEditor nodeId={11} client={client} onClose={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText("GPS_TYPE value"), { target: { value: "12" } });
+    fireEvent.click(screen.getByTestId("node-param-editor-send-all"));
+    expect(await screen.findByText(/Sent to the node, not stored/)).toBeInTheDocument();
+    expect(client.paramExecuteOpcode).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save to node" }));
+    expect(await screen.findByText(/Stored on the node/)).toBeInTheDocument();
+    expect(client.paramExecuteOpcode).toHaveBeenCalledExactlyOnceWith(11, 0);
+  });
+
+  it("Save on leaving also stores what it sent", async () => {
+    const { client } = buildClient();
+    const onClose = vi.fn();
+    renderWithIntl(<NodeParamEditor nodeId={11} client={client} onClose={onClose} />);
+    fireEvent.change(await screen.findByLabelText("GPS_TYPE value"), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: /^close/i }));
+    await act(() => useDirtyPanelsStore.getState().saveAndLeave());
+    expect(client.paramExecuteOpcode).toHaveBeenCalledExactlyOnceWith(11, 0);
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("renders a no-client hint when client is null", () => {

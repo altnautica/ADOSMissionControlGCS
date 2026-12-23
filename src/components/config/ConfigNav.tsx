@@ -13,18 +13,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
+import { usePlatform } from "@/hooks/use-platform";
 import { cn } from "@/lib/utils";
-import { CONFIG_NAV_ITEMS } from "./config-nav-items";
+import { CONFIG_NAV_ITEMS, settingLabel } from "./config-nav-items";
 
 export function ConfigNav() {
   const pathname = usePathname();
   const t = useTranslations("configNav");
   const tRoot = useTranslations();
+  const { isElectron } = usePlatform();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
 
   const results = q === "" ? null : CONFIG_NAV_ITEMS.flatMap((item) => {
-    const matches = item.settings.map((key) => tRoot(key)).filter((label) => label.toLowerCase().includes(q));
+    const listed = isElectron ? [...item.settings, ...(item.desktopSettings ?? [])] : item.settings;
+    const matches = listed.map((key) => settingLabel(key, tRoot)).filter((label) => label.toLowerCase().includes(q));
     return matches.length > 0 || t(item.labelKey).toLowerCase().includes(q) ? [{ item, matches }] : [];
   });
   const rows = results ?? CONFIG_NAV_ITEMS.map((item) => ({ item, matches: [] }));

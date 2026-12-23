@@ -10,11 +10,12 @@
  * @license GPL-3.0-only
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
+import { useGroundStationPoll } from "@/components/command/nodes/ground-station/use-gs-poll";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { specString } from "@/lib/cockpit/spec-strings";
@@ -23,6 +24,9 @@ import { RC_DEFAULTS, RC_SPEC } from "@/lib/input/rc-pad";
 import { RC_CHANNEL_ORDERS, validateRcSettings, type RcFunction, type RcSettings } from "@/lib/input/rc-transmitter";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useInputStore } from "@/stores/input-store";
+
+/** How often the ground station is asked why arming is refused. */
+const STATION_POLL_MS = 2000;
 
 const FUNCTIONS: readonly RcFunction[] = ["A", "E", "T", "R"];
 const SWITCHES = ["arm_channel", "kill_channel", "rth_channel", "pause_channel"] as const;
@@ -171,25 +175,23 @@ function StationRc() {
   const [armBlock, setArmBlock] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
-  useEffect(() => {
-    const api = groundStationApiFromAgent(agentUrl, apiKey);
-    if (!api) return;
-    let cancelled = false;
-    api
-      .getGroundInput()
-      .then((s) => {
-        if (cancelled) return;
-        const v = validateRcSettings(s.rc, RC_SPEC);
-        setRcState(v.ok ? v.settings : { ...RC_DEFAULTS, reverse: [...RC_DEFAULTS.reverse] });
-        setArmBlock(s.rc_arm_block ?? null);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setStatus(errorMessage(err));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [agentUrl, apiKey]);
+  // The reason arming is refused changes as the radio's switches move, so it
+  // is read again while the card is open; the setup is only taken once.
+  const loaded = useRef(false);
+  useGroundStationPoll(agentUrl, apiKey, STATION_POLL_MS, async (api, live) => {
+    try {
+      const s = await api.getGroundInput();
+      if (!live()) return;
+      setArmBlock(s.rc_arm_block ?? null);
+      if (loaded.current) return;
+      loaded.current = true;
+      setStatus(null);
+      const v = validateRcSettings(s.rc, RC_SPEC);
+      setRcState(v.ok ? v.settings : { ...RC_DEFAULTS, reverse: [...RC_DEFAULTS.reverse] });
+    } catch (err) {
+      if (live() && !loaded.current) setStatus(errorMessage(err));
+    }
+  });
 
   const onChange = useCallback(
     (next: RcSettings) => {
@@ -206,7 +208,6 @@ function StationRc() {
         .setGroundRc(v.settings)
         .then((r) => {
           setRcState(r.rc);
-          setArmBlock(null);
           setStatus(specString("controls.rc.saved"));
         })
         .catch((err: unknown) => {

@@ -22,7 +22,7 @@ import { BusSetupSection } from "@/components/config/can/BusSetupSection";
 
 const text = messages.canConfig.busSetup;
 const field = { param: "CAN_SLCAN_CPORT", label: "CAN port", kind: "number", scale: 1, format: String } as Partial<PageField> as PageField;
-const model = { values: new Map([["CAN_SLCAN_CPORT", 0]]), metadata: new Map(), dirty: new Set<string>(), isInteger: () => true, hasLoaded: true } as Partial<PageModel> as PageModel;
+const model = { values: new Map([["CAN_SLCAN_CPORT", 0]]), metadata: new Map(), dirty: new Set<string>(), isInteger: () => true, judge: () => null, settledAt: () => undefined, hasLoaded: true } as Partial<PageModel> as PageModel;
 
 const show = (transport: string) => {
   selectTestProtocol({ isConnected: true }, { transport: { type: transport } }, "d1");

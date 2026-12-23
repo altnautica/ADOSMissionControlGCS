@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { SettingRow, SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
 import { Slider } from "@/components/ui/slider";
 import { StatusDot } from "@/components/ui/status-dot";
-import { useInputStore } from "@/stores/input-store";
+import { DEADZONE_MAX, DEADZONE_MIN, useInputStore } from "@/stores/input-store";
 import { specString } from "@/lib/cockpit/spec-strings";
 
 const JoystickCalibrationWizard = dynamic(
@@ -128,7 +128,7 @@ export function ControllersSection() {
           </SettingRow>
         )}
         <SettingRow label={t("deadzone")}>
-          <Slider label={t("deadzone")} min={0.01} max={0.2} step={0.01} value={deadzone} onChange={setDeadzone} />
+          <Slider label={t("deadzone")} min={DEADZONE_MIN} max={DEADZONE_MAX} step={0.01} value={deadzone} onChange={setDeadzone} />
           <span className={READOUT}>{deadzone.toFixed(2)}</span>
         </SettingRow>
         <SettingRow

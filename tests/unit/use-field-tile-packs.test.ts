@@ -80,4 +80,20 @@ describe("useFieldTilePacks", () => {
     expect(result.current).toEqual(SOURCE);
     unmount();
   });
+
+  it("asks for nothing while the window is hidden, and once when it is shown", async () => {
+    findFieldTileSource.mockResolvedValue(SOURCE);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const { unmount } = renderHook(() => useFieldTilePacks());
+    hidden.mockReturnValue(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
+    expect(findFieldTileSource).toHaveBeenCalledTimes(1);
+    hidden.mockReturnValue(false);
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(findFieldTileSource).toHaveBeenCalledTimes(2);
+    unmount();
+    hidden.mockRestore();
+  });
 });

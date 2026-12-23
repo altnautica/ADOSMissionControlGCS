@@ -36,7 +36,8 @@ export const BACKUP_STORE_KEYS = [
 
 /**
  * The `localStorage` keys a backup carries: the controller setup and the
- * cockpit and layout preferences. Each is saved by its store through the
+ * cockpit and layout preferences, and how each node is
+ * labelled and coloured. Each is saved by its store through the
  * guarded storage, so nothing overwrites it between a restore and the reload.
  */
 export const BACKUP_LOCAL_KEYS = [
@@ -47,6 +48,7 @@ export const BACKUP_LOCAL_KEYS = [
   "altcmd:cockpit-views",
   "altcmd:ui-prefs",
   "altcmd:minimap-mode",
+  "altcmd:node-personalization",
   "ados-gamepad-cal",
   "ados-gamepad-tx-mode",
   "ados-gamepad-deadzone",

@@ -22,7 +22,7 @@ describe("LocaleProvider accent override", () => {
   });
   afterEach(() => {
     cleanup();
-    for (const name of ["--alt-accent-primary", "--alt-accent-primary-hover"]) {
+    for (const name of ["--alt-accent-primary", "--alt-accent-primary-hover", "--alt-accent-foreground"]) {
       rootStyle().removeProperty(name);
     }
     useSettingsStore.setState({ themeMode: "dark", accentColor: "blue" });
@@ -31,6 +31,7 @@ describe("LocaleProvider accent override", () => {
   it("writes the chosen accent outside night vision", () => {
     render(<LocaleProvider>{null}</LocaleProvider>);
     expect(rootStyle().getPropertyValue("--alt-accent-primary")).toBe("#f97316");
+    expect(rootStyle().getPropertyValue("--alt-accent-foreground")).toBe("#000000");
   });
 
   it("drops the override under nvg and restores it when leaving nvg", async () => {
@@ -64,12 +65,13 @@ describe("LocaleProvider accent override", () => {
     expect(rootStyle().getPropertyValue("--alt-accent-primary")).toBe("");
   });
 
-  it("uses the darker accent pair on the light theme", async () => {
+  it.each(["light", "solarized-light", "catppuccin-latte", "gruvbox-light"] as const)("uses the darker accent pair on %s", async (themeMode) => {
     render(<LocaleProvider>{null}</LocaleProvider>);
     await act(async () => {
-      useSettingsStore.setState({ themeMode: "light" });
+      useSettingsStore.setState({ themeMode });
     });
     expect(rootStyle().getPropertyValue("--alt-accent-primary")).toBe("#c2410c");
     expect(rootStyle().getPropertyValue("--alt-accent-primary-hover")).toBe("#9a3412");
+    expect(rootStyle().getPropertyValue("--alt-accent-foreground")).toBe("#ffffff");
   });
 });

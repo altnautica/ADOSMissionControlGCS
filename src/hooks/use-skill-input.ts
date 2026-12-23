@@ -30,7 +30,7 @@ import { useFlyQuickSettingsStore } from "@/stores/fly-quick-settings-store";
 import { useSkillInputStore } from "@/stores/skill-input-store";
 import { useControlsStore } from "@/stores/controls-store";
 import { activateBound, buildSkillContext } from "@/lib/skills";
-import { canonicalChord, isReservedGamepadButton } from "@/lib/skills/chord";
+import { canonicalChord, isReservedChord, isReservedGamepadButton } from "@/lib/skills/chord";
 import { TAKEOFF_ALTITUDE_M } from "@/lib/skills/builtins/takeoff";
 import type { SkillActivateArgs, SkillContext } from "@/lib/skills/types";
 import { cockpitOwnsKeyboard } from "@/hooks/use-cockpit-input";
@@ -118,7 +118,9 @@ export function useSkillInput(): void {
       if (isTextTarget(e.target) || !cockpitOwnsKeyboard()) return;
 
       const chord = canonicalChord(e);
-      if (!chord) return;
+      // A chord the cockpit owns does the cockpit's action; a binding saved
+      // before it was reserved never fires a skill on top.
+      if (!chord || isReservedChord(chord)) return;
 
       const { loadouts, activeLoadoutId } = useSettingsStore.getState();
       const loadout = loadouts[activeLoadoutId];

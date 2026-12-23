@@ -63,6 +63,7 @@ import { McpAutoNavBridge } from "@/components/mcp/watch/McpAutoNavBridge";
 import { DISCLAIMER_VERSION } from "@/components/onboarding/constants";
 import { useConnectDialogStore } from "@/stores/connect-dialog-store";
 import { usePairDialogStore } from "@/stores/pair-dialog-store";
+import { useRegionOfferStore } from "@/stores/region-offer-store";
 import { useShellModalsAllowed } from "@/hooks/use-shell-modals-allowed";
 import { useFlightScreenStore } from "@/stores/flight-screen-store";
 import { useSkillInputStore } from "@/stores/skill-input-store";
@@ -75,6 +76,10 @@ const CommandPalette = dynamic(
 );
 const ConnectDialog = dynamic(
   withLocale(["agent"], () => import("@/components/connect/ConnectDialog").then((m) => m.ConnectDialog)),
+  { ssr: false },
+);
+const PairedRegionOffer = dynamic(
+  withLocale(["agent"], () => import("@/components/command/PairedRegionOffer").then((m) => m.PairedRegionOffer)),
   { ssr: false },
 );
 const WelcomeModal = dynamic(
@@ -153,6 +158,7 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   );
   const connectOpen = useConnectDialogStore((s) => s.open);
   const pairOpen = usePairDialogStore((s) => s.open);
+  const justPaired = useRegionOfferStore((s) => s.node !== null);
   // The connect dialog stays mounted once opened: it owns a post-pair
   // selection timer that must outlive the close.
   const [connectMounted, setConnectMounted] = useState(false);
@@ -326,6 +332,9 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
 
       {/* Connect dialog */}
       {connectMounted && <ConnectDialog />}
+
+      {/* A node just paired without a region is offered the operator's own */}
+      {shellModalsAllowed && justPaired && <PairedRegionOffer />}
 
       {/* Disconnect guard — warns about uncommitted param writes */}
       <DisconnectGuard

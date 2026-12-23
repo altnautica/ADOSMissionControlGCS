@@ -44,15 +44,9 @@ import { ReadyStep } from "./steps/ReadyStep";
 import {
   OTHER_REGION_VALUE,
   UNRESTRICTED_VALUE,
-  isCommonRegion,
   normalizeRegionCode,
+  regionPickerValue,
 } from "@/lib/operating-region";
-
-/** The region picker's selection for a stored region (null = unrestricted). */
-function regionChoice(region: string | null): string {
-  if (region === null) return UNRESTRICTED_VALUE;
-  return isCommonRegion(region) ? region : OTHER_REGION_VALUE;
-}
 
 /** Mounted by the shell while the operator has not finished setup. */
 export function WelcomeModal() {
@@ -106,10 +100,8 @@ export function WelcomeModal() {
 
   // Step 4: operating region (default Unrestricted). `regionSelection` is
   // the picker sentinel/code; `regionOtherCode` holds a free-text ISO code.
-  const [regionSelection, setRegionSelection] = useState<string>(() => regionChoice(saved.operatorRegion));
-  const [regionOtherCode, setRegionOtherCode] = useState<string>(() =>
-    regionChoice(saved.operatorRegion) === OTHER_REGION_VALUE ? (saved.operatorRegion ?? "") : "",
-  );
+  const [regionSelection, setRegionSelection] = useState<string>(() => regionPickerValue(saved.operatorRegion).selection);
+  const [regionOtherCode, setRegionOtherCode] = useState<string>(() => regionPickerValue(saved.operatorRegion).otherCode);
 
   // Step 5: theme order (preview slot first, then library)
   const [themeOrder, setThemeOrder] = useState<ThemeMode[]>(() => {

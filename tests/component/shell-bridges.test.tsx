@@ -8,7 +8,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import { renderWithIntl } from "../helpers/intl-wrapper";
 import React, { Suspense } from "react";
 
 const env = vi.hoisted(() => ({ autoReconnect: 0 }));
@@ -71,7 +72,7 @@ afterEach(() => {
 describe("ShellBridges", () => {
   it("mounts every connection bridge, auto-reconnect and the demo engine once", async () => {
     useSettingsStore.setState({ demoMode: true, _hasHydrated: true });
-    render(<ShellBridges />);
+    renderWithIntl(<ShellBridges />);
 
     for (const id of BRIDGES) {
       expect(screen.getAllByTestId(id)).toHaveLength(1);
@@ -82,7 +83,7 @@ describe("ShellBridges", () => {
 
   it("does not load the demo engine when demo mode is off", () => {
     useSettingsStore.setState({ demoMode: false, _hasHydrated: true });
-    render(<ShellBridges />);
+    renderWithIntl(<ShellBridges />);
     expect(screen.getAllByTestId("bridge-agent")).toHaveLength(1);
     expect(screen.queryByTestId("bridge-demo")).toBeNull();
   });

@@ -22,8 +22,11 @@ import { useSettingsStore } from "@/stores/settings-store";
 
 type AccentPair = { primary: string; hover: string };
 
+/** The themes with a light background. */
+const LIGHT_THEMES: ReadonlySet<string> = new Set(["light", "solarized-light", "catppuccin-latte", "gruvbox-light"]);
+
 /** Dark-theme presets, plus a darker `light` pair per hue that keeps white
- *  text on an accent fill at 4.5:1 or better on the light theme. */
+ *  text on an accent fill at 4.5:1 or better on the light themes. */
 const ACCENT_PRESETS: Record<string, AccentPair & { light: AccentPair }> = {
   blue: { primary: "#3a82ff", hover: "#5b9aff", light: { primary: "#2563eb", hover: "#1d4ed8" } },
   green: { primary: "#22c55e", hover: "#34d06d", light: { primary: "#15803d", hover: "#166534" } },
@@ -60,6 +63,7 @@ interface LocaleProviderProps {
 const ACCENT_VARS = [
   "--alt-accent-primary",
   "--alt-accent-primary-hover",
+  "--alt-accent-foreground",
 ] as const;
 
 /** The group of a string that is missing only because it has not loaded yet. */
@@ -119,9 +123,13 @@ export function LocaleProvider({ children }: LocaleProviderProps) {
       return;
     }
     const preset = ACCENT_PRESETS[accentColor] || ACCENT_PRESETS.blue;
-    const pair = appliedTheme === "light" ? preset.light : preset;
+    const light = LIGHT_THEMES.has(appliedTheme);
+    const pair = light ? preset.light : preset;
     root.setProperty("--alt-accent-primary", pair.primary);
     root.setProperty("--alt-accent-primary-hover", pair.hover);
+    // The theme's own text colour was picked for its own accent. The darker
+    // pairs carry white text, the bright presets black.
+    root.setProperty("--alt-accent-foreground", light ? "#ffffff" : "#000000");
   }, [accentColor, appliedTheme]);
 
   /* UTC is deterministic across server + client render boundaries, which

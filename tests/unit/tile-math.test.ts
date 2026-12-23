@@ -173,19 +173,13 @@ describe("custom tile URL templates", () => {
   });
 
   it("rejects an unusable template with a reason the UI can show", () => {
-    expect(validateTileUrlTemplate("")).toBe("Enter a tile URL template.");
-    expect(validateTileUrlTemplate("ftp://h/{z}/{x}/{y}.png")).toBe(
-      "Tile URL must start with http:// or https://.",
-    );
-    expect(validateTileUrlTemplate("https://h/{z}/{x}.png")).toBe("Tile URL must contain {y}.");
+    expect(validateTileUrlTemplate("")).toEqual({ key: "empty" });
+    expect(validateTileUrlTemplate("ftp://h/{z}/{x}/{y}.png")).toEqual({ key: "scheme" });
+    expect(validateTileUrlTemplate("https://h/{z}/{x}.png")).toEqual({ key: "missing", token: "{y}" });
     // `resolveTileUrl` replaces each token once, so a repeat would ship a
     // literal `{y}` in the request URL.
-    expect(validateTileUrlTemplate("https://h/{z}/{x}/{y}/{y}.png")).toBe(
-      "Tile URL must contain {y} only once.",
-    );
-    expect(validateTileUrlTemplate("https://h/{z}/{x}/{-y}.png")).toBe(
-      "TMS templates ({-y}) are not supported. Use {y}.",
-    );
+    expect(validateTileUrlTemplate("https://h/{z}/{x}/{y}/{y}.png")).toEqual({ key: "repeated", token: "{y}" });
+    expect(validateTileUrlTemplate("https://h/{z}/{x}/{-y}.png")).toEqual({ key: "tms", token: "{y}" });
   });
 
   it("custom provider write key == read key for a {s} template", () => {

@@ -31,7 +31,11 @@ function startPoll(ids: string[], idsChanged: boolean): void {
   if (idsChanged) useFieldPackStore.getState().setSource(null);
   const controller = new AbortController();
   let failures = 0;
+  let missed = false;
   const load = () => {
+    // A hidden window asks for nothing, and catches up when it is shown.
+    missed = document.hidden;
+    if (missed) return;
     void findFieldTileSource(ids, controller.signal)
       .catch(() => null)
       .then((found) => {
@@ -46,9 +50,14 @@ function startPoll(ids: string[], idsChanged: boolean): void {
   };
   load();
   const timer = setInterval(load, REFRESH_MS);
+  const onVisibility = () => {
+    if (missed && !document.hidden) load();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
   stopPoll = () => {
     controller.abort();
     clearInterval(timer);
+    document.removeEventListener("visibilitychange", onVisibility);
     stopPoll = null;
   };
 }

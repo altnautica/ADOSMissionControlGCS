@@ -21,6 +21,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 import type { NodeSwatch } from "@/lib/nodes/node-profile";
 import { asSignalKey, type FeatureDot } from "@/lib/nodes/node-feature-dots";
 
@@ -137,15 +138,7 @@ export const useNodePersonalizationStore = create<NodePersonalizationState>()(
     {
       name: "altcmd:node-personalization",
       version: 2,
-      storage: createJSONStorage(() =>
-        typeof window !== "undefined"
-          ? window.localStorage
-          : {
-              getItem: () => null,
-              setItem: () => {},
-              removeItem: () => {},
-            },
-      ),
+      storage: createJSONStorage(() => guardedLocalStorage),
       // v2 narrowed the pinnable signals to the ones a node can verify; dots
       // pinned to a retired signal are dropped rather than rendered.
       migrate: (persisted, version) => {

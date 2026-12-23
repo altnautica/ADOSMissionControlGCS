@@ -25,6 +25,7 @@ import { useAircraftRegistryStore } from "@/stores/aircraft-registry-store";
 import { useCockpitPrefsStore } from "@/stores/cockpit-prefs-store";
 import { useControlsStore } from "@/stores/controls-store";
 import { useInputStore } from "@/stores/input-store";
+import { useNodePersonalizationStore } from "@/stores/node-personalization-store";
 
 async function zipFile(entries: Record<string, unknown>): Promise<File> {
   const zip = new JSZip();
@@ -70,15 +71,17 @@ describe("restoring a backup", () => {
           "altcmd:cockpit-prefs": "restored",
           "altcmd:cockpit-controls": "restored",
           "ados-gamepad-expo": "0.7",
+          "altcmd:node-personalization": "restored",
         },
       }),
     );
     expect(result.changed).toBe(true);
 
-    useAircraftRegistryStore.getState().getOrCreate("drone-1", "Alpha");
+    useAircraftRegistryStore.getState().resolveForFlight({ droneId: "drone-1", droneName: "Alpha" });
     useCockpitPrefsStore.getState().setOnScreenSticks(true);
     useControlsStore.getState().markTourSeen();
     useInputStore.getState().setExpo(0.1);
+    useNodePersonalizationStore.getState().setLabel("dev-1", "Old name");
     await indexOpenRecording({ id: "live" } as Parameters<typeof indexOpenRecording>[0]);
     await useAircraftRegistryStore.getState().persistToIDB();
 
@@ -87,6 +90,7 @@ describe("restoring a backup", () => {
     expect(localStorage.getItem("altcmd:cockpit-prefs")).toBe("restored");
     expect(localStorage.getItem("altcmd:cockpit-controls")).toBe("restored");
     expect(localStorage.getItem("ados-gamepad-expo")).toBe("0.7");
+    expect(localStorage.getItem("altcmd:node-personalization")).toBe("restored");
   });
 
   it("goes on saving when nothing was restored", async () => {

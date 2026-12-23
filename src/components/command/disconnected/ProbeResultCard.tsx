@@ -26,6 +26,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { connectLocalNode } from "@/lib/agent/node-click-handler";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useRegionOfferStore } from "@/stores/region-offer-store";
 
 interface ProbeResultCardProps {
   probe: ProbeResult;
@@ -167,6 +168,11 @@ export function ProbeResultCard({
       // what says whether the node is live.
       if (!mountedRef.current) return;
       const outcome = await connectLocalNode(claim.deviceId, { onFocusAgent: () => {} });
+      if (outcome !== "failed" && outcome !== "blocked") {
+        // Before the mounted check: the page that hosts this card may close
+        // as soon as the node connects.
+        useRegionOfferStore.getState().offerFor({ deviceId: claim.deviceId, name: claim.name });
+      }
       if (!mountedRef.current) return;
       if (outcome === "failed" || outcome === "blocked") {
         const reason =

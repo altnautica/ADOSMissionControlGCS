@@ -19,7 +19,6 @@
 import { useTranslations } from "next-intl";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Lock } from "lucide-react";
 
 import tokens from "@/lib/cockpit-spec/tokens.json";
 import ds4Art from "@/lib/cockpit-spec/ds4-art.json";
@@ -32,9 +31,7 @@ import {
   WEB_BUTTON_INDEX,
   actionLabel,
   bindingConflicts,
-  stopHoldRow,
   type Ds4Binding,
-  type Ds4Gesture,
 } from "@/lib/input/ds4-bindings";
 import { acquireGamepadPolling } from "@/lib/input/gamepad-poller";
 import { shortPadName, usePadStatusStore } from "@/lib/input/pad-status";
@@ -45,6 +42,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import {
+  type ControlsProblem,
   bindingsSaveError,
   effectiveBindings,
   exportControls,
@@ -54,7 +52,7 @@ import {
 import type { PanelSaveResult } from "@/stores/dirty-panels-store";
 import { useInputStore } from "@/stores/input-store";
 import { ClashedSkills, PrefsRow, ReplayTourRow, TestRow, TOUCH } from "./ControlsSettingsCards";
-import { ActionPicker } from "./ActionPicker";
+import { ControlSheet } from "./ControlSheet";
 import { RcTransmitterCard } from "./RcTransmitterCard";
 import { layoutLeaderLabels } from "./leader-labels";
 
@@ -66,13 +64,6 @@ type Hotspot = {
   label_side: "left" | "right" | "top" | "bottom";
 };
 
-const GESTURES: readonly Exclude<Ds4Gesture, "analog">[] = ["press", "tap", "hold", "double_tap"];
-
-/** Where a locked safety binding may move: any button, never a stick or the lightbar. */
-const LOCKED_TARGETS = DS4_CONTROLS.filter((c) => !c.startsWith("stick") && c !== "lightbar").map((c) => ({
-  value: c,
-  label: c,
-}));
 /** The drawing's colours, from the cockpit spec's controller tokens. */
 const PRESSED = tokens.controller.pressed;
 const CONFLICT = tokens.controller.conflict;
@@ -227,71 +218,6 @@ function ControllerDrawing({
   );
 }
 
-function ControlSheet({
-  control,
-  draft,
-  setDraft,
-}: {
-  control: string;
-  draft: readonly Ds4Binding[];
-  setDraft: (next: Ds4Binding[]) => void;
-}) {
-  const tq = useTranslations("configUi.controlsSettings");
-  const rows = draft.map((b, i) => ({ b, i })).filter(({ b }) => b.control === control);
-  const setRow = (i: number, patch: Partial<Ds4Binding>) =>
-    setDraft(draft.map((b, j) => (j === i ? stopHoldRow({ ...b, ...patch }) : b)));
-  const setGesture = (gesture: Exclude<Ds4Gesture, "analog">, action: string) => {
-    if (action === "none") {
-      setDraft(draft.filter((b) => !(b.control === control && b.gesture === gesture && b.with.length === 0 && !b.locked)));
-      return;
-    }
-    setDraft([
-      ...draft,
-      stopHoldRow({ control, with: [], gesture, hold_ms: gesture === "hold" ? 1500 : null, when: null, action, rumble: null, locked: false }),
-    ]);
-  };
-  return (
-    <div role="group" aria-label={tq("controlNamed", { control })} data-testid="control-sheet" className="flex flex-col gap-3">
-      {rows.map(({ b, i }) => (
-        <div key={i} className="flex flex-col gap-1" data-testid={`binding-row-${b.action}`}>
-          <span className="flex items-center gap-1 text-2xs text-text-tertiary">
-            {b.locked && <Lock size={11} aria-label={specString("controls.locked")} />}
-            {b.with.length > 0 ? `${b.with.join(" + ")} + ` : ""}
-            {specString(`controls.gesture.${b.gesture}`)}
-            {b.when ? ` · ${b.when.replace(/_/g, " ")}` : ""}
-          </span>
-          {b.locked ? (
-            <div className="flex items-center gap-2 text-xs" title={specString("controls.locked")}>
-              <span className="w-24 truncate">{actionLabel(b.action)}</span>
-              <div className="flex-1">
-                <Select
-                  value={b.control}
-                  onChange={(control) => setRow(i, { control })}
-                  options={LOCKED_TARGETS}
-                  className={TOUCH}
-                  ariaLabel={tq("moveToControl")}
-                />
-              </div>
-            </div>
-          ) : (
-            <ActionPicker
-              value={b.action}
-              onChange={(v) => (v === "none" ? setDraft(draft.filter((_, j) => j !== i)) : setRow(i, { action: v }))}
-              disabled={b.gesture === "analog"}
-            />
-          )}
-        </div>
-      ))}
-      {GESTURES.filter((g) => !rows.some(({ b }) => b.gesture === g && b.with.length === 0)).map((g) => (
-        <div key={g} className="flex flex-col gap-1">
-          <span className="text-2xs text-text-tertiary">{specString(`controls.gesture.${g}`)}</span>
-          <ActionPicker value="none" onChange={(v) => setGesture(g, v)} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function ControlsSettings() {
   const tq = useTranslations("configUi.controlsSettings");
   const saved = useControlsStore((s) => s.bindings);
@@ -327,10 +253,17 @@ export function ControlsSettings() {
     });
   }, [capture]);
 
-  const conflictIdx = bindingConflicts(draft);
-  const conflictControls = new Set([...conflictIdx].map((i) => draft[i].control));
-  const saveError = bindingsSaveError(draft);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(effectiveBindings({ bindings: saved }));
+  const conflictControls = useMemo(
+    () => new Set([...bindingConflicts(draft)].map((i) => draft[i].control)),
+    [draft],
+  );
+  const problemText = (p: ControlsProblem) => tq(`error.${p.key}`, { detail: p.detail ?? "" });
+  const problem = useMemo(() => bindingsSaveError(draft), [draft]);
+  const saveError = problem && problemText(problem);
+  const dirty = useMemo(
+    () => edits !== null && JSON.stringify(edits) !== JSON.stringify(effectiveBindings({ bindings: saved })),
+    [edits, saved],
+  );
 
   const save = (): PanelSaveResult => {
     if (saveError) return { ok: false, message: saveError };
@@ -358,8 +291,8 @@ export function ControlsSettings() {
   };
   const upload = async (file: File) => {
     const err = importControls(await file.text());
-    setMessage(err ?? tq("imported"));
-    if (!err) setDraft([...effectiveBindings()]);
+    setMessage(err ? problemText(err) : tq("imported"));
+    if (!err) setDraft(null);
   };
 
   const controlOptions = DS4_CONTROLS.map((control) => ({
@@ -382,6 +315,7 @@ export function ControlsSettings() {
       }
     >
       {pad.needsCalibration && <p className="text-xs text-status-warning">{specString("controls.not_standard")}</p>}
+      <p className="text-2xs text-text-tertiary">{tq("staysHere")}</p>
       <ClashedSkills />
 
       {pad.rc ? <RcTransmitterCard target="browser" /> : (

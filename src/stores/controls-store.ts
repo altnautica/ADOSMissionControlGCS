@@ -8,7 +8,7 @@
  *
  * The export file is the spec's `export_format` (`kind: "ados-controls"`):
  * the complete effective binding list, never a diff. An import missing a
- * locked safety binding, or naming an unknown action, is refused.
+ * locked safety binding, or naming an unknown control or action, is refused.
  *
  * @license GPL-3.0-only
  */
@@ -19,8 +19,11 @@ import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 
 import {
   DS4_ACTIONS,
+  DS4_CONTROLS,
   SPEC_BINDINGS,
+  actionLabel,
   bindingConflicts,
+  holdLimitsMs,
   stopHoldRow,
   missingLocked,
   type Ds4Binding,
@@ -91,12 +94,23 @@ export function effectiveBindings(state: Pick<ControlsState, "bindings"> = useCo
   return state.bindings ?? SPEC_BINDINGS;
 }
 
+/** Why a binding list cannot be saved or a file cannot be used: a message
+ * under `configUi.controlsSettings.error`, and what it names. */
+export interface ControlsProblem {
+  key: "boundTwice" | "missingSafety" | "notAFile" | "unknownBinding" | "holdTooShort";
+  detail?: string;
+}
+
 /** Why a binding list cannot be saved, or null when it can. */
-export function bindingsSaveError(bindings: readonly Ds4Binding[]): string | null {
-  if (bindingConflicts(bindings).size > 0) return "Bound twice: resolve before saving";
+export function bindingsSaveError(bindings: readonly Ds4Binding[]): ControlsProblem | null {
+  if (bindingConflicts(bindings).size > 0) return { key: "boundTwice" };
   const missing = missingLocked(bindings);
-  if (missing.length > 0) return `Safety bindings missing: ${missing.join(", ")}`;
-  return null;
+  if (missing.length > 0) return { key: "missingSafety", detail: missing.join(", ") };
+  const quick = bindings.find((b) => {
+    const { min, safety } = holdLimitsMs(b.action);
+    return safety && b.gesture === "hold" && (b.hold_ms ?? 0) < min;
+  });
+  return quick ? { key: "holdTooShort", detail: actionLabel(quick.action) } : null;
 }
 
 export function exportControls(): ControlsExport {
@@ -115,14 +129,16 @@ export function exportControls(): ControlsExport {
 }
 
 const KNOWN_ACTIONS = new Set(DS4_ACTIONS.map((a) => a.id));
+const KNOWN_CONTROLS = new Set(DS4_CONTROLS);
+const isControl = (v: unknown): v is string => typeof v === "string" && KNOWN_CONTROLS.has(v);
 
 function isBinding(v: unknown): v is Ds4Binding {
   if (!v || typeof v !== "object") return false;
   const b = v as Record<string, unknown>;
   return (
-    typeof b.control === "string" &&
+    isControl(b.control) &&
     Array.isArray(b.with) &&
-    b.with.every((w) => typeof w === "string") &&
+    b.with.every(isControl) &&
     (b.gesture === "press" || b.gesture === "tap" || b.gesture === "hold" || b.gesture === "double_tap" || b.gesture === "analog") &&
     (b.hold_ms === null || typeof b.hold_ms === "number") &&
     (b.when === null || typeof b.when === "string") &&
@@ -131,19 +147,19 @@ function isBinding(v: unknown): v is Ds4Binding {
   );
 }
 
-/** Apply an export file. Returns an error message, or null on success. */
-export function importControls(text: string): string | null {
+/** Apply an export file. Returns why it was refused, or null on success. */
+export function importControls(text: string): ControlsProblem | null {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    return "Not a controls file";
+    return { key: "notAFile" };
   }
   const f = raw as Partial<ControlsExport>;
-  if (!f || f.kind !== "ados-controls" || f.v !== 1 || !Array.isArray(f.bindings)) return "Not a controls file";
+  if (!f || f.kind !== "ados-controls" || f.v !== 1 || !Array.isArray(f.bindings)) return { key: "notAFile" };
   const bindings: Ds4Binding[] = [];
   for (const b of f.bindings) {
-    if (!isBinding(b)) return `Unknown binding: ${JSON.stringify(b).slice(0, 80)}`;
+    if (!isBinding(b)) return { key: "unknownBinding", detail: JSON.stringify(b).slice(0, 80) };
     bindings.push(stopHoldRow({
       control: b.control,
       with: [...b.with],
@@ -156,9 +172,8 @@ export function importControls(text: string): string | null {
       ...(typeof b.rate_full_dps === "number" ? { rate_full_dps: b.rate_full_dps } : {}),
     }));
   }
-  const missing = missingLocked(bindings);
-  if (missing.length > 0) return `This file is missing safety bindings: ${missing.join(", ")}`;
-  if (bindingConflicts(bindings).size > 0) return "Bound twice: resolve before saving";
+  const problem = bindingsSaveError(bindings);
+  if (problem) return problem;
   const input = useInputStore.getState();
   if (f.stick_mode === "mode1" || f.stick_mode === "mode2") input.setTxMode(f.stick_mode === "mode1" ? 1 : 2);
   if (typeof f.deadzone === "number" && f.deadzone >= 0.04 && f.deadzone <= 0.2) input.setDeadzone(f.deadzone);

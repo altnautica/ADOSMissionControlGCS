@@ -151,7 +151,7 @@ export default function FlightHistoryPage() {
   }
 
   return (
-    <div className="relative flex-1 flex flex-col h-full overflow-hidden">
+    <div className="relative flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-clip">
       <div className="flex h-11 shrink-0 items-center gap-6 border-b border-border-default px-4">
         <h1 className="shrink-0 text-sm font-display font-semibold text-text-primary">{t("title")}</h1>
         {allRecords.length > 0 && <HistoryStatsBar records={filter.filteredRecords} />}
@@ -163,7 +163,7 @@ export default function FlightHistoryPage() {
       />
 
       {/* Table + Detail */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-clip">
         {allRecords.length === 0 ? (
           <EmptyState />
         ) : (

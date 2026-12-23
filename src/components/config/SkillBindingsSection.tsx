@@ -1,14 +1,8 @@
 /**
- * The input-config Skill / Keyboard bindings section. Reads and writes the
- * ACTIVE loadout: a preset selector, a keyboard-bindings table (per non-empty
- * slot: skill label + chord + rebind capture + clear), a gamepad column on the
- * same rows (button + rebind capture + clear), and an "apply controller
- * defaults" action. This is the non-cockpit home for binding management, so the
- * live bindings here double as the self-documenting cheatsheet that the static
- * shortcuts panel used to be.
- *
- * Browser gamepad polling is started for this section so a captured button edge
- * is available even though the agent device list is polled separately.
+ * Which key fires each skill, for the active preset: a preset selector and a
+ * table of the bound skills with rebind and clear. Controller buttons are bound
+ * in the Controls card above it, which also binds extension skills: every
+ * button of a standard controller belongs to that table.
  *
  * @module config/SkillBindingsSection
  * @license GPL-3.0-only
@@ -16,23 +10,22 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Keyboard, Gamepad2, X, RotateCcw } from "lucide-react";
+import { Keyboard, X, RotateCcw } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
-import { useDroneManager } from "@/stores/drone-manager";
-import { useSkillRegistry, type Skill } from "@/lib/skills";
+import { useSkillRegistry } from "@/lib/skills";
 import { skillDisplayLabel } from "@/lib/skills/skill-label";
 import { formatChord } from "@/lib/skills/chord";
 import { DEFAULT_LOADOUT_ID } from "@/stores/settings/keybindings-slice";
 import type { HotbarSlot } from "@/stores/settings/keybindings-slice";
-import { useKeyCapture, useButtonCapture } from "@/hooks/use-binding-capture";
-import { acquireGamepadPolling } from "@/lib/input/gamepad-poller";
+import { useKeyCapture } from "@/hooks/use-binding-capture";
+import { useKeyRebind } from "@/hooks/use-key-rebind";
 import { LoadoutPresetBar } from "@/components/cockpit/LoadoutPresetBar";
 
 export function SkillBindingsSection() {
@@ -40,71 +33,35 @@ export function SkillBindingsSection() {
   const tRoot = useTranslations();
   const { toast } = useToast();
 
-  // A browser gamepad only reports while a poller runs, so this section starts
-  // the reader for its "press a button" capture. It never starts the
-  // manual-control stream: a keybinding panel must not open an RC override on
-  // whatever aircraft happens to be connected.
-  useEffect(() => acquireGamepadPolling(), []);
-
-  const selectedId = useDroneManager((s) => s.selectedDroneId);
   const loadouts = useSettingsStore((s) => s.loadouts);
   const activeLoadoutId = useSettingsStore((s) => s.activeLoadoutId);
   const setSlotKey = useSettingsStore((s) => s.setSlotKey);
-  const setSlotGamepadButton = useSettingsStore((s) => s.setSlotGamepadButton);
   const resetLoadoutToDefaults = useSettingsStore((s) => s.resetLoadoutToDefaults);
 
   const registrySkills = useSkillRegistry((s) => s.skills);
-  const resolveForDrone = useSkillRegistry((s) => s.resolveForDrone);
 
   const loadout = loadouts[activeLoadoutId] ?? loadouts[DEFAULT_LOADOUT_ID];
   const slots: HotbarSlot[] = loadout?.slots ?? [];
 
-  const resolvedById = useMemo(() => {
-    const map = new Map<string, Skill>();
-    if (selectedId) {
-      for (const skill of resolveForDrone(selectedId)) map.set(skill.id, skill);
-    }
-    return map;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, resolveForDrone, registrySkills]);
+  const labelForSlot = useCallback(
+    (index: number): string => {
+      const skillId = loadout?.slots.find((s) => s.index === index)?.skillId;
+      if (!skillId) return t("empty");
+      const skill = registrySkills.get(skillId);
+      return skill ? skillDisplayLabel(skill, tRoot) : skillId;
+    },
+    [loadout, registrySkills, t, tRoot],
+  );
 
-  const labelForSlot = (slot: HotbarSlot): string => {
-    if (!slot.skillId) return t("empty");
-    const skill = resolvedById.get(slot.skillId);
-    return skill ? skillDisplayLabel(skill, tRoot) : slot.skillId;
-  };
-
-  // Capture state shared by both columns: which slot + which mode is capturing.
-  const [capturing, setCapturing] = useState<
-    { index: number; mode: "key" | "button" } | null
-  >(null);
+  /** The slot waiting for a key press. */
+  const [capturing, setCapturing] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const rebind = useKeyRebind(labelForSlot);
 
   const keyCapture = useKeyCapture({
     onCapture: (chord) => {
-      const target = capturing;
       setCapturing(null);
-      if (!target || !loadout) return;
-      const prevHolder = loadout.slots.find(
-        (s) => s.key === chord && s.index !== target.index,
-      );
-      setSlotKey(loadout.id, target.index, chord);
-      if (prevHolder) {
-        setAnnouncement(
-          t("announceKeyReassigned", {
-            key: formatChord(chord),
-            label: labelForSlotIndex(target.index),
-            previous: labelForSlotIndex(prevHolder.index),
-          }),
-        );
-      } else {
-        setAnnouncement(
-          t("announceKeyBound", {
-            key: formatChord(chord),
-            label: labelForSlotIndex(target.index),
-          }),
-        );
-      }
+      if (capturing !== null && loadout) setAnnouncement(rebind(loadout.id, capturing, chord));
     },
     onReserved: (chord) => {
       setCapturing(null);
@@ -112,39 +69,9 @@ export function SkillBindingsSection() {
     },
   });
 
-  const buttonCapture = useButtonCapture({
-    onCapture: (button) => {
-      const target = capturing;
-      setCapturing(null);
-      if (!target || !loadout) return;
-      setSlotGamepadButton(loadout.id, target.index, button);
-      setAnnouncement(
-        t("announceButtonBound", {
-          button,
-          label: labelForSlotIndex(target.index),
-        }),
-      );
-    },
-    onReserved: (button) => {
-      setCapturing(null);
-      toast(t("reservedButton", { button }), "warning");
-    },
-  });
-
-  const labelForSlotIndex = (index: number): string => {
-    const slot = loadout?.slots.find((s) => s.index === index);
-    return slot ? labelForSlot(slot) : t("empty");
-  };
-
   const startKey = (index: number) => {
-    buttonCapture.cancel();
-    setCapturing({ index, mode: "key" });
+    setCapturing(index);
     keyCapture.start();
-  };
-  const startButton = (index: number) => {
-    keyCapture.cancel();
-    setCapturing({ index, mode: "button" });
-    buttonCapture.start();
   };
 
   const [confirmReset, setConfirmReset] = useState(false);
@@ -183,6 +110,7 @@ export function SkillBindingsSection() {
         onCancel={() => setConfirmReset(false)}
       />
 
+      <p className="text-2xs text-text-tertiary">{t("staysHere")}</p>
       <LoadoutPresetBar />
 
       {boundSlots.length === 0 ? (
@@ -197,25 +125,19 @@ export function SkillBindingsSection() {
                 <tr>
                   <th className="py-1.5 pr-3 text-left font-medium">{t("colSkill")}</th>
                   <th className="px-3 py-1.5 text-left font-medium">{t("colKey")}</th>
-                  <th className="px-3 py-1.5 text-left font-medium">{t("colButton")}</th>
                 </tr>
               </thead>
               <tbody>
                 {boundSlots.map((slot) => {
                   const chordLabel = slot.key ? formatChord(slot.key) : null;
-                  const capKey =
-                    capturing?.index === slot.index &&
-                    capturing.mode === "key";
-                  const capBtn =
-                    capturing?.index === slot.index &&
-                    capturing.mode === "button";
+                  const capKey = capturing === slot.index;
                   return (
                     <tr
                       key={slot.index}
                       className="border-t border-border-default"
                     >
                       <td className="py-1.5 pr-3 text-text-primary">
-                        {labelForSlot(slot)}
+                        {labelForSlot(slot.index)}
                       </td>
                       <td className="px-3 py-1.5">
                         <div className="flex items-center gap-1.5">
@@ -224,8 +146,8 @@ export function SkillBindingsSection() {
                             onClick={() => startKey(slot.index)}
                             aria-label={
                               chordLabel
-                                ? t("rebindKeyFrom", { key: chordLabel })
-                                : t("captureKey")
+                                ? t("rebindKeyOf", { label: labelForSlot(slot.index), key: chordLabel })
+                                : t("captureKeyOf", { label: labelForSlot(slot.index) })
                             }
                             className={cn(
                               "flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 font-mono text-xs pointer-coarse:min-h-12",
@@ -249,55 +171,7 @@ export function SkillBindingsSection() {
                                 loadout &&
                                 setSlotKey(loadout.id, slot.index, null)
                               }
-                              aria-label={t("clearKey")}
-                              className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error focus-ring pointer-coarse:size-12"
-                            >
-                              <X size={12} aria-hidden="true" />
-                            </button>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="px-3 py-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => startButton(slot.index)}
-                            aria-label={
-                              slot.gamepadButton !== null
-                                ? t("rebindButtonFrom", {
-                                    button: slot.gamepadButton,
-                                  })
-                                : t("captureButton")
-                            }
-                            className={cn(
-                              "flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 font-mono text-xs pointer-coarse:min-h-12",
-                              "focus-ring",
-                              capBtn
-                                ? "border-accent-primary text-accent-primary motion-safe:animate-pulse"
-                                : "border-border-default text-text-secondary hover:border-accent-primary",
-                            )}
-                          >
-                            <Gamepad2 size={11} aria-hidden="true" />
-                            <span>
-                              {capBtn
-                                ? t("pressButton")
-                                : slot.gamepadButton !== null
-                                  ? t("buttonN", { button: slot.gamepadButton })
-                                  : t("noButton")}
-                            </span>
-                          </button>
-                          {slot.gamepadButton !== null ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                loadout &&
-                                setSlotGamepadButton(
-                                  loadout.id,
-                                  slot.index,
-                                  null,
-                                )
-                              }
-                              aria-label={t("clearButton")}
+                              aria-label={t("clearKeyOf", { label: labelForSlot(slot.index) })}
                               className="flex size-7 cursor-pointer items-center justify-center rounded-md text-text-tertiary hover:text-status-error focus-ring pointer-coarse:size-12"
                             >
                               <X size={12} aria-hidden="true" />

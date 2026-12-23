@@ -15,6 +15,8 @@
  * @license GPL-3.0-only
  */
 
+import type { RadioState } from "@/lib/api/ground-station/types/radio";
+
 /** The two regulatory postures the agent supports. */
 export type RegulatoryMode = "unrestricted" | "region";
 
@@ -65,4 +67,22 @@ export function isCommonRegion(code: string): boolean {
 export function regionName(code: string): string {
   const match = COMMON_REGIONS.find((r) => r.code === code.toUpperCase());
   return match ? match.name : code.toUpperCase();
+}
+
+/** A stored region as the picker shows it: its selection and the free-text code. */
+export function regionPickerValue(region: string | null): { selection: string; otherCode: string } {
+  if (region === null) return { selection: UNRESTRICTED_VALUE, otherCode: "" };
+  const code = region.toUpperCase();
+  return isCommonRegion(code)
+    ? { selection: code, otherCode: "" }
+    : { selection: OTHER_REGION_VALUE, otherCode: code };
+}
+
+/** The region a node's radio reports: null for none, undefined when the node
+ * has not described its radio. An older agent reports only `regDomain`. */
+export function reportedRegion(
+  radio: Pick<RadioState, "regPosture" | "pinnedRegion" | "regDomain"> | null | undefined,
+): string | null | undefined {
+  if (!radio) return undefined;
+  return radio.regPosture === "unrestricted" ? null : (radio.pinnedRegion ?? radio.regDomain);
 }

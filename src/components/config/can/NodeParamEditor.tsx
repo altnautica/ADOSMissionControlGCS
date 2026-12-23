@@ -97,6 +97,8 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
 
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  // The node runs on values it was sent but would forget at a restart.
+  const [unstored, setUnstored] = useState(false);
   const [newNodeIdStr, setNewNodeIdStr] = useState<string>("");
   const [showChangeId, setShowChangeId] = useState(false);
   // A node action waiting for the operator's confirmation.
@@ -116,13 +118,24 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
   const nodeIdParam = NODE_ID_PARAMS.find((name) => params.has(name));
   const dirtyCount = dirty.size;
 
+  /** ExecuteOpcode SAVE (0): the node keeps its running values over a restart. */
+  const storeOnNode = async (): Promise<boolean> => {
+    if (!client) return false;
+    const { ok } = await client.paramExecuteOpcode(nodeId, 0);
+    if (ok) setUnstored(false);
+    return ok;
+  };
+
   useUnsavedGuard({
     panelId: `can-node-${nodeId}`,
     count: dirtyCount,
     save: async () => {
       if (isHardBlocked) return { ok: false, message: hardBlockMessage };
       const { saved, failed } = await saveAllDirty();
-      return { ok: failed === 0, message: failed === 0 ? undefined : tStatus("savedWithFailures", { saved, failed }) };
+      if (failed > 0) return { ok: false, message: tStatus("sentWithFailures", { saved, failed }) };
+      // Leaving is the last chance to store them.
+      const stored = await storeOnNode();
+      return { ok: stored, message: stored ? undefined : tStatus("saveFailed") };
     },
     // Reading the node again is what puts its own values back.
     discard: () => void refresh(),
@@ -144,20 +157,17 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
   const onSendAll = () =>
     wrap(async () => {
       const r = await saveAllDirty();
+      if (r.saved > 0) setUnstored(true);
       setStatusMsg(
         r.failed === 0
-          ? tStatus("saved", { saved: r.saved })
-          : tStatus("savedWithFailures", { saved: r.saved, failed: r.failed }),
+          ? tStatus("sent", { saved: r.saved })
+          : tStatus("sentWithFailures", { saved: r.saved, failed: r.failed }),
       );
     });
 
   const onSaveToNode = () =>
     wrap(async () => {
-      if (!client) return;
-      // ExecuteOpcode SAVE is opcode 0. Use the hook's eraseToDefaults
-      // sibling pathway via a direct client call to keep behaviour explicit.
-      const res = await client.paramExecuteOpcode(nodeId, 0);
-      setStatusMsg(res.ok ? tStatus("savedToNode") : tStatus("saveFailed"));
+      setStatusMsg((await storeOnNode()) ? tStatus("savedToNode") : tStatus("saveFailed"));
     });
 
   // Runs only from the confirmation dialog, and never on an armed vehicle.
@@ -256,7 +266,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
               {tFoot("erase")}
             </Button>
             <Button
-              variant="secondary"
+              variant={unstored && dirtyCount === 0 ? "primary" : "secondary"}
               size="sm"
               icon={<Save size={12} />}
               onClick={onSaveToNode}

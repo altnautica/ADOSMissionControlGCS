@@ -85,7 +85,8 @@ function AlertSoundRow({ row, disabled }: { row: (typeof ALERT_ROWS)[number]; di
         <SettingSwitch
           label={t(row.labelKey)}
           help={t(row.descriptionKey)}
-          checked={on}
+          // Off with the sounds off: nothing here sounds then. The choice is kept.
+          checked={on && !disabled}
           disabled={disabled}
           onChange={(v) => setAlert(row.key, v)}
         />
@@ -146,7 +147,7 @@ export function NotificationsSection() {
         <SettingSwitch
           label={t("voicePrompts")}
           help={t("voicePromptsDesc")}
-          checked={voicePrompts}
+          checked={voicePrompts && audioEnabled}
           disabled={!audioEnabled}
           onChange={setVoicePrompts}
         />

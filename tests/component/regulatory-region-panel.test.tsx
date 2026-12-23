@@ -72,7 +72,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   useAgentCapabilitiesStore.setState(initialState, true);
-  useSettingsStore.setState({ demoMode: false });
+  useSettingsStore.setState({ demoMode: false, operatorRegion: null });
   useAgentConnectionStore.setState({ client: null, nodeDeviceId: null });
 });
 
@@ -95,6 +95,27 @@ describe("RegulatoryRegionPanel", () => {
   it("renders an unknown posture for a node never heard from", () => {
     renderPanel("gs-unknown");
     expect(screen.getByText(messages.operatingRegion.postureUnknown)).toBeDefined();
+  });
+
+  it("opens on the operator's region when the node reports none, and writes nothing by itself", async () => {
+    useSettingsStore.setState({ _hasHydrated: true, demoMode: true, operatorRegion: "US" });
+    const applySetup = vi.fn(async () => ({ overall: true, sections: {}, rolled_back: [] }));
+    useAgentConnectionStore.setState({ client: { applySetup } as never, nodeDeviceId: null });
+    withNodeRadio("gs-1", { regPosture: "unrestricted" });
+    renderPanel("gs-1");
+    expect(screen.getByRole("combobox")).toHaveTextContent("United States (US)");
+    expect(applySetup).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: messages.operatingRegion.applyButton }));
+    });
+    expect(applySetup).toHaveBeenCalledExactlyOnceWith({ regulatory: { mode: "region", region: "US" } });
+  });
+
+  it("keeps a node's own region over the operator's", () => {
+    useSettingsStore.setState({ operatorRegion: "US" });
+    withNodeRadio("gs-1", { regPosture: "region", pinnedRegion: "DE" });
+    renderPanel("gs-1");
+    expect(screen.getByRole("combobox")).toHaveTextContent("Germany (DE)");
   });
 
   it("applies a region change as one setup apply through the node's client", async () => {

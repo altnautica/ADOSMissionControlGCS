@@ -259,6 +259,13 @@ export interface CustomTileSource {
   attribution: string;
 }
 
+/** Why a tile URL template cannot be used: a message under
+ * `basemap.custom.problem`, and the placeholder it is about. */
+export interface TileUrlProblem {
+  key: "empty" | "scheme" | "tms" | "missing" | "repeated";
+  token?: string;
+}
+
 /**
  * Validate an operator-entered tile URL template. Returns null when usable,
  * else a message for the UI.
@@ -270,15 +277,15 @@ export interface CustomTileSource {
  * would silently leave a literal `{z}` in the request — hence the once-only
  * rule. `{-y}` (TMS) needs Leaflet's `tms: true` and is not wired here.
  */
-export function validateTileUrlTemplate(template: string): string | null {
+export function validateTileUrlTemplate(template: string): TileUrlProblem | null {
   const t = template.trim();
-  if (t === "") return "Enter a tile URL template.";
-  if (!/^https?:\/\//i.test(t)) return "Tile URL must start with http:// or https://.";
-  if (t.includes("{-y}")) return "TMS templates ({-y}) are not supported. Use {y}.";
+  if (t === "") return { key: "empty" };
+  if (!/^https?:\/\//i.test(t)) return { key: "scheme" };
+  if (t.includes("{-y}")) return { key: "tms", token: "{y}" };
   for (const token of ["{z}", "{x}", "{y}"] as const) {
     const count = t.split(token).length - 1;
-    if (count === 0) return `Tile URL must contain ${token}.`;
-    if (count > 1) return `Tile URL must contain ${token} only once.`;
+    if (count === 0) return { key: "missing", token };
+    if (count > 1) return { key: "repeated", token };
   }
   return null;
 }

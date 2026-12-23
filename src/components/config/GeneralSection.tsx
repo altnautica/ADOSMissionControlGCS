@@ -9,6 +9,7 @@
  */
 
 import { useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,11 +50,16 @@ export function RegionalCard() {
     <Card title={t("regionalTitle")}>
       <SettingSelect
         label={t("jurisdiction")}
+        help={t.rich("jurisdictionHelp", {
+          link: (text) => <Link href="/config/operator" className="text-accent-primary hover:underline">{text}</Link>,
+        })}
         value={jurisdiction ?? ""}
         onChange={(value) => {
           const next = value as Jurisdiction;
+          // Units the operator picked against the region's default stay.
+          const followed = units === (jurisdiction ? JURISDICTIONS[jurisdiction].defaultUnits : "metric");
           setJurisdiction(next);
-          setUnits(JURISDICTIONS[next].defaultUnits);
+          if (followed) setUnits(JURISDICTIONS[next].defaultUnits);
         }}
         placeholder={t("notSet")}
         options={JURISDICTION_OPTIONS}
@@ -119,11 +125,15 @@ export function LocationCard() {
   const startWatching = useGcsLocationStore((s) => s.startWatching);
   const stopWatching = useGcsLocationStore((s) => s.stopWatching);
   const [requesting, setRequesting] = useState(false);
+  // Asked, and the browser gave neither a position nor a refusal.
+  const [noFix, setNoFix] = useState(false);
 
   const ask = async () => {
     setRequesting(true);
+    setNoFix(false);
     const answer = await requestPermission();
     setRequesting(false);
+    setNoFix(answer === "prompt");
     return answer;
   };
   const show = async (enabled: boolean) => {
@@ -139,7 +149,7 @@ export function LocationCard() {
         label={t("showPosition")}
         checked={locationEnabled}
         disabled={!isSupported || requesting}
-        error={isSupported ? null : t("geoUnavailable")}
+        error={!isSupported ? t("geoUnavailable") : noFix ? t("noPositionYet") : null}
         onChange={(on) => void show(on)}
       />
       <SettingRow label={t("permissionLabel")}>

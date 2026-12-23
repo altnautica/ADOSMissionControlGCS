@@ -29,6 +29,7 @@ import {
   LOCAL_PREFERENCES_ENTRY,
 } from "./exporter";
 import { resumePersistence, suspendPersistence } from "@/lib/storage/persistence-gate";
+import { announceRestoreEnded, announceRestoreStarted } from "@/lib/storage/restore-channel";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 
 /** Archive filenames → IDB keys, the same set the exporter writes. */
@@ -82,12 +83,14 @@ export async function importBackup(file: File): Promise<ImportResult> {
   }
 
   suspendPersistence();
+  await announceRestoreStarted();
   try {
     await restoreArchive(zip, result);
   } finally {
     result.changed =
       result.storesRestored + result.recordsMerged + result.recordingsRestored + result.nodesRestored > 0;
     if (!result.changed) resumePersistence();
+    announceRestoreEnded(result.changed);
   }
   return result;
 }

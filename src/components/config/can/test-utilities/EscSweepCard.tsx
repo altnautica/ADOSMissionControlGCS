@@ -55,7 +55,8 @@ export function EscSweepCard({ client }: EscSweepCardProps = {}) {
 
   const [channel, setChannel] = useState("0");
   const [pwmFrom, setPwmFrom] = useState("1000");
-  const [pwmTo, setPwmTo] = useState("2000");
+  // Slow by default: full throttle is something the operator types.
+  const [pwmTo, setPwmTo] = useState("1200");
   const [step, setStep] = useState("50");
   const [dwell, setDwell] = useState("1");
 

@@ -213,18 +213,31 @@ export function NodeBrowserSection({ onSelectNode }: NodeBrowserSectionProps = {
                   const status = entry.lastStatus;
                   const ageMs = Math.max(0, now - entry.lastSeen);
                   const online = ageMs < NODE_ONLINE_WINDOW_MS;
+                  const open = () => {
+                    if (onSelectNode) onSelectNode(entry.nodeId);
+                    else setSelectedNodeId(entry.nodeId);
+                  };
                   return (
                     <tr
                       key={entry.nodeId}
                       data-online={online}
                       className={`border-b border-border-default last:border-b-0 hover:bg-bg-primary/40 cursor-pointer ${online ? "" : "opacity-50"}`}
-                      onClick={() => {
-                        if (onSelectNode) onSelectNode(entry.nodeId);
-                        else setSelectedNodeId(entry.nodeId);
-                      }}
+                      onClick={open}
                     >
                       <td className="py-1.5 px-3 font-mono text-accent-primary">{entry.nodeId}</td>
-                      <td className="py-1.5 pr-3 text-text-primary">{name}</td>
+                      <td className="py-1.5 pr-3">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            open();
+                          }}
+                          aria-label={t("openNode", { nodeId: entry.nodeId, name })}
+                          className="min-h-7 cursor-pointer rounded-sm text-left text-text-primary hover:underline focus-ring pointer-coarse:min-h-12"
+                        >
+                          {name}
+                        </button>
+                      </td>
                       <td className="py-1.5 pr-3 font-mono text-text-secondary">{hwVersion}</td>
                       <td className="py-1.5 pr-3 font-mono text-text-secondary">{swVersion}</td>
                       <td className="py-1.5 pr-3 font-mono text-text-secondary">{modeLabel(status?.mode)}</td>
