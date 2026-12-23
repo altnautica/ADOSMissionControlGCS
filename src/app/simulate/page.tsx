@@ -57,7 +57,7 @@ export default function SimulatePage() {
   }, []);
 
   return (
-    <div className="relative flex-1 flex h-full overflow-hidden">
+    <div className="relative flex-1 flex h-full min-h-0 overflow-clip">
       {/* Left panel — always available so a saved plan can be loaded into the view */}
       <SimulateLeftPanel />
 

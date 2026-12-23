@@ -18,6 +18,7 @@ import { useSyncedDraft } from "@/hooks/use-synced-draft";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { usePlanPoiStore, type PointOfInterest } from "@/stores/plan-poi-store";
 import { usePlannerStore } from "@/stores/planner-store";
+import { revealInScroller } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 const SECONDARY_BUTTON =
@@ -54,7 +55,8 @@ export function PoiEditor({ focusId = null }: PoiEditorProps = {}) {
   useEffect(() => {
     if (!focusId) return;
     usePlanPoiStore.getState().select(focusId);
-    rowRefs.current.get(focusId)?.scrollIntoView?.({ block: "nearest" });
+    const row = rowRefs.current.get(focusId);
+    if (row) revealInScroller(row, { block: "nearest" });
   }, [focusId]);
 
   const registerRow = useCallback((id: string, el: HTMLDivElement | null) => {

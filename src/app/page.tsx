@@ -125,7 +125,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="relative flex-1 flex h-full overflow-hidden">
+    <div className="relative flex-1 flex h-full min-h-0 overflow-clip">
       <Suspense fallback={null}>
         <PreselectHandoff />
       </Suspense>
@@ -165,7 +165,7 @@ export default function DashboardPage() {
           />
         </Suspense>
       ) : (
-        <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <div className="flex-1 flex flex-col overflow-clip min-w-0">
           {/* View switch: node grid (live video tiles), map + status cards,
               node table, swarm. Below md it leads with the fleet drawer. */}
           <div className="flex items-stretch bg-bg-secondary">
@@ -192,7 +192,7 @@ export default function DashboardPage() {
             role="tabpanel"
             id={DASHBOARD_VIEW_PANEL}
             aria-labelledby={tabButtonId(dashboardView)}
-            className="flex-1 flex flex-col overflow-hidden min-h-0"
+            className="flex-1 flex flex-col overflow-clip min-h-0"
           >
           <Suspense fallback={LOADING_PANE}>
           {dashboardView === "grid" && (

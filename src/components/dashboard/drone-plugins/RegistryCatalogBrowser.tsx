@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import { Package, Search } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { revealInScroller } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 import type { RegistryCategory, RegistryPluginRow } from "@/lib/plugins/registry-row";
 
@@ -83,7 +84,7 @@ export function RegistryCatalogBrowser<R extends RegistryPluginRow>({
     const el = gridRef.current.querySelector<HTMLElement>(
       `[data-plugin-id="${CSS.escape(preselectPluginId)}"]`,
     );
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (el) revealInScroller(el, { behavior: "smooth" });
   }, [preselectPluginId, filtered]);
 
   return (

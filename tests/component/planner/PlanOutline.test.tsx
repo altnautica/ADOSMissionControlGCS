@@ -128,14 +128,21 @@ describe("PlanOutline mission rows", () => {
     expect(p.reorderWaypoints).toHaveBeenCalledWith(0, 2);
   });
 
-  it("scrolls the selected row into view when the selection changes", () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
+  it("scrolls the outline to the selected row when the selection changes", () => {
     const p = makePlanner();
-    const { rerender } = renderWithIntl(<PlanOutline p={p as unknown as OutlineProps["p"]} showGeofence showRally />);
-    rerender(<PlanOutline p={{ ...p, selectedWaypointId: "c" } as unknown as OutlineProps["p"]} showGeofence showRally />);
-    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
-    expect(scroll.mock.contexts[0]).toBe(document.querySelector('[data-waypoint-id="c"]'));
+    const outline = (selectedWaypointId: string | null) => (
+      <div data-testid="scroller" style={{ overflowY: "auto" }}>
+        <PlanOutline p={{ ...p, selectedWaypointId } as unknown as OutlineProps["p"]} showGeofence showRally />
+      </div>
+    );
+    const { rerender } = renderWithIntl(outline(null));
+    const scroller = screen.getByTestId("scroller");
+    Object.defineProperty(scroller, "clientHeight", { value: 100 });
+    Object.defineProperty(scroller, "scrollHeight", { value: 1000 });
+    const row = document.querySelector<HTMLElement>('[data-waypoint-id="c"]')!;
+    row.getBoundingClientRect = () => new DOMRect(0, 300, 100, 28);
+    rerender(outline("c"));
+    expect(scroller.scrollTop).toBe(228);
   });
 
   it("header + adds a waypoint", () => {

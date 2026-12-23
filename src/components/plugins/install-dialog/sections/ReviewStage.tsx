@@ -18,6 +18,7 @@
 "use client";
 
 import { ShieldQuestion } from "lucide-react";
+import { revealInScroller } from "@/lib/reveal";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -75,9 +76,8 @@ export function ReviewStage({
 
   const scrollToPermissions = () => {
     if (typeof document === "undefined") return;
-    document
-      .getElementById(PERMISSIONS_ANCHOR)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const section = document.getElementById(PERMISSIONS_ANCHOR);
+    if (section) revealInScroller(section, { behavior: "smooth", block: "start" });
   };
 
   return (

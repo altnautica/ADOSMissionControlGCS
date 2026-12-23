@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, useId } from "react"
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { revealIn } from "@/lib/reveal";
 import { ChevronDown, Check, Search } from "lucide-react";
 import { isGrouped, flattenOptions } from "./select-types";
 import type { SelectProps } from "./select-types";
@@ -26,6 +27,7 @@ export function Select({
   const listboxRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const optionEls = useRef<Map<number, HTMLDivElement>>(new Map());
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const uid = useId();
   const selectId = typeof label === "string" ? `select-${label.toLowerCase().replace(/\s+/g, "-")}-${uid}` : `select-${uid}`;
 
@@ -82,7 +84,10 @@ export function Select({
   }, [isOpen, computePosition]);
 
   useEffect(() => { if (isOpen && searchable) requestAnimationFrame(() => searchRef.current?.focus()); }, [isOpen, searchable]);
-  useEffect(() => { if (focusedIndex >= 0) optionEls.current.get(focusedIndex)?.scrollIntoView({ block: "nearest" }); }, [focusedIndex]);
+  useEffect(() => {
+    const option = focusedIndex >= 0 ? optionEls.current.get(focusedIndex) : undefined;
+    if (option && scrollerRef.current) revealIn(scrollerRef.current, option, { block: "nearest" });
+  }, [focusedIndex]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     switch (e.key) {
@@ -209,7 +214,7 @@ export function Select({
               </div>
             </div>
           )}
-          <div className="overflow-y-auto" style={{ maxHeight }}>{renderDropdownContent()}</div>
+          <div ref={scrollerRef} className="overflow-y-auto" style={{ maxHeight }}>{renderDropdownContent()}</div>
         </div>,
         document.body,
       )}

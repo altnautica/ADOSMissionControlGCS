@@ -18,6 +18,7 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { useRallyUploadStatus } from "@/hooks/use-upload-status";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { checkFenceUpload, currentFenceUploadPlan } from "@/lib/planner/fence-upload-guard";
+import { revealInScroller } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 const SECONDARY_BUTTON =
@@ -56,7 +57,8 @@ export function RallyPointEditor({ focusId = null }: RallyPointEditorProps = {})
   }
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
   useEffect(() => {
-    if (focusId) rowRefs.current.get(focusId)?.scrollIntoView?.({ block: "nearest" });
+    const row = focusId ? rowRefs.current.get(focusId) : undefined;
+    if (row) revealInScroller(row, { block: "nearest" });
   }, [focusId]);
 
   const [uploading, setUploading] = useState(false);

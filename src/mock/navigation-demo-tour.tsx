@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
+import { revealInScroller } from "@/lib/reveal";
 import type { NavigationHealth } from "./mock-navigation";
 
 export type Translate = (key: string, fallback: string) => string;
@@ -225,10 +226,8 @@ export function TourOrchestrator({ replay, onClose, tr }: { replay: boolean; onC
     if (!active) return;
     const step = TOUR_STEPS[index];
     if (!step) return;
-    const el = document.querySelector(`[data-testid="${step.targetTestId}"]`);
-    if (el instanceof HTMLElement && typeof el.scrollIntoView === "function") {
-      el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-    }
+    const el = document.querySelector<HTMLElement>(`[data-testid="${step.targetTestId}"]`);
+    if (el) revealInScroller(el, { behavior: "smooth" });
   }, [active, index]);
 
   const close = useCallback(() => {

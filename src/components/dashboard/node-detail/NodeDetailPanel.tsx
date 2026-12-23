@@ -256,7 +256,7 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
         requestedTab={requestedTab}
         resolved={resolved}
       />
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
+      <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-clip">
         {/* Hidden, not unmounted, in immersive mode: the connect chip owns the
             node's agent connection and must survive the toggle. */}
         <div
@@ -340,7 +340,7 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
             tabIndex={0}
             className={
               visibleTab === "cockpit"
-                ? "flex-1 min-h-0 overflow-hidden flex flex-col"
+                ? "flex-1 min-h-0 overflow-clip flex flex-col"
                 : "flex-1 min-h-0 overflow-y-auto flex flex-col"
             }
           >

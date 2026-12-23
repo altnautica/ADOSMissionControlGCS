@@ -18,6 +18,7 @@ import { currentStep } from "@/lib/fc-setup/parse";
 import { setupText } from "@/lib/fc-setup/strings";
 import type { SetupStep, Wizard } from "@/lib/fc-setup/types";
 import type { FcSetupController } from "@/lib/fc-setup/use-fc-setup";
+import { revealInScroller } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 import { BUTTON, ProgressRing, StepCard, StepDoneBanner, StepStateIcon } from "./StepCard";
@@ -94,7 +95,7 @@ export function GuidedView({
   // so its pictures, fields and action fit a laptop screen.
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    rootRef.current?.scrollIntoView?.({ block: "start" });
+    if (rootRef.current) revealInScroller(rootRef.current, { block: "start" });
   }, []);
 
   return (

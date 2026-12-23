@@ -17,6 +17,7 @@ import type { Waypoint } from "@/lib/types/mission";
 import { usePlannerStore } from "@/stores/planner-store";
 import { useMissionStore } from "@/stores/mission-store";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
+import { revealInScroller } from "@/lib/reveal";
 import { OutlineWaypointRow } from "./OutlineWaypointRow";
 import { OutlineEmpty } from "./OutlineItemRow";
 import { OutlineRowMenu } from "./OutlineRowMenu";
@@ -98,16 +99,18 @@ export function OutlineMissionList({
   // Reveal the row the inspector is editing, wherever it was selected from.
   useEffect(() => {
     if (!selectedId) return;
+    const reveal = () => {
+      const row = rowRefs.current.get(selectedId);
+      if (row) revealInScroller(row, { block: "nearest" });
+    };
     const store = usePlannerStore.getState();
     if (store.sectionOpen?.["outline.mission"] === false) {
       // The row stays hidden until the group re-renders open.
       store.setSectionOpen("outline.mission", true);
-      const raf = requestAnimationFrame(() => {
-        rowRefs.current.get(selectedId)?.scrollIntoView?.({ block: "nearest" });
-      });
+      const raf = requestAnimationFrame(reveal);
       return () => cancelAnimationFrame(raf);
     }
-    rowRefs.current.get(selectedId)?.scrollIntoView?.({ block: "nearest" });
+    reveal();
   }, [selectedId]);
 
   if (waypoints.length === 0) {

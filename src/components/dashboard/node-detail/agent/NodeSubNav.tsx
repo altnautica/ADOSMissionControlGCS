@@ -18,6 +18,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { revealIn } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 export interface SubNavItem {
@@ -53,9 +54,9 @@ export function NodeSubNav({
   // remembered sub-page from the bottom of the list leaves the rail scrolled to
   // the top with nothing highlighted on screen.
   useEffect(() => {
-    navRef.current
-      ?.querySelector('[aria-current="page"]')
-      ?.scrollIntoView({ block: "nearest" });
+    const nav = navRef.current;
+    const item = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && item) revealIn(nav, item, { block: "nearest" });
   }, [activeId]);
 
   return (

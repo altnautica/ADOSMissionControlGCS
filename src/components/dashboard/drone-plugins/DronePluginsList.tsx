@@ -21,6 +21,7 @@ import type {
   PluginInstallStatus,
   PluginSource,
 } from "@/lib/plugins/types";
+import { revealInScroller } from "@/lib/reveal";
 
 import {
   DronePluginCard,
@@ -188,7 +189,7 @@ function PluginCardList({
       (c) => (c as HTMLElement).dataset.pluginId === pendingPluginId,
     ) as HTMLElement | undefined;
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    revealInScroller(el, { behavior: "smooth" });
     if (ring.current) {
       clearTimeout(ring.current.timer);
       ring.current.el.classList.remove(...RING_CLASSES);
