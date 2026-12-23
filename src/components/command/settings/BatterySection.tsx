@@ -3,40 +3,37 @@
 /**
  * @module command/settings/BatterySection
  * @description The thresholds the node's battery engine checks every
- * flight-controller battery report against. The bounds are the agent's own
- * validation bounds, and the critical cell stays below the low cell, as the
- * node requires.
+ * flight-controller battery report against. The critical cell stays below the
+ * low cell, as the node requires.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
-import { ConfigIntField, ConfigToggleField } from "./ConfigFields";
+import { ConfigNumberField, ConfigToggleField } from "./ConfigFields";
 
 const CELL_FIELDS = [
-  { key: "low_cell_mv", name: "lowCellMv", min: 2500, max: 4200 },
-  { key: "critical_cell_mv", name: "criticalCellMv", min: 2500, max: 4000 },
-  { key: "cell_divergence_mv", name: "cellDivergenceMv", min: 10, max: 500 },
+  { key: "low_cell_mv", name: "lowCellMv" },
+  { key: "critical_cell_mv", name: "criticalCellMv" },
+  { key: "cell_divergence_mv", name: "cellDivergenceMv" },
 ] as const;
 
 const TREND_FIELDS = [
-  { key: "voltage_drop_mv_per_s", name: "voltageDropMvPerS", min: 100, max: 5000 },
-  { key: "temp_spike_dc_per_s", name: "tempSpikeDcPerS", min: 5, max: 200 },
-  { key: "predictive_window_s", name: "predictiveWindowS", min: 5, max: 300 },
-  { key: "reserve_percent", name: "reservePercent", min: 5, max: 50 },
+  { key: "voltage_drop_mv_per_s", name: "voltageDropMvPerS" },
+  { key: "temp_spike_dc_per_s", name: "tempSpikeDcPerS" },
+  { key: "predictive_window_s", name: "predictiveWindowS" },
+  { key: "reserve_percent", name: "reservePercent" },
 ] as const;
 
 export function BatterySection() {
   const t = useTranslations("nodeSettings.battery");
   const field = (f: (typeof CELL_FIELDS | typeof TREND_FIELDS)[number]) => (
-    <ConfigIntField
+    <ConfigNumberField
       key={f.key}
       configKey={`battery.${f.key}`}
       label={t(`${f.name}Label`)}
       help={t(`${f.name}Hint`)}
-      min={f.min}
-      max={f.max}
       rule={
         f.key === "critical_cell_mv"
           ? (critical, read) => (critical >= Number(read("battery.low_cell_mv") || Infinity) ? t("crossed") : null)

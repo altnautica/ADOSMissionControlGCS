@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import type { SetupStatus } from "@/lib/agent/agent-api.generated";
+import { startPoll } from "@/lib/poll";
 import {
   ConfigSelectField,
   ConfigToggleField,
@@ -59,31 +60,19 @@ function useTunnelStatus(nodeDeviceId: string | null): {
   const [failedClient, setFailedClient] = useState<unknown>(null);
   useEffect(() => {
     if (!client) return;
-    let current = true;
-    const load = () => {
-      client
-        .getSetupStatus()
-        .then((s) => {
-          if (current) {
-            setRead({
-              client,
-              status: s.remote_access.status,
-              error: s.remote_access.error,
-              fetchedAt: Date.now(),
-            });
-            setFailedClient(null);
-          }
-        })
-        .catch(() => {
-          if (current) setFailedClient(client);
-        });
-    };
-    load();
-    const timer = setInterval(load, TUNNEL_POLL_MS);
-    return () => {
-      current = false;
-      clearInterval(timer);
-    };
+    return startPoll({
+      intervalMs: TUNNEL_POLL_MS,
+      fn: async (signal) => {
+        try {
+          const { remote_access: report } = await client.getSetupStatus();
+          if (signal.aborted) return;
+          setRead({ client, status: report.status, error: report.error, fetchedAt: Date.now() });
+          setFailedClient(null);
+        } catch {
+          if (!signal.aborted) setFailedClient(client);
+        }
+      },
+    });
   }, [client]);
   // A report read from a previously attached node never renders here.
   const mine = read !== null && read.client === client ? read : null;
@@ -118,11 +107,6 @@ export function CloudflareTunnelSection({ nodeDeviceId }: { nodeDeviceId: string
         configKey="remote_access.cloudflare.enabled"
         label={t("enabledLabel")}
         help={t("activeHint")}
-        confirm={(on) => on ? null : {
-          title: t("offConfirmTitle"),
-          message: t("offConfirmMessage"),
-          confirmLabel: t("offConfirmAction"),
-        }}
       />
       <ReadoutRow
         text

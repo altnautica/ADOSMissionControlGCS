@@ -65,6 +65,17 @@ describe("RadioPanel", () => {
 });
 
 describe("TxPowerSlider", () => {
+  it("shows an unreported power as unknown and applies nothing until one is picked", () => {
+    const onApply = vi.fn();
+    renderWithIntl(<TxPowerSlider currentDbm={null} maxDbm={20} confirmHostname="n" onApply={onApply} />);
+    const slider = screen.getByRole("slider");
+    const apply = () => screen.getByRole("button") as HTMLButtonElement;
+    expect(apply().disabled).toBe(true);
+    fireEvent.change(slider, { target: { value: "7" } });
+    expect(screen.getByText("7 dBm")).toBeTruthy();
+    expect(apply().disabled).toBe(false);
+  });
+
   function makeApply(): {
     fn: (dbm: number) => Promise<SetTxPowerResult>;
     spy: ReturnType<typeof vi.fn>;
@@ -83,7 +94,6 @@ describe("TxPowerSlider", () => {
       <TxPowerSlider
         currentDbm={5}
         maxDbm={20}
-        initialValue={5}
         confirmHostname="radio.local"
         onApply={fn}
       />,
@@ -96,9 +106,8 @@ describe("TxPowerSlider", () => {
     const { fn, spy } = makeApply();
     renderWithIntl(
       <TxPowerSlider
-        currentDbm={null}
+        currentDbm={5}
         maxDbm={15}
-        initialValue={5}
         confirmHostname="radio.local"
         onApply={fn}
       />,
@@ -111,9 +120,8 @@ describe("TxPowerSlider", () => {
     const { fn, spy } = makeApply();
     renderWithIntl(
       <TxPowerSlider
-        currentDbm={null}
+        currentDbm={12}
         maxDbm={15}
-        initialValue={12}
         confirmHostname="radio.local"
         onApply={fn}
       />,

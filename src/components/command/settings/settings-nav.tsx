@@ -30,6 +30,7 @@ import {
   Route,
   ShieldCheck,
   Signal,
+  SlidersHorizontal,
   Video,
   Waypoints,
   Wifi,
@@ -55,6 +56,14 @@ import { SelfHealSection } from "./SelfHealSection";
 import { MavlinkRoutingSection } from "./MavlinkRoutingSection";
 import { SecuritySection } from "./SecuritySection";
 import { BatterySection } from "./BatterySection";
+import { AllSettingsSection } from "./AllSettingsSection";
+import { ALL_SETTINGS_PAGE } from "./setting-places";
+
+/** The setting a search result named. A new object for each request, so the
+ * same setting can be asked for twice. */
+export interface SettingFocus {
+  key: string;
+}
 
 /** Everything a settings page (or its availability gate) needs.
  *
@@ -84,6 +93,8 @@ export interface SettingsPageContext {
   setValue: SetConfigValue;
   /** Demo mode is on (reactive; demo shows every capability-gated page). */
   demoMode: boolean;
+  /** The setting a search result named, for the page that has to unfold it. */
+  focus?: SettingFocus | null;
 }
 
 export interface SettingsNavItem {
@@ -299,7 +310,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // personal computer keeps its own, so the page is not offered there.
     when: (ctx) =>
       ctx.profile === "ground-station" && ctx.hostKind !== "personal",
-    render: (ctx) => <DisplaySection nodeDeviceId={ctx.nodeDeviceId} relayReach={ctx.relayReach} />,
+    render: (ctx) => <DisplaySection nodeDeviceId={ctx.nodeDeviceId} />,
   },
   {
     id: "self-heal",
@@ -316,5 +327,13 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     icon: <ShieldCheck size={14} />,
     readsConfig: true,
     render: (ctx) => <SecuritySection nodeDeviceId={ctx.nodeDeviceId} hostKind={ctx.hostKind} />,
+  },
+  {
+    id: ALL_SETTINGS_PAGE,
+    labelKey: "nodeSettings.all.title",
+    helpKey: "nodeSettings.all.blurb",
+    icon: <SlidersHorizontal size={14} />,
+    readsConfig: true,
+    render: (ctx) => <AllSettingsSection focus={ctx.focus ?? null} />,
   },
 ];

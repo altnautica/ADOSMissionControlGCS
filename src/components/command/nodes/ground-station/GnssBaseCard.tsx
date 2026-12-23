@@ -3,18 +3,20 @@
 /**
  * @module ground-station/GnssBaseCard
  * @description RTK base station card: live state (survey-in progress and
- * accuracy, or the fixed position) and the off / survey / fixed mode control.
- * Writes are disabled while the vehicle may be armed; the payload is built by
- * `gnssBaseBody` so only a complete, in-range body is ever sent.
+ * accuracy, or the fixed position) and the off / survey / fixed settings. Edits
+ * wait in the page's change bar and go out as one body, built by `gnssBaseBody`
+ * so only a complete, in-range one is ever sent. Saving a survey starts it; one
+ * that is already configured can be started again. Writes are disabled while the
+ * vehicle may be armed.
  * @license GPL-3.0-only
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Crosshair, Lock } from "lucide-react";
+import { DraftInput, DraftSelect } from "@/components/command/settings/DraftFields";
+import { useDraftGroup, useSettingsForm, type ReadDraft } from "@/components/command/settings/SettingsForm";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import {
   gnssBaseBody,
   type GnssBase,
@@ -28,6 +30,7 @@ import { NO_VALUE, StatRow } from "@/components/ui/stat";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import type { RadioDiagTone } from "@/components/hardware/radio/labels";
 import { reading } from "@/lib/reading";
+import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 
 const STATE_TONE: Record<GnssBase["state"], RadioDiagTone> = {
   off: "muted",
@@ -42,31 +45,68 @@ interface GnssBaseCardProps {
   receiver: GnssReceiver | null;
   /** Non-null while writes are refused (vehicle may be armed). */
   writeLock: string | null;
-  applying: boolean;
-  onApply: (body: GnssBaseBody) => void;
+  /** Sends the base settings; rejects when they did not land. */
+  onApply: (body: GnssBaseBody) => Promise<void>;
 }
 
 const draftOf = (v: number | null | undefined, digits: number) =>
   typeof v === "number" && Number.isFinite(v) ? v.toFixed(digits) : "";
 
-export function GnssBaseCard({ base, receiver, writeLock, applying, onApply }: GnssBaseCardProps) {
-  const t = useTranslations("groundStationLanes.gnss.base");
-  const seed = base?.fixed ?? receiver;
-  const [mode, setMode] = useState<GnssBaseMode>(base?.mode ?? "off");
-  const [minDur, setMinDur] = useState(draftOf(base?.min_dur_s ?? 300, 0));
-  const [accuracy, setAccuracy] = useState(draftOf(base?.target_accuracy_m ?? 2, 1));
-  const [lat, setLat] = useState(draftOf(seed?.lat_deg, 7));
-  const [lon, setLon] = useState(draftOf(seed?.lon_deg, 7));
-  const [hEll, setHEll] = useState(draftOf(seed?.h_ellipsoid_m, 2));
+const GROUP = "gnss-base";
 
-  const body = gnssBaseBody({
-    mode,
-    minDurS: Number(minDur),
-    accuracyM: Number(accuracy),
-    latDeg: lat.trim() === "" ? NaN : Number(lat),
-    lonDeg: lon.trim() === "" ? NaN : Number(lon),
-    hEllipsoidM: hEll.trim() === "" ? NaN : Number(hEll),
+export function GnssBaseCard({ base, receiver, writeLock, onApply }: GnssBaseCardProps) {
+  const t = useTranslations("groundStationLanes.gnss.base");
+  const { drafts, apply, saving } = useSettingsForm();
+  const [restarting, setRestarting] = useState(false);
+  // The receiver's position moves with every fix, so the form starts from the
+  // one it was opened with.
+  const [opened] = useState(receiver);
+  const seed = base?.fixed ?? opened;
+  const current: Record<string, string> = {
+    "base.mode": base?.mode ?? "off",
+    "base.minDur": draftOf(base?.min_dur_s ?? 300, 0),
+    "base.accuracy": draftOf(base?.target_accuracy_m ?? 2, 1),
+    "base.lat": draftOf(seed?.lat_deg, 7),
+    "base.lon": draftOf(seed?.lon_deg, 7),
+    "base.height": draftOf(seed?.h_ellipsoid_m, 2),
+  };
+
+  /** The whole body the fields describe, or null when one does not fit. */
+  const bodyOf = (read: (id: string) => string | undefined) => {
+    const number = (id: string) => Number((read(id) ?? "").trim() || NaN);
+    return gnssBaseBody({
+      mode: read("base.mode") as GnssBaseMode,
+      minDurS: number("base.minDur"),
+      accuracyM: number("base.accuracy"),
+      latDeg: number("base.lat"),
+      lonDeg: number("base.lon"),
+      hEllipsoidM: number("base.height"),
+    });
+  };
+  useDraftGroup(GROUP, async (values) => {
+    const body = bodyOf((id) => values[id] ?? current[id]);
+    if (!body) throw new AgentWriteRefusal(t("invalid"));
+    await onApply(body);
   });
+
+  const mode = drafts.get("base.mode")?.value ?? current["base.mode"];
+  const field = (id: string, label: string) => ({
+    id,
+    label,
+    group: GROUP,
+    current: current[id],
+    disabled: writeLock !== null,
+    // One field can complete or break the others, so each is judged with them.
+    validate: (value: string, read: ReadDraft) =>
+      bodyOf((other) => (other === id ? value : read(other) || current[other])) ? null : t("invalid"),
+  });
+  const surveyAgain = async () => {
+    const body = bodyOf((id) => current[id]);
+    if (!body) return;
+    setRestarting(true);
+    await apply(() => onApply(body));
+    setRestarting(false);
+  };
 
   const surveyPct =
     base?.elapsed_s != null && base.min_dur_s ? (base.elapsed_s / base.min_dur_s) * 100 : null;
@@ -112,49 +152,43 @@ export function GnssBaseCard({ base, receiver, writeLock, applying, onApply }: G
         <p className="text-xs text-text-tertiary">{t("none")}</p>
       )}
 
-      <div className="mt-4 flex flex-col gap-3 border-t border-border-default pt-3">
-        <Select
-          label={t("modeControl")}
-          value={mode}
-          onChange={(v) => setMode(v as GnssBaseMode)}
-          options={[
-            { value: "off", label: t("modeLabel.off") },
-            { value: "survey", label: t("modeLabel.survey") },
-            { value: "fixed", label: t("modeLabel.fixed") },
-          ]}
-          disabled={writeLock !== null}
+      <div className="mt-4 border-t border-border-default pt-3">
+        <DraftSelect
+          {...field("base.mode", t("modeControl"))}
+          options={(["off", "survey", "fixed"] as const).map((value) => ({ value, label: t(`modeLabel.${value}`) }))}
         />
-        {mode === "survey" ? (
-          <div className="grid grid-cols-2 gap-2">
-            <Input label={t("minDur")} unit="s" type="number" min={1} value={minDur} onChange={(e) => setMinDur(e.target.value)} />
-            <Input label={t("targetAccuracy")} unit="m" type="number" min={0.01} step={0.1} value={accuracy} onChange={(e) => setAccuracy(e.target.value)} />
-          </div>
-        ) : null}
-        {mode === "fixed" ? (
-          <div className="grid grid-cols-3 gap-2">
-            <Input label={t("lat")} unit="°" type="number" step={0.0000001} value={lat} onChange={(e) => setLat(e.target.value)} />
-            <Input label={t("lon")} unit="°" type="number" step={0.0000001} value={lon} onChange={(e) => setLon(e.target.value)} />
-            <Input label={t("hEll")} unit="m" type="number" step={0.01} value={hEll} onChange={(e) => setHEll(e.target.value)} />
-          </div>
-        ) : null}
-        {writeLock ? (
-          <p className="flex items-start gap-1.5 text-2xs text-status-warning">
+        {mode === "survey" && (
+          <>
+            <DraftInput {...field("base.minDur", t("minDur"))} numeric unit="s" />
+            <DraftInput {...field("base.accuracy", t("targetAccuracy"))} numeric unit="m" />
+          </>
+        )}
+        {mode === "fixed" && (
+          <>
+            <DraftInput {...field("base.lat", t("lat"))} numeric unit="°" />
+            <DraftInput {...field("base.lon", t("lon"))} numeric unit="°" />
+            <DraftInput {...field("base.height", t("hEll"))} numeric unit="m" />
+          </>
+        )}
+        {writeLock && (
+          <p className="mt-1 flex items-start gap-1.5 text-2xs text-status-warning">
             <Lock size={12} className="mt-px shrink-0" />
             {writeLock}
           </p>
-        ) : body === null ? (
-          <p className="text-2xs text-text-tertiary">{t("invalid")}</p>
-        ) : null}
-        <div>
-          <Button
-            size="sm"
-            loading={applying}
-            disabled={writeLock !== null || body === null || applying}
-            onClick={() => body && onApply(body)}
-          >
-            {mode === "survey" ? t("startSurvey") : t("apply")}
-          </Button>
-        </div>
+        )}
+        {base?.mode === "survey" && drafts.size === 0 && (
+          <div className="mt-2 flex justify-end">
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={restarting}
+              disabled={writeLock !== null || restarting || saving}
+              onClick={() => void surveyAgain()}
+            >
+              {t("surveyAgain")}
+            </Button>
+          </div>
+        )}
       </div>
     </Card>
   );

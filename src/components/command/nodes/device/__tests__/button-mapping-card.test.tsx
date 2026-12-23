@@ -20,6 +20,7 @@ import {
   buttonOverrides,
   type PanelProfile,
 } from "@/lib/api/ground-station/types/ui";
+import { SettingsForm } from "@/components/command/settings/SettingsForm";
 import { ButtonMappingCard } from "../ButtonMappingCard";
 
 afterEach(cleanup);
@@ -30,7 +31,7 @@ function renderCard(profile: PanelProfile, mapping: Record<string, string> | nul
   const onSave = vi.fn(async (_overrides: Record<string, string>) => {});
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <ButtonMappingCard profile={profile} mapping={mapping} onSave={onSave} />
+      <SettingsForm panelId="buttons"><ButtonMappingCard profile={profile} mapping={mapping} onSave={onSave} /></SettingsForm>
     </NextIntlClientProvider>,
   );
   return onSave;
@@ -56,7 +57,7 @@ describe("ButtonMappingCard", () => {
     expect(screen.getByText("Power-off prompt")).toBeTruthy();
     expect(screen.getByText("Next screen")).toBeTruthy();
     // Nothing edited yet: nothing to save.
-    expect(screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it("fills unread presses from the profile defaults and keeps an unknown action's raw name", () => {
@@ -73,25 +74,21 @@ describe("ButtonMappingCard", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ B4_long: "menu" }));
   });
 
-  it("keeps an unsaved press when an equal mapping arrives, and takes a changed one", () => {
+  it("keeps an unsaved press when the node reports its mapping again, and saves it over that one", async () => {
+    const onSave = vi.fn(async (_overrides: Record<string, string>) => {});
     const card = (mapping: Record<string, string>) => (
       <NextIntlClientProvider locale="en" messages={messages}>
-        <ButtonMappingCard profile="visor" mapping={mapping} onSave={async () => {}} />
+        <SettingsForm panelId="buttons"><ButtonMappingCard profile="visor" mapping={mapping} onSave={onSave} /></SettingsForm>
       </NextIntlClientProvider>
     );
     const { rerender } = render(card({ ...PANEL_BUTTON_DEFAULTS.visor }));
-    const saveOff = () => screen.getByRole("button", { name: "Save" }).hasAttribute("disabled");
     fireEvent.click(screen.getByLabelText("B4 Long press action"));
     fireEvent.click(screen.getByRole("option", { name: "Menu" }));
-    expect(saveOff()).toBe(false);
-
-    // Saving another panel setting returns the same mapping in a new object.
-    rerender(card({ ...PANEL_BUTTON_DEFAULTS.visor }));
-    expect(saveOff()).toBe(false);
 
     rerender(card({ ...PANEL_BUTTON_DEFAULTS.visor, B1_short: "vendor_custom" }));
-    expect(saveOff()).toBe(true);
     expect(screen.getByText("vendor_custom")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ B4_long: "menu", B1_short: "vendor_custom" }));
   });
 
   it("says the mapping is unread before the node answers", () => {

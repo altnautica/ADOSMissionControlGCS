@@ -20,7 +20,8 @@ import { Meter } from "@/components/ui/meter";
 import { SettingSwitch } from "@/components/ui/setting-row";
 import { StatRow } from "@/components/ui/stat";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
-import { DraftInput } from "./ConfigFields";
+import { startPoll } from "@/lib/poll";
+import { DraftInput } from "./DraftFields";
 import { InfoNote, PollFailureNote } from "./Section";
 import { useSettingsForm } from "./SettingsForm";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
@@ -104,16 +105,7 @@ export function CellularSection({ nodeDeviceId }: {
     setDetail(null);
     setLoadFailed(false);
     if (!api) return;
-    let cancelled = false;
-    const tick = () => {
-      if (!cancelled) void refresh();
-    };
-    tick();
-    const timer = setInterval(tick, POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
+    return startPoll({ fn: refresh, intervalMs: POLL_MS });
   }, [api, refresh]);
 
   /** Write a modem-config change; the agent's response is the modem view

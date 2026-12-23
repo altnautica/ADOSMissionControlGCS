@@ -40,6 +40,8 @@ interface NodeSubNavProps {
   sections: SubNavSection[];
   activeId: string;
   onSelect: (id: string) => void;
+  /** Puts a search box above the menu, which its results replace. */
+  search?: (menu: ReactNode) => ReactNode;
 }
 
 export function NodeSubNav({
@@ -47,6 +49,7 @@ export function NodeSubNav({
   sections,
   activeId,
   onSelect,
+  search,
 }: NodeSubNavProps) {
   const navRef = useRef<HTMLElement | null>(null);
 
@@ -59,6 +62,37 @@ export function NodeSubNav({
     if (nav && item) revealIn(nav, item, { block: "nearest" });
   }, [activeId]);
 
+  const menu = (
+    <div className="flex flex-col py-1">
+      {sections.map((section) => (
+        <div key={section.key}>
+          <div className={cn("sticky z-10 bg-bg-secondary px-3 pt-3 pb-1", search ? "top-12" : "top-0")}>
+            <span className="text-2xs font-semibold text-text-tertiary">
+              {section.label}
+            </span>
+          </div>
+          {section.items.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => onSelect(item.id)}
+              aria-current={activeId === item.id ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer w-full",
+                activeId === item.id
+                  ? "text-accent-primary bg-accent-primary/10 border-l-2 border-l-accent-primary"
+                  : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border-l-2 border-l-transparent",
+              )}
+            >
+              {item.icon}
+              {item.label}
+              {item.external && <ArrowUpRight size={12} className="ml-auto text-text-tertiary" aria-hidden />}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <nav
       ref={navRef}
@@ -69,34 +103,7 @@ export function NodeSubNav({
           {title}
         </h2>
       </div>
-      <div className="flex flex-col py-1">
-        {sections.map((section) => (
-          <div key={section.key}>
-            <div className="sticky top-0 z-10 bg-bg-secondary px-3 pt-3 pb-1">
-              <span className="text-2xs font-semibold text-text-tertiary">
-                {section.label}
-              </span>
-            </div>
-            {section.items.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => onSelect(item.id)}
-                aria-current={activeId === item.id ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer w-full",
-                  activeId === item.id
-                    ? "text-accent-primary bg-accent-primary/10 border-l-2 border-l-accent-primary"
-                    : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border-l-2 border-l-transparent",
-                )}
-              >
-                {item.icon}
-                {item.label}
-                {item.external && <ArrowUpRight size={12} className="ml-auto text-text-tertiary" aria-hidden />}
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
+      {search ? search(menu) : menu}
     </nav>
   );
 }

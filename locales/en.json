@@ -2053,20 +2053,22 @@
       "sourceQuirk": "Known chipset",
       "sourceLearned": "Learned across boots",
       "sourceOverride": "Operator override",
-      "candidateHint": "This adapter looks like it randomizes its MAC. Confirm the pin on the node with",
+      "candidateHint": "This adapter looks like it changes its address at every start. Pin it to keep the address it has now.",
       "deferredReason": "Deferred: {reason}",
       "dhcpHint": "Add a DHCP reservation for a pinned MAC to fix the node's IP as well.",
       "pinningTitle": "Pinning",
       "applyLiveConfirmTitle": "Change addresses live?",
       "applyLiveConfirmMessage": "The node may change the address of a network interface while it is in use. Any connection through that interface drops, which can include yours.",
-      "applyLiveConfirmAction": "Allow"
+      "applyLiveConfirmAction": "Allow",
+      "pin": "Pin this address",
+      "unpin": "Unpin",
+      "pinRequiresLan": "Needs a direct connection to this node."
     },
     "discovery": {
       "title": "Discovery",
       "blurb": "How this node announces itself on the LAN, and the reach names and URLs it advertises.",
       "mdnsLabel": "Advertise over mDNS",
       "mdnsHint": "Publish this node on the LAN so it can be found by name. Takes effect when the agent restarts.",
-      "serviceTypeLabel": "Service type",
       "advertisedTitle": "Advertised by the node",
       "advertisedHint": "Names and URLs come verbatim from the node's own report — nothing here is constructed by the app.",
       "requiresLan": "The advertised reach names can only be read over the node's LAN connection.",
@@ -2083,16 +2085,15 @@
     },
     "selfHeal": {
       "title": "Self-heal",
-      "blurb": "Always-on protections that repair the node's own connectivity and camera without operator action.",
+      "blurb": "Protections that repair the node's own connectivity and camera without operator action.",
       "wifiSelfHealLabel": "Onboard Wi-Fi self-heal",
       "wifiSelfHealHint": "Re-associates the onboard management Wi-Fi when it is connected but passing no traffic. Only ever touches onboard managed Wi-Fi, never the radio adapter or a wired link.",
       "cameraRecoveryLabel": "Camera USB recovery",
       "cameraRecoveryHint": "Recovers an expected camera that failed to enumerate by re-binding the device or power-cycling its port. Steps that could disturb other devices stay gated.",
       "guardianTitle": "Management-link guardian",
-      "guardianHint": "Watches the operator's path to the node and climbs an escalating repair ladder when the link dies. Always on; tunable only in the node's configuration file.",
+      "guardianHint": "Watches the operator's path to the node and climbs an escalating repair ladder when the link dies.",
       "reconcilerTitle": "Regulatory-domain reconciler",
       "reconcilerHint": "Holds the global regulatory domain to the configured value so a radio adapter's baked-in country can never kill the onboard network. Recent re-pins appear in the activity feed.",
-      "alwaysOn": "Always on",
       "notReported": "Not reported",
       "guardianStateHealthy": "Link healthy",
       "guardianStateDegraded": "Degraded (no data path)",
@@ -2155,7 +2156,8 @@
       "cameraAttemptNote": "attempt {attempts}",
       "cameraCooldownNote": "retries every {seconds} s",
       "repairsTitle": "Repairs",
-      "stateTitle": "State now"
+      "stateTitle": "State now",
+      "guardianStateLabel": "Management link"
     },
     "mavlinkRouting": {
       "title": "MAVLink",
@@ -2197,7 +2199,8 @@
       "signingNoneSeen": "None seen",
       "signingEnrollHint": "Key enrollment, export and clearing live in the flight controller's Setup, under Security, in the MAVLink Signing panel.",
       "signingCountersLabel": "Signed frames",
-      "signingNotMeasured": "Not measured"
+      "signingNotMeasured": "Not measured",
+      "componentIdTaken": "1 is the flight controller's own ID."
     },
     "security": {
       "title": "Security",
@@ -2290,13 +2293,16 @@
       "txPowerHint": "Managed live from the Link tab's power slider.",
       "fleetSlotUnassigned": "Not assigned",
       "fleetIdConfirmTitle": "Change the fleet ID?",
-      "fleetIdConfirmMessage": "A node hears only nodes with the same fleet ID. After its next radio start this node cannot hear any peer on a different fleet ID, including its ground station, so every node in the fleet must be changed to match.",
+      "fleetIdConfirmMessage": "A node hears only nodes with the same fleet ID. The radio restarts with the new ID as soon as the vehicle is disarmed. After that this node cannot hear any peer on a different fleet ID, including its ground station, so every node in the fleet must be changed to match.",
       "fleetIdConfirmAction": "Change fleet ID",
       "mcsPresetValue": "MCS {mcs} (set by the {preset} preset)",
       "mcsPresetHint": "The link preset sets the rung at every radio start and replaces a stored value. Switch the preset to Conservative to set the rung by hand.",
       "linkConfirmTitle": "Change the radio link?",
-      "linkConfirmMessage": "The radio restarts with the new setting and the link drops for a few seconds. The other end must be able to use the same setting, or the link does not come back.",
-      "linkConfirmAction": "Change the link"
+      "linkConfirmMessage": "The link can drop for a moment while the radio changes. The other end must be able to use the same setting, or the link does not come back.",
+      "linkConfirmAction": "Change the link",
+      "restartConfirmTitle": "Change the radio link?",
+      "restartConfirmMessage": "The radio uses the new setting after its next restart, and the link drops for a few seconds then. The other end must be able to use the same setting, or the link does not come back.",
+      "restartConfirmAction": "Change it"
     },
     "display": {
       "title": "Display",
@@ -2310,7 +2316,11 @@
       "kioskResolutionLabel": "Resolution",
       "kioskResolutionHint": "The mode the kiosk asks the screen for. Automatic uses the screen's own.",
       "kioskResolutionAuto": "Automatic",
-      "kioskTargetUrlDefault": "This node's own console"
+      "kioskTargetUrlDefault": "This node's own console",
+      "rendererConfirmTitle": "Change the screen this node starts?",
+      "rendererConfirmMessage": "The node uses it from its next start. If that screen is not connected, the node's own display stays dark, and that display is how you recover a node whose network is down.",
+      "rendererConfirmAction": "Change it",
+      "kioskNeedsDirect": "Turning the kiosk on needs a direct connection to this node."
     },
     "pageUnavailableHere": "{page} is not available on this node. Showing the first page this node offers.",
     "segmentLive": "Live",
@@ -2356,7 +2366,62 @@
       "logDebug": "Debug",
       "logInfo": "Info",
       "logWarning": "Warning",
-      "logError": "Error"
+      "logError": "Error",
+      "nameHint": "Shown in the node list and in the name the node announces on the network.",
+      "nameEmpty": "Enter a name.",
+      "logCritical": "Critical"
+    },
+    "numberInvalid": "Enter a number between {min} and {max}.",
+    "numberAboveTo": "Enter a number above {above}, up to {max}.",
+    "numberAtLeast": "Enter {min} or more.",
+    "numberAbove": "Enter a number above {above}.",
+    "numberAtMost": "Enter {max} or less.",
+    "wholeNumber": "Enter a whole number.",
+    "anyNumber": "Enter a number.",
+    "on": "On",
+    "off": "Off",
+    "secretSet": "Set",
+    "secretNotSet": "Not set",
+    "restart": {
+      "mark": "Applies after a restart",
+      "services": "Saved. {count, plural, one {This service has} other {These services have}} to restart before it applies: {names}.",
+      "node": "Saved. This node has to restart before every change applies.",
+      "radio": "Saved. The radio restarts with the new fleet address by itself as soon as the vehicle is disarmed.",
+      "restartNow": "Restart now",
+      "restartNode": "Restart the node",
+      "dismiss": "Later",
+      "done": "Restarted. The new settings are in use.",
+      "failed": "The restart did not work. The settings are saved and apply at the next start.",
+      "nodeRestarting": "The node is restarting. It comes back in about a minute.",
+      "nodeConfirmTitle": "Restart the node?",
+      "nodeConfirmMessage": "Everything on this node stops until it is back, including its radio link, video and telemetry.",
+      "blockedArmed": "The vehicle is armed. Disarm it to restart.",
+      "blockedUnknown": "Waiting for the vehicle to report that it is disarmed.",
+      "noConnection": "Restarting from here needs a direct connection to this node."
+    },
+    "all": {
+      "title": "All settings",
+      "blurb": "Every setting this node has, including the ones without a page of their own. Nothing is written until you save.",
+      "search": "Search all settings",
+      "noMatch": "No setting matches.",
+      "reading": "Reading the list of settings from the node…",
+      "noSchema": "This node did not send its list of settings. The other pages still work.",
+      "count": "{count, plural, one {# setting} other {# settings}}",
+      "changed": "{count, plural, one {# change} other {# changes}}",
+      "entries": "{count, plural, =0 {Empty} one {# entry} other {# entries}}",
+      "emptyChoice": "None",
+      "profileConfirmTitle": "Change what this node is?",
+      "profileConfirmMessage": "The node starts a different set of services. It can lose its radio link, and the pages shown here change.",
+      "profileConfirmAction": "Change it",
+      "apiKeyConfirmTitle": "Replace the pairing key?",
+      "apiKeyConfirmMessage": "Every app paired with this node, this one included, is locked out until it is paired again.",
+      "apiKeyConfirmAction": "Replace the key"
+    },
+    "search": {
+      "label": "Search pages and settings",
+      "clear": "Clear search",
+      "none": "Nothing matches.",
+      "placeholder": "Search settings"
     }
   },
   "dronePlugins": {
@@ -2712,10 +2777,10 @@
       "network": "Network",
       "manageEveryUplinkPathWiFi": "Manage every uplink path: Wi-Fi access point, Wi-Fi client, Ethernet, and 4G modem. The active uplink decides which network the agent uses for cloud relay.",
       "disconnectedFromWiFiNetwork": "Disconnected from Wi-Fi network.",
-      "accessPointSaved": "Access point settings saved.",
       "failedToUpdateUplinkPriority": "Failed to update uplink priority.",
       "failedToUpdateShareSetting": "Failed to update share setting.",
-      "pairWithDrone": "Pair with drone"
+      "pairWithDrone": "Pair with drone",
+      "accessPointFailed": "The access point settings could not be saved."
     },
     "latency-breakdown-parts": {
       "perHopMeasured": "Per-hop (measured)",
@@ -5944,10 +6009,6 @@
       "pickerLabel": "{button} {press} action",
       "notRead": "The button mapping has not been read from this node yet.",
       "passthroughNote": "Plugin pass-through hands the press only to the plugin that claimed it, such as REC and MARK on a Visor.",
-      "reset": "Reset",
-      "save": "Save",
-      "saving": "Saving…",
-      "saved": "Button mapping saved",
       "actions": {
         "cycle_screen": "Next screen",
         "back": "Back",
@@ -5959,7 +6020,8 @@
         "toggle_backlight": "Toggle backlight",
         "passthrough": "Plugin pass-through",
         "shutdown_prompt": "Power-off prompt"
-      }
+      },
+      "saveFailed": "The button mapping could not be saved."
     },
     "screens": {
       "title": "Screens",
@@ -6038,47 +6100,30 @@
       "themeDark": "Dark",
       "themeLight": "Light",
       "lastTouch": "Last touch",
-      "lastTouchAgo": "{value} ago",
       "activePage": "Active page",
       "calibrateButton": "Calibrate touch",
       "calibrateStarted": "Calibration started — tap each crosshair shown on the device LCD.",
       "calibrateError": "Could not start calibration",
-      "effectivePrimary": "Effective primary path",
-      "effectiveUnknown": "Unknown",
-      "effectiveAutoDetecting": "Auto-detecting...",
       "override": {
-        "label": "Override",
-        "auto": "Auto-detect",
+        "label": "Screen to use",
+        "auto": "Automatic",
         "hdmi": "HDMI",
         "lcd": "LCD",
         "none": "None",
         "notDetected": "Not detected on this node",
         "blockedAbsent": "That renderer is not attached to this node. Selecting it would leave the on-box display dark.",
-        "confirmTitle": "Change the boot display renderer?",
-        "confirmBody": "This node will bring up {renderer} at its next start. If that renderer is not wired, the on-box display goes dark — and the local display is how you recover a node whose network is down.",
-        "confirmAction": "Change renderer"
+        "help": "Automatic uses the screen the node finds when it starts."
       },
-      "overrideNote": "Changes apply at the next display service restart.",
-      "overrideSaved": "Display preference saved.",
-      "overrideError": "Could not save display preference.",
+      "overrideNote": "Which screen the node starts, and the panel it reports.",
       "theme": "Theme",
-      "notReported": "No display reported by this node."
+      "notReported": "This node reports no display of its own."
     },
     "hdmiKiosk": {
       "title": "HDMI cockpit",
       "description": "Configure the HDMI kiosk this node shows on a wired panel: the page it loads and touch calibration.",
-      "pathHdmi": "HDMI active",
-      "pathLcd": "SPI LCD active",
-      "pathNone": "Display off",
-      "pathAuto": "Auto-detect",
-      "pathUnknown": "Unknown",
       "urlLabel": "Kiosk page",
       "urlPlaceholder": "http://localhost:8080/cockpit/?kiosk=1",
-      "urlSave": "Save",
       "urlNote": "The page the kiosk loads on the HDMI panel. Leave blank to use the agent's built-in cockpit page.",
-      "urlSaved": "Kiosk page saved.",
-      "urlError": "Could not save the kiosk page.",
-      "displayPath": "Display path",
       "touchPanel": "Touch panel",
       "calibration": "Calibration",
       "touchDetected": "Detected",
@@ -6096,9 +6141,7 @@
       "calibrateLostContact": "Lost contact with the agent during calibration.",
       "calibrateRequested": "Wizard requested. Tap the crosshairs on the HDMI panel.",
       "calibrateHandedOff": "The wizard is open on the HDMI panel. The new fit is saved when you finish tapping.",
-      "calibrateNotPickedUp": "The HDMI panel did not open the wizard. Check that its display service is running.",
-      "urlReadError": "Could not read the kiosk page: {reason}",
-      "urlRetry": "Retry"
+      "calibrateNotPickedUp": "The HDMI panel did not open the wizard. Check that its display service is running."
     },
     "lcdPagePreview": {
       "title": "Live preview",
@@ -6357,7 +6400,8 @@
         "calibrateHint": "Measure this link and pick the best settings.",
         "warnRadioUnavailable": "Not applied: the radio did not answer.",
         "warnNotSaved": "Applied, but not saved. It is lost when the radio restarts.",
-        "warnRefused": "The radio did not take the change ({codes})."
+        "warnRefused": "The radio did not take the change ({codes}).",
+        "adaptiveUnknown": "This node did not report whether it is on."
       },
       "calibration": {
         "title": "Calibrate link",
@@ -6505,7 +6549,8 @@
       "decryptErrors": "Decrypt errors",
       "decryptErrorsHint": "Frames that reached the receiver but failed FEC decode or decryption. A climbing count usually points at a key or link-id mismatch between the two ends.",
       "gsRepairing": "Ground station is re-pairing: its drone is on the air with a different key.",
-      "channelState": "Channel"
+      "channelState": "Channel",
+      "txPowerUnknown": "not reported"
     },
     "videoLink": {
       "title": "Video link",
@@ -6554,7 +6599,7 @@
     },
     "wifiSection": {
       "accessPoint": "Access point",
-      "passphraseUnchanged": "Leave empty to keep the current one",
+      "passphraseUnchanged": "Unchanged",
       "namePrefix": "The name must start with {prefix}.",
       "nameLength": "Use at most 32 characters, without control characters.",
       "notRunning": "The access point is switched on but is not running. The node keeps trying to start it.",
@@ -6565,14 +6610,10 @@
       "gateway": "Gateway",
       "notConnectedToAnyNetwork": "Not connected to any network.",
       "passphrase": "Passphrase",
-      "save": "Save",
       "scanNetworks": "Scan networks",
       "leave": "Leave",
       "clients": "{count, plural, one {# client} other {# clients}}",
       "enabled": "Enabled",
-      "enabledUnknown": "Enabled (state unknown)",
-      "show": "Show",
-      "hide": "Hide",
       "standingDown": "The access point is paused: this node has one Wi-Fi radio and it is in use as the network connection."
     },
     "cellularSection": {
@@ -8864,11 +8905,9 @@
         "lat": "Latitude",
         "lon": "Longitude",
         "hEll": "Height (ellipsoid)",
-        "apply": "Apply",
-        "startSurvey": "Start survey",
         "invalid": "Enter a complete, in-range value for this mode.",
-        "applied": "Base mode updated.",
-        "armedRefused": "The ground station refused the base change while the vehicle is armed."
+        "armedRefused": "The ground station refused the base change while the vehicle is armed.",
+        "surveyAgain": "Start the survey again"
       },
       "corrections": {
         "title": "Corrections out",
@@ -8941,9 +8980,7 @@
         "settings": "Channel and power",
         "freqLabel": "Frequency",
         "erpLabel": "ERP",
-        "sfLabel": "Spreading factor",
-        "apply": "Apply channel",
-        "invalid": "Enter a frequency, an ERP and a spreading factor from 7 to 12."
+        "sfLabel": "Spreading factor"
       },
       "tx": {
         "label": "TX",

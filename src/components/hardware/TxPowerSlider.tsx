@@ -2,11 +2,11 @@
 
 /**
  * @module TxPowerSlider
- * @description Range slider for the WFB-ng TX power setting in dBm.
- * Above the soft floor (10 dBm) the Apply button opens a typed-phrase
- * confirmation dialog before invoking the agent. Surfaces clamp
- * results when the agent's per-driver maximum is below the requested
- * value.
+ * @description Range slider for the WFB-ng TX power setting in dBm. A power the
+ * agent has not reported shows as unknown, and nothing can be applied until the
+ * operator picks a value. Above the soft floor (10 dBm) the Apply button opens a
+ * typed-phrase confirmation dialog before invoking the agent. Surfaces clamp
+ * results when the agent's per-driver maximum is below the requested value.
  * @license GPL-3.0-only
  */
 
@@ -29,9 +29,6 @@ interface TxPowerSliderProps {
   /** Per-driver hard cap reported by the agent (already clamped to a
    *  topology-aware safe maximum). */
   maxDbm: number;
-  /** Initial slider value when the panel mounts. Falls back to the
-   *  current value or a low safe default. */
-  initialValue: number;
   /** Hostname used for the typed-phrase gate when applying values
    *  above the soft floor. Falls back to the literal "radio" when the
    *  agent has not advertised one. */
@@ -54,7 +51,6 @@ function clampToRange(value: number, min: number, max: number): number {
 export function TxPowerSlider({
   currentDbm,
   maxDbm,
-  initialValue,
   confirmHostname,
   onApply,
   disabled,
@@ -65,20 +61,19 @@ export function TxPowerSlider({
   const describeAgentError = useDescribeAgentError();
 
   const safeMax = Math.max(MIN_DBM, maxDbm);
-  const [rawValue, setRawValue] = useState<number>(() =>
-    clampToRange(Math.round(initialValue), MIN_DBM, safeMax),
-  );
-  // Clamp on render so a tightened per-driver cap re-syncs the visible
-  // value without a setState-in-effect cascade. The raw value still
-  // remembers what the user picked at the previous looser cap.
-  const value = clampToRange(rawValue, MIN_DBM, safeMax);
+  // What the operator picked; until then the slider follows the agent.
+  const [picked, setPicked] = useState<number | null>(null);
+  const shown = picked ?? currentDbm;
+  // Clamp on render so a tightened per-driver cap re-syncs the visible value.
+  const value = shown === null ? null : clampToRange(Math.round(shown), MIN_DBM, safeMax);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [state, setState] = useState<ApplyState>({ kind: "idle" });
 
   const phrase = confirmHostname ?? "radio";
-  const requiresConfirm = value > SOFT_FLOOR_DBM;
+  const requiresConfirm = value !== null && value > SOFT_FLOOR_DBM;
 
   const performApply = async () => {
+    if (value === null) return;
     setState({ kind: "applying" });
     try {
       const res = await onApply(value);
@@ -121,15 +116,15 @@ export function TxPowerSlider({
       <div className="flex items-center gap-3">
         <Slider
           label={t("txPowerSliderLabel")}
-          value={value}
+          value={value ?? MIN_DBM}
           min={MIN_DBM}
           max={safeMax}
-          onChange={setRawValue}
-          valueText={`${value} dBm`}
+          onChange={setPicked}
+          valueText={value === null ? t("txPowerUnknown") : `${value} dBm`}
           disabled={disabled || isApplying}
         />
         <span className="shrink-0 font-mono text-ui text-text-primary tabular-nums">
-          {value} dBm
+          {value === null ? "—" : `${value} dBm`}
         </span>
       </div>
 
@@ -173,7 +168,7 @@ export function TxPowerSlider({
             variant="primary"
             size="sm"
             onClick={onClickApply}
-            disabled={disabled || isApplying}
+            disabled={disabled || isApplying || value === null}
           >
             {t("applyButton")}
           </Button>
@@ -183,7 +178,7 @@ export function TxPowerSlider({
       <ConfirmDialog
         open={confirmOpen}
         title={t("confirmHighPowerTitle")}
-        message={t("confirmHighPowerBody", { dbm: value })}
+        message={t("confirmHighPowerBody", { dbm: value ?? "" })}
         confirmLabel={t("applyButton")}
         cancelLabel={tCommon("cancel")}
         typedPhrase={phrase}

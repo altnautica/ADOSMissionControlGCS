@@ -12,6 +12,7 @@ import {
 } from "../../agent-api.generated";
 import {
   AgentHttpError,
+  AgentWriteRefusal,
   agentRequest,
   withForceQuery,
   type ArmedOverrideOptions,
@@ -20,11 +21,20 @@ import {
 import {
   configWriteFailure,
   configWriteRefusalBody,
+  type ConfigChange,
   type ConfigWriteResult,
 } from "@/lib/agent/config-write";
 
 export function getConfig(ctx: RequestContext): Promise<Record<string, unknown>> {
   return agentRequest<Record<string, unknown>>(ctx, AGENT_ROUTES.getConfig.path);
+}
+
+/** The config schema document. A base that rides a ground station's radio relay
+ * asks the ground station itself: the document describes every profile, and it
+ * is larger than one relayed answer can be. */
+export function getConfigSchema(ctx: RequestContext): Promise<unknown> {
+  const baseUrl = ctx.baseUrl.replace(/\/api\/v1\/ground-station\/relay-proxy\/[^/]+\/?$/, "");
+  return agentRequest<unknown>({ ...ctx, baseUrl }, AGENT_ROUTES.getConfigSchema.path);
 }
 
 /**
@@ -44,20 +54,34 @@ export async function setConfigValue(
   value: string,
   opts?: ArmedOverrideOptions,
 ): Promise<ConfigWriteResult> {
+  return putConfig(ctx, opts?.force ? { key, value, force: true } : { key, value });
+}
+
+/** Write several values as one: the agent judges all of them together, then
+ * stores all or none. Refusals read as in {@link setConfigValue}. */
+export async function setConfigValues(
+  ctx: RequestContext,
+  changes: readonly ConfigChange[],
+  opts?: ArmedOverrideOptions,
+): Promise<ConfigWriteResult> {
+  return putConfig(ctx, opts?.force ? { changes, force: true } : { changes });
+}
+
+async function putConfig(ctx: RequestContext, body: Record<string, unknown>): Promise<ConfigWriteResult> {
   try {
     return await agentRequest<ConfigWriteResult>(ctx, AGENT_ROUTES.putConfig.path, {
       method: "PUT",
-      body: JSON.stringify(opts?.force ? { key, value, force: true } : { key, value }),
+      body: JSON.stringify(body),
     });
   } catch (err) {
     if (err instanceof AgentHttpError) {
-      let body: unknown = null;
+      let answer: unknown = null;
       try {
-        body = JSON.parse(err.body);
+        answer = JSON.parse(err.body);
       } catch {
         throw err;
       }
-      const failure = configWriteRefusalBody(body);
+      const failure = configWriteRefusalBody(answer);
       if (failure) return failure;
     }
     throw err;
@@ -84,8 +108,20 @@ export async function restartService(
     schema: route.response,
     timeoutMs: SERVICE_RESTART_TIMEOUT_MS,
   });
-  if (res.status !== "ok") throw new Error(res.message);
+  if (res.status !== "ok") throw new AgentWriteRefusal(res.message);
   return res;
+}
+
+/** Restart the node itself. The agent answers first and restarts a moment later;
+ * `ok:false` means it did not schedule it and is thrown with its message.
+ * Refused with `AgentArmedRefusal` while armed unless `opts.force` is set. */
+export async function rebootNode(ctx: RequestContext, opts?: ArmedOverrideOptions): Promise<void> {
+  const res = await agentRequest<{ ok?: boolean; message?: string }>(
+    ctx,
+    withForceQuery("/api/v1/setup/reboot", opts),
+    { method: "POST" },
+  );
+  if (res.ok === false) throw new AgentWriteRefusal(res.message ?? "The node did not schedule the restart");
 }
 
 /** Restart the supervisor, which cycles every agent service. The agent

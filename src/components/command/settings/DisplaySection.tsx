@@ -7,7 +7,8 @@
  * offers only renderers the node reports and confirms the change, because the
  * wrong one leaves the box with no local screen. The running kiosk applies a
  * new resolution and turns itself off; turning it on again needs its service
- * started, which the node's display route does.
+ * started, which only the node's own display route does, so without a direct
+ * connection it cannot be turned on.
  * @license GPL-3.0-only
  */
 
@@ -16,38 +17,40 @@ import { LocalDisplayCard } from "@/components/hardware/LocalDisplayCard";
 import { Card } from "@/components/ui/card";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
-import type { RelayReach } from "@/lib/nodes/relay-reach";
+import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { ConfigSelectField, ConfigTextField, ConfigToggleField } from "./ConfigFields";
 import { useSettingsForm } from "./SettingsForm";
+import { readConfigPath } from "./use-node-config";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
 import { webAddressProblem } from "./web-address";
 
 const KIOSK_ENABLED = "ground_station.kiosk.enabled";
 
-export function DisplaySection({ nodeDeviceId, relayReach }: {
-  nodeDeviceId: string | null;
-  relayReach: RelayReach | null;
-}) {
+export function DisplaySection({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   const t = useTranslations("nodeSettings.display");
   const tNode = useTranslations("nodeSettings");
-  const { setValue } = useSettingsForm();
+  const { config, write } = useSettingsForm();
   const direct = useNodeDirectAgent(nodeDeviceId);
+  const cannotStart = direct === null && readConfigPath(config, KIOSK_ENABLED) === false;
 
   return (
     <CardPairs>
-      <LocalDisplayCard nodeDeviceId={nodeDeviceId} relayReach={relayReach} />
+      <LocalDisplayCard nodeDeviceId={nodeDeviceId} />
       <Card title={t("kioskTitle")} help={t("kioskBlurb")}>
         <ConfigToggleField
           configKey={KIOSK_ENABLED}
           label={t("kioskEnabledLabel")}
           help={t("kioskEnabledHint")}
+          locked={cannotStart}
           write={async (value) => {
-            if (value === "true" && direct) {
+            if (value === "true") {
+              if (!direct) throw new AgentWriteRefusal(t("kioskNeedsDirect"));
               await groundStationApiFromAgent(direct.agentUrl, direct.apiKey)?.setDisplay({ kiosk_enabled: true });
             }
-            return setValue(KIOSK_ENABLED, value);
+            return write(KIOSK_ENABLED, value);
           }}
         />
+        {cannotStart && <p role="status" className="text-xs text-status-warning">{t("kioskNeedsDirect")}</p>}
         <ConfigSelectField
           configKey="ground_station.kiosk.resolution"
           label={t("kioskResolutionLabel")}

@@ -121,7 +121,7 @@ describe("resolveAgentNav", () => {
       ["swarm"],
       ["cameras", "vision"],
       ["remote-access"],
-      ["region", "self-heal", "security"],
+      ["region", "self-heal", "security", "all-settings"],
       ["plugins"],
     ]);
   });

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
 import { useGroundStationPoll } from "@/components/command/nodes/ground-station/use-gs-poll";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { specString } from "@/lib/cockpit/spec-strings";
@@ -174,6 +175,7 @@ function StationRc() {
   const [rc, setRcState] = useState<RcSettings | null>(null);
   const [armBlock, setArmBlock] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
 
   // The reason arming is refused changes as the radio's switches move, so it
   // is read again while the card is open; the setup is only taken once.
@@ -204,8 +206,7 @@ function StationRc() {
       if (!api) return;
       const prev = rc;
       setRcState(v.settings);
-      api
-        .setGroundRc(v.settings)
+      withArmedOverride((force) => (force ? api.setGroundRc(v.settings, { force }) : api.setGroundRc(v.settings)))
         .then((r) => {
           setRcState(r.rc);
           setStatus(specString("controls.rc.saved"));
@@ -215,11 +216,16 @@ function StationRc() {
           setStatus(specString("controls.rc.invalid", { error: errorMessage(err) }));
         });
     },
-    [agentUrl, apiKey, rc],
+    [agentUrl, apiKey, rc, withArmedOverride],
   );
 
   if (!rc) return status ? <p className="text-xs text-status-error">{status}</p> : null;
-  return <RcEditor rc={rc} onChange={onChange} channels={null} armBlock={armBlock} status={status} />;
+  return (
+    <>
+      <RcEditor rc={rc} onChange={onChange} channels={null} armBlock={armBlock} status={status} />
+      {armedOverrideDialog}
+    </>
+  );
 }
 
 /** The RC transmitter setup for the radio on this computer or on the ground station. */

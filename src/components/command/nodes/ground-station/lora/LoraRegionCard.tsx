@@ -24,7 +24,7 @@ import {
   parseBand,
   type LoraMismatch,
 } from "./lora-format";
-import { LoraChannelForm } from "./LoraChannelForm";
+import { LoraChannelForm, useLoraChannelDraft } from "./LoraChannelForm";
 
 const SOURCE_KEY: Record<string, string> = {
   "lora.region": "loraRegion",
@@ -38,8 +38,7 @@ interface LoraRegionCardProps {
   onToggleSettings: () => void;
   onOpenRegionPicker: () => void;
   writeLock: string | null;
-  applying: boolean;
-  onApply: (body: LoraUpdate) => void;
+  onSaveChannel: (body: LoraUpdate) => Promise<void>;
   /** Advisory mismatches (Meshtastic preset, country setting, ELRS domain). */
   mismatches: readonly LoraMismatch[];
 }
@@ -51,13 +50,13 @@ export function LoraRegionCard({
   onToggleSettings,
   onOpenRegionPicker,
   writeLock,
-  applying,
-  onApply,
+  onSaveChannel,
   mismatches,
 }: LoraRegionCardProps) {
   const t = useTranslations("groundStationLanes.lora");
   const region = status.region;
   const channel = status.channel;
+  useLoraChannelDraft(channel, onSaveChannel);
   const txState = loraTxState(status);
   const band = region?.band_mhz ?? null;
   const bandText = band ? t("region.band", { lo: band[0].toFixed(1), hi: band[1].toFixed(1) }) : null;
@@ -165,9 +164,7 @@ export function LoraRegionCard({
         <Button size="sm" variant="ghost" onClick={onToggleSettings} aria-expanded={settingsOpen}>
           {t("channel.settings")}
         </Button>
-        {settingsOpen ? (
-          <LoraChannelForm channel={channel} writeLock={writeLock} applying={applying} onApply={onApply} />
-        ) : null}
+        {settingsOpen ? <LoraChannelForm channel={channel} writeLock={writeLock} /> : null}
       </div>
     </Card>
   );

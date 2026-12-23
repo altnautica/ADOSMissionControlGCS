@@ -12,6 +12,7 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../../../locales/en.json";
 import type { ElrsModule, LoraRegionPlan, LoraStatus } from "@/lib/api/ground-station/types";
+import { SettingsForm } from "@/components/command/settings/SettingsForm";
 import { LoraLaneView } from "../lora/LoraLaneView";
 import { countryPlanCode, loraMismatches } from "../lora/lora-format";
 import { LoraTab } from "../LoraTab";
@@ -64,7 +65,7 @@ function makeStatus(over: Partial<LoraStatus> = {}): LoraStatus {
 function renderView(status: LoraStatus, extra: { onOpenRegions?: () => void } = {}) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <LoraLaneView
+      <SettingsForm panelId="lora"><LoraLaneView
         status={status}
         regions={null}
         beacons={[]}
@@ -73,8 +74,9 @@ function renderView(status: LoraStatus, extra: { onOpenRegions?: () => void } = 
         writeLock={null}
         applying={false}
         onApply={() => {}}
+        onSaveChannel={async () => {}}
         onOpenRegions={extra.onOpenRegions}
-      />
+      /></SettingsForm>
     </NextIntlClientProvider>,
   );
 }
@@ -204,7 +206,7 @@ describe("LoRa region advisories", () => {
   it("renders the advisory chips under the region line", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <LoraLaneView
+        <SettingsForm panelId="lora"><LoraLaneView
           status={makeStatus()}
           regions={[IN_ROW]}
           beacons={[]}
@@ -213,8 +215,9 @@ describe("LoRa region advisories", () => {
           writeLock={null}
           applying={false}
           onApply={() => {}}
+        onSaveChannel={async () => {}}
           elrsModules={[mod("m1", "FCC915")]}
-        />
+        /></SettingsForm>
       </NextIntlClientProvider>,
     );
     const list = screen.getByRole("list", { name: "Region advisories" });

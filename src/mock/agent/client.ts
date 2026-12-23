@@ -21,9 +21,7 @@ import type {
   ClaimAnswer,
   HardwareCheckStatus,
   PairingInfo,
-  ServiceRestart,
   SetupStatus,
-  SupervisorRestart,
 } from "@/lib/agent/agent-api.generated";
 import type { AgentCapabilities } from "@/lib/agent/feature-types";
 import type {
@@ -32,8 +30,7 @@ import type {
 } from "@/lib/agent/camera-roster-types";
 import { delay, jitter, startTime } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
-import { MockAgentClientSigning } from "./client-signing";
-import { getMockConfig, setMockConfigValue } from "./config";
+import { MockAgentClientConfig } from "./client-config";
 import { MOCK_PERIPHERALS } from "./peripherals";
 import { MOCK_PEERS } from "./fleet";
 import { getMockCapabilities } from "./capabilities";
@@ -93,7 +90,7 @@ export function setMockAgentOverride(o: {
 
 // ── MockAgentClient ─────────────────────────────────────────
 
-export class MockAgentClient extends MockAgentClientSigning {
+export class MockAgentClient extends MockAgentClientConfig {
   /** Durable-store reader stand-in for demo mode. Matches the
    * `AgentClient.logging` surface so the LogViewer + Black Box view
    * render with mock data. */
@@ -296,17 +293,6 @@ export class MockAgentClient extends MockAgentClientSigning {
     return commandResponses[key] ?? { success: false, message: `Unknown command: ${cmd}` };
   }
 
-  async restartService(name: string): Promise<ServiceRestart> {
-    await delay(300);
-    const unit = name.startsWith("ados-") ? name : `ados-${name}`;
-    return { status: "ok", message: `Restarted ${unit}`, unit };
-  }
-
-  async restartSupervisor(): Promise<SupervisorRestart> {
-    await delay(100);
-    return { ok: true, message: "ados-supervisor restart scheduled" };
-  }
-
   // ── Peripherals ─────────────────────────────────────────
 
   async getPeripherals(): Promise<PeripheralInfo[]> {
@@ -378,38 +364,6 @@ export class MockAgentClient extends MockAgentClientSigning {
   async getCapabilities(): Promise<AgentCapabilities> {
     await delay(60);
     return getMockCapabilities();
-  }
-
-  // ── Node config (demo) ───────────────────────────────────
-  //
-  // Backs the node-Settings pages: `getConfig` returns the rich demo config
-  // tree, `setConfigValue` writes one dot-path key and the next `getConfig`
-  // reads it back (the optimistic-write + read-back the real /api/config
-  // surface has). One config carries every block; the settings-nav gates hide
-  // the pages that do not apply to a profile.
-
-  async getConfig(): Promise<Record<string, unknown>> {
-    await delay(60);
-    return getMockConfig();
-  }
-
-  async setConfigValue(
-    key: string,
-    value: string,
-  ): Promise<{
-    status?: string;
-    key?: string;
-    value?: unknown;
-    error?: string;
-    persisted?: boolean;
-  }> {
-    await delay(80);
-    const stored = setMockConfigValue(key, value);
-    // The real agent reports whether the value reached disk, and the GCS
-    // refuses to call a RAM-only write "Saved". The demo document is in
-    // memory but durable for the session, so it answers the honest `true`
-    // rather than omitting the field.
-    return { status: "ok", key, value: stored, persisted: true };
   }
 
   // ── Setup wizard ─────────────────────────────────────────

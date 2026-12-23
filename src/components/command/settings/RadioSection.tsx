@@ -8,7 +8,8 @@
  * transmitters on one slot reset each other's decoder about once a second), the
  * channel (pairing and hopping own it) and the transmit power (the Link tab's
  * slider owns it live). A channel width is offered only on the userspace
- * driver, and only the widths the paired radio advertises.
+ * driver, and only the widths the paired radio advertises. On a drone a preset
+ * goes to the running radio; the band and the width wait for its next start.
  * @license GPL-3.0-only
  */
 
@@ -20,8 +21,10 @@ import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
 } from "@/stores/agent-capabilities";
+import { tuningWarning } from "@/components/hardware/radio/labels";
+import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import {
-  ConfigIntField,
+  ConfigNumberField,
   ConfigReadonlyRow,
   ConfigSelectField,
   ConfigToggleField,
@@ -29,6 +32,7 @@ import {
 } from "./ConfigFields";
 import { useSettingsForm } from "./SettingsForm";
 import { readConfigPath } from "./use-node-config";
+import { useNodeDirectAgent } from "./use-node-direct-agent";
 
 interface SectionProps {
   /** The live rung comes from this node's own capability slice. */
@@ -48,9 +52,13 @@ const PRESET_FORCED_MCS: Record<string, number> = {
   aggressive: 5,
 };
 
+const PRESET_KEY = "video.wfb.wfb_link_preset";
+
 export function RadioSection({ nodeDeviceId, profile }: SectionProps) {
   const t = useTranslations("nodeSettings.radio");
-  const { config } = useSettingsForm();
+  const tRadio = useTranslations("hardware.radio");
+  const { config, write, refresh, withArmedOverride } = useSettingsForm();
+  const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
   // The running rung, not the configured one, so the operator sees what the
   // transmitter is actually doing.
   const radio = useAgentCapabilitiesStore(
@@ -119,28 +127,22 @@ export function RadioSection({ nodeDeviceId, profile }: SectionProps) {
           .filter(([, bit]) => (peerWidths & (1 << bit)) !== 0)
           .map(([mhz, , label]) => ({ value: String(mhz), label }));
 
-  const linkConfirm = {
-    title: t("linkConfirmTitle"),
-    message: t("linkConfirmMessage"),
-    confirmLabel: t("linkConfirmAction"),
+  // The drone's radio takes a preset while it runs. When it does not answer,
+  // the value is stored for its next start instead.
+  const setPresetNow = async (next: string) => {
+    if (!client) return write(PRESET_KEY, next);
+    const { warnings } = await withArmedOverride((force) => client.setVideoConfig({ preset: next }, { force }));
+    if (warnings?.includes("radio_unavailable")) return write(PRESET_KEY, next);
+    const readBack = await refresh();
+    if (warnings?.length) throw new AgentWriteRefusal(tuningWarning(tRadio, warnings));
+    return readBack;
   };
   const reading = (value: string | null) => value ?? t("noReading");
 
   return (
     <CardPairs>
       <Card title={t("fleetTitle")}>
-        <ConfigIntField
-          configKey="video.wfb.fleet_id"
-          label={t("fleetIdLabel")}
-          help={t("fleetIdHint")}
-          min={1}
-          max={65535}
-          confirm={{
-            title: t("fleetIdConfirmTitle"),
-            message: t("fleetIdConfirmMessage"),
-            confirmLabel: t("fleetIdConfirmAction"),
-          }}
-        />
+        <ConfigNumberField configKey="video.wfb.fleet_id" label={t("fleetIdLabel")} help={t("fleetIdHint")} />
         {/* Slot 0 is the ground station's own slot. On a drone it means the
             ground station never issued one, and the radio refuses to start
             a drone without a slot. */}
@@ -166,29 +168,18 @@ export function RadioSection({ nodeDeviceId, profile }: SectionProps) {
 
       <Card title={t("linkTitle")}>
         <ConfigSelectField
-          configKey="video.wfb.wfb_link_preset"
+          configKey={PRESET_KEY}
           label={t("presetLabel")}
           help={t("presetHint")}
           options={presetOptions}
-          confirm={() => linkConfirm}
+          write={isDrone ? setPresetNow : undefined}
+          live={isDrone && client !== null}
         />
-        <ConfigSelectField
-          configKey="video.wfb.band"
-          label={t("bandLabel")}
-          help={t("bandHint")}
-          options={bandOptions}
-          confirm={() => linkConfirm}
-        />
+        <ConfigSelectField configKey="video.wfb.band" label={t("bandLabel")} help={t("bandHint")} options={bandOptions} />
         <ConfigToggleField configKey="video.wfb.auto_hop_enabled" label={t("autoHopLabel")} help={t("autoHopHint")} />
         <ConfigToggleField configKey="video.wfb.adaptive_bitrate_enabled" label={t("adaptiveLabel")} help={t("adaptiveHint")} />
         {widthOptions.length > 0 && (
-          <ConfigSelectField
-            configKey="video.wfb.width_mhz"
-            label={t("widthLabel")}
-            help={t("widthHint")}
-            options={widthOptions}
-            confirm={() => linkConfirm}
-          />
+          <ConfigSelectField configKey="video.wfb.width_mhz" label={t("widthLabel")} help={t("widthHint")} options={widthOptions} />
         )}
       </Card>
 
@@ -208,7 +199,7 @@ export function RadioSection({ nodeDeviceId, profile }: SectionProps) {
             {/* The cap is why a strong link can sit at a low rung: policy, not
                 a degraded link. It is the one rung decision left to the
                 operator once the ladder owns the rest. */}
-            <ConfigIntField configKey="video.wfb.adaptive_mcs_max" label={t("mcsCapLabel")} help={t("mcsCapHint")} min={1} max={5} />
+            <ConfigNumberField configKey="video.wfb.adaptive_mcs_max" label={t("mcsCapLabel")} help={t("mcsCapHint")} />
           </>
         ) : (
           <>
@@ -219,7 +210,7 @@ export function RadioSection({ nodeDeviceId, profile }: SectionProps) {
                 value={t("mcsPresetValue", { mcs: presetMcs, preset: presetName })}
               />
             ) : (
-              <ConfigIntField configKey="video.wfb.mcs_index" label={t("mcsLabel")} help={t("mcsHint")} min={0} max={7} />
+              <ConfigNumberField configKey="video.wfb.mcs_index" label={t("mcsLabel")} help={t("mcsHint")} />
             )}
             <ReadoutRow label={t("mcsLiveLabel")} help={t("mcsLiveHint")} value={reading(liveRung)} />
           </>

@@ -19,6 +19,7 @@ import { useToast } from "@/components/ui/toast";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
+import { startPoll } from "@/lib/poll";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
 
 const STATUS_POLL_MS = 10000;
@@ -111,16 +112,7 @@ export function useWifiClient(nodeDeviceId: string | null) {
       setStatusFailed(false);
       return;
     }
-    let cancelled = false;
-    const tick = () => {
-      if (!cancelled) void refresh();
-    };
-    tick();
-    const timer = setInterval(tick, STATUS_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
+    return startPoll({ fn: refresh, intervalMs: STATUS_POLL_MS });
   }, [ctx, refresh]);
 
   // Clear every field that carries the previous agent's state whenever the

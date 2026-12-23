@@ -51,6 +51,15 @@ vi.mock("@/hooks/use-forget-node", () => ({ useForgetNode: () => vi.fn() }));
 vi.mock("@/hooks/use-node-plugin-pages", () => ({
   useNodePluginPages: () => ({ agentPages: [], surfaces: [] }),
 }));
+// The same goes for the demo's aircraft setup, which one header chip loads.
+vi.mock("../NodeHeaderChips", () => ({
+  NodeIdentityChips: () => null,
+  NodeFcChip: () => null,
+  NodeBatteryChip: () => null,
+  AircraftSetupChip: () => null,
+  NodeConnectChip: () => null,
+  NodeSimChip: () => null,
+}));
 
 vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
@@ -74,6 +83,7 @@ vi.mock("@/stores/node-registry/use-fleet-drones", async (importOriginal) =>
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
+import { useParamSafetyStore } from "@/stores/param-safety-store";
 import type { NodeEntry } from "@/stores/node-registry/types";
 import type { FleetDrone } from "@/lib/types";
 import type { DroneProtocol } from "@/lib/protocol/types";
@@ -91,7 +101,7 @@ beforeEach(() => {
   setFixtureFleet({
     drones: [{ id: DRONE, name: DRONE, status: "online", profile: "drone" } as unknown as FleetDrone],
   });
-  const protocol = { isConnected: true, reboot } as unknown as DroneProtocol;
+  const protocol = { isConnected: true, reboot, facets: { msp: {} } } as unknown as DroneProtocol;
   useDroneManager.setState({
     drones: new Map([
       [DRONE, { id: DRONE, protocol, vehicleInfo: { firmwareType: "betaflight" } } as unknown as ManagedDrone],
@@ -144,6 +154,20 @@ describe("header Reboot FC", () => {
     });
     expect(reboot).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith("Reboot refused: vehicle is armed", "error");
+  });
+
+  it("clears what waited for the restart once the board takes it", async () => {
+    reboot.mockResolvedValueOnce({ success: true, resultCode: 0, message: "ok" });
+    useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
+    setNodeArm("disarmed");
+    useParamSafetyStore.getState().trackRebootParam(DRONE, "motor_poles");
+    expect(useParamSafetyStore.getState().records.has(DRONE)).toBe(true);
+    render(<NodeDetailPanel droneId={DRONE} onClose={() => {}} />);
+    fireEvent.click(rebootItem());
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "reboot" }));
+    });
+    expect(useParamSafetyStore.getState().records.has(DRONE)).toBe(false);
   });
 
   it("gates on the panel's drone, not the selected drone", () => {

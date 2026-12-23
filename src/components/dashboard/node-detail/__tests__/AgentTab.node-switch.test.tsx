@@ -42,6 +42,7 @@ vi.hoisted(() => {
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (k: string) => k,
+  useLocale: () => "en",
 }));
 
 vi.mock("@/components/ui/toast", () => ({
@@ -63,12 +64,14 @@ vi.mock("../agent/agent-nav-items", () => ({
 const cfg = vi.hoisted(() => ({
   state: {
     config: null as Record<string, unknown> | null,
+    schema: null,
     loading: false,
     readOnly: false,
     accessMode: "direct",
     error: null as string | null,
     refresh: async () => true,
     setValue: (async () => true) as NodeConfig["setValue"],
+    setValues: (async () => ({ landed: [], failure: null, readBack: true })) as NodeConfig["setValues"],
   },
 }));
 

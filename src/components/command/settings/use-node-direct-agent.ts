@@ -16,14 +16,14 @@
  * @license GPL-3.0-only
  */
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import type { AgentClient } from "@/lib/agent/client";
 import { isDemoMode } from "@/lib/utils";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
-import { OFFLINE_THRESHOLD_MS, useClockTick } from "@/lib/agent/freshness";
-import { useClockStore } from "@/stores/clock-store";
+import { OFFLINE_THRESHOLD_MS } from "@/lib/agent/freshness";
+import { subscribeToClock, useClockStore } from "@/stores/clock-store";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 
 /**
@@ -65,30 +65,27 @@ export function useNodeDirectAgent(
   const apiKey = useAgentConnectionStore((s) => s.apiKey);
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
 
-  const node = useNodeRegistryStore((s) =>
-    nodeDeviceId ? s.nodes[nodeIdForDevice(nodeDeviceId)] : undefined,
-  );
-  const statusAt = useCommandFleetStore((s) =>
-    nodeDeviceId ? s.nodeStatuses[nodeDeviceId]?.updatedAt ?? 0 : 0,
-  );
-  // The freshest of the three liveness signals the fleet list also reads:
-  // presence, the FC heartbeat, and the node's status row.
-  const lastSeen = Math.max(
-    node?.presence.lastHeartbeat ?? 0,
-    node?.fc.lastHeartbeat ?? 0,
-    statusAt,
-  );
-  // Re-evaluate once a second so a demo node that goes quiet drops its agent.
-  useClockTick();
-  const now = useClockStore((s) => s.now);
-
   // DEMO-MODE BRANCH (gated on isDemoMode, real fleets unaffected): the demo
   // attaches one mock agent and never sets a focused device id, so the
   // identity gate would detach every simulated node. `useNodeConfig` takes the
-  // same branch. Only a node the demo reaches directly and freshly borrows it.
-  const belongs = isDemoMode()
-    ? demoNodeReachable(node?.presence, lastSeen, now)
-    : !!attachedDeviceId && attachedDeviceId === nodeDeviceId;
+  // same branch. Only a node the demo reaches directly and freshly borrows it,
+  // judged once a second so one that goes quiet drops its agent. The judgement
+  // sits in the selector: a page re-renders when it changes, not every second.
+  const demo = isDemoMode();
+  useEffect(() => (demo ? subscribeToClock() : undefined), [demo]);
+  const demoServes = useClockStore((s) => {
+    if (!demo || nodeDeviceId === null) return false;
+    const node = useNodeRegistryStore.getState().nodes[nodeIdForDevice(nodeDeviceId)];
+    // The freshest of the three liveness signals the fleet list also reads:
+    // presence, the FC heartbeat, and the node's status row.
+    const lastSeen = Math.max(
+      node?.presence.lastHeartbeat ?? 0,
+      node?.fc.lastHeartbeat ?? 0,
+      useCommandFleetStore.getState().nodeStatuses[nodeDeviceId]?.updatedAt ?? 0,
+    );
+    return demoNodeReachable(node?.presence, lastSeen, s.now);
+  });
+  const belongs = demo ? demoServes : !!attachedDeviceId && attachedDeviceId === nodeDeviceId;
 
   return useMemo(
     () => (belongs && agentUrl ? { agentUrl, apiKey, client } : null),

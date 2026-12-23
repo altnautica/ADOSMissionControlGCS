@@ -5,12 +5,15 @@
  * @description An adapter without a hardware MAC takes a new address each
  * boot, which moves the node's IP; the agent pins a stable one. This page holds
  * the two switches and shows the verdict the node reports per adapter. An
- * absent report reads "not reported", never "nothing needs pinning". Pinning
- * one adapter by hand stays on the node (`ados network mac`).
+ * absent report reads "not reported", never "nothing needs pinning". An
+ * adapter can be pinned or unpinned by hand; the node applies it at its next
+ * boot.
  * @license GPL-3.0-only
  */
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
@@ -20,6 +23,8 @@ import {
 } from "@/stores/agent-capabilities";
 import type { MacStabilityAdapter } from "@/lib/agent/feature-types";
 import { ConfigToggleField } from "./ConfigFields";
+import { useSettingsForm } from "./SettingsForm";
+import { useNodeDirectAgent } from "./use-node-direct-agent";
 
 const STATE_CLASS: Record<string, string> = {
   stable: "text-text-secondary",
@@ -29,8 +34,13 @@ const STATE_CLASS: Record<string, string> = {
   disabled: "text-text-secondary",
 };
 
-function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
+/** Pins or unpins (null) one adapter by its interface name; null without a
+ * direct connection to the node. */
+type SetPin = ((iface: string, mac: string | null) => Promise<boolean>) | null;
+
+function AdapterCard({ adapter, setPin }: { adapter: MacStabilityAdapter; setPin: SetPin }) {
   const t = useTranslations("nodeSettings.macPin");
+  const [busy, setBusy] = useState(false);
   const state = adapter.state ?? "stable";
 
   // Known states map to translated labels; a forward-versioned state string
@@ -66,6 +76,17 @@ function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
   })();
 
   const title = adapter.name || adapter.vidpid || t("adapterFallbackName");
+  const iface = adapter.name;
+  const mac = adapter.lastSeenMac ?? null;
+  // An address the hardware holds needs no pin; without an interface name or an
+  // address there is nothing to ask the node for.
+  const pinnable = !!iface && (!!adapter.pinnedMac || (state !== "stable" && mac !== null));
+  const change = async () => {
+    if (!iface || !setPin) return;
+    setBusy(true);
+    await setPin(iface, adapter.pinnedMac ? null : mac);
+    setBusy(false);
+  };
 
   return (
     <div className="rounded-md bg-bg-tertiary/50 p-3">
@@ -96,19 +117,26 @@ function AdapterCard({ adapter }: { adapter: MacStabilityAdapter }) {
           <StatRow label={t("sourceLabel")} value={sourceLabel} />
         ) : null}
       </div>
-      {state === "candidate" ? (
-        <p className="mt-2 text-2xs text-status-warning">
-          {t("candidateHint")}{" "}
-          <code className="font-mono">
-            ados network mac pin {adapter.name ?? "<iface>"}
-          </code>
-        </p>
-      ) : null}
+      {state === "candidate" && <p className="mt-2 text-2xs text-status-warning">{t("candidateHint")}</p>}
       {adapter.deferredReason ? (
         <p className="mt-2 text-2xs text-status-warning">
           {t("deferredReason", { reason: adapter.deferredReason })}
         </p>
       ) : null}
+      {pinnable && (
+        <div className="mt-2 flex justify-end">
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={busy}
+            disabled={setPin === null}
+            title={setPin === null ? t("pinRequiresLan") : undefined}
+            onClick={() => void change()}
+          >
+            {t(adapter.pinnedMac ? "unpin" : "pin")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -118,6 +146,14 @@ export function MacPinSection({ nodeDeviceId }: {
   nodeDeviceId: string | null;
 }) {
   const t = useTranslations("nodeSettings.macPin");
+  const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
+  const { apply, withArmedOverride } = useSettingsForm();
+  const setPin: SetPin = client && ((iface, mac) =>
+    apply(async () => {
+      await withArmedOverride((force): Promise<unknown> =>
+        mac === null ? client.unpinMac(iface, { force }) : client.pinMac(iface, mac, { force }),
+      );
+    }));
   // The per-adapter verdicts ride the node's status feed (LAN full-status or
   // the cloud heartbeat), so the list works over either transport.
   const adapters = useAgentCapabilitiesStore(
@@ -128,16 +164,7 @@ export function MacPinSection({ nodeDeviceId }: {
     <CardPairs>
       <Card title={t("pinningTitle")}>
         <ConfigToggleField configKey="network.mac_pin.enabled" label={t("enabledLabel")} help={t("enabledHint")} />
-        <ConfigToggleField
-          configKey="network.mac_pin.apply_live_allowed"
-          label={t("applyLiveLabel")}
-          help={t("applyLiveHint")}
-          confirm={(on) => on ? {
-            title: t("applyLiveConfirmTitle"),
-            message: t("applyLiveConfirmMessage"),
-            confirmLabel: t("applyLiveConfirmAction"),
-          } : null}
-        />
+        <ConfigToggleField configKey="network.mac_pin.apply_live_allowed" label={t("applyLiveLabel")} help={t("applyLiveHint")} />
       </Card>
       <Card
         title={t("adaptersTitle")}
@@ -147,7 +174,7 @@ export function MacPinSection({ nodeDeviceId }: {
         bodyClassName="gap-2"
       >
         {adapters?.map((a, idx) => (
-          <AdapterCard key={a.usbPath || a.name || a.vidpid || String(idx)} adapter={a} />
+          <AdapterCard key={a.usbPath || a.name || a.vidpid || String(idx)} adapter={a} setPin={setPin} />
         ))}
       </Card>
     </CardPairs>

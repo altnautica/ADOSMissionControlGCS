@@ -15,7 +15,8 @@ import type { FcPageEntry } from "@/components/fc/pages";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { revealIn } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
-import { buildSearchIndex, searchItems, type SearchItem } from "./search-index";
+import { searchItems, type SearchItem } from "@/lib/search-items";
+import { buildSearchIndex } from "./search-index";
 import { useVehicleParams } from "./use-vehicle-params";
 import { firmwareFamily, type GateVehicle } from "./vehicle-gate";
 

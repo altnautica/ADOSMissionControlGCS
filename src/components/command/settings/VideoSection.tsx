@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import {
-  ConfigIntField,
+  ConfigNumberField,
   ConfigReadonlyRow,
   ConfigSelectField,
   ConfigToggleField,
@@ -189,13 +189,7 @@ export function VideoSection() {
             readNum(config, "video.camera.fps"),
           )}
         />
-        <ConfigIntField
-          configKey="video.camera.bitrate_kbps"
-          label={t("bitrateLabel")}
-          help={t("bitrateHint")}
-          min={250}
-          max={20000}
-        />
+        <ConfigNumberField configKey="video.camera.bitrate_kbps" label={t("bitrateLabel")} help={t("bitrateHint")} />
       </Card>
       <Card title={t("orientationTitle")} help={t("orientationHint")}>
         <ConfigSelectField

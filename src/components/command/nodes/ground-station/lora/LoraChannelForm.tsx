@@ -3,74 +3,72 @@
 /**
  * @module ground-station/lora/LoraChannelForm
  * @description Channel and power settings inside the active plan: frequency,
- * ERP and spreading factor. The agent rejects values outside the plan with
- * `E_LORA_OUT_OF_PLAN`; this form only checks that each field is a number.
+ * ERP and spreading factor. Edits wait in the page's change bar and are sent
+ * together. The agent rejects values outside the plan with
+ * `E_LORA_OUT_OF_PLAN`; the fields check what does not depend on the plan.
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DraftInput, useNumberError } from "@/components/command/settings/DraftFields";
+import { useDraftGroup } from "@/components/command/settings/SettingsForm";
 import type { LoraChannel, LoraUpdate } from "@/lib/api/ground-station-api";
 
-interface LoraChannelFormProps {
-  channel: LoraChannel | null;
-  writeLock: string | null;
-  applying: boolean;
-  onApply: (body: LoraUpdate) => void;
+const GROUP = "lora-channel";
+
+/** Saves the channel fields. Lives with the card, not the fields, so an edit
+ * can still be saved after the settings are folded away. */
+export function useLoraChannelDraft(channel: LoraChannel | null, onSave: (body: LoraUpdate) => Promise<void>): void {
+  useDraftGroup(GROUP, (values) => {
+    const of = (id: string, current: number | null | undefined) =>
+      values[id] === undefined ? (current ?? undefined) : Number(values[id]);
+    return onSave({
+      freq_mhz: of("lora.freq", channel?.freq_mhz),
+      erp_mw: of("lora.erp", channel?.erp_mw),
+      sf: of("lora.sf", channel?.sf),
+    });
+  });
 }
 
-const draft = (v: number | null | undefined) => (typeof v === "number" ? String(v) : "");
+const text = (v: number | null | undefined) => (typeof v === "number" ? String(v) : "");
 
-export function LoraChannelForm({ channel, writeLock, applying, onApply }: LoraChannelFormProps) {
+export function LoraChannelForm({ channel, writeLock }: { channel: LoraChannel | null; writeLock: string | null }) {
   const t = useTranslations("groundStationLanes.lora.channel");
-  const [freq, setFreq] = useState(draft(channel?.freq_mhz));
-  const [erp, setErp] = useState(draft(channel?.erp_mw));
-  const [sf, setSf] = useState(draft(channel?.sf));
-
-  const freqN = Number(freq);
-  const erpN = Number(erp);
-  const sfN = Number(sf);
-  const valid =
-    freq.trim() !== "" && Number.isFinite(freqN) && freqN > 0 &&
-    erp.trim() !== "" && Number.isFinite(erpN) && erpN > 0 &&
-    Number.isInteger(sfN) && sfN >= 7 && sfN <= 12;
+  const numberError = useNumberError();
+  const field = { numeric: true, keep: true, group: GROUP, disabled: writeLock !== null };
 
   return (
-    <div className="mt-3 flex flex-col gap-2 border-t border-border-default pt-3">
-      <div className="grid grid-cols-3 gap-2">
-        <Input label={t("freqLabel")} unit="MHz" type="number" step={0.001} value={freq} onChange={(e) => setFreq(e.target.value)} />
-        <Input
-          label={t("erpLabel")}
-          unit="mW"
-          type="number"
-          min={1}
-          max={channel?.max_erp_mw ?? undefined}
-          value={erp}
-          onChange={(e) => setErp(e.target.value)}
-        />
-        <Input label={t("sfLabel")} type="number" min={7} max={12} value={sf} onChange={(e) => setSf(e.target.value)} />
-      </div>
-      {writeLock ? (
-        <p className="flex items-start gap-1.5 text-2xs text-status-warning">
+    <div className="mt-3 border-t border-border-default pt-3">
+      <DraftInput
+        {...field}
+        id="lora.freq"
+        label={t("freqLabel")}
+        unit="MHz"
+        current={text(channel?.freq_mhz)}
+        validate={(v) => numberError(v, { type: "number", integer: false, above: 0 })}
+      />
+      <DraftInput
+        {...field}
+        id="lora.erp"
+        label={t("erpLabel")}
+        unit="mW"
+        current={text(channel?.erp_mw)}
+        validate={(v) => numberError(v, { type: "number", integer: false, above: 0, max: channel?.max_erp_mw ?? undefined })}
+      />
+      <DraftInput
+        {...field}
+        id="lora.sf"
+        label={t("sfLabel")}
+        current={text(channel?.sf)}
+        validate={(v) => numberError(v, { type: "number", integer: true, min: 7, max: 12 })}
+      />
+      {writeLock && (
+        <p className="mt-1 flex items-start gap-1.5 text-2xs text-status-warning">
           <Lock size={12} className="mt-px shrink-0" />
           {writeLock}
         </p>
-      ) : !valid ? (
-        <p className="text-2xs text-text-tertiary">{t("invalid")}</p>
-      ) : null}
-      <div>
-        <Button
-          size="sm"
-          loading={applying}
-          disabled={writeLock !== null || !valid || applying}
-          onClick={() => onApply({ freq_mhz: freqN, erp_mw: erpN, sf: sfN })}
-        >
-          {t("apply")}
-        </Button>
-      </div>
+      )}
     </div>
   );
 }

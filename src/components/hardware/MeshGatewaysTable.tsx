@@ -12,6 +12,9 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
+import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
+import type { MeshGatewayPreferenceUpdate } from "@/lib/api/ground-station-api";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { meshApiFromAgent } from "@/lib/api/ground-station/mesh-source";
@@ -24,19 +27,22 @@ export function MeshGatewaysTable() {
   const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
   const apiKey = useAgentConnectionStore((s) => s.apiKey);
 
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
+
   const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
 
-  const onPin = async (mac: string) => {
+  /** A failure is the store's to show; a declined armed prompt sent nothing. */
+  const prefer = async (update: MeshGatewayPreferenceUpdate) => {
     const api = meshApiFromAgent(agentUrl, apiKey);
     if (!api) return;
-    await pinMeshGateway(api, { mode: "pinned", pinned_mac: mac });
+    try {
+      await withArmedOverride((force) => pinMeshGateway(api, update, { force }));
+    } catch (err) {
+      if (!(err instanceof AgentArmedRefusal)) throw err;
+    }
   };
-
-  const onAuto = async () => {
-    const api = meshApiFromAgent(agentUrl, apiKey);
-    if (!api) return;
-    await pinMeshGateway(api, { mode: "auto" });
-  };
+  const onPin = (mac: string) => prefer({ mode: "pinned", pinned_mac: mac });
+  const onAuto = () => prefer({ mode: "auto" });
 
   const moveFocus = (from: number, delta: number) => {
     const next = from + delta;
@@ -141,6 +147,7 @@ export function MeshGatewaysTable() {
         </tbody>
       </table>
       </div>
+      {armedOverrideDialog}
     </Card>
   );
 }

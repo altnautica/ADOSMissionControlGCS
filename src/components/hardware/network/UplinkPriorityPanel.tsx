@@ -2,12 +2,14 @@
 
 /**
  * @module UplinkPriorityPanel
- * @description Drag-to-reorder uplink priority list, recent failover
- * timeline, and the share-uplink-with-AP-clients toggle.
+ * @description Drag-to-reorder uplink priority list, whose new order waits in
+ * the page's change bar, the recent failover timeline, and the
+ * share-uplink-with-AP-clients toggle.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
+import { useDraftField } from "@/components/command/settings/SettingsForm";
 import { UplinkPriorityList, useUplinkLabel } from "@/components/hardware/UplinkPriorityList";
 import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
@@ -35,20 +37,28 @@ interface UplinkState {
 interface Props {
   uplink: UplinkState;
   shareEnabled: boolean;
-  onPriorityChange: (next: string[]) => void;
+  /** Sends a new order; rejects when it did not land. */
+  onSavePriority: (next: string[]) => Promise<void>;
   onShareToggle: (next: boolean) => void;
 }
 
 export function UplinkPriorityPanel({
   uplink,
   shareEnabled,
-  onPriorityChange,
+  onSavePriority,
   onShareToggle,
 }: Props) {
   const t = useTranslations("hardware.uplinkPriorityPanel");
   const uplinkLabel = useUplinkLabel();
   useClockTick();
   const recentFailovers = uplink.failover_log.slice(0, 5);
+  const order = useDraftField({
+    id: "uplink-priority",
+    label: t("uplinkPriority"),
+    current: uplink.priority.join(","),
+    describe: (text) => text.split(",").map(uplinkLabel).join(" › "),
+    write: (text) => onSavePriority(text.split(",")),
+  });
 
   return (
     <>
@@ -72,7 +82,12 @@ export function UplinkPriorityPanel({
             {t("routeNotApplied", { uplink: uplinkLabel(uplink.active) })}
           </p>
         )}
-        <UplinkPriorityList priority={uplink.priority} active={uplink.active} onChange={onPriorityChange} />
+        <UplinkPriorityList
+          priority={order.value === "" ? [] : order.value.split(",")}
+          active={uplink.active}
+          onChange={(next) => order.onChange(next.join(","))}
+          disabled={order.saving}
+        />
         <div>
           <div className="mb-1 text-2xs text-text-tertiary">{t("last5Failovers")}</div>
           {recentFailovers.length === 0 ? (

@@ -17,7 +17,6 @@ import {
   MavlinkRoutingSection,
   parseEndpoints,
 } from "@/components/command/settings/MavlinkRoutingSection";
-import { parseBoundedInt } from "@/components/command/settings/ConfigFields";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialConnection = useAgentConnectionStore.getState();
@@ -98,19 +97,6 @@ describe("parseEndpoints", () => {
       { type: "websocket", host: "0.0.0.0", port: 8765, enabled: true },
       { type: null, host: null, port: null, enabled: true },
     ]);
-  });
-});
-
-describe("parseBoundedInt", () => {
-  it("accepts whole numbers in range and rejects the rest", () => {
-    expect(parseBoundedInt("42", 1, 255)).toBe(42);
-    expect(parseBoundedInt(" 255 ", 1, 255)).toBe(255);
-    expect(parseBoundedInt("0", 1, 255)).toBeNull();
-    expect(parseBoundedInt("256", 1, 255)).toBeNull();
-    expect(parseBoundedInt("-1", 1, 255)).toBeNull();
-    expect(parseBoundedInt("1.5", 1, 255)).toBeNull();
-    expect(parseBoundedInt("abc", 1, 255)).toBeNull();
-    expect(parseBoundedInt("", 1, 255)).toBeNull();
   });
 });
 

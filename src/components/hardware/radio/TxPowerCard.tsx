@@ -33,7 +33,6 @@ export function TxPowerCard({
   blockedReason,
 }: TxPowerCardProps) {
   const t = useTranslations("hardware.radio");
-  const initialSliderValue = txPowerDbm ?? 5;
   const safeMax = Math.max(1, txPowerMaxDbm);
   return (
     <Card
@@ -45,7 +44,6 @@ export function TxPowerCard({
       <TxPowerSlider
         currentDbm={txPowerDbm}
         maxDbm={safeMax}
-        initialValue={initialSliderValue}
         confirmHostname={hostname}
         onApply={onApply}
         disabled={blockedReason !== undefined}

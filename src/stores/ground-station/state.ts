@@ -145,10 +145,11 @@ export interface GroundStationState {
   applyPrimaryGamepad: (
     api: GroundStationApi,
     deviceId: string,
+    opts?: ArmedOverrideOptions,
   ) => Promise<boolean>;
   scanBluetooth: (api: GroundStationApi, durationS?: number) => Promise<void>;
   pairBluetooth: (api: GroundStationApi, mac: string) => Promise<boolean>;
-  forgetBluetooth: (api: GroundStationApi, mac: string) => Promise<boolean>;
+  forgetBluetooth: (api: GroundStationApi, mac: string, opts?: ArmedOverrideOptions) => Promise<boolean>;
   loadPairedBluetooth: (api: GroundStationApi) => Promise<void>;
   loadDisplay: (api: GroundStationApi) => Promise<void>;
   applyDisplay: (
@@ -207,6 +208,7 @@ export interface GroundStationState {
   pinMeshGateway: (
     api: GroundStationApi,
     update: MeshGatewayPreferenceUpdate,
+    opts?: ArmedOverrideOptions,
   ) => Promise<boolean>;
   openPairingWindow: (
     api: GroundStationApi,

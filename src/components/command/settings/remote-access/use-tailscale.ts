@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { TailscaleStatus } from "@/lib/agent/agent-api.generated";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { isTailnetHostname, isTailnetIpv4 } from "@/lib/agent/host-validation";
+import { startPoll } from "@/lib/poll";
 import { useNodeDirectAgent } from "../use-node-direct-agent";
 
 /** Re-read cadence while idle, and while an install job or login is pending. */
@@ -89,25 +90,19 @@ export function useTailscale(nodeDeviceId: string | null): TailscaleController {
 
   useEffect(() => {
     if (!client) return;
-    let current = true;
-    const load = () => {
-      client
-        .getTailscaleStatus()
-        .then((status) => {
-          if (!current) return;
+    return startPoll({
+      intervalMs: pending ? POLL_BUSY_MS : POLL_IDLE_MS,
+      fn: async (signal) => {
+        try {
+          const status = await client.getTailscaleStatus();
+          if (signal.aborted) return;
           setRead({ client, status, fetchedAt: Date.now() });
           setFailedClient(null);
-        })
-        .catch(() => {
-          if (current) setFailedClient(client);
-        });
-    };
-    load();
-    const timer = setInterval(load, pending ? POLL_BUSY_MS : POLL_IDLE_MS);
-    return () => {
-      current = false;
-      clearInterval(timer);
-    };
+        } catch {
+          if (!signal.aborted) setFailedClient(client);
+        }
+      },
+    });
   }, [client, pending, tick]);
 
   const run = useCallback(

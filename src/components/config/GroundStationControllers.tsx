@@ -18,6 +18,8 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusDot } from "@/components/ui/status-dot";
 import { useToast } from "@/components/ui/toast";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
+import { AgentArmedRefusal, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { useGroundStationPoll } from "@/components/command/nodes/ground-station/use-gs-poll";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
@@ -43,6 +45,16 @@ export function GroundStationControllers() {
   const forgetBluetooth = useGroundStationStore((s) => s.forgetBluetooth);
 
   const { toast } = useToast();
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
+  /** Null when the operator declined to override: nothing was sent. */
+  const guarded = async (attempt: (opts: ArmedOverrideOptions) => Promise<boolean>): Promise<boolean | null> => {
+    try {
+      return await withArmedOverride((force) => attempt({ force }));
+    } catch (err) {
+      if (err instanceof AgentArmedRefusal) return null;
+      throw err;
+    }
+  };
   const [pairOpen, setPairOpen] = useState(false);
   const [forgetTarget, setForgetTarget] = useState<{ mac: string; name: string } | null>(null);
 
@@ -59,12 +71,9 @@ export function GroundStationControllers() {
   const handleSetPrimary = async (deviceId: string) => {
     const client = groundStationApiFromAgent(agentUrl, apiKey);
     if (!client) return;
-    const ok = await applyPrimaryGamepad(client, deviceId);
-    if (ok) {
-      toast(tk("primaryControllerUpdated"), "success");
-    } else {
-      toast(tk("failedToUpdatePrimaryController"), "error");
-    }
+    const ok = await guarded((opts) => applyPrimaryGamepad(client, deviceId, opts));
+    if (ok) toast(tk("primaryControllerUpdated"), "success");
+    else if (ok === false) toast(tk("failedToUpdatePrimaryController"), "error");
   };
 
   const handleForget = async (mac: string, name: string) => {
@@ -73,8 +82,9 @@ export function GroundStationControllers() {
       toast(tk("forgetFailed", { name }), "error");
       return;
     }
-    const ok = await forgetBluetooth(client, mac);
-    toast(ok ? tk("forgotDevice", { name }) : tk("forgetFailed", { name }), ok ? "info" : "error");
+    const ok = await guarded((opts) => forgetBluetooth(client, mac, opts));
+    if (ok) toast(tk("forgotDevice", { name }), "info");
+    else if (ok === false) toast(tk("forgetFailed", { name }), "error");
   };
 
   const formatType = (t: string) => {
@@ -164,6 +174,7 @@ export function GroundStationControllers() {
         confirmLabel={tk("forget")}
         variant="danger"
       />
+      {armedOverrideDialog}
     </>
   );
 }

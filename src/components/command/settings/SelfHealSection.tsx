@@ -2,11 +2,10 @@
 
 /**
  * @module command/settings/SelfHealSection
- * @description The node's own connectivity and camera repairs. Two carry a
- * switch the agent's config exposes; the management-link guardian and the
- * regulatory-domain reconciler always run, so they show state and never a
- * switch that could not write. The activity list reads the node's on-device
- * log store, and says so when that store cannot be reached.
+ * @description The node's own connectivity and camera repairs, each with the
+ * switch its config carries, and what the repairs report now. The activity list
+ * reads the node's on-device log store, and says so when that store cannot be
+ * reached.
  * @license GPL-3.0-only
  */
 
@@ -186,10 +185,11 @@ export function SelfHealSection({ nodeDeviceId }: {
       <Card title={t("repairsTitle")}>
         <ConfigToggleField configKey="network.wifi_selfheal.enabled" label={t("wifiSelfHealLabel")} help={t("wifiSelfHealHint")} />
         <ConfigToggleField configKey="video.usb_recovery.enabled" label={t("cameraRecoveryLabel")} help={t("cameraRecoveryHint")} />
-        <ReadoutRow text label={t("reconcilerTitle")} help={t("reconcilerHint")} value={t("alwaysOn")} />
+        <ConfigToggleField configKey="network.management_link_guardian.enabled" label={t("guardianTitle")} help={t("guardianHint")} />
+        <ConfigToggleField configKey="network.reg_reconciler.enabled" label={t("reconcilerTitle")} help={t("reconcilerHint")} />
       </Card>
       <Card title={t("stateTitle")}>
-        <ReadoutRow text label={t("guardianTitle")} help={t("guardianHint")} value={guardianValue.text} tone={guardianValue.tone} />
+        <ReadoutRow text label={t("guardianStateLabel")} value={guardianValue.text} tone={guardianValue.tone} />
         {guardianRepairNote && <p className="text-xs text-status-warning">{guardianRepairNote}</p>}
         <ReadoutRow text label={t("cameraStateLabel")} value={cameraValue.text} tone={cameraValue.tone} />
       </Card>

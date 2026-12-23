@@ -91,7 +91,7 @@ export const NAV_SECTIONS: NavSectionSpec[] = [
   {
     key: "system",
     labelKey: "nodeSettings.groups.system",
-    items: ["display", "region", "self-heal", "security"],
+    items: ["display", "region", "self-heal", "security", "all-settings"],
   },
   {
     // Logs are a top-level surface on every profile now — "what happened on

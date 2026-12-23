@@ -53,6 +53,8 @@ const OWN_LAN: PairingRecords = {
 const client: AgentConfigClient = {
   getConfig: vi.fn(async () => ({ video: {} })),
   setConfigValue: vi.fn(async () => ({ status: "ok" })),
+  setConfigValues: vi.fn(async () => ({ status: "ok" })),
+  getConfigSchema: vi.fn(async () => ({})),
   applySetup: vi.fn(async () => ({ overall: true, sections: {}, rolled_back: [] })),
 };
 

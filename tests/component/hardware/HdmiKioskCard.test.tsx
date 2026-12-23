@@ -9,18 +9,16 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { renderWithIntl } from "../../helpers/intl-wrapper";
+import { renderSettingsPage } from "../../helpers/settings-form";
 
 const mockClient = {
-  getConfig: vi.fn().mockResolvedValue({}),
-  setConfigValue: vi.fn().mockResolvedValue({ status: "ok" }),
   startTouchCalibration: vi.fn(),
   getTouchCalibrationStatus: vi.fn(),
 };
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ client: mockClient, nodeDeviceId: "gs-1" }),
+    sel({ agentUrl: "http://gs.example.test:8080", apiKey: null, client: mockClient, nodeDeviceId: "gs-1" }),
 }));
 
 const toastFn = vi.fn();
@@ -63,7 +61,7 @@ describe("HdmiKioskCard touch calibration", () => {
       .mockResolvedValueOnce({ calibrated: false, requested: true }) // queued
       .mockResolvedValueOnce({ calibrated: false, requested: false }) // wizard on the panel
       .mockResolvedValue({ calibrated: true, requested: false }); // fit saved
-    renderWithIntl(<HdmiKioskCard nodeDeviceId="gs-1" relayReach={null} />);
+    renderSettingsPage(<HdmiKioskCard nodeDeviceId="gs-1" />);
     await tick(0);
     expect(screen.getByText("Not calibrated")).toBeTruthy();
 
@@ -85,7 +83,7 @@ describe("HdmiKioskCard touch calibration", () => {
       .mockResolvedValueOnce({ calibrated: true, requested: false }) // seed
       .mockResolvedValueOnce({ calibrated: true, requested: true }) // queued
       .mockResolvedValue({ calibrated: true, requested: false }); // taken by the panel
-    renderWithIntl(<HdmiKioskCard nodeDeviceId="gs-1" relayReach={null} />);
+    renderSettingsPage(<HdmiKioskCard nodeDeviceId="gs-1" />);
     await tick(0);
 
     fireEvent.click(screen.getByRole("button", { name: /calibrate touch/i }));
@@ -103,7 +101,7 @@ describe("HdmiKioskCard touch calibration", () => {
     mockClient.getTouchCalibrationStatus
       .mockResolvedValueOnce({ calibrated: false, requested: false })
       .mockResolvedValue({ calibrated: false, requested: true });
-    renderWithIntl(<HdmiKioskCard nodeDeviceId="gs-1" relayReach={null} />);
+    renderSettingsPage(<HdmiKioskCard nodeDeviceId="gs-1" />);
     await tick(0);
 
     fireEvent.click(screen.getByRole("button", { name: /calibrate touch/i }));
@@ -115,23 +113,5 @@ describe("HdmiKioskCard touch calibration", () => {
       "warning",
     );
     expect(screen.queryByText(/Wizard requested/)).toBeNull();
-  });
-});
-
-describe("HdmiKioskCard kiosk page", () => {
-  it("says the page could not be read and keeps the field locked until a retry reads it", async () => {
-    mockClient.getTouchCalibrationStatus.mockResolvedValue({ calibrated: false, requested: false });
-    mockClient.getConfig
-      .mockRejectedValueOnce(new Error("timed out"))
-      .mockResolvedValueOnce({ ground_station: { kiosk: { target_url: "http://localhost:9000/" } } });
-    renderWithIntl(<HdmiKioskCard nodeDeviceId="gs-1" relayReach={null} />);
-    await tick(0);
-    expect(screen.getByRole("alert").textContent).toContain("timed out");
-    expect((screen.getByLabelText("Kiosk page") as HTMLInputElement).disabled).toBe(true);
-
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await tick(0);
-    expect((screen.getByLabelText("Kiosk page") as HTMLInputElement).value).toBe("http://localhost:9000/");
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

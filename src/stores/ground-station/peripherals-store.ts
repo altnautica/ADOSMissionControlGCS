@@ -40,6 +40,7 @@ import type {
   GroundStationApi,
   PeripheralDetail,
 } from "@/lib/api/ground-station-api";
+import { AgentArmedRefusal, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 
 export interface PeripheralsSlice {
   pic: PicSliceShape;
@@ -58,13 +59,16 @@ export interface PeripheralsSlice {
   pollPicHeartbeat: (api: GroundStationApi, clientId: string) => () => void;
   subscribePicWs: (api: GroundStationApi) => () => void;
   loadGamepads: (api: GroundStationApi) => Promise<void>;
+  /** This and `forgetBluetooth` reject only with `AgentArmedRefusal` (the
+   * vehicle is armed and `opts.force` is unset), which the caller answers. */
   applyPrimaryGamepad: (
     api: GroundStationApi,
     deviceId: string,
+    opts?: ArmedOverrideOptions,
   ) => Promise<boolean>;
   scanBluetooth: (api: GroundStationApi, durationS?: number) => Promise<void>;
   pairBluetooth: (api: GroundStationApi, mac: string) => Promise<boolean>;
-  forgetBluetooth: (api: GroundStationApi, mac: string) => Promise<boolean>;
+  forgetBluetooth: (api: GroundStationApi, mac: string, opts?: ArmedOverrideOptions) => Promise<boolean>;
   loadPairedBluetooth: (api: GroundStationApi) => Promise<void>;
   loadDisplay: (api: GroundStationApi) => Promise<void>;
   applyDisplay: (
@@ -125,10 +129,11 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
     }
   },
 
-  applyPrimaryGamepad: async (api, deviceId) => {
+  applyPrimaryGamepad: async (api, deviceId, opts) => {
     try {
-      await api.setPrimaryGamepad(deviceId);
+      await api.setPrimaryGamepad(deviceId, opts);
     } catch (err) {
+      if (err instanceof AgentArmedRefusal) throw err;
       const { message } = errorMessage(err);
       set({ lastError: message });
       return false;
@@ -140,7 +145,7 @@ export const createPeripheralsSlice: GroundStationSliceCreator<PeripheralsSlice>
 
   scanBluetooth: (api, durationS) => scanBluetooth(api, durationS, set, get),
   pairBluetooth: (api, mac) => pairBluetooth(api, mac, set, get),
-  forgetBluetooth: (api, mac) => forgetBluetooth(api, mac, set, get),
+  forgetBluetooth: (api, mac, opts) => forgetBluetooth(api, mac, opts, set, get),
   loadPairedBluetooth: (api) => loadPairedBluetooth(api, set, get),
 
   loadDisplay: async (api) => {

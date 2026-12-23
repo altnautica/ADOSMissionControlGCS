@@ -12,6 +12,7 @@ import type {
   PeripheralDetail,
   PeripheralListResponse,
 } from "./types";
+import { withForceQuery, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import type { RcSettings } from "@/lib/input/rc-transmitter";
 import { gsRequest, type RequestContext } from "./request";
 
@@ -47,16 +48,15 @@ export function pairBluetooth(ctx: RequestContext, mac: string): Promise<Bluetoo
   });
 }
 
+/** Refused with `AgentArmedRefusal` while the carried vehicle is armed unless
+ * `opts.force` is set, as are the two input writes below. */
 export function forgetBluetooth(
   ctx: RequestContext,
   mac: string,
+  opts?: ArmedOverrideOptions,
 ): Promise<BluetoothForgetResult> {
-  const encoded = encodeURIComponent(mac);
-  return gsRequest<BluetoothForgetResult>(
-    ctx,
-    `/api/v1/ground-station/bluetooth/${encoded}`,
-    { method: "DELETE" },
-  );
+  const path = `/api/v1/ground-station/bluetooth/${encodeURIComponent(mac)}`;
+  return gsRequest<BluetoothForgetResult>(ctx, withForceQuery(path, opts), { method: "DELETE" });
 }
 
 export function getPairedBluetooth(ctx: RequestContext): Promise<BluetoothPairedList> {
@@ -76,8 +76,9 @@ export function listGamepads(ctx: RequestContext): Promise<GamepadList> {
 export function setPrimaryGamepad(
   ctx: RequestContext,
   deviceId: string,
+  opts?: ArmedOverrideOptions,
 ): Promise<{ primary_id: string; result: unknown }> {
-  return gsRequest(ctx, "/api/v1/ground-station/gamepads/primary", {
+  return gsRequest(ctx, withForceQuery("/api/v1/ground-station/gamepads/primary", opts), {
     method: "PUT",
     body: JSON.stringify({ device_id: deviceId }),
   });
@@ -94,8 +95,9 @@ export function getGroundInput(ctx: RequestContext): Promise<GroundInputState> {
 export function setGroundRc(
   ctx: RequestContext,
   rc: RcSettings,
+  opts?: ArmedOverrideOptions,
 ): Promise<{ ok: true; rc: RcSettings }> {
-  return gsRequest(ctx, "/api/v1/ground-station/input/rc", {
+  return gsRequest(ctx, withForceQuery("/api/v1/ground-station/input/rc", opts), {
     method: "PUT",
     body: JSON.stringify(rc),
   });

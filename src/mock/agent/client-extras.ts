@@ -146,14 +146,6 @@ export class MockAgentClientExtras {
     return DEMO_VIDEO_CONFIG;
   }
 
-  async setVideoConfig(
-    _body: Record<string, number | boolean>,
-    _opts?: { force?: boolean },
-  ): Promise<unknown | null> {
-    await delay(DEMO_LATENCY_MS);
-    return null;
-  }
-
   async getVideoLatency(): Promise<unknown | null> {
     await delay(DEMO_LATENCY_MS);
     return null;

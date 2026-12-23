@@ -2,9 +2,9 @@
 
 /**
  * @module command/settings/AboutSection
- * @description About this node: what it is and which board profile it runs, set
- * at install and shown read-only, and how much its services log. A profile
- * switch is a setup change, so it is not offered here. On somebody's own
+ * @description About this node: its name, what it is and which board profile it
+ * runs, set at install and shown read-only, and how much its services log. A
+ * profile switch is a setup change, so it is not offered here. On somebody's own
  * computer it also says what the install leaves alone.
  * @license GPL-3.0-only
  */
@@ -12,7 +12,7 @@
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
-import { ConfigReadonlyRow, ConfigSelectField } from "./ConfigFields";
+import { ConfigReadonlyRow, ConfigSelectField, ConfigTextField } from "./ConfigFields";
 import type { HostKind } from "./use-node-host";
 
 /** The agent's stored `agent.profile` values, with their label keys. */
@@ -30,7 +30,12 @@ export function AboutSection({ hostKind }: { hostKind: HostKind | null }) {
   return (
     <CardPairs>
       <Card title={t("about.identityTitle")}>
-        <ConfigReadonlyRow text configKey="agent.name" label={t("about.nameLabel")} />
+        <ConfigTextField
+          configKey="agent.name"
+          label={t("about.nameLabel")}
+          help={t("about.nameHint")}
+          validate={(name) => (name === "" ? t("about.nameEmpty") : null)}
+        />
         <ConfigReadonlyRow configKey="agent.device_id" label={t("about.deviceIdLabel")} />
         <ConfigReadonlyRow
           text
@@ -53,6 +58,7 @@ export function AboutSection({ hostKind }: { hostKind: HostKind | null }) {
             { value: "info", label: t("about.logInfo") },
             { value: "warning", label: t("about.logWarning") },
             { value: "error", label: t("about.logError") },
+            { value: "critical", label: t("about.logCritical") },
           ]}
         />
         {/* Read from the board override file, not a config key anyone can write. */}

@@ -3,29 +3,25 @@
 /**
  * @module command/settings/ConfigFields
  * @description The settings-page fields bound to one key of the node's config.
- * A switch or a list writes at once, after its confirmation when it has one;
- * text and numbers are drafts the page saves. A key the node did not report
- * reads as such and cannot be written from a guessed start.
+ * A switch or a list writes at once, after its confirmation when it has one,
+ * unless the page holds it for Save; text and numbers are always held. Ranges,
+ * secrets and the "applies after a restart" mark come from the node's schema.
+ * A key the node did not report reads as such and cannot be written from a
+ * guessed start.
  * @license GPL-3.0-only
  */
 
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { SelectOption } from "@/components/ui/select";
 import { SettingRow, SettingSelect, SettingSwitch } from "@/components/ui/setting-row";
+import type { ConfigLeaf } from "@/lib/agent/config-schema";
 import { cn } from "@/lib/utils";
+import { DraftInput, DraftSelect, DraftToggle, LoadingRow, useNumberError } from "./DraftFields";
+import { configText, useSettingsForm, type FieldWrite, type ReadDraft, type WriteConfirm } from "./SettingsForm";
+import { useConfigConfirm } from "./use-config-confirm";
 import { readConfigPath } from "./use-node-config";
-import {
-  configText, useDraftField, useSettingsForm,
-  type FieldWrite, type ReadDraft, type WriteConfirm,
-} from "./SettingsForm";
-
-const INPUT =
-  "h-7 w-full min-w-0 rounded-md border bg-bg-tertiary px-2 text-xs text-text-primary placeholder:text-text-tertiary focus:border-accent-primary focus-ring disabled:cursor-not-allowed disabled:opacity-50";
-
-/** The confirmation a change to `next` needs, or null when it needs none. */
-export type ConfirmFor<T> = (next: T) => WriteConfirm | null;
 
 interface BaseProps {
   configKey: string;
@@ -35,36 +31,46 @@ interface BaseProps {
   locked?: boolean;
   /** Replaces the plain config write. */
   write?: FieldWrite;
+  /** `write` puts the value to use at once, so the restart mark is not true
+   * of this field. */
+  live?: boolean;
+  /** Hold a switch or a list for Save too, and keep the draft of any field
+   * while a filter hides its row. */
+  staged?: boolean;
 }
 
-/** The row a field shows until the node's config first arrives. */
-function LoadingRow({ label, help }: { label: string; help?: ReactNode }) {
-  return (
-    <SettingRow label={label} help={help}>
-      <span className="h-7 w-full animate-pulse rounded-md bg-bg-tertiary" />
-    </SettingRow>
-  );
+/** Marks where a key is on the page, for a search result to scroll to. */
+function KeyAnchor({ configKey, children }: { configKey: string; children: ReactNode }) {
+  return <div data-config-key={configKey}>{children}</div>;
+}
+
+/** What the node says about a key, and the mark a restart-only one carries. */
+function useLeaf(configKey: string, live = false): { leaf: ConfigLeaf | null; mark: string | undefined } {
+  const t = useTranslations("nodeSettings");
+  const leaf = useSettingsForm().schema?.get(configKey) ?? null;
+  return { leaf, mark: !live && leaf?.restart ? t("restart.mark") : undefined };
 }
 
 /** The write, pending value and confirmation a field that applies at once shares. */
-function useImmediateWrite<T>(write: (next: T) => Promise<boolean | void>, confirmFor?: ConfirmFor<T>) {
-  const { apply } = useSettingsForm();
-  const [pending, setPending] = useState<T | null>(null);
+function useImmediateWrite(configKey: string, ownWrite?: FieldWrite) {
+  const { apply, write } = useSettingsForm();
+  const confirmFor = useConfigConfirm();
+  const [pending, setPending] = useState<string | null>(null);
   // A cancelled confirmation is a true no-op: nothing moved before it.
-  const [asking, setAsking] = useState<{ next: T; copy: WriteConfirm } | null>(null);
-  const run = async (next: T) => {
+  const [asking, setAsking] = useState<{ next: string; copy: WriteConfirm } | null>(null);
+  const run = async (next: string) => {
     setPending(next);
-    await apply(() => write(next));
+    await apply(() => (ownWrite ? ownWrite(next) : write(configKey, next)));
     setPending(null);
   };
   return {
     pending,
-    change: (next: T) => {
-      const copy = confirmFor?.(next) ?? null;
+    change: (next: string) => {
+      const copy = confirmFor(configKey, next);
       if (copy) setAsking({ next, copy });
       else void run(next);
     },
-    dialog: confirmFor && (
+    dialog: (
       <ConfirmDialog
         open={asking !== null}
         variant="danger"
@@ -85,182 +91,177 @@ function useImmediateWrite<T>(write: (next: T) => Promise<boolean | void>, confi
 /** A list bound to a config key. A stored value the list does not carry is
  * added under its raw name, so it never reads as the placeholder. */
 export function ConfigSelectField({
-  configKey, label, help, options, placeholder, locked, write, confirm,
-}: BaseProps & { options: SelectOption[]; placeholder?: string; confirm?: ConfirmFor<string> }) {
+  configKey, label, help, options, placeholder, locked, write, live, staged,
+}: BaseProps & { options: SelectOption[]; placeholder?: string }) {
   const t = useTranslations("nodeSettings");
-  const { config, loading, readOnly, setValue } = useSettingsForm();
-  const { pending, change, dialog } = useImmediateWrite<string>(
-    (next) => (write ? write(next) : setValue(configKey, next)),
-    confirm,
-  );
+  const { config, loading, readOnly } = useSettingsForm();
+  const { mark } = useLeaf(configKey, live);
+  const confirmFor = useConfigConfirm();
+  const { pending, change, dialog } = useImmediateWrite(configKey, write);
   const current = configText(config, configKey);
-  const value = pending ?? current;
   const choices =
     current !== "" && !options.some((o) => o.value === current)
       ? [...options, { value: current, label: current }]
       : options;
+  const shared = { label, help, options: choices, placeholder: placeholder ?? t("notReported"), note: mark };
   if (loading) return <LoadingRow label={label} help={help} />;
+  if (staged) {
+    return (
+      <KeyAnchor configKey={configKey}>
+        <DraftSelect
+          {...shared}
+          keep
+          id={configKey}
+          current={current}
+          disabled={locked}
+          confirm={confirmFor(configKey, "") ?? undefined}
+          write={write}
+        />
+      </KeyAnchor>
+    );
+  }
+  const value = pending ?? current;
   return (
-    <>
+    <KeyAnchor configKey={configKey}>
       <SettingSelect
-        label={label}
-        help={help}
-        options={choices}
+        {...shared}
         value={value}
         onChange={(next) => next !== value && change(next)}
         disabled={readOnly || locked || pending !== null}
-        placeholder={placeholder ?? t("notReported")}
       />
       {dialog}
-    </>
+    </KeyAnchor>
   );
 }
 
 /** A switch bound to a config key. */
-export function ConfigToggleField({
-  configKey, label, help, locked, write, confirm,
-}: BaseProps & { confirm?: ConfirmFor<boolean> }) {
+export function ConfigToggleField({ configKey, label, help, locked, write, live, staged }: BaseProps) {
   const t = useTranslations("nodeSettings");
-  const { config, loading, readOnly, setValue } = useSettingsForm();
-  const { pending, change, dialog } = useImmediateWrite<boolean>((next) => {
-    const text = next ? "true" : "false";
-    return write ? write(text) : setValue(configKey, text);
-  }, confirm);
+  const { config, loading, readOnly } = useSettingsForm();
+  const { mark } = useLeaf(configKey, live);
+  const confirmFor = useConfigConfirm();
+  const { pending, change, dialog } = useImmediateWrite(configKey, write);
   // Several of these switches default to on at the node, so a key it did not
   // report is unknown, not off.
   const raw = readConfigPath(config, configKey);
   const known = typeof raw === "boolean";
   if (loading) return <LoadingRow label={label} help={help} />;
+  if (staged) {
+    return (
+      <KeyAnchor configKey={configKey}>
+        <DraftToggle
+          keep
+          id={configKey}
+          label={label}
+          help={help}
+          current={known ? String(raw) : ""}
+          note={known ? mark : t("notReported")}
+          disabled={locked || !known}
+          // The only value a switch can be moved to is the other one.
+          confirm={confirmFor(configKey, String(raw !== true)) ?? undefined}
+          write={write}
+        />
+      </KeyAnchor>
+    );
+  }
   return (
-    <>
+    <KeyAnchor configKey={configKey}>
       <SettingSwitch
         label={label}
         help={help}
-        note={known ? undefined : t("notReported")}
-        checked={pending ?? raw === true}
-        onChange={change}
+        note={known ? mark : t("notReported")}
+        checked={pending === null ? raw === true : pending === "true"}
+        onChange={(on) => change(on ? "true" : "false")}
         disabled={readOnly || locked || pending !== null || !known}
       />
       {dialog}
-    </>
-  );
-}
-
-/** The input every text and number draft shares. */
-export function DraftInput({
-  id, label, help, current, unit, placeholder, mono, numeric, stacked, disabled, validate, confirm, write,
-}: {
-  id: string;
-  label: string;
-  help?: ReactNode;
-  current: string;
-  unit?: string;
-  placeholder?: string;
-  mono?: boolean;
-  numeric?: boolean;
-  stacked?: boolean;
-  disabled?: boolean;
-  validate?: (value: string, read: ReadDraft) => string | null;
-  confirm?: WriteConfirm;
-  write: FieldWrite;
-}) {
-  const t = useTranslations("ui.changeBar");
-  const inputId = useId();
-  const { readOnly, loading } = useSettingsForm();
-  const field = useDraftField({ id, label, current, unit, validate, confirm, write });
-  if (loading) return <LoadingRow label={label} help={help} />;
-  return (
-    <SettingRow
-      label={label}
-      help={help}
-      htmlFor={inputId}
-      changed={field.changed}
-      error={field.error}
-      note={field.changed ? t("was", { value: current || t("empty") }) : undefined}
-      stacked={stacked}
-    >
-        <div className="flex w-full items-center gap-2">
-          <input
-            id={inputId}
-            type="text"
-            inputMode={numeric ? "numeric" : undefined}
-            value={field.value}
-            placeholder={placeholder}
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(e) => field.onChange(e.target.value)}
-            onKeyDown={field.onKeyDown}
-            disabled={disabled || readOnly || field.saving}
-            aria-invalid={field.error !== null || undefined}
-            className={cn(
-              INPUT,
-              (mono || numeric) && "font-mono tabular-nums",
-              numeric && "text-right",
-              field.error ? "border-status-error" : "border-border-default",
-            )}
-          />
-          {unit && <span className="w-10 shrink-0 text-2xs text-text-tertiary">{unit}</span>}
-        </div>
-    </SettingRow>
+    </KeyAnchor>
   );
 }
 
 /** Text bound to a config key; an empty value clears it. */
 export function ConfigTextField({
-  configKey, label, help, placeholder, validate, stacked, locked, write,
+  configKey, label, help, placeholder, validate, stacked, locked, write, live, staged,
 }: BaseProps & { placeholder?: string; stacked?: boolean; validate?: (value: string, read: ReadDraft) => string | null }) {
-  const { config, setValue } = useSettingsForm();
+  const { config } = useSettingsForm();
+  const { mark } = useLeaf(configKey, live);
+  const confirmFor = useConfigConfirm();
   return (
-    <DraftInput
-      id={configKey}
-      label={label}
-      help={help}
-      current={configText(config, configKey)}
-      placeholder={placeholder}
-      stacked={stacked}
-      disabled={locked}
-      validate={validate}
-      write={write ?? ((value) => setValue(configKey, value))}
-    />
+    <KeyAnchor configKey={configKey}>
+      <DraftInput
+        id={configKey}
+        label={label}
+        help={help}
+        note={mark}
+        current={configText(config, configKey)}
+        placeholder={placeholder}
+        stacked={stacked}
+        disabled={locked}
+        validate={validate}
+        confirm={confirmFor(configKey, "") ?? undefined}
+        write={write}
+        keep={staged}
+      />
+    </KeyAnchor>
   );
 }
 
-/** Parse an operator-typed integer within [min, max]. Null when invalid. */
-export function parseBoundedInt(raw: string, min: number, max: number): number | null {
-  const trimmed = raw.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const n = Number(trimmed);
-  return n < min || n > max ? null : n;
+/** A secret the node never returns: its row says whether one is set, and only
+ * what is typed is written. */
+export function ConfigSecretField({ configKey, label, help, staged }: Pick<BaseProps, "configKey" | "label" | "help" | "staged">) {
+  const t = useTranslations("nodeSettings");
+  const { config } = useSettingsForm();
+  const { mark } = useLeaf(configKey);
+  const confirmFor = useConfigConfirm();
+  const raw = readConfigPath(config, configKey);
+  const state = typeof raw !== "string" ? t("notReported") : raw === "" ? t("secretNotSet") : t("secretSet");
+  return (
+    <KeyAnchor configKey={configKey}>
+      <DraftInput
+        secret
+        id={configKey}
+        label={label}
+        help={help}
+        note={mark}
+        current=""
+        placeholder={state}
+        confirm={confirmFor(configKey, "") ?? undefined}
+        keep={staged}
+      />
+    </KeyAnchor>
+  );
 }
 
-/** An integer bound to a config key. `rule` adds a check against other keys. */
-export function ConfigIntField({
-  configKey, label, help, unit, min, max, rule, confirm, locked, write,
+/** A number bound to a config key, within the range the node declares. `rule`
+ * adds a check against other keys. */
+export function ConfigNumberField({
+  configKey, label, help, unit, rule, locked, write, live, staged,
 }: BaseProps & {
   unit?: string;
-  min: number;
-  max: number;
   rule?: (value: number, read: ReadDraft) => string | null;
-  confirm?: WriteConfirm;
 }) {
-  const t = useTranslations("nodeSettings");
-  const { config, setValue } = useSettingsForm();
+  const { config } = useSettingsForm();
+  const { leaf, mark } = useLeaf(configKey, live);
+  const confirmFor = useConfigConfirm();
+  const numberError = useNumberError();
+  const kind = leaf?.kind.type === "number" ? leaf.kind : null;
   return (
-    <DraftInput
-      numeric
-      id={configKey}
-      label={label}
-      help={help}
-      unit={unit}
-      current={configText(config, configKey)}
-      disabled={locked}
-      confirm={confirm}
-      validate={(text, read) => {
-        const n = parseBoundedInt(text, min, max);
-        return n === null ? t("intInvalid", { min, max }) : (rule?.(n, read) ?? null);
-      }}
-      write={write ?? ((value) => setValue(configKey, value))}
-    />
+    <KeyAnchor configKey={configKey}>
+      <DraftInput
+        numeric
+        id={configKey}
+        label={label}
+        help={help}
+        unit={unit}
+        note={mark}
+        current={configText(config, configKey)}
+        disabled={locked}
+        confirm={confirmFor(configKey, "") ?? undefined}
+        validate={(text, read) => numberError(text, kind) ?? rule?.(Number(text), read) ?? null}
+        write={write}
+        keep={staged}
+      />
+    </KeyAnchor>
   );
 }
 
@@ -278,17 +279,17 @@ export function ReadoutRow({ label, help, value, text, tone }: {
   if (loading) return <LoadingRow label={label} help={help} />;
   return (
     <SettingRow label={label} help={help}>
-        <span
-          className={cn(
-            "min-w-0 text-right text-xs break-words",
-            value === null
-              ? "text-text-tertiary"
-              : tone === "error" ? "text-status-error" : tone === "warning" ? "text-status-warning" : "text-text-primary",
-            value !== null && !text && "font-mono tabular-nums",
-          )}
-        >
-          {value ?? t("notReported")}
-        </span>
+      <span
+        className={cn(
+          "min-w-0 text-right text-xs break-words",
+          value === null
+            ? "text-text-tertiary"
+            : tone === "error" ? "text-status-error" : tone === "warning" ? "text-status-warning" : "text-text-primary",
+          value !== null && !text && "font-mono tabular-nums",
+        )}
+      >
+        {value ?? t("notReported")}
+      </span>
     </SettingRow>
   );
 }
@@ -305,5 +306,9 @@ export function ConfigReadonlyRow({ configKey, label, help, format, text, warn }
   const { config } = useSettingsForm();
   const raw = readConfigPath(config, configKey);
   const value = format && config ? format(raw) : configText(config, configKey) || null;
-  return <ReadoutRow label={label} help={help} value={value} text={text} tone={warn?.(raw) ? "warning" : undefined} />;
+  return (
+    <KeyAnchor configKey={configKey}>
+      <ReadoutRow label={label} help={help} value={value} text={text} tone={warn?.(raw) ? "warning" : undefined} />
+    </KeyAnchor>
+  );
 }

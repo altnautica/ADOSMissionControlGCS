@@ -28,6 +28,10 @@
  * (`reachedVia`, and whether the relaying ground node is LAN-paired here) that
  * this hook has no clean access to, while the caller already carries it on
  * `SurfaceContext`.
+ *
+ * The node's config schema is read once beside the document: it says what each
+ * setting takes and which of them wait for a restart, and every write notes
+ * the restarts it left owing.
  * @license GPL-3.0-only
  */
 
@@ -38,12 +42,14 @@ import { isDemoMode } from "@/lib/utils";
 import {
   configAccessFrom,
   directClientForNode,
+  getConfigSchemaViaAccess,
   getConfigViaAccess,
   resolveConfigProxyTarget,
-  setConfigValueViaAccess,
   type ConfigAccess,
 } from "@/lib/agent/config-access";
-import { configWriteFailure } from "@/lib/agent/config-write";
+import { writeConfigChanges } from "@/lib/agent/config-batch";
+import { flattenConfigSchema, type ConfigSchema } from "@/lib/agent/config-schema";
+import type { ConfigChange } from "@/lib/agent/config-write";
 import {
   AgentHttpError,
   describeAgentError,
@@ -51,6 +57,7 @@ import {
 } from "@/lib/agent/agent-client/transport";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import { useStableRelayReach } from "@/hooks/use-stable-relay-reach";
+import { usePendingRestartStore } from "./pending-restart-store";
 
 /** Read a dot-separated path (e.g. `network.hotspot.enabled`) out of a nested
  * config object. Returns `undefined` when any segment is missing, so a surface
@@ -83,6 +90,23 @@ export type SetConfigValue = (
   opts?: ArmedOverrideOptions,
 ) => Promise<boolean>;
 
+/** What a save of several keys came to. */
+export interface SavedConfig {
+  /** The keys the node stored. */
+  landed: string[];
+  /** Why the rest did not land; null when all did. */
+  failure: unknown;
+  /** The stored values were read back from the node. */
+  readBack: boolean;
+}
+
+/** Write several dot-path keys as one save. Rejects only when the vehicle is
+ * armed and the override is not set. */
+export type SetConfigValues = (
+  changes: readonly ConfigChange[],
+  opts?: ArmedOverrideOptions,
+) => Promise<SavedConfig>;
+
 export interface NodeConfig {
   /** The redacted config object from the agent, or null before it loads /
    * when no transport reaches the node. A failed background re-read keeps the
@@ -111,6 +135,9 @@ export interface NodeConfig {
    * the agent rejects the value, and when it could not write its config file
    * (`persisted: false`), naming the node's reason. */
   setValue: SetConfigValue;
+  setValues: SetConfigValues;
+  /** What each key takes, or null until (or unless) the node says. */
+  schema: ConfigSchema | null;
 }
 
 /**
@@ -133,6 +160,7 @@ export function useNodeConfig(
   const [config, setConfig] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [schema, setSchema] = useState<{ of: ConfigAccess; leaves: ConfigSchema } | null>(null);
 
   // `resolveRelayReach` mints a fresh object on every call, so callers pass an
   // identity-unstable value. Depending on the object would make `access` — and
@@ -236,24 +264,48 @@ export function useNodeConfig(
     void refresh();
   }, [refresh, nodeDeviceId]);
 
+  // Asked again after a document read while it is missing: a node that was
+  // restarting must not leave its settings without ranges and marks.
+  const leaves = schema?.of === access ? schema.leaves : null;
+  const wantsSchema = config !== null && leaves === null;
+  useEffect(() => {
+    if (!wantsSchema) return;
+    let current = true;
+    getConfigSchemaViaAccess(access)
+      .then((document) => {
+        const read = flattenConfigSchema(document);
+        if (current && read.size > 0) setSchema({ of: access, leaves: read });
+      })
+      .catch(() => {
+        // The settings stay editable: the node checks every value itself.
+      });
+    return () => {
+      current = false;
+    };
+  }, [access, wantsSchema, config]);
+
+  const setValues = useCallback<SetConfigValues>(
+    async (changes, opts) => {
+      const { landed, failure, radioRestartPending } = await writeConfigChanges(access, changes, opts);
+      if (nodeDeviceId !== null) {
+        usePendingRestartStore.getState().note(nodeDeviceId, leaves, landed, radioRestartPending);
+      }
+      // Re-read so the fields show what the node stored, not an optimistic
+      // guess, over the proxy exactly as over the direct client. `refresh`
+      // skips it when the surface has moved to another node meanwhile, so this
+      // node's answer never lands on the next node's page.
+      return { landed, failure, readBack: landed.length > 0 && (await refresh()) };
+    },
+    [access, refresh, leaves, nodeDeviceId],
+  );
+
   const setValue = useCallback<SetConfigValue>(
     async (key, value, opts) => {
-      const res = await setConfigValueViaAccess(access, key, value, opts);
-      // Covers both failure answers of the write route: a rejected value
-      // (`{error}`) and a config file the node could not write (`persisted:
-      // false`). Throwing routes into the same error toast + optimistic-
-      // rollback path every field primitive already has, so no caller reports
-      // "Saved" for a write that did not land.
-      const failure = configWriteFailure(res);
-      if (failure) throw new Error(failure);
-      // Re-read so the field reflects the real persisted value, not an
-      // optimistic guess (the surface confirms the round-trip) — over the
-      // proxy exactly as over the direct client. `refresh` skips the read-back
-      // when the surface has moved to another node while the write was in
-      // flight, so this node's answer can never land on the next node's page.
-      return refresh();
+      const saved = await setValues([{ key, value }], opts);
+      if (saved.failure !== null) throw saved.failure;
+      return saved.readBack;
     },
-    [access, refresh],
+    [setValues],
   );
 
   return {
@@ -264,5 +316,7 @@ export function useNodeConfig(
     error,
     refresh,
     setValue,
+    setValues,
+    schema: leaves,
   };
 }

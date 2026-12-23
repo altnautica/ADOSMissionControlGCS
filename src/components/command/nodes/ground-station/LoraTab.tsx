@@ -15,7 +15,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { RadioTower } from "lucide-react";
-import { Page } from "@/components/ui/page";
+import { GsPage } from "./GsPage";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { RegulatoryRegionPanel } from "@/components/command/system/RegulatoryRegionPanel";
@@ -23,13 +23,12 @@ import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useClockTick } from "@/lib/agent/freshness";
-import { isDemoMode } from "@/lib/utils";
 import {
   groundStationApiFromAgent,
   type ElrsModule,
   type LoraUpdate,
 } from "@/lib/api/ground-station-api";
-import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
+import { AgentArmedRefusal, AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { useClockStore } from "@/stores/clock-store";
 import { useLoraStore } from "@/stores/ground-station/lora-store";
 import {
@@ -84,19 +83,24 @@ export function LoraTab({ nodeDeviceId }: LoraTabProps) {
   useGroundStationPoll(agentUrl, apiKey, STATUS_POLL_MS, load);
   useGroundStationPoll(agentUrl, apiKey, BEACONS_POLL_MS, loadBeacons);
 
-  const onApply = async (body: LoraUpdate) => {
+  /** Sends one LoRa write; rejects with the reason when it did not land. */
+  const send = async (body: LoraUpdate) => {
     const api = groundStationApiFromAgent(agentUrl, apiKey);
-    if (!api) {
-      if (isDemoMode()) toast(t("demoReadOnly"), "info");
-      return;
-    }
+    if (!api) throw new AgentWriteRefusal(t("demoReadOnly"));
     try {
-      const res = await apply(api, body);
-      if (res) toast(t("lora.applied"), "success");
-      else toast(useLoraStore.getState().error ?? t("lora.error", { message: "" }), "error");
+      if (await apply(api, body)) return;
     } catch (err) {
-      if (err instanceof AgentArmedRefusal) toast(t("lora.armedRefused"), "warning");
-      else throw err;
+      throw err instanceof AgentArmedRefusal ? new AgentWriteRefusal(t("lora.armedRefused")) : err;
+    }
+    throw new AgentWriteRefusal(useLoraStore.getState().error ?? t("lora.error", { message: "" }));
+  };
+  const onApply = async (body: LoraUpdate) => {
+    try {
+      await send(body);
+      toast(t("lora.applied"), "success");
+    } catch (err) {
+      if (!(err instanceof AgentWriteRefusal)) throw err;
+      toast(err.message, "error");
     }
   };
 
@@ -127,6 +131,7 @@ export function LoraTab({ nodeDeviceId }: LoraTabProps) {
         writeLock={isHardBlocked ? hardBlockMessage : null}
         applying={applying}
         onApply={(b) => void onApply(b)}
+        onSaveChannel={send}
         onOpenRegions={onOpenRegions}
         onOpenCountrySetting={nodeDeviceId ? () => setCountryOpen(true) : undefined}
         countryRegion={countryRegion}
@@ -136,8 +141,9 @@ export function LoraTab({ nodeDeviceId }: LoraTabProps) {
   }
 
   return (
-    <Page
-      variant="wide"
+    <GsPage
+      id="lora"
+      nodeDeviceId={nodeDeviceId}
       title={t("lora.title")}
       help={
         <>
@@ -152,6 +158,6 @@ export function LoraTab({ nodeDeviceId }: LoraTabProps) {
           <RegulatoryRegionPanel nodeDeviceId={nodeDeviceId} />
         </Modal>
       ) : null}
-    </Page>
+    </GsPage>
   );
 }

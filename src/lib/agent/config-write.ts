@@ -21,6 +21,12 @@
 
 import { agentRefusal, refusalSentence } from "@/lib/agent/agent-client/transport";
 
+/** One key of a config write. The agent reads text as the field's own type. */
+export interface ConfigChange {
+  key: string;
+  value: string;
+}
+
 /** Response shape of the agent's config write: the landed value, or a refusal
  * body `agentRefusal` reads. */
 export interface ConfigWriteResult {
@@ -35,6 +41,9 @@ export interface ConfigWriteResult {
   persisted?: boolean;
   /** The agent's reason for the failed disk write. */
   persist_error?: string;
+  /** `"pending"` when the radio must restart onto the written fleet address:
+   * the node does that itself once the vehicle is disarmed. */
+  radio_restart?: string;
 }
 
 /** What the operator is told when the node could not store a value. Names

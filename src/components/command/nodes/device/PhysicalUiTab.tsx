@@ -20,6 +20,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Slider } from "@/components/ui/slider";
 import { StatRow } from "@/components/ui/stat";
 import { useToast } from "@/components/ui/toast";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
+import { AgentArmedRefusal, AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import {
   PANEL_BUTTON_DEFAULTS,
@@ -31,6 +33,7 @@ import { isDemoMode } from "@/lib/utils";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { CardPairs } from "../CardPairs";
+import { GsPage } from "../ground-station/GsPage";
 import { ButtonMappingCard } from "./ButtonMappingCard";
 
 const SLIDER_DEBOUNCE_MS = 300;
@@ -89,6 +92,7 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
   const tForget = useTranslations("appPages.configInput");
 
   const { toast } = useToast();
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
   const [btPairOpen, setBtPairOpen] = useState(false);
   const [forgetTarget, setForgetTarget] = useState<{ mac: string; name: string } | null>(null);
 
@@ -129,15 +133,20 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
   const handleForgetBt = async (mac: string, name: string) => {
     const current = writeClient();
     if (!current) return;
-    const ok = await forgetBluetooth(current, mac);
-    toast(tForget(ok ? "forgotDevice" : "forgetFailed", { name }), ok ? "info" : "error");
+    try {
+      const ok = await withArmedOverride((force) => forgetBluetooth(current, mac, { force }));
+      toast(tForget(ok ? "forgotDevice" : "forgetFailed", { name }), ok ? "info" : "error");
+    } catch (err) {
+      // Declined: nothing was sent.
+      if (!(err instanceof AgentArmedRefusal)) throw err;
+    }
   };
 
   const saveButtons = async (overrides: Record<string, string>) => {
-    const current = writeClient();
-    if (!current) return;
-    const saved = await applyButtons(current, overrides);
-    if (saved) toast(t("buttons.saved"), "success");
+    if (demo) throw new AgentWriteRefusal(t("demoReadOnly"));
+    if (!client) return;
+    if (await applyButtons(client, overrides)) return;
+    throw new AgentWriteRefusal(useGroundStationStore.getState().lastError ?? t("buttons.saveFailed"));
   };
 
   const handleBrightness = (v: number) => {
@@ -176,11 +185,7 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
   }
 
   return (
-    <Page
-      variant="wide"
-      title={t("physicalUi")}
-      help={t("physicalUiPage.neutralDescription")}
-    >
+    <GsPage id="panel" nodeDeviceId={nodeDeviceId} title={t("physicalUi")} help={t("physicalUiPage.neutralDescription")}>
       {lastError && (
         <p role="alert" className="rounded-lg bg-status-error/10 px-3 py-2 text-xs text-status-error">
           {lastError}
@@ -268,6 +273,7 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
         }}
       />
       <BluetoothPairModal open={btPairOpen} onClose={() => setBtPairOpen(false)} />
-    </Page>
+      {armedOverrideDialog}
+    </GsPage>
   );
 }

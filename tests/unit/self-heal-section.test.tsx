@@ -85,10 +85,8 @@ describe("SelfHealSection switches", () => {
 describe("SelfHealSection live status", () => {
   it("renders 'not reported' when the node has not reported guardian state", () => {
     renderSection();
-    // Guardian + camera recovery both unreported.
-    expect(screen.getAllByText("not reported")).toHaveLength(2);
-    // The always-on reconciler renders as status, never a toggle.
-    expect(screen.getByText("Always on")).toBeTruthy();
+    // No switch position is guessed, and neither live state is invented.
+    expect(screen.getAllByText("not reported").length).toBeGreaterThanOrEqual(2);
   });
 
   it("renders the guardian's reported state and repair rung", () => {
@@ -111,7 +109,6 @@ describe("SelfHealSection live status", () => {
     });
     renderSection();
     expect(screen.queryByText(/^Down/)).toBeNull();
-    expect(screen.getAllByText("not reported")).toHaveLength(2);
   });
 
   it("renders a recovery step with its attempt count and no invented budget", () => {

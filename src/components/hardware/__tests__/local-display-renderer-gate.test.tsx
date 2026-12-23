@@ -1,145 +1,70 @@
 /**
  * @module hardware/local-display-renderer-gate.test
  * @description `ground_station.display.type` is boot-critical: the display
- * service gates its early startup on it, so provisioning a renderer that is not
- * attached takes the on-box UI dark at the next start — and the on-box UI is how
- * an operator recovers a node whose network is down, so the recovery path for
- * this mistake is the very thing the mistake removes. It has already cost a
- * board on the bench.
- *
- * Two guards must hold. A renderer the node does not report is not selectable
- * and cannot be written even if something calls through. And any change away
- * from the agent's own resolved renderer reaches the agent only after an
- * explicit confirmation.
+ * service starts on it, so a renderer that is not attached takes the on-box
+ * screen dark at the next start, and that screen is how an operator recovers a
+ * node whose network is down. A renderer the node does not report cannot be
+ * picked, and any change reaches the agent only after a confirmation.
  * @license GPL-3.0-only
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-
-vi.mock("next-intl", () => ({
-  useTranslations: () => (k: string) => k,
-}));
-
-const setConfigValueViaAccess = vi.fn(async () => ({ ok: true }));
-vi.mock("@/lib/agent/config-access", () => ({
-  directClientForNode: () => null,
-  resolveConfigAccess: () => ({ mode: "proxy" }),
-  setConfigValueViaAccess: (...args: unknown[]) =>
-    setConfigValueViaAccess(...(args as [])),
-}));
-vi.mock("@/lib/agent/config-write", () => ({
-  configWriteFailure: () => null,
-}));
-
-const toast = vi.fn();
-vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
-
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderSettingsPage } from "../../../../tests/helpers/settings-form";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { LocalDisplayCard } from "../LocalDisplayCard";
 
-/** Seed the capability store with a ground station whose bound display and
- * resolved renderer are exactly what the agent reported. */
-function seed(opts: {
-  display?: { type: "spi-lcd" | "hdmi" | "none" };
-  displayType?: "auto" | "hdmi" | "lcd" | "none";
-}) {
+const initial = useAgentCapabilitiesStore.getState();
+
+/** A ground station with this panel bound and this renderer stored. */
+function show(panel: "spi-lcd" | "hdmi" | "none", stored: string) {
   useAgentCapabilitiesStore.setState({
-    loaded: true,
-    display: opts.display,
-    displayType: opts.displayType,
-    uiTheme: undefined,
-  } as never);
-  useAgentConnectionStore.setState({
-    client: null,
-    nodeDeviceId: "gs-1",
-  } as never);
+    byDevice: { "gs-1": { loaded: true, display: { type: panel } } as never },
+  });
+  const setValue = vi.fn(async () => true);
+  renderSettingsPage(<LocalDisplayCard nodeDeviceId="gs-1" />, {
+    config: { ground_station: { display: { type: stored } } },
+    setValue,
+  });
+  fireEvent.click(screen.getByRole("combobox", { name: "Screen to use" }));
+  return setValue;
 }
 
-beforeEach(() => {
-  setConfigValueViaAccess.mockClear();
-  toast.mockClear();
-});
-
 afterEach(() => {
-  useAgentCapabilitiesStore.setState({
-    loaded: false,
-    display: undefined,
-    displayType: undefined,
-  } as never);
+  cleanup();
+  useAgentCapabilitiesStore.setState(initial, true);
 });
 
 describe("local display renderer gate", () => {
-  it("offers only the renderers the node reports as attached", async () => {
-    // An SPI LCD is bound; no HDMI sink was reported.
-    seed({ display: { type: "spi-lcd" }, displayType: "lcd" });
-    render(<LocalDisplayCard nodeDeviceId="gs-1" relayReach={null} />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-
-    const hdmi = await screen.findByRole("option", {
-      name: /override\.hdmi/,
-    });
-    const lcd = screen.getByRole("option", { name: /override\.lcd/ });
-    expect(hdmi).toHaveAttribute("aria-disabled", "true");
-    expect(lcd).not.toHaveAttribute("aria-disabled", "true");
+  it("does not take a renderer the node does not report", () => {
+    const setValue = show("spi-lcd", "lcd");
+    const absent = screen.getByRole("option", { name: /^HDMI/ });
+    expect(absent).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("option", { name: /^LCD/ })).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(absent);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(setValue).not.toHaveBeenCalled();
   });
 
-  it("does not write an absent renderer, and says why", async () => {
-    seed({ display: { type: "spi-lcd" }, displayType: "lcd" });
-    render(<LocalDisplayCard nodeDeviceId="gs-1" relayReach={null} />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(
-      await screen.findByRole("option", { name: /override\.hdmi/ }),
-    );
-
-    // Nothing reached the agent.
-    await waitFor(() => {
-      expect(setConfigValueViaAccess).not.toHaveBeenCalled();
-    });
+  it("holds a change behind a confirmation", async () => {
+    const setValue = show("hdmi", "hdmi");
+    fireEvent.click(screen.getByRole("option", { name: "None" }));
+    expect(setValue).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Change it" }));
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("ground_station.display.type", "none"));
   });
 
-  it("holds a renderer change behind an explicit confirmation", async () => {
-    // Both renderers present, so presence is not what is under test here.
-    seed({ display: { type: "hdmi" }, displayType: "hdmi" });
-    render(<LocalDisplayCard nodeDeviceId="gs-1" relayReach={null} />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(
-      await screen.findByRole("option", { name: /override\.none/ }),
-    );
-
-    // Not yet: the confirmation is open and nothing has been written.
-    expect(setConfigValueViaAccess).not.toHaveBeenCalled();
-    await screen.findByText("override.confirmTitle");
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /override\.confirmAction/ }),
-    );
-    await waitFor(() => {
-      expect(setConfigValueViaAccess).toHaveBeenCalledWith(
-        { mode: "proxy" },
-        "ground_station.display.type",
-        "none",
-      );
-    });
+  it("writes nothing when the confirmation is dismissed", () => {
+    const setValue = show("hdmi", "hdmi");
+    fireEvent.click(screen.getByRole("option", { name: "None" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(setValue).not.toHaveBeenCalled();
   });
 
-  it("writes nothing when the confirmation is dismissed", async () => {
-    seed({ display: { type: "hdmi" }, displayType: "hdmi" });
-    render(<LocalDisplayCard nodeDeviceId="gs-1" relayReach={null} />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(
-      await screen.findByRole("option", { name: /override\.none/ }),
-    );
-    await screen.findByText("override.confirmTitle");
-    fireEvent.click(screen.getByRole("button", { name: "cancel" }));
-
-    await waitFor(() => {
-      expect(setConfigValueViaAccess).not.toHaveBeenCalled();
-    });
+  it("goes back to Automatic on a node set to None that reports no panel", async () => {
+    const setValue = show("none", "none");
+    fireEvent.click(screen.getByRole("option", { name: "Automatic" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change it" }));
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("ground_station.display.type", "auto"));
   });
 });

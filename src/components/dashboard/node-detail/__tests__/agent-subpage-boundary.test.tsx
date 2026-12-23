@@ -26,12 +26,13 @@ vi.hoisted(() => {
   });
 });
 
-vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
+vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k, useLocale: () => "en" }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/components/command/settings/use-node-config", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   useNodeConfig: () => ({
     config: {},
+    schema: null,
     loading: false,
     readOnly: false,
     error: null,

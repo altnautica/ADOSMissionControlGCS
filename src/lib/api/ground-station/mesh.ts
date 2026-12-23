@@ -19,7 +19,7 @@ import type {
   RoleInfo,
 } from "./types";
 import { gsRequest, type RequestContext } from "./request";
-import type { ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
+import { withForceQuery, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import { subscribeWebSocket } from "./ws";
 
 // --- Role ---
@@ -95,11 +95,14 @@ export function getMeshGateways(ctx: RequestContext): Promise<{
   return gsRequest(ctx, "/api/v1/ground-station/mesh/gateways");
 }
 
+/** Refused with `AgentArmedRefusal` while the carried vehicle is armed unless
+ * `opts.force` is set, as is the mesh config write below. */
 export function setMeshGatewayPreference(
   ctx: RequestContext,
   update: MeshGatewayPreferenceUpdate,
+  opts?: ArmedOverrideOptions,
 ): Promise<{ mode: string; pinned_mac: string | null }> {
-  return gsRequest(ctx, "/api/v1/ground-station/mesh/gateway_preference", {
+  return gsRequest(ctx, withForceQuery("/api/v1/ground-station/mesh/gateway_preference", opts), {
     method: "PUT",
     body: JSON.stringify(update),
   });
@@ -112,8 +115,9 @@ export function getMeshConfig(ctx: RequestContext): Promise<MeshConfig> {
 export function setMeshConfig(
   ctx: RequestContext,
   update: MeshConfigUpdate,
+  opts?: ArmedOverrideOptions,
 ): Promise<MeshConfig> {
-  return gsRequest<MeshConfig>(ctx, "/api/v1/ground-station/mesh/config", {
+  return gsRequest<MeshConfig>(ctx, withForceQuery("/api/v1/ground-station/mesh/config", opts), {
     method: "PUT",
     body: JSON.stringify(update),
   });

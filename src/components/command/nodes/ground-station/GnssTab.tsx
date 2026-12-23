@@ -14,19 +14,17 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Compass, Satellite, Send } from "lucide-react";
-import { Page } from "@/components/ui/page";
+import { GsPage } from "./GsPage";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
-import { useToast } from "@/components/ui/toast";
 import { useArmedLock } from "@/hooks/use-armed-lock";
-import { isDemoMode } from "@/lib/utils";
 import {
   groundStationApiFromAgent,
   type GnssBaseBody,
   type GnssStatus,
 } from "@/lib/api/ground-station-api";
 import type { GnssFix } from "@/lib/api/agent/sensors-types";
-import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
+import { AgentArmedRefusal, AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { useGnssStore } from "@/stores/ground-station/gnss-store";
 import { useGroundStationPoll } from "./use-gs-poll";
 import { CardPairs } from "../CardPairs";
@@ -62,12 +60,12 @@ function formatBytes(n: number): string {
 export interface GnssLaneViewProps {
   gnss: GnssStatus;
   writeLock: string | null;
-  applying: boolean;
-  onApplyBase: (body: GnssBaseBody) => void;
+  /** Sends the base settings; rejects when they did not land. */
+  onApplyBase: (body: GnssBaseBody) => Promise<void>;
 }
 
 /** The fitted-lane body, separated from the transport for tests. */
-export function GnssLaneView({ gnss, writeLock, applying, onApplyBase }: GnssLaneViewProps) {
+export function GnssLaneView({ gnss, writeLock, onApplyBase }: GnssLaneViewProps) {
   const t = useTranslations("groundStationLanes.gnss");
   const base = gnss.base;
   const heading = gnss.heading;
@@ -113,7 +111,6 @@ export function GnssLaneView({ gnss, writeLock, applying, onApplyBase }: GnssLan
           base={base}
           receiver={gnss.receivers[0] ?? null}
           writeLock={writeLock}
-          applying={applying}
           onApply={onApplyBase}
         />
         <Card title={t("corrections.title")} icon={Send}>
@@ -162,28 +159,21 @@ export function GnssTab({ nodeDeviceId }: GnssTabProps) {
   const owned = useGnssStore((s) => s.gnssFor === target);
   const gnss = useGnssStore((s) => s.gnss);
   const error = useGnssStore((s) => s.error);
-  const applying = useGnssStore((s) => s.applying);
   const load = useGnssStore((s) => s.load);
   const applyBase = useGnssStore((s) => s.applyBase);
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
-  const { toast } = useToast();
 
   useGroundStationPoll(agentUrl, apiKey, POLL_INTERVAL_MS, load);
 
   const onApplyBase = async (body: GnssBaseBody) => {
     const api = groundStationApiFromAgent(agentUrl, apiKey);
-    if (!api) {
-      if (isDemoMode()) toast(t("demoReadOnly"), "info");
-      return;
-    }
+    if (!api) throw new AgentWriteRefusal(t("demoReadOnly"));
     try {
-      const res = await applyBase(api, body);
-      if (res) toast(t("gnss.base.applied"), "success");
-      else toast(useGnssStore.getState().error ?? t("gnss.base.invalid"), "error");
+      if (await applyBase(api, body)) return;
     } catch (err) {
-      if (err instanceof AgentArmedRefusal) toast(t("gnss.base.armedRefused"), "warning");
-      else throw err;
+      throw err instanceof AgentArmedRefusal ? new AgentWriteRefusal(t("gnss.base.armedRefused")) : err;
     }
+    throw new AgentWriteRefusal(useGnssStore.getState().error ?? t("gnss.base.invalid"));
   };
 
   const shown = owned ? gnss : null;
@@ -202,15 +192,15 @@ export function GnssTab({ nodeDeviceId }: GnssTabProps) {
       <GnssLaneView
         gnss={shown}
         writeLock={isHardBlocked ? hardBlockMessage : null}
-        applying={applying}
-        onApplyBase={(b) => void onApplyBase(b)}
+        onApplyBase={onApplyBase}
       />
     );
   }
 
   return (
-    <Page
-      variant="wide"
+    <GsPage
+      id="gnss"
+      nodeDeviceId={nodeDeviceId}
       title={t("gnss.title")}
       help={
         <>
@@ -220,6 +210,6 @@ export function GnssTab({ nodeDeviceId }: GnssTabProps) {
       }
     >
       {body}
-    </Page>
+    </GsPage>
   );
 }

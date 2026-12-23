@@ -81,7 +81,7 @@ describe("NetworkTab", () => {
     const buttons = within(armed).getAllByRole("button");
     fireEvent.click(buttons[buttons.length - 1]);
     await waitFor(() => expect(writes[1]).toBe("/api/v1/ground-station/network/ap?force=1"));
-    await screen.findByText("Access point settings saved.");
+    await screen.findByText("Saved");
   });
 
   it("opens the Cellular page, after asking about unsaved edits", async () => {

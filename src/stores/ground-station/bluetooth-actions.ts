@@ -9,6 +9,7 @@
 import { errorMessage } from "./error-handler";
 import type { GroundStationState } from "./state";
 import type { GroundStationApi } from "@/lib/api/ground-station-api";
+import { AgentArmedRefusal, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 
 type Setter = (
   partial:
@@ -81,17 +82,19 @@ export async function pairBluetooth(
 export async function forgetBluetooth(
   api: GroundStationApi,
   mac: string,
+  opts: ArmedOverrideOptions | undefined,
   set: Setter,
   get: Getter,
 ): Promise<boolean> {
   try {
-    const res = await api.forgetBluetooth(mac);
+    const res = await api.forgetBluetooth(mac, opts);
     if (res.forgotten && get().bluetooth.pairedFor === api.baseUrl) {
       const remaining = get().bluetooth.paired.filter((d) => d.mac !== mac);
       set({ bluetooth: { ...get().bluetooth, paired: remaining } });
     }
     return res.forgotten;
   } catch (err) {
+    if (err instanceof AgentArmedRefusal) throw err;
     const { message } = errorMessage(err);
     set({ bluetooth: { ...get().bluetooth, error: message } });
     return false;

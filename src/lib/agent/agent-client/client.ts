@@ -25,6 +25,8 @@ import type {
   DisableAnswer,
   EnrollAnswer,
   HardwareCheckStatus,
+  MacPinned,
+  MacUnpinned,
   MavlinkPort,
   PairingInfo,
   RecordingList,
@@ -51,6 +53,7 @@ import * as battery from "./battery";
 import * as remoteAccess from "./remote-access";
 import { LoggingService } from "./logging";
 import type { ArmedOverrideOptions, RequestContext } from "./transport";
+import type { ConfigChange, ConfigWriteResult } from "../config-write";
 import { agentSupports, fetchVersionInfo } from "./version-cache";
 import { parseAgentDiagnostics, type AgentDiagnostics } from "../agent-diagnostics";
 import type { VideoConfig, VideoLatencyReading } from "./types";
@@ -137,6 +140,27 @@ export class AgentClient {
     opts?: ArmedOverrideOptions,
   ): Promise<ConfigWriteResult> {
     return system.setConfigValue(this.ctx, key, value, opts);
+  }
+
+  setConfigValues(changes: readonly ConfigChange[], opts?: ArmedOverrideOptions): Promise<ConfigWriteResult> {
+    return system.setConfigValues(this.ctx, changes, opts);
+  }
+
+  getConfigSchema(): Promise<unknown> {
+    return system.getConfigSchema(this.ctx);
+  }
+
+  rebootNode(opts?: ArmedOverrideOptions): Promise<void> {
+    return system.rebootNode(this.ctx, opts);
+  }
+
+  /** Hold an adapter at `mac` from the node's next boot on. */
+  pinMac(iface: string, mac: string, opts?: ArmedOverrideOptions): Promise<MacPinned> {
+    return system.pinMac(this.ctx, iface, mac, opts);
+  }
+
+  unpinMac(iface: string, opts?: ArmedOverrideOptions): Promise<MacUnpinned> {
+    return system.unpinMac(this.ctx, iface, opts);
   }
 
   restartService(name: string, opts?: ArmedOverrideOptions): Promise<ServiceRestart> {

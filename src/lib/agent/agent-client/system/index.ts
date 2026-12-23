@@ -23,11 +23,15 @@ export {
 } from "./commands";
 export {
   getConfig,
+  getConfigSchema,
   setConfigValue,
+  setConfigValues,
   SERVICE_RESTART_TIMEOUT_MS,
   restartService,
   restartSupervisor,
+  rebootNode,
 } from "./config";
+export { pinMac, unpinMac } from "./mac-pin";
 export {
   normalizeFullStatusLiveness,
   getFullStatus,

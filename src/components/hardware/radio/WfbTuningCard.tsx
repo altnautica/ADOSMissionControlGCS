@@ -97,7 +97,7 @@ export function WfbTuningCard({
   // A pending high-MCS value awaiting the confirm dialog.
   const [pendingMcs, setPendingMcs] = useState<number | null>(null);
 
-  const adaptiveOn = adaptiveBitrateEnabled ?? false;
+  const adaptiveOn = adaptiveBitrateEnabled === true;
   const activePreset = matchPreset(mcsIndex, fecK, fecN);
   const presetValue = activePreset === "custom" ? "" : activePreset;
   const fecValue = fecK != null && fecN != null ? `${fecK}/${fecN}` : "";
@@ -235,12 +235,14 @@ export function WfbTuningCard({
             onChange={(next) =>
               void run("adaptive", () => onToggleAdaptive(next))
             }
-            disabled={disabled}
+            disabled={disabled || adaptiveBitrateEnabled === null}
           />
           <p className="mt-1 text-2xs text-text-tertiary">
-            {adaptiveOn && recommendedTierName
-              ? t("tuning.adaptiveActiveTier", { tier: recommendedTierName })
-              : t("tuning.adaptiveHint")}
+            {adaptiveBitrateEnabled === null
+              ? t("tuning.adaptiveUnknown")
+              : adaptiveOn && recommendedTierName
+                ? t("tuning.adaptiveActiveTier", { tier: recommendedTierName })
+                : t("tuning.adaptiveHint")}
           </p>
         </div>
       </div>

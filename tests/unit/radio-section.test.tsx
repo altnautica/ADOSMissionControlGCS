@@ -16,6 +16,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { editAndSave, renderSettingsPage } from "../helpers/settings-form";
 
 import { RadioSection } from "@/components/command/settings/RadioSection";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const BASE_CONFIG = {
@@ -134,15 +135,35 @@ describe("RadioSection link fields", () => {
   });
 
   it.each([
-    ["Link preset", "Aggressive", "video.wfb.wfb_link_preset", "aggressive"],
-    ["Frequency band", "All standard channels", "video.wfb.band", "all"],
-  ])("confirms a %s change, which can drop the operator's link", async (field, option, key, value) => {
+    ["Link preset", "Aggressive", "video.wfb.wfb_link_preset", "aggressive", "Change the link"],
+    ["Frequency band", "All standard channels", "video.wfb.band", "all", "Change it"],
+  ])("confirms a %s change, which can drop the operator's link", async (field, option, key, value, action) => {
     const { setValue } = renderSection("drone");
     fireEvent.click(screen.getByRole("combobox", { name: field }));
     fireEvent.click(screen.getByRole("option", { name: option }));
     expect(setValue).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Change the link" }));
+    fireEvent.click(screen.getByRole("button", { name: action }));
     await waitFor(() => expect(setValue).toHaveBeenCalledWith(key, value));
+  });
+
+  it("sends a drone's preset to its running radio, and stores it when that does not answer", async () => {
+    const setVideoConfig = vi.fn(async () => ({ warnings: [] as string[] }));
+    useAgentConnectionStore.setState({ agentUrl: "http://node.example.test:8080", client: { setVideoConfig } as never, nodeDeviceId: NODE });
+    const { setValue } = renderSection("drone");
+    const pick = (option: string) => {
+      fireEvent.click(screen.getByRole("combobox", { name: "Link preset" }));
+      fireEvent.click(screen.getByRole("option", { name: option }));
+      fireEvent.click(screen.getByRole("button", { name: "Change the link" }));
+    };
+    pick("Aggressive");
+    await waitFor(() => expect(setVideoConfig).toHaveBeenCalledWith({ preset: "aggressive" }, { force: false }));
+    expect(setValue).not.toHaveBeenCalled();
+    await waitFor(() => expect((screen.getByRole("combobox", { name: "Link preset" }) as HTMLButtonElement).disabled).toBe(false));
+
+    setVideoConfig.mockResolvedValueOnce({ warnings: ["radio_unavailable"] });
+    pick("Aggressive");
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("video.wfb.wfb_link_preset", "aggressive"));
+    useAgentConnectionStore.setState({ agentUrl: null, client: null, nodeDeviceId: null });
   });
 
   it("offers no channel width on the kernel path or before the peer advertises widths", () => {

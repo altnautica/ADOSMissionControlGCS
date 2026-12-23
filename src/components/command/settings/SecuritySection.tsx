@@ -108,16 +108,7 @@ export function SecuritySection({ nodeDeviceId, hostKind }: {
     <CardPairs>
       <Card title={t("accessTitle")}>
         {hostKind === "personal" ? (
-          <ConfigToggleField
-            configKey="host.share_on_lan"
-            label={t("shareLabel")}
-            help={t("shareHint")}
-            confirm={(on) => on ? null : {
-              title: t("shareOffConfirmTitle"),
-              message: t("shareOffConfirmMessage"),
-              confirmLabel: t("shareOffConfirmAction"),
-            }}
-          />
+          <ConfigToggleField configKey="host.share_on_lan" label={t("shareLabel")} help={t("shareHint")} />
         ) : (
           <ReadoutRow
             text
@@ -126,26 +117,8 @@ export function SecuritySection({ nodeDeviceId, hostKind }: {
             value={hostKind === "appliance" ? t("reachNetwork") : null}
           />
         )}
-        <ConfigToggleField
-          configKey="mavlink.ws_proxy_enforce_auth"
-          label={t("wsEnforceLabel")}
-          help={t("wsEnforceHint")}
-          confirm={(on) => on ? null : {
-            title: t("wsEnforceConfirmTitle"),
-            message: t("wsEnforceConfirmMessage"),
-            confirmLabel: t("wsEnforceConfirmAction"),
-          }}
-        />
-        <ConfigToggleField
-          configKey="security.setup_token_required"
-          label={t("setupTokenLabel")}
-          help={t("setupTokenHint")}
-          confirm={(on) => on ? null : {
-            title: t("setupTokenConfirmTitle"),
-            message: t("setupTokenConfirmMessage"),
-            confirmLabel: t("setupTokenConfirmAction"),
-          }}
-        />
+        <ConfigToggleField configKey="mavlink.ws_proxy_enforce_auth" label={t("wsEnforceLabel")} help={t("wsEnforceHint")} />
+        <ConfigToggleField configKey="security.setup_token_required" label={t("setupTokenLabel")} help={t("setupTokenHint")} />
       </Card>
       <Card title={t("keysTitle")}>
         <ReadoutRow text label={t("apiKeyLabel")} help={t("apiKeyHint")} value={keyValue} />

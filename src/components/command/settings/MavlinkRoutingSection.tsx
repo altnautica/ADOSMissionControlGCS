@@ -19,9 +19,8 @@ import type {
 } from "@/lib/agent/agent-api.generated";
 import { Card } from "@/components/ui/card";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
-import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { formatLogTime } from "../shared/LogViewer";
-import { ConfigIntField, ConfigReadonlyRow, ReadoutRow } from "./ConfigFields";
+import { ConfigNumberField, ConfigReadonlyRow, ReadoutRow } from "./ConfigFields";
 import { useSettingsForm } from "./SettingsForm";
 import { readConfigPath } from "./use-node-config";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
@@ -98,16 +97,8 @@ function reasonLabel(t: (key: string) => string, reason: string): string {
 
 export function MavlinkRoutingSection({ nodeDeviceId }: SectionProps) {
   const t = useTranslations("nodeSettings.mavlinkRouting");
-  const { config, loading, setValue } = useSettingsForm();
+  const { config, loading } = useSettingsForm();
   const client = useNodeDirectAgent(nodeDeviceId)?.client ?? null;
-  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
-
-  // The router's ids are refused while armed. Ask once and resend the same
-  // write with the override; a declined prompt writes nothing.
-  const armedWrite = (key: string) => (value: string) =>
-    withArmedOverride((force) =>
-      force ? setValue(key, value, { force: true }) : setValue(key, value),
-    );
 
   const [signing, setSigning] = useState<SigningLoad>({ state: "loading" });
 
@@ -169,21 +160,12 @@ export function MavlinkRoutingSection({ nodeDeviceId }: SectionProps) {
           <ConfigReadonlyRow configKey="mavlink.baud_rate" label={t("baudLabel")} />
         </Card>
         <Card title={t("identityTitle")}>
-          <ConfigIntField
-            configKey="mavlink.system_id"
-            label={t("systemIdLabel")}
-            help={t("systemIdHint")}
-            min={1}
-            max={255}
-            write={armedWrite("mavlink.system_id")}
-          />
-          <ConfigIntField
+          <ConfigNumberField configKey="mavlink.system_id" label={t("systemIdLabel")} help={t("systemIdHint")} />
+          <ConfigNumberField
             configKey="mavlink.component_id"
             label={t("componentIdLabel")}
             help={t("componentIdHint")}
-            min={AUTOPILOT_COMPONENT_ID + 1}
-            max={255}
-            write={armedWrite("mavlink.component_id")}
+            rule={(id) => (id === AUTOPILOT_COMPONENT_ID ? t("componentIdTaken") : null)}
           />
         </Card>
         <Card
@@ -245,7 +227,6 @@ export function MavlinkRoutingSection({ nodeDeviceId }: SectionProps) {
           )}
         </Card>
       </CardPairs>
-      {armedOverrideDialog}
     </>
   );
 }

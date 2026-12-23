@@ -18,18 +18,18 @@ import { CardPairs } from "@/components/command/nodes/CardPairs";
 import {
   SWARM_CONFIG_KEYS,
   SWARM_FORMATIONS,
-  SWARM_GAIN_MAX_PERCENT,
-  SWARM_GAIN_MIN_PERCENT,
   gainPercentToFloat,
 } from "@/lib/swarm/config-keys";
+import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import {
-  ConfigIntField,
+  ConfigNumberField,
   ConfigReadonlyRow,
   ConfigSelectField,
   ConfigToggleField,
 } from "./ConfigFields";
 import { useSettingsForm } from "./SettingsForm";
+import { armedBlock } from "./use-node-armed";
 import { readConfigPath } from "./use-node-config";
 
 /** The arbitration ladder, highest authority first. Label suffixes only — the
@@ -43,16 +43,6 @@ const PRECEDENCE_LEVELS = [
   "precedenceHold",
 ] as const;
 
-type EnableBlock = "armed" | "unknown" | null;
-
-/** Why swarm cannot be turned on for `droneId` now: it reports armed, or its
- * flight controller has not said it is disarmed. */
-function enableBlock(droneId: string): EnableBlock {
-  const fc = useNodeRegistryStore.getState().getEntry(droneId)?.fc;
-  if (fc?.armState === "armed") return "armed";
-  return fc?.managedId != null && fc.armState !== "disarmed" ? "unknown" : null;
-}
-
 export function SwarmSection({ droneId }: {
   /** The aircraft this page configures; its arm state gates the enable. */
   droneId: string;
@@ -63,24 +53,17 @@ export function SwarmSection({ droneId }: {
 
   // Turning swarm on hands an aircraft in GUIDED to the swarm runtime, so it
   // waits for a disarmed vehicle. Turning it off is always allowed.
-  const block = useNodeRegistryStore(() => enableBlock(droneId));
+  const block = useNodeRegistryStore(() => armedBlock(droneId));
   const isOff = readConfigPath(config, SWARM_CONFIG_KEYS.enabled) !== true;
   const enableBlocked = isOff && block !== null;
 
-  const separationConfirm = {
-    title: t("separationConfirmTitle"),
-    message: t("separationConfirmMessage"),
-    confirmLabel: t("separationConfirmAction"),
-  };
   const gain = (configKey: string, name: "cohesion" | "alignment" | "separationGain") => {
     const applied = gainPercentToFloat(readConfigPath(config, configKey));
     return (
-      <ConfigIntField
+      <ConfigNumberField
         configKey={configKey}
         label={t(`${name}Label`)}
         help={`${t(`${name}Hint`)}${applied === null ? "" : ` ${t("gainApplied", { gain: applied.toFixed(2) })}`}`}
-        min={SWARM_GAIN_MIN_PERCENT}
-        max={SWARM_GAIN_MAX_PERCENT}
       />
     );
   };
@@ -109,16 +92,10 @@ export function SwarmSection({ droneId }: {
           locked={enableBlocked}
           write={async (value) => {
             // The confirmation can sit open while the vehicle arms.
-            if (value === "true" && enableBlock(droneId) !== null) {
-              throw new Error("Swarm not enabled: the vehicle may be armed");
-            }
+            const now = value === "true" ? armedBlock(droneId) : null;
+            if (now !== null) throw new AgentWriteRefusal(tLock(now === "armed" ? "hard" : "hardUnknown"));
             return setValue(SWARM_CONFIG_KEYS.enabled, value);
           }}
-          confirm={(on) => on ? {
-            title: t("enableConfirmTitle"),
-            message: t("enableConfirmMessage"),
-            confirmLabel: t("enableConfirmAction"),
-          } : null}
         />
         {enableBlocked && (
           <p role="status" className="text-xs text-status-warning">
@@ -132,27 +109,21 @@ export function SwarmSection({ droneId }: {
           help={t("formationHint")}
           options={SWARM_FORMATIONS.map((value) => ({ value, label: t(`formation_${value}`) }))}
         />
-        <ConfigIntField configKey={SWARM_CONFIG_KEYS.spacing} label={t("spacingLabel")} help={t("spacingHint")} min={1} max={1000} />
+        <ConfigNumberField configKey={SWARM_CONFIG_KEYS.spacing} label={t("spacingLabel")} help={t("spacingHint")} />
       </Card>
 
       <Card title={t("separationTitle")}>
-        <ConfigIntField
+        <ConfigNumberField
           configKey={SWARM_CONFIG_KEYS.separationRadiusM}
           label={t("sepRadiusLabel")}
           help={t("sepRadiusHint")}
-          min={1}
-          max={200}
-          confirm={separationConfirm}
           rule={(radius, read) =>
             radius <= Number(read(SWARM_CONFIG_KEYS.separationHardM) || 0) ? t("separationCrossed") : null}
         />
-        <ConfigIntField
+        <ConfigNumberField
           configKey={SWARM_CONFIG_KEYS.separationHardM}
           label={t("sepHardLabel")}
           help={t("sepHardHint")}
-          min={1}
-          max={200}
-          confirm={separationConfirm}
           rule={(hard, read) =>
             hard >= Number(read(SWARM_CONFIG_KEYS.separationRadiusM) || Infinity) ? t("separationCrossed") : null}
         />
@@ -162,8 +133,8 @@ export function SwarmSection({ droneId }: {
         {gain(SWARM_CONFIG_KEYS.flockCohesion, "cohesion")}
         {gain(SWARM_CONFIG_KEYS.flockAlignment, "alignment")}
         {gain(SWARM_CONFIG_KEYS.flockSeparationGain, "separationGain")}
-        <ConfigIntField configKey={SWARM_CONFIG_KEYS.flockRadiusM} label={t("flockRadiusLabel")} help={t("flockRadiusHint")} min={1} max={500} />
-        <ConfigIntField configKey={SWARM_CONFIG_KEYS.flockNeighbors} label={t("flockNeighborsLabel")} help={t("flockNeighborsHint")} min={1} max={24} />
+        <ConfigNumberField configKey={SWARM_CONFIG_KEYS.flockRadiusM} label={t("flockRadiusLabel")} help={t("flockRadiusHint")} />
+        <ConfigNumberField configKey={SWARM_CONFIG_KEYS.flockNeighbors} label={t("flockNeighborsLabel")} help={t("flockNeighborsHint")} />
       </Card>
 
       <Card title={t("precedenceTitle")} help={t("precedenceHint")}>

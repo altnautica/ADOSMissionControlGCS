@@ -36,6 +36,8 @@ export interface LoraLaneViewProps {
   writeLock: string | null;
   applying: boolean;
   onApply: (body: LoraUpdate) => void;
+  /** Sends the edited channel settings; rejects when they did not land. */
+  onSaveChannel: (body: LoraUpdate) => Promise<void>;
   /** Called when the region picker opens, to read the region table. */
   onOpenRegions?: () => void;
   /** Opens the node's country (regulatory region) setting, when reachable. */
@@ -55,6 +57,7 @@ export function LoraLaneView({
   writeLock,
   applying,
   onApply,
+  onSaveChannel,
   onOpenRegions,
   onOpenCountrySetting,
   countryRegion = null,
@@ -87,8 +90,7 @@ export function LoraLaneView({
         onToggleSettings={() => setSettingsOpen((v) => !v)}
         onOpenRegionPicker={openPicker}
         writeLock={writeLock}
-        applying={applying}
-        onApply={onApply}
+        onSaveChannel={onSaveChannel}
         mismatches={mismatches}
       />
       <LoraGovernorMeters status={status} now={now} />

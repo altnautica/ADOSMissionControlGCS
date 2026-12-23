@@ -15,6 +15,7 @@ vi.mock("next-intl", () => ({
 }));
 
 import { RecordingResultList } from "../RecordingResultList";
+import { SettingsForm } from "@/components/command/settings/SettingsForm";
 import { UplinkPriorityPanel } from "../network/UplinkPriorityPanel";
 import { applyUplinkEvent } from "@/stores/ground-station/uplink-ws";
 import { INITIAL_UPLINK } from "@/stores/ground-station/initial-state";
@@ -73,24 +74,28 @@ describe("uplink route verdict", () => {
 
   it("warns when the active uplink's route is not applied", () => {
     render(
+      <SettingsForm panelId="network">
       <UplinkPriorityPanel
         uplink={{ active: "ethernet", priority: ["ethernet"], failover_log: [], routeApplied: false }}
         shareEnabled={false}
-        onPriorityChange={() => {}}
+        onSavePriority={async () => {}}
         onShareToggle={() => {}}
-      />,
+      />
+      </SettingsForm>,
     );
     expect(screen.getByRole("alert").textContent).toContain("routeNotApplied");
   });
 
   it("does not warn when the route is applied", () => {
     render(
+      <SettingsForm panelId="network">
       <UplinkPriorityPanel
         uplink={{ active: "ethernet", priority: ["ethernet"], failover_log: [], routeApplied: true }}
         shareEnabled={false}
-        onPriorityChange={() => {}}
+        onSavePriority={async () => {}}
         onShareToggle={() => {}}
-      />,
+      />
+      </SettingsForm>,
     );
     expect(screen.queryByRole("alert")).toBeNull();
   });

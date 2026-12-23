@@ -70,11 +70,6 @@ describe("DiscoverySection config switch", () => {
       expect(setValue).toHaveBeenCalledWith("discovery.mdns_enabled", "false"),
     );
   });
-
-  it("shows the configured service type verbatim", () => {
-    renderSection();
-    expect(screen.getByText("_ados._tcp.local.")).toBeTruthy();
-  });
 });
 
 describe("DiscoverySection advertised reach", () => {

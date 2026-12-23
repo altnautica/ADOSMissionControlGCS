@@ -13,6 +13,7 @@ import { renderSettingsPage } from "../helpers/settings-form";
 
 import { MacPinSection } from "@/components/command/settings/MacPinSection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import type { MacStability } from "@/lib/agent/feature-types";
 
 const initialCapabilities = useAgentCapabilitiesStore.getState();
@@ -99,10 +100,9 @@ describe("MacPinSection adapter list", () => {
     expect(screen.getByText("02:c6:75:83:1a:3e")).toBeTruthy();
     expect(screen.getByText("Learned across boots")).toBeTruthy();
 
-    // Candidate adapter: state label + the confirm-on-node hint naming the
-    // interface.
+    // Candidate adapter: state label and what to do about it.
     expect(screen.getByText("Candidate")).toBeTruthy();
-    expect(screen.getByText(/ados network mac pin wlan1/)).toBeTruthy();
+    expect(screen.getByText(/changes its address at every start/)).toBeTruthy();
     // Its current MAC renders since no pinned MAC exists.
     expect(screen.getByText("de:ad:be:ef:00:01")).toBeTruthy();
 
@@ -117,6 +117,26 @@ describe("MacPinSection adapter list", () => {
     } as MacStability);
     renderSection();
     expect(screen.getByText("quarantined")).toBeTruthy();
+  });
+});
+
+describe("MacPinSection pinning", () => {
+  it("pins the address an adapter has now, and unpins a pinned one", async () => {
+    const pinMac = vi.fn(async () => ({}));
+    const unpinMac = vi.fn(async () => ({}));
+    useAgentConnectionStore.setState({ agentUrl: "http://node.example.test:8080", client: { pinMac, unpinMac } as never, nodeDeviceId: NODE });
+    reportMacStability({
+      adapters: [
+        { name: "wlan1", state: "candidate", lastSeenMac: "de:ad:be:ef:00:01" },
+        { name: "wlan0", state: "pinned-next-boot" as never, pinnedMac: "02:00:5e:00:00:02" },
+      ],
+    } as MacStability);
+    renderSection();
+    fireEvent.click(screen.getByRole("button", { name: "Pin this address" }));
+    await waitFor(() => expect(pinMac).toHaveBeenCalledWith("wlan1", "de:ad:be:ef:00:01", { force: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Unpin" }));
+    await waitFor(() => expect(unpinMac).toHaveBeenCalledWith("wlan0", { force: false }));
+    useAgentConnectionStore.setState({ agentUrl: null, client: null, nodeDeviceId: null });
   });
 });
 

@@ -44,6 +44,7 @@ import { isDemoMode } from "@/lib/utils";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import {
   configWriteRefusalBody,
+  type ConfigChange,
   type ConfigWriteResult,
 } from "@/lib/agent/config-write";
 import { timedFetch } from "@/lib/agent/agent-client/timeout";
@@ -71,6 +72,8 @@ export interface AgentConfigClient {
     value: string,
     opts?: ArmedOverrideOptions,
   ): Promise<ConfigWriteResult>;
+  setConfigValues(changes: readonly ConfigChange[], opts?: ArmedOverrideOptions): Promise<ConfigWriteResult>;
+  getConfigSchema(): Promise<unknown>;
   applySetup(update: Record<string, unknown>): Promise<SetupApplyResponse>;
 }
 
@@ -264,6 +267,7 @@ const CONFIG_PATHS = {
   GET: "/api/config",
   PUT: "/api/config",
   POST: "/api/v1/setup/apply",
+  SCHEMA: "/api/config/schema",
 } as const;
 
 /** Send the envelope's config call and surface the upstream response the way
@@ -276,7 +280,7 @@ const CONFIG_PATHS = {
  * the server proxy. */
 async function proxyConfigRequest(
   envelope: ProxyEnvelope,
-  method: "GET" | "PUT" | "POST",
+  method: keyof typeof CONFIG_PATHS,
   body?: Record<string, unknown>,
 ): Promise<unknown> {
   // The route waits up to its own upstream deadline (longer on the relay
@@ -299,7 +303,7 @@ async function proxyConfigRequest(
     res = await timedFetch(
       url,
       nodeFetchInit(url, {
-        method,
+        method: method === "SCHEMA" ? "GET" : method,
         headers,
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       }),
@@ -378,6 +382,16 @@ export async function getConfigViaAccess(
   throw new Error(NO_PATH_MESSAGE);
 }
 
+/** Read the node's config schema. For a relayed drone the ground station answers
+ * with its own: the document describes every profile, and it is larger than one
+ * relayed answer can be. */
+export async function getConfigSchemaViaAccess(access: ConfigAccess): Promise<unknown> {
+  if (access.mode === "direct") return access.client.getConfigSchema();
+  const envelope = proxyEnvelopeFor(access);
+  if (envelope) return proxyConfigRequest({ target: envelope.target }, "SCHEMA");
+  throw new Error(NO_PATH_MESSAGE);
+}
+
 /** Write a single dot-path config key over whichever transport resolved.
  * Returns the agent's response body so callers keep their `{error}` check
  * and read-back-confirm loop identical across transports. A flight-affecting
@@ -393,15 +407,24 @@ export async function setConfigValueViaAccess(
       ? access.client.setConfigValue(key, value, opts)
       : access.client.setConfigValue(key, value);
   }
+  return putConfigViaProxy(access, opts?.force ? { key, value, force: true } : { key, value });
+}
+
+/** Write several keys in one request; the node stores all of them or none. */
+export async function setConfigValuesViaAccess(
+  access: ConfigAccess,
+  changes: readonly ConfigChange[],
+  opts?: ArmedOverrideOptions,
+): Promise<ConfigWriteResult> {
+  if (access.mode === "direct") return access.client.setConfigValues(changes, opts);
+  return putConfigViaProxy(access, opts?.force ? { changes, force: true } : { changes });
+}
+
+async function putConfigViaProxy(access: ConfigAccess, body: Record<string, unknown>): Promise<ConfigWriteResult> {
   const envelope = proxyEnvelopeFor(access);
-  if (envelope) {
-    const body = opts?.force ? { key, value, force: true } : { key, value };
-    const json = await proxyConfigRequest(envelope, "PUT", body);
-    return (
-      json && typeof json === "object" && !Array.isArray(json) ? json : {}
-    ) as ConfigWriteResult;
-  }
-  throw new Error(NO_PATH_MESSAGE);
+  if (!envelope) throw new Error(NO_PATH_MESSAGE);
+  const json = await proxyConfigRequest(envelope, "PUT", body);
+  return (json && typeof json === "object" && !Array.isArray(json) ? json : {}) as ConfigWriteResult;
 }
 
 /** Apply a partial setup update (`POST /api/v1/setup/apply`) over whichever

@@ -43,6 +43,7 @@ import {
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import { isDemoMode } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
+import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { useSuggestedRegion } from "@/hooks/use-suggested-region";
 import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
@@ -101,6 +102,7 @@ export function RegulatoryRegionPanel({
   const t = useTranslations("operatingRegion");
   const { toast } = useToast();
   const describeAgentError = useDescribeAgentError();
+  const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
 
   // An operator-pending pick: the unrestricted sentinel, a common region code,
   // or the "other" sentinel that reveals the free-text ISO field. Null follows
@@ -232,14 +234,17 @@ export function RegulatoryRegionPanel({
     try {
       // One setup apply carries mode and region together, so the node never
       // holds a mixed posture and records the operator acknowledgement. It
-      // rides whichever transport resolved for this node; an armed refusal
-      // arrives as a thrown error.
-      const result = await applySetupViaAccess(access, {
+      // rides whichever transport resolved for this node. An armed vehicle
+      // refuses it, and the operator is asked before it is sent again.
+      const update = {
         regulatory:
           resolvedMode === "region"
             ? { mode: "region", region: resolvedRegion }
             : { mode: "unrestricted" },
-      });
+      };
+      const result = await withArmedOverride((force) =>
+        applySetupViaAccess(access, force ? { ...update, force } : update),
+      );
       if (!result.overall) {
         throw new AgentWriteRefusal(result.sections?.regulatory?.message || t("applyFailed"));
       }
@@ -345,6 +350,7 @@ export function RegulatoryRegionPanel({
           {t("readOnlyNoAgent")}
         </p>
       ) : null}
+      {armedOverrideDialog}
     </Card>
   );
 }

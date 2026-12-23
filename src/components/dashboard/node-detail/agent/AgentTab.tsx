@@ -32,13 +32,19 @@ import { useUiPrefsStore } from "@/stores/ui-prefs-store";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { Page } from "@/components/ui/page";
 import { InfoNote } from "@/components/command/settings/Section";
+import { RestartBanner } from "@/components/command/settings/RestartBanner";
 import { SettingsForm } from "@/components/command/settings/SettingsForm";
 import { useNodeConfig } from "@/components/command/settings/use-node-config";
 import { useNodeHostKind } from "@/components/command/settings/use-node-host";
+import type { SearchItem } from "@/lib/search-items";
 import { useStableRelayReach } from "@/hooks/use-stable-relay-reach";
-import type { SettingsPageContext } from "@/components/command/settings/settings-nav";
+import { focusPluginSetting, useNodeSettingsIndex } from "@/lib/plugins/parameters/node-settings-index";
+import type { SettingFocus, SettingsPageContext } from "@/components/command/settings/settings-nav";
 import type { SurfaceContext } from "../surface-types";
 import { surfaceNodeDeviceId } from "../surface-types";
+import { AgentSearch } from "./AgentSearch";
+import { buildAgentSearchIndex, EXTENSION_RESULT } from "./agent-search-index";
+import { useRevealSetting } from "./use-reveal-setting";
 import { NodeSubNav, type SubNavSection } from "./NodeSubNav";
 import { AgentShowcase } from "./AgentShowcase";
 import { resolveAgentNav, resolveSubpage, subpageLabelKey } from "./agent-nav-sections";
@@ -83,10 +89,10 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
   // own transport from it need a stable reference or their effects re-fire on
   // every parent render.
   const relayReach = useStableRelayReach(ctx.relayReach);
-  const { config, loading, readOnly, error, setValue } = useNodeConfig(
-    nodeDeviceId,
-    relayReach,
-  );
+  const nodeConfig = useNodeConfig(nodeDeviceId, relayReach);
+  const { config, readOnly, error, setValue, schema } = nodeConfig;
+  /** The setting a search result named, until another page is opened. */
+  const [focus, setFocus] = useState<SettingFocus | null>(null);
 
   const [active, setActive] = useState(
     () =>
@@ -102,6 +108,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
       useUiPrefsStore.getState().getLastAgentPanel(ctx.droneId) ??
         DEFAULT_PANEL,
     );
+    setFocus(null);
   }
 
   const profile = ctx.drone.profile ?? "drone";
@@ -118,6 +125,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
       readOnly,
       setValue,
       demoMode,
+      focus,
     }),
     [
       ctx.droneId,
@@ -129,13 +137,15 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
       readOnly,
       setValue,
       demoMode,
+      focus,
     ],
   );
 
-  const { sections, entries } = useMemo(
+  const nav = useMemo(
     () => resolveAgentNav(ctx, settingsCtx, ctx.pluginAgentPages),
     [ctx, settingsCtx],
   );
+  const { sections, entries } = nav;
   // A persisted or deep-linked id that this node does not offer (a page whose
   // gate closed, or one renamed out from under the stored value) falls back to
   // the first visible entry rather than rendering an empty pane.
@@ -156,15 +166,34 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
   // Every way to another sub-page asks about unsaved edits first. A row that
   // belongs to a top-level tab opens that tab.
   const openPage = useCallback(
-    (id: string) => {
+    (id: string, setting: string | null = null) => {
       const tab = sections.flatMap((s) => s.items).find((e) => e.id === id)?.opensTab;
-      guardLeave(() => {
+      const show = () => {
         if (tab) useUiStore.getState().setPendingDetailTab(tab);
-        else setActive(id);
-      });
+        else {
+          setActive(id);
+          setFocus(setting === null ? null : { key: setting });
+        }
+      };
+      // A setting on the page that is already open leaves nothing behind.
+      if (setting !== null && id === active) show();
+      else guardLeave(show);
     },
-    [sections],
+    [sections, active],
   );
+  const panelRef = useRef<HTMLDivElement>(null);
+  useRevealSetting(panelRef, focus);
+
+  const extensionSettings = useNodeSettingsIndex(nodeDeviceId ?? undefined);
+  const searchIndex = useCallback(
+    () => buildAgentSearchIndex(nav, schema, extensionSettings, tRoot),
+    [nav, schema, extensionSettings, tRoot],
+  );
+  const openResult = (item: SearchItem) => {
+    if (!item.page.startsWith(EXTENSION_RESULT)) return openPage(item.page, item.param ?? null);
+    if (item.param) focusPluginSetting(item.page.slice(EXTENSION_RESULT.length), item.param);
+    openPage("plugins");
+  };
 
   // Consume a deep-link handoff (a persisted or Cmd+K jump to a now-nested id).
   useEffect(() => {
@@ -233,10 +262,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
       <SettingsForm
         key={`${ctx.droneId}:${activeId}`}
         panelId={`node-settings:${ctx.droneId}`}
-        config={config}
-        loading={loading}
-        readOnly={readOnly}
-        setValue={setValue}
+        node={nodeConfig}
       >
         <Page
           variant="wide"
@@ -249,6 +275,7 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
           }
         >
           {pane.readsConfig && <ConfigBanner readOnly={readOnly} failed={error !== null} />}
+          <RestartBanner nodeId={ctx.droneId} nodeDeviceId={nodeDeviceId} />
           <SurfaceBody render={pane.render} />
         </Page>
       </SettingsForm>
@@ -264,8 +291,10 @@ export function AgentTab({ ctx }: { ctx: SurfaceContext }) {
         sections={subNavSections}
         activeId={activeId}
         onSelect={openPage}
+        search={(menu) => <AgentSearch items={searchIndex} onOpen={openResult}>{menu}</AgentSearch>}
       />
       <div
+        ref={panelRef}
         id="node-subnav-panel"
         tabIndex={-1}
         className="flex-1 min-w-0 min-h-0 overflow-clip flex flex-col"

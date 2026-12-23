@@ -23,6 +23,7 @@ import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/toast";
 import { useUnpairNode } from "@/hooks/use-unpair-node";
 import { useArmedLock } from "@/hooks/use-armed-lock";
+import { rebootVehicle } from "@/lib/fc/vehicle-restart";
 import { useDroneManager } from "@/stores/drone-manager";
 import { usePairingStore } from "@/stores/pairing-store";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
@@ -63,7 +64,7 @@ export function NodeHeaderActions({
       return;
     }
     try {
-      const result = await protocol.reboot();
+      const result = await rebootVehicle(protocol);
       toast(
         result.message || (result.success ? t("rebootSent") : t("rebootRefused")),
         result.success ? "success" : "error",

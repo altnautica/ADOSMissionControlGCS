@@ -88,12 +88,12 @@ export class GroundStationApi {
   setDisplay = (update: DisplayUpdate) => p.setDisplay(this.ctx, update);
   scanBluetooth = (durationS = 10) => p.scanBluetooth(this.ctx, durationS);
   pairBluetooth = (mac: string) => p.pairBluetooth(this.ctx, mac);
-  forgetBluetooth = (mac: string) => p.forgetBluetooth(this.ctx, mac);
+  forgetBluetooth = (mac: string, opts?: ArmedOverrideOptions) => p.forgetBluetooth(this.ctx, mac, opts);
   getPairedBluetooth = () => p.getPairedBluetooth(this.ctx);
   listGamepads = () => p.listGamepads(this.ctx);
-  setPrimaryGamepad = (deviceId: string) => p.setPrimaryGamepad(this.ctx, deviceId);
+  setPrimaryGamepad = (deviceId: string, opts?: ArmedOverrideOptions) => p.setPrimaryGamepad(this.ctx, deviceId, opts);
   getGroundInput = () => p.getGroundInput(this.ctx);
-  setGroundRc = (rc: RcSettings) => p.setGroundRc(this.ctx, rc);
+  setGroundRc = (rc: RcSettings, opts?: ArmedOverrideOptions) => p.setGroundRc(this.ctx, rc, opts);
   listPeripherals = () => p.listPeripherals(this.ctx);
   getPeripheral = (id: string) => p.getPeripheral(this.ctx, id);
   getPicState = () => pic.getPicState(this.ctx);
@@ -108,9 +108,10 @@ export class GroundStationApi {
   getMeshNeighbors = () => mesh.getMeshNeighbors(this.ctx);
   getMeshRoutes = () => mesh.getMeshRoutes(this.ctx);
   getMeshGateways = () => mesh.getMeshGateways(this.ctx);
-  setMeshGatewayPreference = (update: MeshGatewayPreferenceUpdate) => mesh.setMeshGatewayPreference(this.ctx, update);
+  setMeshGatewayPreference = (update: MeshGatewayPreferenceUpdate, opts?: ArmedOverrideOptions) =>
+    mesh.setMeshGatewayPreference(this.ctx, update, opts);
   getMeshConfig = () => mesh.getMeshConfig(this.ctx);
-  setMeshConfig = (update: MeshConfigUpdate) => mesh.setMeshConfig(this.ctx, update);
+  setMeshConfig = (update: MeshConfigUpdate, opts?: ArmedOverrideOptions) => mesh.setMeshConfig(this.ctx, update, opts);
   openPairingWindow = (duration_s = 60) => mesh.openPairingWindow(this.ctx, duration_s);
   closePairingWindow = () => mesh.closePairingWindow(this.ctx);
   getPairingPending = () => mesh.getPairingPending(this.ctx);

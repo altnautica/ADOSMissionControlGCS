@@ -84,6 +84,14 @@ describe("relay lane URL composition", () => {
     ).toBe("gs-key");
   });
 
+  it("reads the schema from its own fixed path", async () => {
+    upstreamAnswers(200, '{"properties":{}}');
+    const res = await POST(envelope({ host: GS_HOST, apiKey: "gs-key", method: "SCHEMA" }));
+    expect(res.status).toBe(200);
+    expect(calls[0].url).toBe(`${GS_HOST}/api/config/schema`);
+    expect(calls[0].init.method).toBe("GET");
+  });
+
   it("composes the same peer segment on a PUT and forwards the write body", async () => {
     upstreamAnswers(200, '{"status":"ok","key":"swarm.enabled","value":true}');
 

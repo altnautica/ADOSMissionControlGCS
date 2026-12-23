@@ -2,7 +2,7 @@
  * @module command/settings/SettingsForm.test
  * @description The save model every node settings page shares: a draft is
  * written only by Save, a confirmation covers the whole save, a failed write
- * keeps its draft, a pair the node accepts in one order only still lands, and a
+ * keeps its draft, and a
  * write that was not read back is not reported as a plain success.
  * @license GPL-3.0-only
  */
@@ -15,17 +15,16 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
 
 import { renderSettingsPage } from "../../../../../tests/helpers/settings-form";
 import { guardLeave, useDirtyPanelsStore } from "@/stores/dirty-panels-store";
-import { ConfigIntField, ConfigSelectField, ConfigTextField } from "../ConfigFields";
+import { ConfigNumberField, ConfigSelectField, ConfigTextField } from "../ConfigFields";
 
-const CONFIRM = { title: "Change A?", message: "A is risky.", confirmLabel: "Change A" };
-
+/** A is a key that asks before it changes. */
 function renderPair(setValue: (key: string, value: string) => Promise<unknown>) {
   renderSettingsPage(
     <>
-      <ConfigIntField configKey="pair.a" label="A" min={0} max={100} confirm={CONFIRM} />
-      <ConfigIntField configKey="pair.b" label="B" min={0} max={100} />
+      <ConfigNumberField configKey="video.wfb.fleet_id" label="A" />
+      <ConfigNumberField configKey="mavlink.system_id" label="B" />
     </>,
-    { config: { pair: { a: 1, b: 2 } }, setValue },
+    { config: { video: { wfb: { fleet_id: 1 } }, mavlink: { system_id: 2 } }, setValue },
   );
 }
 const edit = (label: string, value: string) =>
@@ -54,7 +53,7 @@ describe("SettingsForm drafts", () => {
     renderPair(setValue);
     edit("B", "9");
     fireEvent.keyDown(screen.getByLabelText("B"), { key: "Enter" });
-    await waitFor(() => expect(setValue).toHaveBeenCalledWith("pair.b", "9"));
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("mavlink.system_id", "9"));
   });
 
   it("asks once for the whole save, and a cancel writes no field at all", async () => {
@@ -67,7 +66,7 @@ describe("SettingsForm drafts", () => {
     expect(setValue).not.toHaveBeenCalled();
     expect(screen.getByText("2 changes")).toBeTruthy();
     press("Save");
-    press("Change A");
+    press("Change fleet ID");
     await waitFor(() => expect(setValue).toHaveBeenCalledTimes(2));
   });
 
@@ -82,7 +81,7 @@ describe("SettingsForm drafts", () => {
 
   it("keeps the draft of a write that failed and says which one", async () => {
     const setValue = vi.fn(async (key: string) => {
-      if (key === "pair.b") throw new Error("disk full");
+      if (key === "mavlink.system_id") throw new Error("disk full");
       return true;
     });
     renderPair(setValue);
@@ -90,24 +89,6 @@ describe("SettingsForm drafts", () => {
     press("Save");
     await waitFor(() => expect(toast).toHaveBeenCalledWith("B: Could not save the change", "error"));
     expect((screen.getByLabelText("B") as HTMLInputElement).value).toBe("9");
-  });
-
-  it("lands a pair the node accepts in only one order", async () => {
-    // The node's rule: A stays below B. Raising both must write B first.
-    const node = { a: 1, b: 2 };
-    const setValue = vi.fn(async (key: string, value: string) => {
-      const next = { ...node, [key.slice(-1)]: Number(value) };
-      if (next.a >= next.b) throw new Error("a must be less than b");
-      Object.assign(node, next);
-      return true;
-    });
-    renderPair(setValue);
-    edit("A", "50");
-    edit("B", "60");
-    press("Save");
-    press("Change A");
-    await waitFor(() => expect(node).toEqual({ a: 50, b: 60 }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Saved", "success"));
   });
 });
 

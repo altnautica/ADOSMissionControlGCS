@@ -11,7 +11,8 @@
  *
  * The browser POSTs `{ host, apiKey, method, body, peerDeviceId? }`.
  * `method` selects the upstream call: `GET` and `PUT` target `/api/config`,
- * `POST` targets the setup apply endpoint. The upstream JSON body and status
+ * `POST` targets the setup apply endpoint, and `SCHEMA` reads the document that
+ * describes the configuration. The upstream JSON body and status
  * are returned unchanged (see `../_proxy`) so the client maps the agent's response — including
  * a 422 validation message or an `{error}` payload — with no extra
  * translation, exactly as a direct LAN call would surface it.
@@ -48,6 +49,7 @@ const UPSTREAM_PATHS = {
   GET: "/api/config",
   PUT: "/api/config",
   POST: "/api/v1/setup/apply",
+  SCHEMA: "/api/config/schema",
 } as const;
 
 /** The ground station's relay-proxy prefix. The peer device id is appended as
@@ -70,13 +72,13 @@ export async function POST(req: NextRequest) {
 
   const method = String(payload.method ?? "GET").toUpperCase();
   if (!isProxyMethod(method)) {
-    return proxyError(400, "bad_method", "Only GET, PUT and POST are supported");
+    return proxyError(400, "bad_method", "Only GET, PUT, POST and SCHEMA are supported");
   }
 
   // Writes carry a JSON object body (`{key, value}` for the config PUT, a
   // partial setup update for the apply POST). Reject a missing / non-object
   // body here so a malformed envelope never reaches the agent.
-  const hasBody = method !== "GET";
+  const hasBody = method === "PUT" || method === "POST";
   if (
     hasBody &&
     (payload.body === undefined ||
@@ -115,7 +117,7 @@ export async function POST(req: NextRequest) {
   return proxyToAgent({
     target: host.target,
     path: upstreamPath,
-    method,
+    method: method === "SCHEMA" ? "GET" : method,
     apiKey: String(payload.apiKey ?? "").trim(),
     json: hasBody ? payload.body : undefined,
     timeoutMs: isRelay

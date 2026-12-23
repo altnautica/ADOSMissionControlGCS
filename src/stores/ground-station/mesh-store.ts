@@ -58,9 +58,11 @@ export interface MeshSlice {
   ) => Promise<RoleInfo | null>;
   loadDistributedRx: (api: GroundStationApi) => Promise<void>;
   loadMesh: (api: GroundStationApi) => Promise<void>;
+  /** Rejects only with `AgentArmedRefusal`, like `applyRole`. */
   pinMeshGateway: (
     api: GroundStationApi,
     update: MeshGatewayPreferenceUpdate,
+    opts?: ArmedOverrideOptions,
   ) => Promise<boolean>;
   openPairingWindow: (
     api: GroundStationApi,
@@ -174,11 +176,12 @@ export const createMeshSlice: GroundStationSliceCreator<MeshSlice> = (
     }
   },
 
-  pinMeshGateway: async (api, update) => {
+  pinMeshGateway: async (api, update, opts) => {
     try {
-      await api.setMeshGatewayPreference(update);
+      await api.setMeshGatewayPreference(update, opts);
       return true;
     } catch (err) {
+      if (err instanceof AgentArmedRefusal) throw err;
       const { message } = errorMessage(err);
       set({ mesh: { ...get().mesh, error: message } });
       return false;

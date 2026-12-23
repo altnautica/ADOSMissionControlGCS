@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
-import { ConfigReadonlyRow, ConfigToggleField, ReadoutRow } from "./ConfigFields";
+import { ConfigToggleField, ReadoutRow } from "./ConfigFields";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
 
 /** The slice of the agent's setup report this page renders. */
@@ -78,7 +78,6 @@ export function DiscoverySection({ nodeDeviceId }: { nodeDeviceId: string | null
     <CardPairs>
       <Card title={t("announceTitle")}>
         <ConfigToggleField configKey="discovery.mdns_enabled" label={t("mdnsLabel")} help={t("mdnsHint")} />
-        <ConfigReadonlyRow configKey="discovery.service_type" label={t("serviceTypeLabel")} />
       </Card>
       <Card
         title={t("advertisedTitle")}

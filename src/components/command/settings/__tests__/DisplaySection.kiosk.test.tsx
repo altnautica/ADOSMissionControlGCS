@@ -28,7 +28,7 @@ afterEach(() => {
 
 function renderKiosk(kiosk: Record<string, unknown>) {
   const setValue = vi.fn(async () => true);
-  renderSettingsPage(<DisplaySection nodeDeviceId="gs-1" relayReach={null} />, {
+  renderSettingsPage(<DisplaySection nodeDeviceId="gs-1" />, {
     config: { ground_station: { kiosk } },
     setValue,
   });

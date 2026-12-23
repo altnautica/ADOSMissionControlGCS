@@ -59,7 +59,6 @@ function buildConfig(profile: NodeProfile): ConfigObject {
     },
     swarm: {
       enabled: true,
-      role: "member",
       mode: "formation",
       default_formation: "column",
       default_spacing: 25,
@@ -152,15 +151,24 @@ function buildConfig(profile: NodeProfile): ConfigObject {
  * on a settings page reads back (the surface confirms the round-trip). */
 let mockConfig: ConfigObject = buildConfig("drone");
 
-/** Point the demo config at the focused node, so its About page names that
- * node. Only the identity changes; the operator's edits to every other block
- * survive a node switch. */
+/** Point the demo config at the focused node, so its pages describe that node.
+ * Only the identity changes, with the fleet slot that goes with it: slot 0 is
+ * the ground station's own. The operator's edits to every other block survive a
+ * node switch. */
 export function setMockConfigNode(node: { name: string; deviceId: string; profile: NodeProfile }): void {
   Object.assign(mockConfig.agent as ConfigObject, {
     name: node.name,
     device_id: node.deviceId,
     profile: agentProfileValue(node.profile),
   });
+  const slot = node.profile === "ground-station" ? 0 : 3;
+  setMockConfigValue("video.wfb.fleet_slot", slot);
+}
+
+/** The node the demo config stands for now; null before one is focused. */
+export function mockConfigDeviceId(): string | null {
+  const id = (mockConfig.agent as ConfigObject).device_id;
+  return typeof id === "string" ? id : null;
 }
 
 /** A deep clone of the current demo config. A fresh reference each call so the
@@ -181,9 +189,10 @@ function coerce(existing: unknown, value: string): unknown {
   return value;
 }
 
-/** Write one dot-path key into the live demo config, type-preserving. Returns
- * the persisted value so `getMockConfig` reads it back on the next call. */
-export function setMockConfigValue(key: string, value: string): unknown {
+/** Write one dot-path key into the live demo config; text takes the type of
+ * the value it replaces. Returns the persisted value so `getMockConfig` reads
+ * it back on the next call. */
+export function setMockConfigValue(key: string, value: string | number | boolean): unknown {
   const segments = key.split(".");
   let cursor = mockConfig;
   for (let i = 0; i < segments.length - 1; i++) {
@@ -195,6 +204,6 @@ export function setMockConfigValue(key: string, value: string): unknown {
     cursor = cursor[seg] as ConfigObject;
   }
   const leaf = segments[segments.length - 1];
-  cursor[leaf] = coerce(cursor[leaf], value);
+  cursor[leaf] = typeof value === "string" ? coerce(cursor[leaf], value) : value;
   return cursor[leaf];
 }

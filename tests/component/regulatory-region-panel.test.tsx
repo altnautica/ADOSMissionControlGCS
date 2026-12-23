@@ -37,6 +37,7 @@ vi.mock("@/components/ui/toast", async (importOriginal) => ({
 
 import messages from "../../locales/en.json";
 import { RegulatoryRegionPanel } from "@/components/command/system/RegulatoryRegionPanel";
+import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
@@ -109,6 +110,25 @@ describe("RegulatoryRegionPanel", () => {
       fireEvent.click(screen.getByRole("button", { name: messages.operatingRegion.applyButton }));
     });
     expect(applySetup).toHaveBeenCalledExactlyOnceWith({ regulatory: { mode: "region", region: "US" } });
+  });
+
+  it("asks before it changes the region of an armed vehicle", async () => {
+    useSettingsStore.setState({ _hasHydrated: true, demoMode: true, operatorRegion: "US" });
+    const applySetup = vi.fn(async (body: Record<string, unknown>) => {
+      if (body.force !== true) throw new AgentArmedRefusal('{"error":"E_ARMED"}');
+      return { overall: true, sections: {}, rolled_back: [] };
+    });
+    useAgentConnectionStore.setState({ client: { applySetup } as never, nodeDeviceId: null });
+    withNodeRadio("gs-1", { regPosture: "unrestricted" });
+    renderPanel("gs-1");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: messages.operatingRegion.applyButton }));
+    });
+    expect(applySetup).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: messages.armedOverride.confirm }));
+    });
+    expect(applySetup).toHaveBeenLastCalledWith({ regulatory: { mode: "region", region: "US" }, force: true });
   });
 
   it("keeps a node's own region over the operator's", () => {

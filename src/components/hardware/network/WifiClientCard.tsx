@@ -43,7 +43,8 @@ export function WifiClientCard({ wifiClient, onScan, onLeave }: Props) {
       ) : wifiClient.connected ? (
         <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
           <StatRow label="SSID" value={wifiClient.ssid} />
-          <StatRow label={tk("signal")} value={wifiClient.signal ?? wifiClient.rssi_dbm} unit="dBm" />
+          {/* The node reports link quality, 0 to 100, not a level in dBm. */}
+          <StatRow label={tk("signal")} value={wifiClient.signal} unit="%" />
           <StatRow label="IP" value={wifiClient.ip} />
           <StatRow label={tk("gateway")} value={wifiClient.gateway} />
         </div>

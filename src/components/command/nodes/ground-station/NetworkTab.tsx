@@ -7,20 +7,21 @@
  * Ethernet, 4G modem) and the uplink priority + share-uplink
  * panel. Polls /network every 2 s. The Overview tab owns the uplink
  * WS subscription. Renders the networking surface for a ground-station node.
- * In demo mode there is no REST endpoint, so every write says it is inert.
+ * The access point and the uplink order wait in the change bar until Save. In
+ * demo mode there is no REST endpoint, so every write says it is inert.
  * @license GPL-3.0-only
  */
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Page } from "@/components/ui/page";
+import { GsPage } from "./GsPage";
 import { CardPairs } from "../CardPairs";
 import { openAgentPage } from "../open-agent-page";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { isDemoMode } from "@/lib/utils";
-import { AgentArmedRefusal, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
+import { AgentArmedRefusal, AgentWriteRefusal, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import { groundStationApiFromAgent, type ApUpdate } from "@/lib/api/ground-station-api";
 import { useGroundStationPoll } from "./use-gs-poll";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
@@ -118,13 +119,18 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
     }
   };
 
-  const handleSaveAp = async (update: ApUpdate): Promise<boolean> => {
-    const client = writeClient();
-    if (!client) return false;
-    const res = await guarded((opts) => applyAp(client, update, opts));
-    if (res?.error) toast(res.error, "error");
-    else if (res) toast(tk("accessPointSaved"), "success");
-    return res?.ap != null;
+  /** The client for a write the change bar sends, which reports why it failed. */
+  const saveClient = () => {
+    const client = groundStationApiFromAgent(agentUrl, apiKey);
+    if (!client) throw new AgentWriteRefusal(t("demoReadOnly"));
+    return client;
+  };
+
+  const saveAp = async (update: ApUpdate) => {
+    const client = saveClient();
+    const res = await withArmedOverride((force) => applyAp(client, update, { force }));
+    if (res.ap === null) throw new AgentWriteRefusal(res.error ?? tk("accessPointFailed"));
+    if (res.error) toast(res.error, "warning");
   };
 
   const handleConfirmLeaveWifi = async () => {
@@ -135,12 +141,9 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
     if (ok) toast(tk("disconnectedFromWiFiNetwork"), "info");
   };
 
-  const handlePriorityChange = async (next: string[]) => {
-    const client = writeClient();
-    if (!client) return;
-    const res = await applyPriority(client, next);
-    if (res == null) {
-      toast(tk("failedToUpdateUplinkPriority"), "error");
+  const savePriority = async (next: string[]) => {
+    if ((await applyPriority(saveClient(), next)) === null) {
+      throw new AgentWriteRefusal(tk("failedToUpdateUplinkPriority"));
     }
   };
 
@@ -164,23 +167,18 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
     void applyShareUplink(true);
   };
 
+  const page = { id: "network", nodeDeviceId, title: tk("network"), help: tk("manageEveryUplinkPathWiFi") };
   if (direct === null) {
     return (
-      <Page
-        variant="wide"
-        title={tk("network")}
-        help={tk("manageEveryUplinkPathWiFi")}
-      >
+      <GsPage {...page}>
         <LinkUpPlaceholder variant="loading" />
-      </Page>
+      </GsPage>
     );
   }
 
   return (
-    <Page
-      variant="wide"
-      title={tk("network")}
-      help={tk("manageEveryUplinkPathWiFi")}
+    <GsPage
+      {...page}
       actions={
         <Button variant="secondary" size="sm" onClick={() => setPairOpen(true)}>
           {tk("pairWithDrone")}
@@ -188,7 +186,7 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
       }
     >
       <CardPairs>
-        <AccessPointCard ap={ap} lastError={lastError} onSave={handleSaveAp} />
+        <AccessPointCard ap={ap} lastError={lastError} onSave={saveAp} />
 
         <WifiClientCard
           wifiClient={network?.wifi_client}
@@ -207,7 +205,7 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
         <UplinkPriorityPanel
           uplink={uplink}
           shareEnabled={Boolean(network?.share_uplink)}
-          onPriorityChange={handlePriorityChange}
+          onSavePriority={savePriority}
           onShareToggle={handleShareToggle}
         />
 
@@ -233,6 +231,6 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
         onConfirmShareUplink={handleConfirmShareUplink}
       />
       {armedOverrideDialog}
-    </Page>
+    </GsPage>
   );
 }
