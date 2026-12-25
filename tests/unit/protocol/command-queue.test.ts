@@ -151,17 +151,17 @@ describe('CommandQueue', () => {
     // back to back on connect, so the first two cancelled themselves before
     // the vehicle could answer. COMMAND_ACK carries no correlation id, so the
     // best available resolution is oldest-first.
-    const promise1 = queue.sendCommand(400, params, sendFn, 1, 1, 255, 190);
-    const promise2 = queue.sendCommand(400, params, sendFn, 1, 1, 255, 190);
+    const promise1 = queue.sendCommand(512, params, sendFn, 1, 1, 255, 190);
+    const promise2 = queue.sendCommand(512, params, sendFn, 1, 1, 255, 190);
     expect(queue.pendingCount).toBe(2);
     expect(sendFn).toHaveBeenCalledTimes(2);
 
-    queue.handleAck(400, MAV_RESULT.ACCEPTED);
+    queue.handleAck(512, MAV_RESULT.ACCEPTED);
     const result1 = await promise1;
     expect(result1.success).toBe(true);
     expect(queue.pendingCount).toBe(1);
 
-    queue.handleAck(400, MAV_RESULT.DENIED);
+    queue.handleAck(512, MAV_RESULT.DENIED);
     const result2 = await promise2;
     expect(result2.success).toBe(false);
     expect(result2.resultCode).toBe(MAV_RESULT.DENIED);

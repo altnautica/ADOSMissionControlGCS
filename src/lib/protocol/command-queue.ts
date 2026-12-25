@@ -6,6 +6,7 @@
 import type { CommandResult } from "./types";
 import { mavResultText } from "@/lib/cockpit/spec-strings";
 import { encodeCommandInt, encodeCommandLong } from "./encoders";
+import { ackAnswers, supersedeOlder, type LateAck } from "./command-queue-authority";
 import {
   armResend, resendAsCommandInt, retryTemporarilyRejected, transmit,
   type PendingCommand,
@@ -69,6 +70,8 @@ export class CommandQueue {
    * order matters here (Map preserves it).
    */
   private pending: Map<number, PendingCommand> = new Map();
+  /** Replaced commands whose ack is still expected, oldest first. */
+  private lateAcks: LateAck[] = [];
   private nextTicket = 1;
   private timeout: number;
 
@@ -99,6 +102,7 @@ export class CommandQueue {
     timeoutMs?: number,
   ): Promise<CommandResult> {
     const effectiveTimeout = timeoutMs ?? this.timeout;
+    this.lateAcks.push(...supersedeOlder(this.pending, command, params[1], targetSys));
 
     if (this.pending.size >= MAX_PENDING) {
       return Promise.resolve({
@@ -171,6 +175,7 @@ export class CommandQueue {
     timeoutMs?: number,
   ): Promise<CommandResult> {
     const effectiveTimeout = timeoutMs ?? this.timeout;
+    this.lateAcks.push(...supersedeOlder(this.pending, command, params[1], targetSys));
 
     if (this.pending.size >= MAX_PENDING) {
       return Promise.resolve({
@@ -235,19 +240,22 @@ export class CommandQueue {
     targetSys?: number,
     targetComp?: number,
   ): void {
+    // A replaced command was sent before any pending one with its id, so the
+    // first ack is its own and says nothing about the newer command.
+    const now = Date.now();
+    this.lateAcks = this.lateAcks.filter((l) => l.until > now);
+    const late = this.lateAcks.findIndex((l) => ackAnswers(l, command, sourceSys, targetSys, targetComp));
+    if (late !== -1) {
+      if (result !== MAV_RESULT.IN_PROGRESS) this.lateAcks.splice(late, 1);
+      return;
+    }
     // FIFO over insertion order: the oldest pending entry for this command id
     // that the ack could belong to. COMMAND_ACK carries no correlation id, so
     // this is the finest resolution the protocol allows.
     let ticket: number | undefined;
     let entry: PendingCommand | undefined;
     for (const [t, e] of this.pending) {
-      if (e.command !== command) continue;
-      // Not from the vehicle we addressed. A broadcast source (0) is accepted.
-      if (sourceSys !== undefined && sourceSys !== 0 && sourceSys !== e.targetSys) continue;
-      // Not addressed to us. 0 means "any", and an old sender that leaves the
-      // extension fields off decodes as 0 too, so this stays permissive.
-      if (targetSys !== undefined && targetSys !== 0 && targetSys !== e.sysId) continue;
-      if (targetComp !== undefined && targetComp !== 0 && targetComp !== e.compId) continue;
+      if (!ackAnswers(e, command, sourceSys, targetSys, targetComp)) continue;
       ticket = t;
       entry = e;
       break;
@@ -302,6 +310,7 @@ export class CommandQueue {
       });
     }
     this.pending.clear();
+    this.lateAcks = [];
   }
 
   /**

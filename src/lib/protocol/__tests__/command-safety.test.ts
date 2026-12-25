@@ -15,6 +15,9 @@
  * - `guidedGoto` was a raw transport write that reported success for reaching
  *   the socket, squeezed lat/lon through COMMAND_LONG float32 params, and
  *   sent yaw 0 (north) where the spec asks for NaN ("keep current yaw").
+ * - PX4 flies the altitude of a reposition or an orbit as AMSL whatever the
+ *   frame says, so a height above home has to be converted with the home
+ *   altitude, and refused while that is unknown.
  *
  * @license GPL-3.0-only
  */
@@ -29,6 +32,7 @@ import {
   cmdCancelCalibration,
   cmdKillSwitch,
   cmdGuidedGoto,
+  cmdOrbit,
   type CommandContext,
 } from "../mavlink-adapter/commands";
 import { CommandQueue } from "../command-queue";
@@ -38,6 +42,7 @@ const MAV_CMD = {
   PREFLIGHT_CALIBRATION: 241,
   DO_FLIGHTTERMINATION: 185,
   DO_REPOSITION: 192,
+  DO_ORBIT: 34,
   ARDUPILOT_ACCEPT_MAG_CAL: 42425,
   ARDUPILOT_CANCEL_MAG_CAL: 42426,
   ARDUPILOT_START_MAG_CAL: 42424,
@@ -45,6 +50,8 @@ const MAV_CMD = {
   ARDUPILOT_ACCEL_CAL_POS: 42429,
 } as const;
 
+/** MAV_FRAME_GLOBAL: altitude AMSL. */
+const MAV_FRAME_GLOBAL = 0;
 /** MAV_FRAME_GLOBAL_RELATIVE_ALT_INT. */
 const MAV_FRAME_GLOBAL_RELATIVE_ALT_INT = 6;
 
@@ -58,7 +65,7 @@ type SentInt = {
   frame: number;
 };
 
-function ctxWith(firmwareType: FirmwareType | undefined) {
+function ctxWith(firmwareType: FirmwareType | undefined, homeAltitudeAmsl: number | null = null) {
   const longs: SentLong[] = [];
   const ints: SentInt[] = [];
   const rawWrites: Uint8Array[] = [];
@@ -75,7 +82,7 @@ function ctxWith(firmwareType: FirmwareType | undefined) {
     targetCompId: 1,
     sysId: 255,
     compId: 190,
-    homeAltitudeAmsl: null,
+    homeAltitudeAmsl,
     sendCommandLong: (command, params): Promise<CommandResult> => {
       longs.push({ command, params: [...params] });
       return Promise.resolve({ success: true, resultCode: 0, message: "ok" });
@@ -238,7 +245,7 @@ describe("guidedGoto is ack-tracked and keeps 1e7 precision", () => {
   });
 
   it("leaves loiter radius and yaw to the vehicle (NaN), never commanding north", async () => {
-    const { ctx, ints } = ctxWith("px4");
+    const { ctx, ints } = ctxWith("px4", 0);
     await cmdGuidedGoto(ctx, 1, 2, 30);
     expect(Number.isNaN(ints[0].params[2])).toBe(true);
     expect(Number.isNaN(ints[0].params[3])).toBe(true);
@@ -251,5 +258,34 @@ describe("guidedGoto is ack-tracked and keeps 1e7 precision", () => {
     expect(result.success).toBe(false);
     expect(result.message).toBe("Not connected");
     expect(ints).toHaveLength(0);
+  });
+});
+
+describe("the altitude of a guided target is a height above home on every firmware", () => {
+  const targets: Array<[string, number, (ctx: CommandContext) => Promise<CommandResult>]> = [
+    ["goto", MAV_CMD.DO_REPOSITION, (ctx) => cmdGuidedGoto(ctx, 1, 2, 40)],
+    ["orbit", MAV_CMD.DO_ORBIT, (ctx) => cmdOrbit(ctx, 20, 2, 0, 1, 2, 40)],
+  ];
+
+  it.each(targets)("%s sends PX4 the home altitude plus the height, in the AMSL frame", async (_label, command, call) => {
+    const { ctx, ints } = ctxWith("px4", 912.5);
+    expect((await call(ctx)).success).toBe(true);
+    expect(ints).toHaveLength(1);
+    expect(ints[0]).toMatchObject({ command, x: 10000000, y: 20000000, z: 952.5, frame: MAV_FRAME_GLOBAL });
+  });
+
+  it.each(targets)("%s is refused on PX4, sending nothing, while home is unknown", async (_label, _command, call) => {
+    const { ctx, ints, rawWrites } = ctxWith("px4", null);
+    const result = await call(ctx);
+    expect(result.success).toBe(false);
+    expect(result.message).toMatch(/home/i);
+    expect(ints).toHaveLength(0);
+    expect(rawWrites).toHaveLength(0);
+  });
+
+  it.each(targets)("%s keeps the height and the relative frame on ArduPilot", async (_label, command, call) => {
+    const { ctx, ints } = ctxWith("ardupilot-copter", 912.5);
+    await call(ctx);
+    expect(ints[0]).toMatchObject({ command, z: 40, frame: MAV_FRAME_GLOBAL_RELATIVE_ALT_INT });
   });
 });

@@ -17,6 +17,9 @@ export const MAV_MOUNT_MODE_MAVLINK_TARGETING = 2
 /** MAV_FRAME_GLOBAL: WGS84 latitude/longitude, altitude AMSL. */
 export const MAV_FRAME_GLOBAL = 0
 
+/** MAV_FRAME_GLOBAL_RELATIVE_ALT_INT: latitude/longitude, altitude above home. */
+export const MAV_FRAME_GLOBAL_RELATIVE_ALT_INT = 6
+
 /**
  * Whether ArduPilot's vendor calibration commands (the 424xx range) can be
  * sent to whatever is connected.

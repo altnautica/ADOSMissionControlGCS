@@ -6,7 +6,7 @@
 import type { CommandResult, UnifiedFlightMode, GuidedGotoOptions } from '../../types'
 import { encodeManualControl, encodeSetGpsGlobalOrigin } from '../../encoders'
 import type { CommandContext } from './context'
-import { MAV_FRAME_GLOBAL } from './context'
+import { MAV_FRAME_GLOBAL, MAV_FRAME_GLOBAL_RELATIVE_ALT_INT } from './context'
 
 export function cmdArm(ctx: CommandContext): Promise<CommandResult> {
   return ctx.sendCommandLong(400, [1, 0, 0, 0, 0, 0, 0])
@@ -55,6 +55,30 @@ export function cmdLand(ctx: CommandContext, at?: { lat: number; lon: number }):
 }
 
 /**
+ * A height above home as the AMSL altitude PX4 takes, or null before the
+ * vehicle has reported its home position. PX4 copies the altitude of a
+ * takeoff, reposition or orbit without reading the frame and flies it as AMSL.
+ */
+function px4AmslAltitude(ctx: CommandContext, relAlt: number): number | null {
+  return ctx.homeAltitudeAmsl === null ? null : ctx.homeAltitudeAmsl + relAlt
+}
+
+function refuseHomeUnknown(what: string): Promise<CommandResult> {
+  return Promise.resolve({
+    success: false,
+    resultCode: -1,
+    message: `${what} refused: PX4 takes an AMSL altitude and the vehicle has not reported its home position yet`,
+  })
+}
+
+/** z and frame of a guided target `relAlt` metres above home, or null when home is needed and unknown. */
+function guidedAltitude(ctx: CommandContext, relAlt: number): { z: number; frame: number } | null {
+  if (ctx.firmwareHandler?.firmwareType !== 'px4') return { z: relAlt, frame: MAV_FRAME_GLOBAL_RELATIVE_ALT_INT }
+  const z = px4AmslAltitude(ctx, relAlt)
+  return z === null ? null : { z, frame: MAV_FRAME_GLOBAL }
+}
+
+/**
  * MAV_CMD_NAV_TAKEOFF (22) to `altitude` metres above home.
  *
  * ArduPilot reads param7 as a height above home. PX4 stores param7 verbatim
@@ -65,14 +89,9 @@ export function cmdLand(ctx: CommandContext, at?: { lat: number; lon: number }):
  */
 export function cmdTakeoff(ctx: CommandContext, altitude: number): Promise<CommandResult> {
   if (ctx.firmwareHandler?.firmwareType === 'px4') {
-    if (ctx.homeAltitudeAmsl === null) {
-      return Promise.resolve({
-        success: false,
-        resultCode: -1,
-        message: 'Takeoff refused: PX4 takes an AMSL takeoff altitude and the vehicle has not reported its home position yet',
-      })
-    }
-    return ctx.sendCommandLong(22, [0, 0, 0, Number.NaN, Number.NaN, Number.NaN, ctx.homeAltitudeAmsl + altitude])
+    const amsl = px4AmslAltitude(ctx, altitude)
+    if (amsl === null) return refuseHomeUnknown('Takeoff')
+    return ctx.sendCommandLong(22, [0, 0, 0, Number.NaN, Number.NaN, Number.NaN, amsl])
   }
   return ctx.sendCommandLong(22, [0, 0, 0, 0, 0, 0, altitude])
 }
@@ -111,6 +130,7 @@ export function cmdKillSwitch(ctx: CommandContext, confirmed: boolean): Promise<
   return ctx.sendCommandLong(185, [1, 0, 0, 0, 0, 0, 0])
 }
 
+/** MAV_CMD_DO_REPOSITION (192) to a point `alt` metres above home. */
 export function cmdGuidedGoto(
   ctx: CommandContext,
   lat: number,
@@ -121,6 +141,8 @@ export function cmdGuidedGoto(
   if (!ctx.transport?.isConnected) {
     return Promise.resolve({ success: false, resultCode: -1, message: 'Not connected' })
   }
+  const target = guidedAltitude(ctx, alt)
+  if (!target) return refuseHomeUnknown('Reposition')
   // MAV_CMD_DO_REPOSITION (192) as a COMMAND_INT so lat/lon keep 1e7 integer
   // precision. It used to be a raw transport write that reported success on
   // the WRITE, so a rejected or unsupported reposition read as accepted; it is
@@ -137,8 +159,8 @@ export function cmdGuidedGoto(
     [-1, changeMode ? 1 : 0, Number.NaN, Number.NaN],
     Math.round(lat * 1e7),
     Math.round(lon * 1e7),
-    alt,
-    6, // MAV_FRAME_GLOBAL_RELATIVE_ALT_INT
+    target.z,
+    target.frame,
   )
 }
 
@@ -184,7 +206,7 @@ export function cmdDoLandStart(ctx: CommandContext): Promise<CommandResult> {
   return ctx.sendCommandLong(189, [0, 0, 0, 0, 0, 0, 0])
 }
 /**
- * MAV_CMD_DO_ORBIT (34) — orbit a GPS coordinate.
+ * MAV_CMD_DO_ORBIT (34) — orbit a GPS coordinate, `alt` metres above home.
  *
  * Ack-tracked COMMAND_INT, for the same reason as the ROI command above: an
  * orbit the vehicle refused used to report "Orbit command sent".
@@ -193,6 +215,8 @@ export function cmdOrbit(ctx: CommandContext, radius: number, velocity: number, 
   if (!ctx.transport?.isConnected) {
     return Promise.resolve({ success: false, resultCode: -1, message: 'Not connected' })
   }
+  const target = guidedAltitude(ctx, alt)
+  if (!target) return refuseHomeUnknown('Orbit')
   // yawBehavior (ORBIT_YAW_BEHAVIOUR): 0=HOLD_FRONT_TO_CIRCLE_CENTER,
   // 1=HOLD_INITIAL_HEADING, 2=UNCONTROLLED, 3=HOLD_FRONT_TANGENT_TO_CIRCLE,
   // 4=RC_CONTROLLED, 5=UNCHANGED
@@ -201,8 +225,8 @@ export function cmdOrbit(ctx: CommandContext, radius: number, velocity: number, 
     [radius, velocity, yawBehavior, 0],
     Math.round(lat * 1e7),
     Math.round(lon * 1e7),
-    alt,
-    6, // MAV_FRAME_GLOBAL_RELATIVE_ALT_INT
+    target.z,
+    target.frame,
   )
 }
 
