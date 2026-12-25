@@ -31,7 +31,6 @@ import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { isDemoMode } from "@/lib/utils";
 import {
   directClientForNode,
-  getConfigViaAccess,
   resolveConfigAccess,
   resolveConfigProxyTarget,
   setConfigValueViaAccess,
@@ -175,9 +174,6 @@ export async function writeConfigForNodes(
 export interface FleetConfigWriter {
   /** The subset of `deviceIds` the config path reaches right now. */
   reachable: (deviceIds: readonly string[]) => string[];
-  /** Read one node's config document. Rejects when no path reaches it or it
-   * does not answer. */
-  readConfig: (deviceId: string) => Promise<Record<string, unknown>>;
   /** Fan one key across the selection. Resolves with per-node outcomes. */
   writeValue: (
     key: string,
@@ -220,18 +216,6 @@ export function useFleetConfigWrite(): FleetConfigWriter {
     [transport, demo],
   );
 
-  const readConfig = useCallback(
-    async (deviceId: string): Promise<Record<string, unknown>> => {
-      if (demo) {
-        // DEMO-MODE BRANCH: the one shared demo document, as `writeValue` uses.
-        const { getMockConfig } = await import("@/mock/agent/config");
-        return getMockConfig();
-      }
-      return getConfigViaAccess(resolveFleetConfigAccess(deviceId, transport));
-    },
-    [transport, demo],
-  );
-
   const writeValue = useCallback(
     async (key: string, value: string, deviceIds: readonly string[]) => {
       setPending(true);
@@ -261,5 +245,5 @@ export function useFleetConfigWrite(): FleetConfigWriter {
     [transport, demo],
   );
 
-  return { reachable, readConfig, writeValue, pending };
+  return { reachable, writeValue, pending };
 }

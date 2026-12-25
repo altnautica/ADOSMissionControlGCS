@@ -10,48 +10,9 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAgentVideoSession } from "@/hooks/use-agent-video-session";
+import { fakeVideo, peers, stubWhepPeer } from "../../../tests/helpers/fake-whep-peer";
 
 const WHEP = "http://192.168.1.50:8080/whep";
-
-/** Every peer connection the hook created, newest last. */
-const peers: FakePeerConnection[] = [];
-
-class FakePeerConnection {
-  closed = false;
-  connectionState: RTCPeerConnectionState = "new";
-  iceGatheringState: RTCIceGathererState = "complete";
-  localDescription: { sdp: string } | null = null;
-  ontrack: ((event: { streams: unknown[] }) => void) | null = null;
-  onconnectionstatechange: (() => void) | null = null;
-  onicegatheringstatechange: (() => void) | null = null;
-  constructor() {
-    peers.push(this);
-  }
-  addTransceiver() {}
-  async createOffer() {
-    return { type: "offer", sdp: "offer" };
-  }
-  async setLocalDescription(desc: { sdp: string }) {
-    this.localDescription = desc;
-  }
-  async setRemoteDescription() {
-    this.ontrack?.({ streams: [{ getTracks: () => [] }] });
-  }
-  getReceivers() {
-    return [];
-  }
-  async getStats() {
-    return new Map();
-  }
-  close() {
-    this.closed = true;
-  }
-  /** Drive a connection-state change the way the browser would. */
-  transition(state: RTCPeerConnectionState) {
-    this.connectionState = state;
-    this.onconnectionstatechange?.();
-  }
-}
 
 const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
   if (init?.method === "DELETE") return new Response(null, { status: 200 });
@@ -61,18 +22,14 @@ const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
   });
 });
 
-/** jsdom's <video> refuses a non-MediaStream `srcObject`; the hook only assigns it. */
-const fakeVideo = () => ({ srcObject: null }) as unknown as HTMLVideoElement;
-
 const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
 const deletes = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE");
 const keyOf = (init: RequestInit | undefined) => new Headers(init?.headers).get("X-ADOS-Key");
 
 describe("useAgentVideoSession", () => {
   beforeEach(() => {
-    peers.length = 0;
+    stubWhepPeer();
     fetchMock.mockClear();
-    vi.stubGlobal("RTCPeerConnection", FakePeerConnection);
     vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => {

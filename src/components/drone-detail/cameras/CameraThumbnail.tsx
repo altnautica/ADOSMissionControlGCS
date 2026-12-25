@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useConnectedWhepKey } from "@/hooks/use-whep-key";
-import { startWhepPlayer } from "@/lib/video/whep-player";
+import { createWhepPlayer } from "@/lib/video/whep-player";
 
 export function CameraThumbnail({
   whepUrl,
@@ -49,13 +49,15 @@ export function CameraThumbnail({
   }, []);
 
   useEffect(() => {
-    if (!visible || !whepUrl || typeof RTCPeerConnection === "undefined") return;
-    const player = startWhepPlayer({
+    const video = videoRef.current;
+    if (!visible || !whepUrl || !video || typeof RTCPeerConnection === "undefined") return;
+    const player = createWhepPlayer({
       whepUrl,
       apiKey,
-      videoEl: videoRef.current,
-      onState: ({ status }) => setPlaying(status === "live"),
+      video,
+      onChange: ({ state }) => setPlaying(state === "live"),
     });
+    player.start();
     return () => {
       player.stop();
       setPlaying(false);

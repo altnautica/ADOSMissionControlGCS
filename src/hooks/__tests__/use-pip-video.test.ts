@@ -10,54 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePipVideo } from "@/hooks/use-pip-video";
 import { resolveWhepResource } from "@/lib/video/webrtc/whep";
+import { decoder, fakeVideo, peers, stubWhepPeer } from "../../../tests/helpers/fake-whep-peer";
 
 const WHEP = "http://host:8889/ir/whep";
 /** One ref for every render, as a component's `useRef` would give. */
-const VIDEO_REF = { current: null };
-
-/** Every peer connection the hook created, newest last. */
-const peers: FakePeerConnection[] = [];
-
-let decoding = true;
-let decoded = 0;
-let received = 0;
-
-class FakePeerConnection {
-  connectionState: RTCPeerConnectionState = "new";
-  iceGatheringState: RTCIceGathererState = "complete";
-  localDescription: { sdp: string } | null = null;
-  ontrack: ((event: { streams: unknown[] }) => void) | null = null;
-  onconnectionstatechange: (() => void) | null = null;
-
-  constructor() {
-    peers.push(this);
-  }
-  addTransceiver() {}
-  async createOffer() {
-    return { type: "offer", sdp: "offer" };
-  }
-  async setLocalDescription(desc: { sdp: string }) {
-    this.localDescription = desc;
-  }
-  async setRemoteDescription() {
-    this.ontrack?.({ streams: [{}] });
-  }
-  getReceivers() {
-    return [];
-  }
-  async getStats() {
-    received += 50_000;
-    if (decoding) decoded += 30;
-    const inbound = { type: "inbound-rtp", kind: "video", framesDecoded: decoded, bytesReceived: received };
-    return new Map([["v", inbound]]);
-  }
-  close() {}
-  /** Drive a connection-state change the way the browser would. */
-  transition(state: RTCPeerConnectionState) {
-    this.connectionState = state;
-    this.onconnectionstatechange?.();
-  }
-}
+const VIDEO_REF = { current: fakeVideo() };
 
 const answer = async (_url: string, init?: RequestInit) => {
   if (init?.method === "DELETE") return new Response(null, { status: 200 });
@@ -70,11 +27,8 @@ const fetchMock = vi.fn(answer);
 
 describe("usePipVideo", () => {
   beforeEach(() => {
-    peers.length = 0;
-    decoding = true;
-    decoded = 0;
+    stubWhepPeer();
     fetchMock.mockClear();
-    vi.stubGlobal("RTCPeerConnection", FakePeerConnection);
     vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => {
@@ -116,19 +70,22 @@ describe("usePipVideo", () => {
       await act(() => vi.advanceTimersByTimeAsync(2_000));
       expect(result.current.status).toBe("live");
 
-      decoding = false;
-      await act(() => vi.advanceTimersByTimeAsync(3_000));
+      decoder.running = false;
+      await act(() => vi.advanceTimersByTimeAsync(3_500));
       expect(result.current.status).toBe("frozen");
-      decoding = true;
+      decoder.running = true;
       await act(() => vi.advanceTimersByTimeAsync(1_000));
       expect(result.current.status).toBe("live");
 
-      decoding = false;
-      await act(() => vi.advanceTimersByTimeAsync(7_000));
-      expect(result.current.status).toBe("lost");
+      decoder.running = false;
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+      expect(posts()).toHaveLength(1);
+      await act(() => vi.advanceTimersByTimeAsync(1_500));
       expect(deletes()).toHaveLength(1);
-      await act(() => vi.advanceTimersByTimeAsync(3_000));
       expect(posts()).toHaveLength(2);
+      expect(result.current.status).toBe("frozen");
+      decoder.running = true;
+      await act(() => vi.advanceTimersByTimeAsync(100));
       expect(result.current.status).toBe("live");
     } finally {
       cleanup();

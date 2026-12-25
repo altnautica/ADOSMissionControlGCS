@@ -7,8 +7,8 @@
  * @license GPL-3.0-only
  */
 
-/** The heartbeat period. */
-export const PILOT_HB_MS = 1000;
+import { PILOT_HB_MS } from "./pilot-wire";
+
 /** How often the main thread tells the Worker it is alive. */
 export const PILOT_TICK_MS = 500;
 /** A session-holding tab whose last tick is older than this sends no `hb`. */

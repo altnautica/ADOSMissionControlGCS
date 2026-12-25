@@ -1,22 +1,11 @@
 /**
- * Regression net for the two defects that made a dropped video link
- * indistinguishable from a healthy one.
+ * A dropped video link must never look like a healthy one: `disconnected` is
+ * published as degraded, and a link that does not come back is re-dialled. The
+ * receiver's jitter buffer starts on the browser's own depth and is only
+ * deepened by harm measured on the live session.
  *
- * 1. `disconnected` was terminal-but-silent. The handler logged a warning and
- *    called `restartIce()`, which on the WHEP path can never reach the server
- *    (no in-place renegotiation, no retained resource URL). Nothing wrote to
- *    the store, nothing reported health, nothing re-cascaded. The operator got
- *    a frozen last frame, a green transport badge, stale-but-nonzero stats and
- *    no reconnection.
- *
- * 2. The receiver's jitter-buffer target was applied BEFORE
- *    `setRemoteDescription`, where it does not survive the transceiver's
- *    association with the negotiated media description — so the connection ran
- *    on the browser's own adaptive target while the source claimed otherwise.
- *
- * Both are driven here through the real `startStream` against a fake
- * `RTCPeerConnection`, because the defect was in the ORDER of operations and
- * in the state transitions, and neither is observable from a unit test of the
+ * Driven through the real `startStream` against a fake `RTCPeerConnection`,
+ * because the state transitions are not observable from a unit test of the
  * helpers they call.
  */
 
@@ -25,13 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startStream } from "@/lib/video/webrtc/whep-flow";
 import { useVideoStore } from "@/stores/video-store";
 import { resetSessionStateForTest } from "@/lib/video/webrtc/session-state";
-import { NEGOTIATED_JITTER_TARGET_MS } from "@/lib/video/webrtc/jitter-controller";
+import { currentJitterTargetMs } from "@/lib/video/webrtc/stats-tracker";
 import { closePeerConnection } from "@/lib/video/webrtc-client";
-
-/** One recorded moment in the negotiation, in the order it happened. */
-type Step =
-  | { kind: "setRemoteDescription" }
-  | { kind: "jitterTarget"; ms: number };
 
 interface FakeReceiver {
   track: { kind: string };
@@ -47,8 +31,8 @@ class FakePeerConnection {
   onconnectionstatechange: (() => void) | null = null;
   ontrack: ((event: { streams: MediaStream[] }) => void) | null = null;
 
-  /** Ordered trace of the operations the ordering assertions read. */
-  readonly steps: Step[] = [];
+  /** Freezes the decoder has reported so far. */
+  freezes = 0;
   readonly receiver: FakeReceiver = {
     track: { kind: "video" },
     // `null` is the browser's own "you have not asked for anything" value, so
@@ -64,12 +48,6 @@ class FakePeerConnection {
   addTransceiver(): void {}
 
   getReceivers(): RTCRtpReceiver[] {
-    // The receiver is only reachable once the answer has been applied. Before
-    // that a real browser has nothing associated to tune, which is the whole
-    // bug: returning it unconditionally would let the old pre-negotiation
-    // call look like it worked.
-    const applied = this.steps.some((s) => s.kind === "setRemoteDescription");
-    if (!applied) return [];
     return [this.receiver as unknown as RTCRtpReceiver];
   }
 
@@ -82,7 +60,6 @@ class FakePeerConnection {
   }
 
   async setRemoteDescription(): Promise<void> {
-    this.steps.push({ kind: "setRemoteDescription" });
     // A real implementation fires ontrack during or just after this.
     this.ontrack?.({ streams: [fakeStream()] });
   }
@@ -90,7 +67,8 @@ class FakePeerConnection {
   addEventListener(): void {}
   removeEventListener(): void {}
   getStats(): Promise<RTCStatsReport> {
-    return Promise.resolve(new Map() as unknown as RTCStatsReport);
+    const inbound = { type: "inbound-rtp", kind: "video", freezeCount: this.freezes };
+    return Promise.resolve(new Map([["v", inbound]]) as unknown as RTCStatsReport);
   }
   close(): void {
     this.connectionState = "closed";
@@ -153,21 +131,21 @@ async function connect(): Promise<FakePeerConnection> {
   return pc as FakePeerConnection;
 }
 
-describe("jitterBufferTarget ordering", () => {
-  it("applies the 100 ms target AFTER setRemoteDescription, never before", async () => {
-    const pc = await connect();
-
-    // The receiver only exists after the answer is applied, so a target that
-    // stuck proves the call happened on the right side of it.
-    expect(pc.receiver.jitterBufferTarget).toBe(NEGOTIATED_JITTER_TARGET_MS);
-    expect(NEGOTIATED_JITTER_TARGET_MS).toBe(100);
-
-    // And the order is the actual assertion: setting it before is a no-op, so
-    // a regression that moves the call back above `createOffer` must fail
-    // here rather than silently reverting to the browser default.
-    const srdIndex = pc.steps.findIndex((s) => s.kind === "setRemoteDescription");
-    expect(srdIndex).toBeGreaterThanOrEqual(0);
-    expect(pc.getReceivers()).toHaveLength(1);
+describe("the receiver's jitter buffer", () => {
+  it("starts on the browser's own depth and is deepened when the live session freezes", async () => {
+    vi.useFakeTimers();
+    try {
+      const pc = await connect();
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(pc.receiver.jitterBufferTarget).toBeNull();
+      expect(currentJitterTargetMs()).toBe(0);
+      pc.freezes = 1;
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(pc.receiver.jitterBufferTarget).toBe(100);
+      expect(currentJitterTargetMs()).toBe(100);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

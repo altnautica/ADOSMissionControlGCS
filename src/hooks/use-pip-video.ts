@@ -17,7 +17,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { startWhepPlayer, type WhepPlayer } from "@/lib/video/whep-player";
+import { createWhepPlayer } from "@/lib/video/whep-player";
+import type { VideoTransport } from "@/lib/video/webrtc/video-transport";
 
 /** Connection state of the inset, so it can show a spinner / NO SIGNAL +
  * retry instead of a silent black rectangle. `frozen` still shows the last
@@ -43,34 +44,38 @@ export function usePipVideo(
   apiKey: string | null,
 ): PipVideoState {
   const [status, setStatus] = useState<PipVideoStatus>("idle");
-  const playerRef = useRef<WhepPlayer | null>(null);
+  const playerRef = useRef<VideoTransport | null>(null);
 
   useEffect(() => {
-    if (!whepUrl) {
+    const video = videoRef.current;
+    if (!whepUrl || !video) {
       setStatus("idle");
       return;
     }
     let between: PipVideoStatus = "connecting";
-    const player = startWhepPlayer({
+    const player = createWhepPlayer({
       whepUrl,
       apiKey,
-      videoEl: videoRef.current,
-      audio: true,
-      onState: ({ status: next }) => {
+      video,
+      onChange: ({ state }) => {
         // What the inset says until the next picture. It stays the same
         // through each redial, so the words do not flicker.
-        if (next === "live") between = "lost";
-        else if (next === "retrying" && between === "connecting") between = "error";
-        setStatus(next === "live" || next === "frozen" ? next : between);
+        if (state === "live") between = "lost";
+        else if (state === "failed" && between === "connecting") between = "error";
+        setStatus(state === "live" || state === "frozen" ? state : between);
       },
     });
     playerRef.current = player;
+    player.start();
     return () => {
       playerRef.current = null;
       player.stop();
     };
   }, [whepUrl, videoRef, apiKey]);
 
-  const retry = useCallback(() => playerRef.current?.retry(), []);
+  const retry = useCallback(() => {
+    playerRef.current?.stop();
+    playerRef.current?.start();
+  }, []);
   return { status, retry };
 }

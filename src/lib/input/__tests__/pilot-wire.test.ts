@@ -12,8 +12,8 @@ import {
   setPilotSender,
   takePilotSession,
   usePilotLinkStore,
-  type PilotOutboundFrame,
 } from "../pilot-stream";
+import type { PilotOutboundFrame } from "../pilot-wire";
 
 // `fixtures/pilot-requests.json` is a byte copy of the agent's golden client
 // frames (`crates/ados-control/tests/fixtures/pilot-requests.json`), which

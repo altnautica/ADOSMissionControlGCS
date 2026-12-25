@@ -10,17 +10,17 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { videoCounters } from "@/lib/video/frame-watchdog";
-import { startWhepPlayer, type WhepPlayer, type WhepPlayerStatus } from "@/lib/video/whep-player";
+import { createWhepPlayer } from "@/lib/video/whep-player";
+import type { VideoFeedState, VideoTransport } from "@/lib/video/webrtc/video-transport";
 
 /** `frozen`: the last frame is still on screen but no new one arrives. */
 export type AgentVideoSessionState = "idle" | "connecting" | "connected" | "frozen" | "failed";
 
-const SESSION_STATE: Record<WhepPlayerStatus, AgentVideoSessionState> = {
+const SESSION_STATE: Record<VideoFeedState, AgentVideoSessionState> = {
   connecting: "connecting",
   live: "connected",
   frozen: "frozen",
-  retrying: "failed",
+  failed: "failed",
 };
 
 interface AgentVideoSessionStats {
@@ -37,7 +37,6 @@ interface AgentVideoSessionResult {
 }
 
 const EMPTY_STATS: AgentVideoSessionStats = { fps: 0, bitrateKbps: 0 };
-const STATS_INTERVAL_MS = 1000;
 
 export function useAgentVideoSession({
   whepUrl,
@@ -54,7 +53,7 @@ export function useAgentVideoSession({
   const [state, setState] = useState<AgentVideoSessionState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<AgentVideoSessionStats>(EMPTY_STATS);
-  const playerRef = useRef<WhepPlayer | null>(null);
+  const playerRef = useRef<VideoTransport | null>(null);
 
   useEffect(() => {
     if (!enabled || !whepUrl || !videoEl) {
@@ -62,50 +61,33 @@ export function useAgentVideoSession({
       setError(null);
       return;
     }
-    const player = startWhepPlayer({
+    const player = createWhepPlayer({
       whepUrl,
       apiKey,
-      videoEl,
-      onState: ({ status, error: reason }) => {
-        setState(SESSION_STATE[status]);
-        setError(reason);
+      video: videoEl,
+      onChange: (feed) => {
+        setState(SESSION_STATE[feed.state]);
+        setError(feed.error);
+        if (feed.state === "failed") setStats(EMPTY_STATS);
       },
+      onStats: (rates) =>
+        setStats(
+          rates
+            ? { fps: Math.round(rates.decodedFps ?? 0), bitrateKbps: Math.round(rates.kbps ?? 0) }
+            : EMPTY_STATS,
+        ),
     });
     playerRef.current = player;
+    player.start();
     return () => {
       playerRef.current = null;
       player.stop();
     };
   }, [apiKey, enabled, videoEl, whepUrl]);
 
-  const hasPicture = state === "connected" || state === "frozen";
-  useEffect(() => {
-    if (!hasPicture) return;
-    let cancelled = false;
-    let last: { frames: number; bytes: number; at: number } | null = null;
-    const read = async () => {
-      const pc = playerRef.current?.connection();
-      if (!pc) return;
-      const now = { ...(await videoCounters(pc)), at: performance.now() };
-      if (cancelled) return;
-      if (last) {
-        const elapsed = Math.max(1, now.at - last.at);
-        setStats({
-          fps: Math.max(0, Math.round(((now.frames - last.frames) * 1000) / elapsed)),
-          bitrateKbps: Math.max(0, Math.round(((now.bytes - last.bytes) * 8) / elapsed)),
-        });
-      }
-      last = now;
-    };
-    void read();
-    const timer = setInterval(() => void read(), STATS_INTERVAL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-      setStats(EMPTY_STATS);
-    };
-  }, [hasPicture]);
-
-  const retry = useCallback(() => playerRef.current?.retry(), []);
+  const retry = useCallback(() => {
+    playerRef.current?.stop();
+    playerRef.current?.start();
+  }, []);
   return { state, error, stats, retry };
 }

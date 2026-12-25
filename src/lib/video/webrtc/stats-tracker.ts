@@ -1,19 +1,13 @@
 /**
  * @module video/webrtc/stats-tracker
- * @description WebRTC stats polling. Computes fps, network RTT, decoder
- * jitter buffer wait, codec name, bitrate, and packet loss from a
- * periodic `pc.getStats()` sweep, then publishes a single atomic patch
- * to the video store.
+ * @description The shared cockpit session's 1 Hz `pc.getStats()` sweep. It
+ * publishes fps, network RTT, jitter-buffer wait, codec, bitrate and packet
+ * loss to the video store, and runs the receiver's jitter-buffer controller on
+ * the same reading. The counters, the rates and the controller are the shared
+ * ones (`./video-stats`, `./jitter`).
  *
- * It is also the control loop for the receiver's jitter-buffer depth. The
- * same sweep already reads everything the decision needs — reported freezes,
- * RTP interarrival jitter, packet loss — so the depth is chosen from what
- * this connection measured rather than from a constant chosen once for every
- * link. See `./jitter-controller` for the law and the hysteresis.
- *
- * The polling state (`lastFramesDecoded`, `lastStatsTime`, etc.) lives
- * in `useVideoStore._pollState` so Turbopack HMR re-evaluating this
- * module does not reset the deltas to 0 mid-session.
+ * The previous reading lives in `useVideoStore._pollState` so Turbopack HMR
+ * re-evaluating this module does not reset the rates mid-session.
  *
  * The frozen-stream watchdog also lives here, and it is armed in every
  * build. A silent stall is the one video failure that reports healthy on
@@ -24,57 +18,20 @@
  */
 
 import { useVideoStore } from "@/stores/video-store";
-import { frameVerdict, pageHidden } from "../frame-watchdog";
-import {
-  applyJitterTarget,
-  initialJitterState,
-  nextJitterTarget,
-  NEGOTIATED_JITTER_TARGET_MS,
-  type JitterControllerState,
-} from "./jitter-controller";
+import { JitterTuner } from "./jitter";
 import { getPc } from "./session-state";
+import { inboundVideoCounters, videoStatsBetween, type VideoStatsSample } from "./video-stats";
+import { VIDEO_DECODE_STALL_MS, VIDEO_NO_FRAME_MS } from "./video-transport";
 
 let statsInterval: ReturnType<typeof setInterval> | null = null;
 
-/**
- * Jitter-buffer control state, and the counters the loop differentiates.
- *
- * `freezeCount` and the packet counters are cumulative for the life of the
- * connection, so the decision needs the delta over one window — a cumulative
- * read would keep escalating forever off a freeze that happened during
- * connection ramp-up and never recurred.
- */
-let jitterState: JitterControllerState = initialJitterState();
-let lastFreezeCount = 0;
-let lastPacketsLost = 0;
-let lastPacketsReceived = 0;
-/** The depth currently asked of the receiver, for the diagnostics surface. */
-let appliedJitterTargetMs = 0;
+/** The polled session's jitter-buffer controller. A new session starts a new
+ *  one: a depth learnt on the previous link says nothing about this one. */
+let tuner: JitterTuner | null = null;
 
-/** The jitter-buffer depth the loop last asked the receiver for, in ms. */
+/** The jitter-buffer floor the receiver last took from the loop, in ms. */
 export function currentJitterTargetMs(): number {
-  return appliedJitterTargetMs;
-}
-
-/**
- * Ask the receiver for the negotiated baseline depth and record what stuck.
- *
- * Called by each flow immediately AFTER `setRemoteDescription`. Before the
- * answer is applied the transceiver's receiver has not been associated with
- * the negotiated media description, and the write does not survive the
- * association — which is why the pre-negotiation call this replaced left
- * every session on the browser's own adaptive target.
- *
- * Returns the number of receivers tuned, so a browser that implements
- * neither knob (WebKit implements neither) records 0 rather than a claim
- * about a buffer that never heard the request.
- */
-export function applyNegotiatedJitterTarget(
-  pc: RTCPeerConnection | null,
-): number {
-  const applied = applyJitterTarget(pc, NEGOTIATED_JITTER_TARGET_MS);
-  appliedJitterTargetMs = applied > 0 ? NEGOTIATED_JITTER_TARGET_MS : 0;
-  return applied;
+  return tuner?.floorMs ?? 0;
 }
 
 // When the page is hidden the browser legitimately pauses frame
@@ -113,263 +70,109 @@ function handleFrozenStream(): void {
   store.signalVideoStall();
 }
 
+/** The selected pair's network round trip (browser to media server), or null
+ *  while none has been measured. */
+function roundTripMs(report: RTCStatsReport): number | null {
+  let rtt: number | null = null;
+  report.forEach((entry: RTCIceCandidatePairStats) => {
+    if (entry.type !== "candidate-pair" || entry.state !== "succeeded" || !entry.nominated) return;
+    if (entry.currentRoundTripTime !== undefined) rtt = Math.round(entry.currentRoundTripTime * 1000);
+  });
+  return rtt;
+}
+
+/** The video codec's short name ("H264" of "video/H264"), or "". */
+function videoCodec(report: RTCStatsReport): string {
+  let codecId: string | undefined;
+  report.forEach((entry: RTCInboundRtpStreamStats) => {
+    if (entry.type === "inbound-rtp" && entry.kind === "video") codecId = entry.codecId;
+  });
+  const mime = codecId ? ((report.get(codecId) as { mimeType?: string } | undefined)?.mimeType ?? "") : "";
+  return mime.slice(mime.indexOf("/") + 1);
+}
+
+/** Publish one reading of the session: its rates since the previous one, and
+ *  the frame progress the watchdog judges. */
+function publish(report: RTCStatsReport): void {
+  const inbound = inboundVideoCounters(report);
+  if (!inbound) return;
+  tuner?.step(inbound);
+
+  const store = useVideoStore.getState();
+  const { sample: prev, lastProgressTime } = store._pollState;
+  const sample: VideoStatsSample = { at: Date.now(), presentedFrames: null, inbound };
+  const rates = prev ? videoStatsBetween(prev, sample) : null;
+  const fps = rates?.decodedFps ?? null;
+  const holdMs = rates?.jitterBufferMs ?? null;
+  const rttMs = roundTripMs(report);
+  const rtpJitterMs = Math.round(inbound.jitter * 1000);
+
+  // Roll-up latency = network RTT + jitter-buffer wait, unknown until both are
+  // measured. The breakdown gives the popover what it needs to attribute it.
+  store.updateStats(
+    fps === null ? null : Math.round(fps),
+    rttMs === null || holdMs === null ? null : Math.round(rttMs + holdMs),
+  );
+  store.setReceiveLatency({
+    rttMs: rttMs ?? undefined,
+    jitterBufferMs: holdMs === null ? undefined : Math.round(holdMs),
+    rtpJitterMs,
+    framesDecoded: inbound.framesDecoded,
+    framesDropped: inbound.framesDropped,
+  });
+  store.setVideoMetrics({
+    codec: videoCodec(report),
+    bitrateKbps: Math.round(rates?.kbps ?? 0),
+    packetsLost: inbound.packetsLost,
+    jitterMs: rtpJitterMs > 0 ? rtpJitterMs : Math.round(holdMs ?? 0),
+  });
+  // Only a newly decoded frame is progress for the watchdog. Bytes are not: a
+  // wedged decoder keeps receiving them.
+  const progressed = inbound.framesDecoded > (prev?.inbound?.framesDecoded ?? 0);
+  store.setPollState({ sample, lastProgressTime: progressed ? sample.at : lastProgressTime });
+}
+
+/**
+ * The frozen-stream watchdog. The native pc.onconnectionstatechange handler
+ * detects transport-level disconnects, but a decoder wedge or a silently
+ * frozen transport keeps connectionState at "connected" over a frozen last
+ * frame. `disconnected` is judged too: that is exactly the state where the
+ * picture freezes with everything else still reporting healthy.
+ *
+ * A hidden tab legitimately pauses frame production, so it is not judged;
+ * a poll tick can race the visibilitychange baseline reset.
+ */
+function judgeProgress(pc: RTCPeerConnection): void {
+  const judgeable = pc.connectionState === "connected" || pc.connectionState === "disconnected";
+  if ((typeof document !== "undefined" && document.hidden) || !judgeable) return;
+  const { _pollState, degradedReason, setVideoDegraded } = useVideoStore.getState();
+  const stalledFor = Date.now() - _pollState.lastProgressTime;
+  if (stalledFor >= VIDEO_DECODE_STALL_MS) handleFrozenStream();
+  else if (stalledFor >= VIDEO_NO_FRAME_MS) {
+    // A lost link already names the cause.
+    if (degradedReason === null) setVideoDegraded("no-progress");
+  } else if (degradedReason === "no-progress") setVideoDegraded(null);
+}
+
 /** Begin the 1 Hz stats poll. Idempotent. */
 export function startStatsPolling(): void {
   if (statsInterval) return;
 
   // Reset polling state in the HMR-safe Zustand store
   useVideoStore.getState().resetPollState();
-  useVideoStore.getState().setPollState({
-    lastFrameTime: Date.now(),
-    lastProgressTime: Date.now(),
-  });
-  // A new session starts the loop over. Carrying a rung across a reconnect
-  // would apply the previous link's verdict to a link nobody has measured.
-  // `appliedJitterTargetMs` is NOT reset here: the negotiation already
-  // applied the baseline through `applyNegotiatedJitterTarget` and recorded
-  // whether the receiver accepted it, and `initialJitterState()` starts the
-  // loop at that same rung.
-  jitterState = initialJitterState();
-  lastFreezeCount = 0;
-  lastPacketsLost = 0;
-  lastPacketsReceived = 0;
+  useVideoStore.getState().setPollState({ lastProgressTime: Date.now() });
   armVisibilityReset();
 
   const interval = setInterval(async () => {
     const pc = getPc();
     if (!pc) return;
-
-    const stats = await pc.getStats();
+    const report = await pc.getStats();
     // Polling stopped or another connection took over while the report was
     // being gathered: these counters describe a session that is gone.
     if (statsInterval !== interval || pc !== getPc()) return;
-    const store = useVideoStore.getState();
-    // Read persistent polling state from store
-    const ps = store._pollState;
-    const lastFramesDecoded = ps.lastFramesDecoded;
-    const lastStatsTime = ps.lastStatsTime;
-    const lastBytesReceived = ps.lastBytesReceived;
-    const lastJitterDelay = ps.lastJitterDelay;
-    const lastJitterEmitted = ps.lastJitterEmitted;
-
-    // Single pass over the stats report. Collect codec entries by id while
-    // also processing inbound-rtp and candidate-pair entries. Codec name is
-    // resolved after the loop so we don't depend on iteration order.
-    type CodecStatsLite = { id: string; type: string; mimeType?: string };
-    const codecReports = new Map<string, CodecStatsLite>();
-
-    let computedFps: number | null = null;
-    let inboundFound = false;
-    let jitterMs = 0;
-    let rttMs: number | null = null;
-    let framesDecoded = 0;
-    let framesDropped = 0;
-    let codecName = "";
-    let bitrateKbps = 0;
-    let packetsLost = 0;
-    let inboundJitterRtpMs = 0;
-    let bytesReceived = 0;
-    let inboundCodecId: string | undefined;
-    // Cumulative counters the jitter loop differentiates over this window.
-    let freezeCount = 0;
-    let packetsReceived = 0;
-
-    stats.forEach((report) => {
-      if (report.type === "codec") {
-        codecReports.set(report.id, report as unknown as CodecStatsLite);
-        return;
-      }
-
-      if (report.type === "inbound-rtp" && report.kind === "video") {
-        inboundFound = true;
-
-        type ExtendedInbound = RTCInboundRtpStreamStats & {
-          framesPerSecond?: number;
-          framesDecoded?: number;
-          framesDropped?: number;
-          jitterBufferDelay?: number;
-          jitterBufferEmittedCount?: number;
-          codecId?: string;
-          bytesReceived?: number;
-          packetsLost?: number;
-          packetsReceived?: number;
-          jitter?: number;
-          /** Cumulative freezes the decoder reported. Chromium-only today. */
-          freezeCount?: number;
-        };
-        const r = report as ExtendedInbound;
-
-        // Prefer the browser-reported framesPerSecond, fall back to derived
-        const reportedFps = r.framesPerSecond;
-        const decoded = r.framesDecoded ?? 0;
-        framesDecoded = decoded;
-        framesDropped = r.framesDropped ?? 0;
-        const now = Date.now();
-
-        if (reportedFps !== undefined && reportedFps > 0) {
-          computedFps = Math.round(reportedFps);
-        } else if (lastStatsTime > 0 && decoded >= lastFramesDecoded) {
-          const elapsedSec = (now - lastStatsTime) / 1000;
-          if (elapsedSec > 0) {
-            computedFps = Math.round((decoded - lastFramesDecoded) / elapsedSec);
-          }
-        }
-
-        // Decoder jitter buffer (L5). Use the delta over the last polling
-        // window instead of the cumulative average. The cumulative ratio
-        // gets pinned to whatever the buffer looked like during the
-        // connection ramp-up, even if the stream is now smooth.
-        const delay = r.jitterBufferDelay ?? 0;
-        const emitted = r.jitterBufferEmittedCount ?? 0;
-        if (emitted > lastJitterEmitted && lastJitterEmitted > 0) {
-          const deltaDelay = delay - lastJitterDelay;
-          const deltaEmitted = emitted - lastJitterEmitted;
-          if (deltaEmitted > 0) {
-            jitterMs = Math.round((deltaDelay / deltaEmitted) * 1000);
-          }
-        } else if (emitted > 0 && lastJitterEmitted === 0) {
-          // First sample. Use cumulative as best available.
-          jitterMs = Math.round((delay / emitted) * 1000);
-        }
-        // Persist for next window. Local mutation only; we batch the
-        // store write at the bottom of this poll cycle.
-        ps.lastJitterDelay = delay;
-        ps.lastJitterEmitted = emitted;
-
-        // Capture codec id; resolve mimeType after the loop completes.
-        inboundCodecId = r.codecId;
-        bytesReceived = r.bytesReceived ?? 0;
-        packetsLost = r.packetsLost ?? 0;
-        // r.jitter is in seconds (per spec)
-        inboundJitterRtpMs = Math.round((r.jitter ?? 0) * 1000);
-        packetsReceived = r.packetsReceived ?? 0;
-        freezeCount = r.freezeCount ?? 0;
-        return;
-      }
-
-      if (
-        report.type === "candidate-pair" &&
-        (report as RTCIceCandidatePairStats).state === "succeeded" &&
-        (report as RTCIceCandidatePairStats).nominated
-      ) {
-        // Network round-trip (L4). Browser to mediamtx. A pair that has not
-        // measured a round trip yet reports no figure rather than 0 ms.
-        const rttSec = (report as RTCIceCandidatePairStats).currentRoundTripTime;
-        if (rttSec !== undefined) rttMs = Math.round(rttSec * 1000);
-      }
-    });
-
-    // Resolve codec mimeType after the single pass so iteration order
-    // does not matter.
-    if (inboundCodecId && codecReports.has(inboundCodecId)) {
-      const codec = codecReports.get(inboundCodecId)!;
-      // mimeType looks like "video/H264" or "video/VP8"
-      const mime = codec.mimeType || "";
-      codecName = mime.includes("/") ? mime.split("/")[1] : mime;
-    }
-
-    if (inboundFound) {
-      // Roll-up latency = network RTT + decoder jitter buffer wait, unknown
-      // until the RTT is measured. The richer breakdown below gives the
-      // popover what it needs to attribute time correctly.
-      const totalLatencyMs = rttMs === null ? null : rttMs + jitterMs;
-      store.updateStats(computedFps, totalLatencyMs);
-
-      store.setReceiveLatency({
-        rttMs: rttMs ?? undefined,
-        jitterBufferMs: jitterMs,
-        rtpJitterMs: inboundJitterRtpMs,
-        framesDecoded,
-        framesDropped,
-      });
-
-      // Bitrate from byte delta over the polling interval
-      if (lastStatsTime > 0 && bytesReceived > lastBytesReceived) {
-        const elapsedSec = (Date.now() - lastStatsTime) / 1000;
-        if (elapsedSec > 0) {
-          const deltaBytes = bytesReceived - lastBytesReceived;
-          bitrateKbps = Math.round((deltaBytes * 8) / elapsedSec / 1000);
-        }
-      }
-
-      store.setVideoMetrics({
-        codec: codecName,
-        bitrateKbps,
-        packetsLost,
-        jitterMs: inboundJitterRtpMs > 0 ? inboundJitterRtpMs : jitterMs,
-      });
-
-      // Only a newly decoded frame is progress for the watchdog below. Bytes
-      // are not: a wedged decoder keeps receiving them.
-      const progressed = framesDecoded > lastFramesDecoded;
-
-      // Persist polling state to the Zustand store. This single
-      // setPollState call replaces module-global writes — the store is
-      // HMR-safe so the next poll cycle (even after a Turbopack reload
-      // of this module) reads the correct previous values.
-      store.setPollState({
-        lastFramesDecoded: framesDecoded,
-        lastBytesReceived: bytesReceived,
-        lastStatsTime: Date.now(),
-        lastJitterDelay: ps.lastJitterDelay,
-        lastJitterEmitted: ps.lastJitterEmitted,
-        lastFrameTime: computedFps !== null && computedFps > 0 ? Date.now() : ps.lastFrameTime,
-        lastProgressTime: progressed ? Date.now() : ps.lastProgressTime,
-      });
-
-      // Jitter-buffer control step. Deltas, not cumulative reads: a freeze
-      // during connection ramp-up must not hold the buffer deep for the
-      // rest of the flight. A counter that went backwards means the
-      // connection was replaced, so the window is discarded rather than
-      // read as a negative rate.
-      const freezeDelta = Math.max(freezeCount - lastFreezeCount, 0);
-      const lostDelta = Math.max(packetsLost - lastPacketsLost, 0);
-      const receivedDelta = Math.max(packetsReceived - lastPacketsReceived, 0);
-      lastFreezeCount = freezeCount;
-      lastPacketsLost = packetsLost;
-      lastPacketsReceived = packetsReceived;
-
-      const decision = nextJitterTarget(jitterState, {
-        freezeDelta,
-        rtpJitterMs: inboundJitterRtpMs,
-        lossFraction:
-          lostDelta + receivedDelta > 0
-            ? lostDelta / (lostDelta + receivedDelta)
-            : 0,
-        nowMs: Date.now(),
-      });
-      jitterState = decision;
-      if (decision.changed) {
-        const applied = applyJitterTarget(pc, decision.targetMs);
-        // Only record the depth as applied when a receiver accepted it.
-        // On a browser that implements neither property nothing changed,
-        // and reporting the requested value would be a claim about the
-        // buffer that the buffer never heard.
-        appliedJitterTargetMs = applied > 0 ? decision.targetMs : 0;
-        console.debug(
-          `[video-latency] jitter target -> ${decision.targetMs}ms (${decision.reason}, ${applied} receiver(s))`,
-        );
-      }
-    }
-
-    // Frozen-stream watchdog. The native pc.onconnectionstatechange handler
-    // detects transport-level disconnects, but a decoder wedge or a silently
-    // frozen transport keeps connectionState at "connected" over a frozen last
-    // frame. `disconnected` is judged too: that is exactly the state where the
-    // picture freezes with everything else still reporting healthy.
-    //
-    // A hidden tab legitimately pauses frame production, so it is not judged;
-    // a poll tick can race the visibilitychange baseline reset.
-    const judgeable =
-      pc.connectionState === "connected" || pc.connectionState === "disconnected";
-    if (pageHidden() || !judgeable) return;
-    const { _pollState, degradedReason } = useVideoStore.getState();
-    const verdict = frameVerdict(Date.now() - _pollState.lastProgressTime);
-    if (verdict === "lost") handleFrozenStream();
-    else if (verdict === "frozen") {
-      // A lost link already names the cause.
-      if (degradedReason === null) store.setVideoDegraded("no-progress");
-    } else if (degradedReason === "no-progress") store.setVideoDegraded(null);
+    tuner ??= new JitterTuner(pc);
+    publish(report);
+    judgeProgress(pc);
   }, 1000);
   statsInterval = interval;
 }
@@ -379,5 +182,6 @@ export function stopStatsPolling(): void {
     clearInterval(statsInterval);
     statsInterval = null;
   }
+  tuner = null;
   disarmVisibilityReset();
 }

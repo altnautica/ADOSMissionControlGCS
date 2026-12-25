@@ -13,13 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import strings from "@/lib/cockpit-spec/setup-strings.json";
 import { killSkill, pauseSkill, rthSkill } from "@/lib/skills/builtins";
 import { viaPilot } from "@/lib/skills/builtins/_shared";
-import {
-  PILOT_ACTION_TIMEOUT_MS,
-  handlePilotServerFrame,
-  setPilotSender,
-  usePilotLinkStore,
-  type PilotOutboundFrame,
-} from "@/lib/input/pilot-stream";
+import { handlePilotServerFrame, setPilotSender, usePilotLinkStore } from "@/lib/input/pilot-stream";
+import { PILOT_ACTION_TIMEOUT_MS, type PilotOutboundFrame } from "@/lib/input/pilot-wire";
 import type { PilotState } from "@/lib/hud/cockpit-frames";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import type { SkillContext, SkillProtocol } from "@/lib/skills/types";

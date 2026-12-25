@@ -36,8 +36,6 @@ import {
   type HbWorkerScope,
 } from "./pilot-hb-loop";
 
-export { PILOT_TICK_MS, PILOT_TICK_FRESH_MS, PILOT_HB_MS } from "./pilot-hb-loop";
-
 /** The main-thread side of the channel (a `Worker`). */
 interface HbPort {
   postMessage: (msg: HbToWorker) => void;

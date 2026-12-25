@@ -38,11 +38,7 @@ import {
   setPc,
   whepSessionKey,
 } from "./session-state";
-import {
-  applyNegotiatedJitterTarget,
-  startStatsPolling,
-  stopStatsPolling,
-} from "./stats-tracker";
+import { startStatsPolling, stopStatsPolling } from "./stats-tracker";
 
 /**
  * How long a `disconnected` peer connection is given to come back on its own
@@ -206,22 +202,8 @@ async function negotiateWhep(
       }
     };
 
-    // Receive-only transceivers.
-    //
-    // The receiver's jitter-buffer depth is NOT set here. It used to be —
-    // `applyJitterTarget(pc, jitterTargetForRung(0))` right after
-    // `addTransceiver` — and that write does not survive the transceiver
-    // being associated with the negotiated media description, so every
-    // session ran on the browser's own adaptive target (commonly 200 ms and
-    // more on Chromium) while this line claimed otherwise. The deliberate
-    // baseline is applied after `setRemoteDescription` below, which is the
-    // first point at which it sticks.
-    //
-    // Distinct from the previously-removed mungeForLowLatency() SDP hack.
-    // That pinned Chrome's MINIMUM jitter buffer via the conference flag
-    // and caused decoder stalls on WiFi reordering. The receiver property is
-    // a target, not a floor, so the failure mode of the prior approach does
-    // not apply.
+    // Receive-only transceivers. The receiver starts on the browser's own
+    // adaptive jitter buffer; the stats loop raises its floor on measured harm.
     localPc.addTransceiver("video", { direction: "recvonly" });
     localPc.addTransceiver("audio", { direction: "recvonly" });
 
@@ -274,18 +256,6 @@ async function negotiateWhep(
     });
 
     await abortable(localPc.setRemoteDescription({ type: "answer", sdp: answerSdp }), signal);
-
-    // The deliberate receiver buffer depth, applied HERE and nowhere else on
-    // this path. `setRemoteDescription` is the first moment the video
-    // transceiver's receiver is associated with the negotiated media
-    // description; a target written before that is discarded by the
-    // association, which is why this used to sit above `createOffer` and do
-    // nothing. It is also before the first frame arrives (ontrack is still
-    // pending below), so no frame is ever presented against a depth nobody
-    // chose. Reports 0 tuned receivers on a browser that implements neither
-    // knob — WebKit implements neither and cannot be tuned from JS at all —
-    // which is the honest answer rather than a silent assumption.
-    applyNegotiatedJitterTarget(localPc);
 
     const stream = await abortable(trackPromise, signal);
     checkAborted(signal);

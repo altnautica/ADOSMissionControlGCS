@@ -20,12 +20,8 @@ import { cancelGuidedTarget } from "@/lib/skills/guided-target";
 import { flyHereSkill } from "@/lib/skills/builtins/fly-here";
 import { flyHereRoute } from "@/lib/map/map-point";
 import { refusalText } from "@/lib/hud/refusal";
-import {
-  handlePilotServerFrame,
-  setPilotSender,
-  usePilotLinkStore,
-  type PilotOutboundFrame,
-} from "@/lib/input/pilot-stream";
+import { handlePilotServerFrame, setPilotSender, usePilotLinkStore } from "@/lib/input/pilot-stream";
+import type { PilotOutboundFrame } from "@/lib/input/pilot-wire";
 import type { PilotState } from "@/lib/hud/cockpit-frames";
 import type { FlightMode } from "@/lib/types";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";

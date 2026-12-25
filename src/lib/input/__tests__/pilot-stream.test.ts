@@ -11,10 +11,9 @@ import {
   sticksRouteToFc,
   takePilotSession,
   usePilotLinkStore,
-  type PilotOutboundFrame,
 } from "../pilot-stream";
+import type { PilotOutboundFrame } from "../pilot-wire";
 import { radialDeadzone } from "../gamepad-axes";
-import { newSessionId } from "../pilot-ids";
 
 function capture(): PilotOutboundFrame[] {
   const frames: PilotOutboundFrame[] = [];
@@ -46,10 +45,6 @@ describe("pilot stream frames (pilot.v1)", () => {
     expect(Number.isInteger(PILOT_SESSION_ID)).toBe(true);
     expect(PILOT_SESSION_ID).toBeGreaterThan(0);
     expect(PILOT_SESSION_ID).toBeLessThanOrEqual(0xffffffff);
-    for (let i = 0; i < 100; i++) {
-      const id = newSessionId();
-      expect(Number.isInteger(id) && id > 0 && id <= 0xffffffff).toBe(true);
-    }
   });
 
   it("release is sent once per stop", () => {

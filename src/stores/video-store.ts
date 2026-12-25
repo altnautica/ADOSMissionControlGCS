@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { clearG2G, recordG2G } from "@/lib/video/g2g-ring";
+import type { VideoStatsSample } from "@/lib/video/webrtc/video-stats";
 
 // detected transport for the active video stream.
 // "lan-whep"   = WHEP from a private/loopback URL (LAN direct, lowest latency)
@@ -170,12 +171,8 @@ interface VideoStoreState {
   // computation needs persistent state across polls. Zustand stores
   // live on globalThis and survive HMR cleanly.
   _pollState: {
-    lastFrameTime: number;
-    lastFramesDecoded: number;
-    lastStatsTime: number;
-    lastBytesReceived: number;
-    lastJitterDelay: number;
-    lastJitterEmitted: number;
+    /** The previous reading of the receiver's counters; null before the first. */
+    sample: VideoStatsSample | null;
     // Wall-clock of the last poll where framesDecoded advanced. The frozen-stream watchdog compares the gap against a
     // threshold to detect a silent stall. Reset on visibilitychange so a
     // backgrounded tab (frame production legitimately pauses) does not
@@ -276,12 +273,7 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
   latency: emptyBreakdown(),
 
   _pollState: {
-    lastFrameTime: 0,
-    lastFramesDecoded: 0,
-    lastStatsTime: 0,
-    lastBytesReceived: 0,
-    lastJitterDelay: 0,
-    lastJitterEmitted: 0,
+    sample: null,
     lastProgressTime: 0,
   },
 
@@ -324,12 +316,7 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
   resetPollState: () =>
     set({
       _pollState: {
-        lastFrameTime: 0,
-        lastFramesDecoded: 0,
-        lastStatsTime: 0,
-        lastBytesReceived: 0,
-        lastJitterDelay: 0,
-        lastJitterEmitted: 0,
+        sample: null,
         lastProgressTime: 0,
       },
     }),
@@ -441,12 +428,7 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
       jitterMs: 0,
       latency: breakdownForNewStream(prev.latency),
       _pollState: {
-        lastFrameTime: 0,
-        lastFramesDecoded: 0,
-        lastStatsTime: 0,
-        lastBytesReceived: 0,
-        lastJitterDelay: 0,
-        lastJitterEmitted: 0,
+        sample: null,
         lastProgressTime: 0,
       },
       transportHealth: {
