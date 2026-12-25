@@ -53,7 +53,7 @@ export type HeartbeatCallback = (data: {
   mode: UnifiedFlightMode;
   systemStatus: number;
   vehicleInfo: VehicleInfo;
-  /** The raw HEARTBEAT custom_mode (MAVLink links only), for numeric mode checks. */
+  /** The mode as the firmware numbers it, for numeric mode checks: HEARTBEAT custom_mode on MAVLink, the mode's permanent box id on iNav, absent on Betaflight. */
   customMode?: number;
 }) => void;
 

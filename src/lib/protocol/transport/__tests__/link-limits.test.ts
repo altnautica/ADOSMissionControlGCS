@@ -7,7 +7,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STM32SerialFlasher } from "@/lib/firmware/stm32-serial";
-import { SEND_BACKLOG_MAX_FRAMES } from "../send-backlog";
+import { enqueueFrame, SEND_BACKLOG_MAX_FRAMES } from "../../../../../electron/send-backlog";
 import { WebSerialTransport } from "../webserial";
 import { WebSocketTransport } from "../websocket";
 
@@ -30,6 +30,18 @@ describe("WebSocketTransport", () => {
     await t.disconnect();
     await dial;
     expect(t.isConnected).toBe(false);
+  });
+});
+
+describe("enqueueFrame", () => {
+  it("takes a stick frame past a full backlog, and keeps only the newest", () => {
+    const stick = (n: number) => Uint8Array.of(0xfe, 0, 0, 0, 0, 69, n);
+    const backlog = Array.from({ length: SEND_BACKLOG_MAX_FRAMES }, (_, i) => Uint8Array.of(i));
+    enqueueFrame(backlog, stick(1), "test");
+    enqueueFrame(backlog, stick(2), "test");
+    expect(backlog).toHaveLength(SEND_BACKLOG_MAX_FRAMES + 1);
+    expect(backlog.at(-1)).toEqual(stick(2));
+    expect(() => enqueueFrame(backlog, Uint8Array.of(1), "test")).toThrow(/backlog full/);
   });
 });
 

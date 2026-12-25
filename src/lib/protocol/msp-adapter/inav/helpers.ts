@@ -5,20 +5,29 @@
  * @module protocol/msp-adapter/inav/helpers
  */
 
-import type { CommandResult } from '../../types'
+import type { CommandResult, MissionItem } from '../../types'
 
 export const NOT_CONNECTED: CommandResult = { success: false, resultCode: -1, message: 'Not connected' }
 
 /**
  * Decode MSP_WP_GETINFO response.
- * Payload: U8 confirmationResult, U8 waypointCount, U8 validMissionCountByte, U8 currentMissionIndex
+ * Payload: U8 reserved, U8 most waypoints the FC can hold, U8 mission valid,
+ * U8 waypoints in the mission. Null when the reply is too short to say.
  */
-export function decodeWpGetInfo(payload: Uint8Array): { waypointCount: number; missionIndex: number } {
-  if (payload.length < 4) return { waypointCount: 0, missionIndex: 0 }
-  return {
-    waypointCount: payload[1],
-    missionIndex: payload[3],
-  }
+export function decodeWpGetInfo(payload: Uint8Array): { waypointCount: number; valid: boolean } | null {
+  if (payload.length < 4) return null
+  return { waypointCount: payload[3], valid: payload[2] !== 0 }
+}
+
+const MAV_CMD_DO_CHANGE_SPEED = 178
+
+/**
+ * The mission item each iNav waypoint carries: `[n - 1]` is the item index of
+ * waypoint n. A speed item is part of the waypoints after it and has no number
+ * of its own.
+ */
+export function waypointItemSeqs(items: readonly MissionItem[]): number[] {
+  return items.flatMap((item, i) => (item.command === MAV_CMD_DO_CHANGE_SPEED ? [] : [i]))
 }
 
 /** Build a DataView over an MSP payload without an intermediate copy. */

@@ -73,6 +73,12 @@ export interface FtpContext {
   /** Active write/list/remove op (see mavlink-adapter-ftp-ops.ts). A read
    *  download and a write op are mutually exclusive on one context. */
   ftpOp?: import('./ftp-ops').FtpOpState | null
+  /**
+   * Sequence number the next op starts from. PX4 repeats its last reply to a
+   * request whose number matches the one it answered last, whatever that
+   * request asks, so consecutive ops never start from the same number.
+   */
+  ftpOpSeq?: number
 }
 
 /** Standard IEEE 802.3 (zlib) CRC-32 over a byte range, reflected poly. */

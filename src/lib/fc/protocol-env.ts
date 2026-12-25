@@ -28,7 +28,7 @@ export const protocolEnv: ProtocolEnv = {
       useDiagnosticsStore.getState().logMessage(msgId, msgName, direction, size, rawHex),
     recordCallbackLatency: (ms) => useDiagnosticsStore.getState().recordCallbackLatency(ms),
     recordFrameProcessingTime: (ms) => useDiagnosticsStore.getState().recordFrameProcessingTime(ms),
-    logEvent: (type, description) => useDiagnosticsStore.getState().logEvent(type, description),
+    logEvent: (type, description) => useDiagnosticsStore.getState().logEvent(type, description, null),
   },
   signing: {
     setLinkCounters: (linkId, counters) => useSigningStore.getState().setLinkCounters(linkId, counters),

@@ -255,4 +255,50 @@ describe("onboard log download", () => {
     expect(dataRequests(sent).at(-1)?.ofs).toBe(0);
     cancelLogDownload(ctx);
   });
+
+  it("asks for the rest of a listed log, never for a range that wraps past 32 bits", async () => {
+    const { ctx, sent } = makeCtx();
+    await listLogs(ctx, logs(5000, 1_700_000_500));
+    const result = track(downloadLog(ctx, LOG_ID));
+    expect(dataRequests(sent).at(-1)).toEqual({ ofs: 0, count: 5000 });
+    handleLogData(ctx, logData(0, 90));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(dataRequests(sent).at(-1)).toEqual({ ofs: 90, count: 4910 });
+    cancelLogDownload(ctx);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(result.error?.message).toMatch(/cancelled/);
+  });
+
+  it("asks an unlisted log for everything the offset leaves room for", async () => {
+    const { ctx, sent } = makeCtx();
+    track(downloadLog(ctx, LOG_ID));
+    handleLogData(ctx, logData(0, 90));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(dataRequests(sent).at(-1)).toEqual({ ofs: 90, count: 0xffffffff - 90 });
+    cancelLogDownload(ctx);
+  });
+
+  it("finishes a log whose size is a whole number of packets, once nothing follows it", async () => {
+    const { ctx } = makeCtx();
+    await listLogs(ctx, logs(180, 1_700_000_500));
+    const result = track(downloadLog(ctx, LOG_ID));
+    handleLogData(ctx, logData(0, 90));
+    handleLogData(ctx, logData(90, 90));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(result.value).toEqual(expectedLog(180));
+  });
+
+  it("still fetches a lost packet of such a log before finishing it", async () => {
+    const { ctx, sent } = makeCtx();
+    await listLogs(ctx, logs(270, 1_700_000_500));
+    const result = track(downloadLog(ctx, LOG_ID));
+    handleLogData(ctx, logData(0, 90));
+    handleLogData(ctx, logData(180, 90));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(result.settled()).toBe(false);
+    expect(dataRequests(sent).at(-1)).toEqual({ ofs: 90, count: 90 });
+    handleLogData(ctx, logData(90, 90));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(result.value).toEqual(expectedLog(270));
+  });
 });

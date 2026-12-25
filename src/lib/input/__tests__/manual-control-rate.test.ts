@@ -15,6 +15,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 import { useInputStore } from '@/stores/input-store'
+import { manualControlPeriodMs } from '../manual-control-gate'
 
 let protocol: unknown = null
 
@@ -26,12 +27,12 @@ vi.mock('@/stores/drone-store', () => ({
   useDroneStore: { getState: () => ({ armState: 'armed', flightMode: 'STABILIZE' }) },
 }))
 
-const { manualControlTick, manualControlPeriodMs, stopManualControlStream } =
-  await import('../gamepad-poller')
+const { manualControlTick, stopManualControlStream } = await import('../gamepad-poller')
 
 interface FakeProtocol {
   isConnected: boolean
   sendManualControl: ReturnType<typeof vi.fn>
+  releaseManualControl: ReturnType<typeof vi.fn>
   getCapabilities: () => { manualControlHz: number }
   getManualControlBlockedReason?: () => string | null
 }
@@ -40,6 +41,7 @@ function fakeProtocol(hz: number, blocked: string | null = null): FakeProtocol {
   return {
     isConnected: true,
     sendManualControl: vi.fn(),
+    releaseManualControl: vi.fn(),
     getCapabilities: () => ({ manualControlHz: hz }),
     getManualControlBlockedReason: () => blocked,
   }

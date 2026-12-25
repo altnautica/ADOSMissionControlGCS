@@ -1,240 +1,127 @@
 /**
  * MAVLink adapter: FILE_TRANSFER_PROTOCOL write/list/remove ops.
  *
- * The read half (burst download) lives in `mavlink-adapter-ftp.ts`; this module
- * adds the deliberate, operator-initiated write operations — upload a file,
- * list a directory, and remove a file — as a separate, simpler op-session so
- * the delicate burst-read state machine is never entangled. Each op is a plain
- * request/response sequence (no burst streaming):
+ * The read half (burst download) lives in `ftp.ts`; this module adds the
+ * deliberate, operator-initiated operations (upload a file, list a directory,
+ * remove a file) as a separate, simpler op-session so the burst-read state
+ * machine is never entangled. Each op is a plain request/response sequence:
  *
- *   - upload:  CreateFile(path) -> session -> WriteFile(chunk)* -> Terminate
+ *   - upload:  CreateFile(temp) -> WriteFile(chunk)* -> Terminate -> Rename(temp, path)
  *   - list:    ListDirectory(path, offset)* until a NAK EndOfFile
  *   - remove:  RemoveFile(path)
+ *
+ * An upload goes to a temporary name and takes the real one only when it is
+ * whole, so a transfer that breaks off never leaves half a script where the
+ * vehicle loads one. An op has no total time limit: it ends when the vehicle
+ * stops answering.
  *
  * Like the read client, this runs ENTIRELY in the GCS over the adapter's
  * transport, so it works the same whether the FC is reached DIRECTLY
  * (WebSerial/TCP/UDP) or through the companion agent's transparent MAVLink
- * pipe (ws:8765) — the agent forwards the FTP frames unmodified.
+ * pipe (ws:8765): the agent forwards the FTP frames unmodified.
  *
  * @module protocol/mavlink-adapter-ftp-ops
  */
 
-import { encodeFileTransferProtocol, FTP_MAX_DATA } from "../encoders";
-import {
-  decodeFileTransferProtocol,
-  FtpOpcode,
-  FtpError,
-  ftpErrorName,
-} from "../messages";
+import { FTP_MAX_DATA } from "../encoders";
+import { decodeFileTransferProtocol, FtpOpcode, FtpError, ftpErrorName, type FileTransferProtocolMsg } from "../messages";
 import type { MAVLinkFrame } from "../mavlink-parser";
 import type { FtpContext } from "./ftp";
 import type { FtpDirEntry } from "../types/protocol";
+import {
+  parseDirEntries, pathFrame, renameData, renameFrame, terminateFrame, writeFrame,
+  type FtpOpPhase, type FtpOpState, type FtpUploadProgress, type FtpUploadState,
+} from "./ftp-op-frames";
 
-export type { FtpDirEntry, FtpContext };
+export type { FtpDirEntry, FtpContext, FtpOpState, FtpUploadProgress };
 
-const INACTIVITY_MS = 3000;
-const HARD_TIMEOUT_MS = 60 * 1000;
-const MAX_RETRIES = 5;
-
-export type FtpUploadProgress = (written: number, total: number) => void;
-
-type FtpOpKind = "upload" | "list" | "remove";
-type FtpOpPhase =
-  | "creating"
-  | "writing"
-  | "terminating"
-  | "listing"
-  | "removing";
-
-export interface FtpOpState {
-  kind: FtpOpKind;
-  path: string;
-  phase: FtpOpPhase;
-  session: number;
-  seq: number;
-  // upload
-  payload: Uint8Array;
-  writeOffset: number;
-  onProgress?: FtpUploadProgress;
-  // list
-  entries: FtpDirEntry[];
-  listOffset: number;
-  // resolution (typed at the public boundary)
-  resolve: (v: unknown) => void;
-  reject: (e: Error) => void;
-  lastRequest: Uint8Array | null;
-  inactivityTimer: ReturnType<typeof setTimeout> | null;
-  hardTimer: ReturnType<typeof setTimeout>;
-  retryCount: number;
-}
+/** Silence before the outstanding request is sent again. */
+const RESEND_MS = 3000;
+/** Time without an answer to the outstanding request before the op fails. */
+const NO_PROGRESS_MS = 10_000;
+/**
+ * Ends the temporary name. The scripting engine loads files by their `.lua`
+ * ending, so the part file must not have it.
+ */
+const TEMP_SUFFIX = ".part";
 
 function clearTimers(st: FtpOpState): void {
-  if (st.inactivityTimer) {
-    clearTimeout(st.inactivityTimer);
-    st.inactivityTimer = null;
-  }
-  clearTimeout(st.hardTimer);
+  clearTimeout(st.resendTimer ?? undefined);
+  clearTimeout(st.stallTimer ?? undefined);
 }
 
-function armInactivity(ctx: FtpContext): void {
-  const st = ctx.ftpOp;
-  if (!st) return;
-  if (st.inactivityTimer) clearTimeout(st.inactivityTimer);
-  st.inactivityTimer = setTimeout(() => onInactivity(ctx), INACTIVITY_MS);
+function armResend(ctx: FtpContext, st: FtpOpState): void {
+  clearTimeout(st.resendTimer ?? undefined);
+  st.resendTimer = setTimeout(() => {
+    if (ctx.ftpOp !== st) return;
+    if (st.lastRequest && ctx.transport?.isConnected) ctx.transport.send(st.lastRequest);
+    armResend(ctx, st);
+  }, RESEND_MS);
 }
 
-/** Send a request frame, record it for resend, and stamp the seq. */
-function sendRequest(ctx: FtpContext, frame: Uint8Array): void {
-  const st = ctx.ftpOp;
-  if (!st) return;
-  st.lastRequest = frame;
+function advanceSeq(ctx: FtpContext, st: FtpOpState): void {
   st.seq = (st.seq + 1) & 0xffff;
+  ctx.ftpOpSeq = st.seq;
+}
+
+/** Send the next request of the op and give the vehicle a fresh spell to answer it. */
+function sendRequest(ctx: FtpContext, st: FtpOpState, phase: FtpOpPhase, frame: Uint8Array): void {
+  st.phase = phase;
+  st.lastRequest = frame;
+  advanceSeq(ctx, st);
   ctx.transport?.send(frame);
-  armInactivity(ctx);
+  armResend(ctx, st);
+  clearTimeout(st.stallTimer ?? undefined);
+  st.stallTimer = setTimeout(() => {
+    if (ctx.ftpOp === st) failOp(ctx, st, new Error(`FTP ${st.kind} timed out on ${st.path}`));
+  }, NO_PROGRESS_MS);
 }
 
-function onInactivity(ctx: FtpContext): void {
-  const st = ctx.ftpOp;
-  if (!st || !ctx.transport?.isConnected) return;
-  st.retryCount++;
-  if (st.retryCount > MAX_RETRIES) {
-    failOp(ctx, new Error(`FTP ${st.kind} timed out on ${st.path}`));
-    return;
-  }
-  if (st.lastRequest) {
-    ctx.transport.send(st.lastRequest);
-    armInactivity(ctx);
-  }
-}
-
-function finishOp(ctx: FtpContext, result: unknown): void {
-  const st = ctx.ftpOp;
-  if (!st) return;
+function finishOp(ctx: FtpContext, st: FtpOpState, result: unknown): void {
   clearTimers(st);
-  // Best-effort terminate for a session that was opened (upload).
-  if (st.session !== 0 && ctx.transport?.isConnected) {
-    ctx.transport.send(buildTerminate(ctx));
-  }
   ctx.ftpOp = null;
   st.resolve(result);
 }
 
-function failOp(ctx: FtpContext, err: Error): void {
-  const st = ctx.ftpOp;
-  if (!st) return;
+/** End the op with `err`, asking the vehicle to close and drop a part file it holds. */
+function failOp(ctx: FtpContext, st: FtpOpState, err: Error): void {
   clearTimers(st);
-  if (st.session !== 0 && ctx.transport?.isConnected) {
-    ctx.transport.send(buildTerminate(ctx));
-  }
   ctx.ftpOp = null;
-  st.reject(err);
-}
-
-// ── request builders ──────────────────────────────────────────
-
-function pathFrame(
-  ctx: FtpContext,
-  opcode: number,
-  session: number,
-  offset: number,
-  path: string,
-): Uint8Array {
-  const bytes = new TextEncoder().encode(path);
-  return encodeFileTransferProtocol(
-    ctx.targetSysId,
-    ctx.targetCompId,
-    session,
-    opcode,
-    ctx.ftpOp!.seq,
-    offset,
-    Math.min(bytes.length, FTP_MAX_DATA),
-    bytes,
-    ctx.sysId,
-    ctx.compId,
-  );
-}
-
-function buildWrite(ctx: FtpContext): Uint8Array {
-  const st = ctx.ftpOp!;
-  const chunk = st.payload.subarray(
-    st.writeOffset,
-    Math.min(st.writeOffset + FTP_MAX_DATA, st.payload.length),
-  );
-  return encodeFileTransferProtocol(
-    ctx.targetSysId,
-    ctx.targetCompId,
-    st.session,
-    FtpOpcode.WriteFile,
-    st.seq,
-    st.writeOffset,
-    chunk.length,
-    chunk,
-    ctx.sysId,
-    ctx.compId,
-  );
-}
-
-function buildTerminate(ctx: FtpContext): Uint8Array {
-  const st = ctx.ftpOp!;
-  return encodeFileTransferProtocol(
-    ctx.targetSysId,
-    ctx.targetCompId,
-    st.session,
-    FtpOpcode.TerminateSession,
-    st.seq,
-    0,
-    0,
-    new Uint8Array(0),
-    ctx.sysId,
-    ctx.compId,
-  );
-}
-
-/** Parse ListDirectory response bytes: null-terminated entries, each starting
- *  with a type char (F=file, D=dir, S=skip), files carry `\t<size>` after the
- *  name. Returns the kept entries and the server-side entry count of the reply
- *  (skip entries, `.` and `..` included), which is what the next offset adds. */
-function parseDirEntries(data: Uint8Array, count: number): { entries: FtpDirEntry[]; served: number } {
-  const out: FtpDirEntry[] = [];
-  let served = 0;
-  let start = 0;
-  const decoder = new TextDecoder();
-  for (let i = 0; i < count; i++) {
-    if (data[i] === 0) {
-      if (i > start) {
-        served++;
-        const raw = decoder.decode(data.subarray(start, i));
-        const type = raw[0];
-        if (type === "F" || type === "D") {
-          const rest = raw.slice(1);
-          if (type === "F") {
-            const tab = rest.indexOf("\t");
-            const name = tab >= 0 ? rest.slice(0, tab) : rest;
-            const size = tab >= 0 ? parseInt(rest.slice(tab + 1), 10) || 0 : 0;
-            if (name && name !== "." && name !== "..") {
-              out.push({ name, size, isDir: false });
-            }
-          } else {
-            if (rest && rest !== "." && rest !== "..") {
-              out.push({ name: rest, size: 0, isDir: true });
-            }
-          }
-        }
-        // type 'S' (skip) and anything else are not listed.
-      }
-      start = i + 1;
+  if (st.upload && !st.upload.targetRemoved && st.phase !== "creating" && ctx.transport?.isConnected) {
+    // Nothing waits for these: the vehicle works through its requests in order.
+    if (st.phase === "writing" || st.phase === "closing") {
+      ctx.transport.send(terminateFrame(ctx, st));
+      advanceSeq(ctx, st);
     }
+    ctx.transport.send(pathFrame(ctx, st, FtpOpcode.RemoveFile, st.upload.tempPath));
+    advanceSeq(ctx, st);
   }
-  return { entries: out, served };
+  st.reject(err);
 }
 
 // ── public ops ────────────────────────────────────────────────
 
-function startOp(ctx: FtpContext, partial: Omit<FtpOpState, "hardTimer">): void {
-  const hardTimer = setTimeout(() => {
-    failOp(ctx, new Error(`FTP ${partial.kind} exceeded the hard timeout`));
-  }, HARD_TIMEOUT_MS);
-  ctx.ftpOp = { ...partial, hardTimer };
+/** Start an op; its promise settles with the op's result. */
+function startOp<T>(
+  ctx: FtpContext,
+  kind: FtpOpState["kind"],
+  path: string,
+  phase: FtpOpPhase,
+  upload: FtpUploadState | null,
+  opcode: number,
+): Promise<T> {
+  if (!ctx.transport?.isConnected) throw new Error("Not connected");
+  if (ctx.ftpDownload || ctx.ftpOp) throw new Error("An FTP operation is already in progress");
+  const { promise, resolve, reject } = Promise.withResolvers<T>();
+  const st: FtpOpState = {
+    kind, path, phase, upload,
+    session: 0, seq: ctx.ftpOpSeq ?? 1, entries: [], listOffset: 0,
+    resolve: resolve as (v: unknown) => void, reject,
+    lastRequest: null, resendTimer: null, stallTimer: null,
+  };
+  ctx.ftpOp = st;
+  sendRequest(ctx, st, phase, pathFrame(ctx, st, opcode, upload?.tempPath ?? path));
+  return promise;
 }
 
 /** Upload `bytes` to `path` on the FC (create/overwrite). */
@@ -244,93 +131,28 @@ export async function uploadFileViaFtp(
   bytes: Uint8Array,
   onProgress?: FtpUploadProgress,
 ): Promise<void> {
-  if (!ctx.transport?.isConnected) throw new Error("Not connected");
-  if (ctx.ftpDownload || ctx.ftpOp)
-    throw new Error("An FTP operation is already in progress");
-  return new Promise<void>((resolve, reject) => {
-    startOp(ctx, {
-      kind: "upload",
-      path,
-      phase: "creating",
-      session: 0,
-      seq: 0,
-      payload: bytes,
-      writeOffset: 0,
-      onProgress,
-      entries: [],
-      listOffset: 0,
-      resolve: resolve as (v: unknown) => void,
-      reject,
-      lastRequest: null,
-      inactivityTimer: null,
-      retryCount: 0,
-    });
-    sendRequest(ctx, pathFrame(ctx, FtpOpcode.CreateFile, 0, 0, path));
-  });
+  const tempPath = path + TEMP_SUFFIX;
+  // The vehicle needs room for the zero byte that closes the second path.
+  if (renameData(tempPath, path).length >= FTP_MAX_DATA) throw new Error(`The path ${path} is too long to upload to`);
+  const upload = { tempPath, payload: bytes, writeOffset: 0, onProgress, targetRemoved: false };
+  return startOp<void>(ctx, "upload", path, "creating", upload, FtpOpcode.CreateFile);
 }
 
 /** Listings on the way, so a page opened twice in a row waits for one instead of being refused. */
 const listings = new WeakMap<FtpOpState, Promise<FtpDirEntry[]>>();
 
 /** List the directory `path` on the FC. Asked again while it is being listed, the answer is the same one. */
-export async function listDirectoryViaFtp(
-  ctx: FtpContext,
-  path: string,
-): Promise<FtpDirEntry[]> {
-  if (!ctx.transport?.isConnected) throw new Error("Not connected");
+export async function listDirectoryViaFtp(ctx: FtpContext, path: string): Promise<FtpDirEntry[]> {
   const running = ctx.ftpOp?.path === path && listings.get(ctx.ftpOp);
   if (running) return running;
-  if (ctx.ftpDownload || ctx.ftpOp)
-    throw new Error("An FTP operation is already in progress");
-  const { promise, resolve, reject } = Promise.withResolvers<FtpDirEntry[]>();
-  startOp(ctx, {
-    kind: "list",
-    path,
-    phase: "listing",
-    session: 0,
-    seq: 0,
-    payload: new Uint8Array(0),
-    writeOffset: 0,
-    entries: [],
-    listOffset: 0,
-    resolve: resolve as (v: unknown) => void,
-    reject,
-    lastRequest: null,
-    inactivityTimer: null,
-    retryCount: 0,
-  });
+  const promise = startOp<FtpDirEntry[]>(ctx, "list", path, "listing", null, FtpOpcode.ListDirectory);
   if (ctx.ftpOp) listings.set(ctx.ftpOp, promise);
-  sendRequest(ctx, pathFrame(ctx, FtpOpcode.ListDirectory, 0, 0, path));
   return promise;
 }
 
 /** Remove the file `path` on the FC. */
-export async function removeFileViaFtp(
-  ctx: FtpContext,
-  path: string,
-): Promise<void> {
-  if (!ctx.transport?.isConnected) throw new Error("Not connected");
-  if (ctx.ftpDownload || ctx.ftpOp)
-    throw new Error("An FTP operation is already in progress");
-  return new Promise<void>((resolve, reject) => {
-    startOp(ctx, {
-      kind: "remove",
-      path,
-      phase: "removing",
-      session: 0,
-      seq: 0,
-      payload: new Uint8Array(0),
-      writeOffset: 0,
-      entries: [],
-      listOffset: 0,
-      resolve: resolve as (v: unknown) => void,
-      reject,
-      lastRequest: null,
-      inactivityTimer: null,
-      retryCount: 0,
-    });
-    sendRequest(ctx, pathFrame(ctx, FtpOpcode.RemoveFile, 0, 0, path));
-  });
+export async function removeFileViaFtp(ctx: FtpContext, path: string): Promise<void> {
+  return startOp<void>(ctx, "remove", path, "removing", null, FtpOpcode.RemoveFile);
 }
 
 /** Abort any in-progress write/list/remove op (e.g. on disconnect). */
@@ -354,79 +176,74 @@ export function handleFtpOpAck(ctx: FtpContext, frame: MAVLinkFrame): void {
   // A session is assigned during 'creating'; before that (and for the
   // session-less list/remove) accept any session, after that require a match.
   if (st.session !== 0 && m.session !== st.session) return;
-  // A write ACK answers the outstanding request only when it carries that
-  // request's seq + 1. A delayed ACK to an earlier copy of the chunk, followed
-  // by the ACK to its resend, would otherwise advance the offset twice and
-  // silently drop a chunk.
-  if (m.opcode === FtpOpcode.Ack && m.reqOpcode === FtpOpcode.WriteFile && m.seq !== st.seq) return;
+  // An answer carries its request's seq + 1. A second answer to a request that
+  // was sent twice, or that came over two links, would otherwise count as the
+  // answer to the next one: a chunk or a page of the listing skipped.
+  if (m.seq !== st.seq) return;
 
-  st.retryCount = 0;
-  armInactivity(ctx);
+  const nak = m.opcode === FtpOpcode.Nak ? (m.size >= 1 ? m.data[0] : FtpError.Fail) : null;
+  if (st.upload) onUploadAnswer(ctx, st, st.upload, m, nak);
+  else if (st.kind === "list") onListAnswer(ctx, st, m, nak);
+  else if (nak === null) finishOp(ctx, st, undefined);
+  else failOp(ctx, st, nakError(st, nak));
+}
 
-  if (m.opcode === FtpOpcode.Nak) {
-    const code = m.size >= 1 ? m.data[0] : FtpError.Fail;
-    // EndOfFile terminates a directory listing successfully.
-    if (st.kind === "list" && code === FtpError.EndOfFile) {
-      finishOp(ctx, st.entries);
-      return;
-    }
-    failOp(ctx, new Error(`FTP ${st.kind} NAK (${ftpErrorName(code)}) on ${st.path}`));
-    return;
-  }
+function nakError(st: FtpOpState, code: number): Error {
+  return new Error(`FTP ${st.kind} NAK (${ftpErrorName(code)}) on ${st.path}`);
+}
 
-  switch (m.reqOpcode) {
-    case FtpOpcode.CreateFile: {
+function onListAnswer(ctx: FtpContext, st: FtpOpState, m: FileTransferProtocolMsg, nak: number | null): void {
+  // EndOfFile is how a listing ends.
+  if (nak !== null && nak !== FtpError.EndOfFile) return failOp(ctx, st, nakError(st, nak));
+  // A zero-size ACK (or one carrying no complete entry) ends the listing on
+  // some stacks; otherwise the walk ends only on the EOF NAK. A reply of
+  // nothing but skip entries still advances the server offset and continues.
+  const { entries, served } = nak === null ? parseDirEntries(m.data, Math.min(m.size, FTP_MAX_DATA)) : { entries: [], served: 0 };
+  if (served === 0) return finishOp(ctx, st, st.entries);
+  st.entries.push(...entries);
+  st.listOffset += served;
+  sendRequest(ctx, st, "listing", pathFrame(ctx, st, FtpOpcode.ListDirectory, st.path, st.listOffset));
+}
+
+function writeNext(ctx: FtpContext, st: FtpOpState, up: FtpUploadState): void {
+  up.onProgress?.(up.writeOffset, up.payload.length);
+  if (up.writeOffset < up.payload.length) sendRequest(ctx, st, "writing", writeFrame(ctx, st, up));
+  else sendRequest(ctx, st, "closing", terminateFrame(ctx, st));
+}
+
+function onUploadAnswer(
+  ctx: FtpContext,
+  st: FtpOpState,
+  up: FtpUploadState,
+  m: FileTransferProtocolMsg,
+  nak: number | null,
+): void {
+  const rename = () => sendRequest(ctx, st, "renaming", renameFrame(ctx, st, up.tempPath, st.path));
+  switch (st.phase) {
+    case "creating":
+      if (nak !== null) break;
       st.session = m.session;
-      st.phase = st.payload.length > 0 ? "writing" : "terminating";
-      if (st.payload.length === 0) {
-        // Empty file: nothing to write, just terminate.
-        if (st.onProgress) st.onProgress(0, 0);
-        finishOp(ctx, undefined);
-        return;
+      return writeNext(ctx, st, up);
+    case "writing":
+      if (nak !== null) break;
+      up.writeOffset = Math.min(up.writeOffset + FTP_MAX_DATA, up.payload.length);
+      return writeNext(ctx, st, up);
+    case "closing":
+      // An invalid session is one that is already closed.
+      if (nak !== null && nak !== FtpError.InvalidSession) break;
+      return rename();
+    case "renaming":
+      if (nak === null) return finishOp(ctx, st, undefined);
+      if (up.targetRemoved) {
+        return failOp(ctx, st, new Error(`${nakError(st, nak).message}; the new file is on the vehicle as ${up.tempPath}`));
       }
-      if (st.onProgress) st.onProgress(0, st.payload.length);
-      sendRequest(ctx, buildWrite(ctx));
-      return;
-    }
-    case FtpOpcode.WriteFile: {
-      // The chunk we just wrote is confirmed; advance and send the next.
-      const wrote = Math.min(FTP_MAX_DATA, st.payload.length - st.writeOffset);
-      st.writeOffset += wrote;
-      if (st.onProgress) st.onProgress(st.writeOffset, st.payload.length);
-      if (st.writeOffset >= st.payload.length) {
-        finishOp(ctx, undefined);
-        return;
-      }
-      sendRequest(ctx, buildWrite(ctx));
-      return;
-    }
-    case FtpOpcode.ListDirectory: {
-      const count = Math.min(m.size, FTP_MAX_DATA);
-      // A zero-size ACK (or one carrying no complete entry) ends the listing on
-      // some stacks; otherwise the walk ends only on the EOF NAK. A reply of
-      // nothing but skip entries still advances the server offset and continues.
-      const { entries, served } = parseDirEntries(m.data, count);
-      if (served === 0) {
-        finishOp(ctx, st.entries);
-        return;
-      }
-      st.entries.push(...entries);
-      st.listOffset += served;
-      sendRequest(
-        ctx,
-        pathFrame(ctx, FtpOpcode.ListDirectory, 0, st.listOffset, st.path),
-      );
-      return;
-    }
-    case FtpOpcode.RemoveFile: {
-      finishOp(ctx, undefined);
-      return;
-    }
-    case FtpOpcode.TerminateSession: {
-      finishOp(ctx, st.kind === "list" ? st.entries : undefined);
-      return;
-    }
-    default:
-      return;
+      // Some file systems do not rename onto a file that exists.
+      if (nak !== FtpError.Fail && nak !== FtpError.FailErrno && nak !== FtpError.FileExists) break;
+      return sendRequest(ctx, st, "replacing", pathFrame(ctx, st, FtpOpcode.RemoveFile, st.path));
+    case "replacing":
+      if (nak !== null) break;
+      up.targetRemoved = true;
+      return rename();
   }
+  failOp(ctx, st, nakError(st, nak ?? FtpError.Fail));
 }

@@ -17,7 +17,11 @@ export class SigningTransport implements Transport {
   constructor(
     readonly inner: Transport,
     private readonly currentSigner: () => MavlinkSigner | null,
-  ) {}
+  ) {
+    if (inner.redial) this.redial = () => inner.redial!();
+  }
+
+  readonly redial?: () => Promise<void>;
 
   get type(): Transport["type"] {
     return this.inner.type;

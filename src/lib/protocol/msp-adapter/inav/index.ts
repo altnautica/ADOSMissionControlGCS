@@ -24,6 +24,8 @@ export {
   inavUploadGeozones,
 } from './mission'
 
+export { waypointItemSeqs } from './helpers'
+
 export {
   inavSelectBatteryProfile,
   inavGetActiveProfiles,

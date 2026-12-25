@@ -29,7 +29,8 @@ export interface MspFcIdentity {
   /** The processor's own id as hex; undefined on a board that does not report it. */
   hardwareUid?: string
   boxIds: number[]
-  modeRanges: ModeRange[]
+  /** Null when the flight controller did not give them. */
+  modeRanges: ModeRange[] | null
   /** True only when the FC's receiver provider is MSP. */
   rxMspEnabled: boolean
   /** iNav's `flyingPlatformType_e`; null on other firmware and on a build that does not report it. */
@@ -85,11 +86,11 @@ export async function mspIdentify(queue: MspSerialQueue): Promise<MspFcIdentity>
 
   const boxIds = await mspGetBoxIds(queue, variantStr.trim() === 'BTFL')
 
-  let modeRanges: ModeRange[] = []
+  let modeRanges: ModeRange[] | null = null
   try {
     const modeRangesFrame = await queue.send(MSP.MSP_MODE_RANGES)
     modeRanges = parseModeRanges(modeRangesFrame.payload)
-  } catch { modeRanges = [] }
+  } catch { /* the RC override stays blocked until they are read */ }
 
   const isInav = variantStr.trim() === 'INAV'
   // MSP_SET_RAW_RC only reaches rcData[] when the receiver provider is MSP.

@@ -5,7 +5,7 @@
 
 /// <reference path="../web-serial.d.ts" />
 import type { Transport } from "../types";
-import { enqueueFrame } from "./send-backlog";
+import { enqueueFrame } from "../../../../electron/send-backlog";
 
 type TransportEventMap = {
   data: Uint8Array;

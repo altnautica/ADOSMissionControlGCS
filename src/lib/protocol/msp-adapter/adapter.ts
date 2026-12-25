@@ -158,14 +158,31 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFace
   private get isBetaflight(): boolean { return this.vehicleInfo?.firmwareType === 'betaflight' }
   private get isINav(): boolean { return this.vehicleInfo?.firmwareType === 'inav' }
   async getModeBoxes(): Promise<MspModeBox[]> { return ranges.mspGetModeBoxes(this.queue, this.isBetaflight) }
+  private get overrideFlying(): boolean { return this.lastArmed && this.rcOverride?.isHolding === true }
+  /** The ranges every mode command and the RC override go by; null when they are not known. */
+  private useModeRanges(known: MspModeRange[] | null): void {
+    this.modeRanges = known ?? []
+    this.rcOverride?.setModeRanges(known)
+  }
   async getModeRanges(): Promise<MspModeRange[]> {
-    const slots = await ranges.mspGetModeRanges(this.queue, this.isBetaflight)
-    // Flight-mode commands and the RC override switch modes through these
-    // ranges and share this array; update it in place.
-    this.modeRanges.splice(0, this.modeRanges.length, ...slots.filter((m) => m.rangeStart < m.rangeEnd))
+    let slots: MspModeRange[]
+    try {
+      slots = await ranges.mspGetModeRanges(this.queue, this.isBetaflight)
+    } catch (err) {
+      // An aircraft flying on these frames keeps the ranges it armed with:
+      // nothing rewrites them in flight, and going quiet would be a lost radio.
+      if (!this.overrideFlying) this.useModeRanges(null)
+      throw err
+    }
+    this.useModeRanges(slots.filter((m) => m.rangeStart < m.rangeEnd))
     return slots
   }
   async setModeRanges(changes: readonly SlotWrite<MspModeRange>[]): Promise<CommandResult> {
+    if (this.overrideFlying) {
+      return { success: false, resultCode: -1, message: 'Mode ranges cannot change while the aircraft is flying on this link' }
+    }
+    // Until they are read back a resting switch may sit inside a range just written.
+    this.useModeRanges(null)
     const result = await ranges.mspSetModeRanges(this.queue, changes, this.isBetaflight)
     await this.getModeRanges()
     return result

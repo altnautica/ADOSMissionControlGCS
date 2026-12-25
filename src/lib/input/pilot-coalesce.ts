@@ -1,6 +1,6 @@
-// The pilot stream's frame sender for one open socket.
-
-import type { PilotOutboundFrame } from "./pilot-stream";
+// The pilot stream's frame sender for one open socket, shared by every surface
+// that streams sticks (byte copy in Mission Control, so this module has no
+// imports).
 
 /** The parts of a WebSocket the pilot sender uses. */
 export interface PilotSocket {
@@ -20,7 +20,7 @@ const COALESCE_RETRY_MS = 5;
  * rather than a queue of old ones. A release drops the waiting stick frame,
  * so no older stick follows it. Every other frame is sent at once.
  */
-export function coalescingSender(socket: PilotSocket): (frame: PilotOutboundFrame) => boolean {
+export function coalescingSender(socket: PilotSocket): (frame: { readonly op: string }) => boolean {
   let pending: string | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const flush = () => {

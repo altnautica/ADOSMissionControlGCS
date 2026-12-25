@@ -41,4 +41,13 @@ export interface Transport {
    * saying nothing — which is the failure being fixed here.
    */
   readonly canCommand: boolean;
+  /**
+   * Drop the current connection, with every byte it has not delivered, and
+   * dial the same endpoint again, keeping the transport and its listeners.
+   * `isConnected` is false until it resolves and frames sent meanwhile are
+   * lost. Emits no `close`; a rejection leaves the transport undialled, for
+   * another `redial` or a `disconnect` (which emits `close`). Present only on
+   * a transport that queues bytes a dead peer would still receive later.
+   */
+  redial?(): Promise<void>;
 }

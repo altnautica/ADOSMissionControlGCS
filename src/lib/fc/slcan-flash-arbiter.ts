@@ -41,6 +41,9 @@ import { rebootVehicle } from "./vehicle-restart";
 /** Public params for entering SLCAN mode. */
 export interface EnterSlcanOpts {
   protocol: DroneProtocol;
+  /** The byte transport the drone's MAVLink runs on; the bridge takes over its USB port. */
+  transport: Transport;
+  /** The managed drone's id, which its transport is swapped under. */
   droneId: string;
   bus: 1 | 2;
   bitrate: number;
@@ -89,7 +92,7 @@ function errorText(err: unknown): string {
  * Returns null for non-serial transports (websocket, TCP).
  */
 function getSerialPort(transport: Transport): SerialPort | null {
-  if (transport && "getPort" in transport) {
+  if ("getPort" in transport) {
     return (transport as { getPort(): SerialPort | null }).getPort();
   }
   return null;
@@ -247,19 +250,18 @@ async function writeParam(protocol: DroneProtocol, name: string, value: number, 
  *
  * Pre-conditions:
  *   - The store is in IDLE.
- *   - `protocol` is connected over a WebSerial-compatible transport
+ *   - `transport` is the WebSerial-compatible transport `protocol` runs on
  *     (other transports throw immediately — SLCAN needs direct USB).
  */
 export async function enterSlcanMode(
   opts: EnterSlcanOpts,
 ): Promise<SlcanSession> {
-  const { protocol, droneId, bus, bitrate, timeoutSec, words } = opts;
+  const { protocol, transport, droneId, bus, bitrate, timeoutSec, words } = opts;
   if (!Number.isInteger(timeoutSec) || timeoutSec < 1 || timeoutSec > SLCAN_TIMEOUT_MAX_S) {
     throw new Error(words("badTimeout", { max: SLCAN_TIMEOUT_MAX_S }));
   }
 
-  const transport = (protocol as unknown as { transport?: Transport }).transport;
-  const savedPort = transport ? getSerialPort(transport) : null;
+  const savedPort = getSerialPort(transport);
   if (!savedPort) {
     throw new Error(words("needsUsb"));
   }

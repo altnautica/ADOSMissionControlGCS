@@ -138,6 +138,25 @@ describe("bye", () => {
   });
 });
 
+describe("a stream that goes quiet", () => {
+  it("is dropped after 3 s without a frame and dialled again", async () => {
+    const ws = await open();
+    const keepalive = () => ws.onmessage?.({ data: '{"kind":"keepalive"}' } as MessageEvent);
+    for (let s = 0; s < 5; s++) {
+      await vi.advanceTimersByTimeAsync(1000);
+      keepalive();
+    }
+    expect(ws.readyState).toBe(FakeSocket.OPEN);
+
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(ws.readyState).toBe(3);
+    expect(sendPilotInput([0, 0, 0, 0], 0)).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(FakeSocket.all.at(-1)).not.toBe(ws);
+  });
+});
+
 describe("leaving with no RC", () => {
   const leave = specText("shell.leave_no_rc", { action: specText("pilot.link_loss_action.rth"), s: 10 });
 

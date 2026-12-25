@@ -26,6 +26,7 @@ import { CommandQueue } from '../command-queue'
 import { TELEMETRY_STALE_MS } from '@/lib/telemetry/freshness'
 import { requestConnectMessages, requestStreamRates } from './session'
 import { startHeartbeatTimer } from './heartbeat-timer'
+import { ManualSticks } from './manual-sticks'
 import { createFirmwareHandler } from '../firmware/ardupilot'
 import { createCallbackStore, bindCallbackMethods } from './callbacks'
 import {
@@ -310,7 +311,9 @@ export class MAVLinkAdapter implements DroneProtocol, FtpFacet, CameraFacet {
   async returnToLaunch() { return cmds.cmdReturnToLaunch(this.cc) }
   async land(at?: { lat: number; lon: number }) { return cmds.cmdLand(this.cc, at) }
   async takeoff(alt: number) { return cmds.cmdTakeoff(this.cc, alt) }
-  sendManualControl(r: number, p: number, t: number, y: number, b: number) { cmds.cmdSendManualControl(this.cc, r, p, t, y, b) }
+  sendManualControl(r: number, p: number, t: number, y: number, b: number) { this.sticks.send(r, p, t, y, b) }
+  releaseManualControl() { this.sticks.release() }
+  private readonly sticks = new ManualSticks(() => this.cc)
   async startCalibration(type: 'accel'|'gyro'|'compass'|'level'|'airspeed'|'baro'|'rc'|'esc'|'compassmot') { return cmds.cmdStartCalibration(this.cc, type) }
   confirmAccelCalPos(pos: number) { cmds.cmdConfirmAccelCalPos(this.cc, pos) }
   async acceptCompassCal(mask = 0) { return cmds.cmdAcceptCompassCal(this.cc, mask) }

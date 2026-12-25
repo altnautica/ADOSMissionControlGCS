@@ -24,6 +24,9 @@ function input(seq: number): PilotOutboundFrame {
   return { op: "input", src: "mc", sid: "tab-1", session: 7, seq, t_ms: seq, axes: [0, seq / 10, 0, 0], buttons: 0 };
 }
 
+/** The sender as the pilot stream uses it. */
+const senderFor = (s: FakeSocket): ((frame: PilotOutboundFrame) => boolean) => coalescingSender(s);
+
 const seqs = (s: FakeSocket) => s.sent.map((f) => (f.op === "input" ? f.seq : f.op));
 
 beforeEach(() => vi.useFakeTimers());
@@ -32,7 +35,7 @@ afterEach(() => vi.useRealTimers());
 describe("pilot stream coalescing", () => {
   it("sends every stick frame while the socket buffer is empty", () => {
     const s = new FakeSocket();
-    const send = coalescingSender(s);
+    const send = senderFor(s);
     expect(send(input(1))).toBe(true);
     expect(send(input(2))).toBe(true);
     expect(seqs(s)).toEqual([1, 2]);
@@ -40,7 +43,7 @@ describe("pilot stream coalescing", () => {
 
   it("keeps only the newest stick frame while bytes are buffered, and sends it once drained", () => {
     const s = new FakeSocket();
-    const send = coalescingSender(s);
+    const send = senderFor(s);
     s.bufferedAmount = 512;
     for (let i = 1; i <= 5; i++) expect(send(input(i))).toBe(true);
     vi.advanceTimersByTime(50);
@@ -54,7 +57,7 @@ describe("pilot stream coalescing", () => {
 
   it("a release drops the waiting stick frame, so no older stick flies after it", () => {
     const s = new FakeSocket();
-    const send = coalescingSender(s);
+    const send = senderFor(s);
     s.bufferedAmount = 64;
     send(input(1));
     send({ op: "release", src: "mc", sid: "tab-1", session: 7 });
@@ -65,7 +68,7 @@ describe("pilot stream coalescing", () => {
 
   it("actions are never coalesced", () => {
     const s = new FakeSocket();
-    const send = coalescingSender(s);
+    const send = senderFor(s);
     s.bufferedAmount = 64;
     send({ op: "action", name: "pause", src: "mc", sid: "tab-1", id: "a1" });
     send({ op: "action", name: "rth", src: "mc", sid: "tab-1", id: "a2" });
@@ -74,7 +77,7 @@ describe("pilot stream coalescing", () => {
 
   it("refuses frames on a closed socket and drops the waiting one when it closes", () => {
     const s = new FakeSocket();
-    const send = coalescingSender(s);
+    const send = senderFor(s);
     s.bufferedAmount = 64;
     send(input(1));
     s.readyState = 3;

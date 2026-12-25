@@ -26,7 +26,7 @@
 import { useInputStore } from "@/stores/input-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
-import { manualControlAllowed } from "./manual-control-gate";
+import { manualControlAllowed, manualControlPeriodMs } from "./manual-control-gate";
 import {
   applyCal,
   applyDeadzone,
@@ -36,6 +36,7 @@ import {
   manualControlButtonMask,
   pilotAxes,
 } from "./gamepad-axes";
+import { holdManualOverride, releaseManualOverride } from "./manual-override";
 import { patchPadStatus, usePadStatusStore } from "./pad-status";
 import { isRcPad, readRcPad } from "./rc-pad";
 import {
@@ -60,9 +61,6 @@ let lastPadUsable = false;
  * a link that declares a rate was selected.
  */
 const GATE_RECHECK_MS = 20;
-
-/** Rate below which a declared cadence is treated as absent. */
-const MIN_HZ = 1;
 
 /**
  * Age at which the last gamepad sample stops counting as live.
@@ -245,8 +243,9 @@ function onVisibilityChange(): void {
   if (typeof document === "undefined") return;
   if (document.hidden) {
     // Pause only the timer: the operator's request to stream still stands.
-    // The pilot route says so: a hidden tab releases the sticks.
+    // A hidden tab releases the sticks on whichever route holds them.
     sendPilotRelease();
+    releaseManualOverride();
     if (manualControlTimer !== null) {
       clearTimeout(manualControlTimer);
       manualControlTimer = null;
@@ -261,26 +260,23 @@ let manualControlRequested = false;
 
 function scheduleManualControl(): void {
   if (manualControlTimer) return;
+  let failing = false;
   const run = () => {
-    const wait = manualControlTick();
+    let wait = GATE_RECHECK_MS;
+    try {
+      wait = manualControlTick();
+      failing = false;
+    } catch (err) {
+      // One refused send must not end the stream. Logged once per run of
+      // failures: this pass repeats fifty times a second.
+      if (!failing) console.error("[gamepad] stick frame failed", err);
+      failing = true;
+    }
     // A tick that stopped the stream must not schedule another pass.
     if (manualControlTimer === null) return;
     manualControlTimer = setTimeout(run, wait);
   };
   manualControlTimer = setTimeout(run, 0);
-}
-
-/**
- * The gap between stick frames for a declared rate, or null when the rate says
- * nothing will be transmitted.
- *
- * A link reports 0 Hz when it puts nothing on the wire — an unknown autopilot
- * that declares no stick support, or an MSP flight controller that would
- * discard the frames. Sending anyway would make that report false.
- */
-export function manualControlPeriodMs(hz: number): number | null {
-  if (!Number.isFinite(hz) || hz < MIN_HZ) return null;
-  return 1000 / hz;
 }
 
 /**
@@ -315,11 +311,25 @@ function pilotTick(now: number): number {
  */
 export function manualControlTick(): number {
   const selectedId = useDroneManager.getState().selectedDroneId;
-  if (sticksRouteToPilot(selectedId)) return pilotTick(Date.now());
+  if (sticksRouteToPilot(selectedId)) {
+    releaseManualOverride();
+    return pilotTick(Date.now());
+  }
   // Leaving the pilot route (mode change, stream closed) ends its session.
   sendPilotRelease();
+  const period = overrideTick(selectedId);
+  if (period !== null) return period;
+  releaseManualOverride();
+  return GATE_RECHECK_MS;
+}
+
+/**
+ * The flight-controller pass: one stick frame as an RC override. Returns the
+ * wait before the next one, or null when nothing may be sent now.
+ */
+function overrideTick(selectedId: string | null): number | null {
   // An agent-connected drone takes RC overrides only in `fc_manual`.
-  if (!sticksRouteToFc(selectedId)) return GATE_RECHECK_MS;
+  if (!sticksRouteToFc(selectedId)) return null;
   const protocol = useDroneManager.getState().getSelectedProtocol();
   const input = useInputStore.getState();
   const { axes, axesAt, buttons, activeController, manualControlEnabled } = input;
@@ -340,9 +350,9 @@ export function manualControlTick(): number {
     armState,
     flightMode,
   });
-  if (!allowed || !protocol) return GATE_RECHECK_MS;
+  if (!allowed || !protocol) return null;
   // A pad whose axis order is unknown (non-standard layout) never flies.
-  if (activeController === "gamepad" && usePadStatusStore.getState().needsCalibration) return GATE_RECHECK_MS;
+  if (activeController === "gamepad" && usePadStatusStore.getState().needsCalibration) return null;
 
   // SAMPLE LIVENESS. The sticks come from a `requestAnimationFrame` loop and
   // this tick is an independent `setTimeout` chain, so the two can diverge:
@@ -353,12 +363,14 @@ export function manualControlTick(): number {
   // unplugged in that window was never noticed either. The gate's own doc
   // claims every condition it depends on is checked every frame; this is the
   // one that was missing.
-  if (axesAt === null || Date.now() - axesAt > STALE_AXES_MS) {
-    return GATE_RECHECK_MS;
-  }
+  if (axesAt === null) return null;
+  const sampleAge = Date.now() - axesAt;
+  // A short gap is one slow frame: skip this send, but do not hand the sticks
+  // back and take them again. Past PAD_STALE_MS the reader is gone.
+  if (sampleAge > STALE_AXES_MS) return sampleAge > PAD_STALE_MS ? null : GATE_RECHECK_MS;
 
   const period = manualControlPeriodMs(protocol.getCapabilities().manualControlHz);
-  if (period === null) return GATE_RECHECK_MS;
+  if (period === null) return null;
 
   // While an on-screen control has the sticks (the skill radial is open), the
   // stick deflection is aiming, not flying: roll and pitch go out centred and
@@ -379,6 +391,7 @@ export function manualControlTick(): number {
   // The throttle axis is bipolar (-1 stick down, +1 stick up) while the
   // protocol takes throttle as 0..1 with 0 at idle, so it is remapped here
   // rather than sharing the stick scale.
+  holdManualOverride(protocol);
   protocol.sendManualControl(roll, pitch, (throttleAxis + 1) / 2, yaw, bitmask);
   return period;
 }
@@ -414,6 +427,7 @@ export function startManualControlStream(): void {
 export function stopManualControlStream(): void {
   manualControlRequested = false;
   sendPilotRelease();
+  releaseManualOverride();
   if (typeof document !== "undefined") {
     document.removeEventListener("visibilitychange", onVisibilityChange);
   }

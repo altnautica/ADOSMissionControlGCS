@@ -31,6 +31,9 @@ export const PILOT_INPUT_HZ = 50;
 export const PILOT_INPUT_PERIOD_MS = 1000 / PILOT_INPUT_HZ;
 /** A pad whose own timestamp has not advanced for this long stops streaming. */
 export const PAD_STALE_MS = 150;
+/** The server sends a keepalive once a second; a stream quiet for this long is
+ *  dead, and what is still queued in it must not reach the pilot later. */
+export const PILOT_LIVENESS_TIMEOUT_MS = 3000;
 /** The `src` this surface names itself with. */
 export const PILOT_SRC = "mc";
 
@@ -415,6 +418,7 @@ export function connectPilotStream(opts: {
 
   usePilotLinkStore.getState().set({ agentFor: droneId, controlMode: null });
   const teardown = openReconnectingSocket<WebSocket>({
+    livenessTimeoutMs: PILOT_LIVENESS_TIMEOUT_MS,
     open: async (signal) => {
       const ticket = await mintWsTicket(ctx, "pilot.control", signal);
       const ws = ticket ? new WebSocket(url, [WS_TICKET_PROTOCOL, ticket]) : new WebSocket(url);

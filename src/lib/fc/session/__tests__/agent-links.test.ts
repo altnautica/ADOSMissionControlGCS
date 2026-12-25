@@ -1,0 +1,351 @@
+/**
+ * @license GPL-3.0-only
+ *
+ * The sessions to flight controllers behind an agent.
+ * Authentication is orthogonal to the URL: the supervisor dials the raw MAVLink
+ * proxy URL for any profile and, when a pairing key is held, attaches a
+ * freshly-minted ticket as a WebSocket subprotocol.
+ *   - a pairing key is held → a ticket is minted and the raw URL is dialed
+ *     with the ticket subprotocol;
+ *   - no pairing key → the agent is asked whether it is paired. An unpaired
+ *     agent refuses a keyless WebSocket off its own box and lifeline links, so
+ *     on an ordinary LAN the dial is skipped and the pair-this-node state is
+ *     raised; on a lifeline (hotspot) address the raw URL is dialed bare, and
+ *     a refused dial there raises the same state;
+ *   - a failing WebSocket dial is retried;
+ *   - a missing session is re-dialled every 3 s with no cap, but a session the
+ *     operator disconnected on purpose stays down.
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { waitFor } from "@testing-library/react";
+
+interface ConnState {
+  mavlinkUrl: string | null;
+  connected: boolean;
+  nodeDeviceId: string | null;
+  agentUrl: string | null;
+  apiKey: string | null;
+  setMavlinkPairRequired: (required: boolean) => void;
+}
+
+// Shared mock state + spies. Declared via vi.hoisted so the hoisted
+// vi.mock factories below can reference them safely.
+const h = vi.hoisted(() => {
+  const conn: { current: ConnState } = {
+    current: {
+      mavlinkUrl: null,
+      connected: false,
+      nodeDeviceId: null,
+      agentUrl: null,
+      apiKey: null,
+      setMavlinkPairRequired: () => {},
+    },
+  };
+  return {
+    conn,
+    wsConnect:
+      vi.fn<(url: string, protocols?: string | string[]) => Promise<void>>(),
+    adapterConnect: vi.fn(async () => ({ firmware: "ardupilot" })),
+    mintWsTicket: vi.fn<() => Promise<string | null>>(),
+    probeAgent: vi.fn<(host: string) => Promise<{ paired: boolean }>>(),
+    setMavlinkPairRequired: vi.fn<(required: boolean) => void>(),
+    addDrone: vi.fn(),
+    disconnectDrone: vi.fn(),
+    loseDrone: vi.fn(),
+    status: { fc_connected: true, board: { name: "Drone" } },
+    selectDrone: vi.fn(),
+    drones: new Map<string, { transport: { type: string } }>(),
+  };
+});
+
+// --- Mocked transports  ----------------
+
+vi.mock("@/lib/protocol/transport/websocket", () => ({
+  WebSocketTransport: class {
+    readonly type = "websocket" as const;
+    connect(url: string, protocols?: string | string[]) {
+      return h.wsConnect(url, protocols);
+    }
+    disconnect() {
+      return Promise.resolve();
+    }
+  },
+}));
+vi.mock("@/lib/protocol/mavlink-adapter", () => ({
+  MAVLinkAdapter: class {
+    connect() {
+      return h.adapterConnect();
+    }
+    disconnect() {
+      return Promise.resolve();
+    }
+  },
+}));
+
+// --- Mocked ticket mint -----------------------------------------------------
+
+vi.mock("@/lib/api/ground-station/ws-ticket-mint", () => ({
+  mintWsTicket: (...args: unknown[]) => h.mintWsTicket(...(args as [])),
+}));
+
+// --- Mocked pairing probe (/api/pairing/info) -------------------------------
+
+vi.mock("@/lib/agent/local-pair/probe", () => ({
+  probeAgent: (host: string) => h.probeAgent(host),
+}));
+
+// --- Mocked stores ----------------------------------------------------------
+
+vi.mock("@/stores/agent-connection", () => {
+  const hook = (sel: (s: ConnState) => unknown) => sel(h.conn.current);
+  hook.getState = () => h.conn.current;
+  hook.subscribe = () => () => {};
+  return { useAgentConnectionStore: hook };
+});
+
+vi.mock("@/stores/agent-system-store", () => {
+  const state = { status: h.status };
+  const hook = (sel: (s: typeof state) => unknown) => sel(state);
+  hook.getState = () => state;
+  hook.subscribe = () => () => {};
+  return { useAgentSystemStore: hook };
+});
+
+vi.mock("@/stores/drone-manager", async () => {
+  const { emitSessionEvent } = await import("@/stores/session-events");
+  const state = {
+    drones: h.drones,
+    selectedDroneId: null,
+    addDrone: (id: string, ...rest: unknown[]) => {
+      const meta = rest[4] as { type: string };
+      h.drones.set(id, { transport: { type: meta.type } });
+      h.addDrone(id, ...rest);
+    },
+    loseDrone: (id: string) => {
+      h.drones.delete(id);
+      emitSessionEvent({ type: "lost", drone: { id } as ManagedDrone });
+      h.loseDrone(id);
+    },
+    disconnectDrone: (id: string) => {
+      h.drones.delete(id);
+      emitSessionEvent({ type: "released", id });
+      h.disconnectDrone(id);
+    },
+    selectDrone: h.selectDrone,
+  };
+  const hook = (sel?: (s: typeof state) => unknown) => (sel ? sel(state) : state);
+  hook.getState = () => state;
+  return { useDroneManager: hook };
+});
+
+import { startFcSessions } from "..";
+import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
+import { useCommandFleetStore } from "@/stores/command-fleet-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
+import { useSettingsStore } from "@/stores/settings-store";
+
+const { wsConnect, mintWsTicket, addDrone, probeAgent, setMavlinkPairRequired } = h;
+
+/** Supervise from here to the end of the test. */
+let stop: () => void = () => {};
+function start() {
+  stop = startFcSessions(() => {});
+}
+afterEach(() => stop());
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.drones.clear();
+  wsConnect.mockResolvedValue(undefined);
+  mintWsTicket.mockResolvedValue("tok-xyz");
+  probeAgent.mockResolvedValue({ paired: true });
+  h.conn.current = {
+    mavlinkUrl: "ws://drone.local:8765/",
+    connected: true,
+    nodeDeviceId: "dev-1",
+    agentUrl: "http://drone.local:8080",
+    apiKey: "key-abc",
+    setMavlinkPairRequired,
+  };
+});
+
+describe("an agent link's connection cascade", () => {
+  it("mints a ticket and dials the raw URL with the subprotocol when a key is held", async () => {
+    start();
+
+    await waitFor(() => expect(addDrone).toHaveBeenCalledTimes(1));
+    expect(mintWsTicket).toHaveBeenCalledTimes(1);
+    expect(wsConnect).toHaveBeenCalledTimes(1);
+    const [url, protocols] = wsConnect.mock.calls[0];
+    expect(url).toBe("ws://drone.local:8765/");
+    expect(protocols).toEqual(["ados-ws-ticket", "tok-xyz"]);
+    // A held key never needs the pairing probe.
+    expect(probeAgent).not.toHaveBeenCalled();
+  });
+
+  it("does not dial an unpaired agent keyless over the LAN and raises pair-this-node", async () => {
+    h.conn.current.apiKey = null;
+    probeAgent.mockResolvedValue({ paired: false });
+    start();
+
+    await waitFor(() => expect(setMavlinkPairRequired).toHaveBeenCalledWith(true));
+    expect(probeAgent).toHaveBeenCalledWith("http://drone.local:8080");
+    expect(wsConnect).not.toHaveBeenCalled();
+    expect(addDrone).not.toHaveBeenCalled();
+  });
+
+  it("dials an unpaired agent bare on its hotspot address without asking first", async () => {
+    h.conn.current = {
+      ...h.conn.current,
+      apiKey: null,
+      mavlinkUrl: "ws://192.168.4.1:8765/",
+      agentUrl: "http://192.168.4.1:8080",
+    };
+    probeAgent.mockResolvedValue({ paired: false });
+    start();
+
+    await waitFor(() => expect(addDrone).toHaveBeenCalledTimes(1));
+    expect(mintWsTicket).not.toHaveBeenCalled();
+    expect(probeAgent).not.toHaveBeenCalled();
+    const [url, protocols] = wsConnect.mock.calls[0];
+    expect(url).toBe("ws://192.168.4.1:8765/");
+    expect(protocols).toBeUndefined();
+    expect(setMavlinkPairRequired).toHaveBeenCalledWith(false);
+  });
+
+  it("maps a refused keyless handshake from an unpaired agent to pair-this-node", async () => {
+    h.conn.current = {
+      ...h.conn.current,
+      apiKey: null,
+      mavlinkUrl: "ws://192.168.4.1:8765/",
+      agentUrl: "http://192.168.4.1:8080",
+    };
+    wsConnect.mockRejectedValue(new Error("WebSocket error"));
+    probeAgent.mockResolvedValue({ paired: false });
+    start();
+
+    await waitFor(() => expect(setMavlinkPairRequired).toHaveBeenCalledWith(true));
+    expect(wsConnect).toHaveBeenCalledTimes(1);
+    expect(addDrone).not.toHaveBeenCalled();
+  });
+
+  it("still dials keyless when the agent reports itself paired", async () => {
+    h.conn.current.apiKey = null;
+    start();
+
+    await waitFor(() => expect(addDrone).toHaveBeenCalledTimes(1));
+    expect(probeAgent).toHaveBeenCalledTimes(1);
+    const [url, protocols] = wsConnect.mock.calls[0];
+    expect(url).toBe("ws://drone.local:8765/");
+    expect(protocols).toBeUndefined();
+  });
+
+});
+
+describe("an agent link", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("re-dials a failing link every 3 s and never gives up", async () => {
+    const at: number[] = [];
+    // One authenticated dial per attempt (it carries the ticket subprotocol).
+    wsConnect.mockImplementation(async (_url, protocols) => {
+      if (protocols) at.push(Date.now());
+      throw new Error("refused");
+    });
+    start();
+    await vi.waitFor(() => expect(at).toHaveLength(1));
+
+    // Two minutes of a dead link, stepped so each dial's awaits settle.
+    for (let t = 0; t < 120_000; t += 500) {
+      await vi.advanceTimersByTimeAsync(500);
+    }
+
+    expect(at.length).toBeGreaterThanOrEqual(40);
+    const gaps = at.slice(1).map((ts, i) => ts - at[i]);
+    // A fixed interval: never faster than 3 s, and no backoff stretching it.
+    for (const gap of gaps) {
+      expect(gap).toBeGreaterThanOrEqual(3_000);
+      expect(gap).toBeLessThan(3_600);
+    }
+    expect(addDrone).not.toHaveBeenCalled();
+  });
+
+  it("re-dials a session that dropped unexpectedly", async () => {
+    start();
+    await vi.waitFor(() => expect(addDrone).toHaveBeenCalledTimes(1));
+    const droneId = addDrone.mock.calls[0][0] as string;
+
+    // The transport closed on its own.
+    useDroneManager.getState().loseDrone(droneId);
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    await vi.waitFor(() => expect(addDrone).toHaveBeenCalledTimes(2));
+    expect(addDrone.mock.calls[1][0]).toBe(droneId);
+  });
+
+  it("leaves a session the operator disconnected on purpose down", async () => {
+    start();
+    await vi.waitFor(() => expect(addDrone).toHaveBeenCalledTimes(1));
+    const droneId = addDrone.mock.calls[0][0] as string;
+
+    useDroneManager.getState().disconnectDrone(droneId);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(wsConnect).toHaveBeenCalledTimes(1);
+    expect(addDrone).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("when the agent loses the FC", () => {
+  afterEach(() => {
+    h.status.fc_connected = true;
+    useCommandFleetStore.getState().removeNodeStatuses(["other"]);
+    useNodeRegistryStore.getState().clear();
+  });
+
+  /** Connect, then have the agent report its FC gone. */
+  async function fcGone(armState: "armed" | "disarmed") {
+    start();
+    await waitFor(() => expect(addDrone).toHaveBeenCalledTimes(1));
+    const id = addDrone.mock.calls[0][0] as string;
+    const registry = useNodeRegistryStore.getState();
+    registry.attachFc(id, id);
+    registry.updateFcTelemetry(id, { armState });
+    h.status.fc_connected = false;
+    // Any store change makes the supervisor look again.
+    useCommandFleetStore.getState().upsertNodeStatuses([{ deviceId: "other" } as never]);
+    await Promise.resolve();
+    return id;
+  }
+
+  it("records a lost link for an armed aircraft", async () => {
+    const id = await fcGone("armed");
+    expect(h.loseDrone).toHaveBeenCalledWith(id);
+    expect(h.disconnectDrone).not.toHaveBeenCalled();
+  });
+
+  it("closes the session of a disarmed one", async () => {
+    const id = await fcGone("disarmed");
+    expect(h.disconnectDrone).toHaveBeenCalledWith(id);
+    expect(h.loseDrone).not.toHaveBeenCalled();
+  });
+});
+
+describe("in demo", () => {
+  it("never dials: the demo flies its own simulated aircraft", async () => {
+    useSettingsStore.setState({ demoMode: true, _hasHydrated: true });
+    try {
+      start();
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+      expect(wsConnect).not.toHaveBeenCalled();
+    } finally {
+      useSettingsStore.setState({ demoMode: false });
+    }
+  });
+});

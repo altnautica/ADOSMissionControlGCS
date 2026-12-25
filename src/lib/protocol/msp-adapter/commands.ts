@@ -1,122 +1,20 @@
 /**
- * MSP adapter — command methods.
- *
- * All supported and unsupported command methods for the MSP adapter.
+ * MSP adapter — sticks, motor test, reboot, calibration and storage commands,
+ * and the refusals for what MSP firmware has no command for. Arming lives in
+ * `arming`, the iNav navigation modes in `nav-modes`.
  *
  * @module protocol/msp-adapter-commands
  */
 
-import type { CommandResult, UnifiedFlightMode, MissionItem, LogEntry, LogDownloadProgressCallback, FirmwareType } from '../types'
-import { MODE_TO_INAV_BOX, INAV_BOX_LABELS } from '../firmware/inav'
+import type { CommandResult, UnifiedFlightMode, MissionItem, LogEntry, LogDownloadProgressCallback } from '../types'
 import { formatErrorMessage } from '@/lib/utils'
 import type { MspSerialQueue } from '../msp/msp-serial-queue'
 import { MSP } from '../msp/msp-constants'
-import { INAV_MSP } from '../msp/decoders/inav/constants'
-import { decodeMspINavStatus } from '../msp/decoders/inav/nav'
-import { decodeMspStatusEx } from '../msp/msp-decoders-status'
-import { decodeArmingFlags, type DecodeArmingFlagsResult } from '../msp/inav-arming-flags'
-import { decodeBetaflightArmingFlags } from '../msp/betaflight-arming-flags'
-import { findModeRange, type ModeRange } from '../msp/msp-mode-map'
-import type { MspRcOverride } from '../msp/msp-rc-override'
-
-const NOT_SUPPORTED: CommandResult = {
-  success: false, resultCode: -1, message: 'Not supported by MSP firmware',
-}
-
-const NOT_CONNECTED: CommandResult = {
-  success: false, resultCode: -1, message: 'Not connected',
-}
-
-const NO_RC_OVERRIDE: CommandResult = {
-  success: false, resultCode: -1, message: 'RC override is not available on this link',
-}
+import { NOT_CONNECTED, NOT_SUPPORTED, type MspCommandContext } from './command-context'
 
 function writeU16(buf: Uint8Array, offset: number, value: number): void {
   buf[offset] = value & 0xff
   buf[offset + 1] = (value >> 8) & 0xff
-}
-
-export interface MspCommandContext {
-  queue: MspSerialQueue | null
-  modeRanges: ModeRange[]
-  /** Owns every `MSP_SET_RAW_RC` frame on this link. Null before connect. */
-  rc: MspRcOverride | null
-  /**
-   * Which MSP firmware answered the handshake. Navigation modes exist only on
-   * iNav, and their box ids differ from Betaflight's, so a command that drives
-   * one has to know which firmware it is talking to.
-   */
-  firmwareType?: FirmwareType
-  /**
-   * Last armed flag decoded from MSP_STATUS_EX. MSP has no arm query, so this
-   * is the only arm state the link has; safety gates read it from here.
-   */
-  isArmed?: () => boolean
-}
-
-/** How long an arm command has to show up as armed in MSP status. */
-const ARM_VERIFY_MS = 2000
-/** Spacing of the armed-flag checks inside that window. */
-const ARM_VERIFY_POLL_MS = 100
-
-/**
- * Arm by moving the ARM switch range's AUX channel, then wait for the FC's
- * status to report armed. Moving the switch is only a request: a failed
- * pre-arm check leaves the craft disarmed, so success means the status
- * showed armed within ARM_VERIFY_MS, and a refusal names the FC's arming
- * blockers. With no ARM range configured, MSP has no way to arm at all.
- */
-export async function mspArm(ctx: MspCommandContext): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  const armRange = findModeRange(ctx.modeRanges, 0)
-  if (!armRange) {
-    return {
-      success: false, resultCode: -1,
-      message: 'Arm failed: no ARM switch range is configured. Assign ARM to an AUX range in the modes tab.',
-    }
-  }
-  // Arming is the operator asking to fly, so it is the one command that
-  // releases a latched motor cut. Nothing else clears the latch.
-  ctx.rc?.releaseCut()
-  const sent = await mspSetAuxChannel(ctx, armRange.auxChannel, Math.round((armRange.rangeStart + armRange.rangeEnd) / 2))
-  if (!sent.success) return sent
-  const deadline = Date.now() + ARM_VERIFY_MS
-  while (!ctx.isArmed?.()) {
-    if (Date.now() >= deadline) {
-      const verdict = await mspDoPreArmCheck(ctx)
-      const why = verdict.success ? 'the flight controller reports no arming blocker' : verdict.message
-      return { success: false, resultCode: -1, message: `Arm failed: not armed within ${ARM_VERIFY_MS / 1000} s (${why})` }
-    }
-    const tick = Promise.withResolvers<void>()
-    setTimeout(tick.resolve, ARM_VERIFY_POLL_MS)
-    await tick.promise
-  }
-  return { success: true, resultCode: 0, message: 'Armed' }
-}
-
-export async function mspDisarm(ctx: MspCommandContext): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  const armRange = findModeRange(ctx.modeRanges, 0)
-  if (!armRange) {
-    try {
-      const payload = new Uint8Array(1)
-      payload[0] = 1
-      await ctx.queue.send(MSP.MSP_ARMING_DISABLE, payload)
-      return { success: true, resultCode: 0, message: 'Disarmed via MSP' }
-    } catch (err) {
-      return { success: false, resultCode: -1, message: `Disarm failed: ${formatErrorMessage(err)}` }
-    }
-  }
-  // Drive the arm channel to the value the model proved sits outside every
-  // range configured on it, rather than assuming a literal 1000 is low enough.
-  const idle = ctx.rc?.idleValueFor(armRange.auxChannel)
-  if (idle == null) {
-    return {
-      success: false, resultCode: -1,
-      message: `Disarm failed: no value on AUX${armRange.auxChannel + 1} leaves the arm range`,
-    }
-  }
-  return mspSetAuxChannel(ctx, armRange.auxChannel, idle)
 }
 
 export async function mspSetFlightMode(_ctx: MspCommandContext, _mode: UnifiedFlightMode): Promise<CommandResult> {
@@ -328,143 +226,6 @@ export async function mspCommitParamsToFlash(ctx: MspCommandContext): Promise<Co
   }
 }
 
-/**
- * Cut the motors and hold the cut. A single low-throttle frame lasts exactly
- * one frame, so the override latches and re-emits it; only arming releases it.
- */
-export async function mspKillSwitch(ctx: MspCommandContext): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  if (!ctx.rc) return NO_RC_OVERRIDE
-  const cut = ctx.rc.engageCut()
-  if (!cut.ok) {
-    return { success: false, resultCode: -1, message: `Motor cut refused: ${cut.reason}` }
-  }
-  return { success: true, resultCode: 0, message: 'Motor cut latched — held until the aircraft is armed again' }
-}
-
-/**
- * MSP has no pre-arm command: the FC's arming-disable word is the verdict, so
- * `success` here means no blocker is set, and a refusal names every blocker.
- *
- * Betaflight writes that word in MSP_STATUS_EX after the variable-length
- * flight-mode-flags block. iNav's MSP_STATUS_EX carries only the low 16 bits of
- * its arming flags, so the full 32-bit word is read from MSP2_INAV_STATUS.
- */
-export async function mspDoPreArmCheck(ctx: MspCommandContext): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  const invalid: CommandResult = { success: false, resultCode: -1, message: 'Invalid status response' }
-  try {
-    let decoded: DecodeArmingFlagsResult
-    if (ctx.firmwareType === 'inav') {
-      const { payload } = await ctx.queue.send(INAV_MSP.MSP2_INAV_STATUS)
-      if (payload.length < 13) return invalid
-      const dv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength)
-      decoded = decodeArmingFlags(decodeMspINavStatus(dv).armingFlags)
-    } else if (ctx.firmwareType === 'betaflight') {
-      const { payload } = await ctx.queue.send(MSP.MSP_STATUS_EX)
-      // Arming flags follow the extra flight-mode bytes (count at 15) and a
-      // one-byte flag count.
-      if (payload.length < 16 || payload.length < 16 + payload[15] + 5) return invalid
-      const dv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength)
-      const status = decodeMspStatusEx(dv)
-      decoded = decodeBetaflightArmingFlags(status.armDisableFlags, status.armDisableCount)
-    } else {
-      return { success: false, resultCode: -1, message: 'This firmware reports no arming status over MSP' }
-    }
-    if (decoded.okToArm) return { success: true, resultCode: 0, message: 'Pre-arm checks passed' }
-    return { success: false, resultCode: -1, message: `Arming blocked: ${decoded.blockers.join(', ')}` }
-  } catch (err) {
-    return { success: false, resultCode: -1, message: `Pre-arm check failed: ${formatErrorMessage(err)}` }
-  }
-}
-
-// ── Navigation commands ─────────────────────────────────────
-
-/**
- * Drive an iNav navigation mode by moving its AUX channel into the range the
- * aircraft has configured for it. This is how iNav selects a mode: there is no
- * direct set, which is why arming already works the same way.
- *
- * Both refusals are specific. A firmware without navigation modes says so, and
- * an aircraft that simply has no switch assigned to that mode names the mode,
- * because the operator's fix is to assign it in the modes tab.
- */
-async function mspActivateNavMode(
-  ctx: MspCommandContext,
-  mode: UnifiedFlightMode,
-  action: string,
-): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  if (ctx.firmwareType !== 'inav') {
-    return {
-      success: false, resultCode: -1,
-      message: `${action} is not available: this firmware has no navigation modes`,
-    }
-  }
-  const boxId = MODE_TO_INAV_BOX[mode]
-  if (boxId === undefined) {
-    return {
-      success: false, resultCode: -1,
-      message: `${action} is not available: iNav has no mode for it`,
-    }
-  }
-  const boxLabel = INAV_BOX_LABELS[boxId] ?? mode
-  const range = findModeRange(ctx.modeRanges, boxId)
-  if (!range) {
-    return {
-      success: false, resultCode: -1,
-      message: `${action} is not available: no AUX switch is assigned to ${boxLabel} on this aircraft. Assign one in the modes tab, then retry.`,
-    }
-  }
-  return mspSetAuxChannel(ctx, range.auxChannel, Math.round((range.rangeStart + range.rangeEnd) / 2))
-}
-
-export async function mspReturnToLaunch(ctx: MspCommandContext): Promise<CommandResult> {
-  return mspActivateNavMode(ctx, 'RTL', 'Return to home')
-}
-
-export async function mspLand(ctx: MspCommandContext): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  if (ctx.firmwareType !== 'inav') return NOT_SUPPORTED
-  // iNav has no standalone land box: the landing is the last leg of NAV RTH.
-  // Quietly returning home under a "land" command would fly the aircraft
-  // somewhere the operator did not ask for, so this refuses and says why.
-  return {
-    success: false, resultCode: -1,
-    message: 'Land is not available: iNav has no separate landing mode. Use return to home, which lands at the home point.',
-  }
-}
-
-export async function mspTakeoff(ctx: MspCommandContext, _alt?: number): Promise<CommandResult> {
-  return mspActivateNavMode(ctx, 'TAKEOFF', 'Takeoff')
-}
-
-export async function mspGuidedGoto(
-  ctx: MspCommandContext,
-  _lat?: number,
-  _lon?: number,
-  _alt?: number,
-): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  if (ctx.firmwareType !== 'inav') return NOT_SUPPORTED
-  // A mode range switches a mode on; it cannot carry a coordinate. iNav takes
-  // a target position only as an uploaded waypoint mission.
-  return {
-    success: false, resultCode: -1,
-    message: 'Fly-to is not available: iNav takes a target position as an uploaded waypoint mission, not as a single command.',
-  }
-}
-
-export async function mspPauseMission(ctx: MspCommandContext): Promise<CommandResult> {
-  // Leaving the waypoint mode for position hold is how a mission is paused on
-  // iNav; the mission resumes when waypoint mode is selected again.
-  return mspActivateNavMode(ctx, 'POSHOLD', 'Pause')
-}
-
-export async function mspResumeMission(ctx: MspCommandContext): Promise<CommandResult> {
-  return mspActivateNavMode(ctx, 'MISSION', 'Resume')
-}
-
 // Unsupported commands
 export async function mspClearMission(): Promise<CommandResult> { return NOT_SUPPORTED }
 export async function mspSetHome(): Promise<CommandResult> { return NOT_SUPPORTED }
@@ -484,13 +245,3 @@ export async function mspResetParametersToDefault(): Promise<CommandResult> { re
 export async function mspGetLogList(): Promise<LogEntry[]> { throw new Error(NOT_SUPPORTED.message) }
 export async function mspDownloadLog(_logId: number, _onProgress?: LogDownloadProgressCallback): Promise<Uint8Array> { throw new Error(NOT_SUPPORTED.message) }
 export async function mspEraseAllLogs(): Promise<CommandResult> { return NOT_SUPPORTED }
-
-async function mspSetAuxChannel(ctx: MspCommandContext, auxIndex: number, pwmValue: number): Promise<CommandResult> {
-  if (!ctx.queue) return NOT_CONNECTED
-  if (!ctx.rc) return NO_RC_OVERRIDE
-  const write = ctx.rc.setAux(auxIndex, pwmValue)
-  if (!write.ok) {
-    return { success: false, resultCode: -1, message: `AUX${auxIndex + 1} write refused: ${write.reason}` }
-  }
-  return { success: true, resultCode: 0, message: `AUX${auxIndex + 1} set to ${pwmValue}` }
-}

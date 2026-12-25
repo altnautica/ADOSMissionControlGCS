@@ -100,6 +100,11 @@ export class NetMavlinkTransport implements Transport {
   private readonly proto: NetProto;
   private _connected = false;
   private _disconnecting = false;
+  private endpoint: NetConnectOptions | null = null;
+  /** From the start of a redial until it connects or the transport is closed. */
+  private redialling = false;
+  /** TCP only: UDP holds no undelivered bytes. */
+  readonly redial?: () => Promise<void>;
   private listeners: Map<keyof TransportEventMap, Set<(data: never) => void>> =
     new Map();
 
@@ -116,6 +121,7 @@ export class NetMavlinkTransport implements Transport {
   constructor(proto: NetProto, private readonly diagnostics: Pick<DiagnosticsSink, "logEvent">) {
     this.proto = proto;
     this.type = proto === "udp" ? "udp-proxy" : "tcp";
+    if (proto === "tcp") this.redial = () => this.redialTcp();
   }
 
   get isConnected(): boolean {
@@ -123,9 +129,10 @@ export class NetMavlinkTransport implements Transport {
   }
 
   async connect(opts: NetConnectOptions): Promise<void> {
-    if (this._connected) {
+    if (this._connected || this.redialling) {
       throw new Error("Already connected");
     }
+    this.endpoint = opts;
     const net =
       typeof window !== "undefined" ? window.electronAPI?.net : undefined;
 
@@ -134,6 +141,31 @@ export class NetMavlinkTransport implements Transport {
     } else {
       await this.connectBridge(opts);
     }
+  }
+
+  private async redialTcp(): Promise<void> {
+    const opts = this.endpoint;
+    if (!opts || (!this._connected && !this.redialling)) throw new Error("Not connected");
+    this.redialling = true;
+    this._connected = false;
+    if (this.ws) {
+      await this.ws.redial();
+      if (!this.redialling) throw new Error("Disconnected before the link opened");
+      this._connected = true;
+    } else {
+      const net =
+        typeof window !== "undefined" ? window.electronAPI?.net : undefined;
+      if (!net) throw new Error("Not connected");
+      await this.closeNative();
+      await this.connectNative(net, opts);
+      if (!this.redialling) {
+        // Closed while the dial was in flight: the new socket has no owner.
+        this._connected = false;
+        await this.closeNative();
+        throw new Error("Disconnected before the link opened");
+      }
+    }
+    this.redialling = false;
   }
 
   /** Open a real socket in the Electron main process over IPC. */
@@ -172,13 +204,7 @@ export class NetMavlinkTransport implements Transport {
       // adapter flips its own connected=false first, so drone-manager skips
       // transport.disconnect() — without this, every unexpected disconnect would
       // leak the net:data/net:close listeners on the shared ipcRenderer channel.
-      this.offData?.();
-      this.offData = null;
-      this.offClose?.();
-      this.offClose = null;
-      this.offPeer?.();
-      this.offPeer = null;
-      this.socketId = null;
+      this.dropSubscriptions();
       if (wasConnected && !this._disconnecting) {
         this.emit("close", undefined as never);
       }
@@ -206,6 +232,8 @@ export class NetMavlinkTransport implements Transport {
   }
 
   send(data: Uint8Array): void {
+    // Lost with the connection being replaced; see `Transport.redial`.
+    if (this.redialling) return;
     if (!this._connected) {
       throw new Error("Not connected");
     }
@@ -226,6 +254,7 @@ export class NetMavlinkTransport implements Transport {
   async disconnect(): Promise<void> {
     if (this._disconnecting) return;
     this._disconnecting = true;
+    this.redialling = false;
     this._connected = false;
 
     if (this.ws) {
@@ -237,15 +266,27 @@ export class NetMavlinkTransport implements Transport {
       this.ws = null;
     }
 
+    await this.closeNative();
+
+    this._disconnecting = false;
+    this.emit("close", undefined as never);
+  }
+
+  /** Close the main-process socket, if any, and drop its subscriptions. */
+  private async closeNative(): Promise<void> {
     const net =
       typeof window !== "undefined" ? window.electronAPI?.net : undefined;
-    if (this.socketId && net) {
-      try {
-        await net.close(this.socketId);
-      } catch {
-        /* ignore */
-      }
+    const id = this.socketId;
+    this.dropSubscriptions();
+    if (!id || !net) return;
+    try {
+      await net.close(id);
+    } catch {
+      /* ignore */
     }
+  }
+
+  private dropSubscriptions(): void {
     this.offData?.();
     this.offData = null;
     this.offClose?.();
@@ -253,9 +294,6 @@ export class NetMavlinkTransport implements Transport {
     this.offPeer?.();
     this.offPeer = null;
     this.socketId = null;
-
-    this._disconnecting = false;
-    this.emit("close", undefined as never);
   }
 
   on<K extends keyof TransportEventMap>(

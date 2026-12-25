@@ -88,3 +88,24 @@ describe('MSP RC override refusal', () => {
     expect(send).not.toHaveBeenCalled()
   })
 })
+
+describe('MSP stick release', () => {
+  it('centres the attitude sticks and keeps the throttle', () => {
+    const sent: Uint8Array[] = []
+    const rc = new MspRcOverride({ send: (p) => sent.push(p), modeRanges: [], rxMspEnabled: true })
+    const flown = [0, 1, 2, 3]
+    rc.sendSticks(1, -1, 0.6, 1)
+    const throttle = flown.find((ch) => rc.channelValue(ch) === 1600)
+
+    expect(rc.releaseSticks().ok).toBe(true)
+    expect(sent).toHaveLength(2)
+    expect(flown.map((ch) => rc.channelValue(ch))).toEqual(flown.map((ch) => (ch === throttle ? 1600 : 1500)))
+  })
+
+  it('never lifts a latched motor cut', () => {
+    const rc = new MspRcOverride({ send: () => {}, modeRanges: [], rxMspEnabled: true })
+    rc.engageCut()
+    expect(rc.releaseSticks().ok).toBe(false)
+    rc.destroy()
+  })
+})

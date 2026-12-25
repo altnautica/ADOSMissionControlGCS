@@ -168,6 +168,13 @@ export interface DroneProtocolBase {
   ): void;
 
   /**
+   * End a stream of {@link sendManualControl} frames, so the vehicle stops
+   * flying the last stick position instead of holding it until its own
+   * override timeout. One frame, fire-and-forget; the caller repeats it.
+   */
+  releaseManualControl(): void;
+
+  /**
    * Why this link cannot carry stick frames, in operator-readable terms, or
    * null when it can.
    *

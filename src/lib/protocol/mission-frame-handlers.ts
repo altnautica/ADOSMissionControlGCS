@@ -171,8 +171,10 @@ export function handleMissionItemIntResponse(s: MissionContext, frame: MAVLinkFr
 
   // An item outside the announced count is not part of this transfer (a
   // stale frame, or another GCS's exchange); storing it would pad the result.
+  // Nor is a second copy of an item already stored: every copy answered with
+  // another request doubles the traffic when two links carry the same frames.
   if (data.missionType === 2 && s.rallyDownload) {
-    if (data.seq >= s.rallyDownload.total) return
+    if (data.seq >= s.rallyDownload.total || s.rallyDownload.items.has(data.seq)) return
     s.rallyDownload.items.set(data.seq, { lat: data.x / 1e7, lon: data.y / 1e7, alt: data.z, frame: data.frame })
     s.rallyDownload.restartTimer()
     const next = firstMissingSeq(s.rallyDownload.items, s.rallyDownload.total)
@@ -187,7 +189,7 @@ export function handleMissionItemIntResponse(s: MissionContext, frame: MAVLinkFr
     return
   }
   if (data.missionType === 1 && s.fenceDownload) {
-    if (data.seq >= s.fenceDownload.total) return
+    if (data.seq >= s.fenceDownload.total || s.fenceDownload.items.has(data.seq)) return
     s.fenceDownload.items.set(data.seq, {
       seq: data.seq, frame: data.frame, command: data.command,
       param1: data.param1, param2: data.param2, x: data.x, y: data.y, z: data.z,
@@ -204,7 +206,7 @@ export function handleMissionItemIntResponse(s: MissionContext, frame: MAVLinkFr
     }
     return
   }
-  if (data.missionType !== 0 || !s.missionDownload || data.seq >= s.missionDownload.total) return
+  if (data.missionType !== 0 || !s.missionDownload || data.seq >= s.missionDownload.total || s.missionDownload.items.has(data.seq)) return
   const item: MissionItem = {
     seq: data.seq, frame: data.frame, command: data.command,
     current: data.current, autocontinue: data.autocontinue,

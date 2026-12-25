@@ -9,6 +9,8 @@ import { setU8, writeI16, writeU16 } from "./bounds";
 /** The axis range MANUAL_CONTROL defines, and what the callers normalise to. */
 const AXIS_MIN = -1000;
 const AXIS_MAX = 1000;
+/** MANUAL_CONTROL's "this axis is not provided". */
+export const MANUAL_AXIS_NOT_PROVIDED = 32767;
 
 // ── MANUAL_CONTROL (ID 69) ──────────────────────────────────
 
@@ -16,7 +18,7 @@ const AXIS_MAX = 1000;
  * Encode a MANUAL_CONTROL message.
  *
  * Sent at up to 50 Hz for real-time joystick/gamepad control.
- * Axes are int16 (-1000 to 1000), buttons is uint16 bitmask.
+ * Axes are int16 (-1000 to 1000, or `MANUAL_AXIS_NOT_PROVIDED`), buttons is uint16 bitmask.
  *
  * The axis range is enforced rather than narrowed. Callers clamp their
  * normalised stick values on the way in; this refuses anything that arrives
@@ -51,6 +53,7 @@ export function encodeManualControl(
 }
 
 function requireAxis(value: number, field: string): void {
+  if (value === MANUAL_AXIS_NOT_PROVIDED) return;
   if (!Number.isInteger(value) || value < AXIS_MIN || value > AXIS_MAX) {
     throw new RangeError(
       `${field}: expected ${AXIS_MIN}..${AXIS_MAX}, received ${String(value)}`,

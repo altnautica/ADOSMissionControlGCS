@@ -76,6 +76,7 @@ function createDefaultGroups(firmwareType: FirmwareType): PollGroup[] {
         ...(isInav
           ? [
               INAV_MSP.MSP2_INAV_STATUS,       // 0x2000 iNav extended status
+              INAV_MSP.MSP_WP_GETINFO,         // 20 how long the mission on the FC is
               INAV_MSP.MSP_NAV_STATUS,         // 121 iNav nav state / WP action
               INAV_MSP.MSP2_ADSB_VEHICLE_LIST, // 0x2090 ADS-B traffic
             ]

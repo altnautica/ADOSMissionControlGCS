@@ -132,7 +132,11 @@ function recordWritten(
   // Every cached copy of these parameters now holds the old value.
   usePanelCacheStore.getState().invalidateParams(new Set(written.keys()));
   noteParamsWritten(writer, written);
-  for (const [name, value] of written) useDiagnosticsStore.getState().logEvent("param_write", `${name} = ${value}`);
+  const name = droneId === null ? undefined : droneSelection().drones.get(droneId)?.name;
+  const drone = droneId !== null && name !== undefined ? { id: droneId, name } : null;
+  for (const [param, value] of written) {
+    useDiagnosticsStore.getState().logEvent("param_write", `${param} = ${value}`, drone);
+  }
 }
 
 /**

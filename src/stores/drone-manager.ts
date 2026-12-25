@@ -26,7 +26,8 @@ import {
   resetForSelectionChange,
   resetSelectedFlightState,
 } from "./drone-selection-reset";
-import { useReconnectStore } from "./reconnect-store";
+import { emitSessionEvent } from "./session-events";
+import { clearLostLinks, lostDronesAt, noteLostLink } from "./lost-link";
 import { guardLeave } from "./dirty-panels-store";
 import { ensureParamList } from "./param-list-cache";
 import { pilotLeaveWarning, pilotStreamOpen } from "@/lib/input/pilot-stream";
@@ -55,28 +56,24 @@ export interface ManagedDrone {
   _disconnectReason: "intentional" | "unexpected" | null;
 }
 
-/** Listeners for unexpected disconnect events (used by auto-reconnect). */
-type DisconnectListener = (droneId: string, droneName: string, meta: ConnectionMeta | undefined) => void;
-const unexpectedDisconnectListeners = new Set<DisconnectListener>();
-
 /** Re-render consumers of the drones map after an in-place change. */
 function touchDrones(): void {
   useDroneManager.setState((state) => ({ drones: new Map(state.drones) }));
 }
 
 /**
- * The drone's protocol lost its last link: notify the unexpected-disconnect
- * listeners and drop the drone. A drone already marked (an intentional
- * removal, or this path already running) is left alone.
+ * The drone's protocol lost its last link: report it and drop the drone. Its
+ * node row keeps the lost link, with the last position and heartbeat, until a
+ * session attaches again or the operator lets the drone go. A drone already
+ * marked (an intentional removal, or this path already running) is left alone.
  */
 function handleLinkLost(id: string): void {
   const state = useDroneManager.getState();
   const current = state.drones.get(id);
   if (!current || current._disconnectReason !== null) return;
   current._disconnectReason = "unexpected";
-  for (const listener of unexpectedDisconnectListeners) {
-    listener(id, current.name, current.connectionMeta);
-  }
+  noteLostLink(current);
+  emitSessionEvent({ type: "lost", drone: current });
   state.removeDrone(id);
 }
 
@@ -110,15 +107,16 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     // the FC (a presence-anchored card survives, and is re-attached below) and
     // self-guards against re-entry, so this never double-tears-down.
     // A replaced session is an intentional teardown: its disconnect must not
-    // read as a link loss and start a reconnect cycle.
+    // read as a link loss.
     const prev = get().drones.get(id);
     if (prev) {
       prev._disconnectReason = "intentional";
       get().removeDrone(id);
     }
-    // A manual connect that reaches an endpoint being re-dialled supersedes
-    // that cycle (it would otherwise land a second session for the vehicle).
-    if (connectionMeta) useReconnectStore.getState().cancelMatching(connectionMeta, id);
+    // The aircraft a lost link left behind on this endpoint is this one.
+    if (connectionMeta) {
+      for (const lostId of lostDronesAt(connectionMeta, id)) get().disconnectDrone(lostId);
+    }
 
     const ownsFleetRow = options?.ownsFleetRow ?? true;
 
@@ -178,8 +176,9 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
       newMap.set(id, drone);
       return { drones: newMap };
     });
+    emitSessionEvent({ type: "opened", drone });
 
-    useDiagnosticsStore.getState().logConnection("connect", name + " connected");
+    useDiagnosticsStore.getState().logConnection("connect", "Connected", { id, name });
 
     // The node registry is the single fleet-identity write target;
     // the fleet projection reads it. The FC was
@@ -209,7 +208,7 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
   removeDrone: (id) => {
     const drone = get().drones.get(id);
     if (drone) {
-      useDiagnosticsStore.getState().logConnection("disconnect", drone.name + " disconnected");
+      useDiagnosticsStore.getState().logConnection("disconnect", "Disconnected", { id, name: drone.name });
       // Disconnect BEFORE tearing down the loss subscriptions. A protocol or
       // transport that reports the loss synchronously inside disconnect()
       // must still be observed; running the unsubscribers first would swallow
@@ -259,10 +258,12 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     if (drone) {
       drone._disconnectReason = "intentional";
     }
-    // The operator chose to drop this drone: stop re-dialling it too.
-    useReconnectStore.getState().cancel(id);
+    emitSessionEvent({ type: "released", id });
+    useNodeRegistryStore.getState().clearLostLink(id);
     get().removeDrone(id);
   },
+
+  loseDrone: (id) => handleLinkLost(id),
 
   updateVehicleIdentity: (id, patch) => {
     const drone = get().drones.get(id);
@@ -318,8 +319,9 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     const result = await drone.protocol.addLink(transport);
     if (result.ok) {
       useDiagnosticsStore.getState().logConnection(
-        "connect",
-        `${drone.name} added link (${transport.type})`,
+        "link_added",
+        `Added link (${transport.type})`,
+        { id: droneId, name: drone.name },
       );
       touchDrones();
     }
@@ -337,8 +339,9 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     }
     await drone.protocol.removeLink(linkId);
     useDiagnosticsStore.getState().logConnection(
-      "disconnect",
-      `${drone.name} removed link ${linkId}`,
+      "link_removed",
+      `Removed link ${linkId}`,
+      { id: droneId, name: drone.name },
     );
     touchDrones();
   },
@@ -403,7 +406,8 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
       }
       detachSession(drone.id);
     });
-    useReconnectStore.getState().cancelAll();
+    clearLostLinks();
+    emitSessionEvent({ type: "cleared" });
     set({ drones: new Map(), selectedDroneId: null });
     resetAllDroneState(drones.keys());
   },
@@ -435,10 +439,4 @@ export function selectSelectedDrone(s: DroneManagerState): ManagedDrone | null {
 /** The selected node's protocol, or null. Reactive, like {@link selectSelectedDrone}. */
 export function selectSelectedProtocol(s: DroneManagerState): DroneProtocol | null {
   return selectSelectedDrone(s)?.protocol ?? null;
-}
-
-/** Subscribe to unexpected disconnect events. Returns unsubscribe function. */
-export function onUnexpectedDisconnect(listener: DisconnectListener): () => void {
-  unexpectedDisconnectListeners.add(listener);
-  return () => unexpectedDisconnectListeners.delete(listener);
 }

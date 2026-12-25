@@ -15,8 +15,11 @@ import type { ModeRange } from '../msp/msp-mode-map'
 import { betaflightHandler } from '../firmware/betaflight'
 import { inavHandler } from '../firmware/inav'
 import { createCallbackStore, bindCallbackMethods, bindMspCallbackMethods } from '../mavlink-adapter/callbacks'
-import { createMspTelemetryState, dispatchMspTelemetry } from './telemetry'
+import { createMspTelemetryState, dispatchMspTelemetry, type MspTelemetryState } from './telemetry'
 import * as cmds from './commands'
+import * as arming from './arming'
+import * as nav from './nav-modes'
+import type { MspCommandContext, MspFlightStatus } from './command-context'
 import * as prm from './params'
 import { MspBlocks } from './blocks'
 import * as inav from './inav'
@@ -47,7 +50,7 @@ export class MspAdapterCore {
   protected modeRanges: ModeRange[] = []
   /** True only when the FC's receiver provider is MSP; RC override is inert otherwise. */
   private rxMspEnabled = false
-  private rcOverride: MspRcOverride | null = null
+  protected rcOverride: MspRcOverride | null = null
   protected blocks: MspBlocks | null = null
   private paramNameCache: string[] = []
   private settingsClient: SettingsClient | null = null
@@ -62,7 +65,9 @@ export class MspAdapterCore {
    * so this is the only arm state the link has, and a safety gate that needs
    * it (motor test) reads it from here rather than guessing.
    */
-  private lastArmed = false
+  protected lastArmed = false
+  private lastStatus: MspFlightStatus | null = null
+  private telemetryState: MspTelemetryState = createMspTelemetryState()
   private dataHandler: ((data: Uint8Array) => void) | null = null
   private closeHandler: (() => void) | null = null
   /** Reports link loss and recovery; MSP has no heartbeat of its own. */
@@ -71,7 +76,7 @@ export class MspAdapterCore {
   get isConnected(): boolean { return this._connected }
 
   // ── Context helpers ─────────────────────────────────────────
-  protected get cmdCtx(): cmds.MspCommandContext { return { queue: this.queue, modeRanges: this.modeRanges, rc: this.rcOverride, firmwareType: this.vehicleInfo?.firmwareType, isArmed: () => this.lastArmed } }
+  protected get cmdCtx(): MspCommandContext { return { queue: this.queue, modeRanges: this.modeRanges, rc: this.rcOverride, firmwareType: this.vehicleInfo?.firmwareType, isArmed: () => this.lastArmed, status: () => this.lastStatus } }
   private get prmCtx(): prm.MspParamContext { return { queue: this.queue, blocks: this.blocks, apiMinor: this.vehicleInfo?.mspApiVersion?.minor ?? Infinity, paramNameCache: this.paramNameCache, parameterCallbacks: this.cbs.parameterCallbacks, settingsClient: this.settingsClient, isInav: this.vehicleInfo?.firmwareType === 'inav' } }
 
   // ── Connection ──────────────────────────────────────────────
@@ -108,12 +113,12 @@ export class MspAdapterCore {
     const id = await mspIdentify(queue)
     const { apiVersionMajor, apiVersionMinor, variantStr, firmwareVersionString, boardInfo } = id
     this.boxIds = id.boxIds
-    this.modeRanges = id.modeRanges
+    this.modeRanges = id.modeRanges ?? []
     this.rxMspEnabled = id.rxMspEnabled
 
     this.rcOverride = new MspRcOverride({
       send: (payload) => queue.sendNoReply(MSP.MSP_SET_RAW_RC, payload),
-      modeRanges: this.modeRanges,
+      modeRanges: id.modeRanges,
       rxMspEnabled: this.rxMspEnabled,
     })
 
@@ -129,6 +134,8 @@ export class MspAdapterCore {
       this.cli = new MspCliSession({
         send: (bytes) => this.transport?.send(bytes),
         setActive: (active) => {
+          // The command line reads every byte as typed text.
+          this.rcOverride?.setSuspended(active)
           if (active) return this.poller?.stop()
           // A command may have changed anything.
           this.blocks?.clear()
@@ -152,9 +159,13 @@ export class MspAdapterCore {
 
     // Retain the armed flag as it goes past: the motor-test gate needs it and
     // MSP offers no way to ask for it on demand.
-    this.cbs.heartbeatCallbacks.push((hb) => { this.lastArmed = hb.armed })
+    this.cbs.heartbeatCallbacks.push((hb) => {
+      this.lastArmed = hb.armed
+      this.lastStatus = { mode: hb.mode, count: (this.lastStatus?.count ?? 0) + 1 }
+    })
     // Fresh per connection: an RSSI heard on a previous link is not this one's.
     const telemetryState = createMspTelemetryState()
+    this.telemetryState = telemetryState
     this.poller = new MspTelemetryPoller(queue, info.firmwareType, (command, payload) =>
       dispatchMspTelemetry(command, payload, this.cbs, this.vehicleInfo, this.boxIds, telemetryState))
     this.poller.start()
@@ -197,7 +208,7 @@ export class MspAdapterCore {
     if (this.poller) { this.poller.stop(); this.poller = null }
     if (this.linkMonitor) { this.linkMonitor.stop(); this.linkMonitor = null }
     if (this.queue) { cmds.mspCancelMotorTest(this.queue); this.queue.destroy(); this.queue = null }
-    this.parser.reset(); this.blocks = null; this.paramNameCache = []; this.lastArmed = false; this.settingsClient = null; this.settingsCapability = null; this.cli = null; this.cliSettingsCapability = null
+    this.parser.reset(); this.blocks = null; this.paramNameCache = []; this.lastArmed = false; this.lastStatus = null; this.settingsClient = null; this.settingsCapability = null; this.cli = null; this.cliSettingsCapability = null
     if (this.transport && this.dataHandler) {
       this.transport.off('data', this.dataHandler)
       this.transport.off('close', this.closeHandler as (data: void) => void)
@@ -207,10 +218,11 @@ export class MspAdapterCore {
   }
 
   // ── Commands ────────────────────────────────────────────────
-  async arm() { return cmds.mspArm(this.cmdCtx) }
-  async disarm() { return cmds.mspDisarm(this.cmdCtx) }
+  async arm() { return arming.mspArm(this.cmdCtx) }
+  async disarm() { return arming.mspDisarm(this.cmdCtx) }
   async setFlightMode(m: UnifiedFlightMode) { return cmds.mspSetFlightMode(this.cmdCtx, m) }
   sendManualControl(r: number, p: number, t: number, y: number, _b: number) { cmds.mspSendManualControl(this.cmdCtx, r, p, t, y) }
+  releaseManualControl() { this.rcOverride?.releaseSticks() }
   async motorTest(m: number, t: number, d: number) { return cmds.mspMotorTest(this.cmdCtx, m, t, d) }
   async setMotorTestOutputs(t: readonly number[], d: number) { return cmds.mspSetMotorOutputs(this.cmdCtx, t, d) }
   async reboot(): Promise<CommandResult> {
@@ -240,14 +252,14 @@ export class MspAdapterCore {
     this.blocks?.clear()
     return result
   }
-  async killSwitch() { return cmds.mspKillSwitch(this.cmdCtx) }
-  async doPreArmCheck() { return cmds.mspDoPreArmCheck(this.cmdCtx) }
-  async returnToLaunch() { return cmds.mspReturnToLaunch(this.cmdCtx) }
-  async land() { return cmds.mspLand(this.cmdCtx) }
-  async takeoff(alt: number) { return cmds.mspTakeoff(this.cmdCtx, alt) }
-  async guidedGoto(lat: number, lon: number, alt: number) { return cmds.mspGuidedGoto(this.cmdCtx, lat, lon, alt) }
-  async pauseMission() { return cmds.mspPauseMission(this.cmdCtx) }
-  async resumeMission() { return cmds.mspResumeMission(this.cmdCtx) }
+  async killSwitch() { return arming.mspKillSwitch(this.cmdCtx) }
+  async doPreArmCheck() { return arming.mspDoPreArmCheck(this.cmdCtx) }
+  async returnToLaunch() { return nav.mspReturnToLaunch(this.cmdCtx) }
+  async land() { return nav.mspLand(this.cmdCtx) }
+  async takeoff(alt: number) { return nav.mspTakeoff(this.cmdCtx, alt) }
+  async guidedGoto(lat: number, lon: number, alt: number) { return nav.mspGuidedGoto(this.cmdCtx, lat, lon, alt) }
+  async pauseMission() { return nav.mspPauseMission(this.cmdCtx) }
+  async resumeMission() { return nav.mspResumeMission(this.cmdCtx) }
   async clearMission() { return cmds.mspClearMission() }
   async setHome(_uc: boolean) { return cmds.mspSetHome() }
   async changeSpeed(_st: number, _sp: number) { return cmds.mspChangeSpeed() }
@@ -258,13 +270,17 @@ export class MspAdapterCore {
   async setGimbalAngle(_p: number, _r: number, _y: number) { return cmds.mspSetGimbalAngle() }
   async uploadMission(items: MissionItem[]) {
     if (this.vehicleInfo?.firmwareType === 'inav') {
-      return inav.inavUploadMission(this.queue, items)
+      const result = await inav.inavUploadMission(this.queue, items)
+      if (result.success) this.telemetryState.missionItems = inav.waypointItemSeqs(items)
+      return result
     }
     return cmds.mspUploadMission()
   }
   async downloadMission(): Promise<MissionItem[]> {
     if (this.vehicleInfo?.firmwareType === 'inav') {
-      return inav.inavDownloadMission(this.queue)
+      const items = await inav.inavDownloadMission(this.queue)
+      this.telemetryState.missionItems = inav.waypointItemSeqs(items)
+      return items
     }
     return cmds.mspDownloadMission()
   }
@@ -348,8 +364,8 @@ export class MspAdapterCore {
   /**
    * Why the RC override is inert, or null when it will reach `rcData[]`.
    *
-   * The override object computes this once at connect from the feature word
-   * and the configured mode ranges. Before connect there is no override, and
+   * The override object works this out from the feature word and the mode
+   * ranges as last read. Before connect there is no override, and
    * a link with no override sends nothing.
    */
   getManualControlBlockedReason(): string | null {

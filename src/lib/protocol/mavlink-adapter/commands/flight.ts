@@ -4,7 +4,7 @@
  */
 
 import type { CommandResult, UnifiedFlightMode, GuidedGotoOptions } from '../../types'
-import { encodeManualControl, encodeSetGpsGlobalOrigin } from '../../encoders'
+import { encodeSetGpsGlobalOrigin } from '../../encoders'
 import type { CommandContext } from './context'
 import { MAV_FRAME_GLOBAL, MAV_FRAME_GLOBAL_RELATIVE_ALT_INT } from './context'
 
@@ -96,20 +96,6 @@ export function cmdTakeoff(ctx: CommandContext, altitude: number): Promise<Comma
   return ctx.sendCommandLong(22, [0, 0, 0, 0, 0, 0, altitude])
 }
 
-/**
- * MANUAL_CONTROL from a normalized stick frame. Roll, pitch, and yaw are -1..1
- * and map to the full -1000..1000 axis range. Throttle is 0..1 and maps to
- * 0..1000, the range the message defines for a vehicle with no reverse thrust.
- */
-export function cmdSendManualControl(ctx: CommandContext, roll: number, pitch: number, throttle: number, yaw: number, buttons: number): void {
-  if (!ctx.transport?.isConnected) return
-  const clampAxis = (v: number) => Math.max(-1, Math.min(1, Number.isFinite(v) ? v : 0))
-  const x = Math.round(clampAxis(pitch) * 1000)
-  const y = Math.round(clampAxis(roll) * 1000)
-  const z = Math.round(Math.max(0, Math.min(1, Number.isFinite(throttle) ? throttle : 0)) * 1000)
-  const r = Math.round(clampAxis(yaw) * 1000)
-  ctx.transport.send(encodeManualControl(ctx.targetSysId, x, y, z, r, buttons, ctx.sysId, ctx.compId))
-}
 /**
  * MAV_CMD_DO_FLIGHTTERMINATION. Irreversible in flight: it cuts the outputs
  * and the airframe falls.

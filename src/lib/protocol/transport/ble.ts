@@ -8,7 +8,7 @@
  */
 
 import type { Transport } from "../types";
-import { enqueueFrame } from "./send-backlog";
+import { enqueueFrame } from "../../../../electron/send-backlog";
 
 // Web Bluetooth API type declarations (not in standard TypeScript DOM lib)
 interface BluetoothDevice extends EventTarget {
@@ -81,7 +81,7 @@ export class BluetoothTransport implements Transport {
   private notificationHandler: ((event: Event) => void) | null = null;
   private disconnectHandler: ((event: Event) => void) | null = null;
   // Frames waiting for the characteristic (BLE doesn't allow concurrent
-  // writes). Bounded, with stick frames coalesced; see send-backlog.ts.
+  // writes). Bounded, with stick frames coalesced; see electron/send-backlog.ts.
   private backlog: Uint8Array[] = [];
   private writing = false;
 

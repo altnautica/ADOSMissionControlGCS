@@ -65,3 +65,19 @@ export function manualControlBlockedReason(i: ManualControlGateInput): string | 
 export function manualControlAllowed(i: ManualControlGateInput): boolean {
   return manualControlBlockedReason(i) === null;
 }
+
+/** Rate below which a declared cadence is treated as absent. */
+const MIN_HZ = 1;
+
+/**
+ * The gap between stick frames for a declared rate, or null when the rate says
+ * nothing will be transmitted.
+ *
+ * A link reports 0 Hz when it puts nothing on the wire — an unknown autopilot
+ * that declares no stick support, or an MSP flight controller that would
+ * discard the frames. Sending anyway would make that report false.
+ */
+export function manualControlPeriodMs(hz: number): number | null {
+  if (!Number.isFinite(hz) || hz < MIN_HZ) return null;
+  return 1000 / hz;
+}

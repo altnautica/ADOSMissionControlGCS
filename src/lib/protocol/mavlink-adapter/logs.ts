@@ -202,8 +202,9 @@ export function cancelLogList(ctx: LogContext, reason: string): void {
  * Download one onboard log over LOG_REQUEST_DATA / LOG_DATA.
  *
  * LOG_DATA carries no total and no end marker other than a short packet, so
- * the download resolves only once that packet has arrived AND every range a
- * lost packet left behind has been requested again and filled. A stall with
+ * the download resolves only once that packet has arrived, or the listed size
+ * has and nothing follows it, AND every range a lost packet left behind has
+ * been requested again and filled. A stall with
  * no data for {@link LOG_DATA_MAX_RETRIES} re-requests rejects as incomplete:
  * a truncated or holed log is never handed on as a whole one. A download that
  * keeps receiving data has no wall-clock limit.
@@ -237,7 +238,7 @@ export async function downloadLog(ctx: LogContext, logId: number, onProgress?: L
 
 /**
  * Ask for what is still missing: past the frontier while the end is unknown,
- * then each lost range in turn once the end-of-log packet has arrived.
+ * then each lost range in turn once the end of the log is known.
  */
 function requestMissing(ctx: LogContext, dl: LogDataState): void {
   const gap = dl.endBytes !== null ? dl.gaps[0] : undefined
@@ -246,15 +247,41 @@ function requestMissing(ctx: LogContext, dl: LogDataState): void {
   ctx.transport.send(encodeLogRequestData(
     ctx.targetSysId, ctx.targetCompId, dl.logId,
     gap ? gap.start : dl.receivedBytes,
-    gap ? gap.end - gap.start : 0xffffffff,
+    gap ? gap.end - gap.start : bytesPastFrontier(dl),
     ctx.sysId, ctx.compId,
   ))
+}
+
+/**
+ * How much to ask for past the frontier: the rest of the listed log, or
+ * everything when no list gave its size. PX4 adds the count to the offset in
+ * 32 bits, so a count that takes the sum past the top wraps, and it stops
+ * after one packet.
+ */
+function bytesPastFrontier(dl: LogDataState): number {
+  const listed = (dl.identity?.size ?? 0) - dl.receivedBytes
+  return listed > 0 ? listed : 0xffffffff - dl.receivedBytes
+}
+
+/**
+ * A log whose size is a whole number of packets ends without a short one, and
+ * PX4 answers a request at the end of the file with silence. Every byte the
+ * list promised, and then nothing, is the end.
+ */
+function endAtListedSize(dl: LogDataState): boolean {
+  if (dl.endBytes !== null || !dl.identity?.size || dl.receivedBytes < dl.identity.size) return false
+  dl.endBytes = dl.receivedBytes
+  return true
 }
 
 function armInactivityTimer(ctx: LogContext, dl: LogDataState): void {
   clearTimeout(dl.inactivityTimer ?? undefined)
   dl.inactivityTimer = setTimeout(() => {
     if (dl.settled) return
+    if (endAtListedSize(dl) && dl.gaps.length === 0) {
+      settleLogDataDownload(ctx, dl, null)
+      return
+    }
     dl.retryCount++
     if (dl.retryCount > LOG_DATA_MAX_RETRIES) {
       settleLogDataDownload(ctx, dl, new Error(incompleteMessage(dl)))

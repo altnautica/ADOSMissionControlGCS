@@ -49,7 +49,9 @@ export async function inavDownloadMission(
 
   // Query how many WPs are loaded
   const infoFrame = await queue.send(INAV_MSP.MSP_WP_GETINFO)
-  const { waypointCount } = decodeWpGetInfo(infoFrame.payload)
+  const info = decodeWpGetInfo(infoFrame.payload)
+  if (!info) throw new Error('The flight controller did not say how many waypoints it holds')
+  const { waypointCount } = info
   if (waypointCount === 0) return []
 
   const waypoints: INavWaypoint[] = []

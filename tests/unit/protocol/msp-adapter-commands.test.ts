@@ -10,22 +10,19 @@
  * bytes, then round-trips the captured frame through the real codec +
  * parser to prove the bytes survive the wire.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { mspArm, mspDisarm, mspDoPreArmCheck, mspKillSwitch } from '@/lib/protocol/msp-adapter/arming';
+import type { MspCommandContext } from '@/lib/protocol/msp-adapter/command-context';
 import {
-  mspArm,
-  mspDisarm,
   mspSetFlightMode,
   mspMotorTest,
   mspSetMotorOutputs,
   mspCancelMotorTest,
-  mspKillSwitch,
   mspReboot,
   mspRebootToBootloader,
   mspStartCalibration,
   mspCommitParamsToFlash,
   mspSendManualControl,
-  mspDoPreArmCheck,
-  type MspCommandContext,
 } from '@/lib/protocol/msp-adapter/commands';
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue';
 import { MSP } from '@/lib/protocol/msp/msp-constants';
@@ -124,6 +121,22 @@ function ctxWith(
   return { ctx: { queue, modeRanges: ranges, rc, isArmed: armed }, frames, rc };
 }
 
+/**
+ * Arm an FC that reports armed once its ARM switch is up, the way a real one
+ * does: the switch goes up only after the receiver has settled.
+ */
+async function armedCraft(ranges: ModeRange[]) {
+  let up = false;
+  const board = ctxWith(ranges, { armed: () => up });
+  const result = mspArm(board.ctx);
+  await vi.advanceTimersByTimeAsync(1400);
+  const beforeSwitch = board.frames.length;
+  await vi.advanceTimersByTimeAsync(300);
+  up = true;
+  await vi.advanceTimersByTimeAsync(200);
+  return { ...board, result: await result, beforeSwitch, setArmed: (v: boolean) => { up = v; } };
+}
+
 // ── Arm / Disarm without an arm mode range ─────────────────
 
 describe('mspArm / mspDisarm with no arm ModeRange', () => {
@@ -157,7 +170,7 @@ describe('mspArm verifies the armed state', () => {
       let armed = false;
       const { ctx, rc } = ctxWith([ARM_RANGE], { armed: () => armed });
       const result = mspArm(ctx);
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(2000);
       armed = true;
       await vi.advanceTimersByTimeAsync(200);
       expect(await result).toMatchObject({ success: true });
@@ -180,10 +193,14 @@ describe('mspArm verifies the armed state', () => {
         sendNoReply: () => {},
       } as unknown as MspSerialQueue;
       const result = mspArm(ctx);
+      await vi.advanceTimersByTimeAsync(1700);
+      expect(rc.channelValue(ARM_RANGE.auxChannel + 4)).toBe(1900);
       await vi.advanceTimersByTimeAsync(2500);
       const outcome = await result;
       expect(outcome.success).toBe(false);
       expect(outcome.message).toContain('Not level');
+      // Left up, the craft would arm by itself once it was level.
+      expect(rc.channelValue(ARM_RANGE.auxChannel + 4)).toBe(1000);
       rc.destroy();
     } finally {
       vi.useRealTimers();
@@ -194,13 +211,48 @@ describe('mspArm verifies the armed state', () => {
 // ── Arm / Disarm WITH an arm mode range (AUX path) ─────────
 
 describe('mspArm / mspDisarm with an arm ModeRange (AUX channel path)', () => {
-  it('arm writes MSP_SET_RAW_RC putting AUX(auxChannel) at the range midpoint', async () => {
-    const { ctx, frames } = ctxWith([ARM_RANGE], { armed: () => true });
-    const result = await mspArm(ctx);
-    expect(result.success).toBe(true);
-    expect(frames).toHaveLength(1);
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
 
-    const frame = frames[0];
+  it('rests the ARM switch until the receiver has settled, then raises it', async () => {
+    const { frames, beforeSwitch, rc } = await armedCraft([ARM_RANGE]);
+    const arm = (f: CapturedFrame) => readU16(f.payload, (ARM_RANGE.auxChannel + 4) * 2);
+    expect(beforeSwitch).toBeGreaterThan(20);
+    expect(frames.slice(0, beforeSwitch).every((f) => arm(f) === 1000)).toBe(true);
+    expect(arm(frames[frames.length - 1])).toBe(1900);
+    rc.destroy();
+  });
+
+  it('leaves an armed craft alone', async () => {
+    const { ctx, frames } = ctxWith([ARM_RANGE], { armed: () => true });
+    expect((await mspArm(ctx)).success).toBe(true);
+    expect(frames).toHaveLength(0);
+  });
+
+  it('gives way to a disarm or a motor cut sent while it waits', async () => {
+    const { ctx, rc } = ctxWith([ARM_RANGE]);
+    const settling = mspArm(ctx);
+    await vi.advanceTimersByTimeAsync(500);
+    await mspDisarm(ctx);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect((await settling).message).toBe('superseded');
+
+    const waiting = mspArm(ctx);
+    await vi.advanceTimersByTimeAsync(1700);
+    await mspKillSwitch(ctx);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect((await waiting).message).toBe('superseded');
+    expect(rc.isCut).toBe(true);
+    expect(rc.channelValue(ARM_RANGE.auxChannel + 4)).toBe(1000);
+    rc.destroy();
+  });
+
+  it('arm writes MSP_SET_RAW_RC putting AUX(auxChannel) at the range midpoint', async () => {
+    const { frames, rc, result } = await armedCraft([ARM_RANGE]);
+    rc.destroy();
+    expect(result.success).toBe(true);
+
+    const frame = frames[frames.length - 1];
     expect(frame.command).toBe(MSP.MSP_SET_RAW_RC);
     expect(frame.awaited).toBe(false); // fire-and-forget RC
     // 8 channels * 2 bytes
@@ -227,11 +279,12 @@ describe('mspArm / mspDisarm with an arm ModeRange (AUX channel path)', () => {
   });
 
   it('disarm writes MSP_SET_RAW_RC putting the same AUX channel low (1000)', async () => {
-    const { ctx, frames } = ctxWith([ARM_RANGE]);
+    const { ctx, frames, rc } = await armedCraft([ARM_RANGE]);
     const result = await mspDisarm(ctx);
+    rc.destroy();
     expect(result.success).toBe(true);
 
-    const frame = frames[0];
+    const frame = frames[frames.length - 1];
     expect(frame.command).toBe(MSP.MSP_SET_RAW_RC);
     const channelIndex = ARM_RANGE.auxChannel + 4;
     expect(readU16(frame.payload, channelIndex * 2)).toBe(1000);
@@ -432,10 +485,9 @@ describe('mspKillSwitch', () => {
   });
 
   it('drops the arm channel with the cut, and arming is what releases it', async () => {
-    const { ctx, frames, rc } = ctxWith([ARM_RANGE], { armed: () => true });
+    vi.useFakeTimers();
+    const { ctx, frames, rc, setArmed } = await armedCraft([ARM_RANGE]);
     const armChannel = ARM_RANGE.auxChannel + 4;
-
-    await mspArm(ctx);
     expect(readU16(frames[frames.length - 1].payload, armChannel * 2)).toBe(1900);
 
     await mspKillSwitch(ctx);
@@ -444,12 +496,18 @@ describe('mspKillSwitch', () => {
     expect(readU16(cutFrame.payload, armChannel * 2)).toBe(1000);
     expect(rc.isCut).toBe(true);
 
-    await mspArm(ctx);
+    setArmed(false);
+    const again = mspArm(ctx);
+    await vi.advanceTimersByTimeAsync(1700);
+    setArmed(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect((await again).success).toBe(true);
     expect(rc.isCut).toBe(false);
     const rearmed = frames[frames.length - 1];
     expect(readU16(rearmed.payload, 2 * 2)).toBe(1000);
     expect(readU16(rearmed.payload, armChannel * 2)).toBe(1900);
     rc.destroy();
+    vi.useRealTimers();
   });
 
   it('reports failure rather than success when the receiver is not MSP', async () => {
@@ -468,13 +526,14 @@ describe('AUX channel writes', () => {
     // AUX6 is RC channel index 9, past the eight-channel frame the old sender
     // built, so the write used to be dropped while still reporting success.
     const aux6Arm: ModeRange = { boxId: 0, auxChannel: 5, rangeStart: 1700, rangeEnd: 2100 };
-    const { ctx, frames, rc } = ctxWith([aux6Arm], { armed: () => true });
-
-    const result = await mspArm(ctx);
+    vi.useFakeTimers();
+    const { frames, rc, result } = await armedCraft([aux6Arm]);
+    rc.destroy();
+    vi.useRealTimers();
     expect(result.success).toBe(true);
     expect(rc.channelCount).toBe(10);
 
-    const frame = frames[0];
+    const frame = frames[frames.length - 1];
     expect(frame.payload).toHaveLength(20);
     expect(readU16(frame.payload, (aux6Arm.auxChannel + 4) * 2)).toBe(1900);
   });

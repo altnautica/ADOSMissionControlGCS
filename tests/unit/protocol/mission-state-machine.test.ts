@@ -387,6 +387,33 @@ describe('mission download state machine', () => {
     expect(ctx.missionDownload).toBeNull();
   });
 
+  it('asks for the next item once, however many copies of an item arrive', async () => {
+    const t = makeTransport();
+    const ctx = makeContext(t);
+    const promise = downloadMission(ctx);
+    routeFrame(ctx, makeFrame(44, makeCountPayload(3)), makeCountPayload(3));
+    const deliver = (seq: number, missionType = 0) => {
+      const p = makeItemIntPayload(makeItem(seq), missionType);
+      routeFrame(ctx, makeFrame(73, p), p);
+    };
+    const afterCount = t.sent.length;
+    deliver(0);
+    deliver(0);
+    deliver(1);
+    deliver(1);
+    // One request for item 1 and one for item 2.
+    expect(t.sent.length).toBe(afterCount + 2);
+    deliver(2);
+    expect((await promise).map((i) => i.seq)).toEqual([0, 1, 2]);
+
+    void downloadRallyPoints(ctx);
+    routeFrame(ctx, makeFrame(44, makeCountPayload(2, 2)), makeCountPayload(2, 2));
+    const afterRallyCount = t.sent.length;
+    deliver(0, 2);
+    deliver(0, 2);
+    expect(t.sent.length).toBe(afterRallyCount + 1);
+  });
+
   it('resolves an empty array when MISSION_COUNT reports zero items', async () => {
     const t = makeTransport();
     const ctx = makeContext(t);

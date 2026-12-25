@@ -14,6 +14,8 @@ import { INAV_MSP, decodeMspAdsbVehicleList, decodeMspINavAnalog } from '../msp/
 import { mspGpsFixToMavlink, mspRssiToRcChannels, mspSensorFlagsToMavlink, RC_RSSI_UNKNOWN } from '../msp/msp-mavlink-semantics'
 import type { INavAdsbVehicle } from '../types/inav'
 import type { AdsbContact } from '../types'
+import { MODE_TO_INAV_BOX } from '../firmware/inav'
+import { decodeWpGetInfo } from './inav/helpers'
 import { isFresh } from '@/lib/telemetry/freshness'
 
 function u8(buf: Uint8Array, offset: number): number { return buf[offset] }
@@ -34,10 +36,19 @@ export interface MspTelemetryState {
   rcRssi: number
   /** Last MSP_ALTITUDE estimate (metres above the arming origin) and when it arrived. */
   relativeAlt: { altM: number; at: number } | null
+  /** Waypoints in the mission the iNav FC holds, 0 for none it can fly; null until it says. */
+  missionCount: number | null
+  /** The mission item each iNav waypoint carries, when this session moved the mission. */
+  missionItems: readonly number[]
+  /** Whether the last status showed the FC flying its waypoint mission. */
+  missionFlying: boolean
 }
 
+/** MISSION_STATE active. */
+const MISSION_STATE_ACTIVE = 3
+
 export function createMspTelemetryState(): MspTelemetryState {
-  return { rcRssi: RC_RSSI_UNKNOWN, relativeAlt: null }
+  return { rcRssi: RC_RSSI_UNKNOWN, relativeAlt: null, missionCount: null, missionItems: [], missionFlying: false }
 }
 
 export function dispatchMspTelemetry(
@@ -131,9 +142,12 @@ export function dispatchMspTelemetry(
       // firmware reported them; an iNav navigation box read against the
       // Betaflight table names a manual mode for an autonomous one.
       const { mode, armed } = resolveActiveMode(modeFlags, boxIds, vehicleInfo?.firmwareType)
+      const isInav = vehicleInfo?.firmwareType === 'inav'
+      state.missionFlying = isInav && armed && mode === 'MISSION'
       if (vehicleInfo) {
+        const customMode = isInav ? MODE_TO_INAV_BOX[mode] : undefined
         for (const cb of cbs.heartbeatCallbacks) {
-          cb({ mode, armed, systemStatus: armed ? 4 : 3, vehicleInfo })
+          cb({ mode, armed, systemStatus: armed ? 4 : 3, vehicleInfo, customMode })
         }
       }
       // The MSP sensor word uses a different bit layout than the MAVLink
@@ -282,6 +296,21 @@ export function dispatchMspTelemetry(
       if (payload.length < 3) break
       const mode = u8(payload, 0), navState = u8(payload, 1), action = u8(payload, 2)
       for (const cb of cbs.navStatusCallbacks) cb(mode, navState, action)
+      if (payload.length < 4 || state.missionCount === null) break
+      const waypoint = u8(payload, 3)
+      for (const cb of cbs.missionProgressCallbacks) {
+        cb({
+          currentSeq: state.missionItems[waypoint - 1] ?? Math.max(0, waypoint - 1),
+          total: state.missionCount,
+          missionState: state.missionFlying ? MISSION_STATE_ACTIVE : undefined,
+        })
+      }
+      break
+    }
+
+    case INAV_MSP.MSP_WP_GETINFO: {
+      const info = decodeWpGetInfo(payload)
+      if (info) state.missionCount = info.valid ? info.waypointCount : 0
       break
     }
 
