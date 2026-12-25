@@ -94,8 +94,6 @@ export interface ApplyResponse {
   sections: Record<string, ApplyResultSection>;
 }
 
-export type Array_of_ScannedPeripheral = ScannedPeripheral[];
-
 export interface AutoPairToggleRequest {
   enabled: boolean;
   force?: boolean;
@@ -841,6 +839,8 @@ export interface PeripheralList {
   count: number;
   peripherals: PeripheralEntry[];
 }
+
+export type PeripheralScan = ScannedPeripheral[];
 
 export interface PicClaim {
   claim_counter?: unknown;
@@ -2545,8 +2545,6 @@ export const ApplyRequestSchema: z.ZodType<ApplyRequest> = z.object({ advanced: 
 
 export const ApplyResponseSchema: z.ZodType<ApplyResponse> = z.object({ overall: z.boolean(), rollback_failed: z.record(z.string(), z.string()), rolled_back: z.array(z.string()), sections: z.record(z.string(), z.lazy(() => ApplyResultSectionSchema)) }).passthrough() as unknown as z.ZodType<ApplyResponse>;
 
-export const Array_of_ScannedPeripheralSchema: z.ZodType<Array_of_ScannedPeripheral> = z.array(z.lazy(() => ScannedPeripheralSchema)) as unknown as z.ZodType<Array_of_ScannedPeripheral>;
-
 export const AutoPairToggleRequestSchema: z.ZodType<AutoPairToggleRequest> = z.object({ enabled: z.boolean(), force: z.boolean().optional() }).passthrough() as unknown as z.ZodType<AutoPairToggleRequest>;
 
 export const AutoconnectRequestSchema: z.ZodType<AutoconnectRequest> = z.object({ enabled: z.union([z.boolean(), z.null()]).optional() }).passthrough() as unknown as z.ZodType<AutoconnectRequest>;
@@ -2780,6 +2778,8 @@ export const PeripheralActionResultSchema: z.ZodType<PeripheralActionResult> = z
 export const PeripheralEntrySchema: z.ZodType<PeripheralEntry> = z.object({ actions: z.array(z.lazy(() => PeripheralActionSchema)), capabilities: z.array(z.string()), config_schema: z.union([z.record(z.string(), z.unknown()), z.null()]), connected: z.boolean(), display_name: z.string(), extra: z.record(z.string(), z.unknown()), id: z.string(), last_seen: z.union([z.number(), z.null()]), match: z.lazy(() => PeripheralMatchSchema), status_endpoint: z.union([z.string(), z.null()]), transport: z.enum(["usb", "serial", "network", "ble"]) }).passthrough() as unknown as z.ZodType<PeripheralEntry>;
 
 export const PeripheralListSchema: z.ZodType<PeripheralList> = z.object({ count: z.number(), peripherals: z.array(z.lazy(() => PeripheralEntrySchema)) }).passthrough() as unknown as z.ZodType<PeripheralList>;
+
+export const PeripheralScanSchema: z.ZodType<PeripheralScan> = z.array(z.lazy(() => ScannedPeripheralSchema)) as unknown as z.ZodType<PeripheralScan>;
 
 export const PicClaimSchema: z.ZodType<PicClaim> = z.object({ claim_counter: z.unknown().optional(), claimed: z.boolean(), claimed_by: z.unknown().optional(), current_pic: z.unknown().optional(), error: z.unknown().optional(), forced: z.union([z.boolean(), z.null()]).optional(), idempotent: z.union([z.boolean(), z.null()]).optional(), injector_ticket: z.union([z.string(), z.null()]).optional(), needs_confirm: z.unknown().optional(), previous_pic: z.unknown().optional(), status: z.unknown().optional(), transferred_from: z.unknown().optional() }).passthrough() as unknown as z.ZodType<PicClaim>;
 
@@ -3282,8 +3282,8 @@ export const AGENT_ROUTES = {
   getParams: { method: "GET", path: "/api/params", request: null, response: ParamListSchema },
   getParamsByName: { method: "GET", path: "/api/params/{name}", request: null, response: ParamValueSchema },
   postParamsByName: { method: "POST", path: "/api/params/{name}", request: ParamSetRequestSchema, response: ParamSetAnswerSchema },
-  getPeripherals: { method: "GET", path: "/api/peripherals", request: null, response: Array_of_ScannedPeripheralSchema },
-  postPeripheralsScan: { method: "POST", path: "/api/peripherals/scan", request: null, response: Array_of_ScannedPeripheralSchema },
+  getPeripherals: { method: "GET", path: "/api/peripherals", request: null, response: PeripheralScanSchema },
+  postPeripheralsScan: { method: "POST", path: "/api/peripherals/scan", request: null, response: PeripheralScanSchema },
   getPing: { method: "GET", path: "/api/ping", request: null, response: PingSchema },
   getPlugins: { method: "GET", path: "/api/plugins", request: null, response: PluginListSchema },
   postPluginsCapabilityToken: { method: "POST", path: "/api/plugins/capability-token", request: null, response: PluginCapabilityTokenSchema },
