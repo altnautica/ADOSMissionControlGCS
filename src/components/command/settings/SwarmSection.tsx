@@ -6,10 +6,10 @@
  * takes part, the formation it starts with, the flocking weights and the
  * collision-avoidance envelope. The gains are stored as whole percentages of
  * the weight the runtime applies (40 means 0.40). Turning participation on and
- * changing the separation envelope are confirmed; the modes that move the
- * aircraft are listed but locked while the node's experimental motion is off; participation cannot be
- * turned on while the aircraft may be armed. The mode ladder is a fact about
- * the runtime, so it is listed and never offered as a control.
+ * changing the separation envelope are confirmed, and so is a mode that moves
+ * the aircraft; participation cannot be turned on while the aircraft may be
+ * armed. The mode ladder is a fact about the runtime, so it is listed and never
+ * offered as a control.
  * @license GPL-3.0-only
  */
 
@@ -21,7 +21,6 @@ import {
   SWARM_CONFIG_KEYS,
   SWARM_FORMATIONS,
   gainPercentToFloat,
-  swarmModeLocked,
   type SwarmCommandMode,
 } from "@/lib/swarm/config-keys";
 import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
@@ -67,13 +66,6 @@ export function SwarmSection({ droneId }: {
   const block = useNodeRegistryStore(() => armedBlock(droneId));
   const isOff = readConfigPath(config, SWARM_CONFIG_KEYS.enabled) !== true;
   const enableBlocked = isOff && block !== null;
-
-  const experimentalMotion = readConfigPath(config, SWARM_CONFIG_KEYS.experimentalMotion);
-  const modeOptions = SWARM_COMMAND_MODES.map((value) => {
-    const disabled = swarmModeLocked(value, experimentalMotion);
-    return { value, label: t(MODE_LABEL[value]), disabled, description: disabled ? t("modeLocked") : undefined };
-  });
-  const modesLocked = config !== null && modeOptions.some((o) => o.disabled);
 
   const gain = (configKey: string, name: "cohesion" | "alignment" | "separationGain") => {
     const applied = gainPercentToFloat(readConfigPath(config, configKey));
@@ -124,12 +116,12 @@ export function SwarmSection({ droneId }: {
             {tLock(block === "armed" ? "hard" : "hardUnknown")}
           </p>
         )}
-        <ConfigSelectField configKey={SWARM_CONFIG_KEYS.mode} label={t("modeLabel")} help={t("modeHint")} options={modeOptions} />
-        {modesLocked && (
-          <p data-testid="swarm-modes-locked" className="text-xs text-text-secondary">
-            {t("modeLocked")}
-          </p>
-        )}
+        <ConfigSelectField
+          configKey={SWARM_CONFIG_KEYS.mode}
+          label={t("modeLabel")}
+          help={t("modeHint")}
+          options={SWARM_COMMAND_MODES.map((value) => ({ value, label: t(MODE_LABEL[value]) }))}
+        />
         {/* A closed set: a name outside it produces no formation at all. */}
         <ConfigSelectField
           configKey={SWARM_CONFIG_KEYS.formation}

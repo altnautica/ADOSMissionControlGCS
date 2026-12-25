@@ -905,9 +905,6 @@
       "formationDone": "{formation} salva em {count} slots. O controlador de enxame de cada drone a recebe em alguns segundos e a executa enquanto estiver no modo de formação.",
       "formationPartial": "Formação salva em {done} de {total} slots.",
       "moreNames": "+{count} mais",
-      "motionLocked": "Formação e voo em bando ficam bloqueados enquanto são experimentais. O enxame mantém a posição.",
-      "motionLockedSome": "{count} drones selecionados mantêm formação e voo em bando bloqueados.",
-      "motionUnread": "As configurações de enxame dos drones selecionados ainda não foram lidas.",
       "resumeSwarm": "Retomar enxame",
       "resumeSwarmHint": "Devolver ao enxame os drones que o operador assumiu.",
       "resumeConfirmTitle": "Retomar o enxame nos slots selecionados?",
@@ -1951,7 +1948,6 @@
       "enableConfirmAction": "Ativar enxame",
       "modeLabel": "Modo do enxame",
       "modeHint": "O que o enxame voa. A separação vem sempre primeiro.",
-      "modeLocked": "Formação e voo em bando ficam bloqueados enquanto são experimentais. O enxame mantém a posição.",
       "modeConfirmTitle": "Mudar o modo do enxame?",
       "modeConfirmMessage": "Em poucos segundos a aeronave começa a mover-se com o enxame sempre que estiver armada, em GUIDED e ouvir outro drone.",
       "modeConfirmAction": "Mudar modo",
@@ -2876,7 +2872,7 @@
       "endToEnd": "Ponta a ponta",
       "captureToPresentedFrameAnchored": "Da captura ao quadro apresentado. Ancorado em captureTime, portanto carrega a mesma ressalva de sincronização RTCP do primeiro salto. Este é o valor honesto de ponta a ponta que o caminho de recepção alcança; não é a mesma grandeza que o tempo de ida e volta, que não contém nenhuma etapa de captura ou codificação.",
       "bufferTarget": "Alvo do buffer",
-      "whatTheControlLoopCurrently": "O que o loop de controle solicita atualmente ao buffer de jitter do receptor, escolhido a partir de congelamentos medidos, jitter RTP e perda, com permanência mínima de 2 s. Substituiu um valor fixo de 50 ms que nenhuma medição produziu. Zero significa que o loop não encontrou motivo para adicionar buffer ou que este navegador não implementa nenhum dos controles do receptor — com quadros chegando e um salto de buffer+composição não trivial acima, é a profundidade própria do navegador e nada aqui a definiu."
+      "whatTheControlLoopCurrently": "O que o loop de controle solicita atualmente ao buffer de jitter do receptor, escolhido a partir de congelamentos medidos, jitter RTP e perda, com permanência mínima de 4 s. Substituiu um valor fixo de 50 ms que nenhuma medição produziu. Zero significa que o loop não encontrou motivo para adicionar buffer ou que este navegador não implementa nenhum dos controles do receptor — com quadros chegando e um salto de buffer+composição não trivial acima, é a profundidade própria do navegador e nada aqui a definiu."
     },
     "hardwareStatusPanel": {
       "hardware": "Hardware",

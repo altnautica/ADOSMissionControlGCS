@@ -33,7 +33,7 @@ describe("pilot command outcome", () => {
     });
   });
 
-  it.each(["firmware_unsupported", "vehicle_class", "operator_hold", "person_near", "swarm_motion_locked", "no_fc"])(
+  it.each(["firmware_unsupported", "vehicle_class", "operator_hold", "person_near", "no_fc"])(
     "words %s, never the bare code",
     (code) => {
       const { message } = decodeAgentCommandOutcome({ status: "error", via: "pilot", message: `pilot refused swarm_resume: ${code}` });

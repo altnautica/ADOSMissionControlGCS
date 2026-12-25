@@ -60,7 +60,6 @@ function buildConfig(profile: NodeProfile): ConfigObject {
     swarm: {
       enabled: true,
       mode: "hold",
-      experimental_motion: false,
       default_formation: "column",
       default_spacing: 25,
       flock: {

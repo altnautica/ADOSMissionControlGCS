@@ -15,7 +15,6 @@ import {
   SWARM_FORMATIONS,
   gainFloatToPercent,
   gainPercentToFloat,
-  swarmModeLocked,
 } from "../config-keys";
 
 describe("swarm gain encoding", () => {
@@ -64,12 +63,6 @@ describe("swarm closed value sets", () => {
       "grid",
       "circle",
     ]);
-  });
-
-  it("locks every mode but hold until the node reports experimental motion on", () => {
-    const locked = (flag: unknown) => SWARM_COMMAND_MODES.filter((m) => swarmModeLocked(m, flag));
-    for (const off of [false, undefined, null, "true"]) expect(locked(off)).toEqual(["flocking", "formation"]);
-    expect(locked(true)).toEqual([]);
   });
 
   it("never offers a precedence level as a commandable mode", () => {

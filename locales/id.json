@@ -905,9 +905,6 @@
       "formationDone": "{formation} disimpan di {count} slot. Pengontrol swarm tiap drone mengambilnya dalam beberapa detik dan menerbangkannya selama dalam mode formasi.",
       "formationPartial": "Formasi disimpan di {done} dari {total} slot.",
       "moreNames": "+{count} lainnya",
-      "motionLocked": "Formasi dan flocking dikunci selama masih eksperimental. Swarm menahan posisi.",
-      "motionLockedSome": "{count} drone terpilih mengunci formasi dan flocking.",
-      "motionUnread": "Pengaturan swarm drone terpilih belum dibaca.",
       "resumeSwarm": "Lanjutkan swarm",
       "resumeSwarmHint": "Kembalikan drone yang diambil alih operator ke swarm.",
       "resumeConfirmTitle": "Lanjutkan swarm pada slot terpilih?",
@@ -1951,7 +1948,6 @@
       "enableConfirmAction": "Aktifkan swarm",
       "modeLabel": "Mode swarm",
       "modeHint": "Yang diterbangkan swarm. Jarak aman selalu didahulukan.",
-      "modeLocked": "Formasi dan flocking dikunci selama masih eksperimental. Swarm menahan posisi.",
       "modeConfirmTitle": "Ubah mode swarm?",
       "modeConfirmMessage": "Dalam beberapa detik pesawat mulai bergerak bersama swarm setiap kali armed, dalam GUIDED, dan mendengar drone lain.",
       "modeConfirmAction": "Ubah mode",
@@ -2876,7 +2872,7 @@
       "endToEnd": "Ujung ke ujung",
       "captureToPresentedFrameAnchored": "Tangkapan hingga frame ditampilkan. Berpatokan pada captureTime, sehingga membawa catatan sinkronisasi RTCP yang sama seperti hop pertama. Ini adalah angka ujung ke ujung yang jujur yang dicapai jalur penerimaan; ini tidak sama dengan round-trip time, yang sama sekali tidak mencakup tahap tangkap atau encode.",
       "bufferTarget": "Target buffer",
-      "whatTheControlLoopCurrently": "Nilai yang saat ini diminta loop kontrol dari jitter buffer penerima, dipilih berdasarkan freeze terukur, jitter RTP, dan loss dengan waktu tinggal minimum 2 dtk. Ini menggantikan nilai hardcode 50 ms yang tidak berasal dari pengukuran. Nol berarti loop tidak menemukan alasan menambah buffer, atau browser ini tidak menerapkan kedua pengaturan penerima — jika frame masuk dan hop buffer+komposit di atas tidak kecil, itu adalah kedalaman bawaan browser dan tidak ada yang diatur di sini."
+      "whatTheControlLoopCurrently": "Nilai yang saat ini diminta loop kontrol dari jitter buffer penerima, dipilih berdasarkan freeze terukur, jitter RTP, dan loss dengan waktu tinggal minimum 4 dtk. Ini menggantikan nilai hardcode 50 ms yang tidak berasal dari pengukuran. Nol berarti loop tidak menemukan alasan menambah buffer, atau browser ini tidak menerapkan kedua pengaturan penerima — jika frame masuk dan hop buffer+komposit di atas tidak kecil, itu adalah kedalaman bawaan browser dan tidak ada yang diatur di sini."
     },
     "hardwareStatusPanel": {
       "hardware": "Perangkat keras",

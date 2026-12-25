@@ -22,7 +22,6 @@ import { useSettingsForm } from "./SettingsForm";
 import type { SettingFocus } from "./settings-nav";
 import { readConfigPath } from "./use-node-config";
 import type { ConfigLeaf } from "@/lib/agent/config-schema";
-import { SWARM_CONFIG_KEYS, swarmModeLocked } from "@/lib/swarm/config-keys";
 import { cn } from "@/lib/utils";
 
 export function AllSettingsSection({ focus }: { focus: SettingFocus | null }) {
@@ -130,7 +129,6 @@ function Rows({ block, leaves }: { block: string; leaves: readonly ConfigLeaf[] 
 
 function LeafRow({ leaf }: { leaf: ConfigLeaf }) {
   const t = useTranslations("nodeSettings.all");
-  const tSwarm = useTranslations("nodeSettings.swarm");
   const { config, drafts } = useSettingsForm();
   const field = {
     staged: true,
@@ -153,13 +151,7 @@ function LeafRow({ leaf }: { leaf: ConfigLeaf }) {
       return (
         <ConfigSelectField
           {...field}
-          options={leaf.kind.values.map((value) => {
-            // A save writes every draft at once, so an unlock held for it counts.
-            const unlock = drafts.get(SWARM_CONFIG_KEYS.experimentalMotion);
-            const unlocked = unlock ? unlock.value === "true" : readConfigPath(config, SWARM_CONFIG_KEYS.experimentalMotion);
-            const disabled = leaf.key === SWARM_CONFIG_KEYS.mode && swarmModeLocked(value, unlocked);
-            return { value, label: value || t("emptyChoice"), ...(disabled ? { disabled, description: tSwarm("modeLocked") } : {}) };
-          })}
+          options={leaf.kind.values.map((value) => ({ value, label: value || t("emptyChoice") }))}
         />
       );
     case "text":

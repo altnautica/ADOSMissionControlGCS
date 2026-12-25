@@ -14,7 +14,8 @@ import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
 
 import { FlightFlowOverlays, bannerText, countdownColor, voiceLine, type VoiceState } from "../FlightFlowOverlays";
 import { parsePilotState, type PilotState } from "@/lib/hud/cockpit-frames";
-import { setPilotSender, type PilotOutboundFrame } from "@/lib/input/pilot-stream";
+import { setPilotSender } from "@/lib/input/pilot-stream";
+import type { PilotOutboundFrame } from "@/lib/input/pilot-wire";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import stallFrame from "@/lib/cockpit/layers/fixtures/pilot-frame-stall.json";

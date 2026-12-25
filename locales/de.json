@@ -905,9 +905,6 @@
       "formationDone": "{formation} auf {count} Slots gespeichert. Der Schwarm-Controller jeder Drohne übernimmt sie innerhalb weniger Sekunden und fliegt sie im Formationsmodus.",
       "formationPartial": "Formation auf {done} von {total} Slots gespeichert.",
       "moreNames": "+{count} weitere",
-      "motionLocked": "Formation und Schwarmverhalten sind gesperrt, solange sie experimentell sind. Der Schwarm hält die Position.",
-      "motionLockedSome": "Bei {count} ausgewählten Drohnen sind Formation und Schwarmverhalten gesperrt.",
-      "motionUnread": "Die Schwarmeinstellungen der ausgewählten Drohnen wurden noch nicht gelesen.",
       "resumeSwarm": "Schwarm fortsetzen",
       "resumeSwarmHint": "Drohnen, die der Bediener übernommen hat, an den Schwarm zurückgeben.",
       "resumeConfirmTitle": "Schwarm auf den ausgewählten Slots fortsetzen?",
@@ -1951,7 +1948,6 @@
       "enableConfirmAction": "Schwarm einschalten",
       "modeLabel": "Schwarmmodus",
       "modeHint": "Was der Schwarm fliegt. Der Abstand hat immer Vorrang.",
-      "modeLocked": "Formation und Schwarmverhalten sind gesperrt, solange sie experimentell sind. Der Schwarm hält die Position.",
       "modeConfirmTitle": "Schwarmmodus ändern?",
       "modeConfirmMessage": "Innerhalb weniger Sekunden bewegt sich das Luftfahrzeug mit dem Schwarm, sobald es scharf ist, in GUIDED fliegt und eine andere Drohne hört.",
       "modeConfirmAction": "Modus ändern",
@@ -2876,7 +2872,7 @@
       "endToEnd": "Ende-zu-Ende",
       "captureToPresentedFrameAnchored": "Erfassung bis dargestellter Frame. Verankert an captureTime und daher mit demselben RTCP-Synchronisationsvorbehalt wie der erste Abschnitt. Dies ist der ehrliche Ende-zu-Ende-Wert des Empfangspfads; er ist nicht dieselbe Größe wie die Roundtrip-Zeit, die überhaupt keinen Erfassungs- oder Kodierabschnitt enthält.",
       "bufferTarget": "Pufferziel",
-      "whatTheControlLoopCurrently": "Was der Regelkreis aktuell vom Jitter-Puffer des Empfängers anfordert, gewählt anhand gemessener Freezes, RTP-Jitter und Verlust mit mindestens 2 s Verweildauer. Ersetzt fest codierte 50 ms, die aus keiner Messung stammten. Null bedeutet entweder, dass der Regelkreis keinen Grund für zusätzlichen Puffer fand, oder dass dieser Browser keinen der Empfänger-Regler implementiert – kommen Frames an und ist der Abschnitt Puffer+Compositing oben nicht trivial, ist das die eigene Tiefe des Browsers und nichts hier hat sie festgelegt."
+      "whatTheControlLoopCurrently": "Was der Regelkreis aktuell vom Jitter-Puffer des Empfängers anfordert, gewählt anhand gemessener Freezes, RTP-Jitter und Verlust mit mindestens 4 s Verweildauer. Ersetzt fest codierte 50 ms, die aus keiner Messung stammten. Null bedeutet entweder, dass der Regelkreis keinen Grund für zusätzlichen Puffer fand, oder dass dieser Browser keinen der Empfänger-Regler implementiert – kommen Frames an und ist der Abschnitt Puffer+Compositing oben nicht trivial, ist das die eigene Tiefe des Browsers und nichts hier hat sie festgelegt."
     },
     "hardwareStatusPanel": {
       "hardware": "Hardware",

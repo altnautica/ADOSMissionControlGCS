@@ -25,7 +25,6 @@
 import {
   SWARM_COMMAND_MODES,
   SWARM_FORMATIONS,
-  swarmModeLocked,
   type SwarmCommandMode,
   type SwarmFormation,
 } from "@/lib/swarm/config-keys";
@@ -250,16 +249,15 @@ export function demoSwarmNeighborsPayload(nowMs: number): Record<string, unknown
   const config = getMockConfig();
   const swarm = (config.swarm ?? {}) as {
     mode?: unknown;
-    experimental_motion?: unknown;
     default_formation?: unknown;
     default_spacing?: unknown;
   };
 
   const stop = demoSwarmStop(null);
-  // A locked mode runs as hold, as on a node, and so does a stopped swarm.
+  // A stopped swarm holds, as on a node.
   const mode: SwarmCommandMode = stop.latched
     ? "hold"
-    : SWARM_COMMAND_MODES.find((m) => m === swarm.mode && !swarmModeLocked(m, swarm.experimental_motion)) ?? "hold";
+    : SWARM_COMMAND_MODES.find((m) => m === swarm.mode) ?? "hold";
   const formation: SwarmFormation = (
     SWARM_FORMATIONS as readonly unknown[]
   ).includes(swarm.default_formation)

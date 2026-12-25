@@ -1,9 +1,7 @@
 /**
- * Formation flight stays locked on every node whose own config does not turn
- * experimental motion on: the bar shows the formations disabled with the
- * reason, and a mixed selection writes only to the unlocked drones. Handing
- * drones back to the swarm is one confirmed action that names each drone and
- * says why one refused.
+ * A formation is written to every selected drone the config path reaches,
+ * after one confirm that names them. Handing drones back to the swarm is one
+ * confirmed action that names each drone and says why one refused.
  *
  * @license GPL-3.0-only
  */
@@ -16,8 +14,6 @@ import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import type { CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
 import { useSwarmBeaconStore } from "@/stores/swarm-beacon-store";
 import type { SwarmSlotRow } from "../swarm-rows";
-
-const LOCKED = /Formation and flocking are locked/;
 
 function slotRow(slot: number, name: string, liveness: "live" | "offline" = "live"): SwarmSlotRow {
   const deviceId = `ados-${slot}`;
@@ -33,7 +29,7 @@ function slotRow(slot: number, name: string, liveness: "live" | "offline" = "liv
 
 const h = vi.hoisted(() => ({
   slotRows: [] as unknown[],
-  flags: {} as Record<string, boolean | undefined | "fails">,
+  unreachable: [] as string[],
   writeValue: vi.fn(),
   toast: vi.fn(),
   simulate: vi.fn(),
@@ -44,11 +40,7 @@ vi.mock("../use-swarm-slot-rows", () => ({ useSwarmSlotRows: () => h.slotRows })
 vi.mock("@/hooks/use-fleet-config-write", () => {
   const writer = {
     pending: false,
-    reachable: (ids: string[]) => ids,
-    readConfig: async (id: string) => {
-      if (h.flags[id] === "fails") throw new Error("no answer");
-      return { swarm: { experimental_motion: h.flags[id] } };
-    },
+    reachable: (ids: string[]) => ids.filter((id) => !h.unreachable.includes(id)),
     writeValue: h.writeValue,
   };
   return { useFleetConfigWrite: () => writer };
@@ -74,7 +66,7 @@ const openFormations = () => fireEvent.click(screen.getByRole("button", { name: 
 
 beforeEach(() => {
   h.slotRows = [slotRow(1, "Alpha"), slotRow(2, "Bravo"), slotRow(3, "Charlie", "offline"), slotRow(4, "Delta")];
-  h.flags = {};
+  h.unreachable = [];
   h.writeValue.mockReset().mockResolvedValue({ applied: 1, failed: 0, outcomes: [{}] });
   h.simulate.mockReset().mockResolvedValue(undefined);
   h.toast.mockReset();
@@ -85,45 +77,29 @@ afterEach(() => {
   useSwarmBeaconStore.getState().clear();
 });
 
-describe("swarm motion lock", () => {
-  it.each([
-    ["is off", false],
-    ["is not reported", undefined],
-  ])("disables every formation with the reason while the flag %s", async (_why, flag) => {
-    h.flags = { "ados-1": flag, "ados-2": flag };
-    renderBar([1, 2]);
-    expect(await screen.findByTestId("swarm-motion-locked")).toHaveTextContent(LOCKED);
+describe("swarm formation", () => {
+  it("writes a formation to every selected drone in reach, after one confirm", async () => {
+    h.unreachable = ["ados-3"];
+    renderBar([1, 2, 3]);
+    openFormations();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Wedge — 2 of 3/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Alpha");
+    expect(dialog).toHaveTextContent("Bravo");
+    expect(dialog).not.toHaveTextContent("Charlie");
+    expect(h.writeValue).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Set formation" }));
+    await waitFor(() => expect(h.writeValue).toHaveBeenCalledWith("swarm.default_formation", "wedge", ["ados-1", "ados-2"]));
+  });
+
+  it("offers no formation when no selected drone is in reach", () => {
+    h.unreachable = ["ados-1"];
+    renderBar([1]);
     openFormations();
     const wedge = screen.getByRole("menuitem", { name: /Wedge/ });
     expect(wedge).toHaveAttribute("aria-disabled", "true");
-    expect(wedge).toHaveAttribute("title", expect.stringMatching(LOCKED));
     fireEvent.click(wedge);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(h.writeValue).not.toHaveBeenCalled();
-  });
-
-  it("does not offer a node whose config was not read as unlocked, or as locked", async () => {
-    h.flags = { "ados-1": "fails" };
-    renderBar([1]);
-    await waitFor(() => {});
-    openFormations();
-    const line = screen.getByRole("menuitem", { name: /Line/ });
-    expect(line).toHaveAttribute("aria-disabled", "true");
-    expect(line).toHaveAttribute("title", expect.stringMatching(/not been read yet/));
-    expect(screen.queryByTestId("swarm-motion-locked")).toBeNull();
-  });
-
-  it("writes a formation only to the unlocked drones of a mixed selection", async () => {
-    h.flags = { "ados-1": true, "ados-2": false };
-    renderBar([1, 2]);
-    expect(await screen.findByTestId("swarm-motion-locked")).toHaveTextContent("1 selected");
-    openFormations();
-    fireEvent.click(await screen.findByRole("menuitem", { name: /Wedge — 1 of 2/ }));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("Alpha");
-    expect(dialog).not.toHaveTextContent("Bravo");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Set formation" }));
-    await waitFor(() => expect(h.writeValue).toHaveBeenCalledWith("swarm.default_formation", "wedge", ["ados-1"]));
   });
 });
 

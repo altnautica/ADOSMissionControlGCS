@@ -905,9 +905,6 @@
       "formationDone": "{formation} guardada en {count} ranuras. El controlador de enjambre de cada dron la recibe en unos segundos y la vuela mientras está en modo de formación.",
       "formationPartial": "Formación guardada en {done} de {total} ranuras.",
       "moreNames": "+{count} más",
-      "motionLocked": "La formación y el vuelo en bandada están bloqueados mientras sean experimentales. El enjambre mantiene la posición.",
-      "motionLockedSome": "{count} drones seleccionados mantienen bloqueados la formación y el vuelo en bandada.",
-      "motionUnread": "Aún no se han leído los ajustes de enjambre de los drones seleccionados.",
       "resumeSwarm": "Reanudar enjambre",
       "resumeSwarmHint": "Devolver al enjambre los drones cuyo control tomó el operador.",
       "resumeConfirmTitle": "¿Reanudar el enjambre en las ranuras seleccionadas?",
@@ -1951,7 +1948,6 @@
       "enableConfirmAction": "Activar enjambre",
       "modeLabel": "Modo de enjambre",
       "modeHint": "Lo que vuela el enjambre. La separación siempre va primero.",
-      "modeLocked": "La formación y el vuelo en bandada están bloqueados mientras sean experimentales. El enjambre mantiene la posición.",
       "modeConfirmTitle": "¿Cambiar el modo de enjambre?",
       "modeConfirmMessage": "En pocos segundos la aeronave empieza a moverse con el enjambre siempre que esté armada, en GUIDED y oiga a otro dron.",
       "modeConfirmAction": "Cambiar modo",
@@ -2876,7 +2872,7 @@
       "endToEnd": "Extremo a extremo",
       "captureToPresentedFrameAnchored": "De la captura al fotograma presentado. Anclado en captureTime, por lo que tiene la misma salvedad de sincronización RTCP que el primer tramo. Es la cifra honesta de extremo a extremo que logra la ruta de recepción; no es la misma magnitud que el tiempo de ida y vuelta, que no incluye ningún tramo de captura ni de codificación.",
       "bufferTarget": "Objetivo del búfer",
-      "whatTheControlLoopCurrently": "Lo que el bucle de control solicita actualmente al búfer de jitter del receptor, elegido a partir de congelaciones medidas, jitter RTP y pérdidas, con una permanencia mínima de 2 s. Sustituyó un valor fijo de 50 ms que no procedía de ninguna medición. Cero significa que el bucle no encontró motivo para añadir búfer, o que este navegador no implementa ninguno de los controles del receptor; si llegan fotogramas y el tramo búfer+composición de arriba no es trivial, es la profundidad propia del navegador y nada aquí la estableció."
+      "whatTheControlLoopCurrently": "Lo que el bucle de control solicita actualmente al búfer de jitter del receptor, elegido a partir de congelaciones medidas, jitter RTP y pérdidas, con una permanencia mínima de 4 s. Sustituyó un valor fijo de 50 ms que no procedía de ninguna medición. Cero significa que el bucle no encontró motivo para añadir búfer, o que este navegador no implementa ninguno de los controles del receptor; si llegan fotogramas y el tramo búfer+composición de arriba no es trivial, es la profundidad propia del navegador y nada aquí la estableció."
     },
     "hardwareStatusPanel": {
       "hardware": "Hardware",

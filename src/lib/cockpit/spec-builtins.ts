@@ -10,7 +10,7 @@
 
 import builtinsSpec from "@/lib/cockpit-spec/builtins.json";
 import type { ConfirmGesture } from "@/lib/skills/types";
-import type { PilotActionName } from "@/lib/input/pilot-stream";
+import type { PilotActionName } from "@/lib/input/pilot-wire";
 
 export type SpecArmRequirement = "any" | "armed" | "disarmed" | "armed_landed" | "disarmed_or_landed";
 

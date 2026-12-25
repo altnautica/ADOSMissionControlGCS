@@ -905,9 +905,6 @@
       "formationDone": "{formation} 已保存到 {count} 个时隙。各无人机的集群控制器会在几秒内读取该队形，并在编队模式下按其飞行。",
       "formationPartial": "队形已保存到 {done} 个时隙，共 {total} 个。",
       "moreNames": "还有 {count} 项",
-      "motionLocked": "队形和集群飞行仍为实验功能，已锁定。集群保持位置。",
-      "motionLockedSome": "所选无人机中有 {count} 架锁定了队形和集群飞行。",
-      "motionUnread": "尚未读取所选无人机的集群设置。",
       "resumeSwarm": "恢复集群",
       "resumeSwarmHint": "将操作员接管的无人机交还给集群。",
       "resumeConfirmTitle": "在所选机位上恢复集群?",
@@ -1951,7 +1948,6 @@
       "enableConfirmAction": "开启集群",
       "modeLabel": "集群模式",
       "modeHint": "集群的飞行方式。保持间隔始终优先。",
-      "modeLocked": "队形和集群飞行仍为实验功能，已锁定。集群保持位置。",
       "modeConfirmTitle": "更改集群模式?",
       "modeConfirmMessage": "几秒之内，只要飞机已解锁、处于 GUIDED 并能收到另一架无人机的信号，就会开始随集群移动。",
       "modeConfirmAction": "更改模式",
@@ -2876,7 +2872,7 @@
       "endToEnd": "端到端",
       "captureToPresentedFrameAnchored": "从采集到帧呈现。以 captureTime 为基准，因此与第一跳一样受 RTCP 同步的限制。这是接收路径实际达到的真实端到端数值；它与往返时间不是同一个量，往返时间完全不包含采集或编码环节。",
       "bufferTarget": "缓冲目标",
-      "whatTheControlLoopCurrently": "控制环当前向接收端抖动缓冲请求的值，依据实测卡顿、RTP 抖动和丢包选定，最短保持 2 秒。它取代了此前未经任何测量得出的硬编码 50 ms。为零表示控制环认为无需增加缓冲，或此浏览器未实现任何接收端调节项——若帧正在到达且上方缓冲+合成跳不可忽略，则那是浏览器自身的缓冲深度，并非此处设置。"
+      "whatTheControlLoopCurrently": "控制环当前向接收端抖动缓冲请求的值，依据实测卡顿、RTP 抖动和丢包选定，最短保持 4 秒。它取代了此前未经任何测量得出的硬编码 50 ms。为零表示控制环认为无需增加缓冲，或此浏览器未实现任何接收端调节项——若帧正在到达且上方缓冲+合成跳不可忽略，则那是浏览器自身的缓冲深度，并非此处设置。"
     },
     "hardwareStatusPanel": {
       "hardware": "硬件",

@@ -29,11 +29,8 @@ import { usePluginSkillHostStore } from "@/lib/skills/plugin-skill-host-store";
 import { setDemoPluginConfigSink } from "@/lib/skills/plugin-config-writer";
 import { parsePilotState } from "@/lib/hud/cockpit-frames";
 import { FOLLOW_ME_PLUGIN_ID } from "@/hooks/use-nav-feed";
-import {
-  handlePilotServerFrame,
-  setPilotSender,
-  type PilotOutboundFrame,
-} from "@/lib/input/pilot-stream";
+import { handlePilotServerFrame, setPilotSender } from "@/lib/input/pilot-stream";
+import type { PilotOutboundFrame } from "@/lib/input/pilot-wire";
 import { isDemoMode } from "@/lib/utils";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";

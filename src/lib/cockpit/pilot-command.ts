@@ -7,7 +7,8 @@
  */
 
 import { refusalText } from "@/lib/hud/refusal";
-import { PILOT_NO_LINK, requestPilotAction, takePilotSession, type PilotActionName } from "@/lib/input/pilot-stream";
+import { requestPilotAction, takePilotSession } from "@/lib/input/pilot-stream";
+import { PILOT_NO_LINK, type PilotActionName } from "@/lib/input/pilot-wire";
 import { notifySkill } from "@/lib/skills/registry";
 import { specString } from "./spec-strings";
 

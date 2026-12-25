@@ -10,7 +10,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import strings from "@/lib/cockpit-spec/setup-strings.json";
-import { PILOT_NO_ANSWER, type PilotActionOutcome } from "@/lib/input/pilot-stream";
+import { PILOT_NO_ANSWER, type PilotActionOutcome } from "@/lib/input/pilot-wire";
 import type * as PilotStreamModule from "@/lib/input/pilot-stream";
 import { pilotActionResult } from "@/lib/skills/builtins/_shared";
 

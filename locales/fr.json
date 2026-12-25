@@ -905,9 +905,6 @@
       "formationDone": "{formation} : enregistrement effectué sur {count} slots. Le contrôleur d’essaim de chaque drone la prend en compte en quelques secondes et l’exécute en vol tant qu’il est en mode formation.",
       "formationPartial": "Formation enregistrée sur {done} slots sur {total}.",
       "moreNames": "+{count} de plus",
-      "motionLocked": "La formation et le vol en essaim sont verrouillés tant qu’ils sont expérimentaux. L’essaim maintient sa position.",
-      "motionLockedSome": "{count} drones sélectionnés gardent la formation et le vol en essaim verrouillés.",
-      "motionUnread": "Les réglages d’essaim des drones sélectionnés n’ont pas encore été lus.",
       "resumeSwarm": "Reprendre l’essaim",
       "resumeSwarmHint": "Rendre à l’essaim les drones dont l’opérateur a pris le contrôle.",
       "resumeConfirmTitle": "Reprendre l’essaim sur les emplacements sélectionnés ?",
@@ -1951,7 +1948,6 @@
       "enableConfirmAction": "Activer l’essaim",
       "modeLabel": "Mode d’essaim",
       "modeHint": "Ce que vole l’essaim. La séparation passe toujours en premier.",
-      "modeLocked": "La formation et le vol en essaim sont verrouillés tant qu’ils sont expérimentaux. L’essaim maintient sa position.",
       "modeConfirmTitle": "Changer le mode d’essaim ?",
       "modeConfirmMessage": "En quelques secondes, l’aéronef commence à se déplacer avec l’essaim dès qu’il est armé, en GUIDED et entend un autre drone.",
       "modeConfirmAction": "Changer de mode",
@@ -2876,7 +2872,7 @@
       "endToEnd": "De bout en bout",
       "captureToPresentedFrameAnchored": "De la capture à l'image présentée. Ancré sur captureTime, il comporte donc la même réserve de synchronisation RTCP que le premier saut. C'est la valeur réelle de bout en bout atteinte par le chemin de réception ; ce n'est pas la même grandeur que le temps aller-retour, qui n'inclut aucune étape de capture ni d'encodage.",
       "bufferTarget": "Cible du tampon",
-      "whatTheControlLoopCurrently": "Ce que la boucle de régulation demande actuellement au tampon de gigue du récepteur, choisi d'après les gels mesurés, la gigue RTP et les pertes, avec une durée minimale de maintien de 2 s. Elle remplace une valeur fixe de 50 ms qui ne provenait d'aucune mesure. Zéro signifie soit que la boucle n'a trouvé aucune raison d'ajouter du tampon, soit que ce navigateur n'implémente aucun des réglages du récepteur ; si des images arrivent et que le saut tampon + composition ci-dessus n'est pas négligeable, il s'agit de la profondeur propre au navigateur et rien ici ne l'a définie."
+      "whatTheControlLoopCurrently": "Ce que la boucle de régulation demande actuellement au tampon de gigue du récepteur, choisi d'après les gels mesurés, la gigue RTP et les pertes, avec une durée minimale de maintien de 4 s. Elle remplace une valeur fixe de 50 ms qui ne provenait d'aucune mesure. Zéro signifie soit que la boucle n'a trouvé aucune raison d'ajouter du tampon, soit que ce navigateur n'implémente aucun des réglages du récepteur ; si des images arrivent et que le saut tampon + composition ci-dessus n'est pas négligeable, il s'agit de la profondeur propre au navigateur et rien ici ne l'a définie."
     },
     "hardwareStatusPanel": {
       "hardware": "Matériel",

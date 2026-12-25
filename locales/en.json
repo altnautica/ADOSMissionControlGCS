@@ -905,9 +905,6 @@
       "formationDone": "{formation} saved on {count} slots. Each drone's swarm controller picks it up within a few seconds and flies it while in formation mode.",
       "formationPartial": "Formation saved on {done} of {total} slots.",
       "moreNames": "+{count} more",
-      "motionLocked": "Formation and flocking are locked while they are experimental. The swarm holds position.",
-      "motionLockedSome": "{count} selected drones keep formation and flocking locked.",
-      "motionUnread": "The swarm settings of the selected drones have not been read yet.",
       "resumeSwarm": "Resume swarm",
       "resumeSwarmHint": "Hand drones the operator took control of back to the swarm.",
       "resumeConfirmTitle": "Resume the swarm on the selected slots?",
@@ -1951,7 +1948,6 @@
       "enableConfirmAction": "Turn on swarm",
       "modeLabel": "Swarm mode",
       "modeHint": "What the swarm flies. Separation always comes first.",
-      "modeLocked": "Formation and flocking are locked while they are experimental. The swarm holds position.",
       "modeConfirmTitle": "Change the swarm mode?",
       "modeConfirmMessage": "Within a few seconds the aircraft starts moving with the swarm whenever it is armed, in GUIDED and hears another drone.",
       "modeConfirmAction": "Change mode",
@@ -2876,7 +2872,7 @@
       "endToEnd": "End to end",
       "captureToPresentedFrameAnchored": "Capture to presented frame. Anchored on captureTime, so it carries the same RTCP-synchronization caveat as the first hop. This is the honest end-to-end figure the receive path achieves; it is not the same quantity as round-trip time, which contains no capture or encode leg at all.",
       "bufferTarget": "Buffer target",
-      "whatTheControlLoopCurrently": "What the control loop currently asks the receiver's jitter buffer for, chosen from measured freezes, RTP jitter and loss with a 2 s minimum dwell. It replaced a hardcoded 50 ms that no measurement produced. Zero means either the loop found no reason to add buffer, or this browser implements neither receiver knob — with frames arriving and a non-trivial buffer+composite hop above, it is the browser's own depth and nothing here set it."
+      "whatTheControlLoopCurrently": "What the control loop currently asks the receiver's jitter buffer for, chosen from measured freezes, RTP jitter and loss with a 4 s minimum dwell. It replaced a hardcoded 50 ms that no measurement produced. Zero means either the loop found no reason to add buffer, or this browser implements neither receiver knob — with frames arriving and a non-trivial buffer+composite hop above, it is the browser's own depth and nothing here set it."
     },
     "hardwareStatusPanel": {
       "hardware": "Hardware",

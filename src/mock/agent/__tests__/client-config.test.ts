@@ -8,7 +8,6 @@
 import { describe, expect, it } from "vitest";
 import { MockAgentClient } from "@/mock/mock-agent";
 import { configWriteFailure } from "@/lib/agent/config-write";
-import { refusalText } from "@/lib/hud/refusal";
 import { readConfigPath } from "@/components/command/settings/use-node-config";
 
 const client = new MockAgentClient();
@@ -34,18 +33,6 @@ describe("demo config surface", () => {
     expect(res.radio_restart).toBe("pending");
     expect(await read("video.wfb.fleet_id")).toBe(7);
     expect(await read("video.wfb.auto_hop_enabled")).toBe(false);
-  });
-
-  it("keeps the moving swarm modes locked until experimental motion is on", async () => {
-    const refused = configWriteFailure(await client.setConfigValue("swarm.mode", "formation"));
-    expect(refused).toBe(refusalText("swarm_motion_locked"));
-    expect(await read("swarm.mode")).toBe("hold");
-    const both = [
-      { key: "swarm.experimental_motion", value: "true" },
-      { key: "swarm.mode", value: "formation" },
-    ];
-    expect(configWriteFailure(await client.setConfigValues(both))).toBeNull();
-    expect(await read("swarm.mode")).toBe("formation");
   });
 
   it("refuses a key the agent does not have", async () => {

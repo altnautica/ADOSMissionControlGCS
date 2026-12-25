@@ -38,21 +38,10 @@ export const SWARM_COMMAND_MODES = ["hold", "flocking", "formation"] as const;
 
 export type SwarmCommandMode = (typeof SWARM_COMMAND_MODES)[number];
 
-/**
- * Whether the node refuses `mode`: the modes that move the aircraft run only
- * while its `swarm.experimental_motion` is true (a stored one then runs as
- * hold). `experimentalMotion` is the raw config value, so a key the node does
- * not report counts as off.
- */
-export function swarmModeLocked(mode: string, experimentalMotion: unknown): boolean {
-  return mode !== "hold" && experimentalMotion !== true;
-}
-
 /** Every `swarm.*` dot-path the GCS reads or writes, named once. */
 export const SWARM_CONFIG_KEYS = {
   enabled: "swarm.enabled",
   mode: "swarm.mode",
-  experimentalMotion: "swarm.experimental_motion",
   formation: "swarm.default_formation",
   spacing: "swarm.default_spacing",
   flockCohesion: "swarm.flock.cohesion",

@@ -29,7 +29,6 @@ import {
   type SwarmSeverityId,
   type SwarmSlotRow,
 } from "./swarm-rows";
-import { useSwarmMotionLock } from "./use-swarm-motion-lock";
 import { useSwarmSlotRows } from "./use-swarm-slot-rows";
 
 export interface SwarmBulkTargets {
@@ -41,10 +40,6 @@ export interface SwarmBulkTargets {
   nodeRows: NodeRowModel[];
   /** Selected device ids a config transport reaches right now. */
   configTargets: string[];
-  /** The `configTargets` whose node lets the swarm fly a formation. */
-  formationTargets: string[];
-  /** How many `configTargets` keep swarm motion locked. */
-  motionLockedCount: number;
   /** Display name per device id on the board, so a confirm can name what it will write to. */
   nameByDeviceId: ReadonlyMap<string, string>;
   /** True when the selection is every slot the board knows about. */
@@ -62,7 +57,7 @@ export function useSwarmBulkTargets(
 ): SwarmBulkTargets {
   const tSwarm = useTranslations("swarmView");
   const configWrite = useFleetConfigWrite();
-  const { reachable: configReachable, readConfig } = configWrite;
+  const { reachable: configReachable } = configWrite;
 
   const slotRows = useSwarmSlotRows(rows, nodesBySlot);
   const selectedRows = useMemo(
@@ -99,13 +94,6 @@ export function useSwarmBulkTargets(
     [configReachable, selectedDeviceIds],
   );
 
-  const locks = useSwarmMotionLock(configTargets, readConfig);
-  const formationTargets = useMemo(
-    () => configTargets.filter((id) => locks.get(id) === false),
-    [configTargets, locks],
-  );
-  const motionLockedCount = configTargets.filter((id) => locks.get(id) === true).length;
-
   // A config fan-out addresses device ids, but the confirm has to name drones,
   // so the row's display name must be reachable from one. Every slot is named:
   // a target whose severity changes under an open confirm keeps its name.
@@ -128,8 +116,6 @@ export function useSwarmBulkTargets(
     selectedRows,
     nodeRows,
     configTargets,
-    formationTargets,
-    motionLockedCount,
     nameByDeviceId,
     // "All" means every slot the board currently knows about, not the constant
     // 24: a fleet of six is still a broadcast when all six are picked.

@@ -12,13 +12,8 @@
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import { specBuiltin, specConfirmGesture } from "@/lib/cockpit/spec-builtins";
 import { refusalText } from "@/lib/hud/refusal";
-import {
-  PILOT_NO_ANSWER,
-  pilotStreamOpen,
-  requestPilotAction,
-  sticksRouteToPilot,
-  type PilotActionName,
-} from "@/lib/input/pilot-stream";
+import { pilotStreamOpen, requestPilotAction, sticksRouteToPilot } from "@/lib/input/pilot-stream";
+import { PILOT_NO_ANSWER, type PilotActionName } from "@/lib/input/pilot-wire";
 import type { PilotState } from "@/lib/hud/cockpit-frames";
 import { pilotFresh } from "@/lib/hud/pilot-fresh";
 import { fcFailsafeActive } from "../flight-facts";

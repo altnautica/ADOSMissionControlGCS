@@ -13,13 +13,12 @@ the project follows [Semantic Versioning](https://semver.org/).
 - **Resume swarm.** Drones the operator took control of go back to the swarm only when you press this on the Swarm page.
 - A return for several drones shows the height each one comes back at, and names the drones that share a home and a return height, because nothing keeps them apart on the way back.
 - The Swarm settings page has the return heights by slot.
-- The Swarm settings page has the swarm mode.
+- The Swarm settings page has the swarm mode, and asks before one that moves the aircraft.
 
 ### Changed
 
 - The camera card says when a camera is not calibrated. Follow-Me and the AR overlay need its field of view and mount pitch.
 - **Follow this device keeps its distance.** The drone flies to a point at least 10 m from you, on the side it comes from, instead of to your own position. It needs a location accurate to 10 m (before, 50 m), and stops when the ground is less than 8 m below or its height is not known.
-- **Formation and flocking are locked** while the node keeps `swarm.experimental_motion` off. The Swarm page says so.
 - **The desktop app always starts on port 4000.** Your nodes, missions, logs and signing keys are stored for that port. When it was taken, the app opened on another port with nothing in it. It now names what holds the port and offers **Retry** and **Quit**.
 - A take-off goes through ADOS Pilot only on a vehicle the pilot flies. On PX4 the flight controller flies it.
 - Several drones commanded at once give one summary that names each drone that did not take the command, with its reason.
