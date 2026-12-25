@@ -5,9 +5,10 @@
  * speed), V.S (vertical speed) and AGL (height above the ground). Every value
  * is null when no fresh sample backs it; the row renders the no-data glyph.
  *
- * AGL is the ADOS pilot's `agl_m` only while a fresh pilot state says it
- * came from a rangefinder (`agl_source: "rangefinder"`); its height-above-home
- * fallback is not a height above the ground and is never shown as one.
+ * AGL is the ADOS pilot's `agl_m` only while a fresh pilot state says it is
+ * above the ground: measured now (`agl_source: "rangefinder"`) or over the last
+ * ground it measured (`"held"`, flagged so the row can mark it). Its
+ * height-above-home fallback (`"ekf"`) is never shown as a height above ground.
  * Otherwise a downward rangefinder (DISTANCE_SENSOR orientation 25, within
  * its valid range) first, then the FC's terrain report, else no data. When
  * the pilot's rangefinder AGL has gone stale the cell shows no data rather
@@ -17,6 +18,7 @@
  */
 
 import { haversineDistance } from "@/lib/geo/distance";
+import type { AglSource } from "@/lib/hud/nav-types";
 
 /** MAV_SENSOR_ROTATION_PITCH_270: a downward-facing sensor. */
 export const SENSOR_DOWN = 25;
@@ -30,8 +32,8 @@ export interface BottomRowInputs {
   terrain: { currentHeight: number } | null;
   /** The pilot kind's `agl_m`, null when the pilot state is stale or absent. */
   pilotAglM: number | null;
-  /** The pilot kind's `agl_source`; only "rangefinder" is a height above the ground. */
-  pilotAglSource?: string | null;
+  /** The pilot kind's `agl_source`; "ekf" is not a height above the ground. */
+  pilotAglSource?: AglSource | null;
   /** The pilot was supplying a rangefinder AGL and its state has gone stale. */
   pilotAglStale?: boolean;
 }
@@ -42,6 +44,8 @@ export interface BottomRowValues {
   hSpeedMps: number | null;
   vSpeedMps: number | null;
   aglM: number | null;
+  /** `aglM` is over the last measured ground, not a measurement of this moment. */
+  aglHeld: boolean;
 }
 
 export function bottomRowValues(i: BottomRowInputs): BottomRowValues {
@@ -50,6 +54,7 @@ export function bottomRowValues(i: BottomRowInputs): BottomRowValues {
   const heightM = typeof pos?.relativeAlt === "number" ? pos.relativeAlt : null;
   const hSpeedMps = i.vfr?.groundspeed ?? pos?.groundSpeed ?? null;
   const vSpeedMps = i.vfr?.climb ?? pos?.climbRate ?? null;
+  const pilotAgl = i.pilotAglSource === "rangefinder" || i.pilotAglSource === "held" ? i.pilotAglM : null;
   return {
     distM,
     heightM,
@@ -57,7 +62,8 @@ export function bottomRowValues(i: BottomRowInputs): BottomRowValues {
     vSpeedMps,
     aglM: i.pilotAglStale
       ? null
-      : (i.pilotAglSource === "rangefinder" ? i.pilotAglM : null) ?? aglFrom(i.rangefinder, i.terrain),
+      : pilotAgl ?? aglFrom(i.rangefinder, i.terrain),
+    aglHeld: !i.pilotAglStale && pilotAgl !== null && i.pilotAglSource === "held",
   };
 }
 

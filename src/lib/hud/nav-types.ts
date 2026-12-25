@@ -39,7 +39,11 @@ export type OccluderKind = "narrow" | "wide";
 export type UncertainMode = "follow" | "hold";
 
 export type ReacquireMode = "strict" | "smart";
-export type AglSource = "rng" | "baro";
+/** What a height above ground comes from: `rangefinder` (measured now), `held`
+ * (the last measured ground, held through a dropout) or `ekf` (the height above
+ * home, with no ground measured this flight). */
+export const AGL_SOURCES = ["rangefinder", "held", "ekf"] as const;
+export type AglSource = (typeof AGL_SOURCES)[number];
 export type RangeCueKind = "ground" | "box_height" | "lidar";
 /** Why the follow height flown is lower than the one set: `canopy` (under
  * the leaves the pilot reports ahead) or `canopy_floor` (held at the lowest
@@ -331,7 +335,7 @@ export function parseFollowState(raw: unknown): FollowState | null {
     rangeCues: rangeCues(raw.range_cues),
     targetSpeedMps: num(raw.target_speed_mps),
     aglM: num(raw.agl_m),
-    aglSource: oneOf(raw.agl_source, ["rng", "baro"] as const),
+    aglSource: oneOf(raw.agl_source, AGL_SOURCES),
     heightSetpointM: num(raw.height_setpoint_m),
     heightLowered: raw.height_lowered === true,
     heightReason: oneOf(raw.height_reason, ["canopy", "canopy_floor"] as const),

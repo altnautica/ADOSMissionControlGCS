@@ -375,7 +375,7 @@ export function scriptFollow(tSec: number, ctx: FollowContext, phase: FollowPhas
       trackId,
       pipelineLatencyMs: latencyMs,
       aglM,
-      aglSource: "rng",
+      aglSource: "rangefinder",
       holdReason: HOLD_REASON_SEARCH_EXHAUSTED,
       holdNe: ctx.holdNe ?? roundNe(ctx.droneNed),
     };
@@ -438,7 +438,7 @@ export function scriptFollow(tSec: number, ctx: FollowContext, phase: FollowPhas
     rangeCues: holding ? [] : rangeCues,
     targetSpeedMps: speed,
     aglM: searching ? round(aglM + 0.3, 0.01) : aglM,
-    aglSource: searching ? "baro" : "rng",
+    aglSource: searching ? "held" : "rangefinder",
     pipelineLatencyMs: latencyMs,
     holdReason: holding ? HOLD_REASON_NO_RANGE : null,
     bearingDeg: round(bearing, 0.1),

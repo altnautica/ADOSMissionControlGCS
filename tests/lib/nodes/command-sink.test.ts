@@ -273,6 +273,19 @@ describe("kill / pause / resume are carried over the agent lane", () => {
     );
   });
 
+  it("hands a drone back to its swarm through its agent, and words the refusal", async () => {
+    useLocalNodesStore.setState({ nodes: [lanNode(DEVICE_ID)] });
+    const refused = { status: "error", via: "pilot", action: "swarm_resume", message: "pilot refused swarm_resume: disarmed" };
+    const fetchSpy = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(JSON.stringify(refused), { status: 200 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    const sink = resolveNodeCommandSink(NODE, { originIsHttps: false })!;
+    const result = await sink.resumeSwarm!();
+
+    expect(JSON.parse(String(fetchSpy.mock.calls[0][1]?.body))).toEqual({ cmd: "swarmResume", args: [] });
+    expect(result).toMatchObject({ success: false, message: "Not armed" });
+  });
+
   it("declares that it carries every command a skill drives", () => {
     const sink = resolveNodeCommandSink(NODE, { originIsHttps: false })!;
 

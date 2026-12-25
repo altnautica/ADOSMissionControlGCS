@@ -23,7 +23,7 @@ describe("parseNavFrame", () => {
         range_m: 10.2,
         range_sigma_m: 0.3,
         range_cues: [{ kind: "lidar", range_m: 10.1, sigma_m: 0.05 }, { kind: "bogus" }],
-        agl_source: "rng",
+        agl_source: "rangefinder",
         reacquire_mode: "smart",
         target_ned: [3, 4],
         predicted_bbox: { camera_id: "main", frame_w: 640, frame_h: 480, x: 1, y: 2, w: 3, h: 4 },

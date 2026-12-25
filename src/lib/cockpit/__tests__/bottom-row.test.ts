@@ -23,13 +23,19 @@ describe("bottom row AGL", () => {
     expect(bottomRowValues({ ...base, pilotAglM: 4.2, pilotAglSource: "rangefinder" }).aglM).toBe(4.2);
   });
 
+  it("shows a height over the last measured ground, flagged as held", () => {
+    expect(bottomRowValues({ ...base, pilotAglM: 6.1, pilotAglSource: "held" })).toMatchObject({ aglM: 6.1, aglHeld: true });
+    expect(bottomRowValues({ ...base, pilotAglM: 6.1, pilotAglSource: "rangefinder" }).aglHeld).toBe(false);
+    expect(bottomRowValues({ ...base, pilotAglSource: "held" })).toMatchObject({ aglM: 3.5, aglHeld: false });
+  });
+
   it("falls back to the rangefinder, then the terrain report", () => {
     expect(bottomRowValues(base).aglM).toBe(3.5);
     expect(bottomRowValues({ ...base, rangefinder: null }).aglM).toBe(9);
   });
 
   it("never shows the pilot's height above home as AGL", () => {
-    const home = { ...base, pilotAglM: 60, pilotAglSource: "home" };
+    const home = { ...base, pilotAglM: 60, pilotAglSource: "ekf" as const };
     expect(bottomRowValues(home).aglM).toBe(3.5);
     expect(bottomRowValues({ ...home, rangefinder: null }).aglM).toBe(9);
     expect(bottomRowValues({ ...home, rangefinder: null, terrain: null }).aglM).toBeNull();

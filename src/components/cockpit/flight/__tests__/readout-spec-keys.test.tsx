@@ -57,7 +57,7 @@ describe("cockpit readouts on spec keys", () => {
   it("words the follow range panel from follow.*", () => {
     useNavStreamStore
       .getState()
-      .setFollow(DRONE, followState({ aglSource: "baro", phase: "predicting" }));
+      .setFollow(DRONE, followState({ aglSource: "ekf", phase: "predicting" }));
     renderWithIntl(
       <CockpitLayoutContext.Provider value={{ widthClass: "expanded", width: 1280, height: 720 }}>
         <FollowRangePanel droneId={DRONE} />

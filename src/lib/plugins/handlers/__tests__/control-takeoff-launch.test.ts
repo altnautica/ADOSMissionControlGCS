@@ -66,7 +66,7 @@ describe("plugin take-off with a pilot", () => {
       return true;
     }) as never, "node:d1");
     usePilotLinkStore.getState().set({ controlMode: "fc_manual" });
-    useNavStreamStore.setState({ byDrone: { "node:d1": { pilot: { data: null, receivedAt: Date.now() } } } as never });
+    useNavStreamStore.setState({ byDrone: { "node:d1": { pilot: { data: { readiness: [{ id: "firmware", ok: true }] }, receivedAt: Date.now() } } } as never });
   }
 
   it("refuses a take-off while the drone is not known armed, before the prompt, on any route", async () => {
@@ -100,7 +100,7 @@ describe("plugin take-off with a pilot", () => {
 
   it("sends nothing when the operator declines", async () => {
     setPilotSender((() => true) as never, "node:d1");
-    useNavStreamStore.setState({ byDrone: { "node:d1": { pilot: { data: null, receivedAt: Date.now() } } } as never });
+    useNavStreamStore.setState({ byDrone: { "node:d1": { pilot: { data: { readiness: [{ id: "firmware", ok: true }] }, receivedAt: Date.now() } } } as never });
     setPluginConfirmHandler(async () => false);
     const res = await takeoff(12);
     expect(res).toMatchObject({ ok: false });

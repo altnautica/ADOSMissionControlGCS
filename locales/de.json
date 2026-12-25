@@ -901,7 +901,16 @@
       "formationConfirmMessage": "{formation} wird auf {ready} von {total} ausgewählten Slots geschrieben: {names}",
       "formationDone": "{formation} auf {count} Slots gespeichert. Der Schwarm-Controller jeder Drohne übernimmt sie innerhalb weniger Sekunden und fliegt sie im Formationsmodus.",
       "formationPartial": "Formation auf {done} von {total} Slots gespeichert.",
-      "moreNames": "+{count} weitere"
+      "moreNames": "+{count} weitere",
+      "motionLocked": "Formation und Schwarmverhalten sind gesperrt, solange sie experimentell sind. Der Schwarm hält die Position.",
+      "motionLockedSome": "Bei {count} ausgewählten Drohnen sind Formation und Schwarmverhalten gesperrt.",
+      "motionUnread": "Die Schwarmeinstellungen der ausgewählten Drohnen wurden noch nicht gelesen.",
+      "resumeSwarm": "Schwarm fortsetzen",
+      "resumeSwarmHint": "Drohnen, die der Bediener übernommen hat, an den Schwarm zurückgeben.",
+      "resumeConfirmTitle": "Schwarm auf den ausgewählten Slots fortsetzen?",
+      "resumeConfirmMessage": "Der Schwarm darf diese Drohnen wieder bewegen. Gesendet wird an {ready} von {total} ausgewählten Slots.",
+      "resumeDone": "{count} Drohnen an den Schwarm zurückgegeben.",
+      "resumePartial": "{done} von {total} Drohnen an den Schwarm zurückgegeben. {failures}"
     },
     "broadcast": {
       "arm": "An alle senden",
@@ -1908,6 +1917,12 @@
       "enableConfirmTitle": "Schwarmteilnahme einschalten?",
       "enableConfirmMessage": "Innerhalb weniger Sekunden kann der Knoten dieses Luftfahrzeug steuern, sobald es scharf ist, sich in GUIDED befindet und eine andere Drohne empfängt. Es kann sich seitwärts bewegen oder steigen, um Formation oder Abstand zu halten.",
       "enableConfirmAction": "Schwarm einschalten",
+      "modeLabel": "Schwarmmodus",
+      "modeHint": "Was der Schwarm fliegt. Der Abstand hat immer Vorrang.",
+      "modeLocked": "Formation und Schwarmverhalten sind gesperrt, solange sie experimentell sind. Der Schwarm hält die Position.",
+      "modeConfirmTitle": "Schwarmmodus ändern?",
+      "modeConfirmMessage": "Innerhalb weniger Sekunden bewegt sich das Luftfahrzeug mit dem Schwarm, sobald es scharf ist, in GUIDED fliegt und eine andere Drohne hört.",
+      "modeConfirmAction": "Modus ändern",
       "formationLabel": "Standardformation",
       "formationHint": "The formation preset the node starts with.",
       "formation_line": "Linie",
@@ -8295,7 +8310,7 @@
       "effect": "Die Drohne folgt der Position dieses Geräts",
       "confirm": {
         "title": "{drone} folgt diesem Gerät",
-        "message": "Die Drohne fliegt zum Standort dieses Geräts und folgt ihm fortlaufend. Dabei hält sie {altitude} m über dem Startpunkt. Sie weicht Hindernissen nicht aus. Zum Stoppen dieselbe Taste drücken.",
+        "message": "Die Drohne fliegt zu einem Punkt mindestens 10 m von diesem Gerät entfernt, auf der Seite, von der sie kommt, und folgt ihm fortlaufend. Dabei hält sie {altitude} m über dem Startpunkt. Steigt das Gelände an, ist sie dem Boden näher. Sie weicht Hindernissen nicht aus. Zum Stoppen dieselbe Taste drücken.",
         "button": "Diesem Gerät folgen"
       },
       "refused": {
@@ -8307,8 +8322,10 @@
         "permission": "Dieser Browser darf den Standort dieses Geräts nicht abrufen",
         "unavailable": "Dieses Gerät hat keine Standortquelle",
         "noFix": "Kein aktueller Standort für dieses Gerät",
-        "accuracy": "Der Standort dieses Geräts ist nicht genau genug. Die Genauigkeit muss innerhalb von 50 m liegen.",
-        "pilotControl": "ADOS Pilot hat die Steuerung. Übergeben Sie die Steuerung zuerst an den Flugcontroller."
+        "accuracy": "Der Standort dieses Geräts ist nicht genau genug. Die Genauigkeit muss innerhalb von 10 m liegen.",
+        "pilotControl": "ADOS Pilot hat die Steuerung. Übergeben Sie die Steuerung zuerst an den Flugcontroller.",
+        "terrainLow": "Der Boden liegt weniger als 8 m unter der Drohne oder unter ihrem Platz neben diesem Gerät",
+        "terrainUnknown": "Die Geländehöhe ist hier nicht bekannt. Stellen Sie eine Internetverbindung her, um Geländedaten zu laden."
       },
       "stopped": {
         "disconnected": "Folgen dieses Geräts beendet: Die Drohne wurde getrennt",
@@ -8321,7 +8338,9 @@
         "fixStale": "Folgen dieses Geräts beendet: Sein Standort ist nicht mehr aktuell",
         "locationOff": "Folgen dieses Geräts beendet: Der Standortzugriff ist verloren gegangen",
         "refused": "Folgen dieses Geräts beendet: Die Drohne hat das Ziel nicht angenommen",
-        "pilotControl": "Folgen dieses Geräts beendet: ADOS Pilot hat die Steuerung übernommen"
+        "pilotControl": "Folgen dieses Geräts beendet: ADOS Pilot hat die Steuerung übernommen",
+        "terrainLow": "Folgen dieses Geräts beendet: Der Boden liegt weniger als 8 m darunter. Die Drohne hält ihre Position.",
+        "terrainUnknown": "Folgen dieses Geräts beendet: Die Geländehöhe ist nicht bekannt. Die Drohne hält ihre Position."
       }
     }
   },

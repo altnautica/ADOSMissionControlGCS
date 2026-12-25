@@ -2,13 +2,16 @@
  * Follow-me session behaviour: bound to one drone, never re-forcing the guided
  * mode after the first reposition, and ending itself when the followed drone
  * leaves the guided mode, refuses repositions, or when a preemptive skill runs.
+ * The target stands off from the operator, and the ground stays clear below.
  *
  * @license GPL-3.0-only
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-import { startFollowMe, stopFollowMe } from "@/lib/follow-me";
+import { checkFollowMe, startFollowMe, stopFollowMe } from "@/lib/follow-me";
+import { bearing } from "@/lib/drawing/geo-utils";
+import { haversineDistance } from "@/lib/geo/distance";
 import { activate } from "@/lib/skills";
 import { setSkillNotifier, useSkillRegistry } from "@/lib/skills/registry";
 import { useFollowMeStore } from "@/stores/follow-me-store";
@@ -19,7 +22,15 @@ import type { CommandResult, DroneProtocol, GuidedGotoOptions } from "@/lib/prot
 import type { Skill, SkillContext, SkillState } from "@/lib/skills/types";
 import type { FlightMode } from "@/lib/types";
 
+/** Ground elevation at a point, metres AMSL; null where it is unknown. */
+let ground: (lat: number, lon: number) => number | null;
+vi.mock("@/lib/terrain/terrain-provider", async (original) => ({
+  ...(await original<typeof import("@/lib/terrain/terrain-provider")>()),
+  getElevations: async (points: Array<{ lat: number; lon: number }>) => points.map((p) => ground(p.lat, p.lon)),
+}));
+
 const DRONE = "drone-f";
+const OPERATOR = { lat: 10.001, lon: 20.001 };
 const ACCEPTED: CommandResult = { success: true, resultCode: 0, message: "Accepted" };
 const DENIED: CommandResult = { success: false, resultCode: 2, message: "Denied" };
 
@@ -50,7 +61,7 @@ function fcTelemetry(flightMode: FlightMode, relativeAlt = 40): void {
 
 function gcsFix(accuracy = 5): void {
   useGcsLocationStore.setState({
-    position: { lat: 10.001, lon: 20.001, accuracy, altitude: null, timestamp: Date.now() },
+    position: { ...OPERATOR, accuracy, altitude: null, timestamp: Date.now() },
   });
 }
 
@@ -65,6 +76,7 @@ describe("follow-me session", () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     replies = [];
+    ground = () => 0;
     guidedGoto.mockClear();
     const protocol = {
       isConnected: true,
@@ -138,6 +150,71 @@ describe("follow-me session", () => {
     gcsFix();
     await vi.advanceTimersByTimeAsync(250);
     expect(guidedGoto.mock.calls.map((c) => c[2])).toEqual([40, 40]);
+  });
+
+  it.each([
+    [2, 10],
+    [5, 10],
+    [9, 14],
+  ])("with a %i m fix, stands %i m off the operator toward the drone", async (accuracy, standoff) => {
+    fcTelemetry("GUIDED");
+    gcsFix(accuracy);
+    await vi.advanceTimersByTimeAsync(250);
+    const [lat, lon] = guidedGoto.mock.calls[0];
+    expect(haversineDistance(OPERATOR.lat, OPERATOR.lon, lat, lon)).toBeCloseTo(standoff, 1);
+    const toTarget = bearing(OPERATOR.lat, OPERATOR.lon, lat, lon);
+    expect(toTarget).toBeCloseTo(bearing(OPERATOR.lat, OPERATOR.lon, 10, 20), 1);
+  });
+
+  it("does not fly to a fix less precise than 10 m", async () => {
+    fcTelemetry("GUIDED");
+    gcsFix(11);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(guidedGoto).not.toHaveBeenCalled();
+    expect(useFollowMeStore.getState().isPaused).toBe(true);
+  });
+
+  it.each([
+    ["less than 8 m below the drone", (lat: number) => (lat === 10 ? 33 : 0), "terrainLow"],
+    ["less than 8 m below the target", (lat: number) => (lat === 10 ? 0 : 33), "terrainLow"],
+    ["not known", () => null, "terrainUnknown"],
+  ] as const)("stops and holds the drone where it is when the ground is %s", async (_name, at, reason) => {
+    const notes: string[] = [];
+    setSkillNotifier((msg) => notes.push(msg));
+    try {
+      await tick("GUIDED");
+      ground = at;
+      await tick("GUIDED");
+      expect(useFollowMeStore.getState().isActive).toBe(false);
+      expect(notes).toEqual([`skills.followDevice.stopped.${reason}`]);
+      expect(guidedGoto).toHaveBeenCalledTimes(2);
+      expect(guidedGoto.mock.calls[1]).toEqual([10, 20, 40, { changeMode: false }]);
+    } finally {
+      setSkillNotifier(() => {});
+    }
+  });
+
+  it("keeps following with 8 m of height above the ground", async () => {
+    ground = () => 32;
+    await tick("GUIDED");
+    expect(useFollowMeStore.getState().isActive).toBe(true);
+    expect(guidedGoto).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses before the confirm when the ground is too close or not known", async () => {
+    stopFollowMe();
+    const real = useGcsLocationStore.getState().requestPermission;
+    useGcsLocationStore.setState({ requestPermission: async () => "granted" });
+    try {
+      gcsFix();
+      expect(await checkFollowMe(DRONE)).toEqual({ ok: true, altitudeM: 40 });
+      ground = () => 33;
+      expect(await checkFollowMe(DRONE)).toEqual({ ok: false, reason: "skills.followDevice.refused.terrainLow" });
+      ground = () => null;
+      expect(await checkFollowMe(DRONE)).toEqual({ ok: false, reason: "skills.followDevice.refused.terrainUnknown" });
+    } finally {
+      useGcsLocationStore.setState({ requestPermission: real });
+    }
   });
 
   it("sends one fix once: with no new fix nothing is repeated", async () => {

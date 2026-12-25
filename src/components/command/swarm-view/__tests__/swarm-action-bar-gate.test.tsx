@@ -32,6 +32,8 @@ vi.mock("../use-swarm-bulk-targets", () => ({
     selectedRows: [slotRow],
     nodeRows: [{ node, summary }],
     configTargets: ["ados-1"],
+    formationTargets: ["ados-1"],
+    motionLockedCount: 0,
     nameByDeviceId: new Map([["ados-1", "One"]]),
     // The whole board is selected: this is a broadcast.
     isBroadcast: true,

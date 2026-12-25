@@ -10,7 +10,8 @@
 import type { MacPinned, MacUnpinned, ServiceRestart, SupervisorRestart } from "@/lib/agent/agent-api.generated";
 import { AgentArmedRefusal, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import { flattenConfigSchema, numberProblem, type ConfigLeaf, type ConfigSchema } from "@/lib/agent/config-schema";
-import type { ConfigChange, ConfigWriteResult } from "@/lib/agent/config-write";
+import { SWARM_MOTION_LOCKED, type ConfigChange, type ConfigWriteResult } from "@/lib/agent/config-write";
+import { SWARM_CONFIG_KEYS, swarmModeLocked } from "@/lib/swarm/config-keys";
 import { readConfigPath } from "@/components/command/settings/use-node-config";
 import { nodeArmed } from "@/components/command/settings/use-node-armed";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
@@ -110,6 +111,14 @@ export class MockAgentClientConfig extends MockAgentClientSigning {
     for (const change of changes) {
       const refused = refusal(leaves.get(change.key), change, changes.length === 1);
       if (refused) return refused;
+    }
+    const written = (key: string) => changes.find((c) => c.key === key)?.value;
+    const mode = written(SWARM_CONFIG_KEYS.mode);
+    const unlock = written(SWARM_CONFIG_KEYS.experimentalMotion);
+    const unlocked = unlock === undefined ? readConfigPath(getMockConfig(), SWARM_CONFIG_KEYS.experimentalMotion) : unlock === "true";
+    if (mode !== undefined && swarmModeLocked(mode, unlocked)) {
+      const message = "formation and flocking are locked: swarm.experimental_motion is off";
+      return { error: SWARM_MOTION_LOCKED, field: SWARM_CONFIG_KEYS.mode, message } as ConfigWriteResult;
     }
     for (const { key, value } of changes) {
       const type = leaves.get(key)?.kind.type;

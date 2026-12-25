@@ -113,7 +113,7 @@ describe("bottom row", () => {
 
   it("does not show the pilot's height above home as AGL", () => {
     position();
-    useNavStreamStore.getState().setPilot(DRONE, { aglM: 60, aglSource: "home" } as never);
+    useNavStreamStore.getState().setPilot(DRONE, { aglM: 60, aglSource: "ekf" } as never);
     renderWithIntl(<BottomRow droneId={DRONE} />);
     expect(cell("agl")).toBe(NO_DATA_GLYPH);
   });

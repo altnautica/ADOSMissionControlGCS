@@ -41,6 +41,13 @@ const ON_DISABLE: Record<string, Prompt> = {
   "security.setup_token_required": ["security", "setupTokenConfirm"],
 };
 
+/** The question before `key` takes `next`. A swarm mode asks unless it is the
+ * one that stops the swarm moving. */
+function promptFor(key: string, next: string): Prompt | undefined {
+  if (key === SWARM_CONFIG_KEYS.mode) return next === "hold" ? undefined : ["swarm", "modeConfirm"];
+  return ON_CHANGE[key] ?? (next === "true" ? ON_ENABLE : ON_DISABLE)[key];
+}
+
 export function useConfigConfirm(): (key: string, next: string) => WriteConfirm | null {
   const t = useTranslations("nodeSettings");
   const tTunnel = useTranslations("remoteAccess.cloudflare");
@@ -52,7 +59,7 @@ export function useConfigConfirm(): (key: string, next: string) => WriteConfirm 
         confirmLabel: tTunnel("offConfirmAction"),
       };
     }
-    const prompt = ON_CHANGE[key] ?? (next === "true" ? ON_ENABLE : ON_DISABLE)[key];
+    const prompt = promptFor(key, next);
     if (!prompt) return null;
     const path = prompt.join(".");
     return { title: t(`${path}Title`), message: t(`${path}Message`), confirmLabel: t(`${path}Action`) };

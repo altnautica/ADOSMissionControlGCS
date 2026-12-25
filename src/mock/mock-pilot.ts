@@ -386,6 +386,7 @@ export class MockPilot {
         this.wire.avoid_state = value === "off" ? "off" : "clear";
         return null;
     }
+    if (verb === "swarm_resume") return null;
     // Forgetting the learned balance is a ground action.
     if (verb === "airframe_reset") {
       if (seen.armed === true && seen.landed === false) return "airborne";

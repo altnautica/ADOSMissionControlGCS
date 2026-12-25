@@ -55,6 +55,7 @@ export type PilotActionName =
   | "rth_cancel"
   | "mission_skip"
   | "goto"
+  | "swarm_resume"
   | "airframe_reset"
   | `vtol:${"fw" | "mc"}`
   | `place_class:${"open" | "confined"}`

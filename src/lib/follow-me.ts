@@ -1,10 +1,11 @@
 /**
  * Follow-me controller.
  *
- * Streams this device's position to one drone as MAV_CMD_DO_REPOSITION, up to
- * 4 Hz, at the one height above home the operator confirmed. Each location fix
- * is sent once: with no new fix nothing goes out, so the drone holds at the
- * last target it was given.
+ * Keeps one drone beside this device by streaming MAV_CMD_DO_REPOSITION, up to
+ * 4 Hz, at the one height above home the operator confirmed. The target stands
+ * off from the device toward the drone, so the drone is never sent over the
+ * operator. Each location fix is sent once: with no new fix nothing goes out,
+ * so the drone holds at the last target it was given.
  * The session is bound to the drone it was started on and reads that drone's
  * own state from the node registry, never the selected-drone telemetry store,
  * which follows the operator's selection.
@@ -18,8 +19,9 @@
  * it left the guided mode after the first accepted reposition (or never
  * entered it), it disarmed, it was removed or its link dropped, its altitude
  * report is stale, another drone was selected, ADOS Pilot took control, three
- * repositions in a row were not accepted, the location fix is stale, or
- * location access was taken away.
+ * repositions in a row were not accepted, the location fix is stale, location
+ * access was taken away, or the ground is too close or not known under the
+ * drone or at its target. For the ground the drone is told to hold where it is.
  *
  * Every reason is an i18n key under `skills.followDevice`, which the notifier
  * translates.
@@ -28,10 +30,11 @@
  * @license GPL-3.0-only
  */
 
-import { useGcsLocationStore, type GcsPosition } from "@/stores/gcs-location-store";
+import { useGcsLocationStore } from "@/stores/gcs-location-store";
 import { useFollowMeStore } from "@/stores/follow-me-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useNodeRegistryStore } from "@/stores/node-registry";
+import { accurate, standoffTarget, terrainProblem, type DroneFix, type LatLon } from "@/lib/follow-me-target";
 import { startHeartbeatTimer } from "@/lib/protocol/mavlink-adapter/heartbeat-timer";
 import { sticksRouteToPilot } from "@/lib/input/pilot-stream";
 import { isFresh } from "@/lib/telemetry/freshness";
@@ -50,13 +53,6 @@ const FIX_REFRESH_MS = 2000;
 export const FOLLOW_MIN_ALTITUDE_M = 10;
 
 const refuse = (key: string) => ({ ok: false as const, reason: `skills.followDevice.refused.${key}` });
-
-/**
- * Reported horizontal accuracy above which a browser fix is not a position
- * this may fly an aircraft to. A Wi-Fi or IP-fallback fix routinely reports
- * hundreds to thousands of metres while being fresh.
- */
-const MAX_ACCURACY_M = 50;
 
 /** Consecutive non-accepted repositions that end the session. */
 const MAX_REFUSED_IN_A_ROW = 3;
@@ -86,6 +82,8 @@ interface FollowSession {
   sentFixAt: number | null;
   /** A fresh fix has been asked for and not answered yet. */
   askingFix: boolean;
+  /** The ground under the drone and the target is being looked up. */
+  checkingGround: boolean;
   /** The session started the location watch, so it also ends it. */
   ownsWatch: boolean;
   /** Stops the send timer, which keeps its rate while the page is hidden. */
@@ -154,7 +152,14 @@ function onReply(s: FollowSession, result: CommandResult): void {
   if (s.refusedInARow >= MAX_REFUSED_IN_A_ROW) endSession("refused");
 }
 
-function sendReposition(s: FollowSession, lat: number, lon: number, alt: number): void {
+/** The drone's position, or null when it is stale or has no height above home. */
+function droneFix(droneId: string): DroneFix | null {
+  const at = useNodeRegistryStore.getState().getEntry(droneId)?.fc.position;
+  if (!at || !isFresh(at.timestamp, Date.now()) || at.relativeAlt === undefined) return null;
+  return { lat: at.lat, lon: at.lon, alt: at.alt, relativeAlt: at.relativeAlt };
+}
+
+function sendReposition(s: FollowSession, { lat, lon }: LatLon, alt: number): void {
   s.inFlight = true;
   let reply: Promise<CommandResult>;
   try {
@@ -168,47 +173,59 @@ function sendReposition(s: FollowSession, lat: number, lon: number, alt: number)
   );
 }
 
-function tick(s: FollowSession): void {
+async function tick(s: FollowSession): Promise<void> {
   const now = Date.now();
   const reason = endReason(s, now);
   if (reason) {
     endSession(reason);
     return;
   }
-  const { position: fix, requestPermission } = useGcsLocationStore.getState();
-  if (!s.askingFix && now - Math.max(fix?.timestamp ?? 0, s.startedAt) > FIX_REFRESH_MS) {
+  const { position, requestPermission } = useGcsLocationStore.getState();
+  if (!s.askingFix && now - Math.max(position?.timestamp ?? 0, s.startedAt) > FIX_REFRESH_MS) {
     s.askingFix = true;
     void requestPermission().finally(() => {
       s.askingFix = false;
     });
   }
-  if (s.inFlight) return;
-  if (!fix || fix.timestamp < s.startedAt) return; // waiting for a current fix
+
+  const at = droneFix(s.droneId);
+  if (s.checkingGround || !at) return;
+  const fix = position && position.timestamp >= s.startedAt ? position : null;
+  const target = fix && accurate(fix) ? standoffTarget(fix, at) : null;
+  s.checkingGround = true;
+  const problem = await terrainProblem(at, target, s.altitudeM);
+  s.checkingGround = false;
+  if (session !== s) return;
+  // The lookup can take seconds, in which any of the other reasons may arise.
+  const ended = endReason(s, Date.now());
+  if (ended) {
+    endSession(ended);
+    return;
+  }
+  const here = droneFix(s.droneId) ?? at;
+  if (problem) {
+    // The last target may lie beyond the rising ground: stop short of it.
+    if (s.acceptedAt !== null) sendReposition(s, here, here.relativeAlt);
+    endSession(problem);
+    return;
+  }
+  if (s.inFlight || !fix) return; // waiting for the last answer, or for a current fix
 
   const store = useFollowMeStore.getState();
   store.updateAccuracy(Number.isFinite(fix.accuracy) ? fix.accuracy : null);
-  if (!accurate(fix)) {
+  if (!target) {
     // An imprecise fix is not a flight target. Hold where the drone is rather
     // than leave it flying to the last target, and resume when it improves.
     if (!store.isPaused) {
       store.pause();
-      if (s.acceptedAt !== null) {
-        // endReason proved the position is present and fresh.
-        const at = useNodeRegistryStore.getState().getEntry(s.droneId)!.fc.position!;
-        sendReposition(s, at.lat, at.lon, s.altitudeM);
-      }
+      if (s.acceptedAt !== null) sendReposition(s, here, s.altitudeM);
     }
     return;
   }
   if (store.isPaused) store.resume();
   if (fix.timestamp === s.sentFixAt) return;
   s.sentFixAt = fix.timestamp;
-  sendReposition(s, fix.lat, fix.lon, s.altitudeM);
-}
-
-/** Whether a fix is precise enough to fly an aircraft to. */
-function accurate(fix: GcsPosition): boolean {
-  return Number.isFinite(fix.accuracy) && fix.accuracy <= MAX_ACCURACY_M;
+  sendReposition(s, target, s.altitudeM);
 }
 
 /** What a session would hold, or why none can start. */
@@ -216,22 +233,25 @@ export type FollowMeReadiness = { ok: true; altitudeM: number } | { ok: false; r
 
 /**
  * Check, before the operator is asked to confirm, that `droneId` could follow
- * this device: its height is known, and a new location fix can be read and is
- * precise enough. Asks the browser for location access when it has none.
+ * this device: its height is known, a new location fix can be read and is
+ * precise enough, and the ground leaves enough height under the drone and
+ * beside this device. Asks the browser for location access when it has none.
  */
 export async function checkFollowMe(droneId: string): Promise<FollowMeReadiness> {
   if (session || starting) return refuse("running");
-  const position = useNodeRegistryStore.getState().getEntry(droneId)?.fc.position;
-  if (!position || !isFresh(position.timestamp, Date.now()) || position.relativeAlt === undefined) {
-    return refuse("altitude");
-  }
+  if (!droneFix(droneId)) return refuse("altitude");
   const permission = await useGcsLocationStore.getState().requestPermission();
   if (permission === "denied") return refuse("permission");
   if (permission === "unavailable") return refuse("unavailable");
   const fix = useGcsLocationStore.getState().position;
   if (permission !== "granted" || !fix || Date.now() - fix.timestamp > GPS_TIMEOUT_MS) return refuse("noFix");
   if (!accurate(fix)) return refuse("accuracy");
-  return { ok: true, altitudeM: Math.max(Math.round(position.relativeAlt), FOLLOW_MIN_ALTITUDE_M) };
+  // Read again: the location prompt can stay open for a while.
+  const at = droneFix(droneId);
+  if (!at) return refuse("altitude");
+  const altitudeM = Math.max(Math.round(at.relativeAlt), FOLLOW_MIN_ALTITUDE_M);
+  const problem = await terrainProblem(at, standoffTarget(fix, at), altitudeM);
+  return problem ? refuse(problem) : { ok: true, altitudeM };
 }
 
 /** Outcome of {@link startFollowMe}: a refusal names its reason for the operator. */
@@ -287,8 +307,9 @@ export async function startFollowMe(droneId: string, altitudeM: number): Promise
       refusedInARow: 0,
       sentFixAt: null,
       askingFix: false,
+      checkingGround: false,
       ownsWatch,
-      stopTimer: startHeartbeatTimer(() => tick(s), SEND_INTERVAL_MS),
+      stopTimer: startHeartbeatTimer(() => void tick(s), SEND_INTERVAL_MS),
     };
     session = s;
     useFollowMeStore.getState().activate(droneId, drone.name);

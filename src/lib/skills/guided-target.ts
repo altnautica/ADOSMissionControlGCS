@@ -26,6 +26,7 @@ import { useGuidedStore, type GuidedTarget } from "@/stores/guided-store";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { haversineDistance } from "@/lib/geo/distance";
 import { noteModeOnSuccess } from "./flight-facts";
+import { wasSuperseded } from "./superseded";
 
 /** Supervision cadence. */
 export const GUIDED_POLL_MS = 1_000;
@@ -86,6 +87,7 @@ function abandon(s: Session, why: "Selection" | "Mode" | "Timeout", values?: { m
 async function descend(s: Session): Promise<void> {
   s.finishing = true;
   let success = false;
+  let replaced = false;
   let message = "";
   try {
     // A landing the vehicle accepted is this station's, not a failsafe.
@@ -95,6 +97,7 @@ async function descend(s: Session): Promise<void> {
       s.protocol.land({ lat: s.target.lat, lon: s.target.lon }),
     );
     success = result.success;
+    replaced = wasSuperseded(result);
     message = result.message;
   } catch (err) {
     message = err instanceof Error ? err.message : String(err);
@@ -102,6 +105,7 @@ async function descend(s: Session): Promise<void> {
   // Cancelled or replaced while the land was in flight.
   if (session !== s) return;
   cancelGuidedTarget();
+  if (replaced) return;
   if (success) s.report("landing", "success");
   else s.report("landFailed", "error", { reason: message });
 }
@@ -109,16 +113,19 @@ async function descend(s: Session): Promise<void> {
 async function engageLoiter(s: Session): Promise<void> {
   s.finishing = true;
   let success = false;
+  let replaced = false;
   let message = "";
   try {
     const result = await s.protocol.setFlightMode("LOITER");
     success = result.success;
+    replaced = wasSuperseded(result);
     message = result.message;
   } catch (err) {
     message = err instanceof Error ? err.message : String(err);
   }
   if (session !== s) return;
   cancelGuidedTarget();
+  if (replaced) return;
   if (success) s.report("loitering", "success");
   else s.report("loiterFailed", "error", { reason: message });
 }
@@ -220,7 +227,7 @@ export async function landAtPoint({
   }
   const goto = await protocol.guidedGoto(lat, lon, alt);
   if (!goto.success) {
-    report("landRejected", "error", { reason: goto.message });
+    if (!wasSuperseded(goto)) report("landRejected", "error", { reason: goto.message });
     return;
   }
   superviseGuidedTarget(
@@ -250,7 +257,7 @@ export async function loiterAtPoint({
   }
   const goto = await protocol.guidedGoto(lat, lon, alt);
   if (!goto.success) {
-    report("loiterRejected", "error", { reason: goto.message });
+    if (!wasSuperseded(goto)) report("loiterRejected", "error", { reason: goto.message });
     return;
   }
   superviseGuidedTarget(

@@ -51,6 +51,7 @@ import { PLACE_CLASSES, parseMission, parseMissionDetour, parseMissionStall, par
 import type { MissionDetour, MissionStall, MissionState, PlaceClass, ReturnRoute, RouteCheck } from "./cockpit-mission";
 import { parseSimClock, type SimClock } from "./sim-clock";
 import { AVOID_STATES, type AvoidState } from "./cockpit-ar";
+import { AGL_SOURCES, type AglSource } from "./nav-types";
 
 export type {
   BatteryReserve,
@@ -260,10 +261,10 @@ export interface PilotState {
   returnRoute: ReturnRoute | null;
   /** Pilot actions this agent accepts from a surface (e.g. `goto`). */
   surfaceOps: string[];
-  /** Height above ground, from a fresh downward rangefinder or the EKF
-   *  height above home. */
+  /** Height above ground: from the downward rangefinder, the last ground it
+   *  measured, or the EKF height above home (`AglSource`). */
   aglM: number | null;
-  aglSource: "rangefinder" | "home" | null;
+  aglSource: AglSource | null;
   /** FC STATUSTEXT at WARNING or worse from the last 30 s, newest first. */
   statustext: FcStatusText[];
   /** The setup step a tuning flight is on (owner `tuning`), or null. */
@@ -409,7 +410,7 @@ export function parsePilotState(raw: unknown): PilotState | null {
     returnRoute: parseReturnRoute(p.return_route),
     surfaceOps: Array.isArray(p.surface_ops) ? p.surface_ops.filter((o): o is string => typeof o === "string") : [],
     aglM: num(p.agl_m),
-    aglSource: oneOf(p.agl_source, ["rangefinder", "home"] as const),
+    aglSource: oneOf(p.agl_source, AGL_SOURCES),
     statustext: parseStatusText(p.statustext),
     setupStep: str(p.setup_step),
     fcFailsafe: p.fc_failsafe === true,

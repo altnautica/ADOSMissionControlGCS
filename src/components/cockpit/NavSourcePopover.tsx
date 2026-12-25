@@ -51,7 +51,7 @@ const FLAG_WORDS = [
 /** EK3_SRC value → spec key; values the table does not name read as no data. */
 const SOURCE_KEY: Readonly<Record<string, string>> = {
   "0": "controls.action.none",
-  "1": "agl.source.baro",
+  "1": "nav_source.src.baro",
   "2": "nav_source.src.rangefinder",
   "3": "nav_source.gps",
   "4": "nav_source.src.beacon",

@@ -37,7 +37,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("../use-swarm-slot-rows", () => ({ useSwarmSlotRows: () => h.slotRows }));
 vi.mock("@/hooks/use-fleet-config-write", () => {
-  const writer = { pending: false, reachable: (ids: string[]) => ids, writeValue: vi.fn() };
+  const writer = { pending: false, reachable: (ids: string[]) => ids, readConfig: async () => ({}), writeValue: vi.fn() };
   return { useFleetConfigWrite: () => writer };
 });
 vi.mock("@/components/command/nodes-view/use-node-command-lane", () => ({ useNodeCommandLane: () => ({}) }));

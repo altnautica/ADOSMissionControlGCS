@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { refusalText } from "@/lib/hud/refusal";
 import { decodeAgentCommandOutcome } from "@/lib/agent/agent-client/system/commands";
 
 describe("pilot command outcome", () => {
@@ -28,9 +29,18 @@ describe("pilot command outcome", () => {
       acknowledged: true,
       accepted: false,
       resultCode: null,
-      message: "pilot refused rth: no_home",
+      message: refusalText("no_home"),
     });
   });
+
+  it.each(["firmware_unsupported", "vehicle_class", "operator_hold", "person_near", "swarm_motion_locked", "no_fc"])(
+    "words %s, never the bare code",
+    (code) => {
+      const { message } = decodeAgentCommandOutcome({ status: "error", via: "pilot", message: `pilot refused swarm_resume: ${code}` });
+      expect(message).toBe(refusalText(code));
+      expect(message).not.toMatch(/_|^Refused/);
+    },
+  );
 
   it("still reads a body with neither an ack nor the pilot's verdict as unacknowledged", () => {
     expect(decodeAgentCommandOutcome({ status: "ok" })).toMatchObject({ acknowledged: false, accepted: false });

@@ -15,7 +15,7 @@ export function followState(over: Partial<FollowState> = {}): FollowState {
     ],
     targetSpeedMps: 1.4,
     aglM: 4.1,
-    aglSource: "rng",
+    aglSource: "rangefinder",
     heightSetpointM: 6,
     heightLowered: false,
     heightReason: null,

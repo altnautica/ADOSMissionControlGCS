@@ -6,7 +6,8 @@
  * true`); the value was rejected (200 with `{error}` in the body); the value
  * failed the field's schema (422 `{detail: {error: {code: "E_VALIDATION", key,
  * messages}}}`); the value broke a cross-field rule (422 `{error: "E_INVALID",
- * field, message}`); or the config file could not be written (500 with
+ * field, message}`); the mode is one the node keeps locked (422 `{error:
+ * "swarm_motion_locked", field, message}`); or the config file could not be written (500 with
  * `persisted: false` and the agent's `persist_error`). Only the first took
  * effect.
  *
@@ -20,6 +21,10 @@
  */
 
 import { agentRefusal, refusalSentence } from "@/lib/agent/agent-client/transport";
+import { refusalText } from "@/lib/hud/refusal";
+
+/** The refusal code of a swarm mode the node keeps locked. */
+export const SWARM_MOTION_LOCKED = "swarm_motion_locked";
 
 /** One key of a config write. The agent reads text as the field's own type. */
 export interface ConfigChange {
@@ -62,7 +67,7 @@ export function configWriteRefusalBody(body: unknown): ConfigWriteResult | null 
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   // A JSON object body; every field is read optionally and type-checked.
   const row = body as ConfigWriteResult;
-  if (row.persisted === false) return row;
+  if (row.persisted === false || row.error === SWARM_MOTION_LOCKED) return row;
   const code = agentRefusal(row)?.code;
   return code === "E_INVALID" || code === "E_VALIDATION" || code === "E_REDACTED_SENTINEL" ? row : null;
 }
@@ -86,6 +91,7 @@ export function configWriteFailure(
       ? `${PERSIST_FAILED_MESSAGE} (node reported: ${reason})`
       : PERSIST_FAILED_MESSAGE;
   }
+  if (res.error === SWARM_MOTION_LOCKED) return refusalText(SWARM_MOTION_LOCKED);
   const refusal = agentRefusal(res);
   return refusal && (refusalSentence(refusal) ?? "The node refused this value.");
 }

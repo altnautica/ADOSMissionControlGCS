@@ -104,6 +104,11 @@ export interface NodeCommandSink extends SkillProtocol {
    * True when a result carries the vehicle's own acknowledgement.
    */
   readonly reportsVehicleAck: boolean;
+  /**
+   * Hand the vehicle back to its swarm after the operator took it, through the
+   * node's agent. Null when no agent lane reaches the node.
+   */
+  readonly resumeSwarm: (() => Promise<CommandResult>) | null;
   /** Whether this transport can carry `method` at all. */
   supports(method: keyof SkillProtocol): boolean;
 }

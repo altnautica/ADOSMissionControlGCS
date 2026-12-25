@@ -19,6 +19,11 @@ import { useFollowMeStore } from "@/stores/follow-me-store";
 import { useGcsLocationStore } from "@/stores/gcs-location-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 
+vi.mock("@/lib/terrain/terrain-provider", async (original) => ({
+  ...(await original<typeof import("@/lib/terrain/terrain-provider")>()),
+  getElevations: async (points: unknown[]) => points.map(() => 860),
+}));
+
 const DRONE = "drone-follow-device";
 const ON_GROUND = 1;
 const IN_AIR = 2;
@@ -116,7 +121,7 @@ describe("follow this device", () => {
     ["location access is refused", () => location("denied"), "permission"],
     ["no fix arrives", () => location("prompt"), "noFix"],
     ["the fix is old", () => location("granted", 5, 60_000), "noFix"],
-    ["the fix is imprecise", () => location("granted", 800), "accuracy"],
+    ["the fix is imprecise", () => location("granted", 11), "accuracy"],
   ] as const)("refuses before the sheet opens when %s", async (_name, arrange, reason) => {
     arrange();
     await activate("follow-device", ctx());

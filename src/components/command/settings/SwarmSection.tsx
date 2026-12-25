@@ -6,7 +6,8 @@
  * takes part, the formation it starts with, the flocking weights and the
  * collision-avoidance envelope. The gains are stored as whole percentages of
  * the weight the runtime applies (40 means 0.40). Turning participation on and
- * changing the separation envelope are confirmed; participation cannot be
+ * changing the separation envelope are confirmed; the modes that move the
+ * aircraft are listed but locked while the node's experimental motion is off; participation cannot be
  * turned on while the aircraft may be armed. The mode ladder is a fact about
  * the runtime, so it is listed and never offered as a control.
  * @license GPL-3.0-only
@@ -16,9 +17,12 @@ import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import {
+  SWARM_COMMAND_MODES,
   SWARM_CONFIG_KEYS,
   SWARM_FORMATIONS,
   gainPercentToFloat,
+  swarmModeLocked,
+  type SwarmCommandMode,
 } from "@/lib/swarm/config-keys";
 import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -43,6 +47,13 @@ const PRECEDENCE_LEVELS = [
   "precedenceHold",
 ] as const;
 
+/** Each mode reads by the name it has on the precedence ladder. */
+const MODE_LABEL: Record<SwarmCommandMode, string> = {
+  hold: "precedenceHold",
+  flocking: "precedenceFlocking",
+  formation: "precedenceFormation",
+};
+
 export function SwarmSection({ droneId }: {
   /** The aircraft this page configures; its arm state gates the enable. */
   droneId: string;
@@ -56,6 +67,13 @@ export function SwarmSection({ droneId }: {
   const block = useNodeRegistryStore(() => armedBlock(droneId));
   const isOff = readConfigPath(config, SWARM_CONFIG_KEYS.enabled) !== true;
   const enableBlocked = isOff && block !== null;
+
+  const experimentalMotion = readConfigPath(config, SWARM_CONFIG_KEYS.experimentalMotion);
+  const modeOptions = SWARM_COMMAND_MODES.map((value) => {
+    const disabled = swarmModeLocked(value, experimentalMotion);
+    return { value, label: t(MODE_LABEL[value]), disabled, description: disabled ? t("modeLocked") : undefined };
+  });
+  const modesLocked = config !== null && modeOptions.some((o) => o.disabled);
 
   const gain = (configKey: string, name: "cohesion" | "alignment" | "separationGain") => {
     const applied = gainPercentToFloat(readConfigPath(config, configKey));
@@ -104,6 +122,12 @@ export function SwarmSection({ droneId }: {
         {enableBlocked && (
           <p role="status" className="text-xs text-status-warning">
             {tLock(block === "armed" ? "hard" : "hardUnknown")}
+          </p>
+        )}
+        <ConfigSelectField configKey={SWARM_CONFIG_KEYS.mode} label={t("modeLabel")} help={t("modeHint")} options={modeOptions} />
+        {modesLocked && (
+          <p data-testid="swarm-modes-locked" className="text-xs text-text-secondary">
+            {t("modeLocked")}
           </p>
         )}
         {/* A closed set: a name outside it produces no formation at all. */}

@@ -901,7 +901,16 @@
       "formationConfirmMessage": "将向所选 {total} 个机位中的 {ready} 个写入{formation}：{names}",
       "formationDone": "{formation} 已保存到 {count} 个时隙。各无人机的集群控制器会在几秒内读取该队形，并在编队模式下按其飞行。",
       "formationPartial": "队形已保存到 {done} 个时隙，共 {total} 个。",
-      "moreNames": "还有 {count} 项"
+      "moreNames": "还有 {count} 项",
+      "motionLocked": "队形和集群飞行仍为实验功能，已锁定。集群保持位置。",
+      "motionLockedSome": "所选无人机中有 {count} 架锁定了队形和集群飞行。",
+      "motionUnread": "尚未读取所选无人机的集群设置。",
+      "resumeSwarm": "恢复集群",
+      "resumeSwarmHint": "将操作员接管的无人机交还给集群。",
+      "resumeConfirmTitle": "在所选机位上恢复集群?",
+      "resumeConfirmMessage": "集群可以再次移动这些无人机。将发送到所选 {total} 个机位中的 {ready} 个。",
+      "resumeDone": "已将 {count} 架无人机交还给集群。",
+      "resumePartial": "已将 {total} 架中的 {done} 架无人机交还给集群。{failures}"
     },
     "broadcast": {
       "arm": "全体广播",
@@ -1908,6 +1917,12 @@
       "enableConfirmTitle": "开启集群参与?",
       "enableConfirmMessage": "几秒内，只要此飞行器已解锁、处于 GUIDED 模式并能收到另一架无人机的信号，节点就可以对其发出指令。飞行器可能会横向移动或爬升，以保持队形或间隔。",
       "enableConfirmAction": "开启集群",
+      "modeLabel": "集群模式",
+      "modeHint": "集群的飞行方式。保持间隔始终优先。",
+      "modeLocked": "队形和集群飞行仍为实验功能，已锁定。集群保持位置。",
+      "modeConfirmTitle": "更改集群模式?",
+      "modeConfirmMessage": "几秒之内，只要飞机已解锁、处于 GUIDED 并能收到另一架无人机的信号，就会开始随集群移动。",
+      "modeConfirmAction": "更改模式",
       "formationLabel": "默认队形",
       "formationHint": "The formation preset the node starts with.",
       "formation_line": "横队",
@@ -8295,7 +8310,7 @@
       "effect": "无人机跟随此设备的位置",
       "confirm": {
         "title": "{drone} 跟随此设备",
-        "message": "无人机会飞到此设备所在位置并持续跟随，保持在返航点上方 {altitude} m。它不会避障。再次按同一按钮即可停止。",
+        "message": "无人机会飞到距此设备至少 10 m 的位置（位于其飞来的一侧）并持续跟随，保持在返航点上方 {altitude} m。地面升高处，离地高度会更小。它不会避障。再次按同一按钮即可停止。",
         "button": "跟随此设备"
       },
       "refused": {
@@ -8307,8 +8322,10 @@
         "permission": "此浏览器无权读取本设备的位置",
         "unavailable": "本设备没有位置来源",
         "noFix": "本设备当前没有位置信息",
-        "accuracy": "本设备的位置精度不足，误差必须在 50 m 以内。",
-        "pilotControl": "ADOS Pilot 正在控制。请先将控制权交给飞控。"
+        "accuracy": "本设备的位置精度不足，误差必须在 10 m 以内。",
+        "pilotControl": "ADOS Pilot 正在控制。请先将控制权交给飞控。",
+        "terrainLow": "无人机下方或其在此设备旁的位置下方，离地不足 8 m",
+        "terrainUnknown": "此处的地面高度未知。请连接互联网以加载地形数据。"
       },
       "stopped": {
         "disconnected": "已停止跟随本设备：无人机连接已断开",
@@ -8321,7 +8338,9 @@
         "fixStale": "已停止跟随本设备：本设备的位置已过期",
         "locationOff": "已停止跟随本设备：已失去位置访问权限",
         "refused": "已停止跟随本设备：无人机未接受目标",
-        "pilotControl": "已停止跟随本设备：ADOS Pilot 已接管控制"
+        "pilotControl": "已停止跟随本设备：ADOS Pilot 已接管控制",
+        "terrainLow": "已停止跟随本设备：离地不足 8 m。无人机停留在原处。",
+        "terrainUnknown": "已停止跟随本设备：地面高度未知。无人机停留在原处。"
       }
     }
   },

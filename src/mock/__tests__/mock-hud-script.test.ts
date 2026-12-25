@@ -123,7 +123,7 @@ describe("scriptFollow", () => {
     expect(f.rangeM).toBeLessThan(12);
     expect(f.rangeSigmaM).toBeGreaterThan(0);
     expect(f.rangeCues.map((c) => c.kind)).toEqual(["ground", "box_height", "lidar"]);
-    expect(f.aglSource).toBe("rng");
+    expect(f.aglSource).toBe("rangefinder");
     expect(f.reacquireMode).toBe("smart");
     expect(f.pipelineLatencyMs).toBeGreaterThan(0);
     expect(f.bearingDeg).not.toBeNull();
@@ -154,7 +154,7 @@ describe("scriptFollow", () => {
     expect(a.predictedPathNe![0]).toEqual(a.targetNed);
   });
 
-  it("searches on-frame first, then off-frame to the side on baro AGL, from the vantage point", () => {
+  it("searches on-frame first, then off-frame to the side on a held AGL, from the vantage point", () => {
     const ring = scriptFollow(21, CTX);
     expect(ring.phase).toBe("searching");
     expect(ring.predictedBbox).not.toBeNull();
@@ -164,7 +164,7 @@ describe("scriptFollow", () => {
     const off = scriptFollow(23, CTX);
     expect(off.predictedBbox).toBeNull();
     expect(off.bearingDeg).toBeCloseTo(162);
-    expect(off.aglSource).toBe("baro");
+    expect(off.aglSource).toBe("held");
     expect(off.searchStep).toBe(2);
   });
 

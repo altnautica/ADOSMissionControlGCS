@@ -901,7 +901,16 @@
       "formationConfirmMessage": "{formation} akan ditulis ke {ready} dari {total} slot terpilih: {names}",
       "formationDone": "{formation} disimpan di {count} slot. Pengontrol swarm tiap drone mengambilnya dalam beberapa detik dan menerbangkannya selama dalam mode formasi.",
       "formationPartial": "Formasi disimpan di {done} dari {total} slot.",
-      "moreNames": "+{count} lainnya"
+      "moreNames": "+{count} lainnya",
+      "motionLocked": "Formasi dan flocking dikunci selama masih eksperimental. Swarm menahan posisi.",
+      "motionLockedSome": "{count} drone terpilih mengunci formasi dan flocking.",
+      "motionUnread": "Pengaturan swarm drone terpilih belum dibaca.",
+      "resumeSwarm": "Lanjutkan swarm",
+      "resumeSwarmHint": "Kembalikan drone yang diambil alih operator ke swarm.",
+      "resumeConfirmTitle": "Lanjutkan swarm pada slot terpilih?",
+      "resumeConfirmMessage": "Swarm dapat menggerakkan drone ini lagi. Dikirim ke {ready} dari {total} slot terpilih.",
+      "resumeDone": "{count} drone dikembalikan ke swarm.",
+      "resumePartial": "{done} dari {total} drone dikembalikan ke swarm. {failures}"
     },
     "broadcast": {
       "arm": "Siaran",
@@ -1908,6 +1917,12 @@
       "enableConfirmTitle": "Aktifkan partisipasi swarm?",
       "enableConfirmMessage": "Dalam beberapa detik, node dapat memberi perintah ke pesawat ini setiap kali pesawat dalam keadaan arming, dalam mode GUIDED, dan menerima sinyal drone lain. Pesawat dapat bergerak ke samping atau naik untuk menjaga formasi atau jarak pisah.",
       "enableConfirmAction": "Aktifkan swarm",
+      "modeLabel": "Mode swarm",
+      "modeHint": "Yang diterbangkan swarm. Jarak aman selalu didahulukan.",
+      "modeLocked": "Formasi dan flocking dikunci selama masih eksperimental. Swarm menahan posisi.",
+      "modeConfirmTitle": "Ubah mode swarm?",
+      "modeConfirmMessage": "Dalam beberapa detik pesawat mulai bergerak bersama swarm setiap kali armed, dalam GUIDED, dan mendengar drone lain.",
+      "modeConfirmAction": "Ubah mode",
       "formationLabel": "Formasi default",
       "formationHint": "The formation preset the node starts with.",
       "formation_line": "Garis",
@@ -8295,7 +8310,7 @@
       "effect": "Drone mengikuti posisi perangkat ini",
       "confirm": {
         "title": "{drone} mengikuti perangkat ini",
-        "message": "Drone terbang ke lokasi perangkat ini dan terus mengikutinya, dengan menahan ketinggian {altitude} m di atas rumah. Drone tidak menghindari rintangan. Tekan tombol yang sama untuk berhenti.",
+        "message": "Drone terbang ke titik yang berjarak minimal 10 m dari perangkat ini, di sisi arah datangnya, dan terus mengikutinya, dengan menahan ketinggian {altitude} m di atas rumah. Di tempat tanah menanjak, drone lebih dekat ke tanah. Drone tidak menghindari rintangan. Tekan tombol yang sama untuk berhenti.",
         "button": "Ikuti perangkat ini"
       },
       "refused": {
@@ -8307,8 +8322,10 @@
         "permission": "Browser ini tidak diizinkan membaca lokasi perangkat ini",
         "unavailable": "Perangkat ini tidak memiliki sumber lokasi",
         "noFix": "Tidak ada lokasi terkini untuk perangkat ini",
-        "accuracy": "Lokasi perangkat ini kurang akurat. Akurasinya harus dalam 50 m.",
-        "pilotControl": "ADOS Pilot memegang kendali. Serahkan kendali ke flight controller dahulu."
+        "accuracy": "Lokasi perangkat ini kurang akurat. Akurasinya harus dalam 10 m.",
+        "pilotControl": "ADOS Pilot memegang kendali. Serahkan kendali ke flight controller dahulu.",
+        "terrainLow": "Tanah berjarak kurang dari 8 m di bawah drone atau di bawah posisinya di dekat perangkat ini",
+        "terrainUnknown": "Ketinggian tanah di sini tidak diketahui. Sambungkan ke internet untuk memuat data medan."
       },
       "stopped": {
         "disconnected": "Berhenti mengikuti perangkat ini: koneksi drone diputus",
@@ -8321,7 +8338,9 @@
         "fixStale": "Berhenti mengikuti perangkat ini: lokasinya tidak lagi terkini",
         "locationOff": "Berhenti mengikuti perangkat ini: akses lokasi hilang",
         "refused": "Berhenti mengikuti perangkat ini: drone tidak menerima target",
-        "pilotControl": "Berhenti mengikuti perangkat ini: ADOS Pilot mengambil kendali"
+        "pilotControl": "Berhenti mengikuti perangkat ini: ADOS Pilot mengambil kendali",
+        "terrainLow": "Berhenti mengikuti perangkat ini: tanah berjarak kurang dari 8 m di bawah. Drone bertahan di tempatnya.",
+        "terrainUnknown": "Berhenti mengikuti perangkat ini: ketinggian tanah tidak diketahui. Drone bertahan di tempatnya."
       }
     }
   },

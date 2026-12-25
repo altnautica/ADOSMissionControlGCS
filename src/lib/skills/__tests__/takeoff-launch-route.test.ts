@@ -38,7 +38,10 @@ function ctx() {
 
 let sent: Array<{ name: string; id: string; args?: Record<string, unknown> }> = [];
 
-function pilotOn(controlMode: "ados" | "fc_manual" | "elrs") {
+/** The pilot's state as far as the take-off route reads it. */
+const flies = (ok: boolean) => ({ readiness: [{ id: "position", ok: true }, { id: "firmware", ok }] });
+
+function pilotOn(controlMode: "ados" | "fc_manual" | "elrs", data: unknown = flies(true)) {
   setPilotSender(((f: { op: string; name: string; id: string; args?: Record<string, unknown> }) => {
     if (f.op !== "action") return true;
     sent.push({ name: f.name, id: f.id, args: f.args });
@@ -46,7 +49,7 @@ function pilotOn(controlMode: "ados" | "fc_manual" | "elrs") {
     return true;
   }) as never, "d1");
   usePilotLinkStore.getState().set({ controlMode });
-  useNavStreamStore.setState({ byDrone: { d1: { pilot: { data: null, receivedAt: Date.now() } } } as never });
+  useNavStreamStore.setState({ byDrone: { d1: { pilot: { data, receivedAt: Date.now() } } } as never });
 }
 
 describe("take-off route", () => {
@@ -66,6 +69,19 @@ describe("take-off route", () => {
     expect(r).toMatchObject({ success: true });
     expect(arm).not.toHaveBeenCalled();
     expect(takeoff).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["does not fly the firmware", flies(false)],
+    ["does not report the firmware item", { readiness: [{ id: "position", ok: true }] }],
+    ["has sent no state", null],
+  ])("arms and takes off on the flight controller when the pilot %s", async (_why, data) => {
+    pilotOn("fc_manual", data);
+    const { c, arm, takeoff } = ctx();
+    await takeoffSkill.activate(c, { altitudeM: 7 });
+    expect(sent).toEqual([]);
+    expect(arm).toHaveBeenCalledOnce();
+    expect(takeoff).toHaveBeenCalledWith(7);
   });
 
   it("arms and takes off on the flight controller without a pilot", async () => {
@@ -99,9 +115,16 @@ describe("take-off route", () => {
     expect(disarm).toHaveBeenCalledOnce();
   });
 
+  it("does not disarm after a newer command replaced the climb", async () => {
+    const { c, takeoff, disarm } = ctx();
+    takeoff.mockResolvedValueOnce({ success: false, resultCode: -1, message: "superseded" });
+    await takeoffSkill.activate(c, { altitudeM: 7 });
+    expect(disarm).not.toHaveBeenCalled();
+  });
+
   it("falls back to the flight controller when the pilot stopped answering", async () => {
     pilotOn("fc_manual");
-    useNavStreamStore.setState({ byDrone: { d1: { pilot: { data: null, receivedAt: Date.now() - 60_000 } } } as never });
+    useNavStreamStore.setState({ byDrone: { d1: { pilot: { data: flies(true), receivedAt: Date.now() - 60_000 } } } as never });
     const { c, arm, takeoff } = ctx();
     await takeoffSkill.activate(c, { altitudeM: 7 });
     expect(sent).toEqual([]);

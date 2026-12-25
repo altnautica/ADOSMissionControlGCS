@@ -61,6 +61,7 @@ export const SETTING_PLACES: ReadonlyMap<string, SettingPlace> = new Map([
   }),
   ...at("swarm", "nodeSettings.swarm", {
     [SWARM_CONFIG_KEYS.enabled]: "enabledLabel",
+    [SWARM_CONFIG_KEYS.mode]: "modeLabel",
     [SWARM_CONFIG_KEYS.formation]: "formationLabel",
     [SWARM_CONFIG_KEYS.spacing]: "spacingLabel",
     [SWARM_CONFIG_KEYS.separationRadiusM]: "sepRadiusLabel",

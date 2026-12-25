@@ -5,8 +5,8 @@
  * @description The bottom row (cockpit spec `layout.json` `bottom_row`):
  * D (distance to home), H (height above home), H.S (horizontal speed), V.S
  * (vertical speed) and AGL (height above the ground: the ADOS pilot's
- * rangefinder `agl_m`, else a downward range finder, else the terrain
- * report). Values come from fresh samples only, except the latched home
+ * `agl_m` over measured ground, dimmed and named in its title while that
+ * ground is only held, else a downward range finder, else the terrain report). Values come from fresh samples only, except the latched home
  * position; a value with no source shows the no-data glyph. While the pilot
  * state is stale (`pilotFresh`) AGL reads no data, dimmed, whatever its
  * source. Where the row is too narrow for all five without them touching
@@ -89,7 +89,7 @@ export const BottomRow = memo(function BottomRow({ droneId }: { droneId: string 
     cells.push(
       { key: "hs", label: specString("cockpit.readout.hspeed"), value: speed(v.hSpeedMps), title: specString("cockpit.readout.hspeed_title") },
       { key: "vs", label: specString("cockpit.readout.vspeed"), value: speed(v.vSpeedMps, true), title: specString("cockpit.readout.vspeed_title") },
-      { key: "agl", label: specString("cockpit.readout.agl"), value: height(v.aglM), title: specString("cockpit.readout.agl_title"), stale: pilotStale },
+      { key: "agl", label: specString("cockpit.readout.agl"), value: height(v.aglM), title: v.aglHeld ? `${specString("cockpit.readout.agl_title")} · ${specString("agl.source.held")}` : specString("cockpit.readout.agl_title"), stale: pilotStale || v.aglHeld },
     );
   }
   return (

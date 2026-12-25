@@ -19,6 +19,7 @@ import {
   sticksRouteToPilot,
   type PilotActionName,
 } from "@/lib/input/pilot-stream";
+import type { PilotState } from "@/lib/hud/cockpit-frames";
 import { pilotFresh } from "@/lib/hud/pilot-fresh";
 import { fcFailsafeActive } from "../flight-facts";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
@@ -197,14 +198,21 @@ export function viaPilot(ctx: SkillContext): boolean {
   return pilotLive(ctx.droneId) || lastResortPath(ctx) === null;
 }
 
+/** Whether the pilot flies this drone's firmware: its `firmware` readiness item
+ * is reported and ok. */
+export function pilotFliesFirmware(pilot: Pick<PilotState, "readiness"> | null | undefined): boolean {
+  return pilot?.readiness.some((r) => r.id === "firmware" && r.ok) ?? false;
+}
+
 /**
  * True when a take-off for this drone goes to its pilot as `launch`: an open
- * pilot stream in any control mode, so the pilot's supervised lift-off flies
- * it. A stalled pilot loses the take-off to the flight controller whenever
- * `fcPath` says one exists.
+ * pilot stream in any control mode, on a firmware the pilot flies, so the
+ * pilot's supervised lift-off flies it. A stalled pilot loses the take-off to
+ * the flight controller whenever `fcPath` says one exists.
  */
 export function launchViaPilot(droneId: string, fcPath: boolean): boolean {
   if (!pilotStreamOpen(droneId)) return false;
+  if (!pilotFliesFirmware(useNavStreamStore.getState().byDrone[droneId]?.pilot?.data)) return false;
   return pilotLive(droneId) || !fcPath;
 }
 

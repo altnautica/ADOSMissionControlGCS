@@ -64,7 +64,7 @@ describe("FollowRangePanel", () => {
   it("shows all five rows at expanded with cues, latency and mode", () => {
     useNavStreamStore
       .getState()
-      .setFollow(DRONE, followState({ pipelineLatencyMs: 300, aglSource: "baro", phase: "predicting" }));
+      .setFollow(DRONE, followState({ pipelineLatencyMs: 300, aglSource: "ekf", phase: "predicting" }));
     renderPanel("expanded");
     expect(rows()).toEqual(["range", "interval", "geometry", "cues"]);
     const geometry = document.querySelector("[data-row='geometry']")?.textContent ?? "";
@@ -83,7 +83,7 @@ describe("FollowRangePanel", () => {
     const lat = screen.getByText("LAT 300 ms");
     expect(lat.getAttribute("style")).toContain("--hud-warn");
     // The bottom row owns the height above the ground; the panel never repeats it.
-    expect(screen.queryByText("BARO")).toBeNull();
+    expect(screen.queryByText("HOME")).toBeNull();
     expect(document.body.textContent).not.toContain("AGL");
     expect(screen.getByText("Smart")).toBeTruthy();
     expect(screen.getByText("Predicting").getAttribute("style")).toContain("--hud-coast");

@@ -5,9 +5,9 @@
  * @description Fans one agent-config write across a selection of nodes and
  * reports a per-node outcome.
  *
- * Why config and not a command: `AGENT_COMMAND_NAMES` is a closed nine-verb
- * catalog the agent enforces with a 400 before any frame leaves the browser, and
- * a formation or swarm-mode change is not one of those nine. The config path
+ * Why config and not a command: `AGENT_COMMAND_NAMES` is a closed catalog the
+ * agent enforces with a 400 before any frame leaves the browser, and a formation
+ * or swarm-mode change is not in it. The config path
  * already carries all three transports (direct LAN client, the server-side
  * `/api/lan-pair/config` proxy, and the cloud pairing record behind it), so a
  * fleet directive rides it with no agent-side catalog change.
@@ -31,6 +31,7 @@ import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { isDemoMode } from "@/lib/utils";
 import {
   directClientForNode,
+  getConfigViaAccess,
   resolveConfigAccess,
   resolveConfigProxyTarget,
   setConfigValueViaAccess,
@@ -174,6 +175,9 @@ export async function writeConfigForNodes(
 export interface FleetConfigWriter {
   /** The subset of `deviceIds` the config path reaches right now. */
   reachable: (deviceIds: readonly string[]) => string[];
+  /** Read one node's config document. Rejects when no path reaches it or it
+   * does not answer. */
+  readConfig: (deviceId: string) => Promise<Record<string, unknown>>;
   /** Fan one key across the selection. Resolves with per-node outcomes. */
   writeValue: (
     key: string,
@@ -216,6 +220,18 @@ export function useFleetConfigWrite(): FleetConfigWriter {
     [transport, demo],
   );
 
+  const readConfig = useCallback(
+    async (deviceId: string): Promise<Record<string, unknown>> => {
+      if (demo) {
+        // DEMO-MODE BRANCH: the one shared demo document, as `writeValue` uses.
+        const { getMockConfig } = await import("@/mock/agent/config");
+        return getMockConfig();
+      }
+      return getConfigViaAccess(resolveFleetConfigAccess(deviceId, transport));
+    },
+    [transport, demo],
+  );
+
   const writeValue = useCallback(
     async (key: string, value: string, deviceIds: readonly string[]) => {
       setPending(true);
@@ -245,5 +261,5 @@ export function useFleetConfigWrite(): FleetConfigWriter {
     [transport, demo],
   );
 
-  return { reachable, writeValue, pending };
+  return { reachable, readConfig, writeValue, pending };
 }

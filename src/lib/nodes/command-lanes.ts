@@ -147,6 +147,7 @@ export function makeSink(
   return {
     transport,
     reportsVehicleAck,
+    resumeSwarm: () => dispatch("swarmResume", []),
     supports: (method) => AGENT_COMMAND_FOR[method] !== null,
     arm: () => run("arm"),
     disarm: () => run("disarm"),
@@ -190,6 +191,7 @@ export function makeDirectFcSink(protocol: SkillProtocol, droneId: string): Node
   return {
     transport: "direct-fc",
     reportsVehicleAck: true,
+    resumeSwarm: null,
     supports: () => true,
     arm: () => protocol.arm(),
     disarm: () => protocol.disarm(),

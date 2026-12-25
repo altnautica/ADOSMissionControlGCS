@@ -901,7 +901,16 @@
       "formationConfirmMessage": "{formation} will be written to {ready} of {total} selected slots: {names}",
       "formationDone": "{formation} saved on {count} slots. Each drone's swarm controller picks it up within a few seconds and flies it while in formation mode.",
       "formationPartial": "Formation saved on {done} of {total} slots.",
-      "moreNames": "+{count} more"
+      "moreNames": "+{count} more",
+      "motionLocked": "Formation and flocking are locked while they are experimental. The swarm holds position.",
+      "motionLockedSome": "{count} selected drones keep formation and flocking locked.",
+      "motionUnread": "The swarm settings of the selected drones have not been read yet.",
+      "resumeSwarm": "Resume swarm",
+      "resumeSwarmHint": "Hand drones the operator took control of back to the swarm.",
+      "resumeConfirmTitle": "Resume the swarm on the selected slots?",
+      "resumeConfirmMessage": "The swarm may move these drones again. This goes to {ready} of {total} selected slots.",
+      "resumeDone": "{count} drones handed back to the swarm.",
+      "resumePartial": "{done} of {total} drones handed back to the swarm. {failures}"
     },
     "broadcast": {
       "arm": "Broadcast",
@@ -1908,6 +1917,12 @@
       "enableConfirmTitle": "Turn on swarm participation?",
       "enableConfirmMessage": "Within a few seconds the node can command this aircraft whenever it is armed, in GUIDED and hears another drone. It can move sideways or climb to keep formation or separation.",
       "enableConfirmAction": "Turn on swarm",
+      "modeLabel": "Swarm mode",
+      "modeHint": "What the swarm flies. Separation always comes first.",
+      "modeLocked": "Formation and flocking are locked while they are experimental. The swarm holds position.",
+      "modeConfirmTitle": "Change the swarm mode?",
+      "modeConfirmMessage": "Within a few seconds the aircraft starts moving with the swarm whenever it is armed, in GUIDED and hears another drone.",
+      "modeConfirmAction": "Change mode",
       "formationLabel": "Default formation",
       "formationHint": "The formation preset the node starts with. Only these five exist; anything else produces no formation at all.",
       "formation_line": "Line",
@@ -8340,7 +8355,7 @@
       "effect": "The drone follows the position of this device",
       "confirm": {
         "title": "{drone} follows this device",
-        "message": "The drone flies to where this device is and keeps following it, holding {altitude} m above home. It does not avoid obstacles. Press the same button to stop.",
+        "message": "The drone flies to a point at least 10 m from this device, on the side it comes from, and keeps following, holding {altitude} m above home. Where the ground rises, it is closer to the ground than that. It does not avoid obstacles. Press the same button to stop.",
         "button": "Follow this device"
       },
       "refused": {
@@ -8352,8 +8367,10 @@
         "permission": "This browser is not allowed to read the location of this device",
         "unavailable": "This device has no location source",
         "noFix": "No current location for this device",
-        "accuracy": "The location of this device is not accurate enough. It must be within 50 m.",
-        "pilotControl": "ADOS Pilot has control. Hand control to the flight controller first."
+        "accuracy": "The location of this device is not accurate enough. It must be within 10 m.",
+        "pilotControl": "ADOS Pilot has control. Hand control to the flight controller first.",
+        "terrainLow": "The ground is less than 8 m below the drone or below its place beside this device",
+        "terrainUnknown": "The height of the ground here is not known. Connect to the internet to load terrain data."
       },
       "stopped": {
         "disconnected": "Stopped following this device: the drone was disconnected",
@@ -8366,7 +8383,9 @@
         "fixStale": "Stopped following this device: its location is no longer current",
         "locationOff": "Stopped following this device: location access was lost",
         "refused": "Stopped following this device: the drone did not accept the target",
-        "pilotControl": "Stopped following this device: ADOS Pilot took control"
+        "pilotControl": "Stopped following this device: ADOS Pilot took control",
+        "terrainLow": "Stopped following this device: the ground is less than 8 m below. The drone holds where it is.",
+        "terrainUnknown": "Stopped following this device: the height of the ground is not known. The drone holds where it is."
       }
     }
   },

@@ -901,7 +901,16 @@
       "formationConfirmMessage": "{formation} sera écrite sur {ready} des {total} emplacements sélectionnés : {names}",
       "formationDone": "{formation} : enregistrement effectué sur {count} slots. Le contrôleur d’essaim de chaque drone la prend en compte en quelques secondes et l’exécute en vol tant qu’il est en mode formation.",
       "formationPartial": "Formation enregistrée sur {done} slots sur {total}.",
-      "moreNames": "+{count} de plus"
+      "moreNames": "+{count} de plus",
+      "motionLocked": "La formation et le vol en essaim sont verrouillés tant qu’ils sont expérimentaux. L’essaim maintient sa position.",
+      "motionLockedSome": "{count} drones sélectionnés gardent la formation et le vol en essaim verrouillés.",
+      "motionUnread": "Les réglages d’essaim des drones sélectionnés n’ont pas encore été lus.",
+      "resumeSwarm": "Reprendre l’essaim",
+      "resumeSwarmHint": "Rendre à l’essaim les drones dont l’opérateur a pris le contrôle.",
+      "resumeConfirmTitle": "Reprendre l’essaim sur les emplacements sélectionnés ?",
+      "resumeConfirmMessage": "L’essaim pourra de nouveau déplacer ces drones. Envoi à {ready} des {total} emplacements sélectionnés.",
+      "resumeDone": "{count} drones rendus à l’essaim.",
+      "resumePartial": "{done} drones sur {total} rendus à l’essaim. {failures}"
     },
     "broadcast": {
       "arm": "Diffusion",
@@ -1908,6 +1917,12 @@
       "enableConfirmTitle": "Activer la participation à l’essaim ?",
       "enableConfirmMessage": "En quelques secondes, le nœud peut commander cet aéronef dès lors qu’il est armé, en GUIDED et qu’il capte un autre drone. L’aéronef peut se déplacer latéralement ou monter pour maintenir la formation ou la séparation.",
       "enableConfirmAction": "Activer l’essaim",
+      "modeLabel": "Mode d’essaim",
+      "modeHint": "Ce que vole l’essaim. La séparation passe toujours en premier.",
+      "modeLocked": "La formation et le vol en essaim sont verrouillés tant qu’ils sont expérimentaux. L’essaim maintient sa position.",
+      "modeConfirmTitle": "Changer le mode d’essaim ?",
+      "modeConfirmMessage": "En quelques secondes, l’aéronef commence à se déplacer avec l’essaim dès qu’il est armé, en GUIDED et entend un autre drone.",
+      "modeConfirmAction": "Changer de mode",
       "formationLabel": "Formation par défaut",
       "formationHint": "The formation preset the node starts with.",
       "formation_line": "Ligne",
@@ -8295,7 +8310,7 @@
       "effect": "Le drone suit la position de cet appareil",
       "confirm": {
         "title": "{drone} suit cet appareil",
-        "message": "Le drone vole jusqu’à la position de cet appareil et continue de le suivre, en restant à {altitude} m au-dessus du point de départ. Il n’évite pas les obstacles. Appuyez sur le même bouton pour arrêter.",
+        "message": "Le drone vole jusqu’à un point situé à au moins 10 m de cet appareil, du côté d’où il vient, et continue de le suivre, en restant à {altitude} m au-dessus du point de départ. Là où le terrain monte, il est plus près du sol. Il n’évite pas les obstacles. Appuyez sur le même bouton pour arrêter.",
         "button": "Suivre cet appareil"
       },
       "refused": {
@@ -8307,8 +8322,10 @@
         "permission": "Ce navigateur n’est pas autorisé à lire la position de cet appareil",
         "unavailable": "Cet appareil n’a aucune source de localisation",
         "noFix": "Aucune position actuelle pour cet appareil",
-        "accuracy": "La position de cet appareil n’est pas assez précise. La précision doit être de 50 m ou mieux.",
-        "pilotControl": "ADOS Pilot a le contrôle. Rendez d’abord le contrôle au contrôleur de vol."
+        "accuracy": "La position de cet appareil n’est pas assez précise. La précision doit être de 10 m ou mieux.",
+        "pilotControl": "ADOS Pilot a le contrôle. Rendez d’abord le contrôle au contrôleur de vol.",
+        "terrainLow": "Le sol est à moins de 8 m sous le drone ou sous sa position près de cet appareil",
+        "terrainUnknown": "La hauteur du terrain est inconnue ici. Connectez-vous à Internet pour charger les données de terrain."
       },
       "stopped": {
         "disconnected": "Suivi de cet appareil arrêté : le drone a été déconnecté",
@@ -8321,7 +8338,9 @@
         "fixStale": "Suivi de cet appareil arrêté : sa position n’est plus à jour",
         "locationOff": "Suivi de cet appareil arrêté : l’accès à la position a été perdu",
         "refused": "Suivi de cet appareil arrêté : le drone n’a pas accepté la cible",
-        "pilotControl": "Suivi de cet appareil arrêté : ADOS Pilot a pris le contrôle"
+        "pilotControl": "Suivi de cet appareil arrêté : ADOS Pilot a pris le contrôle",
+        "terrainLow": "Suivi de cet appareil arrêté : le sol est à moins de 8 m en dessous. Le drone reste où il est.",
+        "terrainUnknown": "Suivi de cet appareil arrêté : la hauteur du terrain est inconnue. Le drone reste où il est."
       }
     }
   },

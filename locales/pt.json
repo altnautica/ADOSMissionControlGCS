@@ -901,7 +901,16 @@
       "formationConfirmMessage": "{formation} será gravada em {ready} de {total} slots selecionados: {names}",
       "formationDone": "{formation} salva em {count} slots. O controlador de enxame de cada drone a recebe em alguns segundos e a executa enquanto estiver no modo de formação.",
       "formationPartial": "Formação salva em {done} de {total} slots.",
-      "moreNames": "+{count} mais"
+      "moreNames": "+{count} mais",
+      "motionLocked": "Formação e voo em bando ficam bloqueados enquanto são experimentais. O enxame mantém a posição.",
+      "motionLockedSome": "{count} drones selecionados mantêm formação e voo em bando bloqueados.",
+      "motionUnread": "As configurações de enxame dos drones selecionados ainda não foram lidas.",
+      "resumeSwarm": "Retomar enxame",
+      "resumeSwarmHint": "Devolver ao enxame os drones que o operador assumiu.",
+      "resumeConfirmTitle": "Retomar o enxame nos slots selecionados?",
+      "resumeConfirmMessage": "O enxame poderá mover estes drones novamente. Será enviado a {ready} de {total} slots selecionados.",
+      "resumeDone": "{count} drones devolvidos ao enxame.",
+      "resumePartial": "{done} de {total} drones devolvidos ao enxame. {failures}"
     },
     "broadcast": {
       "arm": "Difusão",
@@ -1908,6 +1917,12 @@
       "enableConfirmTitle": "Ativar a participação no enxame?",
       "enableConfirmMessage": "Em poucos segundos, o nó poderá comandar esta aeronave sempre que ela estiver armada, em GUIDED e recebendo sinais de outro drone. Ela pode se mover lateralmente ou subir para manter a formação ou a separação.",
       "enableConfirmAction": "Ativar enxame",
+      "modeLabel": "Modo do enxame",
+      "modeHint": "O que o enxame voa. A separação vem sempre primeiro.",
+      "modeLocked": "Formação e voo em bando ficam bloqueados enquanto são experimentais. O enxame mantém a posição.",
+      "modeConfirmTitle": "Mudar o modo do enxame?",
+      "modeConfirmMessage": "Em poucos segundos a aeronave começa a mover-se com o enxame sempre que estiver armada, em GUIDED e ouvir outro drone.",
+      "modeConfirmAction": "Mudar modo",
       "formationLabel": "Formação padrão",
       "formationHint": "The formation preset the node starts with.",
       "formation_line": "Linha",
@@ -8295,7 +8310,7 @@
       "effect": "O drone segue a posição deste dispositivo",
       "confirm": {
         "title": "{drone} segue este dispositivo",
-        "message": "O drone voa até onde este dispositivo está e continua a segui-lo, mantendo {altitude} m acima do ponto de partida. Ele não desvia de obstáculos. Pressione o mesmo botão para parar.",
+        "message": "O drone voa até um ponto a pelo menos 10 m deste dispositivo, no lado de onde vem, e continua a segui-lo, mantendo {altitude} m acima do ponto de partida. Onde o terreno sobe, ele fica mais perto do solo. Ele não desvia de obstáculos. Pressione o mesmo botão para parar.",
         "button": "Seguir este dispositivo"
       },
       "refused": {
@@ -8307,8 +8322,10 @@
         "permission": "Este navegador não tem permissão para ler a localização deste dispositivo",
         "unavailable": "Este dispositivo não tem fonte de localização",
         "noFix": "Sem localização atual para este dispositivo",
-        "accuracy": "A localização deste dispositivo não é precisa o suficiente. A precisão deve ser de até 50 m.",
-        "pilotControl": "O ADOS Pilot está no controle. Passe o controle para a controladora de voo primeiro."
+        "accuracy": "A localização deste dispositivo não é precisa o suficiente. A precisão deve ser de até 10 m.",
+        "pilotControl": "O ADOS Pilot está no controle. Passe o controle para a controladora de voo primeiro.",
+        "terrainLow": "O solo está a menos de 8 m abaixo do drone ou da posição dele ao lado deste dispositivo",
+        "terrainUnknown": "A altura do terreno aqui não é conhecida. Conecte-se à internet para carregar os dados do terreno."
       },
       "stopped": {
         "disconnected": "Parou de seguir este dispositivo: o drone foi desconectado",
@@ -8321,7 +8338,9 @@
         "fixStale": "Parou de seguir este dispositivo: a localização dele não é mais atual",
         "locationOff": "Parou de seguir este dispositivo: o acesso à localização foi perdido",
         "refused": "Parou de seguir este dispositivo: o drone não aceitou o alvo",
-        "pilotControl": "Parou de seguir este dispositivo: o ADOS Pilot assumiu o controle"
+        "pilotControl": "Parou de seguir este dispositivo: o ADOS Pilot assumiu o controle",
+        "terrainLow": "Parou de seguir este dispositivo: o solo está a menos de 8 m abaixo. O drone fica onde está.",
+        "terrainUnknown": "Parou de seguir este dispositivo: a altura do terreno não é conhecida. O drone fica onde está."
       }
     }
   },

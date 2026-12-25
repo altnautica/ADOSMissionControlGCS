@@ -18,6 +18,7 @@ import {
   disabledIfNoLink,
   disabledUnlessDisarmed,
 } from "./_shared";
+import { wasSuperseded } from "../superseded";
 
 /** Take-off altitude bounds and default, metres above home, from the spec's
  * launch limits. */
@@ -90,7 +91,9 @@ export const takeoffSkill: Skill = {
     const climbing = await ctx.protocol.takeoff(altitudeM);
     // A vehicle that will not climb is not left armed on the ground. Without
     // force the autopilot refuses this in the air, so it cannot stop a flight.
-    if (climbing.success === false) await ctx.protocol.disarm();
+    // A climb a newer command replaced is the operator's: a disarm sent now
+    // would replace that command in turn.
+    if (climbing.success === false && !wasSuperseded(climbing)) await ctx.protocol.disarm();
     return climbing;
   },
 };

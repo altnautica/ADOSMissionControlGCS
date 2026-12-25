@@ -23,6 +23,7 @@ import {
   viaPilot,
   withStaleLinkWarning,
 } from "./_shared";
+import { wasSuperseded } from "../superseded";
 
 export const pauseSkill: Skill = {
   id: "pause",
@@ -72,5 +73,5 @@ function fcPause(ctx: SkillContext): Promise<CommandResult> | undefined {
   }
   if (!now.availableModes.includes("BRAKE")) return path.setFlightMode("LOITER");
   // A refused BRAKE is reported, never replaced by a mode that can descend.
-  return path.setFlightMode("BRAKE").then((r) => (r.success ? r : { ...r, message: "skills.pause.brakeRefused" }));
+  return path.setFlightMode("BRAKE").then((r) => (r.success || wasSuperseded(r) ? r : { ...r, message: "skills.pause.brakeRefused" }));
 }

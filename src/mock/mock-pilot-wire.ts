@@ -45,6 +45,7 @@ export function demoPilotWire(over: Json = {}): Json {
     plan_ned: [],
     setpoint_ned: null,
     readiness: [
+      { id: "firmware", ok: true, severity: "block", msg: "ArduPilot" },
       DEMO_FC_PROFILE_DIFFERS,
       { id: "position", ok: true, severity: "block", msg: "Position estimate available" },
       { id: "agl", ok: true, severity: "warn", msg: "Rangefinder AGL available" },

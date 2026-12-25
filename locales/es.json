@@ -901,7 +901,16 @@
       "formationConfirmMessage": "{formation} se escribirá en {ready} de {total} ranuras seleccionadas: {names}",
       "formationDone": "{formation} guardada en {count} ranuras. El controlador de enjambre de cada dron la recibe en unos segundos y la vuela mientras está en modo de formación.",
       "formationPartial": "Formación guardada en {done} de {total} ranuras.",
-      "moreNames": "+{count} más"
+      "moreNames": "+{count} más",
+      "motionLocked": "La formación y el vuelo en bandada están bloqueados mientras sean experimentales. El enjambre mantiene la posición.",
+      "motionLockedSome": "{count} drones seleccionados mantienen bloqueados la formación y el vuelo en bandada.",
+      "motionUnread": "Aún no se han leído los ajustes de enjambre de los drones seleccionados.",
+      "resumeSwarm": "Reanudar enjambre",
+      "resumeSwarmHint": "Devolver al enjambre los drones cuyo control tomó el operador.",
+      "resumeConfirmTitle": "¿Reanudar el enjambre en las ranuras seleccionadas?",
+      "resumeConfirmMessage": "El enjambre podrá mover de nuevo estos drones. Se envía a {ready} de {total} ranuras seleccionadas.",
+      "resumeDone": "{count} drones devueltos al enjambre.",
+      "resumePartial": "{done} de {total} drones devueltos al enjambre. {failures}"
     },
     "broadcast": {
       "arm": "Difusión",
@@ -1908,6 +1917,12 @@
       "enableConfirmTitle": "¿Activar la participación en el enjambre?",
       "enableConfirmMessage": "En unos segundos, el nodo podrá comandar esta aeronave siempre que esté armada, en GUIDED y reciba a otro dron. Puede moverse lateralmente o ascender para mantener la formación o la separación.",
       "enableConfirmAction": "Activar enjambre",
+      "modeLabel": "Modo de enjambre",
+      "modeHint": "Lo que vuela el enjambre. La separación siempre va primero.",
+      "modeLocked": "La formación y el vuelo en bandada están bloqueados mientras sean experimentales. El enjambre mantiene la posición.",
+      "modeConfirmTitle": "¿Cambiar el modo de enjambre?",
+      "modeConfirmMessage": "En pocos segundos la aeronave empieza a moverse con el enjambre siempre que esté armada, en GUIDED y oiga a otro dron.",
+      "modeConfirmAction": "Cambiar modo",
       "formationLabel": "Formación predeterminada",
       "formationHint": "The formation preset the node starts with.",
       "formation_line": "Línea",
@@ -8295,7 +8310,7 @@
       "effect": "El dron sigue la posición de este dispositivo",
       "confirm": {
         "title": "{drone} sigue a este dispositivo",
-        "message": "El dron vuela hasta donde está este dispositivo y lo sigue de forma continua, a {altitude} m sobre el punto de inicio. No evita obstáculos. Presione el mismo botón para detenerlo.",
+        "message": "El dron vuela hasta un punto a 10 m o más de este dispositivo, en el lado del que viene, y lo sigue de forma continua, a {altitude} m sobre el punto de inicio. Donde el terreno sube, queda más cerca del suelo. No evita obstáculos. Presione el mismo botón para detenerlo.",
         "button": "Seguir dispositivo"
       },
       "refused": {
@@ -8307,8 +8322,10 @@
         "permission": "Este navegador no tiene permiso para leer la ubicación de este dispositivo",
         "unavailable": "Este dispositivo no tiene fuente de ubicación",
         "noFix": "No hay ubicación actual de este dispositivo",
-        "accuracy": "La ubicación de este dispositivo no es lo bastante precisa. Debe tener un margen máximo de 50 m.",
-        "pilotControl": "ADOS Pilot tiene el control. Primero ceda el control a la controladora de vuelo."
+        "accuracy": "La ubicación de este dispositivo no es lo bastante precisa. Debe tener un margen máximo de 10 m.",
+        "pilotControl": "ADOS Pilot tiene el control. Primero ceda el control a la controladora de vuelo.",
+        "terrainLow": "El suelo está a menos de 8 m por debajo del dron o de su posición junto a este dispositivo",
+        "terrainUnknown": "No se conoce la altura del terreno aquí. Conéctese a internet para cargar los datos del terreno."
       },
       "stopped": {
         "disconnected": "Se dejó de seguir a este dispositivo: el dron se desconectó",
@@ -8321,7 +8338,9 @@
         "fixStale": "Se dejó de seguir a este dispositivo: su ubicación ya no es actual",
         "locationOff": "Se dejó de seguir a este dispositivo: se perdió el acceso a la ubicación",
         "refused": "Se dejó de seguir a este dispositivo: el dron no aceptó el objetivo",
-        "pilotControl": "Se dejó de seguir a este dispositivo: ADOS Pilot tomó el control"
+        "pilotControl": "Se dejó de seguir a este dispositivo: ADOS Pilot tomó el control",
+        "terrainLow": "Se dejó de seguir a este dispositivo: el suelo está a menos de 8 m por debajo. El dron se mantiene donde está.",
+        "terrainUnknown": "Se dejó de seguir a este dispositivo: no se conoce la altura del terreno. El dron se mantiene donde está."
       }
     }
   },

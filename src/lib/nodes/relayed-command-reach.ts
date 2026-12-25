@@ -12,6 +12,7 @@
 
 import type { CommandResult } from "@/lib/protocol/types";
 import { noteModeOnSuccess } from "@/lib/skills/flight-facts";
+import { wasSuperseded } from "@/lib/skills/superseded";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { resolveDirectFcProtocol } from "@/lib/nodes/direct-fc-protocol";
 import { relayProxyBaseUrl, resolveRelayReach } from "@/lib/nodes/relay-reach";
@@ -46,6 +47,7 @@ async function returnOverRelay(
   const sent = await sendOverLan(relayAgent, "rtl", []);
   if (sent.answered) return noteModeOnSuccess(droneId, "RTL", Promise.resolve(sent.result));
   const fcResult = await fc.returnToLaunch();
+  if (wasSuperseded(fcResult)) return fcResult;
   return {
     ...fcResult,
     message: `No answer over the relay (${sent.result.message}); sent the flight controller's RTL, which flies straight home: ${fcResult.message}`,
@@ -97,10 +99,16 @@ export function resolveRelayedCommandReach(
   const liveFc = resolveDirectFcProtocol(relayedId);
   if (liveFc) {
     const sink = makeDirectFcSink(liveFc, relayedId);
-    if (!relayAgent) return { sink };
-    // The return goes to the drone's agent while its route is up, where the
+    if (!relayAgent || !relaySink) return { sink };
+    // The swarm resume is the agent's own. The return goes to the drone's agent while its route is up, where the
     // flight controller's own RTL would fly straight home.
-    return { sink: { ...sink, returnToLaunch: () => returnOverRelay(relayAgent, sink, relayedId) } };
+    return {
+      sink: {
+        ...sink,
+        returnToLaunch: () => returnOverRelay(relayAgent, sink, relayedId),
+        resumeSwarm: relaySink.resumeSwarm,
+      },
+    };
   }
   if (relayBlocked) return { sink: null, blockedReason: "lan-blocked-by-https" };
   if (relaySink) return { sink: relaySink };

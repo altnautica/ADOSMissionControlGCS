@@ -23,10 +23,12 @@ import { useTelemetryStore } from "@/stores/telemetry-store";
 const NOW = 1_700_000_000_000;
 const DRONE = "stale-pilot-checklist";
 
-function setPilot(ageMs: number) {
+/** Puts a demo pilot frame of this age in the store and returns its readiness ids. */
+function setPilot(ageMs: number): string[] {
   const p = parsePilotState(demoPilotWire());
   if (!p) throw new Error("demo pilot wire did not parse");
   useNavStreamStore.getState().setPilot(DRONE, p, Date.now() - ageMs);
+  return p.readiness.map((r) => r.id);
 }
 
 const preflight = () => useChecklistStore.getState().preflight ?? [];
@@ -49,15 +51,10 @@ afterEach(() => {
 
 describe("pre-flight checklist and pilot freshness", () => {
   it("takes the readiness items from a fresh frame", () => {
-    setPilot(0);
+    const sent = setPilot(0);
     renderWithIntl(<ChecklistAutoRunner />);
-    expect(pilotItems().map((i) => i.id)).toEqual([
-      "pilot:fc_profile",
-      "pilot:position",
-      "pilot:agl",
-      "pilot:sensor_params",
-      "pilot:airframe_balance",
-    ]);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(pilotItems().map((i) => i.id)).toEqual(sent.map((id) => `pilot:${id}`));
     expect(pilotItems().every((i) => i.state !== "fail")).toBe(true);
     expect(autoItem("pilot-readiness")?.status).toBe("pass");
   });

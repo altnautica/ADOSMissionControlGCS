@@ -38,6 +38,7 @@ import { pilotStreamOpen, usePilotLinkStore } from "@/lib/input/pilot-stream";
 import { specBuiltin } from "@/lib/cockpit/spec-builtins";
 import { specOrAppText, specString } from "@/lib/cockpit/spec-strings";
 import { activate, buildSkillContext, useSkillRegistry } from "@/lib/skills";
+import { pilotFliesFirmware } from "@/lib/skills/builtins/_shared";
 import { vehicleLanded } from "@/lib/skills/flight-facts";
 import { useDroneStore } from "@/stores/drone-store";
 import { useFlightGrid } from "@/components/cockpit/flight/flight-context";
@@ -125,11 +126,11 @@ export function LeftColumn({ droneId }: { droneId: string }) {
   const armed = pilot ? pilot.armed : fcArmed;
   const onGround = armed === false || vehicleLanded(droneId, now) === true;
   const fire = (id: string) => void activate(id, buildSkillContext(droneId));
-  // With the drone's pilot reachable, Take off opens the Launch sheet (one
+  // With the drone's pilot reachable and flying its firmware, Take off opens the Launch sheet (one
   // hold runs checks, arm, take-off and the after-take-off action); without
   // it, Take off is the plain built-in.
   usePilotLinkStore((s) => s.connected);
-  const viaPilot = pilotStreamOpen(droneId) && pilot !== null;
+  const viaPilot = pilotStreamOpen(droneId) && pilotFliesFirmware(pilot);
   const [launchOpen, setLaunchOpen] = useFlightSheet("launch");
   // The Launch sheet is a ground sheet: it closes once the drone is flying.
   useEffect(() => {

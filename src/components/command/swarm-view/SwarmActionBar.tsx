@@ -21,7 +21,9 @@
  * "N of M ready" pre-commit count over transports rather than flight gates.
  * Each drone's swarm controller re-reads its config within a few seconds, so
  * the result says the formation was saved and when it is flown, not that the
- * fleet has already changed shape.
+ * fleet has already changed shape. A drone whose swarm motion is locked would
+ * hold whatever shape is saved, so it is not counted or written, and the bar
+ * says the formations are locked.
  *
  * @license GPL-3.0-only
  */
@@ -47,6 +49,7 @@ import {
   resolveFleetSkillTargets,
 } from "@/components/command/nodes-view/use-node-skills";
 import type { SwarmBeaconRow } from "@/stores/swarm-beacon-store";
+import { SwarmResumeAction } from "./SwarmResumeAction";
 import { useSwarmBulkTargets } from "./use-swarm-bulk-targets";
 import { BroadcastGate } from "./BroadcastGate";
 import { BROADCAST_ARM_MS, useBroadcastArm } from "./use-broadcast-arm";
@@ -104,6 +107,8 @@ export function SwarmActionBar({
     selectedRows,
     nodeRows,
     configTargets,
+    formationTargets,
+    motionLockedCount,
     nameByDeviceId,
     isBroadcast,
     configWrite,
@@ -139,19 +144,22 @@ export function SwarmActionBar({
     ];
   });
 
+  const formationBlocked =
+    configTargets.length === 0
+      ? tSwarm("bulk.noPath")
+      : formationTargets.length > 0
+        ? undefined
+        : tSwarm(motionLockedCount > 0 ? "bulk.motionLocked" : "bulk.motionUnread");
+
   const formationOptions = SWARM_FORMATIONS.map((name) => ({
     id: name,
     label: tSwarm("bulk.formationOption", {
       formation: tSwarm(`formation.${name}`),
-      ready: configTargets.length,
+      ready: formationTargets.length,
       total: selectedRows.length,
     }),
-    disabled: gated || configTargets.length === 0 || configWrite.pending,
-    title: gated
-      ? tSwarm("broadcast.required")
-      : configTargets.length === 0
-        ? tSwarm("bulk.noPath")
-        : undefined,
+    disabled: gated || formationBlocked !== undefined || configWrite.pending,
+    title: gated ? tSwarm("broadcast.required") : formationBlocked,
   }));
 
   function beginSkill(skillId: string) {
@@ -167,11 +175,11 @@ export function SwarmActionBar({
   function beginFormation(name: string) {
     if (gated) return;
     const picked = SWARM_FORMATIONS.find((f) => f === name);
-    if (!picked || configTargets.length === 0) return;
+    if (!picked || formationTargets.length === 0) return;
     setPending({
       kind: "formation",
       formation: picked,
-      targets: configTargets,
+      targets: formationTargets,
       selectedCount: selectedRows.length,
       broadcast: isBroadcast,
     });
@@ -251,6 +259,23 @@ export function SwarmActionBar({
               {tSwarm("bulk.setFormation")}
             </button>
           }
+        />
+
+        {motionLockedCount > 0 && (
+          <span data-testid="swarm-motion-locked" className="text-2xs text-text-secondary">
+            {motionLockedCount === configTargets.length
+              ? tSwarm("bulk.motionLocked")
+              : tSwarm("bulk.motionLockedSome", { count: motionLockedCount })}
+          </span>
+        )}
+
+        <SwarmResumeAction
+          nodeRows={nodeRows}
+          selectedCount={selectedRows.length}
+          nameByDeviceId={nameByDeviceId}
+          laneOptions={laneOptions}
+          gated={gated}
+          onRun={broadcast.disarm}
         />
 
         <button

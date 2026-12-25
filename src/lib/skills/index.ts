@@ -36,6 +36,7 @@ import { resolveBoundSkillId } from "./bound-skill";
 import { useChecklistStore } from "@/stores/checklist-store";
 import { useFollowMeStore } from "@/stores/follow-me-store";
 import { stopFollowMe } from "@/lib/follow-me";
+import { wasSuperseded } from "./superseded";
 
 export type { SkillCharges } from "./types";
 export {
@@ -342,8 +343,9 @@ export async function activate(
     // A returned result with success=false is the vehicle's (or its lane's)
     // own refusal. Silence here reads as success on a surface with no other
     // feedback, so the answer is surfaced in the operator's face.
+    // A command a newer one replaced failed nowhere, so nothing is said.
     const rejected = result != null && result.success === false;
-    if (rejected) {
+    if (rejected && !wasSuperseded(result)) {
       ctx.notify(
         typeof result.message === "string" && result.message.trim() !== ""
           ? result.message
@@ -352,7 +354,7 @@ export async function activate(
       );
     }
     // Only an accepted one-shot consumes a charge and arms the cooldown — a
-    // rejected result (above) and a thrown protocol call (the catch below) do
+    // rejected or replaced result (above) and a thrown protocol call (the catch below) do
     // neither, so the badge and the sweep never assert work that did not
     // happen.
     if (!skill.toggle && !rejected) {

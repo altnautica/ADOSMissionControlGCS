@@ -61,7 +61,7 @@ describe("bottom row readouts", () => {
   it("shows AGL as no data, dimmed, while the pilot state is stale", () => {
     position();
     useTelemetryStore.getState().pushTerrain({ timestamp: Date.now(), currentHeight: 3 } as never);
-    useNavStreamStore.getState().setPilot(DRONE, { aglM: 60, aglSource: "home" } as never, Date.now() - 3000);
+    useNavStreamStore.getState().setPilot(DRONE, { aglM: 60, aglSource: "ekf" } as never, Date.now() - 3000);
     renderWithIntl(<BottomRow droneId={DRONE} />);
     expect(value("agl")).toBe(NO_DATA_GLYPH);
     expect(cell("agl").getAttribute("data-stale")).toBe("true");
@@ -70,7 +70,7 @@ describe("bottom row readouts", () => {
   it("shows the FC's AGL, not dimmed, while the pilot state is fresh", () => {
     position();
     useTelemetryStore.getState().pushTerrain({ timestamp: Date.now(), currentHeight: 3 } as never);
-    useNavStreamStore.getState().setPilot(DRONE, { aglM: 60, aglSource: "home" } as never);
+    useNavStreamStore.getState().setPilot(DRONE, { aglM: 60, aglSource: "ekf" } as never);
     renderWithIntl(<BottomRow droneId={DRONE} />);
     expect(value("agl")).toBe("3.0 m");
     expect(cell("agl").getAttribute("data-stale")).toBeNull();

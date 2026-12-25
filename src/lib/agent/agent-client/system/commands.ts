@@ -5,6 +5,7 @@
  */
 
 import { mavResultText } from "@/lib/cockpit/spec-strings";
+import { refusalText } from "@/lib/hud/refusal";
 import type { CommandResult } from "../../types";
 import { AGENT_ROUTES } from "../../agent-api.generated";
 import { agentRequest, type RequestContext } from "../transport";
@@ -16,7 +17,8 @@ import { agentRequest, type RequestContext } from "../transport";
  * `takeoff` reads `args[0]` as the altitude in metres; `mode` reads `args[0]`
  * as the flight-mode name. `killSwitch` force-disarms (emergency motor cut) and
  * `pauseMission` / `resumeMission` hold and continue an auto flight — the
- * agent-native additions the fleet board drives.
+ * agent-native additions the fleet board drives. `swarmResume` hands a vehicle
+ * the operator took back to its swarm; only the agent's pilot carries it.
  */
 export const AGENT_COMMAND_NAMES = [
   "arm",
@@ -28,6 +30,7 @@ export const AGENT_COMMAND_NAMES = [
   "killSwitch",
   "pauseMission",
   "resumeMission",
+  "swarmResume",
 ] as const;
 
 export type AgentCommandName = (typeof AGENT_COMMAND_NAMES)[number];
@@ -51,6 +54,15 @@ export interface AgentCommandOutcome {
   message: string;
 }
 
+/** The pilot's refusal (`pilot refused <action>: <code>`) in the words every
+ * surface uses for the code; any other message reads as it came. */
+function pilotRefusalText(message: unknown): string {
+  if (typeof message !== "string" || message.length === 0) return "Refused by the pilot";
+  // An action may carry its own colon (`place_class:confined`).
+  const code = /^pilot refused \S+: (.+)$/.exec(message)?.[1];
+  return code ? refusalText(code) : message;
+}
+
 /**
  * Decode the agent's command response into an {@link AgentCommandOutcome}.
  * Pure and defensive: an envelope missing the acknowledgement block reads as
@@ -63,12 +75,11 @@ export function decodeAgentCommandOutcome(body: unknown): AgentCommandOutcome {
   const root = body && typeof body === "object" ? (body as { ack?: unknown; via?: unknown; status?: unknown; message?: unknown }) : undefined;
   if (root?.via === "pilot") {
     const accepted = root.status === "ok";
-    const reason = typeof root.message === "string" && root.message.length > 0 ? root.message : null;
     return {
       acknowledged: true,
       accepted,
       resultCode: null,
-      message: accepted ? "Accepted by the pilot" : (reason ?? "Refused by the pilot"),
+      message: accepted ? "Accepted by the pilot" : pilotRefusalText(root.message),
     };
   }
   const ack = root?.ack;
