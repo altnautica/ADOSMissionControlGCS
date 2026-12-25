@@ -4,7 +4,6 @@ import type { AgentStatus, LanStatusFull } from "@/lib/agent/types";
 import { inferCapabilities } from "@/lib/agent/infer-capabilities";
 import { useAgentSystemStore } from "../../agent-system-store";
 import { useAgentPeripheralsStore } from "../../agent-peripherals-store";
-import { useFleetNetworkStore } from "../../fleet-network-store";
 import { useVideoStore } from "../../video-store";
 import { resolveAgentWhepUrl } from "@/lib/video/rewrite-whep-host";
 import { useAgentCapabilitiesStore } from "../../agent-capabilities";
@@ -153,9 +152,8 @@ export async function connectAgent(
       set({ connected: true, stalePairing: null, mavlinkPairRequired: false, relayRefusal: null });
       if (!opts?.relay) {
         // Under relay `attemptUrl`'s hostname is the GROUND STATION, so this
-        // would point AgentMavlinkBridge at the ground station's own FC lane
-        // while RelayedMavlinkBridge already owns the drone's session. Leave
-        // `mavlinkUrl` untouched — the relay bridge manages its own.
+        // would name the ground station's own FC lane as the drone's, whose
+        // session is dialled as a relayed link. Leave `mavlinkUrl` untouched.
         const mavWsUrl = agentMavlinkWsUrl(attemptUrl);
         if (mavWsUrl) set({ mavlinkUrl: mavWsUrl });
       }

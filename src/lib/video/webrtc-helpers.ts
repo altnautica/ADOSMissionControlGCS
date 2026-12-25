@@ -66,6 +66,9 @@ export function classifyError(err: unknown): { code: TransportErrorCode; message
   if (err instanceof DOMException && err.name === "AbortError") {
     return { code: "aborted", message: "Cancelled" };
   }
+  if (err instanceof DOMException && err.name === "TimeoutError") {
+    return { code: "sdp-exchange-timeout", message: "No answer to the video request" };
+  }
   const message = err instanceof Error ? err.message : String(err);
   const lower = message.toLowerCase();
   if (lower.includes("aborted") || lower.includes("cancelled")) {

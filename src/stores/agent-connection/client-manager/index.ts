@@ -16,7 +16,6 @@ import type { AgentStatus, LanStatusFull } from "@/lib/agent/types";
 import { inferCapabilities } from "@/lib/agent/infer-capabilities";
 import { useAgentSystemStore } from "../../agent-system-store";
 import { useAgentPeripheralsStore } from "../../agent-peripherals-store";
-import { useFleetNetworkStore } from "../../fleet-network-store";
 import { useVideoStore } from "../../video-store";
 import { resolveAgentWhepUrl } from "@/lib/video/rewrite-whep-host";
 import { useAgentCapabilitiesStore } from "../../agent-capabilities";
@@ -67,7 +66,6 @@ export const clientManagerSlice: AgentConnectionSliceCreator<
     // feeds the overview card, so both must reset on switch.
     useAgentSystemStore.getState().clear();
     useAgentPeripheralsStore.getState().clear();
-    useFleetNetworkStore.getState().clear();
     useAgentCapabilitiesStore.getState().clear();
     useVideoStore.getState().setAgentVideoStatus("unknown", null);
   },

@@ -28,8 +28,11 @@ import { resolveAgentVideoUrl } from "@/lib/agent/video-url";
 export interface ResolvedAgentVideo {
   /** URL to dial: the singleton agent URL, else the funnelled one. */
   whepUrl: string | null;
-  /** The funnelled URL alone, so a surface can name a relayed producer. */
+  /** The funnelled URL alone. */
   funneledWhepUrl: string | null;
+  /** Whether the feed reaches this node through a ground station, so a surface
+   *  can name a relayed producer. Holds while the URL is briefly absent. */
+  relayed: boolean;
   /** The agent's reported video state for the resolved source. */
   videoState: string;
 }
@@ -47,13 +50,19 @@ export function useResolvedAgentVideo(
     deviceId ? s.nodeStatuses[deviceId] : undefined,
   );
   const funneledWhepUrl = resolveAgentVideoUrl(nodeStatus);
-  const videoState =
-    singletonVideoState && singletonVideoState !== "unknown"
-      ? singletonVideoState
-      : (nodeStatus?.videoState ?? singletonVideoState);
+  const singletonKnows = Boolean(singletonVideoState) && singletonVideoState !== "unknown";
+  const videoState = singletonKnows
+    ? singletonVideoState
+    : (nodeStatus?.videoState ?? singletonVideoState);
+  // A node whose own agent answers that video is not running is not dialled
+  // through the relay instead: one such poll would swap a live session's URL.
+  const relayed =
+    singletonWhepUrl === null &&
+    (!singletonKnows || (singletonVideoState === "running" && funneledWhepUrl !== null));
   return {
-    whepUrl: singletonWhepUrl ?? funneledWhepUrl,
+    whepUrl: singletonWhepUrl ?? (relayed ? funneledWhepUrl : null),
     funneledWhepUrl,
+    relayed,
     videoState,
   };
 }

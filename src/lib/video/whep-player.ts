@@ -3,30 +3,32 @@
  * @description One private WHEP playback: a preview, a fleet tile or the
  * picture-in-picture inset, each beside the shared cockpit session and never
  * touching it. It exchanges the offer, puts the stream on the `<video>`, and
- * watches the connection.
+ * watches the connection and its decoded frames.
  *
  * A failed or dropped attempt is taken down at once: the connection closes,
  * the server's session is deleted, and the element is emptied, so a dead feed
  * never leaves its last frame on screen as if it were live. Then it dials
- * again with backoff while the caller's retry budget lasts.
+ * again after a fixed delay, for as long as the player runs.
  * @license GPL-3.0-only
  */
 
-import { LAN_ICE_GATHER_TIMEOUT_MS, LAN_ONTRACK_TIMEOUT_MS } from "./webrtc-constants";
+import { watchDecodedFrames } from "./frame-watchdog";
+import { LAN_ICE_GATHER_TIMEOUT_MS, LAN_ONTRACK_TIMEOUT_MS, WHEP_ANSWER_TIMEOUT_MS } from "./webrtc-constants";
 import { applyJitterTarget, NEGOTIATED_JITTER_TARGET_MS } from "./webrtc/jitter-controller";
 import { closePeerConnection } from "./webrtc/teardown";
 import { deleteWhepResource, postWhepOffer, waitForIceGathering } from "./webrtc/whep";
 import { whepAuthHeaders } from "./webrtc/whep-auth";
 
-/** Deadline for the server's answer to one offer. */
-const WHEP_ANSWER_TIMEOUT_MS = 8000;
+/** Wait before every redial. */
+export const WHEP_RETRY_DELAY_MS = 3000;
 
-/** `retrying`: this attempt failed and another is due. `failed`: none is. */
-export type WhepPlayerStatus = "connecting" | "live" | "retrying" | "failed";
+/** `frozen`: connected, but no new frame was decoded for a while and the last
+ *  one is still on screen. `retrying`: this attempt ended and another is due. */
+export type WhepPlayerStatus = "connecting" | "live" | "frozen" | "retrying";
 
 export interface WhepPlayerState {
   status: WhepPlayerStatus;
-  /** Why the last attempt ended; null while connecting or live. */
+  /** Why the last attempt ended; null unless retrying. */
   error: string | null;
 }
 
@@ -36,22 +38,15 @@ export interface WhepPlayerOptions {
   apiKey: string | null;
   videoEl: HTMLVideoElement | null;
   audio?: boolean;
-  /** Attempts in a row after a feed that was live, and for one that never was. */
-  retries: { dropped: number; neverLive: number };
   onState: (state: WhepPlayerState) => void;
 }
 
 export interface WhepPlayer {
   stop: () => void;
-  /** Dial again now, with a fresh retry budget. */
+  /** Dial again now. */
   retry: () => void;
   /** The live connection, for its statistics; null when there is none. */
   connection: () => RTCPeerConnection | null;
-}
-
-/** Wait before retry `n` (0-based): 1 s doubling, capped at 16 s. */
-export function whepRetryDelayMs(n: number): number {
-  return Math.min(1000 * 2 ** n, 16_000);
 }
 
 interface Attempt {
@@ -62,13 +57,14 @@ interface Attempt {
 /** One dial. `onEnd` fires once, with the reason, unless `end()` came first. */
 function dial(
   { whepUrl, apiKey, videoEl, audio }: WhepPlayerOptions,
-  onLive: () => void,
+  onPicture: (status: "live" | "frozen") => void,
   onEnd: (reason: string) => void,
 ): Attempt {
   const pc = new RTCPeerConnection({ iceServers: [] });
   const abort = new AbortController();
   const headers = whepAuthHeaders(apiKey);
   let trackTimer: ReturnType<typeof setTimeout> | undefined;
+  let stopWatching: (() => void) | undefined;
   let session: string | null = null;
   let ended = false;
 
@@ -77,6 +73,7 @@ function dial(
     ended = true;
     abort.abort();
     clearTimeout(trackTimer);
+    stopWatching?.();
     closePeerConnection(pc);
     if (videoEl) videoEl.srcObject = null;
     if (session) void deleteWhepResource(session, headers);
@@ -98,7 +95,11 @@ function dial(
     if (ended || !stream) return;
     clearTimeout(trackTimer);
     if (videoEl) videoEl.srcObject = stream;
-    onLive();
+    stopWatching ??= watchDecodedFrames(pc, (verdict) => {
+      if (verdict === "lost") fail("No frames");
+      else onPicture(verdict);
+    });
+    onPicture("live");
   };
 
   const negotiate = async () => {
@@ -129,31 +130,23 @@ function dial(
 }
 
 export function startWhepPlayer(options: WhepPlayerOptions): WhepPlayer {
-  const { onState, retries } = options;
+  const { onState } = options;
   let attempt: Attempt | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let failures = 0;
-  let wasLive = false;
   let live = false;
 
   const connect = () => {
     onState({ status: "connecting", error: null });
     attempt = dial(
       options,
-      () => {
+      (status) => {
         live = true;
-        wasLive = true;
-        failures = 0;
-        onState({ status: "live", error: null });
+        onState({ status, error: null });
       },
       (error) => {
         live = false;
         attempt = null;
-        if (failures >= (wasLive ? retries.dropped : retries.neverLive)) {
-          onState({ status: "failed", error });
-          return;
-        }
-        timer = setTimeout(connect, whepRetryDelayMs(failures++));
+        timer = setTimeout(connect, WHEP_RETRY_DELAY_MS);
         onState({ status: "retrying", error });
       },
     );
@@ -170,7 +163,6 @@ export function startWhepPlayer(options: WhepPlayerOptions): WhepPlayer {
     stop,
     retry: () => {
       stop();
-      failures = 0;
       connect();
     },
     connection: () => (live ? (attempt?.pc ?? null) : null),

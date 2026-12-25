@@ -61,9 +61,9 @@ export interface LocalState {
    * link-local lifeline). No flight link can open until the node is paired,
    * so the FC surfaces offer pairing instead of a link failure. */
   mavlinkPairRequired: boolean;
-  /** Control-plane round-trip time to the agent in milliseconds, measured on
-   * the LAN-direct poll (the GET /api/ping echo, or the status request when
-   * ping is unavailable). Null until the first successful measurement. */
+  /** Control-plane round-trip time to the agent in milliseconds: the
+   * `GET /api/ping` echo after each status poll. Null until the first answer,
+   * and after an echo that went unanswered. */
   controlRttMs: number | null;
   /** True when `agentUrl` is a ground station's relay-proxy prefix rather than
    * the agent's own origin, i.e. every request crosses a half-duplex radio.

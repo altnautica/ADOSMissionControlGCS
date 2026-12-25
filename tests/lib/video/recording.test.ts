@@ -23,7 +23,6 @@ import {
   stopRecording,
 } from "@/lib/video/webrtc/recording";
 import {
-  getTake,
   resetSessionStateForTest,
   setVideoElementRef,
 } from "@/lib/video/webrtc/session-state";
@@ -78,14 +77,11 @@ class FakeRecorder {
     });
   }
 
-  /**
-   * The recorder stopping itself, as it does when the stream's tracks end
-   * under it. No `onstop` handler is installed until `stopRecording` runs,
-   * so the chunks land in the array with nothing to finalise them.
-   */
+  /** The recorder stopping itself, as it does when the stream's tracks end. */
   selfStop(): void {
     this.state = "inactive";
-    this.emit("abandoned");
+    this.emit("tail");
+    this.onstop?.();
   }
 }
 
@@ -118,7 +114,7 @@ beforeEach(() => {
   vi.spyOn(document, "createElement").mockImplementation(
     (() => ({ href: "", download: "", click: () => {} })) as unknown as typeof document.createElement,
   );
-  useVideoStore.getState().setRecording(false);
+  useVideoStore.getState().setVideoRecording("idle");
 });
 
 describe("container selection", () => {
@@ -142,7 +138,7 @@ describe("container selection", () => {
     FakeRecorder.supported = [];
     stubVideoElement();
     expect(() => startRecording()).not.toThrow();
-    expect(useVideoStore.getState().isRecording).toBe(true);
+    expect(useVideoStore.getState().videoRecording).toBe("recording");
   });
 });
 
@@ -173,15 +169,18 @@ describe("stopping a take", () => {
     expect(await blob!.text()).toBe("secondtail");
   });
 
-  it("discards an abandoned take's chunks when the next one starts", async () => {
+  it("saves the file of a recorder that stopped itself and waits for the next session", async () => {
+    const anchors: { download: string }[] = [];
+    vi.spyOn(document, "createElement").mockImplementation((() => {
+      const a = { href: "", download: "", click: () => {} };
+      anchors.push(a);
+      return a;
+    }) as unknown as typeof document.createElement);
     stubVideoElement();
     startRecording();
-    // The stream's tracks ended under the recorder, so it stopped itself
-    // with no finalizer installed. Those bytes belong to a take nobody will
-    // ever download; carrying them into the next file is the same
-    // cross-take contamination in a second costume.
     FakeRecorder.instances[0].selfStop();
-    expect(getTake()!.chunks.length).toBeGreaterThan(0);
+    expect(anchors).toHaveLength(1);
+    expect(useVideoStore.getState().videoRecording).toBe("interrupted");
 
     startRecording();
     FakeRecorder.instances[1].emit("clean");
@@ -206,7 +205,7 @@ describe("stopping a take", () => {
 
   it("resolves null and clears state when nothing is recording", async () => {
     expect(await stopRecording()).toBeNull();
-    expect(useVideoStore.getState().isRecording).toBe(false);
+    expect(useVideoStore.getState().videoRecording).toBe("idle");
   });
 
   it("never rejects, because every caller invokes it unawaited", async () => {

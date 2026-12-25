@@ -43,22 +43,17 @@ export function startAgentPolling(set: SliceSet, get: SliceGet): void {
     inFlight = true;
 
     try {
-      // Time the request as the control-plane RTT surface. The LAN-direct
-      // status round-trip is the cheapest always-available timing signal;
-      // it is FC-independent (transport latency to the agent, not to the
-      // flight controller). Cloud-relay mode has no client, so this only
-      // ever runs on the LAN-direct path.
-      const rttStart =
-        typeof performance !== "undefined" ? performance.now() : Date.now();
       const full = await client.getFullStatus();
       // The await settled; the connection may have been torn down or
       // re-pointed at another node while it was in flight.
       if (!stillOurs()) return;
-      const rttEnd =
-        typeof performance !== "undefined" ? performance.now() : Date.now();
-      get().setControlRttMs(Math.max(0, Math.round(rttEnd - rttStart)));
       applyFullStatus(full, get().agentUrl, pollNodeDeviceId);
       get().noteFetchSuccess();
+      // The control-plane round trip is the echo alone: the status above can
+      // take the agent seconds to gather on a loaded board, which says nothing
+      // about the link. An unanswered echo is no reading.
+      const echo = await client.ping();
+      if (stillOurs()) get().setControlRttMs(echo?.rttMs ?? null);
     } catch {
       // A poll from a connection that has since been closed or re-pointed
       // must not count against the node now selected.

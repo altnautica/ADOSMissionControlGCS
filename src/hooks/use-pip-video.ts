@@ -20,21 +20,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { startWhepPlayer, type WhepPlayer } from "@/lib/video/whep-player";
 
 /** Connection state of the inset, so it can show a spinner / NO SIGNAL +
- * retry instead of a silent black rectangle. `lost` is a live leg that dropped
- * and is being re-established automatically. */
-export type PipVideoStatus = "idle" | "connecting" | "live" | "lost" | "error";
+ * retry instead of a silent black rectangle. `frozen` still shows the last
+ * frame, but no new one arrives. `lost` is a leg that was live and is being
+ * redialled; `error` is one that has not come up yet, redialled as well. */
+export type PipVideoStatus = "idle" | "connecting" | "live" | "frozen" | "lost" | "error";
 
 export interface PipVideoState {
   status: PipVideoStatus;
   /** Re-attempt the connection (used by the inset's retry affordance). */
   retry: () => void;
 }
-
-/**
- * A leg that was live reconnects by itself this many times. One that never
- * came up waits for the operator: the camera it names may not exist.
- */
-const PIP_RETRIES = { dropped: 5, neverLive: 0 };
 
 /**
  * Drive a `<video>` element from a WHEP endpoint with a private connection. A
@@ -55,18 +50,18 @@ export function usePipVideo(
       setStatus("idle");
       return;
     }
-    let wasLive = false;
+    let between: PipVideoStatus = "connecting";
     const player = startWhepPlayer({
       whepUrl,
       apiKey,
       videoEl: videoRef.current,
       audio: true,
-      retries: PIP_RETRIES,
       onState: ({ status: next }) => {
-        if (next === "live") wasLive = true;
-        setStatus(
-          next === "live" ? "live" : next === "failed" ? "error" : wasLive ? "lost" : "connecting",
-        );
+        // What the inset says until the next picture. It stays the same
+        // through each redial, so the words do not flicker.
+        if (next === "live") between = "lost";
+        else if (next === "retrying" && between === "connecting") between = "error";
+        setStatus(next === "live" || next === "frozen" ? next : between);
       },
     });
     playerRef.current = player;

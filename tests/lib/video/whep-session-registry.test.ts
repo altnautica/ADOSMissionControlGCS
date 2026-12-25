@@ -100,6 +100,51 @@ describe("shared session identity and leases", () => {
     expect(await b).toBe(stream);
     expect(negotiate).toHaveBeenCalledTimes(1);
     expect(sessionSnapshot().sharedPending).toBe(1);
+
+    // Each surface holds the session: the first to unmount leaves the other's.
+    expect(sessionSnapshot().leases).toBe(2);
+    expect(releaseSession()).toBe(false);
+    expect(closed).toEqual([]);
+    expect(releaseSession()).toBe(true);
+    expect(closed).toEqual([pc]);
+  });
+
+  it("gives an abandoned waiter no lease, and lets a later caller still join", async () => {
+    const pc = fakePc();
+    const stream = fakeStream();
+    const gate = Promise.withResolvers<void>();
+    const negotiate = vi.fn(async () => {
+      await gate.promise;
+      installSession(KEY_A, pc, stream);
+      return stream;
+    });
+    const controller = new AbortController();
+    const abandoned = acquireSession(KEY_A, controller.signal, negotiate);
+    const kept = acquireSession(KEY_A, undefined, negotiate);
+    controller.abort();
+    await expect(abandoned).rejects.toThrow();
+    const later = acquireSession(KEY_A, undefined, negotiate);
+
+    gate.resolve();
+    await Promise.all([kept, later]);
+    expect(negotiate).toHaveBeenCalledTimes(1);
+    expect(sessionSnapshot().leases).toBe(2);
+  });
+
+  it("tears down a session whose every waiter left as it was installed", async () => {
+    const pc = fakePc();
+    const stream = fakeStream();
+    const controller = new AbortController();
+    const only = acquireSession(KEY_A, controller.signal, async () => {
+      await Promise.resolve();
+      installSession(KEY_A, pc, stream);
+      controller.abort();
+      return stream;
+    });
+    await expect(only).rejects.toThrow();
+    await Promise.resolve();
+    expect(closed).toEqual([pc]);
+    expect(sessionSnapshot().key).toBeNull();
   });
 
   it("keeps the handshake alive when one of two waiters aborts", async () => {

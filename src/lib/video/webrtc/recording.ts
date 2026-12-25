@@ -1,8 +1,11 @@
 /**
  * @module video/webrtc/recording
  * @description Local capture of what this browser is currently seeing:
- * MediaRecorder bindings plus a canvas still. Each function reads the active
- * video element from the shared session state.
+ * MediaRecorder bindings plus a canvas still.
+ *
+ * One recording may span several files: a receive session that ends closes the
+ * file it was filling, and the next session starts another, until the operator
+ * stops or selects a different drone.
  *
  * This is deliberately the *smaller* of the two recording paths. It records
  * the decoded stream as displayed, so it inherits every downlink compromise
@@ -13,7 +16,7 @@
  */
 
 import { useVideoStore } from "@/stores/video-store";
-import { getTake, getVideoElement, setTake } from "./session-state";
+import { getTake, getVideoElement, setTake, type Take } from "./session-state";
 
 /**
  * Container preference, most preferred first.
@@ -78,92 +81,140 @@ function download(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Start recording the displayed stream to a local file. */
-export function startRecording(): void {
-  const el = getVideoElement();
-  if (!el?.srcObject) {
-    throw new Error("No active stream to record");
+/** What happened to a recording without the operator asking for it. */
+export type RecordingEvent = "interrupted" | "resumed" | "failed";
+let notifyRecording: (event: RecordingEvent) => void = () => {};
+
+/** Set who tells the operator about a {@link RecordingEvent}. Returns the undo. */
+export function setRecordingNotifier(fn: (event: RecordingEvent) => void): () => void {
+  notifyRecording = fn;
+  return () => {
+    if (notifyRecording === fn) notifyRecording = () => {};
+  };
+}
+
+/** Build a finished take's file and hand it to the browser. */
+function saveTake({ recorder, chunks }: Take): Blob | null {
+  if (chunks.length === 0) return null;
+  try {
+    const mimeType = recorder.mimeType || "video/webm";
+    const blob = new Blob(chunks, { type: mimeType });
+    download(blob, `altnautica-recording-${Date.now()}.${extensionFor(mimeType)}`);
+    return blob;
+  } catch (err) {
+    console.warn("[webrtc-client] recording finalize failed", err);
+    return null;
   }
+}
 
-  const store = useVideoStore.getState();
-
-  const stream = el.srcObject as MediaStream;
+/** Start one file off `stream`. Throws when the browser refuses the recorder. */
+function beginTake(stream: MediaStream): void {
   const mimeType = pickRecordingMimeType();
   const recorder = mimeType
     ? new MediaRecorder(stream, { mimeType })
     : new MediaRecorder(stream);
   // Each take keeps its own chunks: a stopped recorder still delivers its last
   // one, and that must land in its own file, not in the next take.
-  const chunks: Blob[] = [];
-  setTake({ recorder, chunks });
+  const started: Take = { recorder, chunks: [] };
 
   recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
+    if (e.data.size > 0) started.chunks.push(e.data);
+  };
+  recorder.onerror = (err) => console.warn("[webrtc-client] recorder error", err);
+  // The recorder stops itself when it fails or the stream's tracks end: the
+  // file is saved and the recording waits for the next session.
+  recorder.onstop = () => {
+    saveTake(started);
+    if (getTake() !== started) return;
+    setTake(null);
+    markInterrupted();
   };
 
   recorder.start(1000); // 1-second chunks
-  store.setRecording(true);
+  setTake(started);
 }
 
 /**
- * Stop recording, download the file, and resolve with the blob.
+ * End the current file and resolve with its blob, or `null` when there is none.
  *
  * Resolves on the recorder's `stop` event, which the spec guarantees fires
- * *after* the final `dataavailable`. The previous version built the blob
- * synchronously on the line after `stop()`, so it shipped a file missing its
- * last chunk and then leaked that chunk into the front of the next take —
- * two bugs from one missing await.
- *
- * Never rejects: every caller invokes this from a cleanup path or an
- * unawaited click handler, where a rejection would surface as an unhandled
- * rejection rather than as anything an operator could act on.
+ * *after* the final `dataavailable`; a blob built any earlier lacks the last
+ * chunk. Never rejects: every caller runs this from a cleanup path or an
+ * unawaited click handler, where a rejection would reach nobody.
  */
-export function stopRecording(): Promise<Blob | null> {
-  const store = useVideoStore.getState();
+function endTake(): Promise<Blob | null> {
   const take = getTake();
   setTake(null);
+  // An inactive recorder's own `stop` event saves its file.
+  if (!take || take.recorder.state === "inactive") return Promise.resolve(null);
 
-  if (!take || take.recorder.state === "inactive") {
-    store.setRecording(false);
-    return Promise.resolve(null);
+  const { promise, resolve } = Promise.withResolvers<Blob | null>();
+  take.recorder.onstop = () => resolve(saveTake(take));
+  try {
+    take.recorder.stop();
+  } catch (err) {
+    console.warn("[webrtc-client] recorder stop failed", err);
+    take.recorder.onstop = null;
+    resolve(saveTake(take));
   }
-  const { recorder, chunks } = take;
-
-  const mimeType = recorder.mimeType || "video/webm";
-
-  return new Promise<Blob | null>((resolve) => {
-    const finish = () => {
-      try {
-        const blob = chunks.length
-          ? new Blob(chunks, { type: mimeType })
-          : null;
-        if (blob) {
-          download(
-            blob,
-            `altnautica-recording-${Date.now()}.${extensionFor(mimeType)}`,
-          );
-        }
-        resolve(blob);
-      } catch (err) {
-        console.warn("[webrtc-client] recording finalize failed", err);
-        resolve(null);
-      }
-    };
-
-    recorder.onstop = finish;
-    recorder.onerror = (err) => {
-      console.warn("[webrtc-client] recorder error", err);
-      finish();
-    };
-    try {
-      recorder.stop();
-    } catch (err) {
-      console.warn("[webrtc-client] recorder stop failed", err);
-      finish();
-    }
-    store.setRecording(false);
-  });
+  return promise;
 }
+
+function markInterrupted(): void {
+  const store = useVideoStore.getState();
+  if (store.videoRecording !== "recording") return;
+  store.setVideoRecording("interrupted");
+  notifyRecording("interrupted");
+}
+
+/** Start recording the displayed stream to a local file. */
+export function startRecording(): void {
+  const stream = getVideoElement()?.srcObject;
+  if (!stream) {
+    throw new Error("No active stream to record");
+  }
+  void endTake();
+  beginTake(stream as MediaStream);
+  useVideoStore.getState().setVideoRecording("recording");
+}
+
+/** Stop recording, download the file, and resolve with its blob. */
+export function stopRecording(): Promise<Blob | null> {
+  const saved = endTake();
+  useVideoStore.getState().setVideoRecording("idle");
+  return saved;
+}
+
+/**
+ * The receive session is going away: save the file it was filling. The
+ * operator's request stands, so {@link resumeRecording} starts the next file.
+ */
+export function interruptRecording(): void {
+  void endTake();
+  markInterrupted();
+}
+
+/** A receive session was installed: continue an interrupted recording in a new file. */
+export function resumeRecording(stream: MediaStream): void {
+  const store = useVideoStore.getState();
+  if (store.videoRecording !== "interrupted") return;
+  try {
+    beginTake(stream);
+  } catch (err) {
+    console.warn("[webrtc-client] recording could not resume", err);
+    store.setVideoRecording("idle");
+    notifyRecording("failed");
+    return;
+  }
+  store.setVideoRecording("recording");
+  notifyRecording("resumed");
+}
+
+// Selecting another drone withdraws the request in the store. The file ends
+// there and never runs on into the next drone's picture.
+useVideoStore.subscribe((s, prev) => {
+  if (s.videoRecording === "idle" && prev.videoRecording !== "idle") void endTake();
+});
 
 /**
  * Capture the current video frame as a PNG and download it.

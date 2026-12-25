@@ -33,8 +33,11 @@ import "./peer-utils";
  * still streaming.
  */
 export async function stopStream(): Promise<void> {
-  if (!releaseSession()) return;
+  if (releaseSession()) resetReceiveReadouts();
+}
 
+/** Clear what the torn-down session published: no connection, no readouts. */
+export function resetReceiveReadouts(): void {
   const store = useVideoStore.getState();
   store.setStreaming(false);
   store.setStreamUrl(null);

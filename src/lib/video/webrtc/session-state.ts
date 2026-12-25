@@ -45,7 +45,8 @@ interface VideoSession {
   key: string;
   pc: RTCPeerConnection;
   stream: MediaStream;
-  /** Outstanding holders. Teardown happens when this reaches zero. */
+  /** Outstanding holders. Each successful acquisition adds one; teardown
+   *  happens when the last is released. */
   leases: number;
 }
 
@@ -100,6 +101,17 @@ let teardown: Teardown = () => {};
  */
 export function setSessionTeardown(fn: Teardown): void {
   teardown = fn;
+}
+
+/** Install hook, run with the stream of every session that takes the slot. */
+let installed: (stream: MediaStream) => void = () => {};
+
+/**
+ * Register the hook run once a session has been installed and the one it
+ * displaced, if any, has been torn down.
+ */
+export function setSessionInstalled(fn: (stream: MediaStream) => void): void {
+  installed = fn;
 }
 
 /** Counters for the dedupe behaviour, so a regression is observable. */
@@ -210,19 +222,31 @@ export async function acquireSession(
     waiters: 0,
   };
   pending = started;
-  try {
-    return await joinPending(started, signal);
-  } finally {
+  // Cleared when the handshake ends, not when its first caller leaves: a
+  // later caller must join it for as long as it runs.
+  const settled = () => {
     if (pending === started) pending = null;
-  }
+  };
+  started.promise.then((stream) => {
+    settled();
+    if (started.waiters === 0) dropUnheld(stream);
+  }, settled);
+  return joinPending(started, signal);
+}
+
+/** Tear down `stream`'s session when it was installed but nobody holds it. */
+function dropUnheld(stream: MediaStream): void {
+  if (session?.stream === stream && session.leases === 0) discardSession();
 }
 
 /**
- * Wait on an in-flight negotiation, accounting this caller as a waiter.
+ * Wait on an in-flight negotiation, accounting this caller as a waiter, and
+ * take this caller's lease on the session it produced.
  *
- * The negotiation is aborted only when the waiter count returns to zero with
- * nothing installed, which is what stops a mid-handshake unmount from
- * cancelling a handshake somebody else still needs.
+ * The negotiation is aborted only when the last waiter leaves without a
+ * session, which is what stops a mid-handshake unmount from cancelling a
+ * handshake somebody else still needs. A session installed just as its last
+ * waiter left has no holder and is torn down.
  */
 async function joinPending(
   target: PendingNegotiation,
@@ -232,18 +256,26 @@ async function joinPending(
   try {
     // The caller's signal only abandons this wait; `target.promise` keeps
     // running for the remaining waiters.
-    return await abortable(target.promise, signal);
+    const stream = await abortable(target.promise, signal);
+    if (session?.stream !== stream) throw new Error("Video session was replaced");
+    session.leases += 1;
+    return stream;
   } finally {
     target.waiters -= 1;
-    if (target.waiters === 0 && !(session && session.key === target.key)) {
-      target.controller.abort();
+    if (target.waiters === 0) {
+      if (pending === target) {
+        pending = null;
+        target.controller.abort();
+      } else if (session && session.leases === 0) {
+        dropUnheld(session.stream);
+      }
     }
   }
 }
 
 /**
- * Publish a completed negotiation as the shared session, with one lease held
- * by the caller that started it.
+ * Publish a completed negotiation as the shared session. It carries no lease
+ * yet: each caller waiting on the negotiation takes its own.
  *
  * A session for a *different* stream is torn down here, and not a moment
  * earlier: this slot holds one shared receive path, but evicting the
@@ -259,7 +291,7 @@ export function installSession(
   stream: MediaStream,
 ): void {
   const incumbent = session;
-  session = { key, pc, stream, leases: 1 };
+  session = { key, pc, stream, leases: 0 };
   if (negotiatingPc === pc) negotiatingPc = null;
   if (incumbent && incumbent.pc !== pc) {
     if (incumbent.leases > 0 && isReusable(incumbent)) {
@@ -270,6 +302,7 @@ export function installSession(
     }
     teardown(incumbent.pc);
   }
+  installed(stream);
 }
 
 /**

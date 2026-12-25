@@ -28,6 +28,7 @@ import type {
 } from "@/lib/agent/types";
 import { inferCapabilities } from "@/lib/agent/infer-capabilities";
 import { normalizeServiceInfo } from "@/lib/agent/service-state";
+import { VIDEO_NOT_RUNNING_GRACE_MS } from "@/lib/video/webrtc-constants";
 import { resolveAgentWhepUrl } from "@/lib/video/rewrite-whep-host";
 import { radioFleetApplyOf } from "@/lib/hud/status-pill";
 import { useAgentCapabilitiesStore } from "../agent-capabilities";
@@ -94,6 +95,42 @@ export function fullStatusToAgentStatus(full: LanStatusFull): AgentStatus {
     radio_fleet_apply: radioFleetApplyOf(full.radioFleetApply),
   };
   return status as AgentStatus;
+}
+
+/** The node last heard reporting running video, and when. */
+let videoRunning: { deviceId: string | null; at: number } | null = null;
+
+/**
+ * The stream legs `full` leaves the node with, or undefined for none. An agent
+ * whose video is not running lists no legs, so the known ones are kept for the
+ * same grace the session gets: dropping them on one poll would reset the
+ * selected camera and the inset.
+ */
+function videoStreamsOf(
+  full: LanStatusFull,
+  agentUrl: string | null,
+  deviceId: string | null,
+): unknown[] | undefined {
+  const running = full.video?.state === "running";
+  if (running) videoRunning = { deviceId, at: Date.now() };
+  if (full.video?.streams?.length) {
+    // Re-point each leg's WHEP host to the one we poll successfully (proven
+    // reachable, dodging an unreachable mDNS name), so the cockpit stream
+    // switcher connects LAN-direct.
+    return full.video.streams
+      .map((leg) => ({
+        id: leg.id,
+        role: leg.role,
+        codec: leg.codec,
+        live: leg.live,
+        whepUrl: resolveAgentWhepUrl(leg.whepUrl, agentUrl),
+      }))
+      .filter((leg) => leg.id && leg.whepUrl);
+  }
+  if (running || !videoRunning || videoRunning.deviceId !== deviceId) return undefined;
+  if (Date.now() - videoRunning.at >= VIDEO_NOT_RUNNING_GRACE_MS) return undefined;
+  const capabilities = useAgentCapabilitiesStore.getState();
+  return deviceId ? capabilities.byDevice[deviceId]?.videoStreams : capabilities.videoStreams;
 }
 
 /**
@@ -219,20 +256,8 @@ export function applyFullStatus(
     const value = full[key];
     statusExtras[key] = typeof value !== "undefined" ? value : null;
   }
-  // Per-leg video streams: re-point each leg's WHEP host to the one we
-  // poll successfully (proven reachable, dodging an unreachable mDNS
-  // name), so the cockpit stream switcher connects LAN-direct.
-  if (full.video?.streams?.length) {
-    statusExtras.videoStreams = full.video.streams
-      .map((leg) => ({
-        id: leg.id,
-        role: leg.role,
-        codec: leg.codec,
-        live: leg.live,
-        whepUrl: resolveAgentWhepUrl(leg.whepUrl, agentUrl),
-      }))
-      .filter((leg) => leg.id && leg.whepUrl);
-  }
+  const videoStreams = videoStreamsOf(full, agentUrl, nodeDeviceId);
+  if (videoStreams) statusExtras.videoStreams = videoStreams;
   // CRSF / ExpressLRS control-lane snapshot. The agent folds the lane's
   // crsf-stats sidecar into /api/status/full verbatim (raw snake_case),
   // PROFILE-AGNOSTIC — a drone running the ELRS relay lane carries it

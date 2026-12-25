@@ -249,6 +249,22 @@ describe("ICE loss is degraded and recoverable", () => {
     }
   });
 
+  it("raises the stall edge once when the connection fails outright", async () => {
+    vi.useFakeTimers();
+    try {
+      const pc = await connect();
+      const before = useVideoStore.getState().videoStallSignal;
+      pc.transitionTo("disconnected");
+      pc.transitionTo("failed");
+      expect(useVideoStore.getState().videoStallSignal).toBe(before + 1);
+      vi.advanceTimersByTime(5_000);
+      expect(useVideoStore.getState().videoStallSignal).toBe(before + 1);
+      expect(useVideoStore.getState().isStreaming).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not raise the stall edge when the link recovers inside the grace window", async () => {
     vi.useFakeTimers();
     try {

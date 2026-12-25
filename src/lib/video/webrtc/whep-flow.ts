@@ -17,6 +17,7 @@ import { useVideoStore, type VideoTransport } from "@/stores/video-store";
 import {
   LAN_ICE_GATHER_TIMEOUT_MS,
   LAN_ONTRACK_TIMEOUT_MS,
+  WHEP_ANSWER_TIMEOUT_MS,
   type TimerHandle,
 } from "../webrtc-constants";
 import {
@@ -24,6 +25,7 @@ import {
   checkAborted,
   classifyError,
 } from "../webrtc-helpers";
+import { resetReceiveReadouts } from "./lifecycle";
 import { closePeerConnection, reportHealth } from "./peer-utils";
 import { onPeerConnectionClose } from "./teardown";
 import { attachSeiTransform } from "./sei-transform";
@@ -76,14 +78,21 @@ const ICE_DISCONNECT_GRACE_MS = 3000;
  *                  only for an endpoint that is not an agent (a SITL URL).
  * @returns The MediaStream to attach to a <video> element.
  */
-export function startStream(
+export async function startStream(
   whepUrl: string,
   signal: AbortSignal | undefined,
   apiKey: string | null,
 ): Promise<MediaStream> {
-  return acquireSession(whepSessionKey(whepUrl), signal, (negotiationSignal) =>
-    negotiateWhep(whepUrl, negotiationSignal, apiKey),
-  );
+  try {
+    return await acquireSession(whepSessionKey(whepUrl), signal, (negotiationSignal) =>
+      negotiateWhep(whepUrl, negotiationSignal, apiKey),
+    );
+  } catch (err) {
+    // A session whose last caller left as it was installed has been torn down
+    // by the registry, and nobody is left to call stopStream for it.
+    if (getPc() === null) resetReceiveReadouts();
+    throw err;
+  }
 }
 
 /** The SDP exchange itself. Runs at most once per stream identity. */
@@ -192,6 +201,8 @@ async function negotiateWhep(
           code: "ice-disconnect",
           error: `Connection ${state}`,
         });
+        // Nothing else redials a connection that ended after it was live.
+        s.signalVideoStall();
       }
     };
 
@@ -234,7 +245,10 @@ async function negotiateWhep(
 
     // The agent's front authenticates /whep like any other data-plane route.
     const authHeaders = whepAuthHeaders(apiKey);
-    const { answerSdp, resourceUrl } = await postWhepOffer(whepUrl, offerSdp, { headers: authHeaders, signal });
+    const { answerSdp, resourceUrl } = await postWhepOffer(whepUrl, offerSdp, {
+      headers: authHeaders,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(WHEP_ANSWER_TIMEOUT_MS)]),
+    });
 
     // The server keeps a session resource at `Location` until it is deleted.
     // Release it whenever this connection is torn down, on success or on a

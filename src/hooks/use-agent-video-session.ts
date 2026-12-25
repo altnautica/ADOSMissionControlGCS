@@ -4,15 +4,24 @@
  * @module use-agent-video-session
  * @description Independent LAN WHEP session for one Command overview tile.
  * Focused views keep using the singleton VideoFeedCard stack. A tile whose
- * feed drops, or never came up, keeps dialing with backoff for as long as the
- * node reports live video.
+ * feed drops, freezes, or never came up, keeps dialing for as long as the node
+ * reports live video.
  * @license GPL-3.0-only
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { startWhepPlayer, type WhepPlayer } from "@/lib/video/whep-player";
+import { videoCounters } from "@/lib/video/frame-watchdog";
+import { startWhepPlayer, type WhepPlayer, type WhepPlayerStatus } from "@/lib/video/whep-player";
 
-export type AgentVideoSessionState = "idle" | "connecting" | "connected" | "failed";
+/** `frozen`: the last frame is still on screen but no new one arrives. */
+export type AgentVideoSessionState = "idle" | "connecting" | "connected" | "frozen" | "failed";
+
+const SESSION_STATE: Record<WhepPlayerStatus, AgentVideoSessionState> = {
+  connecting: "connecting",
+  live: "connected",
+  frozen: "frozen",
+  retrying: "failed",
+};
 
 interface AgentVideoSessionStats {
   fps: number;
@@ -29,19 +38,6 @@ interface AgentVideoSessionResult {
 
 const EMPTY_STATS: AgentVideoSessionStats = { fps: 0, bitrateKbps: 0 };
 const STATS_INTERVAL_MS = 1000;
-const TILE_RETRIES = { dropped: Infinity, neverLive: Infinity };
-
-async function videoCounters(pc: RTCPeerConnection): Promise<{ frames: number; bytes: number }> {
-  let frames = 0;
-  let bytes = 0;
-  (await pc.getStats()).forEach((entry) => {
-    const stat = entry as RTCInboundRtpStreamStats;
-    if (stat.type !== "inbound-rtp" || stat.kind !== "video") return;
-    frames = stat.framesDecoded ?? frames;
-    bytes = stat.bytesReceived ?? bytes;
-  });
-  return { frames, bytes };
-}
 
 export function useAgentVideoSession({
   whepUrl,
@@ -70,9 +66,8 @@ export function useAgentVideoSession({
       whepUrl,
       apiKey,
       videoEl,
-      retries: TILE_RETRIES,
       onState: ({ status, error: reason }) => {
-        setState(status === "live" ? "connected" : status === "connecting" ? "connecting" : "failed");
+        setState(SESSION_STATE[status]);
         setError(reason);
       },
     });
@@ -83,8 +78,9 @@ export function useAgentVideoSession({
     };
   }, [apiKey, enabled, videoEl, whepUrl]);
 
+  const hasPicture = state === "connected" || state === "frozen";
   useEffect(() => {
-    if (state !== "connected") return;
+    if (!hasPicture) return;
     let cancelled = false;
     let last: { frames: number; bytes: number; at: number } | null = null;
     const read = async () => {
@@ -108,7 +104,7 @@ export function useAgentVideoSession({
       clearInterval(timer);
       setStats(EMPTY_STATS);
     };
-  }, [state]);
+  }, [hasPicture]);
 
   const retry = useCallback(() => playerRef.current?.retry(), []);
   return { state, error, stats, retry };

@@ -26,6 +26,7 @@ import {
   observeFrameLatency,
   type FrameLatencyMetadata,
 } from "../latency-budget";
+import { pageEpochMs } from "../page-clock";
 import { getVideoElement } from "./session-state";
 
 let seiWorker: Worker | null = null;
@@ -162,29 +163,22 @@ export function bindFrameCallback(el: HTMLVideoElement): void {
     observeFrameLatency(metadata);
 
     if (typeof metadata.rtpTimestamp === "number") {
+      const { clockOffsetMs } = useVideoStore.getState().latency;
       const match = findSeiByRtpTimestamp(metadata.rtpTimestamp);
-      const offset =
-        useVideoStore.getState().latency.clockOffsetMs ?? 0;
-      if (match) {
-        // Map the drone wall-clock SEI into the browser's monotonic
-        // clock using the rolling offset estimate, then subtract from
-        // the presentation moment to get camera→monitor latency.
-        const seiBrowserMs = match.seiMs - offset;
-        const trueG2GMs = metadata.presentationTime - seiBrowserMs;
-        // Clamp obviously bogus values (clock-offset drift in the
-        // first second after pairing, or a stale ring entry).
+      // Until the drone's clock offset is known the difference would show
+      // clock skew as latency, so there is no sample.
+      if (match && clockOffsetMs !== null) {
+        const trueG2GMs =
+          pageEpochMs(metadata.presentationTime) - (match.seiMs - clockOffsetMs);
+        // Clamp obviously bogus values (a stale ring entry, a drone clock step).
         if (trueG2GMs > 0 && trueG2GMs < 5_000) {
           useVideoStore.getState().recordG2GSample(trueG2GMs);
         } else if (process.env.NODE_ENV !== "production") {
-          // Dev-mode breadcrumb: silent drops here would hide both the
-          // first-sample ramp-up (offset still null/zero → negative
-          // G2G) and any genuinely-long startup spikes that exceed 5s.
-          // Worth seeing in the console without spamming production.
           console.debug("[webrtc-client] dropped G2G sample", {
             trueG2GMs,
             presentationTime: metadata.presentationTime,
             seiMs: match.seiMs,
-            offset,
+            clockOffsetMs,
           });
         }
       }

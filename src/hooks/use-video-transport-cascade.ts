@@ -23,10 +23,11 @@
  *
  * ## Hero profile
  *
- * While a surface wants the connected drone's LAN Direct feed (enabled, a
- * video element, the node's own WHEP origin with its pairing key, plain-http
- * page), the hook holds the drone on the `hero` video profile (see
- * `video/hero-profile-hold`). Every caller is a detail surface of the focused
+ * While a surface wants the connected drone's LAN Direct feed (a paired node
+ * this page reaches directly, not a manual URL elsewhere), the hook holds the
+ * drone on the `hero` video profile (see `video/hero-profile-hold`). The hold
+ * follows the node, not the current URL: a pipeline restart clears the URL for
+ * a poll or two, and releasing there would demote the drone and restart it. Every caller is a detail surface of the focused
  * drone; the fleet grid's tiles use their own session and never promote.
  *
  * All mutable cascade state lives in useRef to survive Turbopack HMR
@@ -98,10 +99,12 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
   // The hero profile rides the agent's own WHEP front, so it holds only when
   // this page reaches that base directly (any base from a plain page; an
   // https Tailscale, loopback or Local Network Access base from a secure one).
+  const manualHost = agentWhepUrl !== null && whepApiKey === null;
   const heroEligible =
     quality === "high" &&
     holdHero &&
-    whepApiKey !== null &&
+    !!agentApiKey &&
+    !manualHost &&
     (transportMode === "auto" || transportMode === "lan-whep") &&
     typeof window !== "undefined" &&
     !!agentUrl &&

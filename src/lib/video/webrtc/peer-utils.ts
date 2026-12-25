@@ -18,10 +18,10 @@ import {
 } from "@/stores/video-store";
 import { resetLatencyBudget } from "../latency-budget";
 import { closePeerConnection } from "./teardown";
-import { stopRecording } from "./recording";
+import { interruptRecording, resumeRecording } from "./recording";
 import {
-  getTake,
   getPc,
+  setSessionInstalled,
   setSessionTeardown,
 } from "./session-state";
 import { stopStatsPolling } from "./stats-tracker";
@@ -43,15 +43,16 @@ export { closePeerConnection };
  * session. It runs for a displaced session too, not only an explicit stop.
  */
 setSessionTeardown((pc) => {
-  if (getTake()?.recorder.state === "recording") {
-    stopRecording();
-  }
+  interruptRecording();
   stopStatsPolling();
   detachSeiTransform();
   resetLatencyBudget();
   closePeerConnection(pc);
   resetIceRestartCooldown();
 });
+
+// The next session continues a recording that the last teardown interrupted.
+setSessionInstalled(resumeRecording);
 
 // ICE restart cooldown: only attempt once per 5 seconds to
 // avoid thrash on flapping networks.

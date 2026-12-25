@@ -24,6 +24,7 @@
  */
 
 import { useVideoStore } from "@/stores/video-store";
+import { frameVerdict, pageHidden } from "../frame-watchdog";
 import {
   applyJitterTarget,
   initialJitterState,
@@ -75,32 +76,6 @@ export function applyNegotiatedJitterTarget(
   appliedJitterTargetMs = applied > 0 ? NEGOTIATED_JITTER_TARGET_MS : 0;
   return applied;
 }
-
-// Frozen-stream watchdog window. If neither framesDecoded nor
-// bytesReceived advances for this long while the peer connection still
-// claims to be usable, the stream has silently stalled (decoder wedge,
-// transport freeze) without any connectionstatechange event. We tear down
-// and re-fetch the offer.
-const FROZEN_STREAM_TIMEOUT_MS = 7000;
-
-/**
- * Consecutive poll windows with no progress required before the watchdog
- * declares a stall.
- *
- * The watchdog is armed in EVERY build. It used to be gated on
- * `NODE_ENV === "production"`, which meant the single most safety-relevant
- * recovery path in the video stack never ran under `npm run dev`, never ran
- * in an Electron dev build, never ran on a staging deployment, and was
- * therefore never exercised until the field. The gate existed to suppress
- * one false positive: Turbopack HMR re-evaluates modules on unrelated edits
- * and can momentarily flatten the deltas. Requiring two consecutive flat
- * windows suppresses that transient without disarming anything — a genuine
- * stall stays flat for as long as it lasts.
- */
-const STALE_WINDOWS_TO_STALL = 2;
-
-/** Consecutive no-progress windows seen. Reset by any progress. */
-let staleWindows = 0;
 
 // When the page is hidden the browser legitimately pauses frame
 // production for a backgrounded <video>. We reset the progress baseline on
@@ -158,14 +133,16 @@ export function startStatsPolling(): void {
   lastFreezeCount = 0;
   lastPacketsLost = 0;
   lastPacketsReceived = 0;
-  staleWindows = 0;
   armVisibilityReset();
 
-  statsInterval = setInterval(async () => {
+  const interval = setInterval(async () => {
     const pc = getPc();
     if (!pc) return;
 
     const stats = await pc.getStats();
+    // Polling stopped or another connection took over while the report was
+    // being gathered: these counters describe a session that is gone.
+    if (statsInterval !== interval || pc !== getPc()) return;
     const store = useVideoStore.getState();
     // Read persistent polling state from store
     const ps = store._pollState;
@@ -322,11 +299,9 @@ export function startStatsPolling(): void {
         jitterMs: inboundJitterRtpMs > 0 ? inboundJitterRtpMs : jitterMs,
       });
 
-      // Did anything actually advance this window? Either the decoder
-      // consumed a new frame or the transport delivered new bytes. Used
-      // by the frozen-stream watchdog below.
-      const progressed =
-        framesDecoded > lastFramesDecoded || bytesReceived > lastBytesReceived;
+      // Only a newly decoded frame is progress for the watchdog below. Bytes
+      // are not: a wedged decoder keeps receiving them.
+      const progressed = framesDecoded > lastFramesDecoded;
 
       // Persist polling state to the Zustand store. This single
       // setPollState call replaces module-global writes — the store is
@@ -379,40 +354,24 @@ export function startStatsPolling(): void {
 
     // Frozen-stream watchdog. The native pc.onconnectionstatechange handler
     // detects transport-level disconnects, but a decoder wedge or a silently
-    // frozen transport keeps connectionState at "connected" while frames and
-    // bytes both stop advancing — the user sees a frozen last frame with no
-    // error. When neither counter has moved for the timeout window across
-    // STALE_WINDOWS_TO_STALL consecutive polls, tear down and re-fetch the
-    // offer.
+    // frozen transport keeps connectionState at "connected" over a frozen last
+    // frame. `disconnected` is judged too: that is exactly the state where the
+    // picture freezes with everything else still reporting healthy.
     //
-    // `disconnected` is judged too, not just `connected`. That state is
-    // exactly the one where the picture freezes with everything still
-    // reporting healthy, and skipping it left the one case the delta-counter
-    // rule exists for as the one case with no delta-counter check.
-    //
-    // A hidden tab legitimately pauses frame production for a backgrounded
-    // <video>. Skip the stall judgement entirely while hidden, independent of
-    // the visibilitychange baseline reset — a poll tick can race the reset
-    // and otherwise misfire on the first tick after the tab un-hides.
-    const pageHidden = typeof document !== "undefined" && document.hidden;
+    // A hidden tab legitimately pauses frame production, so it is not judged;
+    // a poll tick can race the visibilitychange baseline reset.
     const judgeable =
       pc.connectionState === "connected" || pc.connectionState === "disconnected";
-    if (pageHidden || !judgeable) {
-      staleWindows = 0;
-      return;
-    }
-    const sinceProgressMs =
-      Date.now() - useVideoStore.getState()._pollState.lastProgressTime;
-    if (sinceProgressMs > FROZEN_STREAM_TIMEOUT_MS) {
-      staleWindows += 1;
-      if (staleWindows >= STALE_WINDOWS_TO_STALL) {
-        staleWindows = 0;
-        handleFrozenStream();
-      }
-    } else {
-      staleWindows = 0;
-    }
+    if (pageHidden() || !judgeable) return;
+    const { _pollState, degradedReason } = useVideoStore.getState();
+    const verdict = frameVerdict(Date.now() - _pollState.lastProgressTime);
+    if (verdict === "lost") handleFrozenStream();
+    else if (verdict === "frozen") {
+      // A lost link already names the cause.
+      if (degradedReason === null) store.setVideoDegraded("no-progress");
+    } else if (degradedReason === "no-progress") store.setVideoDegraded(null);
   }, 1000);
+  statsInterval = interval;
 }
 
 export function stopStatsPolling(): void {

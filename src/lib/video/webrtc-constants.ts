@@ -23,3 +23,11 @@ export type TimerHandle = ReturnType<typeof setTimeout>;
  */
 export const LAN_ICE_GATHER_TIMEOUT_MS = 3000;
 export const LAN_ONTRACK_TIMEOUT_MS = 8000;
+/**
+ * How long the agent may report video as not running before its session and
+ * stream list are given up: three of its ~3 s status polls. A radio fade of one
+ * second can land on one poll, and the media server keeps a session through it.
+ */
+export const VIDEO_NOT_RUNNING_GRACE_MS = 9_000;
+/** Deadline for the server's answer to one WHEP offer. */
+export const WHEP_ANSWER_TIMEOUT_MS = 8000;
