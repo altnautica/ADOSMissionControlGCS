@@ -194,6 +194,16 @@ describe("Stop swarm", () => {
     renderWithIntl(<SwarmStopControl surface="cockpit" droneId="node:loner" compact />);
     expect(screen.queryByTestId("swarm-stop")).toBeNull();
   });
+
+  it("keeps the result in the cockpit when the station that lists the slots goes silent", async () => {
+    renderWithIntl(<SwarmStopControl surface="cockpit" droneId="node:d2" compact />);
+    press();
+    await later(1000);
+    act(() => useSwarmBeaconStore.getState().clear());
+    await later(STOP_CONFIRM_MS);
+    expect(slotLine(3)).toHaveAttribute("data-state", "not_confirmed");
+    expect(screen.getByTestId("swarm-stop")).toBeEnabled();
+  });
 });
 
 describe("Resume swarm", () => {

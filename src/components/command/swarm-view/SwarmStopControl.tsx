@@ -11,7 +11,8 @@
  * everything again.
  *
  * On the dashboard it shows while the fleet has a slot; in a cockpit, while
- * the drone being flown holds one.
+ * the drone being flown holds one, or a stop went to it: the ground station
+ * that lists the slots may go silent before the drones are confirmed.
  *
  * @license GPL-3.0-only
  */
@@ -52,7 +53,7 @@ export function SwarmStopControl(props: SwarmStopControlProps) {
   });
 
   const shown = cockpit
-    ? isSwarmMember(view.members, props.droneId)
+    ? isSwarmMember([...view.members, ...(view.run?.members ?? [])], props.droneId)
     : props.always === true || view.members.length > 0 || view.run !== null;
   if (!shown) return null;
 
