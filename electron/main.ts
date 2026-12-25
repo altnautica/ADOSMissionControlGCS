@@ -1,10 +1,11 @@
 import { app, dialog, Menu, session } from "electron";
 import fs from "fs";
 import path from "path";
-import { startupFailureBox } from "./desktop-dialogs";
+import { portConflictDialog, startupFailureBox } from "./desktop-dialogs";
 import { buildAppMenuTemplate } from "./app-menu";
 import { setupPermissions } from "./permissions";
 import { startServer, stopServer } from "./server";
+import { APP_PORT, claimPort } from "./server-port";
 import { applyNavigationPolicy, createMainWindow } from "./window";
 import { setupAutoUpdater } from "./updater";
 import { setupNetSockets, closeAllSockets } from "./net-sockets";
@@ -52,12 +53,24 @@ app.whenReady().then(async () => {
       Menu.buildFromTemplate(buildAppMenuTemplate(app.isPackaged, process.platform)),
     );
 
+    // One port, always: the operator's data belongs to it. While it is taken,
+    // ask rather than open an empty app on another one.
+    const port = APP_PORT;
+    const claimed = await claimPort(port, async (conflict) => {
+      const { response } = await dialog.showMessageBox(portConflictDialog(port, conflict));
+      return response === 0;
+    });
+    if (!claimed) {
+      app.quit();
+      return;
+    }
+
     // Start the embedded server. In dev (--dev, unpackaged) this is a live
     // `next dev` server with HMR; otherwise it's the production standalone bundle.
-    const port = await startServer({ demo: isDemoMode, dev: isDevMode });
+    await startServer(port, { demo: isDemoMode, dev: isDevMode });
 
     // Device permissions (WebSerial, WebUSB) are granted only to the app's
-    // own origin, which is known once the server has its port.
+    // own origin.
     setupPermissions(port);
 
     // Request diagnostics for /_next/* are opt-in: logging every request for

@@ -1,10 +1,12 @@
-import { app, BrowserWindow, dialog, shell } from "electron";
+import { app, BrowserWindow, dialog, Notification, shell } from "electron";
 import path from "path";
 import {
   createBluetoothChooser,
   loadFailureDialog,
+  RENDERER_RELOADED,
   shouldReportLoadFailure,
 } from "./desktop-dialogs";
+import { recoverRenderer } from "./renderer-recovery";
 
 const EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
@@ -53,6 +55,27 @@ export const UNLOAD_PROMPT: Electron.MessageBoxSyncOptions = {
   cancelId: 1,
   noLink: true,
 };
+
+/** Tell the operator the page was reloaded, without covering it where the OS
+ *  can show a notification (macOS refuses one from an unsigned app). */
+function notifyRendererReloaded(win: BrowserWindow): void {
+  const showBox = () => {
+    if (win.isDestroyed()) return;
+    void dialog.showMessageBox(win, {
+      type: "warning",
+      message: RENDERER_RELOADED.title,
+      detail: RENDERER_RELOADED.body,
+      buttons: ["OK"],
+    });
+  };
+  if (!Notification.isSupported()) {
+    showBox();
+    return;
+  }
+  const notice = new Notification(RENDERER_RELOADED);
+  notice.once("failed", showBox);
+  notice.show();
+}
 
 /** Create and configure the main application window. */
 export function createMainWindow(port: number): BrowserWindow {
@@ -153,6 +176,16 @@ export function createMainWindow(port: number): BrowserWindow {
     event.preventDefault();
     chooseBluetooth(devices, callback);
   });
+
+  recoverRenderer(
+    win,
+    () => {
+      // Back to the page that was open, unless none had loaded yet.
+      if (isLocalAppUrl(win.webContents.getURL(), port)) win.webContents.reload();
+      else void win.loadURL(`http://127.0.0.1:${port}`);
+    },
+    () => notifyRendererReloaded(win),
+  );
 
   // Load the Next.js app
   win.loadURL(`http://127.0.0.1:${port}`);

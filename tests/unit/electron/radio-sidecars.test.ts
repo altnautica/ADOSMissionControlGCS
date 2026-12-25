@@ -157,6 +157,54 @@ describe("RadioSidecars", () => {
     expect(sup.current().sidecars[0].running).toBe(true);
   });
 
+  it("runs one copy when the work ends before a waiting restart is due", async () => {
+    vi.useFakeTimers();
+    const children: FakeChild[] = [];
+    const sup = new RadioSidecars(specs, ENV, () => {
+      const c = new FakeChild();
+      children.push(c);
+      return c as never;
+    });
+    sup.start();
+    children[0].emit("exit", 1);
+    vi.advanceTimersByTime(RESTART_DELAY_MS / 2);
+    await sup.without("a", async () => undefined);
+    expect(children).toHaveLength(2);
+    vi.advanceTimersByTime(RESTART_DELAY_MS * 3);
+    expect(children).toHaveLength(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("starts no second copy after an error from a process that still runs", () => {
+    vi.useFakeTimers();
+    const children: FakeChild[] = [];
+    const sup = new RadioSidecars(specs, ENV, () => {
+      const c = Object.assign(new FakeChild(), { pid: 1 });
+      children.push(c);
+      return c as never;
+    });
+    sup.start();
+    children[0].emit("error", new Error("kill EPERM"));
+    vi.advanceTimersByTime(RESTART_DELAY_MS * 3);
+    expect(children).toHaveLength(1);
+    expect(sup.current().sidecars[0].running).toBe(true);
+  });
+
+  it("starts one copy after a spawn that fails with an error event", () => {
+    vi.useFakeTimers();
+    const children: FakeChild[] = [];
+    const sup = new RadioSidecars(specs, ENV, () => {
+      const c = new FakeChild();
+      children.push(c);
+      return c as never;
+    });
+    sup.start();
+    children[0].emit("error", new Error("ENOENT"));
+    children[0].emit("exit", -2);
+    vi.advanceTimersByTime(RESTART_DELAY_MS * 3);
+    expect(children).toHaveLength(2);
+  });
+
   it("reports no bundle and runs nothing without the binaries", () => {
     const spawnFn = vi.fn();
     const sup = new RadioSidecars(null, ENV, spawnFn);

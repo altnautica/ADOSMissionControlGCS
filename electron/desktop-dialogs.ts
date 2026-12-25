@@ -1,3 +1,5 @@
+import type { PortConflict } from "./server-port";
+
 /**
  * Native dialog wording and choice logic for the desktop shell, kept free of
  * Electron imports so it can be tested on its own.
@@ -96,6 +98,43 @@ export function loadFailureDialog(errorDescription: string) {
     noLink: true,
   };
 }
+
+const PORT_CONFLICT_TEXT: Record<PortConflict, { message: (port: number) => string; action: string }> = {
+  "this-app": {
+    message: (port) => `Another copy of ADOS Mission Control is already using port ${port}.`,
+    action:
+      "Use the copy that is open, or quit it and press Retry. It can be another window of the app or a server started for the browser.",
+  },
+  "other-program": {
+    message: (port) => `Another program is using port ${port}.`,
+    action: "Quit that program and press Retry.",
+  },
+  denied: {
+    message: (port) => `The operating system does not let ADOS Mission Control use port ${port}.`,
+    action: "Another program or a system setting has reserved it. Release the port and press Retry.",
+  },
+};
+
+/** The box shown when the app's port cannot be used. Button 0 retries, 1 quits. */
+export function portConflictDialog(port: number, conflict: PortConflict) {
+  const text = PORT_CONFLICT_TEXT[conflict];
+  return {
+    type: "warning" as const,
+    title: "ADOS Mission Control",
+    message: text.message(port),
+    detail: `Your nodes, missions, logs and signing keys are stored for port ${port}, so the app does not start on another one.\n\n${text.action}`,
+    buttons: ["Retry", "Quit"],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  };
+}
+
+/** Told to the operator after the window's page crashed and was loaded again. */
+export const RENDERER_RELOADED = {
+  title: "ADOS Mission Control reloaded",
+  body: "The app window stopped working and was loaded again. Links opened by this window were closed: check that every vehicle is connected.",
+};
 
 /** Title and body of the box shown when startup fails. The stack goes to the log, not the box. */
 export function startupFailureBox(reason: string, logFile: string | null) {

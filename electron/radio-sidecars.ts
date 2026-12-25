@@ -128,11 +128,12 @@ const defaultSpawn: Spawn = (spec, env) =>
     windowsHide: true,
   });
 
-/** Runs the sidecars and starts each again whenever it exits. */
+/** Runs the sidecars and starts each again whenever it exits. Each sidecar has
+ *  at most one process and one pending restart. */
 export class RadioSidecars {
   private readonly children = new Map<string, ChildProcess>();
   private readonly status = new Map<string, SidecarStatus>();
-  private readonly timers = new Set<NodeJS.Timeout>();
+  private readonly timers = new Map<string, NodeJS.Timeout>();
   private stopped = false;
   private readonly paused = new Set<string>();
 
@@ -150,7 +151,7 @@ export class RadioSidecars {
   }
 
   private run(spec: SidecarSpec): void {
-    if (this.stopped || this.paused.has(spec.name)) return;
+    if (this.stopped || this.paused.has(spec.name) || this.children.has(spec.name)) return;
     const st = this.status.get(spec.name)!;
     let child: ChildProcess;
     try {
@@ -178,16 +179,26 @@ export class RadioSidecars {
     child.on("exit", (code) => end(code));
     child.on("error", (err) => {
       console.error(`[radio] ${spec.name}:`, err);
-      end(null);
+      // Without a pid the process never started, and no `exit` follows. Any
+      // other error leaves it running.
+      if (child.pid === undefined) end(null);
     });
   }
 
   private later(spec: SidecarSpec): void {
-    const t = setTimeout(() => {
-      this.timers.delete(t);
-      this.run(spec);
-    }, RESTART_DELAY_MS);
-    this.timers.add(t);
+    this.cancelRestart(spec.name);
+    this.timers.set(
+      spec.name,
+      setTimeout(() => {
+        this.timers.delete(spec.name);
+        this.run(spec);
+      }, RESTART_DELAY_MS),
+    );
+  }
+
+  private cancelRestart(name: string): void {
+    clearTimeout(this.timers.get(name));
+    this.timers.delete(name);
   }
 
   /** Run `work` with sidecar `name` stopped, then start it again. */
@@ -195,6 +206,7 @@ export class RadioSidecars {
     const spec = this.specs?.find((s) => s.name === name);
     if (!spec) return work();
     this.paused.add(name);
+    this.cancelRestart(name);
     const child = this.children.get(name);
     if (child) {
       const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
@@ -222,7 +234,7 @@ export class RadioSidecars {
    *  its helper, and the helper itself is killed. */
   stop(): void {
     this.stopped = true;
-    for (const t of this.timers) clearTimeout(t);
+    for (const t of this.timers.values()) clearTimeout(t);
     this.timers.clear();
     for (const child of this.children.values()) {
       child.stdin?.end();

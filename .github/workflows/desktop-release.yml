@@ -279,6 +279,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # The release stays a draft until this job succeeds, so an app that does
+      # not start is never published. Chromium's sandbox helper must belong to
+      # root and be setuid, which an unpacked directory does not provide.
+      - name: Launch the packaged app
+        env:
+          MC_DESKTOP_APP: release/linux-unpacked/altnautica-command
+        run: |
+          sudo chown root:root release/linux-unpacked/chrome-sandbox
+          sudo chmod 4755 release/linux-unpacked/chrome-sandbox
+          xvfb-run -a npx playwright test desktop-launch
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:

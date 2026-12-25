@@ -104,10 +104,10 @@ jobs:
       - name: Run tests
         run: npm run test
 
-  # `next build` ran only on a v* tag, so routing, dynamic imports, generated
-  # types and server routes were first compiled at release time — the one
-  # moment a failure is most expensive. Nothing in the vitest or tsc steps
-  # above exercises the App Router build.
+  # The production build, then one launch of the desktop app packaged from it.
+  # Nothing in the vitest or tsc steps above exercises the App Router build
+  # (routing, dynamic imports, generated types, server routes), nor the packed
+  # app: its embedded server, its preload and its quit.
   build:
     name: Production Build
     runs-on: ubuntu-latest
@@ -128,6 +128,26 @@ jobs:
         env:
           # next build typechecks the app, which needs more than Node's default heap.
           NODE_OPTIONS: --max-old-space-size=6144
+      - name: Compile Electron
+        run: npm run electron:compile
+      - name: Package the desktop app, unpacked
+        run: npx electron-builder --linux dir --publish never
+      # Chromium's sandbox helper must belong to root and be setuid, which an
+      # unpacked directory does not provide.
+      - name: Launch the packaged app
+        env:
+          MC_DESKTOP_APP: release/linux-unpacked/altnautica-command
+        run: |
+          sudo chown root:root release/linux-unpacked/chrome-sandbox
+          sudo chmod 4755 release/linux-unpacked/chrome-sandbox
+          xvfb-run -a npx playwright test desktop-launch
+      - name: Upload the launch trace
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-launch
+          path: test-results/
+          if-no-files-found: ignore
 
   # The production server sends a stricter content security policy than the
   # development one, and jsdom enforces none, so a page that only the
@@ -152,11 +172,11 @@ jobs:
         env:
           NEXT_PUBLIC_DEMO_MODE: 'true'
           NODE_OPTIONS: --max-old-space-size=6144
-      - name: Open every main surface
+      - name: Open every main surface and fly the cockpit
         run: |
           npm start > server.log 2>&1 &
           timeout 60 bash -c 'until curl -sf http://127.0.0.1:4000/ > /dev/null; do sleep 1; done'
-          npx playwright test demo-smoke
+          npx playwright test demo-smoke demo-cockpit
       - name: Upload traces and server log
         if: failure()
         uses: actions/upload-artifact@v7

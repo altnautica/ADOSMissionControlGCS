@@ -10,6 +10,7 @@ import {
   bluetoothChoiceLabels,
   createBluetoothChooser,
   loadFailureDialog,
+  portConflictDialog,
   shouldReportLoadFailure,
   startupFailureBox,
 } from "../../../electron/desktop-dialogs";
@@ -120,6 +121,20 @@ describe("load failure", () => {
     expect(box.defaultId).toBe(0);
     expect(box.cancelId).toBe(1);
     expect(box.detail).toContain("ERR_CONNECTION_REFUSED");
+  });
+});
+
+describe("busy port", () => {
+  it("names who holds the port, and offers Retry first and Quit as cancel", () => {
+    const messages = (["this-app", "other-program", "denied"] as const).map((conflict) => {
+      const box = portConflictDialog(4000, conflict);
+      expect(box).toMatchObject({ buttons: ["Retry", "Quit"], defaultId: 0, cancelId: 1 });
+      expect(box.message).toContain("port 4000");
+      return box.message;
+    });
+    expect(messages[0]).toContain("Another copy of ADOS Mission Control");
+    expect(messages[1]).toContain("Another program");
+    expect(new Set(messages).size).toBe(3);
   });
 });
 

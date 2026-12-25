@@ -1,35 +1,14 @@
 import { ChildProcess, fork } from "child_process";
-import { createServer as createTcpServer } from "net";
 import path from "path";
 import fs from "fs";
 import http from "http";
 import { app } from "electron";
+import { ServerSupervisor } from "./server-supervisor";
 
-let serverProcess: ChildProcess | null = null;
-let serverPort: number = 4000;
+/** Ends the server when the app's process is gone. */
+const CHILD_GUARD = ["-r", path.join(__dirname, "server-child-guard.js")];
 
-/** Find a free port, starting with the preferred one. */
-async function findFreePort(preferred: number): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const srv = createTcpServer();
-    srv.listen(preferred, "127.0.0.1", () => {
-      srv.close(() => resolve(preferred));
-    });
-    srv.on("error", () => {
-      // Preferred port taken — let OS assign one
-      const srv2 = createTcpServer();
-      srv2.listen(0, "127.0.0.1", () => {
-        const addr = srv2.address();
-        if (addr && typeof addr === "object") {
-          srv2.close(() => resolve(addr.port));
-        } else {
-          reject(new Error("Could not find free port"));
-        }
-      });
-      srv2.on("error", reject);
-    });
-  });
-}
+let supervisor: ServerSupervisor | null = null;
 
 /**
  * Find server.js under a standalone root. Handles both the normal layout
@@ -113,22 +92,6 @@ function ensureCesiumAssets(repoRoot: string): void {
   }
   fs.cpSync(src, dst, { recursive: true });
   console.log(`[server] copied cesium assets -> ${dst}`);
-}
-
-/** Forward a child server's stdout/stderr and clear the handle on exit. */
-function wireChildLogging(child: ChildProcess): void {
-  child.stdout?.on("data", (data: Buffer) => {
-    console.log(`[server] ${data.toString().trim()}`);
-  });
-
-  child.stderr?.on("data", (data: Buffer) => {
-    console.error(`[server] ${data.toString().trim()}`);
-  });
-
-  child.on("exit", (code) => {
-    console.log(`[server] exited with code ${code}`);
-    serverProcess = null;
-  });
 }
 
 /**
@@ -233,6 +196,7 @@ function spawnDevChild(port: number, options: StartOptions): ChildProcess {
     env: env as NodeJS.ProcessEnv,
     stdio: "pipe",
     cwd: repoRoot,
+    execArgv: CHILD_GUARD,
   });
 }
 
@@ -276,55 +240,33 @@ function spawnStandaloneChild(port: number, options: StartOptions): ChildProcess
     // Cwd is the directory containing server.js (and its node_modules), not the
     // monorepo root — important when the standalone output is still nested.
     cwd: path.dirname(serverPath),
+    execArgv: CHILD_GUARD,
   });
 }
 
 /**
- * Start the embedded server. Returns the port.
+ * Start the embedded server on `port` and keep it running there: a server that
+ * exits later is started again on the same port. Resolves once it answers.
  *
  * In dev (`options.dev` and unpackaged) this forks a live `next dev` server
  * with HMR. Otherwise it forks the production standalone bundle, which serves
  * static files natively when `.next/static/` is present alongside it.
  */
-export async function startServer(options: StartOptions = {}): Promise<number> {
+export async function startServer(port: number, options: StartOptions = {}): Promise<void> {
   const isDev = !app.isPackaged && !!options.dev;
-  const port = await findFreePort(4000);
-
-  serverProcess = isDev
-    ? spawnDevChild(port, options)
-    : spawnStandaloneChild(port, options);
-
-  wireChildLogging(serverProcess);
+  supervisor = new ServerSupervisor(() =>
+    isDev ? spawnDevChild(port, options) : spawnStandaloneChild(port, options),
+  );
+  const child = supervisor.start();
 
   // A cold first Turbopack compile of this app can exceed the standalone
   // server's near-instant boot, so allow much longer in dev.
-  await waitForReady(port, serverProcess, isDev ? 120000 : 15000);
-
-  serverPort = port;
-  console.log(`[server] ready on port ${serverPort}`);
-  return serverPort;
+  await waitForReady(port, child, isDev ? 120000 : 15000);
+  supervisor.keepRunning();
+  console.log(`[server] ready on port ${port}`);
 }
 
 /** Gracefully stop the server. */
 export async function stopServer(): Promise<void> {
-  if (serverProcess) {
-    serverProcess.kill("SIGTERM");
-
-    // Wait up to 5 seconds for graceful shutdown
-    await new Promise<void>((resolve) => {
-      const timeout = setTimeout(() => {
-        if (serverProcess) {
-          serverProcess.kill("SIGKILL");
-        }
-        resolve();
-      }, 5000);
-
-      serverProcess!.on("exit", () => {
-        clearTimeout(timeout);
-        resolve();
-      });
-    });
-
-    serverProcess = null;
-  }
+  await supervisor?.stop();
 }

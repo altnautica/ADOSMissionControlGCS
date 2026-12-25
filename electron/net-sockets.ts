@@ -14,6 +14,7 @@ import net from "node:net";
 import { randomUUID } from "node:crypto";
 import { UdpPeerTracker, isLocalEndpoint } from "./udp-peer";
 import { fromMainFrame } from "./ipc-guard";
+import { enqueueFrame } from "./send-backlog";
 
 /**
  * Upper bound on concurrently open sockets.
@@ -27,6 +28,12 @@ const MAX_HANDLES = 32;
 /** TCP connect deadline. Without one an unreachable host hung the connect
  *  dialog for the OS SYN timeout (~75 s) with no cancel. */
 const TCP_CONNECT_TIMEOUT_MS = 8000;
+
+/**
+ * Bytes a TCP socket may hold unsent before frames wait in the bounded backlog
+ * instead, where stick frames coalesce.
+ */
+const TCP_HIGH_WATER_BYTES = 512;
 
 /** Reject a spec the renderer should never have been able to send. */
 function validateSpec(spec: unknown): OpenSpec {
@@ -73,6 +80,8 @@ interface UdpHandle {
 interface TcpHandle {
   proto: "tcp";
   socket: net.Socket;
+  /** Frames waiting for the socket to take the bytes before them. */
+  backlog: Uint8Array[];
 }
 type Handle = UdpHandle | TcpHandle;
 
@@ -175,7 +184,7 @@ function openSocket(rawSpec: unknown): Promise<{ id: string }> {
       // The deadline covered the CONNECT only; an idle established link is
       // normal on a low-rate telemetry stream.
       socket.setTimeout(0);
-      handles.set(id, { proto: "tcp", socket });
+      handles.set(id, { proto: "tcp", socket, backlog: [] });
       resolve({ id });
     });
     socket.on("data", (data: Buffer) => {
@@ -199,16 +208,33 @@ function openSocket(rawSpec: unknown): Promise<{ id: string }> {
   });
 }
 
+/** Write waiting frames while the socket is below its high-water mark. */
+function pumpTcp(handle: TcpHandle): void {
+  while (
+    handle.backlog.length > 0 &&
+    !handle.socket.destroyed &&
+    handle.socket.writableLength <= TCP_HIGH_WATER_BYTES
+  ) {
+    handle.socket.write(handle.backlog.shift()!, () => pumpTcp(handle));
+  }
+}
+
 function sendSocket(id: string, data: Uint8Array): void {
   const handle = handles.get(id);
   if (!handle) return;
-  const buf = Buffer.from(data);
   if (handle.proto === "udp") {
     const peer = handle.peers.peer;
-    if (peer) handle.socket.send(buf, peer.port, peer.host);
-  } else if (!handle.socket.destroyed) {
-    handle.socket.write(buf);
+    if (peer) handle.socket.send(Buffer.from(data), peer.port, peer.host);
+    return;
   }
+  try {
+    enqueueFrame(handle.backlog, data, "TCP");
+  } catch {
+    // The backlog is full. The renderer's send is one-way, so the frame is
+    // dropped as a lossy link would drop it; commands time out and say so.
+    return;
+  }
+  pumpTcp(handle);
 }
 
 function closeSocket(id: string): void {
