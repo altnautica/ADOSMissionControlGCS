@@ -24,7 +24,7 @@ describe("drone selection resets the flight state to unmeasured", () => {
     drone.setConnectionState("connected");
     drone.setArmState("armed");
     drone.setFlightMode("LOITER");
-    drone.heartbeat();
+    useDroneStore.setState({ armedAt: Date.now(), lastHeartbeat: Date.now() });
 
     useDroneManager.getState().selectDrone("B");
 

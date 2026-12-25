@@ -79,7 +79,7 @@ afterEach(() => {
 
 describe("RegulatoryRegionPanel", () => {
   it("opens the picker on the node's pinned region", () => {
-    withNodeRadio("gs-1", { regPosture: "region", pinnedRegion: "DE" });
+    withNodeRadio("gs-1", { regPosture: { mode: "region", domain: "DE", strict: true }, pinnedRegion: "DE" });
     renderPanel("gs-1");
 
     expect(screen.getAllByText("Germany (DE)").length).toBeGreaterThan(0);
@@ -87,7 +87,7 @@ describe("RegulatoryRegionPanel", () => {
   });
 
   it("opens the picker on the free-text field for an uncommon pinned region", () => {
-    withNodeRadio("gs-1", { regPosture: "region", pinnedRegion: "ZZ" });
+    withNodeRadio("gs-1", { regPosture: { mode: "region", domain: "ZZ", strict: true }, pinnedRegion: "ZZ" });
     renderPanel("gs-1");
 
     expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("ZZ");
@@ -100,9 +100,9 @@ describe("RegulatoryRegionPanel", () => {
 
   it("opens on the operator's region when the node reports none, and writes nothing by itself", async () => {
     useSettingsStore.setState({ _hasHydrated: true, demoMode: true, operatorRegion: "US" });
-    const applySetup = vi.fn(async () => ({ overall: true, sections: {}, rolled_back: [] }));
+    const applySetup = vi.fn(async () => ({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }));
     useAgentConnectionStore.setState({ client: { applySetup } as never, nodeDeviceId: null });
-    withNodeRadio("gs-1", { regPosture: "unrestricted" });
+    withNodeRadio("gs-1", { regPosture: { mode: "unrestricted", domain: null, strict: false } });
     renderPanel("gs-1");
     expect(screen.getByRole("combobox")).toHaveTextContent("United States (US)");
     expect(applySetup).not.toHaveBeenCalled();
@@ -116,10 +116,10 @@ describe("RegulatoryRegionPanel", () => {
     useSettingsStore.setState({ _hasHydrated: true, demoMode: true, operatorRegion: "US" });
     const applySetup = vi.fn(async (body: Record<string, unknown>) => {
       if (body.force !== true) throw new AgentArmedRefusal('{"error":"E_ARMED"}');
-      return { overall: true, sections: {}, rolled_back: [] };
+      return { overall: true, sections: {}, rolled_back: [], rollback_failed: {} };
     });
     useAgentConnectionStore.setState({ client: { applySetup } as never, nodeDeviceId: null });
-    withNodeRadio("gs-1", { regPosture: "unrestricted" });
+    withNodeRadio("gs-1", { regPosture: { mode: "unrestricted", domain: null, strict: false } });
     renderPanel("gs-1");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: messages.operatingRegion.applyButton }));
@@ -133,7 +133,7 @@ describe("RegulatoryRegionPanel", () => {
 
   it("keeps a node's own region over the operator's", () => {
     useSettingsStore.setState({ operatorRegion: "US" });
-    withNodeRadio("gs-1", { regPosture: "region", pinnedRegion: "DE" });
+    withNodeRadio("gs-1", { regPosture: { mode: "region", domain: "DE", strict: true }, pinnedRegion: "DE" });
     renderPanel("gs-1");
     expect(screen.getByRole("combobox")).toHaveTextContent("Germany (DE)");
   });
@@ -141,13 +141,13 @@ describe("RegulatoryRegionPanel", () => {
   it("applies a region change as one setup apply through the node's client", async () => {
     useSettingsStore.setState({ _hasHydrated: true, demoMode: true });
     const setConfigValue = vi.fn(async () => ({ persisted: true }));
-    const applySetup = vi.fn(async () => ({ overall: true, sections: {}, rolled_back: [] }));
+    const applySetup = vi.fn(async () => ({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }));
     // The demo attaches one mock client and never sets a focused device id.
     useAgentConnectionStore.setState({
       client: { setConfigValue, applySetup } as never,
       nodeDeviceId: null,
     });
-    withNodeRadio("gs-1", { regPosture: "unrestricted" });
+    withNodeRadio("gs-1", { regPosture: { mode: "unrestricted", domain: null, strict: false } });
     renderPanel("gs-1");
 
     fireEvent.click(screen.getByRole("combobox"));
@@ -166,12 +166,13 @@ describe("RegulatoryRegionPanel", () => {
       overall: false,
       sections: { regulatory: { ok: false, message: "region refused" } },
       rolled_back: [],
+      rollback_failed: {},
     }));
     useAgentConnectionStore.setState({
       client: { setConfigValue: vi.fn(), applySetup } as never,
       nodeDeviceId: null,
     });
-    withNodeRadio("gs-1", { regPosture: "unrestricted" });
+    withNodeRadio("gs-1", { regPosture: { mode: "unrestricted", domain: null, strict: false } });
     renderPanel("gs-1");
 
     fireEvent.click(screen.getByRole("combobox"));

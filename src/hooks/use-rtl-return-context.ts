@@ -34,7 +34,7 @@ import { usePlannerStore } from "@/stores/planner-store";
 import { useRallyStore } from "@/stores/rally-store";
 import { useGeofenceStore } from "@/stores/geofence-store";
 import { usePlanVehicleProfile } from "@/hooks/use-plan-profile";
-import { readReturnAltitude } from "@/components/map/context-menu/actions/markers";
+import { readReturnAltitude } from "@/lib/mission/return-altitude";
 
 export interface RtlReturnContext {
   /** Planned home (else the launch point) with the terrain elevation (metres MSL) under it. */

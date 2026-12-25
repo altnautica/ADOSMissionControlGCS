@@ -44,7 +44,7 @@ function patrolPlan(): Waypoint[] {
 function patrolSeq(k: number): number {
   const lat = Math.round(PATROL[k].lat * 1e7);
   const lon = Math.round(PATROL[k].lon * 1e7);
-  return pathMissionItems(PATROL, true).find((it) => it.command === 16 && it.frame === 3 && it.x === lat && it.y === lon)!.seq;
+  return pathMissionItems(PATROL, true, true).find((it) => it.command === 16 && it.frame === 3 && it.x === lat && it.y === lon)!.seq;
 }
 
 /** The check as the dialog reads it, through the pilot frame parser. */

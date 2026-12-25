@@ -95,7 +95,7 @@ export function subscribeToCalibrationStatus(
         };
       });
       notify(calType, true);
-      useDiagnosticsStore.getState().logCalibration(calType, "success");
+      useDiagnosticsStore.getState().logCalibration(calType, "success", manager.drone);
       cleanupSubs(manager, calType);
       return;
     }
@@ -110,7 +110,7 @@ export function subscribeToCalibrationStatus(
       }
       setter((prev) => ({ ...prev, status: "error", message: text, waitingForConfirm: false }));
       notify(calType, false);
-      useDiagnosticsStore.getState().logCalibration(calType, "failed");
+      useDiagnosticsStore.getState().logCalibration(calType, "failed", manager.drone);
       cleanupSubs(manager, calType);
       return;
     }
@@ -164,7 +164,7 @@ export function subscribeToCalibrationStatus(
           };
         });
         notify(calType, true);
-        useDiagnosticsStore.getState().logCalibration(calType, "success");
+        useDiagnosticsStore.getState().logCalibration(calType, "success", manager.drone);
       }
     }, 5000);
     // Secondary timer: 8s fallback when no STATUSTEXT arrives but COMMAND_ACK confirmed success
@@ -186,7 +186,7 @@ export function subscribeToCalibrationStatus(
         };
       });
       notify(calType, true);
-      useDiagnosticsStore.getState().logCalibration(calType, "success");
+      useDiagnosticsStore.getState().logCalibration(calType, "success", manager.drone);
     }, 8000);
     addSub(manager, calType, fastUnsub);
     addSub(manager, calType, () => clearTimeout(fastTimer));

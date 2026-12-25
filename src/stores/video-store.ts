@@ -79,9 +79,8 @@ const emptyHealth = (): TransportHealth => ({
  * - `ice-disconnect` — the peer connection reported `disconnected`. Transient
  *   loss of ICE connectivity on a WiFi/radio glitch, recoverable without a
  *   new offer if connectivity returns inside the grace window.
- * - `no-progress`   — the delta-counter watchdog saw neither `framesDecoded`
- *   nor `bytesReceived` advance while the connection still claimed to be
- *   usable. A decoder wedge or a silently frozen transport.
+ * - `no-progress`   — the watchdog saw `framesDecoded` stop while the
+ *   connection still claimed to be usable, whether or not bytes still arrive. A decoder wedge or a silently frozen transport.
  */
 export type VideoDegradedReason = "ice-disconnect" | "no-progress";
 
@@ -126,12 +125,26 @@ const emptyBreakdown = (): VideoLatencyBreakdown => ({
   updatedAt: 0,
 });
 
+/** Nothing measured yet, except the clock offset: it describes the drone's
+ *  clock and not the stream, so only `useDroneClockOffset` clears it. */
+const breakdownForNewStream = (prev: VideoLatencyBreakdown): VideoLatencyBreakdown => ({
+  ...emptyBreakdown(),
+  clockOffsetMs: prev.clockOffsetMs,
+  clockOffsetUncertaintyMs: prev.clockOffsetUncertaintyMs,
+});
+
+/**
+ * The operator's video recording. `interrupted`: still wanted, but no file is
+ * being written until the next receive session starts one.
+ */
+export type VideoRecordingState = "idle" | "recording" | "interrupted";
+
 interface VideoStoreState {
   streamUrl: string | null;
   isStreaming: boolean;
-  isRecording: boolean;
-  /** `Date.now()` when the current recording started; `null` when idle. The
-   *  recorder outlives any one surface, so every REC timer reads this. */
+  videoRecording: VideoRecordingState;
+  /** `Date.now()` when the file being written started; `null` when none is.
+   *  The recorder outlives any one surface, so every REC timer reads this. */
   recordingStartedAt: number | null;
   /** Decoded frames per second, or `null` until a stats window measured it. */
   fps: number | null;
@@ -163,8 +176,7 @@ interface VideoStoreState {
     lastBytesReceived: number;
     lastJitterDelay: number;
     lastJitterEmitted: number;
-    // Wall-clock of the last poll where framesDecoded OR bytesReceived
-    // advanced. The frozen-stream watchdog compares the gap against a
+    // Wall-clock of the last poll where framesDecoded advanced. The frozen-stream watchdog compares the gap against a
     // threshold to detect a silent stall. Reset on visibilitychange so a
     // backgrounded tab (frame production legitimately pauses) does not
     // false-trigger a reconnect.
@@ -179,10 +191,10 @@ interface VideoStoreState {
   setTransportHealth: (t: VideoTransport, h: Partial<TransportHealth>) => void;
   resetTransportHealth: () => void;
 
-  // Frozen-stream signal. The stats poller increments this when frames
-  // and bytes are both flat while the peer connection still reports
-  // "connected" — a silent decoder/transport stall that the native
-  // connectionstatechange handler never sees. Video surfaces watch this
+  // Redial signal. Raised when no frame was decoded for a while although
+  // the peer connection still reports usable (a stall the native
+  // connectionstatechange handler never sees), and when the connection
+  // itself is gone. Video surfaces watch this
   // counter and re-fetch the offer (WHEP cannot renegotiate in place),
   // so the bump acts as a one-way "tear down and reconnect" edge.
   videoStallSignal: number;
@@ -216,7 +228,7 @@ interface VideoStoreState {
 
   setStreamUrl: (url: string | null) => void;
   setStreaming: (isStreaming: boolean) => void;
-  setRecording: (isRecording: boolean) => void;
+  setVideoRecording: (state: VideoRecordingState) => void;
   updateStats: (fps: number | null, latencyMs: number | null) => void;
   setResolution: (resolution: string) => void;
   setVideoMetrics: (m: { codec?: string; bitrateKbps?: number; packetsLost?: number; jitterMs?: number }) => void;
@@ -245,7 +257,7 @@ interface VideoStoreState {
 export const useVideoStore = create<VideoStoreState>((set) => ({
   streamUrl: null,
   isStreaming: false,
-  isRecording: false,
+  videoRecording: "idle",
   recordingStartedAt: null,
   fps: null,
   latencyMs: null,
@@ -292,10 +304,10 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
 
   setStreamUrl: (streamUrl) => set({ streamUrl }),
   setStreaming: (isStreaming) => set({ isStreaming }),
-  setRecording: (isRecording) =>
+  setVideoRecording: (videoRecording) =>
     set((prev) => {
-      if (prev.isRecording === isRecording) return prev;
-      return { isRecording, recordingStartedAt: isRecording ? Date.now() : null };
+      if (prev.videoRecording === videoRecording) return prev;
+      return { videoRecording, recordingStartedAt: videoRecording === "recording" ? Date.now() : null };
     }),
   updateStats: (fps, latencyMs) => set({ fps, latencyMs }),
   setResolution: (resolution) => set({ resolution }),
@@ -399,11 +411,13 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
     ),
   resetLatency: () => {
     clearG2G();
-    set({ latency: emptyBreakdown() });
+    set((prev) => ({ latency: breakdownForNewStream(prev.latency) }));
   },
   clearForSelection: () => {
     clearG2G();
-    set({
+    set((prev) => ({
+      videoRecording: "idle",
+      recordingStartedAt: null,
       agentVideoState: "unknown",
       agentWhepUrl: null,
       whepUrlOverride: null,
@@ -425,7 +439,7 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
       bitrateKbps: 0,
       packetsLost: 0,
       jitterMs: 0,
-      latency: emptyBreakdown(),
+      latency: breakdownForNewStream(prev.latency),
       _pollState: {
         lastFrameTime: 0,
         lastFramesDecoded: 0,
@@ -440,6 +454,6 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
             "off": emptyHealth(),
         "unknown": emptyHealth(),
       },
-    });
+    }));
   },
 }));

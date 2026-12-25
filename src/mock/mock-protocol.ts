@@ -255,6 +255,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   sendManualControl(roll: number, pitch: number, throttle: number, yaw: number, buttons: number): void {
     this._lastManualControl = { roll, pitch, throttle, yaw, buttons };
   }
+  releaseManualControl(): void { this._lastManualControl = null; }
   setRcChannelValues(channels: number[]): void { this._rcChannelValues = channels; }
 
   /** Last stick frame handed to this mock, or null if none. */

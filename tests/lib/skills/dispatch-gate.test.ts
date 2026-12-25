@@ -226,7 +226,7 @@ describe("skill dispatch gate", () => {
     useSkillRegistry.getState().register(skill);
     const ctx = makeCtx();
     // Should resolve without throwing.
-    await expect(deactivate("fake", ctx)).resolves.toBeUndefined();
+    await expect(deactivate("fake", ctx)).resolves.toEqual({ ok: false, reason: null });
   });
 });
 

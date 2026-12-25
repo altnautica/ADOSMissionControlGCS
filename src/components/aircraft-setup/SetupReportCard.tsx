@@ -8,14 +8,14 @@
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronRight, FileClock } from "lucide-react";
 
 import { HoldButton } from "@/components/cockpit/v2/HoldButton";
-import { firmwareLabel, resultRows, snapshotTime } from "@/lib/fc-setup/overview";
+import { firmwareLabel, resultRows, revertText, snapshotTime } from "@/lib/fc-setup/overview";
+import { revertRunning } from "@/lib/fc-setup/parse";
 import { formatValue, setupLabel, setupText } from "@/lib/fc-setup/strings";
-import { HOLD_CONFIRM_MS, type SetupReport, type SetupSnapshot, type Wizard } from "@/lib/fc-setup/types";
+import { HOLD_CONFIRM_MS, type SetupReport, type SetupRevert, type SetupSnapshot, type Wizard } from "@/lib/fc-setup/types";
 import type { FcSetupController } from "@/lib/fc-setup/use-fc-setup";
 import { cn } from "@/lib/utils";
 
@@ -26,13 +26,13 @@ function snapshotDate(s: SetupSnapshot): string {
   return snapshotTime(s.ts) ?? snapshotTime(s.file) ?? s.file;
 }
 
-function RevertButton({ snapshot, setup, onRestored }: { snapshot: SetupSnapshot; setup: FcSetupController; onRestored: (n: number | null) => void }) {
+function RevertButton({ snapshot, setup }: { snapshot: SetupSnapshot; setup: FcSetupController }) {
   return (
     <HoldButton
       holdMs={HOLD_CONFIRM_MS}
-      disabled={setup.busy !== null}
+      disabled={setup.busy !== null || revertRunning(setup.status)}
       title={setupText("setup.confirm.hold")}
-      onFire={() => void setup.revert(snapshot.file).then(onRestored)}
+      onFire={() => void setup.revert(snapshot.file)}
       className={cn(BUTTON, "border border-border-default text-text-primary")}
     >
       {setupText("setup.action.revert")}
@@ -40,9 +40,17 @@ function RevertButton({ snapshot, setup, onRestored }: { snapshot: SetupSnapshot
   );
 }
 
+/** How far the restore under way is, or how the last one ended. */
+export function RevertStatus({ revert }: { revert: SetupRevert }) {
+  const tone = revert.state === "failed" ? "text-status-error" : revert.state === "done" ? "text-status-success" : "text-text-secondary";
+  return (
+    <p role="status" data-testid="setup-revert" className={cn("rounded-lg border border-border-default bg-bg-secondary p-4 text-sm", tone)}>
+      {revertText(revert)}
+    </p>
+  );
+}
+
 export function RevertOffer({ snapshot, setup }: { snapshot: SetupSnapshot; setup: FcSetupController }) {
-  const t = useTranslations("aircraftSetup");
-  const [restored, setRestored] = useState<number | null>(null);
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-border-default bg-bg-secondary p-4">
       <h3 className="flex items-center gap-2 text-base font-semibold text-text-primary">
@@ -50,9 +58,8 @@ export function RevertOffer({ snapshot, setup }: { snapshot: SetupSnapshot; setu
         {setupText("setup.wizard.revert.title")}
       </h3>
       <p className="text-sm text-text-secondary">{setupText("setup.wizard.revert.body", { date: snapshotDate(snapshot) })}</p>
-      {restored !== null && <p className="text-sm text-status-success">{t("reverted", { count: restored })}</p>}
       <div>
-        <RevertButton snapshot={snapshot} setup={setup} onRestored={setRestored} />
+        <RevertButton snapshot={snapshot} setup={setup} />
       </div>
     </section>
   );
@@ -60,7 +67,6 @@ export function RevertOffer({ snapshot, setup }: { snapshot: SetupSnapshot; setu
 
 export function ReportCard({ report, wizards, setup }: { report: SetupReport; wizards: Wizard[]; setup: FcSetupController }) {
   const t = useTranslations("aircraftSetup");
-  const [restored, setRestored] = useState<number | null>(null);
   const titles: Record<string, string> = {};
   for (const w of wizards) for (const s of w.steps) titles[s.step] = setupText(s.title_key, s.args);
   const steps = Object.entries(report.steps)
@@ -107,14 +113,13 @@ export function ReportCard({ report, wizards, setup }: { report: SetupReport; wi
         )}
         <div className="flex flex-col gap-2">
           <h4 className="text-sm font-semibold text-text-primary">{t("report.snapshots")}</h4>
-          {restored !== null && <p className="text-sm text-status-success">{t("reverted", { count: restored })}</p>}
           {report.snapshots.length > 0 ? (
             report.snapshots.map((s) => (
               <div key={s.file} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="text-text-secondary" title={s.file}>
                   {snapshotDate(s)}
                 </span>
-                <RevertButton snapshot={s} setup={setup} onRestored={setRestored} />
+                <RevertButton snapshot={s} setup={setup} />
               </div>
             ))
           ) : (

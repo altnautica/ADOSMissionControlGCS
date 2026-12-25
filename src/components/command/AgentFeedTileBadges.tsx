@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { profileTypeKey } from "@/components/command/nodes/NodeRow";
-import { linkStateReach } from "@/components/hardware/radio/labels";
+import { linkStateReach } from "@/lib/nodes/radio-reach";
 import type { EffProfile } from "@/lib/nodes/node-profile";
 
 // What the node is and how it stands, over the tile's picture.

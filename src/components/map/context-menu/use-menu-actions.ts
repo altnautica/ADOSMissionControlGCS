@@ -15,7 +15,8 @@ import { useGuidedStore } from "@/stores/guided-store";
 import { handleFlyHere, handleLaunchHere } from "./actions/navigation";
 import { useGpsOriginStore } from "@/stores/gps-origin-store";
 import { useLaunchRequestStore } from "@/stores/launch-request-store";
-import { landAtPoint, loiterAtPoint } from "@/lib/skills/guided-target";
+import { activate, buildSkillContext } from "@/lib/skills";
+import type { PointSequenceSkillArgs } from "@/lib/skills/builtins/point-sequences";
 import { handlePointCamera, handleClearRoi, handleTriggerCamera } from "./actions/camera";
 import { handleSetEkfOrigin } from "./actions/home";
 import { handleSetHeading } from "./actions/markers";
@@ -97,36 +98,24 @@ export function useMenuActions({
           openOrbitPanel();
           return false;
         }
-        case "loiter-here": {
-          // The vehicle repositions at its own height; a guess would move it.
-          if (relativeAlt === undefined) {
-            report("loiterNoHeight", "error");
-            return true;
-          }
-          void loiterAtPoint({
-            protocol,
-            droneId: selectedDroneId,
-            lat: menuPos.lat,
-            lon: menuPos.lon,
-            alt: relativeAlt,
-            report,
-          });
-          return true;
-        }
+        case "loiter-here":
         case "land-here": {
-          // The vehicle repositions at its own height; a guess would move it.
-          if (relativeAlt === undefined) {
-            report("landNoHeight", "error");
+          if (!selectedDroneId) {
+            report("noDrone", "error");
             return true;
           }
-          void landAtPoint({
-            protocol,
-            droneId: selectedDroneId,
+          // The vehicle repositions at its own height; a guess would move it.
+          if (relativeAlt === undefined) {
+            report(id === "land-here" ? "landNoHeight" : "loiterNoHeight", "error");
+            return true;
+          }
+          const point: PointSequenceSkillArgs = {
             lat: menuPos.lat,
             lon: menuPos.lon,
-            alt: relativeAlt,
+            altitudeM: relativeAlt,
             report,
-          });
+          };
+          void activate(id, buildSkillContext(selectedDroneId), point);
           return true;
         }
         case "point-camera": {

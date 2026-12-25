@@ -8,11 +8,4 @@
 
 export { MockAgentClient } from "./agent/client";
 export { MOCK_PERIPHERALS } from "./agent/peripherals";
-export {
-  MOCK_MODULES,
-  MOCK_NETWORK,
-  MOCK_PEERS,
-  type MockModule,
-  type MockNetwork,
-} from "./agent/fleet";
 export { getMockCapabilities } from "./agent/capabilities";

@@ -50,7 +50,8 @@ Open [http://localhost:4000](http://localhost:4000) in Chrome.
   handlers `src/lib/protocol/firmware/<name>.ts`.
 - Stores `src/stores/*-store.ts`, large stores split into domain slices
   (`kebab-case-(slice|store).ts` under `src/stores/<domain>/`); connection
-  lifecycle `src/stores/drone-manager.ts` (`ManagedDrone`, `bridgeTelemetry()`);
+  lifecycle `src/stores/drone-manager.ts` (`ManagedDrone`, `bridgeTelemetry()`),
+  its links dialled and redialled by the supervisor in `src/lib/fc/session/`;
   telemetry `src/stores/telemetry-store.ts` with `src/lib/ring-buffer.ts`; agent
   connection `src/stores/agent-connection/` and `src/lib/agent/`; ground
   station `src/stores/ground-station/`; fences and rally points

@@ -44,6 +44,8 @@ interface SurfaceErrorBoundaryProps {
   message: string;
   /** Translated label for the retry control. */
   retryLabel: string;
+  /** Controls that must stay in reach while the surface is down. */
+  actions?: ReactNode;
 }
 
 interface SurfaceErrorBoundaryState {
@@ -72,7 +74,8 @@ export class SurfaceErrorBoundary extends Component<
   render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex flex-col items-center justify-center gap-3 p-8 text-center">
+        <div className="relative flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          {this.props.actions}
           <p className="text-sm text-text-secondary">{this.props.message}</p>
           <button
             onClick={this.handleReset}

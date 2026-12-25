@@ -22,12 +22,13 @@ import { delay } from "./utils";
 
 const REDACTED = "***";
 
-/** Config keys an armed vehicle refuses. */
+/** Config keys an armed vehicle refuses: the ones that take a link down. */
 const GUARDED_KEYS = new Set([
   "agent.profile",
   "ground_station.role",
   "video.wfb.channel",
   "video.wfb.tx_power_dbm",
+  "video.wfb.mcs_index",
   "lora.region",
   "mavlink.source",
   "mavlink.serial_port",
@@ -35,6 +36,12 @@ const GUARDED_KEYS = new Set([
   "mavlink.system_id",
   "mavlink.component_id",
 ]);
+const GUARDED_SECTIONS = ["network.regulatory.", "network.hotspot.", "radio.crsf."];
+
+const guarded = ({ key, value }: ConfigChange): boolean =>
+  GUARDED_KEYS.has(key) ||
+  GUARDED_SECTIONS.some((section) => key.startsWith(section)) ||
+  (key === "swarm.enabled" && value === "true");
 
 /** Services whose restart cuts a link. */
 const LINK_UNITS = /^ados-(mavlink|video|wfb|wfb-rx|radiod|swarmbus|uplink-router|hostapd)$/;
@@ -104,9 +111,7 @@ export class MockAgentClientConfig extends MockAgentClientSigning {
 
   private async store(changes: readonly ConfigChange[], opts?: ArmedOverrideOptions): Promise<ConfigWriteResult> {
     await delay(80);
-    if (changes.some((c) => GUARDED_KEYS.has(c.key) || (c.key === "swarm.enabled" && c.value === "true"))) {
-      refuseWhileArmed(opts);
-    }
+    if (changes.some(guarded)) refuseWhileArmed(opts);
     const leaves = await this.schema();
     for (const change of changes) {
       const refused = refusal(leaves.get(change.key), change, changes.length === 1);
@@ -125,7 +130,7 @@ export class MockAgentClientConfig extends MockAgentClientSigning {
       setMockConfigValue(key, type === "number" ? Number(value) : type === "bool" ? value === "true" : value);
     }
     const addressed = changes.some((c) => c.key === "video.wfb.fleet_id" || c.key === "video.wfb.fleet_slot");
-    return { status: "ok", persisted: true, ...(addressed ? { radio_restart: "pending" } : {}) };
+    return { status: "ok", persisted: true, applied: true, ...(addressed ? { radio_restart: "pending" } : {}) };
   }
 
   async setVideoConfig(body: Record<string, unknown>, opts?: ArmedOverrideOptions): Promise<unknown> {
@@ -145,7 +150,7 @@ export class MockAgentClientConfig extends MockAgentClientSigning {
   async restartSupervisor(opts?: ArmedOverrideOptions): Promise<SupervisorRestart> {
     await delay(100);
     refuseWhileArmed(opts);
-    return { ok: true, message: "ados-supervisor restart scheduled" };
+    return { ok: true, message: "agent restart scheduled" };
   }
 
   async rebootNode(opts?: ArmedOverrideOptions): Promise<void> {

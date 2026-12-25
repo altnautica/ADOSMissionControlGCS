@@ -1,61 +1,22 @@
 /**
  * @module mock/agent/radio
  * @description Demo WFB radio and CRSF / ExpressLRS control-lane blocks for
- * the demo agents' capability payloads, plus the demo ground station's
- * multi-adapter WFB receive set (one transmit-capable omni adapter and two
- * receive-only adapters feeding the diversity combiner) and its pilot +
- * autonomy ELRS module pair.
+ * the demo agents' capability payloads. The radio blocks are the ones a real
+ * agent emits: the `status/full` golden bodies its own tests write. The demo
+ * ground station also carries a pilot + autonomy ELRS module pair.
  * @license GPL-3.0-only
  */
 
-import type {
-  CrsfState,
-  ElrsModule,
-  RadioAdapter,
-  RadioState,
-} from "@/lib/api/ground-station/types";
+import type { RadioBlock } from "@/lib/agent/agent-api.generated";
+import { normalizeRadioAdapters } from "@/lib/api/ground-station/radio-adapters";
+import type { CrsfState, ElrsModule, RadioAdapter } from "@/lib/api/ground-station/types";
+import drone from "./status-full-drone.generated.json";
+import groundStation from "./status-full-ground-station.generated.json";
 
-/** Demo air-side radio snapshot so the Radio / Network Health panel renders
- * its live indicators in `npm run demo`: a US-domain link locked on its home
- * channel (so it reads "pinned"), TX active with a ground decode, an
- * injection-capable adapter, and a healthy link-diagnosis verdict backed by a
- * flowing received-frame count (the honest received-side proof, no fabricated reading). The
- * normalizer fills any field omitted here. */
-export const MOCK_RADIO: Partial<RadioState> = {
-  state: "connected",
-  iface: "wlan1",
-  driver: "rtl88x2eu",
-  channel: 149,
-  freqMhz: 5745,
-  homeChannel: 149,
-  band: "u-nii-3",
-  regDomain: "US",
-  monitorActive: true,
-  txActive: true,
-  peerLink: "linked",
-  acquireState: "locked",
-  channelLocked: true,
-  adapterChipset: "RTL8812EU",
-  adapterInjectionOk: true,
-  // The demo link decodes on the ground, so the radio's transmit-proof
-  // verdict is an explicit false (proven), not an absent reading.
-  rfUnverified: false,
-  // The demo radio runs the userspace driver, its peer advertising 5-40 MHz.
-  backend: "userspace",
-  peerWidths: 0b0_1111,
-  rssiDbm: -44,
-  snrDb: 32,
-  bitrateKbps: 18500,
-  fecRecovered: 1240,
-  fecLost: 9,
-  lossPercent: 0.4,
-  // A healthy link-diagnosis verdict, proven by a flowing received-frame count.
-  linkDiag: "healthy",
-  packetsAll: 152340,
-  validRxPacketsPerS: 312,
-  decryptErrors: 0,
-  paired: true,
-};
+/** Demo air-side radio: a US-domain link locked on its home channel (so it
+ * reads "pinned"), transmitting with a proven path, an injection-capable
+ * adapter, and a healthy diagnosis backed by a flowing received-frame count. */
+export const MOCK_RADIO = drone.radio as RadioBlock;
 
 /** Demo CRSF / ExpressLRS control-lane snapshot so the RC / ELRS Link tab
  * renders a populated, honest lane in `npm run demo`: a healthy 900 MHz link
@@ -83,50 +44,12 @@ export const MOCK_CRSF: Partial<CrsfState> = {
   relayRole: "relay",
 };
 
-export const MOCK_GS_ADAPTERS: RadioAdapter[] = [
-  {
-    iface: "wlan1",
-    mac: "02:00:00:00:01:01",
-    usb_path: "1-1.2",
-    driver: "rtl88x2eu",
-    role: "rxtx",
-    antenna: "omni-5.8",
-    tx_active: true,
-    rssi_dbm: [-48, -51],
-    packets: 120_345,
-    lost: 1_462,
-    fec_rec: 540,
-    verified: true,
-  },
-  {
-    iface: "wlan2",
-    mac: "02:00:00:00:01:02",
-    usb_path: "1-1.3",
-    driver: "rtl88x2eu",
-    role: "rx",
-    antenna: "lhcp-patch-5.8",
-    tx_active: false,
-    rssi_dbm: [-55, -57],
-    packets: 118_904,
-    lost: 2_903,
-    fec_rec: 612,
-    verified: true,
-  },
-  {
-    iface: "wlan3",
-    mac: "02:00:00:00:01:03",
-    usb_path: "1-1.4",
-    driver: "rtl88x2eu",
-    role: "rx",
-    antenna: null,
-    tx_active: false,
-    rssi_dbm: [-61, -63],
-    packets: 116_988,
-    lost: 4_819,
-    fec_rec: 733,
-    verified: true,
-  },
-];
+/** The demo ground station's radio block: a decoding link over three adapters. */
+export const MOCK_GS_RADIO = groundStation.radio as RadioBlock;
+
+/** Its receive adapters: one transmit-capable omni and two receive-only ones
+ * feeding the diversity combiner. */
+export const MOCK_GS_ADAPTERS: RadioAdapter[] = normalizeRadioAdapters(MOCK_GS_RADIO.adapters);
 
 export const MOCK_GS_ELRS_MODULES: ElrsModule[] = [
   {

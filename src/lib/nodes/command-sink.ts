@@ -142,6 +142,25 @@ export interface NodeCommandSinkOptions {
    * is and the agent decides.
    */
   agentFirmware?: AgentModeFirmware | null;
+  /**
+   * How long a relayed drone's agent has to answer a return before the flight
+   * controller's own goes out over the live session. Defaults to the agent
+   * command deadline.
+   */
+  returnTimeoutMs?: number;
+}
+
+/**
+ * The credentials of the node's own agent when this page can reach its base:
+ * always on a plain page, and on a secure page for an https (Tailscale),
+ * loopback or Local Network Access base. Null with no such agent.
+ */
+export function reachableAgent(
+  deviceId: string,
+  originIsHttps: boolean = pageOriginIsHttps(),
+): { agentUrl: string; apiKey: string } | null {
+  const agent = resolveLocalAgentForDrone(deviceId);
+  return agent && targetRoute(agent.agentUrl, { pageSecure: originIsHttps }) !== "blocked" ? agent : null;
 }
 
 /**
@@ -167,13 +186,8 @@ export function resolveNodeCommandReach(
 
   if (node.isRelayed) return resolveRelayedCommandReach(node, options);
 
-  const originIsHttps = options.originIsHttps ?? pageOriginIsHttps();
-  const lanAgent = resolveLocalAgentForDrone(node.deviceId);
-
-  // The lane exists when this page can reach the node's base: always on a
-  // plain page, and on a secure page for an https (Tailscale), loopback or
-  // Local Network Access base.
-  if (lanAgent && targetRoute(lanAgent.agentUrl, { pageSecure: originIsHttps }) !== "blocked") {
+  const lanAgent = reachableAgent(node.deviceId, options.originIsHttps);
+  if (lanAgent) {
     return {
       sink: makeSink(isTailnetBase(lanAgent.agentUrl) ? "tailnet" : "lan", true, options.agentFirmware, (cmd, args) =>
         dispatchOverLan(lanAgent, cmd, args),
@@ -195,7 +209,7 @@ export function resolveNodeCommandReach(
     };
   }
 
-  if (lanAgent) {
+  if (resolveLocalAgentForDrone(node.deviceId)) {
     // The only way to hold LAN credentials and still be here is a secure page
     // with no base it can reach.
     return { sink: null, blockedReason: "lan-blocked-by-https" };

@@ -5,7 +5,7 @@
  */
 
 import type { RequestContext } from "../transport";
-import { AGENT_FETCH_TIMEOUT_MS, timedFetch } from "../timeout";
+import { timedFetch } from "../timeout";
 import type { QueryParams, LoggingSource } from "./types";
 
 // ── Transport ─────────────────────────────────────────────────────────
@@ -27,7 +27,7 @@ export const RELAY_TAIL_MAX_PAGES = 10;
 /** Longest the streaming export may wait for its next bytes (headers first,
  * then each chunk). An inactivity bound, not a total one: a large window
  * that keeps arriving is never cut off, while a silently-dead socket is. */
-export const EXPORT_IDLE_TIMEOUT_MS = AGENT_FETCH_TIMEOUT_MS * 10;
+export const EXPORT_IDLE_TIMEOUT_MS = 60_000;
 
 /** The source every store answer is attributed to when the body carries none. */
 export const PROXY_SOURCE: LoggingSource = "proxy";

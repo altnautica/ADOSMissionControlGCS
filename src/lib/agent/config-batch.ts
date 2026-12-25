@@ -12,7 +12,12 @@ import {
   setConfigValueViaAccess,
   type ConfigAccess,
 } from "@/lib/agent/config-access";
-import { configWriteFailure, type ConfigChange, type ConfigWriteResult } from "@/lib/agent/config-write";
+import {
+  configNotApplied,
+  configWriteFailure,
+  type ConfigChange,
+  type ConfigWriteResult,
+} from "@/lib/agent/config-write";
 import {
   AgentArmedRefusal,
   AgentHttpError,
@@ -27,6 +32,9 @@ export interface ConfigBatchResult {
   failure: unknown;
   /** The radio restarts by itself once the vehicle is disarmed. */
   radioRestartPending: boolean;
+  /** What the node could not apply of the values it stored; null when all of
+   * them took. */
+  notApplied: string | null;
 }
 
 /** An answer to a body with `changes` that names no reason: the agent does not
@@ -39,10 +47,13 @@ function readsOneKeyOnly(err: unknown): boolean {
   );
 }
 
-function landedOrThrow(res: ConfigWriteResult): boolean {
+/** The parts of a result a stored write decides. */
+type Landing = Pick<ConfigBatchResult, "radioRestartPending" | "notApplied">;
+
+function landedOrThrow(res: ConfigWriteResult): Landing {
   const failure = configWriteFailure(res);
   if (failure) throw new AgentWriteRefusal(failure);
-  return res.radio_restart === "pending";
+  return { radioRestartPending: res.radio_restart === "pending", notApplied: configNotApplied(res) };
 }
 
 /**
@@ -58,17 +69,18 @@ export async function writeConfigChanges(
   const keys = changes.map((c) => c.key);
   if (changes.length > 1) {
     try {
-      const radioRestartPending = landedOrThrow(await setConfigValuesViaAccess(access, changes, opts));
-      return { landed: keys, failure: null, radioRestartPending };
+      const landing = landedOrThrow(await setConfigValuesViaAccess(access, changes, opts));
+      return { landed: keys, failure: null, ...landing };
     } catch (failure) {
       if (failure instanceof AgentArmedRefusal) throw failure;
-      if (!readsOneKeyOnly(failure)) return { landed: [], failure, radioRestartPending: false };
+      if (!readsOneKeyOnly(failure)) return { landed: [], failure, radioRestartPending: false, notApplied: null };
     }
   }
 
   const landed: string[] = [];
   let failure: unknown = null;
   let radioRestartPending = false;
+  const notApplied: string[] = [];
   let left = [...changes];
   // The node refuses a value that breaks a rule against another key, so a pair
   // that is valid together can be refused in one order. Values refused on one
@@ -78,8 +90,9 @@ export async function writeConfigChanges(
     const refused: ConfigChange[] = [];
     for (const change of left) {
       try {
-        const res = await setConfigValueViaAccess(access, change.key, change.value, opts);
-        radioRestartPending = landedOrThrow(res) || radioRestartPending;
+        const landing = landedOrThrow(await setConfigValueViaAccess(access, change.key, change.value, opts));
+        radioRestartPending ||= landing.radioRestartPending;
+        if (landing.notApplied !== null) notApplied.push(landing.notApplied);
         landed.push(change.key);
       } catch (err) {
         if (err instanceof AgentArmedRefusal && landed.length === 0) throw err;
@@ -89,5 +102,10 @@ export async function writeConfigChanges(
     }
     left = refused;
   }
-  return { landed, failure: left.length > 0 ? failure : null, radioRestartPending };
+  return {
+    landed,
+    failure: left.length > 0 ? failure : null,
+    radioRestartPending,
+    notApplied: notApplied.join("; ") || null,
+  };
 }

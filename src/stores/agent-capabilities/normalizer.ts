@@ -100,6 +100,7 @@ export function normalizeCapabilities(raw: unknown): AgentCapabilities {
       role: s.role ?? undefined,
       codec: s.codec ?? undefined,
       whepUrl: s.whepUrl,
+      live: s.live,
     }));
 
   // Normalize vision: merge with defaults

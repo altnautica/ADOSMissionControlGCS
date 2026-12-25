@@ -132,6 +132,14 @@ export interface FollowState {
   targetNed: [number, number] | null;
   targetVelNed: [number, number] | null;
   predictedBbox: PredictedBbox | null;
+  /** The camera the followed box is in (`target_bbox`), null without a box. */
+  targetCameraId: string | null;
+  /** The pilot's own refusal code while the lease or a goal is refused. */
+  refusal: string | null;
+  /** The likely match awaiting the operator's confirmation
+   * (`confirm-subject`), else null. */
+  candidateTrackId: number | null;
+  candidateBbox: PredictedBbox | null;
 }
 
 export type FollowEvent =
@@ -148,7 +156,8 @@ export type FollowEvent =
   | {
       topic: "follow.lost";
       trackId: number | null;
-      /** `lock_lost`, `search_exhausted` or `predictive_search_off`. */
+      /** `lock_lost`, `search_exhausted`, `predictive_search_off` or
+       * `confirm_subject`. */
       reason: string;
       awaitingOperator: boolean;
       holdNe: [number, number] | null;
@@ -362,6 +371,10 @@ export function parseFollowState(raw: unknown): FollowState | null {
     targetNed: pair(raw.target_ned),
     targetVelNed: pair(raw.target_vel_ned),
     predictedBbox: predictedBbox(raw.predicted_bbox),
+    targetCameraId: isRec(raw.target_bbox) ? str(raw.target_bbox.camera_id) : null,
+    refusal: str(raw.refusal),
+    candidateTrackId: int(raw.candidate_track_id),
+    candidateBbox: predictedBbox(raw.candidate_bbox),
   };
 }
 

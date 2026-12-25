@@ -639,6 +639,15 @@
     }
   },
   {
+    "name": "aircraft_near",
+    "input": {
+      "code": "aircraft_near"
+    },
+    "expected": {
+      "text": "Another aircraft of the swarm is too close; wait until it has moved away"
+    }
+  },
+  {
     "name": "person_near",
     "input": {
       "code": "person_near"
@@ -654,6 +663,42 @@
     },
     "expected": {
       "text": "Formation and flocking are locked while experimental; the swarm holds position"
+    }
+  },
+  {
+    "name": "no_obstacle_data",
+    "input": {
+      "code": "no_obstacle_data"
+    },
+    "expected": {
+      "text": "No obstacle sensor data: restore the sensor, or set avoidance to Off to go without it"
+    }
+  },
+  {
+    "name": "tracker_off",
+    "input": {
+      "code": "tracker_off"
+    },
+    "expected": {
+      "text": "Object tracking is off: turn it on in the vision settings"
+    }
+  },
+  {
+    "name": "track_gone",
+    "input": {
+      "code": "track_gone"
+    },
+    "expected": {
+      "text": "Target moved, pick again"
+    }
+  },
+  {
+    "name": "camera_uncalibrated",
+    "input": {
+      "code": "camera_uncalibrated"
+    },
+    "expected": {
+      "text": "Camera not calibrated: set its field of view and mount pitch"
     }
   }
 ]

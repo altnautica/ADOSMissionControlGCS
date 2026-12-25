@@ -20,6 +20,11 @@
  * (`use-plugin-contributions`) via `getGcsBundle`; this hook hands back the
  * `agentUrl` / `apiKey` / `entrypoint` / `isolation` it needs to do so.
  *
+ * A drone reached only through its ground station's radio relay is read too, for
+ * what works over single small requests: its flight skills, target actions and
+ * parameters. Its panels and bundle are left out, since a bundle is far too
+ * large for that lane.
+ *
  * Returns `null` while loading (or in demo mode), and an array
  * (possibly empty) of the node's enabled / running plugins once the agent
  * has answered.
@@ -31,7 +36,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { isDemoMode } from "@/lib/utils";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { NODE_PLUGIN_LIST_POLL_MS, useNodePluginList } from "@/hooks/use-node-plugin-list";
+import { useNodeAgentReach } from "@/hooks/use-node-agent-reach";
+import { NODE_PLUGIN_LIST_POLL_MS, useNodePluginList, useReachPluginList } from "@/hooks/use-node-plugin-list";
+import { pluginClientForReach } from "@/lib/plugins/node-agent-reach";
 import {
   useLocalPluginInstallsStore,
   type LocalPluginInstall,
@@ -316,18 +323,25 @@ export function useLocalAgentPlugins(
 
   // Active per-node: not demo, a real device, and we hold a key for it (the
   // fleet branch above handles the null-device case).
-  const active =
+  const lan =
     localMode &&
     Boolean(deviceId) &&
     Boolean(node?.hostname) &&
     Boolean(node?.apiKey);
+  // A drone with no pairing of its own may still be behind a paired ground
+  // station.
+  const reach = useNodeAgentReach(lan ? null : deviceId);
+  const relay = reach?.peerDeviceId ? reach : null;
+  const active = lan || relay !== null;
 
-  const agentUrl = node?.hostname ?? "";
+  const agentUrl = relay ? `${relay.hostUrl}|${relay.peerDeviceId}` : (node?.hostname ?? "");
   const apiKey = node?.apiKey ?? "";
 
   // What the node itself reports installed. Only an enabled or running
   // install contributes, so only those are fetched. Null until the node answers.
-  const nodeList = useNodePluginList(active ? deviceId : null);
+  const lanList = useNodePluginList(lan ? deviceId : null);
+  const relayList = useReachPluginList(relay);
+  const nodeList = relay ? relayList : lanList;
   const liveInstalls = useMemo(
     () =>
       nodeList?.filter((i) => i.status === "enabled" || i.status === "running") ??
@@ -360,7 +374,7 @@ export function useLocalAgentPlugins(
     if (!fetchKey || !deviceId || !liveInstalls) return;
     let cancelled = false;
     let stopRetry = () => {};
-    const client = new PluginAgentClient(agentUrl, apiKeyRef.current);
+    const client = relay ? pluginClientForReach(relay) : new PluginAgentClient(agentUrl, apiKeyRef.current);
 
     void Promise.all(
       liveInstalls.map(async ({ plugin_id: pluginId, version }): Promise<LocalAgentPluginDetail | null> => {
@@ -421,7 +435,7 @@ export function useLocalAgentPlugins(
             if (m) targetActions.push(m);
           }
           const settings = parsePluginSettings(gcs?.contributes);
-          const entrypoint = gcs?.entrypoint ?? null;
+          const entrypoint = relay ? null : (gcs?.entrypoint ?? null);
           return {
             installId: `${deviceId}::${pluginId}`,
             pluginId,
@@ -429,7 +443,7 @@ export function useLocalAgentPlugins(
             name: detail.manifest.name,
             status: detail.install.status,
             grantedCaps: detail.granted_capabilities,
-            gcsContributes: slotEntries,
+            gcsContributes: relay ? [] : slotEntries,
             gcsParameters: settings.parameters,
             gcsSettings: settings.sections,
             flightSkills: skills,

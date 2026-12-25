@@ -28,7 +28,7 @@ import { haversineDistance } from "@/lib/geo/distance";
 import { planLaunchPoint } from "@/lib/mission/plan-home";
 import { inferHomeGroundElevation, resolveWaypointAltitude } from "@/lib/mission/altitude-frame";
 import { effectiveWaypoints } from "@/lib/validation/autopilot-rules";
-import { applyTransit } from "@/lib/mission/transit";
+import { applyTransit, transitOwners } from "@/lib/mission/transit";
 import { flightSequence } from "@/lib/mission/flight-sequence";
 import { rtlCruiseAltitude, rtlTarget, type LatLon, type RtlTarget } from "@/lib/mission/rtl-target";
 
@@ -92,22 +92,6 @@ function emptyPlan(): FlightPlan {
 }
 
 /**
- * Where each item of the transit-expanded plan sits in the planner's own list:
- * a generated transit waypoint maps to the work waypoint it climbs over.
- */
-function plannerIndexes(expanded: readonly Waypoint[], original: readonly Waypoint[]): number[] {
-  const byId = new Map<string, number>();
-  original.forEach((w, i) => byId.set(w.id, i));
-  const out = expanded.map((w) => byId.get(w.id) ?? -1);
-  for (let j = 0; j < out.length; j++) {
-    if (out[j] >= 0) continue;
-    // "-transit-out" precedes the first work waypoint; "-transit-back" follows the last.
-    out[j] = expanded[j].id.endsWith("-transit-out") ? (out[j + 1] ?? 0) : (out[j - 1] ?? 0);
-  }
-  return out;
-}
-
-/**
  * Compute the flight plan of `waypoints` (the planner list). Segments refer to
  * planner indices; generated transit legs refer to the work waypoint they
  * climb over.
@@ -136,10 +120,10 @@ export function computeFlightPlan(
   const datums = { homeGroundElevation: homeGround, defaultFrame: options.defaultFrame };
 
   const expanded = effectiveWaypoints(
-    applyTransit(waypoints, options.transitAltM ?? null, datums),
+    applyTransit(waypoints, options.transitAltM ?? null, datums, vehicleClass),
     { autopilot, vehicleClass },
   );
-  const toPlanner = plannerIndexes(expanded, waypoints);
+  const toPlanner = transitOwners(expanded, waypoints);
   // ArduPilot QuadPlane flies RTL as a plane; a PX4 VTOL lands vertically.
   const sequence = flightSequence(expanded, {
     fixedWing: vehicleClass === "plane" || (vehicleClass === "vtol" && autopilot === "ardupilot"),

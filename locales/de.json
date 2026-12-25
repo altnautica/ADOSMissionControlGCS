@@ -229,7 +229,8 @@
     },
     "liveness": {
       "offline": "Offline",
-      "stale": "Veraltet"
+      "stale": "Veraltet",
+      "linkLost": "Funkverbindung verloren"
     },
     "role": {
       "relay": "Relais",
@@ -603,6 +604,8 @@
     "resetAll": "Auf Standard zurücksetzen"
   },
   "shell": {
+    "screenFailed": "Die Anzeige konnte nicht dargestellt werden. Die Verbindungen zu Ihren Fahrzeugen bestehen weiter.",
+    "screenRetry": "Erneut versuchen",
     "missionControl": "Mission Control",
     "demo": "Demo",
     "exitDemo": "Demo-Modus beenden",
@@ -1002,6 +1005,37 @@
     "gsSilent": {
       "title": "Bodenstation antwortet nicht",
       "body": "Seit {seconds} s keine Antwort. Stumme Slots werden als unbekannt angezeigt, nicht als verloren: Die Lücke liegt auf der Verbindung zur Bodenstation, nicht unbedingt beim Luftfahrzeug."
+    },
+    "stop": {
+      "button": "Schwarm stoppen",
+      "hint": "Stoppt den Schwarm auf allen Slots und pausiert jede Drohne. Wird sofort gesendet.",
+      "details": "Ergebnisse des Schwarmstopps",
+      "title": "Schwarmstopp",
+      "summary": "{confirmed} von {total} Slots bestätigt gestoppt",
+      "close": "Schließen",
+      "notOnAir": "Kein Knoten hat den Stopp über das Schwarmfunknetz gesendet. Nur direkt erreichte Drohnen wurden informiert.",
+      "state": {
+        "confirmed": "Gestoppt",
+        "waiting": "Wird geprüft",
+        "notConfirmed": "Nicht bestätigt"
+      },
+      "reason": {
+        "silent": "Von dieser Drohne ist nichts zu hören.",
+        "notLatched": "Diese Drohne ist zu hören, hat den Stopp aber nicht übernommen.",
+        "resumed": "Der Schwarm wurde nach diesem Stopp fortgesetzt.",
+        "pauseFailed": "Der Schwarm bewegt sie nicht mehr, aber Pause wurde abgelehnt: {detail}",
+        "pauseNoAnswer": "Der Schwarm bewegt sie nicht mehr, aber auf Pause kam keine Antwort.",
+        "pauseNotSent": "Der Schwarm bewegt sie nicht mehr. Von hier wurde keine Pause gesendet."
+      },
+      "resume": "Schwarm fortsetzen",
+      "resumeTitle": "Schwarm fortsetzen?",
+      "resumeMessage": "Der Schwarm darf alle {count} Drohnen wieder bewegen. Dies hebt den Stopp auf und gibt jede Drohne zurück.",
+      "resumeFailed": "Der Stopp gilt weiterhin: {reason}",
+      "resumeNoPath": "Der Stopp gilt weiterhin: kein Knoten war erreichbar.",
+      "resumed": "Schwarm fortgesetzt. {count} Drohnen zurückgegeben.",
+      "resumedSome": "Schwarm fortgesetzt. {done} von {total} Drohnen zurückgegeben. {failures}",
+      "noPath": "kein Befehlsweg",
+      "resumeFirst": "Der Schwarm ist gestoppt. Setzen Sie zuerst den ganzen Schwarm fort."
     }
   },
   "emptyState": {
@@ -1648,7 +1682,6 @@
     "download": "Herunterladen",
     "downloadComplete": "{id} heruntergeladen",
     "downloadFailed": "Modell konnte nicht heruntergeladen werden",
-    "verifying": "Wird überprüft",
     "listFailed": "Modelle konnten nicht vom Agent geladen werden",
     "emptyRegistry": "Noch keine Modelle im Register.",
     "noAgent": "Keine LAN-Verbindung zum Agent dieser Drohne. Öffnen Sie ihn über die Seitenleiste, um Vision-Modelle zu verwalten.",
@@ -1739,7 +1772,6 @@
       "designated": "Ziel festgelegt",
       "designateRejected": "Zielfestlegung zurückgewiesen",
       "designateFailed": "Zielfestlegung fehlgeschlagen",
-      "designateNeedsLan": "Zum Festlegen des Ziels ist eine direkte Verbindung zu dieser Drohne nötig; über das Cloud-Relais ist es nicht verfügbar",
       "configWriteFailed": "Schreiben der Konfiguration fehlgeschlagen"
     },
     "cameraStreamUnknown": "unbekannt",
@@ -1961,7 +1993,13 @@
       "precedenceHold": "Halten",
       "runtimeNotice": "Diese Werte steuern die Schwarm-Laufzeit an Bord des Knotens, die eine gespeicherte Änderung innerhalb weniger Sekunden übernimmt. Sie steuert den Flugcontroller nur, solange „Aktiviert“ eingeschaltet ist und das Luftfahrzeug GUIDED meldet. Speichern allein stellt den Knoten also nicht unter Schwarmsteuerung.",
       "participationTitle": "Teilnahme",
-      "separationCrossed": "Der Abstoßungsradius muss größer sein als der harte Mindestabstand."
+      "separationCrossed": "Der Abstoßungsradius muss größer sein als der harte Mindestabstand.",
+      "returnTitle": "Rückkehrhöhen",
+      "returnHelp": "Jede Drohne des Schwarms kehrt in einer eigenen Höhe über dem Startpunkt zurück, damit sich zwei Rückflüge nicht begegnen. Slot 1 erhält die erste Höhe, jeder weitere Slot eine Stufe mehr, und über der höchsten beginnt es wieder bei der ersten. Verwenden Sie auf jeder Drohne dieselben Werte.",
+      "returnBaseLabel": "Erste Höhe",
+      "returnStepLabel": "Stufe pro Slot",
+      "returnMaxLabel": "Höchste",
+      "returnCrossed": "Die höchste Rückkehrhöhe darf nicht unter der ersten liegen."
     },
     "thisComputer": {
       "title": "Dieser Computer",
@@ -2371,6 +2409,7 @@
       "crossed": "„Zelle kritisch“ muss unter „Zelle niedrig“ bleiben."
     },
     "savedNotReRead": "Gespeichert, aber der neue Wert wurde nicht zurückgelesen. Prüfen Sie ihn, bevor Sie sich darauf verlassen.",
+    "savedNotApplied": "Gespeichert, aber der Knoten konnte die Änderung nicht anwenden: {reason}",
     "fixErrors": "Zuerst die markierten Werte korrigieren",
     "saveAll": "Alle speichern",
     "notSaved": "Es wurde nichts gespeichert.",
@@ -2920,12 +2959,14 @@
       "packetsLost": "{count} Pakete verloren",
       "retry": "Erneut versuchen",
       "startRecording": "Aufzeichnung starten",
+      "recordingWaiting": "REC wartet auf Bild",
       "stopRecording": "Aufzeichnung stoppen",
       "frameRate": "{fps} fps",
       "latencyLink": "Funkverbindung {ms} ms",
       "latencyLinkUnknown": "Funkverbindung --",
       "latencyAir": "Luft {ms} ms",
-      "latencyGlass": "Kamera bis Bildschirm {ms} ms"
+      "latencyGlass": "Kamera bis Bildschirm {ms} ms",
+      "diagnose": "Video prüfen"
     },
     "rcInputCard": {
       "rcInput": "RC-Eingang",
@@ -3069,7 +3110,8 @@
         "searching": "Suche läuft",
         "deaf": "Empfängt nichts",
         "mis_keyed": "Falscher Schlüssel",
-        "jammed": "Funk gestört"
+        "jammed": "Funk gestört",
+        "no_peer": "Keine Gegenstelle"
       },
       "management": {
         "healthy": "In Ordnung",
@@ -3094,6 +3136,72 @@
       "rehomingAttempt": "USB-Port wird zurückgesetzt (Versuch {attempts})",
       "rehomeHeld": "USB-Reset zurückgehalten",
       "rehomeHeldNote": "Das Zurücksetzen des USB-Ports des Funkmoduls könnte die Verwaltungsverbindung trennen und wurde daher nicht ausgeführt."
+    },
+    "videoDiagnosis": {
+      "runAgain": "Erneut prüfen",
+      "checking": "Jede Stufe des Videowegs wird geprüft. Das dauert einige Sekunden.",
+      "stopsAt": "Das Video endet bei: {stage}",
+      "unconfirmedAt": "Nicht bestätigt: {stage}",
+      "allFlowing": "Das Video durchläuft jede geprüfte Stufe.",
+      "allFlowingHint": "Wenn hier trotzdem kein Bild erscheint, liegt das Problem zwischen dem Knoten und diesem Computer. Verbinden Sie das Video neu.",
+      "directRadioNote": "Diese Stufe versorgt nur eine Bodenstation. Das Bild auf dieser Seite kommt direkt von der Drohne.",
+      "noReach": "Mission Control hat keine Verbindung zu diesem Knoten, daher können seine Videostufen nicht geprüft werden.",
+      "noRelay": "Diese Drohne ist nur über eine Bodenstation erreichbar, und dieser Browser ist nicht mit dieser Station gekoppelt. Die Videostufen der Drohne können nicht geprüft werden.",
+      "unreachable": "Dieser Knoten hat nicht geantwortet, daher wurden seine Videostufen nicht geprüft.",
+      "unreachableRelayed": "Die Drohne hat über den Funk der Bodenstation nicht geantwortet, daher wurden ihre Videostufen nicht geprüft.",
+      "unauthorized": "Dieser Knoten hat den Schlüssel dieses Browsers abgelehnt. Koppeln Sie den Knoten erneut, um sein Video zu prüfen.",
+      "unsupported": "Der Agent auf diesem Knoten kann seinen Videoweg nicht prüfen. Aktualisieren Sie den Agenten.",
+      "failed": "Die Videoprüfung ist fehlgeschlagen: {reason}",
+      "noStages": "Dieser Knoten hat geantwortet, aber keine Videostufen gemeldet.",
+      "otherDrone": "Diese Bodenstation empfängt das Video einer anderen Drohne, daher werden ihre Stufen nicht aufgeführt.",
+      "radioReports": "Der Funk meldet: {cause}.",
+      "verdict": {
+        "flowing": "Funktioniert",
+        "stalled": "Kein Video",
+        "unknown": "Nicht bestätigt",
+        "no_upstream": "Wartet auf eine frühere Stufe"
+      },
+      "stages": {
+        "camera_to_mediamtx": {
+          "label": "Kamera und Encoder",
+          "stalled": "Von der Kamera oder ihrem Encoder kommt kein Video. Prüfen Sie, ob die Kamera angeschlossen und ausgewählt ist.",
+          "unknown": "Die Drohne konnte nicht prüfen, ob ihre Kamera Video liefert."
+        },
+        "mediamtx_to_radio_tx": {
+          "label": "Funksender",
+          "stalled": "Die Kamera funktioniert, aber der Funk der Drohne sendet das Video nicht.",
+          "unknown": "Nichts bestätigt, dass eine Bodenstation das Video dieser Drohne empfängt. Prüfen Sie, ob die Station eingeschaltet, auf demselben Kanal und mit dieser Drohne gekoppelt ist."
+        },
+        "rf_to_decode": {
+          "label": "Funkempfänger",
+          "stalled": "Die Bodenstation empfängt kein Video vom Funk der Drohne.",
+          "unknown": "Die Bodenstation konnte ihren Funkempfänger nicht auslesen."
+        },
+        "decode_to_fanout": {
+          "label": "Übergabe an den Videoserver",
+          "stalled": "Das Video kommt über Funk an, aber die Bodenstation gibt es nicht weiter.",
+          "unknown": "Die Bodenstation konnte nicht prüfen, ob empfangenes Video weitergegeben wird."
+        },
+        "fanout_to_served": {
+          "label": "Videoserver",
+          "stalled": "Die Bodenstation empfängt Video, aber ihr Videoserver liefert es nicht aus.",
+          "unknown": "Die Bodenstation konnte nicht bestätigen, dass Video ihren Videoserver erreicht."
+        },
+        "other": {
+          "stalled": "Das Video kommt nicht durch diese Stufe.",
+          "unknown": "Der Agent konnte diese Stufe nicht prüfen."
+        }
+      },
+      "history": {
+        "title": "Funkverbindung, letzte 5 Minuten",
+        "loading": "Verbindungsverlauf wird gelesen",
+        "empty": "Der Funk hat in den letzten 5 Minuten nichts empfangen.",
+        "signal": "Signal",
+        "loss": "Paketverlust",
+        "lastSample": "Letzter Messwert {time}",
+        "measuredDown": "Von der Bodenstation am ankommenden Video gemessen.",
+        "measuredUp": "Von der Drohne an der aufwärts laufenden Steuerverbindung gemessen, nicht am Video."
+      }
     }
   },
   "agent": {
@@ -3185,14 +3293,12 @@
     }
   },
   "fleetNetwork": {
-    "title": "Flottennetzwerk",
     "noPeers": "Keine Peers erkannt",
     "peerName": "Name",
     "signal": "Signal",
-    "distance": "Entfernung",
-    "battery": "Batterie",
-    "tier": "Stufe",
-    "link": "Verbindung"
+    "role": "Rolle",
+    "channel": "Kanal",
+    "lastHeard": "Zuletzt gehört"
   },
   "moduleStore": {
     "title": "Modul-Store",
@@ -4264,6 +4370,7 @@
       "roiNeedsWaypoint": "Füge einen Wegpunkt hinzu, bevor du ein ROI setzt",
       "missionCleared": "Mission geleert",
       "waypointsReversed": "Wegpunkte umgekehrt",
+      "reverseHasJumps": "Wegpunkte nicht umgekehrt: Der Plan enthält Sprünge. Entferne sie zuerst.",
       "missionUploaded": "Mission auf Drohne hochgeladen",
       "uploadFailedReason": "Hochladen der Mission fehlgeschlagen: {reason}",
       "uploadFailed": "Hochladen der Mission fehlgeschlagen",
@@ -6305,9 +6412,16 @@
         "auto_pairing": "Autokopplung an",
         "binding": "Kopplung läuft",
         "connecting": "Verbindet…",
+        "searching": "Suche läuft",
         "connected": "Verbunden",
         "degraded": "Beeinträchtigt",
-        "rf_unverified": "Sendet, unbestätigt"
+        "rf_unverified": "Sendet, unbestätigt",
+        "blocked_unpaired": "Keine Bind-Schlüssel",
+        "no_injection": "Keine Injektion",
+        "reg_blocked": "Durch Regionsregeln gesperrt",
+        "no_adapter": "Kein nutzbarer Adapter",
+        "stale": "Veraltet",
+        "unknown": "unbekannt: {state}"
       },
       "pairing": {
         "title": "Kopplung",
@@ -6419,7 +6533,10 @@
         "applyRecommended": "Empfehlung anwenden",
         "applied": "Empfohlene Einstellungen angewendet.",
         "noAnswer": "die Drohne hat nicht geantwortet",
+        "configUnreadable": "die Drohne konnte ihre eigenen Einstellungen nicht lesen",
+        "noSavedSetting": "Kalibrierung nicht gestartet: Die aktuellen Einstellungen konnten nicht gelesen werden ({msg}). Es wurde nichts geändert.",
         "restored": "Vorherige Einstellungen wiederhergestellt.",
+        "restoreFailed": "Die vorherigen Einstellungen konnten nicht wiederhergestellt werden. Die Drohne läuft möglicherweise noch mit einer Testeinstellung. Stellen Sie MCS {mcs}, FEC {k}/{n} von Hand ein.",
         "failed": "Kalibrierung fehlgeschlagen: {msg}"
       },
       "hopping": {
@@ -6530,7 +6647,8 @@
         "searching": "Suche läuft",
         "deaf": "Taub (keine HF erkannt)",
         "mis_keyed": "Falscher Schlüssel",
-        "jammed": "Funk gestört"
+        "jammed": "Funk gestört",
+        "no_peer": "Keine Gegenstelle"
       },
       "packetsAll": "Empfangene Pakete",
       "packetsAllHint": "Gesamtzahl der HF-Frames, die der Empfänger erkannt hat, ob dekodiert oder nicht. Steigt sie zusammen mit den Entschlüsselungsfehlern, kommen Frames an, können aber nicht dekodiert werden.",
@@ -6804,6 +6922,11 @@
       "partitioned": "Mesh aufgeteilt",
       "relayRevoked": "Relais-Berechtigung widerrufen: {id}",
       "relayDisconnected": "Relais getrennt: {id}"
+    },
+    "recording": {
+      "interrupted": "Videoaufzeichnung unterbrochen. Die bisherige Datei ist gespeichert, eine neue beginnt, sobald das Bild zurückkehrt.",
+      "resumed": "Das Video wird wieder aufgezeichnet, in einer neuen Datei.",
+      "failed": "Die Videoaufzeichnung konnte nicht fortgesetzt werden. Drücken Sie Aufzeichnen, um es erneut zu versuchen."
     },
     "dismiss": "Benachrichtigung schließen",
     "dismissWarning": "Warnmeldung schließen",
@@ -8190,6 +8313,13 @@
     "command": {
       "label": "CMD"
     },
+    "rec": {
+      "videoRecording": "Video wird aufgezeichnet",
+      "videoInterrupted": "Video wartet auf Bild",
+      "videoOff": "Video wird nicht aufgezeichnet",
+      "telemetryRecording": "Telemetrie wird aufgezeichnet",
+      "telemetryOff": "Telemetrie wird nicht aufgezeichnet"
+    },
     "video": {
       "connecting": "VERBINDE...",
       "cameraRecovering": "KAMERA WIRD WIEDERHERGESTELLT...",
@@ -8303,6 +8433,14 @@
     "flyHere": {
       "label": "Hierher fliegen",
       "effect": "Fliegt in der eingestellten Höhe zum gewählten Kartenpunkt"
+    },
+    "landHere": {
+      "label": "Hier landen",
+      "effect": "Fliegt in der aktuellen Höhe zum gewählten Kartenpunkt und landet dort"
+    },
+    "loiterHere": {
+      "label": "Loiter hier",
+      "effect": "Fliegt in der aktuellen Höhe zum gewählten Kartenpunkt und hält dort im Modus Loiter"
     },
     "checklistNotRun": "Die Checkliste vor dem Flug wurde nicht abgeschlossen.",
     "followDevice": {
@@ -8729,6 +8867,7 @@
       "assign": "Zuweisen",
       "remove": "Entfernen",
       "primary": "Primär",
+      "notCalibrated": "Nicht kalibriert: Sichtfeld und Montageneigung einstellen",
       "noPurpose": "Kein Zweck festgelegt",
       "managedBy": "Verwaltet von {owner}"
     },
@@ -8901,7 +9040,8 @@
       "notOnThisLane": "Über den Befehlskanal dieses Knotens nicht verfügbar",
       "noFlightState": "Von diesem Knoten wird kein Live-Flugzustand gelesen",
       "nodeOffline": "Der Knoten ist offline; es wird nichts von ihm empfangen",
-      "noAutonomousNav": "Diese Firmware kann nicht selbstständig zurückkehren, landen oder starten"
+      "noAutonomousNav": "Diese Firmware kann nicht selbstständig zurückkehren, landen oder starten",
+      "notSent": "Nicht gesendet: Derselbe Befehl ist bereits unterwegs"
     },
     "actions": {
       "menuLabel": "{name}: Aktionen",
@@ -9755,7 +9895,6 @@
     "live": "Live",
     "result": "Ergebnis",
     "holdTo": "Halten: {action}",
-    "reverted": "{count} Parameter wiederhergestellt",
     "details": "Details",
     "fcId": "Flugcontroller-ID",
     "cancel": "Abbrechen",
@@ -11063,7 +11202,11 @@
     "rthallconfirmdialog": {
       "returnToHomeAllDrones": "Rückkehr zum Startpunkt – alle Drohnen",
       "thisWillCommandALLActive": "Dadurch werden ALLE aktiven Drohnen sofort zu ihren Startpositionen zurückbeordert. Diese Aktion kann nicht rückgängig gemacht werden.",
-      "rthAll": "RTH für alle"
+      "sharedReturn": "{a} und {b} haben denselben Startpunkt und eine Rückkehrhöhe von etwa {height} m. Auf dem Rückweg hält sie nichts auf Abstand.",
+      "rthAll": "RTH für alle",
+      "slotName": "Slot {slot}, {name}",
+      "returnHeight": "{name} kehrt in {height} m über dem Startpunkt zurück.",
+      "returnHeightUnknown": "{name}: Rückkehrhöhe unbekannt."
     },
     "slcanModeBanner": {
       "dismiss": "Schließen",
@@ -12503,6 +12646,7 @@
     },
     "noEvents": "Bisher keine Ereignisse. Scharfschalten, Moduswechsel, Fehler und Parameter-Schreibvorgänge werden hier aufgelistet.",
     "showEvents": "Nur diese Ereignisse anzeigen",
+    "eventDrone": "Drohne",
     "eventKind": "Ereignis",
     "details": "Details",
     "ago": "Alter",
@@ -14581,6 +14725,7 @@
     "gps": "{fix} · {count} Sat.",
     "fixType": "Fix {type}",
     "positionStale": "Position veraltet",
+    "linkLost": "Funkverbindung verloren. Letzte Position um {time}",
     "noFix": "Kein GPS-Fix",
     "pause": "Pause",
     "resume": "Fortsetzen",

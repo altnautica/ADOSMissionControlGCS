@@ -71,7 +71,7 @@ const cfg = vi.hoisted(() => ({
     error: null as string | null,
     refresh: async () => true,
     setValue: (async () => true) as NodeConfig["setValue"],
-    setValues: (async () => ({ landed: [], failure: null, readBack: true })) as NodeConfig["setValues"],
+    setValues: (async () => ({ landed: [], failure: null, notApplied: null, readBack: true })) as NodeConfig["setValues"],
   },
 }));
 

@@ -47,7 +47,9 @@ export function FleetMap({ drones, onDroneClick, className }: FleetMapProps) {
             lat={drone.position.lat}
             lon={drone.position.lon}
             heading={drone.position.heading}
+            frameType={drone.frameType}
             status={drone.status}
+            lostAt={drone.fcLinkLost ? drone.position.timestamp : undefined}
             battery={drone.battery?.remaining}
             onClick={onDroneClick}
           />

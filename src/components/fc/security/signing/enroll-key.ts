@@ -30,7 +30,7 @@ export type EnrollOutcome =
       enrolledAt: string;
       /** The raw key as hex, for the caller's one-shot export or cloud upload. */
       keyHex: string;
-      /** The agent confirmed it stored the key and signs its own traffic. */
+      /** The agent has the key and signs its own traffic with it. */
       nodeHoldsKey: boolean;
     }
   | {
@@ -38,7 +38,8 @@ export type EnrollOutcome =
       keyId: string;
       enrolledAt: string;
       keyHex: string;
-      /** The agent confirmed it stored the key; false when it never answered. */
+      /** The agent has the key and signs with it once the FC does; false when
+       * it never answered. */
       nodeHoldsKey: boolean;
       /** The key kept beside the new one, if this browser had one. */
       previousKeyId: string | null;
@@ -59,12 +60,13 @@ export async function enrollNewKey(opts: {
   client: Pick<AgentClient, "enrollSigningKey">;
   droneId: string;
   linkId: number;
-  /** Also store the key on the node so the agent signs its own traffic. */
+  /** Whether the node is to sign its own traffic with the key. Omitted, a node
+   * that holds a key now gets the new one, and any other gets none. */
   agentHoldsKey?: boolean;
   /** `fcSigning.enrollProblem`. */
   words: Words;
 }): Promise<EnrollOutcome> {
-  const { client, droneId, linkId, agentHoldsKey = false, words } = opts;
+  const { client, droneId, linkId, agentHoldsKey, words } = opts;
   const rawBytes = generateRandomKey();
   const keyHex = keyBytesToHex(rawBytes);
 

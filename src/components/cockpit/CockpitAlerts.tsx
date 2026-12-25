@@ -8,7 +8,8 @@
  * announced assertively), `warning` (amber border pulse; announced politely)
  * and `advisory` (no motion). The text itself never flashes, and reduced
  * motion stops every animation. The rules live in `band/cockpit-alert-rules`.
- * A follow-me re-acquisition adds a 4 s advisory naming the new track.
+ * A follow-me re-acquisition adds a 4 s advisory naming the new track, and a
+ * follow that ended on its own a 10 s warning naming why.
  *
  * The drone and telemetry stores are scoped to the selected drone, so the
  * stack only speaks while this cockpit's drone is the selected one; another
@@ -22,6 +23,7 @@ import { Info, OctagonAlert, TriangleAlert } from "lucide-react";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useDroneStore } from "@/stores/drone-store";
 import { useDroneManager } from "@/stores/drone-manager";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useVideoStore } from "@/stores/video-store";
 import { useThrottledTelemetryVersion } from "@/hooks/use-throttled-telemetry-version";
 import { useClockTick } from "@/lib/agent/freshness";
@@ -36,7 +38,8 @@ import {
 } from "./band/cockpit-alert-rules";
 import { useHudCopy } from "@/hooks/use-hud-copy";
 import { reacquiredToast } from "@/lib/vision/target-format";
-import { isRecoveryPhase, type FollowState, type OccluderKind } from "@/lib/hud/nav-types";
+import { FOLLOW_STOPPED_SHOW_MS, followStoppedText } from "@/lib/hud/follow-words";
+import { isRecoveryPhase, type FollowEvent, type FollowState, type OccluderKind } from "@/lib/hud/nav-types";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { cn } from "@/lib/utils";
@@ -118,30 +121,38 @@ function foldOccluder(prev: RecoveryOccluder, f: FollowState | null): RecoveryOc
   return { recovering, kind };
 }
 
-/** The re-acquired advisory text while the latest `follow.reacquired` event
- * is under 4 s old; shown once per event, never re-raised. It names what hid
- * the subject when the recovery reported it. */
-function useReacquiredAdvisory(droneId: string): string | null {
+/** The drone's latest follow event while it is a `topic` under `showMs` old;
+ * shown once per event, never re-raised. */
+function useRecentFollowEvent<T extends FollowEvent["topic"]>(
+  droneId: string,
+  topic: T,
+  showMs: number,
+): Extract<FollowEvent, { topic: T }> | null {
   const event = useNavStreamStore((s) => s.byDrone[droneId]?.followEvent);
-  const follow = useNavStreamStore((s) => s.byDrone[droneId]?.follow?.data ?? null);
-  const copy = useHudCopy();
   const [now, setNow] = useState(Date.now);
-  const [occluder, setOccluder] = useState<RecoveryOccluder>({ recovering: false, kind: null });
-  const latest = foldOccluder(occluder, follow);
-  if (latest.recovering !== occluder.recovering || latest.kind !== occluder.kind) setOccluder(latest);
-  const until =
-    event && event.data.topic === "follow.reacquired" ? event.receivedAt + REACQUIRED_ADVISORY_MS : 0;
-  // Re-render when the advisory expires; until then the event's own arrival
-  // time stands in for the clock.
+  const until = event?.data.topic === topic ? event.receivedAt + showMs : 0;
+  // Re-render when it expires; until then the event's own arrival time stands
+  // in for the clock.
   useEffect(() => {
     if (until === 0) return;
     const id = window.setTimeout(() => setNow(Date.now()), Math.max(0, until - Date.now()) + 5);
     return () => window.clearTimeout(id);
   }, [until]);
-  if (!event || event.data.topic !== "follow.reacquired") return null;
-  const age = Math.max(now, event.receivedAt) - event.receivedAt;
-  if (age >= REACQUIRED_ADVISORY_MS) return null;
-  const text = reacquiredToast(event.data, copy);
+  if (!event || event.data.topic !== topic || Math.max(now, event.receivedAt) >= until) return null;
+  return event.data as Extract<FollowEvent, { topic: T }>;
+}
+
+/** The re-acquired advisory text. It names what hid the subject when the
+ * recovery reported it. */
+function useReacquiredAdvisory(droneId: string): string | null {
+  const event = useRecentFollowEvent(droneId, "follow.reacquired", REACQUIRED_ADVISORY_MS);
+  const follow = useNavStreamStore((s) => s.byDrone[droneId]?.follow?.data ?? null);
+  const copy = useHudCopy();
+  const [occluder, setOccluder] = useState<RecoveryOccluder>({ recovering: false, kind: null });
+  const latest = foldOccluder(occluder, follow);
+  if (latest.recovering !== occluder.recovering || latest.kind !== occluder.kind) setOccluder(latest);
+  if (!event) return null;
+  const text = reacquiredToast(event, copy);
   return latest.kind ? `${text} · ${specString(`follow.occluder.${latest.kind}`)}` : text;
 }
 
@@ -161,6 +172,7 @@ export function useCockpitAlertList(droneId: string): {
   const armState = useDroneStore((s) => s.armState);
   const armedAt = useDroneStore((s) => s.armedAt);
   const lastHeartbeat = useDroneStore((s) => s.lastHeartbeat);
+  const linkClosed = useNodeRegistryStore((s) => s.nodes[droneId]?.lostLink !== undefined);
   const systemStatus = useDroneStore((s) => s.systemStatus);
   const flightMode = useDroneStore((s) => s.flightMode);
   const videoFrozen = useVideoStore((s) => s.isStreaming && s.degradedReason !== null);
@@ -178,6 +190,7 @@ export function useCockpitAlertList(droneId: string): {
         armState,
         armedAt,
         lastHeartbeat,
+        linkClosed,
         systemStatus,
         batteryBand,
         fence: buffers.fenceStatus.latest(),
@@ -214,6 +227,7 @@ export function useCockpitAlertList(droneId: string): {
 export function CockpitAlerts({ droneId }: { droneId: string }) {
   const { alerts, label } = useCockpitAlertList(droneId);
   const reacquired = useReacquiredAdvisory(droneId);
+  const stopped = useRecentFollowEvent(droneId, "follow.stopped", FOLLOW_STOPPED_SHOW_MS);
   const critical = alerts.filter((a) => a.level === "critical");
 
   return (
@@ -221,7 +235,7 @@ export function CockpitAlerts({ droneId }: { droneId: string }) {
       className={cn(
         BANNER_ORDER.alerts,
         "flex max-w-full flex-col items-center gap-1.5",
-        critical.length === 0 && !reacquired && "absolute",
+        critical.length === 0 && !reacquired && !stopped && "absolute",
       )}
       data-testid="cockpit-alerts"
       data-zone="alert_stack"
@@ -234,6 +248,11 @@ export function CockpitAlerts({ droneId }: { droneId: string }) {
         ))}
       </div>
       <div aria-live="polite" className="flex max-w-full flex-col items-center gap-1.5">
+        {stopped && (
+          <AlertBanner level="warning" testId="cockpit-alert-follow-stopped">
+            {followStoppedText(stopped.reason)}
+          </AlertBanner>
+        )}
         {reacquired && (
           <AlertBanner level="advisory" testId="cockpit-alert-reacquired">
             {reacquired}

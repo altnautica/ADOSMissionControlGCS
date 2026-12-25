@@ -1,33 +1,25 @@
 /**
  * @module api/ground-station/types/radio
- * @description Radio link snapshot, normalized to camelCase. The agent
- * emits the equivalent block as snake_case on the wire; the cloud relay
- * HTTP action and the local heartbeat decoder remap keys before this
- * shape reaches Mission Control state.
+ * @description Radio link snapshot, normalized from the agent's own camelCase
+ * radio block (`RadioBlock`).
  *
  * @license GPL-3.0-only
  */
 
+import type { RadioLinkState } from "@/lib/agent/agent-api.generated";
 import type { RadioAdapter } from "./radio-adapters";
 
-// Coarse link state. "absent" is this app's own sentinel for a node that
-// reports no radio at all; the rest are the radio's own vocabulary.
-//
-// "rf_unverified" is the state for a link that is transmitting while no
-// reception has been confirmed. It is neither up nor down: frames are leaving
-// the driver, but nothing proves they reached anyone. Rendering it as
-// connected would claim a working link; rendering it as down would claim a
-// silent radio. It has to be read as itself.
-export type RadioLinkState =
-  | "absent"
-  | "disconnected"
-  | "unpaired"
-  | "auto_pairing"
-  | "binding"
-  | "connecting"
-  | "connected"
-  | "degraded"
-  | "rf_unverified";
+export type { RadioLinkState };
+
+/**
+ * The link state as a node reported it: the agent's vocabulary, or a word this
+ * build does not know. An unknown word is shown as unknown, never read as
+ * "absent", which would hide a working radio.
+ *
+ * "rf_unverified" is a link that is transmitting while no reception has been
+ * confirmed. It is neither up nor down, so it is read as itself.
+ */
+export type RadioLinkWord = RadioLinkState | (string & {});
 
 export type RadioTopology = "host_vbus" | "powered_hub" | "external_5v";
 
@@ -60,20 +52,21 @@ export type RadioAcquireState = "idle" | "searching" | "locked" | "no-peer";
 // WFB link-diagnosis verdict. Distinct from the coarse link state: it
 // reasons over the received-frame counters to name WHY a link is not
 // carrying payload. "healthy" = frames arrive and decode; "searching" =
-// no peer heard yet; "deaf" = the receiver sees no RF at all (the local
-// end injects but nothing comes back); "mis_keyed" = frames arrive but
-// fail decrypt/FEC (a key or link-id mismatch); "jammed" = frames arrive
-// but a high loss/error fraction points at interference. Null until the
-// radio reports a verdict.
+// no peer heard yet; "no_peer" = the search ended with no drone heard;
+// "deaf" = the receiver sees no RF at all (the local end injects but
+// nothing comes back); "mis_keyed" = frames arrive but fail decrypt/FEC (a
+// key or link-id mismatch); "jammed" = frames arrive but a high loss/error
+// fraction points at interference. Null until the radio reports a verdict.
 export type RadioLinkDiag =
   | "deaf"
   | "mis_keyed"
   | "jammed"
   | "healthy"
-  | "searching";
+  | "searching"
+  | "no_peer";
 
 export interface RadioState {
-  state: RadioLinkState;
+  state: RadioLinkWord;
   iface: string | null;
   driver: string | null;
   channel: number | null;

@@ -79,13 +79,13 @@ export function emptyEntry(nodeId: string): NodeEntry {
 
 /**
  * The garbage-collection predicate. An entry may be removed only when it has
- * NO presence sources AND no attached flight controller. While either anchor
- * survives, the row stays.
+ * NO presence sources, no attached flight controller, and no aircraft that was
+ * armed when its link was lost. While any anchor survives, the row stays.
  */
 export function shouldRemoveEntry(entry: NodeEntry): boolean {
   const hasPresence = entry.presence.sources.length > 0;
   const hasFc = entry.fc.managedId !== null;
-  return !hasPresence && !hasFc;
+  return !hasPresence && !hasFc && !entry.lostLink?.armedAtLoss;
 }
 
 /** Add `source` to a sources list without duplicating it (order preserved). */
@@ -211,6 +211,15 @@ export function mergeConnection(
   };
 }
 
+/**
+ * The arm transition time after `next` is reported. A link loss (`unknown`)
+ * keeps it, and a link that comes back armed resumes it.
+ */
+function nextArmedAt(current: NodeFc, next: NodeFc["armState"]): number | undefined {
+  if (next === undefined || next === "unknown") return current.armedAt;
+  return next === "armed" ? (current.armedAt ?? Date.now()) : undefined;
+}
+
 /** Merge an FC telemetry patch (only present fields override; managedId kept). */
 export function mergeFcTelemetry(
   current: NodeFc,
@@ -221,6 +230,7 @@ export function mergeFcTelemetry(
     status: pickOptional(patch.status, current.status, true),
     flightMode: pickOptional(patch.flightMode, current.flightMode, true),
     armState: pickOptional(patch.armState, current.armState, true),
+    armedAt: nextArmedAt(current, patch.armState),
     healthScore: pickOptional(patch.healthScore, current.healthScore, true),
     firmwareVersion: pickOptional(
       patch.firmwareVersion,
@@ -275,6 +285,7 @@ export function mergeFcTelemetryInPlace(
   }
   if (patch.armState !== undefined && patch.armState !== target.armState) {
     target.armState = patch.armState;
+    target.armedAt = nextArmedAt(target, patch.armState);
     changed = true;
   }
   if (patch.healthScore !== undefined && patch.healthScore !== target.healthScore) {

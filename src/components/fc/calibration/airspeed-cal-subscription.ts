@@ -45,7 +45,7 @@ export function subscribeAirspeedCalibration(
       : ok ? { ...INITIAL_STATE, status: "success", currentStep: stepCount, progress: 100, message: text }
         : { ...prev, status: "error", message: failed.join(". ") }));
     notify(TYPE, ok);
-    useDiagnosticsStore.getState().logCalibration(TYPE, ok ? "success" : "failed");
+    useDiagnosticsStore.getState().logCalibration(TYPE, ok ? "success" : "failed", manager.drone);
     cleanupSubs(manager, TYPE);
   }));
 }

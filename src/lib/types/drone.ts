@@ -63,7 +63,8 @@ export interface FleetDrone extends DroneInfo {
   fcAttached?: boolean;
   /** True when an FC is attached but its heartbeat stopped: the adapter
    * reported link loss, or the last heartbeat is older than the telemetry
-   * staleness window. The row's arm state is then `"unknown"` and it is
+   * staleness window; or the FC's session closed because its link was lost,
+   * and `position` is where it was last heard. The row's arm state is then `"unknown"` and it is
    * neither `armed` nor `in_mission`, so no surface keeps a confident ARM /
    * In-Mission claim (or a disarmed one) for an aircraft it cannot hear. */
   fcLinkLost?: boolean;

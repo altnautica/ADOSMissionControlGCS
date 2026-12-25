@@ -6,11 +6,13 @@
  * D (distance to home), H (height above home), H.S (horizontal speed), V.S
  * (vertical speed) and AGL (height above the ground: the ADOS pilot's
  * `agl_m` over measured ground, dimmed and named in its title while that
- * ground is only held, else a downward range finder, else the terrain report). Values come from fresh samples only, except the latched home
- * position; a value with no source shows the no-data glyph. While the pilot
- * state is stale (`pilotFresh`) AGL reads no data, dimmed, whatever its
- * source. Where the row is too narrow for all five without them touching
- * (`bottomRowLabels`, from the row's own width) it shows D and H only.
+ * ground is only held, else a downward range finder, else the terrain report).
+ * Values come from fresh samples only, except the latched home position; a
+ * value with no source shows the no-data glyph, dimmed when its source reported
+ * before and stopped. While the pilot state is stale (`pilotFresh`) AGL reads
+ * no data, dimmed, whatever its source. Where the row is too narrow for all
+ * five without them touching (`bottomRowLabels`, from the row's own width) it
+ * shows D and H only.
  *
  * D is the shared distance format (`fmtDistance`); heights keep one decimal
  * below 100 m and V.S is signed (`fmtSigned1`, never "-0.0").
@@ -64,32 +66,40 @@ export const BottomRow = memo(function BottomRow({ droneId }: { droneId: string 
 
   const b = useTelemetryStore.getState();
   const now = Date.now();
-  const vfr = fresh(b.vfr.latest(), now);
+  const position = b.position.latest();
+  const vfr = b.vfr.latest();
+  const rangefinder = b.distanceSensor.latest();
+  const terrain = b.terrain.latest();
+  /** Any of `samples` came once and is now too old to show. */
+  const stopped = (...samples: ({ timestamp: number } | undefined)[]) =>
+    samples.some((s) => s !== undefined && !isFresh(s.timestamp, now));
+  const freshVfr = fresh(vfr, now);
   const live = pilotFresh(receivedAt, now);
   // A pilot state that stopped arriving no longer vouches for any AGL.
   const pilotStale = receivedAt !== null && !live;
   const v = bottomRowValues({
-    position: fresh(b.position.latest(), now),
-    vfr: vfr && typeof vfr.groundspeed === "number" ? { groundspeed: vfr.groundspeed, climb: vfr.climb } : null,
+    position: fresh(position, now),
+    vfr: freshVfr && typeof freshVfr.groundspeed === "number" ? { groundspeed: freshVfr.groundspeed, climb: freshVfr.climb } : null,
     // HOME_POSITION is latched: the FC sends it on connect, arm and set-home
     // only, so it stays valid until it changes or the link drops.
     home: b.homePosition.latest() ?? null,
-    rangefinder: fresh(b.distanceSensor.latest(), now),
-    terrain: fresh(b.terrain.latest(), now),
+    rangefinder: fresh(rangefinder, now),
+    terrain: fresh(terrain, now),
     pilotAglM: live ? (pilot?.aglM ?? null) : null,
     pilotAglSource: live ? (pilot?.aglSource ?? null) : null,
     pilotAglStale: pilotStale,
   });
   const labels = bottomRowLabels(grid);
-  const cells: { key: string; label: string; value: string; title: string; stale?: boolean }[] = [
-    { key: "d", label: specString("cockpit.readout.distance"), value: fmtDistance(v.distM), title: specString("cockpit.readout.distance_title") },
-    { key: "h", label: specString("cockpit.readout.height"), value: height(v.heightM), title: specString("cockpit.readout.height_title") },
+  const cells: { key: string; label: string; value: string; title: string; stale: boolean }[] = [
+    { key: "d", label: specString("cockpit.readout.distance"), value: fmtDistance(v.distM), title: specString("cockpit.readout.distance_title"), stale: v.distM === null && stopped(position) },
+    { key: "h", label: specString("cockpit.readout.height"), value: height(v.heightM), title: specString("cockpit.readout.height_title"), stale: v.heightM === null && stopped(position) },
   ];
   if (labels === "full") {
+    const aglStale = pilotStale || v.aglHeld || (v.aglM === null && stopped(rangefinder, terrain));
     cells.push(
-      { key: "hs", label: specString("cockpit.readout.hspeed"), value: speed(v.hSpeedMps), title: specString("cockpit.readout.hspeed_title") },
-      { key: "vs", label: specString("cockpit.readout.vspeed"), value: speed(v.vSpeedMps, true), title: specString("cockpit.readout.vspeed_title") },
-      { key: "agl", label: specString("cockpit.readout.agl"), value: height(v.aglM), title: v.aglHeld ? `${specString("cockpit.readout.agl_title")} · ${specString("agl.source.held")}` : specString("cockpit.readout.agl_title"), stale: pilotStale || v.aglHeld },
+      { key: "hs", label: specString("cockpit.readout.hspeed"), value: speed(v.hSpeedMps), title: specString("cockpit.readout.hspeed_title"), stale: v.hSpeedMps === null && stopped(vfr, position) },
+      { key: "vs", label: specString("cockpit.readout.vspeed"), value: speed(v.vSpeedMps, true), title: specString("cockpit.readout.vspeed_title"), stale: v.vSpeedMps === null && stopped(vfr, position) },
+      { key: "agl", label: specString("cockpit.readout.agl"), value: height(v.aglM), title: v.aglHeld ? `${specString("cockpit.readout.agl_title")} · ${specString("agl.source.held")}` : specString("cockpit.readout.agl_title"), stale: aglStale },
     );
   }
   return (

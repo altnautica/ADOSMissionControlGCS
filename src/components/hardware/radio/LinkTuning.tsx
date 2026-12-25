@@ -47,14 +47,8 @@ export function LinkTuning({ nodeDeviceId, agentUrl, apiKey, radio }: LinkTuning
     receiverRef.current = receiver;
   }, [receiver]);
 
-  const { calibrationSweep, calibrationMeasure, calibrationLastGood } = useRadioCalibration(
-    agentUrl,
-    apiKey,
-    receiverRef,
-    radio.mcsIndex,
-    radio.fecK,
-    radio.fecN,
-  );
+  const { calibrationReadSaved, calibrationSweep, calibrationRestore, calibrationMeasure } =
+    useRadioCalibration(agentUrl, apiKey, receiverRef);
 
   const guarded = <T,>(attempt: (api: GroundStationApi, force: boolean) => Promise<T>): Promise<T> =>
     withArmedOverride(async (force) => {
@@ -80,9 +74,10 @@ export function LinkTuning({ nodeDeviceId, agentUrl, apiKey, radio }: LinkTuning
       <CalibrateLinkWizard
         open={calibrateOpen}
         onClose={() => setCalibrateOpen(false)}
+        readSaved={calibrationReadSaved}
         sweep={calibrationSweep}
+        restore={calibrationRestore}
         measure={calibrationMeasure}
-        lastGood={calibrationLastGood}
         receiverName={receiver.hostname}
       />
       {armedOverrideDialog}

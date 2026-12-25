@@ -9,8 +9,8 @@
  * and the vantage point (a small diamond) draw in the coast colour under it.
  * The pilot's tracked movers draw between the plan and the target, in their
  * kind's colour (`MOVER_KIND_COLOR`): a sigma ring, a 2 s velocity arrow and
- * a mark (person disc, vehicle square, anything else a triangle), faded once
- * unmeasured for over a second.
+ * a mark (person disc, vehicle square, aircraft diamond, anything else a
+ * triangle), faded once unmeasured for over a second.
  *
  * @license GPL-3.0-only
  */
@@ -61,6 +61,13 @@ function moverGlyph(ctx: CanvasRenderingContext2D, m: LocalSceneMover): void {
     ctx.arc(m.sx, m.sy, r, 0, Math.PI * 2);
   } else if (m.kind === "vehicle") {
     ctx.rect(m.sx - r, m.sy - r, r * 2, r * 2);
+  } else if (m.kind === "aircraft") {
+    const h = r * 1.2;
+    ctx.moveTo(m.sx, m.sy - h);
+    ctx.lineTo(m.sx + h, m.sy);
+    ctx.lineTo(m.sx, m.sy + h);
+    ctx.lineTo(m.sx - h, m.sy);
+    ctx.closePath();
   } else {
     ctx.moveTo(m.sx, m.sy - r * 1.2);
     ctx.lineTo(m.sx + r, m.sy + r * 0.8);

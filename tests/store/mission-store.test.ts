@@ -594,7 +594,7 @@ describe('mission-store', () => {
 
   it('an iNav read that fails part-way rejects instead of returning a short mission', async () => {
     // WP_GETINFO reports 3 waypoints, then the first MSP_WP read times out.
-    const info = new Uint8Array([0, 3, 1, 0]);
+    const info = new Uint8Array([0, 120, 1, 3]);
     const queue = {
       send: vi.fn(async (cmd: number) => {
         if (cmd === INAV_MSP.MSP_WP_GETINFO) return { payload: info };

@@ -25,6 +25,7 @@ import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import { CockpitCameraRoster } from "@/components/vision/CockpitCameraRoster";
 import { CockpitStreamTabs } from "../CockpitStreamTabs";
 import { useDemoFeedActive } from "../CockpitDemoStream";
+import { RecLegs } from "../RecLegs";
 import { useFlightGrid } from "./flight-context";
 import { FlightSheetPortal, sheetPlacement, useSheetDismiss } from "./flight-sheet";
 import { STREAM_QUALITIES, streamQualityFor, useStreamQualityStore } from "@/lib/cockpit/stream-quality";
@@ -59,14 +60,17 @@ function StreamQuality({ droneId }: { droneId: string }) {
 function RecordRow({ droneId }: { droneId: string }) {
   const { isRecording, toggle } = useFlightRecording(droneId);
   return (
-    <button type="button" className="fs-btn fs-hit" data-testid="fs-camera-record" aria-pressed={isRecording}
-      // An extension's own record skill first, as the right column's shutter.
-      onClick={() => {
-        if (!firePluginSkill(droneId, EXTENSION_RECORD_IDS)) toggle();
-      }}
-    >
-      {specString(isRecording ? "cockpit.camera.stop_recording" : "cockpit.camera.record_video")}
-    </button>
+    <>
+      <button type="button" className="fs-btn fs-hit" data-testid="fs-camera-record" aria-pressed={isRecording}
+        // An extension's own record skill first, as the right column's shutter.
+        onClick={() => {
+          if (!firePluginSkill(droneId, EXTENSION_RECORD_IDS)) toggle();
+        }}
+      >
+        {specString(isRecording ? "cockpit.camera.stop_recording" : "cockpit.camera.record_video")}
+      </button>
+      {isRecording && <RecLegs droneId={droneId} words />}
+    </>
   );
 }
 

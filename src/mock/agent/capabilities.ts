@@ -14,9 +14,10 @@ import type {
   AgentCapabilities,
   NavigationCapability,
 } from "@/lib/agent/feature-types";
-import type { CrsfState, RadioState } from "@/lib/api/ground-station/types";
+import type { RadioBlock } from "@/lib/agent/agent-api.generated";
+import type { CrsfState } from "@/lib/api/ground-station/types";
 import { jitter } from "./utils";
-import { MOCK_CRSF, MOCK_GS_ADAPTERS, MOCK_GS_ELRS_MODULES, MOCK_RADIO } from "./radio";
+import { MOCK_CRSF, MOCK_GS_ELRS_MODULES, MOCK_GS_RADIO, MOCK_RADIO } from "./radio";
 
 type MockNavigationMode =
   | "off"
@@ -161,7 +162,7 @@ export function getMockCapabilities(
   // alongside the typed block. `radioStackState` + `macStability` ARE
   // declared, so they sit in the typed object directly.
   const caps: AgentCapabilities & {
-    radio: Partial<RadioState>;
+    radio: RadioBlock;
     crsf: Partial<CrsfState>;
   } = {
     radio: MOCK_RADIO,
@@ -352,13 +353,13 @@ export function getMockCapabilities(
  * receiver ground-station honestly (a receiver has no Radio tab of its own).
  */
 export function getMockGroundStationCapabilities(): AgentCapabilities & {
-  radio: Partial<RadioState>;
+  radio: RadioBlock;
   crsf: Partial<CrsfState>;
   profile: string;
   role: string;
 } {
   return {
-    radio: { ...MOCK_RADIO, adapters: MOCK_GS_ADAPTERS },
+    radio: MOCK_GS_RADIO,
     crsf: { ...MOCK_CRSF, modules: MOCK_GS_ELRS_MODULES },
     radioStackState: "ok",
     // profile / role are read loosely off the payload by deriveProfile /

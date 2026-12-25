@@ -19,7 +19,7 @@ const { protocol } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/stores/drone-manager", () => {
-  const state = { getSelectedProtocol: () => protocol, selectedDroneId: "d1" };
+  const state = { getSelectedProtocol: () => protocol, selectedDroneId: "d1", drones: new Map() };
   const useDroneManager = (sel: (s: typeof state) => unknown) => sel(state);
   useDroneManager.getState = () => state;
   return { useDroneManager, selectSelectedDrone: () => undefined, selectSelectedProtocol: () => protocol };

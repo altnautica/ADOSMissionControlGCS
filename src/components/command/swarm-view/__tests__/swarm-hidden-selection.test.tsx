@@ -30,7 +30,7 @@ function slotRow(slot: number, name: string, severity: SwarmSeverity): SwarmSlot
 
 const h = vi.hoisted(() => ({
   slotRows: [] as unknown[],
-  dispatch: vi.fn(async (_id: string, _nodes: readonly { deviceId: string }[]) => {}),
+  dispatch: vi.fn(async (_skill: { id: string }, _nodes: readonly { deviceId: string }[]) => {}),
   table: null as unknown,
   toggleFilter: null as unknown,
 }));
@@ -43,8 +43,8 @@ vi.mock("@/hooks/use-fleet-config-write", () => {
 vi.mock("@/components/command/nodes-view/use-node-command-lane", () => ({ useNodeCommandLane: () => ({}) }));
 vi.mock("@/components/command/nodes-view/use-node-skills", () => ({
   resolveFleetSkillTargets: (_skill: unknown, rows: NodeRowModel[]) => rows,
-  dispatchSkillForNodes: h.dispatch,
 }));
+vi.mock("@/components/command/nodes-view/bulk-dispatch", () => ({ useBulkSkillDispatch: () => h.dispatch }));
 vi.mock("@/lib/skills", () => {
   const skills = new Map(["pause", "rth", "land"].map((id) => [id, { id }]));
   return { useSkillRegistry: (select: (s: { skills: typeof skills }) => unknown) => select({ skills }) };

@@ -8,7 +8,7 @@
  * through and optional fields are explicitly optional.
  *
  * Per-domain schemas live in this directory (capabilities, navigation,
- * setup, peripherals, meshnet).
+ * setup, peripherals).
  *
  * @license GPL-3.0-only
  */
@@ -17,4 +17,3 @@ export * from "./capabilities";
 export * from "./navigation";
 export * from "./setup";
 export * from "./peripherals";
-export * from "./meshnet";

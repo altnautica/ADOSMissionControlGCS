@@ -219,16 +219,3 @@ export interface PeripheralInfo {
    * rotation for displays) and ignore the rest. */
   extra?: Record<string, unknown>;
 }
-
-export interface NetworkPeer {
-  id: string;
-  name: string;
-  /** Absent when the peer did not report a measurement. Rendering 0 here
-   *  turns "unreported" into a 0 dBm perfect link and a 0% dead battery. */
-  signal_dbm?: number;
-  last_seen: string;
-  battery_percent?: number;
-  distance_m?: number;
-  tier?: number;
-  link_type: string;
-}

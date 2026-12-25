@@ -20,6 +20,7 @@ import { useDroneStore } from "@/stores/drone-store";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { BAND_STALE_MS } from "@/hooks/use-hud-topbar-data";
 import { NO_DATA_GLYPH } from "@/lib/hud-draw";
+import { TELEMETRY_STALE_MS } from "@/lib/telemetry/freshness";
 
 const DRONE = "cells-drone";
 
@@ -81,6 +82,8 @@ describe("top bar cells", () => {
     renderWithIntl(<BatteryCell droneId={DRONE} />);
     expect(screen.getByTestId("fs-battery").textContent).not.toContain("76");
     expect(screen.getByTestId("fs-battery").textContent).toContain(NO_DATA_GLYPH);
+    expect(screen.getByTestId("fs-battery").getAttribute("data-stale")).toBe("true");
+    expect(screen.getByText(NO_DATA_GLYPH).style.color).toBe("var(--fs-text-dim)");
   });
 
   it("drops a stale RSSI from the link detail", () => {
@@ -109,6 +112,26 @@ describe("bottom row", () => {
     expect(cell("h")).toBe("60.0 m");
     expect(cell("d")).not.toBe(NO_DATA_GLYPH);
     expect(cell("d")).toMatch(/^1\d\d m$/);
+  });
+
+  it("reads every value as no data, dimmed, once its source has stopped", () => {
+    const old = Date.now() - TELEMETRY_STALE_MS - 1000;
+    const t = useTelemetryStore.getState();
+    t.pushHomePosition({ timestamp: old, lat: 12.9706, lon: 77.5946, alt: 920 });
+    t.pushPosition({ timestamp: old, lat: 12.9716, lon: 77.5946, alt: 980, relativeAlt: 60, groundSpeed: 4, climbRate: 1 });
+    t.pushVfr({ timestamp: old, airspeed: 4, groundspeed: 4, heading: 0, throttle: 40, alt: 980, climb: 1 });
+    t.pushTerrain({ timestamp: old, currentHeight: 58 } as never);
+    renderWithIntl(<BottomRow droneId={DRONE} />);
+    for (const key of ["d", "h", "hs", "vs", "agl"]) {
+      expect(cell(key), key).toBe(NO_DATA_GLYPH);
+      expect(screen.getByTestId(`fs-row-${key}`).getAttribute("data-stale"), key).toBe("true");
+    }
+  });
+
+  it("does not dim a value whose source never reported", () => {
+    renderWithIntl(<BottomRow droneId={DRONE} />);
+    expect(cell("h")).toBe(NO_DATA_GLYPH);
+    expect(screen.getByTestId("fs-row-h").getAttribute("data-stale")).toBeNull();
   });
 
   it("does not show the pilot's height above home as AGL", () => {

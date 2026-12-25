@@ -42,8 +42,8 @@ import { handleSetHomeConfirmed } from "./context-menu/actions/home";
 import {
   handleAddPoiConfirmed,
   handleAddRallyConfirmed,
-  readReturnAltitude,
 } from "./context-menu/actions/markers";
+import { readReturnAltitude } from "@/lib/mission/return-altitude";
 import { useRallyStore } from "@/stores/rally-store";
 import { haversineDistance } from "@/lib/geo/distance";
 import { attachLongPress, isTouchContextMenu, mapPointOffer } from "@/lib/map/map-point";

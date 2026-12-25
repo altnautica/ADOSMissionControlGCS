@@ -4,7 +4,7 @@
  *
  * The transport here closes synchronously inside `protocol.disconnect()`, the
  * way the WebSocket transport does, which is the timing that used to let the
- * close handler see no intentional mark and start an auto-reconnect.
+ * close handler see no intentional mark and dial the drone again.
  *
  * @license GPL-3.0-only
  */
@@ -48,7 +48,8 @@ vi.mock("@/lib/telemetry-recorder", () => ({
   stopRecordingFor: vi.fn(() => Promise.resolve()),
 }));
 
-import { onUnexpectedDisconnect, useDroneManager } from "@/stores/drone-manager";
+import { useDroneManager } from "@/stores/drone-manager";
+import { onSessionEvent } from "@/stores/session-events";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { useDisconnectGuard } from "@/hooks/use-disconnect-guard";
 import type { DroneProtocol, Transport, VehicleInfo } from "@/lib/protocol/types";
@@ -103,7 +104,9 @@ describe("operator disconnect", () => {
   it("is never treated as a dropped link", () => {
     addWebSocketDrone("ws-1");
     const dropped = vi.fn();
-    const off = onUnexpectedDisconnect(dropped);
+    const off = onSessionEvent((event) => {
+      if (event.type === "lost") dropped();
+    });
     const { result } = renderHook(() => useDisconnectGuard(), { wrapper: IntlWrapper });
 
     act(() => result.current.requestDisconnect("ws-1"));

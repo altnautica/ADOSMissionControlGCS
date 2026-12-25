@@ -34,8 +34,9 @@ MAVLink decoder, store, indicator, board profile, pattern generator or file
 format: `CONTRIBUTING.md` § Recipes. Fixed points:
 
 - Protocol abstraction `src/lib/protocol/types/core.ts`; connection lifecycle
-  `src/stores/drone-manager.ts` (`ManagedDrone`, `bridgeTelemetry()`); demo
-  mode `src/mock/`.
+  `src/stores/drone-manager.ts` (`ManagedDrone`, `bridgeTelemetry()`); dialling,
+  redialling and ending every vehicle link `src/lib/fc/session/`; demo mode
+  `src/mock/`.
 - Local-first data: paired nodes (`src/stores/local-nodes-store.ts`), flight
   history, logs, signing keys and settings persist in browser storage; file
   backup in `src/lib/backup/`.

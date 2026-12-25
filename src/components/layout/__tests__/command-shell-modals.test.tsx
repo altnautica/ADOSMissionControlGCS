@@ -49,7 +49,6 @@ vi.mock("@/hooks/use-skill-toast-bridge", () => ({ useSkillToastBridge: () => un
 vi.mock("@/lib/skills", () => ({ registerBuiltins: vi.fn(), initSkillSubscriptions: vi.fn() }));
 vi.mock("@/components/layout/CommandNav", stub("CommandNav"));
 vi.mock("@/components/layout/RightRail", stub("RightRail"));
-vi.mock("@/components/layout/ShellBridges", stub("ShellBridges"));
 vi.mock("@/components/layout/DesktopUpdateBanner", stub("DesktopUpdateBanner"));
 vi.mock("@/components/flight/FailsafeAlertBanner", stub("FailsafeAlertBanner"));
 vi.mock("@/components/shared/SlcanModeBanner", stub("SlcanModeBanner"));
@@ -59,7 +58,6 @@ vi.mock("@/components/indicators/ArmedWriteConfirmDialog", stub("ArmedWriteConfi
 vi.mock("@/components/command/MeshToastBridge", stub("MeshToastBridge"));
 vi.mock("@/components/command/Px4EventsBridge", stub("Px4EventsBridge"));
 vi.mock("@/components/command/RoleBadge", stub("RoleBadge"));
-vi.mock("@/components/command/SwarmBeaconBridge", stub("SwarmBeaconBridge"));
 vi.mock("@/components/cockpit/SkillConfirmHost", stub("SkillConfirmHost"));
 vi.mock("@/components/flight/ChecklistAutoRunner", stub("ChecklistAutoRunner"));
 vi.mock("@/components/plugins/PluginConfirmHost", stub("PluginConfirmHost"));

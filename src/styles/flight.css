@@ -189,7 +189,12 @@ html[data-power="low"] .ados-cockpit.flight-screen :is(.glass-panel, .glass-pill
 .ados-cockpit .fs-shutter[data-mode="video"] > i { background: var(--fs-crit); }
 .ados-cockpit .fs-shutter[data-recording="true"] > i { width: 40%; height: 40%; border-radius: 6px; }
 .ados-cockpit .fs-shutter:active > i { transform: scale(.9); }
-.ados-cockpit .fs-rec { font-size: var(--fs-label-px); color: var(--fs-text-crit); font-variant-numeric: tabular-nums; }
+.ados-cockpit .fs-rec { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-label-px); color: var(--fs-text-crit); font-variant-numeric: tabular-nums; }
+.ados-cockpit .fs-rec-legs { display: flex; gap: 6px; font-size: var(--fs-label-px); color: var(--fs-text-dim); }
+.ados-cockpit .fs-rec-legs[data-words] { flex-direction: column; gap: 4px; }
+.ados-cockpit .fs-rec-leg { display: flex; align-items: center; gap: 4px; }
+.ados-cockpit .fs-rec-leg[data-state="recording"] { color: var(--fs-text-crit); }
+.ados-cockpit .fs-rec-leg[data-state="interrupted"] { color: var(--fs-warn); }
 .ados-cockpit .fs-mode { display: flex; flex-direction: column; gap: 2px; padding: 2px; border-radius: var(--fs-radius-sm); background: color-mix(in srgb, var(--fs-text) 6%, transparent); }
 .ados-cockpit .fs-mode button { min-width: 48px; min-height: 48px; display: grid; place-items: center; border: 0; border-radius: var(--fs-radius-sm); background: transparent; color: var(--fs-text-dim); cursor: pointer; }
 .ados-cockpit .fs-mode button[aria-pressed="true"] { background: color-mix(in srgb, var(--fs-text) 16%, transparent); color: var(--fs-text); }

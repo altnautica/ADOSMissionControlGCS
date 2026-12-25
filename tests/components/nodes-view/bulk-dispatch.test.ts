@@ -31,7 +31,7 @@ vi.hoisted(() => {
   });
 });
 
-import { dispatchSkillForNodes } from "@/components/command/nodes-view/use-node-skills";
+import { dispatchSkillForNodes, type BulkTargetNode } from "@/components/command/nodes-view/bulk-dispatch";
 import { useSkillRegistry, type Skill, type SkillTargetNode } from "@/lib/skills";
 import { useSkillConfirmStore } from "@/stores/skill-confirm-store";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
@@ -42,9 +42,10 @@ import { useCommandFleetStore } from "@/stores/command-fleet-store";
  * per (node, skill) for 750 ms, so reusing ids across tests would have the
  * debounce, not the behaviour under test, decide the outcome.
  */
-function nodesFor(suffix: string): SkillTargetNode[] {
+function nodesFor(suffix: string): BulkTargetNode[] {
   return ["alpha", "bravo"].map((name) => ({
     _id: `node:${name}-${suffix}`,
+    name,
     deviceId: `${name}-${suffix}`,
   }));
 }
@@ -123,7 +124,7 @@ describe("dispatchSkillForNodes", () => {
     seedReachable(nodes);
     useSkillRegistry.getState().register(probeSkill(seen));
 
-    await dispatchSkillForNodes("probe", nodes, { originIsHttps: false });
+    await dispatchSkillForNodes("probe", nodes, { originIsHttps: false }, String);
 
     expect(seen.sort()).toEqual(["node:alpha-batch", "node:bravo-batch"]);
   });
@@ -134,7 +135,7 @@ describe("dispatchSkillForNodes", () => {
     seedReachable(nodes);
     useSkillRegistry.getState().register(probeSkill(seen));
 
-    await dispatchSkillForNodes("probe", nodes, { originIsHttps: false });
+    await dispatchSkillForNodes("probe", nodes, { originIsHttps: false }, String);
 
     // A single pending request would have been enough to strand the rest.
     expect(useSkillConfirmStore.getState().pending).toBeNull();
@@ -163,9 +164,10 @@ describe("dispatchSkillForNodes", () => {
     } as never);
     useSkillRegistry.getState().register(probeSkill(seen));
 
-    await dispatchSkillForNodes("probe", nodes, { originIsHttps: false });
+    const outcome = await dispatchSkillForNodes("probe", nodes, { originIsHttps: false }, String);
 
     expect(seen).toEqual([]);
+    expect(outcome.failures).toEqual(["alpha: refusal.no_fc_link", "bravo: refusal.no_fc_link"]);
   });
 
   it("leaves an unreachable node uncommanded, as the dispatcher's own gate", async () => {
@@ -176,7 +178,7 @@ describe("dispatchSkillForNodes", () => {
     // Deliberately not seeded: no LAN credentials and no arm-state reading.
     useSkillRegistry.getState().register(probeSkill(seen));
 
-    await dispatchSkillForNodes("probe", nodes, { originIsHttps: false });
+    await dispatchSkillForNodes("probe", nodes, { originIsHttps: false }, String);
 
     expect(seen).toEqual([]);
   });

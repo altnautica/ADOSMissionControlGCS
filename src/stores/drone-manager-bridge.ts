@@ -49,13 +49,16 @@ export function bridgeTelemetry(
   notifySessionStarted(droneId);
 
   /**
-   * The single-slot stores still fed from here (trail, latched fence breach,
-   * mission progress, the drone-store link fields) hold the selected drone
-   * only, so their writes stay behind this gate. It reads
+   * The single-slot stores still fed from here (latched fence breach, mission
+   * progress, the drone-store link fields) hold the selected drone only, so
+   * their writes stay behind this gate. It reads
    * `drone-manager.selectedDroneId`, the one owner of selection, through the
    * `drone-selection` leaf so this module never imports the manager.
    */
   const isSelected = () => droneSelection().selectedDroneId === droneId;
+
+  /** This drone, as its diagnostics rows name it. */
+  const drone = { id: droneId, name: droneName };
 
   /** Record a frame to the recorder slot for this drone. Noop if no recording is active. */
   const rec = (channel: string, data: unknown) => recordFrameFor(droneId, channel, data);
@@ -129,9 +132,7 @@ export function bridgeTelemetry(
 
     protocol.onPosition((data) => {
       telemetry.push("position", data);
-      // The trail ring is a single global set of slots, so only the selected
-      // drone feeds it.
-      if (isSelected()) useTrailStore.getState().pushPoint(data.lat, data.lon, data.relativeAlt);
+      useTrailStore.getState().pushPoint(droneId, data.lat, data.lon, data.relativeAlt);
       // Flight telemetry mirrors into the node registry (the single fleet
       // identity write target); the projection turns it into the fleet row.
       // The data is already in degrees — the registry is a pass-through mirror.
@@ -209,6 +210,7 @@ export function bridgeTelemetry(
     })() : []),
     ...(protocol.onCanFrame ? [protocol.onCanFrame((data) => {
       useCanMonitorStore.getState().pushFrame({
+        droneId,
         timestamp: data.timestamp,
         bus: data.bus,
         id: data.id,
@@ -301,12 +303,11 @@ export function bridgeTelemetry(
       // known mode: a stale mode name reads as a confirmed vehicle state.
       const mode = asFlightMode(data.mode) ?? "UNKNOWN";
 
-      // drone-store holds the selected drone's link fields only. Its arm state
-      // and mode are not written here: they project from the registry FC entry
-      // written below (see `drone-store`).
+      // drone-store holds the selected drone's link fields only. Its arm
+      // state, mode, arm time and heartbeat are not written here: they project
+      // from the registry FC entry written below (see `drone-store`).
       if (isSelected()) {
         droneStore.setConnectionState(data.armed ? "armed" : "connected");
-        droneStore.heartbeat();
         droneStore.setSystemStatus(data.systemStatus);
         if (data.vehicleInfo) {
           droneStore.setFirmwareInfo(
@@ -317,10 +318,10 @@ export function bridgeTelemetry(
       }
 
       if (armedNow) {
-        useDiagnosticsStore.getState().logEvent("arm", "Vehicle armed");
+        useDiagnosticsStore.getState().logEvent("arm", "Vehicle armed", drone);
       }
       if (disarmedNow) {
-        useDiagnosticsStore.getState().logEvent("disarm", "Vehicle disarmed");
+        useDiagnosticsStore.getState().logEvent("disarm", "Vehicle disarmed", drone);
       }
 
       // Per-drone flight lifecycle. Snapshot this drone's last-known position
@@ -336,7 +337,7 @@ export function bridgeTelemetry(
       });
 
       if (prevMode !== undefined && mode !== prevMode) {
-        useDiagnosticsStore.getState().logEvent("mode_change", `Mode: ${prevMode} → ${mode}`);
+        useDiagnosticsStore.getState().logEvent("mode_change", `Mode: ${prevMode} → ${mode}`, drone);
       }
 
       if (armedNow || disarmedNow) sounds.armed(armedNow);
@@ -368,7 +369,7 @@ export function bridgeTelemetry(
       if (isSelected()) useDroneStore.getState().setConnectionState("disconnected");
       registry.updateFcTelemetry(droneId, { status: "offline", armState: "unknown" });
       syncSelectedFlightState();
-      useDiagnosticsStore.getState().logEvent("link_lost", `Link lost: ${droneName}`);
+      useDiagnosticsStore.getState().logEvent("link_lost", "Link lost", drone);
       alerts.linkLost();
     })] : []),
 
@@ -377,7 +378,7 @@ export function bridgeTelemetry(
         useDroneStore.getState().setConnectionState("connected");
       }
       registry.updateFcTelemetry(droneId, { status: "online" });
-      useDiagnosticsStore.getState().logEvent("link_restored", `Link restored: ${droneName}`);
+      useDiagnosticsStore.getState().logEvent("link_restored", "Link restored", drone);
       alerts.linkRestored();
     })] : []),
 

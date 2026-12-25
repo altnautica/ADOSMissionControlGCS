@@ -10,6 +10,7 @@ import type { useTranslations } from "next-intl";
 import type { StatTone } from "@/components/ui/stat";
 import type {
   RadioLinkState,
+  RadioLinkWord,
   RadioTopology,
   RadioPeerLink,
   RadioHopState,
@@ -18,71 +19,62 @@ import type {
   RadioLinkDiag,
 } from "@/lib/api/ground-station/types";
 
+const LINK_STATE_KEYS: Record<RadioLinkState, string> = {
+  absent: "linkState.absent",
+  disconnected: "linkState.disconnected",
+  unpaired: "linkState.unpaired",
+  auto_pairing: "linkState.auto_pairing",
+  binding: "linkState.binding",
+  connecting: "linkState.connecting",
+  searching: "linkState.searching",
+  connected: "linkState.connected",
+  degraded: "linkState.degraded",
+  rf_unverified: "linkState.rf_unverified",
+  blocked_unpaired: "linkState.blocked_unpaired",
+  no_injection: "linkState.no_injection",
+  reg_blocked: "linkState.reg_blocked",
+  no_adapter: "linkState.no_adapter",
+  stale: "linkState.stale",
+};
+
+/** The words for a link state. One this build does not know is named as
+ * unknown, with the word the node sent. */
 export function linkStateLabel(
   t: ReturnType<typeof useTranslations>,
-  state: RadioLinkState,
+  state: RadioLinkWord,
 ): string {
-  const map: Record<RadioLinkState, string> = {
-    absent: "linkState.absent",
-    disconnected: "linkState.disconnected",
-    unpaired: "linkState.unpaired",
-    auto_pairing: "linkState.auto_pairing",
-    binding: "linkState.binding",
-    connecting: "linkState.connecting",
-    connected: "linkState.connected",
-    degraded: "linkState.degraded",
-    rf_unverified: "linkState.rf_unverified",
-  };
-  // The normalizer clamps an unknown state, but the cloud-relay radio block is
-  // read un-normalized, so an out-of-contract string can reach here at runtime.
-  // Render it verbatim rather than translating an undefined key.
-  const key = map[state];
-  return key ? t(key) : String(state);
+  return isKnownLinkState(state) ? t(LINK_STATE_KEYS[state]) : t("linkState.unknown", { state });
+}
+
+function isKnownLinkState(state: RadioLinkWord): state is RadioLinkState {
+  return Object.hasOwn(LINK_STATE_KEYS, state);
 }
 
 // Semantic tone for the coarse link state, in the same vocabulary as the
 // link-diagnosis tone. A transmitting-but-unproven link is a warning: it is
 // not healthy, and it is not silent either — treating it as an error would
 // claim the radio is dead, treating it as success would claim it is working.
-export function linkStateTone(state: RadioLinkState): RadioDiagTone {
-  switch (state) {
-    case "connected":
-      return "success";
-    case "rf_unverified":
-    case "degraded":
-    case "connecting":
-    case "binding":
-    case "auto_pairing":
-      return "warning";
-    case "disconnected":
-      return "error";
-    case "absent":
-    case "unpaired":
-      return "muted";
-    // An out-of-contract state over the un-normalized cloud-relay path reads
-    // as neutral rather than falling through to undefined.
-    default:
-      return "muted";
-  }
-}
+const LINK_STATE_TONES: Record<RadioLinkState, RadioDiagTone> = {
+  connected: "success",
+  rf_unverified: "warning",
+  degraded: "warning",
+  connecting: "warning",
+  searching: "warning",
+  binding: "warning",
+  auto_pairing: "warning",
+  // The radio service stopped reporting, so nothing is known about the link.
+  stale: "warning",
+  disconnected: "error",
+  blocked_unpaired: "error",
+  no_injection: "error",
+  reg_blocked: "error",
+  no_adapter: "error",
+  absent: "muted",
+  unpaired: "muted",
+};
 
-// Whether a link is carrying anything, for the surfaces that summarise a node
-// in one badge. Three answers, not two: "unproven" is a link whose transmitter
-// is running while nothing has confirmed reception. Collapsing it into "down"
-// reports a live transmitter as silent; collapsing it into "up" reports an
-// unproven path as working. Both are claims the reading exists to refuse.
-export type RadioLinkReach = "up" | "unproven" | "down";
-
-export function linkStateReach(state: RadioLinkState): RadioLinkReach {
-  switch (state) {
-    case "connected":
-    case "degraded":
-      return "up";
-    case "rf_unverified":
-      return "unproven";
-    default:
-      return "down";
-  }
+export function linkStateTone(state: RadioLinkWord): RadioDiagTone {
+  return isKnownLinkState(state) ? LINK_STATE_TONES[state] : "muted";
 }
 
 export function topologyLabel(
@@ -210,6 +202,7 @@ export function linkDiagLabel(
     jammed: "linkDiag.jammed",
     healthy: "linkDiag.healthy",
     searching: "linkDiag.searching",
+    no_peer: "linkDiag.no_peer",
   };
   // The normalizer clamps unknown verdicts to null, but the cloud-relay radio
   // path is read un-normalized, so an out-of-contract string can reach here at
@@ -231,6 +224,7 @@ export function linkDiagTone(diag: RadioLinkDiag): RadioDiagTone {
       return "warning";
     case "deaf":
     case "mis_keyed":
+    case "no_peer":
       return "error";
     case "searching":
       return "muted";

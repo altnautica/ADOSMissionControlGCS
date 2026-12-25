@@ -9,6 +9,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { AgentClient } from "@/lib/agent/client";
+import { firstFailingStage, withGaps } from "@/lib/agent/video-diagnosis";
 import { MockAgentClient } from "@/mock/mock-agent";
 
 type MethodKeys<T> = {
@@ -35,6 +36,14 @@ describe("MockAgentClient parity", () => {
     expect(full.board.name).toBeTruthy();
     expect(full.services.length).toBeGreaterThan(0);
     expect(full.resources).toBeTruthy();
+  });
+
+  it("answers the video check with a passing path and a history that has a break", async () => {
+    const mock = new MockAgentClient();
+    const [report, history] = await Promise.all([mock.getVideoDiagnostics(), mock.getLinkHistory(300)]);
+    expect(report.stages.length).toBeGreaterThan(0);
+    expect(firstFailingStage([report])).toBeNull();
+    expect(withGaps(history).length).toBe(history.length + 1);
   });
 
   it("tracks a demo recording from start to stop", async () => {

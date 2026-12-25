@@ -13,6 +13,7 @@
  */
 
 import { AgentClient } from "@/lib/agent/client";
+import { requireSetupApplied } from "@/lib/agent/agent-client/setup";
 import { isDemoMode } from "@/lib/utils";
 
 export type AgentTheme = "dark" | "light";
@@ -84,7 +85,7 @@ export async function pushThemeToAllAgents(
       attempted += 1;
       try {
         const client = factory(baseUrl, drone.apiKey ?? null);
-        await client.applySetup({ ui: { theme } });
+        requireSetupApplied(await client.applySetup({ ui: { theme } }), "unknown error");
         succeeded += 1;
       } catch (err) {
         const msg = err instanceof Error ? err.message : "unknown error";

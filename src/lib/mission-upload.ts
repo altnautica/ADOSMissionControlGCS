@@ -11,7 +11,7 @@
  * @license GPL-3.0-only
  */
 
-import type { PlanVehicleProfile, Waypoint } from "@/lib/types";
+import type { PlanVehicleClass, PlanVehicleProfile, Waypoint } from "@/lib/types";
 import type { MissionItem } from "@/lib/protocol/types";
 import { usePlannerStore } from "@/stores/planner-store";
 import { contentHash } from "@/stores/upload-receipts-store";
@@ -30,6 +30,8 @@ export interface MissionWireSettings {
   transitAltM: number | null;
   /** Ground elevation at the planned home, metres MSL, when known. */
   homeGroundElevation?: number;
+  /** Vehicle class flying the plan: decides where its landing sequence starts. */
+  vehicleClass?: PlanVehicleClass;
 }
 
 /**
@@ -40,10 +42,15 @@ export function missionWireWaypoints(
   waypoints: readonly Waypoint[],
   settings: MissionWireSettings,
 ): Waypoint[] {
-  return applyTransit(waypoints as Waypoint[], settings.transitAltM, {
-    homeGroundElevation: settings.homeGroundElevation,
-    defaultFrame: usePlannerStore.getState().defaultFrame,
-  });
+  return applyTransit(
+    waypoints as Waypoint[],
+    settings.transitAltM,
+    {
+      homeGroundElevation: settings.homeGroundElevation,
+      defaultFrame: usePlannerStore.getState().defaultFrame,
+    },
+    settings.vehicleClass,
+  );
 }
 
 /**
@@ -113,7 +120,7 @@ function lazy<T>(compute: () => T): () => T {
 
 function wireFacts(waypoints: readonly Waypoint[], settings: MissionWireSettings): WireFacts {
   const { defaultFrame, defaultSpeed } = usePlannerStore.getState();
-  const key = JSON.stringify([settings.transitAltM, settings.homeGroundElevation, defaultFrame, defaultSpeed]);
+  const key = JSON.stringify([settings.transitAltM, settings.homeGroundElevation, settings.vehicleClass, defaultFrame, defaultSpeed]);
   const known = wireFactsByPlan.get(waypoints);
   if (known?.key === key) return known;
   const flown = lazy(() => missionWireWaypoints(waypoints, settings));

@@ -5,11 +5,11 @@
  * @description Route-agnostic mount for the agent-state bridges. These all
  * render null and key off the global connection and local-node stores, so
  * they keep the per-device fleet status and the selected drone's feeds live
- * on every route, not just the Command page. Mounted once in CommandShell so a
+ * on every route, not just the Command page. Mounted once in ShellBridges so a
  * drone selected on the Dashboard shows live companion-computer data in place.
  *
- * AgentMavlinkBridge is mounted separately in CommandShell (it owns the FC
- * link and must persist across selection changes).
+ * FcSessionBridge is mounted separately beside it (it owns the FC links and
+ * must persist across selection changes).
  * @license GPL-3.0-only
  */
 

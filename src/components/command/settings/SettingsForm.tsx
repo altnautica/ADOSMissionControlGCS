@@ -26,7 +26,7 @@ import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import type { ConfigSchema } from "@/lib/agent/config-schema";
 import type { PanelSaveResult } from "@/stores/dirty-panels-store";
-import { readConfigPath, type NodeConfig, type SetConfigValue } from "./use-node-config";
+import { readConfigPath, type NodeConfig, type SavedConfig, type SetConfigValue } from "./use-node-config";
 
 /** The confirmation copy a gated write shows. */
 export interface WriteConfirm {
@@ -204,7 +204,7 @@ export function SettingsForm({ panelId, node = NO_CONFIG, children }: SettingsFo
   );
 
   /** Save one group and drop the drafts that landed. */
-  const saveGroup = async (group: string, entries: DraftEntry[]): Promise<{ readBack: boolean; failure: unknown }> => {
+  const saveGroup = async (group: string, entries: DraftEntry[]): Promise<Omit<SavedConfig, "landed">> => {
     if (group !== CONFIG_GROUP) {
       try {
         // Its card can go while an earlier group is written; nothing is sent then.
@@ -212,9 +212,9 @@ export function SettingsForm({ panelId, node = NO_CONFIG, children }: SettingsFo
         if (!write) throw new AgentWriteRefusal(t("applyFailed"));
         const readBack = await write(Object.fromEntries(entries.map(([id, d]) => [id, settled(d)])));
         for (const [id] of entries) stage(id, null);
-        return { readBack: readBack !== false, failure: null };
+        return { readBack: readBack !== false, failure: null, notApplied: null };
       } catch (failure) {
-        return { readBack: true, failure };
+        return { readBack: true, failure, notApplied: null };
       }
     }
     const changes = entries.map(([key, d]) => ({ key, value: settled(d) }));
@@ -224,9 +224,9 @@ export function SettingsForm({ panelId, node = NO_CONFIG, children }: SettingsFo
         ? setValues(changes)
         : withArmedOverride((force) => (force ? setValues(changes, { force }) : setValues(changes))));
       for (const key of saved.landed) stage(key, null);
-      return { readBack: saved.readBack, failure: saved.failure };
+      return saved;
     } catch (failure) {
-      return { readBack: true, failure };
+      return { readBack: true, failure, notApplied: null };
     }
   };
 
@@ -240,17 +240,21 @@ export function SettingsForm({ panelId, node = NO_CONFIG, children }: SettingsFo
     }
     let readBack = true;
     let refusal: string | null = null;
+    const notApplied: string[] = [];
     for (const [group, entries] of groups) {
       const saved = await saveGroup(group, entries);
+      if (saved.notApplied !== null) notApplied.push(saved.notApplied);
       if (saved.failure === null) readBack = readBack && saved.readBack;
       else refusal ??= named(describeAgentError(saved.failure, t("applyFailed")), entries);
     }
     setSaving(false);
+    if (notApplied.length > 0) toast(t("savedNotApplied", { reason: notApplied.join("; ") }), "warning");
     if (refusal !== null) {
       toast(refusal, "error");
       return { ok: false, message: refusal };
     }
-    toast(readBack ? t("applied") : t("savedNotReRead"), readBack ? "success" : "warning");
+    if (!readBack) toast(t("savedNotReRead"), "warning");
+    else if (notApplied.length === 0) toast(t("applied"), "success");
     return { ok: true };
   };
 

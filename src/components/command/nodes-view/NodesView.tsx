@@ -35,7 +35,7 @@ import {
   matchesReachFilter,
   type ReachFilter,
 } from "./NodesHeader";
-import { dispatchSkillForNodes } from "./use-node-skills";
+import { useBulkSkillDispatch } from "./bulk-dispatch";
 import { FleetActionConfirm } from "./FleetActionConfirm";
 import { MeshReachPanel } from "./MeshReachPanel";
 
@@ -72,6 +72,7 @@ export function NodesView({
 }: NodesViewProps) {
   const t = useTranslations("nodesView");
   const laneOptions = useNodeCommandLane();
+  const dispatch = useBulkSkillDispatch(laneOptions);
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ReachFilter>("all");
@@ -238,13 +239,7 @@ export function NodesView({
           rows={rows}
           laneOptions={laneOptions}
           onDone={() => setConfirmingReturnAll(false)}
-          onRun={(targets) =>
-            void dispatchSkillForNodes(
-              "rth",
-              targets.map((row) => row.node),
-              laneOptions,
-            )
-          }
+          onRun={(skill, targets) => void dispatch(skill, targets.map((row) => row.node))}
         />
       )}
     </div>

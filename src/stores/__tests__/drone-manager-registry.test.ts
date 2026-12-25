@@ -136,10 +136,10 @@ describe("drone-manager <-> node-registry lifecycle", () => {
 
   it("link loss makes the arm state unknown and the fleet row link lost, not disarmed", async () => {
     const { protocol, transport, vehicleInfo } = await makeDrone();
-    let fireLinkLost: (() => void) | undefined;
+    const linkLostListeners: Array<() => void> = [];
     const subscribe = protocol.onLinkLost;
     protocol.onLinkLost = (cb) => {
-      fireLinkLost = cb;
+      linkLostListeners.push(cb);
       return subscribe(cb);
     };
     useNodeRegistryStore
@@ -164,7 +164,7 @@ describe("drone-manager <-> node-registry lifecycle", () => {
     protocol.emitHeartbeat(true, "AUTO");
     expect(projectedRows()[0].armState).toBe("armed");
 
-    fireLinkLost?.();
+    linkLostListeners.forEach((lost) => lost());
 
     expect(useNodeRegistryStore.getState().getEntry("node:lost-1")?.fc.armState).toBe("unknown");
     expect(useDroneStore.getState().armState).toBe("unknown");

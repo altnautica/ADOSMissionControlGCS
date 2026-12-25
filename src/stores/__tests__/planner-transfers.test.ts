@@ -13,6 +13,7 @@ import type { DroneProtocol, FenceElement, MissionItem } from "@/lib/protocol/ty
 import { useDroneManager, type ManagedDrone } from "../drone-manager";
 import { useGeofenceStore } from "../geofence-store";
 import { useMissionStore } from "../mission-store";
+import { useMissionUploadProgressStore } from "../mission-upload-progress-store";
 import { useNodeRegistryStore } from "../node-registry";
 import { useRallyStore, type RallyPoint } from "../rally-store";
 import { useUploadReceiptsStore } from "../upload-receipts-store";
@@ -272,9 +273,9 @@ describe("uploads while the vehicle flies its mission", () => {
   it("tracks items sent during the upload and keeps a refusal's result code", async () => {
     const seen: unknown[] = [];
     const uploadMission = vi.fn(async (items: MissionItem[], onProgress?: (sent: number, total: number) => void) => {
-      seen.push(useMissionStore.getState().uploadProgress);
+      seen.push(useMissionUploadProgressStore.getState().progress);
       onProgress?.(1, items.length);
-      seen.push(useMissionStore.getState().uploadProgress);
+      seen.push(useMissionUploadProgressStore.getState().progress);
       return { success: false, resultCode: 4, message: "Mission rejected: type 4" };
     });
     const protocol = baseProtocol({ uploadMission });

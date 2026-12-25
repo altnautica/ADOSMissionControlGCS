@@ -148,8 +148,6 @@ export interface LanStatusFull extends StatusFull, SnakeFcLiveness {
   resources: StatusFullResources;
   video: StatusFullVideo;
   telemetry: Record<string, unknown>;
-  /** WFB radio snapshot (camelCase). */
-  radio: Record<string, unknown> | null;
   /** CRSF / ExpressLRS control-lane snapshot: the lane's crsf-stats sidecar
    * body folded in verbatim (raw snake_case). The key is omitted when the
    * lane is down or its sidecar is stale. */

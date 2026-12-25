@@ -24,6 +24,7 @@
  */
 
 import { normaliseHost } from "@/lib/agent/local-pair/transport";
+import { parseSwarmStop } from "@/lib/hud/swarm-stop";
 import { nodeFetchInit, viaSameOriginProxy } from "@/lib/nodes/target-reach";
 
 import type {
@@ -31,6 +32,7 @@ import type {
   SwarmBeaconRow,
   SwarmFleetSlot,
   SwarmModePrecedence,
+  SwarmStopState,
 } from "@/stores/swarm-beacon-store";
 
 /** One answered poll, already mapped into store rows. */
@@ -65,6 +67,8 @@ export interface SwarmNeighborsSnapshot {
    * holds a slot, so its reply is never true; two peers sharing another slot
    * show only in `counters.beaconsSlotConflict`. */
   slotConflict: boolean | null;
+  /** The swarm stop the reporting node holds, null when no bus is running. */
+  swarmStop: SwarmStopState | null;
 }
 
 /** Whether a ground station's swarm bus can hear. */
@@ -135,12 +139,17 @@ function parseNeighbor(
     seqMs: num(n.seq_ms, 0),
     lat: numOrNull(n.lat),
     lon: numOrNull(n.lon),
-    altM: numOrNull(n.alt_m),
+    altMslM: numOrNull(n.alt_msl_m),
     vxMs: numOrNull(n.vx_ms),
     vyMs: numOrNull(n.vy_ms),
     vzMs: numOrNull(n.vz_ms),
     headingDeg: numOrNull(n.heading_deg),
     armed: n.armed === true,
+    airborne: n.airborne === true,
+    ghost: n.ghost === true,
+    stopLatched: n.stop_latched === true,
+    stopEpoch: num(n.stop_epoch, 0),
+    returnAltM: numOrNull(n.return_alt_m),
     guided: n.guided === true,
     emergency: n.emergency === true,
     gpsOk: n.gps_ok === true,
@@ -165,6 +174,7 @@ function parseFleetSlot(raw: unknown): SwarmFleetSlot | null {
   return {
     slot: s.slot,
     deviceId: typeof s.device_id === "string" ? s.device_id : null,
+    returnAltM: numOrNull(s.return_alt_m),
   };
 }
 
@@ -223,6 +233,7 @@ export function parseSwarmNeighbors(
     radio: parseRadio(doc.radio),
     slotConflict:
       typeof doc.slot_conflict === "boolean" ? doc.slot_conflict : null,
+    swarmStop: parseSwarmStop(doc.swarm_stop),
     counters: {
       beaconsTx: num(c.beacons_tx, ZERO_COUNTERS.beaconsTx),
       beaconsRx: num(c.beacons_rx, ZERO_COUNTERS.beaconsRx),
@@ -245,12 +256,12 @@ export function parseSwarmNeighbors(
 /**
  * Poll one ground station's swarm neighbour table. `host` is the reachable
  * address (IP, mDNS name, or full URL — the shape the pairing probe accepts).
- * Never throws; returns null when the node did not answer usefully.
+ * Rows are stamped when the answer arrives. Never throws; returns null when
+ * the node did not answer usefully.
  */
 export async function fetchSwarmNeighbors(
   host: string,
   apiKey: string | null,
-  receivedAtMs: number = Date.now(),
 ): Promise<SwarmNeighborsSnapshot | null> {
   const base = normaliseHost(host);
   try {
@@ -262,7 +273,7 @@ export async function fetchSwarmNeighbors(
         signal: AbortSignal.timeout(4000),
       });
       if (!res.ok) return null;
-      return parseSwarmNeighbors(await res.json(), receivedAtMs);
+      return parseSwarmNeighbors(await res.json(), Date.now());
     }
 
     const headers: Record<string, string> = { Accept: "application/json" };
@@ -274,7 +285,7 @@ export async function fetchSwarmNeighbors(
       signal: AbortSignal.timeout(4000),
     }));
     if (!res.ok) return null;
-    return parseSwarmNeighbors(await res.json(), receivedAtMs);
+    return parseSwarmNeighbors(await res.json(), Date.now());
   } catch {
     return null;
   }

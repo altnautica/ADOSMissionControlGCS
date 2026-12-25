@@ -17,6 +17,7 @@ import type {
   WfbReceiverRelays,
   WfbRelayStatus,
 } from "./types";
+import type { VideoConfigView } from "@/lib/agent/agent-api.generated";
 import { gsRequest, type RequestContext } from "./request";
 import { withForceQuery, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 
@@ -52,6 +53,11 @@ export function setTxPower(
 /** A link-tuning body, carrying the armed override when the operator chose it. */
 export function linkTuningBody(knobs: Record<string, unknown>, opts?: ArmedOverrideOptions): string {
   return JSON.stringify(opts?.force ? { ...knobs, force: true } : knobs);
+}
+
+/** The saved link setting (`radio`) and the adaptive controller's state. */
+export function getVideoConfig(ctx: RequestContext): Promise<VideoConfigView> {
+  return gsRequest<VideoConfigView>(ctx, "/api/video/config");
 }
 
 /** Set the Reed-Solomon FEC ratio (k data shards, n total). Requires n > k. */

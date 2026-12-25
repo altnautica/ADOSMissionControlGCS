@@ -46,6 +46,11 @@ export interface ObstacleSweep {
   closestCm: number | null;
 }
 
+/** What the sample's zero angle points at. */
+export function obstacleReference(sample: ObstacleData): ObstacleReference {
+  return FORWARD_ALIGNED_FRAMES.has(sample.frame) ? "forward" : "north";
+}
+
 /** The sample's sectors, or null when its angular step is unusable. */
 export function obstacleSweep(sample: ObstacleData): ObstacleSweep | null {
   const step = sample.incrementF !== 0 ? sample.incrementF : sample.increment;
@@ -65,7 +70,7 @@ export function obstacleSweep(sample: ObstacleData): ObstacleSweep | null {
     if (closestCm === null || distanceCm < closestCm) closestCm = distanceCm;
   }
   return {
-    reference: FORWARD_ALIGNED_FRAMES.has(sample.frame) ? "forward" : "north",
+    reference: obstacleReference(sample),
     sectors,
     closestCm,
   };

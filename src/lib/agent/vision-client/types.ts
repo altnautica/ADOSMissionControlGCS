@@ -4,6 +4,8 @@
  * @license GPL-3.0-only
  */
 
+import type { ModelDownloadState } from "../agent-api.generated";
+
 /** One registry model the agent advertises (available to download). */
 export interface VisionRegistryModel {
   id: string;
@@ -121,14 +123,14 @@ export interface VisionDownloadResult {
 }
 
 export interface VisionDownloadProgress {
-  /** Download state machine: "idle" | "downloading" | "verifying" |
-   * "complete" | "error" (free-form so a future agent can extend it). */
-  state: string;
+  state: ModelDownloadState;
   percent: number;
   bytesDownloaded: number;
   totalBytes: number;
   speedBps: number;
   etaSeconds: number;
+  /** Why a `failed` download failed. */
+  error: string | null;
 }
 
 export interface VisionModelStatus {
@@ -237,6 +239,17 @@ export class VisionAgentError extends Error {
     super(message);
     this.status = status;
     this.name = "VisionAgentError";
+  }
+
+  /** The agent's refusal code (`{"detail": "track_gone"}`), or null when the
+   * body carries none. */
+  get code(): string | null {
+    try {
+      const { detail } = JSON.parse(this.message) as { detail?: unknown };
+      return typeof detail === "string" ? detail : null;
+    } catch {
+      return null;
+    }
   }
 }
 

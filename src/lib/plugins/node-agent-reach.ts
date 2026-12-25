@@ -18,6 +18,7 @@ import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { resolveLanAgentUrl, resolvePairedAgentUrl, resolvePairedApiKey } from "@/lib/agent/resolve-agent";
 import { timedFetch } from "@/lib/agent/agent-client/timeout";
 import { PluginAgentClient, type AgentFetch } from "@/lib/agent/plugin-client";
+import { VisionAgentClient } from "@/lib/agent/vision-client";
 import { relayProxyBaseUrl, resolveRelayReach } from "@/lib/nodes/relay-reach";
 import { nodeFetchInit, viaSameOriginProxy } from "@/lib/nodes/target-reach";
 
@@ -59,11 +60,12 @@ export function resolveNodeAgentReach(deviceId: string): NodeAgentReach | null {
 }
 
 /**
- * A plugin client for `reach`. When the reach needs the proxy every call is
- * rewritten onto the same-origin plugin proxy; the pairing key still rides
- * `X-ADOS-Key`. Direct calls carry the address-space declaration.
+ * The agent base for `reach` and the fetch that carries a call to it. When the
+ * reach needs the proxy every call is rewritten onto the same-origin plugin
+ * proxy; the pairing key still rides `X-ADOS-Key`. Direct calls carry the
+ * address-space declaration.
  */
-export function pluginClientForReach(reach: NodeAgentReach): PluginAgentClient {
+export function reachTransport(reach: NodeAgentReach): { base: string; fetch: AgentFetch } {
   const base = (
     reach.peerDeviceId
       ? relayProxyBaseUrl({
@@ -74,17 +76,33 @@ export function pluginClientForReach(reach: NodeAgentReach): PluginAgentClient {
       : reach.hostUrl
   ).replace(/\/$/, "");
   if (!reachNeedsProxy(reach)) {
-    const direct: AgentFetch = (url, init, timeoutMs) =>
-      timedFetch(url, nodeFetchInit(String(url), init), timeoutMs);
-    return new PluginAgentClient(base, reach.apiKey, direct);
+    return {
+      base,
+      fetch: (url, init, timeoutMs) => timedFetch(url, nodeFetchInit(String(url), init), timeoutMs),
+    };
   }
-  const proxied: AgentFetch = (url, init, timeoutMs) => {
-    // The client composed `<base>/api/plugins/...`; forward that path.
-    const target = new URL(url.slice(base.length), "http://agent.invalid");
-    const params = new URLSearchParams({ host: reach.hostUrl, path: target.pathname });
-    if (target.search) params.set("query", target.search.slice(1));
-    if (reach.peerDeviceId) params.set("peer", reach.peerDeviceId);
-    return timedFetch(`/api/lan-pair/plugin?${params.toString()}`, init, timeoutMs);
+  return {
+    base,
+    fetch: (url, init, timeoutMs) => {
+      // The client composed `<base>/api/...`; forward that path.
+      const target = new URL(url.slice(base.length), "http://agent.invalid");
+      const params = new URLSearchParams({ host: reach.hostUrl, path: target.pathname });
+      if (target.search) params.set("query", target.search.slice(1));
+      if (reach.peerDeviceId) params.set("peer", reach.peerDeviceId);
+      return timedFetch(`/api/lan-pair/plugin?${params.toString()}`, init, timeoutMs);
+    },
   };
-  return new PluginAgentClient(base, reach.apiKey, proxied);
+}
+
+/** A plugin client for `reach`. */
+export function pluginClientForReach(reach: NodeAgentReach): PluginAgentClient {
+  const { base, fetch } = reachTransport(reach);
+  return new PluginAgentClient(base, reach.apiKey, fetch);
+}
+
+/** A vision client whose target calls (designate, detection demand) travel
+ * `reach`, a ground station's relay included. */
+export function visionClientForReach(reach: NodeAgentReach): VisionAgentClient {
+  const { base, fetch } = reachTransport(reach);
+  return new VisionAgentClient(base, reach.apiKey, fetch);
 }

@@ -285,6 +285,7 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
   sendManualControl(roll: number, pitch: number, throttle: number, yaw: number, buttons: number): void {
     this._lastManualControl = { roll, pitch, throttle, yaw, buttons };
   }
+  releaseManualControl(): void { this._lastManualControl = null; }
   setRcChannelValues(): void {}
 
   /** Last stick frame handed to this mock, or null if none. */

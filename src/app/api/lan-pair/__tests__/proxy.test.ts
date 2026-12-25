@@ -23,7 +23,7 @@ vi.mock("node:dns", () => ({
 import { POST as pinStatusPost } from "../pin-status/route";
 import { POST as claimPost } from "../claim/route";
 import { POST as probePost } from "../probe/route";
-import { GET as pluginGetRoute } from "../plugin/route";
+import { GET as pluginGetRoute, POST as pluginPostRoute } from "../plugin/route";
 import { POST as visionUploadPost } from "../vision-upload/route";
 
 const ORIGIN = "http://localhost:4000";
@@ -175,6 +175,9 @@ describe("path gate", () => {
     ["/api/plugins/com.example.p/x/capture/"],
     ["/api/plugins/com.example.p/x/readiness?x=1"],
     ["/api/config"],
+    ["/api/vision/detector"],
+    ["/api/vision/designate/x"],
+    ["/api/plugins/com.example.p/enable"],
     [""],
   ])("refuses plugin path %j", async (path) => {
     const res = await pluginGet(path);
@@ -198,6 +201,35 @@ describe("path gate", () => {
     expect(res.status).toBe(200);
     const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("http://192.168.1.50:8080/api/plugins/com.example.p/locales/en");
+  });
+
+  it.each([
+    ["/api/plugins"],
+    ["/api/plugins/com.example.p"],
+    ["/api/v1/nav/status"],
+  ])("forwards the read %j", async (path) => {
+    upstream("{}", { status: 200, headers: { "content-type": "application/json" } });
+    expect((await pluginGet(path)).status).toBe(200);
+    expect((fetchMock.mock.calls[0] as [string])[0]).toBe(`http://192.168.1.50:8080${path}`);
+  });
+
+  it("sends a designate through the ground station's relay, and only as a POST", async () => {
+    const path = "/api/vision/designate";
+    expect((await pluginGet(path)).status).toBe(405);
+    expect(fetchMock).not.toHaveBeenCalled();
+    upstream('{"designated":true}', { status: 200, headers: { "content-type": "application/json" } });
+    const q = new URLSearchParams({ host: "192.168.1.50", path, peer: "drone-1" });
+    const res = await pluginPostRoute(
+      new NextRequest(`http://localhost:4000/api/lan-pair/plugin?${q.toString()}`, {
+        method: "POST",
+        headers: { host: "localhost:4000", "x-ados-key": "k", "content-type": "application/json" },
+        body: '{"camera_id":"main","track_id":4}',
+      }),
+    );
+    expect(res.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://192.168.1.50:8080/api/v1/ground-station/relay-proxy/drone-1/api/vision/designate");
+    expect(String(init.body)).toBe('{"camera_id":"main","track_id":4}');
   });
 
   it.each([

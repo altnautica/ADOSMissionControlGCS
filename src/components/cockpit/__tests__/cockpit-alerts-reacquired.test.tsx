@@ -1,6 +1,6 @@
 /**
- * The follow-me re-acquired advisory: raised once per `follow.reacquired`
- * event, worded from the event, and gone after 4 s.
+ * The follow's own banners: the re-acquired advisory, worded from the event
+ * and gone after 4 s, and the warning that names why a follow stopped.
  *
  * @license GPL-3.0-only
  */
@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../locales/en.json";
 import { CockpitAlerts, REACQUIRED_ADVISORY_MS } from "@/components/cockpit/CockpitAlerts";
 import { specString } from "@/lib/cockpit/spec-strings";
+import { FOLLOW_STOPPED_SHOW_MS } from "@/lib/hud/follow-words";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { followState } from "./follow-fixtures";
 
@@ -55,10 +56,25 @@ describe("CockpitAlerts re-acquired advisory", () => {
     expect(advisory(container)).toBeNull();
   });
 
+  it("warns with the reason when the follow stopped", () => {
+    const { container } = renderAlerts();
+    const banner = () => container.querySelector<HTMLElement>("[data-testid='cockpit-alert-follow-stopped']");
+    act(() => {
+      useNavStreamStore.getState().pushFollowEvent(DRONE, { topic: "follow.stopped", reason: "link-loss" });
+    });
+    expect(banner()?.getAttribute("data-level")).toBe("warning");
+    expect(banner()?.textContent).toContain("Follow stopped: Link to the drone lost");
+    act(() => {
+      vi.advanceTimersByTime(FOLLOW_STOPPED_SHOW_MS + 50);
+    });
+    expect(banner()).toBeNull();
+  });
+
   it("names what hid the subject during the recovery", () => {
     const { container } = renderAlerts();
     act(() => {
       useNavStreamStore.getState().setFollow(DRONE, followState({ phase: "searching", occluder: { ne: [1, 2], kind: "narrow" } }));
+      vi.advanceTimersByTime(20);
     });
     act(() => {
       useNavStreamStore.getState().setFollow(DRONE, followState({ phase: "following", trackId: 15 }));

@@ -229,13 +229,13 @@ describe("fleet projection preserves identity", () => {
 describe("can-monitor idCounts", () => {
   beforeEach(() => {
     useCanMonitorStore.getState().clear();
-    useCanMonitorStore.getState().setEnabled(true);
+    useCanMonitorStore.getState().startCapture("drone-a");
     vi.useFakeTimers();
   });
 
   it("drops observations older than the window instead of accumulating forever", () => {
     vi.setSystemTime(NOW);
-    const frame = { bus: 0, id: 0x123, len: 8, data: new Uint8Array(8) };
+    const frame = { droneId: "drone-a", bus: 0, id: 0x123, len: 8, data: new Uint8Array(8) };
     for (let i = 0; i < 10; i++) {
       useCanMonitorStore.getState().pushFrame({ ...frame, timestamp: NOW });
     }
@@ -255,6 +255,7 @@ describe("can-monitor idCounts", () => {
     vi.setSystemTime(NOW);
     for (let i = 0; i < 3000; i++) {
       useCanMonitorStore.getState().pushFrame({
+        droneId: "drone-a",
         timestamp: NOW,
         bus: 0,
         id: 0x10000000 + i,
@@ -309,12 +310,12 @@ describe("coalesced version bumper", () => {
   });
 
   it("trail clear() cancels its pending bump too", async () => {
-    useTrailStore.getState().clear();
-    useTrailStore.getState().pushPoint(10, 20, 5);
-    useTrailStore.getState().clear();
+    useTrailStore.getState().clearAll();
+    useTrailStore.getState().pushPoint("drone-a", 10, 20, 5);
+    useTrailStore.getState().clearAll();
     await nextFrame();
     expect(useTrailStore.getState()._version).toBe(0);
-    expect(useTrailStore.getState()._ring.length).toBe(0);
+    expect(useTrailStore.getState().trails.size).toBe(0);
   });
 });
 

@@ -64,7 +64,7 @@ describe("agent-capabilities-store radio", () => {
     expect(radio?.fecRecovered).toBe(3);
   });
 
-  it("falls back to safe defaults for an unknown state and topology", () => {
+  it("keeps an unknown state as itself and defaults an unknown topology", () => {
     useAgentCapabilitiesStore.getState().setCapabilities({
       radio: {
         state: "future_state",
@@ -84,7 +84,7 @@ describe("agent-capabilities-store radio", () => {
       },
     });
     const radio = useAgentCapabilitiesStore.getState().radio;
-    expect(radio?.state).toBe("absent");
+    expect(radio?.state).toBe("future_state");
     expect(radio?.topology).toBe("host_vbus");
   });
 

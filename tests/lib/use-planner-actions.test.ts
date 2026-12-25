@@ -31,7 +31,7 @@ vi.mock("@/lib/mission-io", () => ({
   clearAutoSave: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { usePlannerActions, reverseWaypoints, waypointForInsert } from "@/app/plan/use-planner-actions";
+import { usePlannerActions, waypointForInsert } from "@/app/plan/use-planner-actions";
 import { usePlannerStore } from "@/stores/planner-store";
 import { usePatternStore } from "@/stores/pattern-store";
 import { useGeofenceStore } from "@/stores/geofence-store";
@@ -393,21 +393,23 @@ function wp(id: string, command: Waypoint["command"], extra: Partial<Waypoint> =
 describe("Reverse waypoints", () => {
   it("keeps a leading TAKEOFF and a trailing RTL in place", () => {
     const plan = [wp("t", "TAKEOFF"), wp("a", "WAYPOINT"), wp("b", "WAYPOINT"), wp("r", "RTL")];
-    expect(reverseWaypoints(plan).map((w) => w.id)).toEqual(["t", "b", "a", "r"]);
     const setWaypoints = vi.fn();
     const { handleReverseWaypoints } = buildActions("select", { waypoints: plan, setWaypoints });
     handleReverseWaypoints();
     expect(setWaypoints.mock.calls[0][0].map((w: Waypoint) => w.id)).toEqual(["t", "b", "a", "r"]);
   });
 
-  it("reverses everything when the plan has no takeoff or landing", () => {
-    const plan = [wp("a", "WAYPOINT"), wp("b", "WAYPOINT"), wp("c", "LOITER_TIME")];
-    expect(reverseWaypoints(plan).map((w) => w.id)).toEqual(["c", "b", "a"]);
-  });
-
-  it("keeps VTOL takeoff and LAND bookends", () => {
-    const plan = [wp("t", "VTOL_TAKEOFF"), wp("a", "WAYPOINT"), wp("b", "WAYPOINT"), wp("l", "LAND")];
-    expect(reverseWaypoints(plan).map((w) => w.id)).toEqual(["t", "b", "a", "l"]);
+  it("leaves a plan with jumps as it is and says why", () => {
+    const plan = [
+      wp("t", "TAKEOFF"), wp("a", "WAYPOINT"),
+      wp("b", "WAYPOINT", { actions: [{ id: "j", command: "DO_JUMP", jumpTargetId: "a", param2: 2 }] }),
+      wp("r", "RTL"),
+    ];
+    const setWaypoints = vi.fn();
+    const { handleReverseWaypoints, toast } = buildActions("select", { waypoints: plan, setWaypoints });
+    handleReverseWaypoints();
+    expect(setWaypoints).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("jumps"), "warning");
   });
 });
 

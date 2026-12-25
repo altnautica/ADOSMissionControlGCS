@@ -98,6 +98,23 @@ describe("FollowRail", () => {
     }
   });
 
+  it("stops straight at the follow while it tracks, whatever the skill last reported", () => {
+    useNavStreamStore.getState().setFollow(DRONE, followState());
+    // The skill's own state lags (a socket that just came back) or is refused:
+    // a toggle would start the follow again.
+    for (const kind of ["idle", "disabled"]) {
+      mocks.write.mockClear();
+      setSkills([FOLLOW_SKILL_ID], { [FOLLOW_SKILL_ID]: kind });
+      renderRail();
+      fireEvent.click(screen.getByTestId("frail-follow"));
+      expect(mocks.write.mock.calls).toEqual([
+        [{ droneId: "rail-test", pluginId: "com.altnautica.follow-me", key: "active", value: false }],
+      ]);
+      cleanup();
+    }
+    expect(mocks.activateBound).not.toHaveBeenCalled();
+  });
+
   it("shows a pending mode until it echoes", async () => {
     useNavStreamStore.getState().setFollow(DRONE, followState({ reacquireMode: "smart" }));
     renderRail();

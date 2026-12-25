@@ -66,6 +66,8 @@ vi.mock("react-leaflet", () => {
 
 import { renderWithIntl as render } from "../../../../tests/helpers/intl-wrapper";
 import { OverviewMap } from "../OverviewMap";
+import { useDroneManager } from "@/stores/drone-manager";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { TELEMETRY_STALE_MS } from "@/lib/telemetry/freshness";
 
@@ -133,6 +135,27 @@ describe("OverviewMap GPS badge", () => {
     expect(container.textContent).not.toContain("14 sats");
     expect(container.textContent).toContain("Position stale");
     expect(container.querySelector('[data-testid="marker"]')).toBeNull();
+  });
+
+  it("keeps the vehicle where it was last heard once its link is lost, marked as lost", () => {
+    const registry = useNodeRegistryStore.getState();
+    registry.attachFc("fc:lost", "fc:lost");
+    registry.noteLostLink("fc:lost", {
+      at: Date.now(),
+      armedAtLoss: true,
+      lastPosition: { timestamp: Date.now(), lat: 12.99, lon: 77.61, alt: 120, relativeAlt: 30, heading: 90, groundSpeed: 5, airSpeed: 5, climbRate: 0 },
+      lastHeartbeat: Date.now(),
+      name: "Lost",
+    });
+    registry.detachFc("fc:lost");
+    useDroneManager.setState({ selectedDroneId: "fc:lost" });
+    const { container, getByTestId } = render(<OverviewMap />);
+    expect(container.querySelectorAll('[data-testid="marker"]')).toHaveLength(1);
+    expect(getByTestId("map-no-position").textContent).toMatch(/^Link lost\. Last position at /);
+    expect(getByTestId("map-coordinates").textContent).toBe("12.990000, 77.610000");
+    cleanup();
+    useDroneManager.setState({ selectedDroneId: null });
+    registry.clear();
   });
 });
 

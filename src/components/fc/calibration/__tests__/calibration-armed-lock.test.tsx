@@ -9,6 +9,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, render, screen, fireEvent } from "@testing-library/react";
 import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
+import { selectTestProtocol } from "../../../../../tests/helpers/selected-drone";
 
 import { useCalibrationEngine } from "../useCalibrationEngine";
 import { CalibrationWizard } from "../CalibrationWizard";
@@ -42,10 +43,6 @@ vi.mock("@/hooks/use-armed-lock", () => ({
   }),
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
-vi.mock("@/stores/drone-manager", () => ({
-  useDroneManager: (sel: (s: unknown) => unknown) => sel({}),
-  selectSelectedProtocol: () => protocol,
-}));
 vi.mock("@/hooks/use-firmware-capabilities", () => ({
   useFirmwareCapabilities: () => ({ firmwareType: fw.firmwareType }),
 }));
@@ -64,6 +61,7 @@ beforeEach(() => {
   protocol.startGnssMagCal.mockClear();
   protocol.setParameter.mockClear();
   fw.firmwareType = "ardupilot";
+  selectTestProtocol(protocol);
 });
 
 describe("useCalibrationEngine · arm lock", () => {

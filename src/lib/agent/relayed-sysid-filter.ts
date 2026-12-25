@@ -71,12 +71,19 @@ export class SystemIdFilterTransport implements Transport {
   private readonly systemId: number;
   private pending: Uint8Array = new Uint8Array(0);
   private readonly dataHandlers = new Set<Handler<"data">>();
+  readonly redial?: () => Promise<void>;
 
   constructor(inner: Transport, systemId: number) {
     this.inner = inner;
     this.type = inner.type;
     this.systemId = systemId;
     inner.on("data", this.onInnerData);
+    if (inner.redial) {
+      this.redial = () => {
+        this.pending = new Uint8Array(0);
+        return inner.redial!();
+      };
+    }
   }
 
   private readonly onInnerData = (chunk: Uint8Array): void => {

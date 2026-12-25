@@ -19,6 +19,13 @@ export interface CalTrio {
   fecN: number;
 }
 
+/** The transmitter's setting before a sweep, put back afterwards. */
+export interface CalSavedSetting {
+  trio: CalTrio;
+  /** Whether automatic link tuning was on; a manual trio turns it off. */
+  adaptive: boolean;
+}
+
 /** A single decode-side sample read from the RECEIVER's radio snapshot. */
 export interface CalMeasurement {
   /**

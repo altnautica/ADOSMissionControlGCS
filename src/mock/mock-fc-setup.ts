@@ -60,6 +60,8 @@ interface DemoState {
   /** One step run on its own while its wizard is not running, as the agent
    *  reports it in the status's top-level `running`. */
   single: { wizard: "ground" | "air"; step: string } | null;
+  /** The last parameter restore, as the status reports it. */
+  revert: Json | null;
 }
 
 const engines = new Map<string, DemoState>();
@@ -107,6 +109,7 @@ function create(deviceId: string): DemoState {
     listeners: new Set(),
     timer: null,
     single: null,
+    revert: null,
   };
 }
 
@@ -153,6 +156,7 @@ function statusOf(e: DemoState): Json {
     running: running && current ? { wizard: running, step: current } : e.single,
     wizards: [wizardOf(e, "ground"), wizardOf(e, "air")],
     report: { date: e.wizards.ground.completed_at, firmware: fc.firmware, firmware_version: fc.version, vehicle_class: fc.vehicleClass, steps: results, snapshots: e.snapshots },
+    revert: e.revert,
   };
 }
 
@@ -419,7 +423,15 @@ export function demoSetupTransport(deviceId: string): SetupTransport {
     get: async () => statusOf(e),
     post: async (path, body) => {
       const parts = parsePath(path);
-      if (parts[0] === "revert") return { ok: true, restored: 42, snapshot: (body as Json)?.snapshot ?? null };
+      if (parts[0] === "revert") {
+        // The demo's restore ends as the agent's does: written, checked, and
+        // the aircraft not set up.
+        const snapshot = String((body as Json)?.snapshot ?? "");
+        e.wizards = create(deviceId).wizards;
+        e.wizards.ground.state = "not_started";
+        e.revert = { snapshot, state: "done", failed: [] };
+        return { ok: true, writes: 42, snapshot };
+      }
       const wizard = asWizard(parts[0]);
       if (wizard === "ground" && (parts[1] === "start" || parts[1] === "resume" || parts[3] === "run") && isArmed(e)) {
         // The agent refuses calibrations on an armed aircraft with `armed`.

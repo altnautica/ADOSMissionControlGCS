@@ -7,8 +7,10 @@
  * (which only labels the served slot's video as that drone's) and the node
  * notices (system id collisions, relay credential state).
  *
- * A ground station that could not be read keeps no entry, so "no slot row"
- * means "not known", never "not in the fleet".
+ * A ground station that could not be read keeps its last table, marked stale:
+ * one failed poll says nothing about its fleet. "No slot row" means "not
+ * known" while no table was read, or the one held is stale; only a table that
+ * is not stale shows a drone has left the fleet.
  * @license GPL-3.0-only
  */
 
@@ -18,22 +20,34 @@ import type { FleetSlotRow } from "@/lib/api/ground-station/types";
 export interface GroundFleetSlots {
   slots: readonly FleetSlotRow[];
   fetchedAt: number;
+  /** The last read failed; the table is the one from `fetchedAt`. */
+  stale: boolean;
 }
 
 interface FleetSlotsState {
   byGround: Readonly<Record<string, GroundFleetSlots>>;
-  /** Replace one ground station's table, or drop it when `slots` is null. */
+  /** Replace one ground station's table. Null (it could not be read) keeps
+   * the last one and marks it stale. */
   setGroundSlots: (groundDeviceId: string, slots: readonly FleetSlotRow[] | null) => void;
+  /** Drop the tables of ground stations not in `groundDeviceIds`. */
+  retainGrounds: (groundDeviceIds: ReadonlySet<string>) => void;
 }
 
 export const useFleetSlotsStore = create<FleetSlotsState>((set) => ({
   byGround: {},
   setGroundSlots(groundDeviceId, slots) {
     set((s) => {
-      const next = { ...s.byGround };
-      if (slots === null) delete next[groundDeviceId];
-      else next[groundDeviceId] = { slots, fetchedAt: Date.now() };
-      return { byGround: next };
+      const last = s.byGround[groundDeviceId];
+      if (slots === null && (!last || last.stale)) return s;
+      const next =
+        slots === null ? { ...last, stale: true } : { slots, fetchedAt: Date.now(), stale: false };
+      return { byGround: { ...s.byGround, [groundDeviceId]: next } };
+    });
+  },
+  retainGrounds(groundDeviceIds) {
+    set((s) => {
+      const kept = Object.entries(s.byGround).filter(([id]) => groundDeviceIds.has(id));
+      return kept.length === Object.keys(s.byGround).length ? s : { byGround: Object.fromEntries(kept) };
     });
   },
 }));

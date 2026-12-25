@@ -10,6 +10,11 @@
  * Every entry carries `receivedAt` (this browser's clock) so each surface can
  * apply its own staleness rule; nothing here decides freshness.
  *
+ * The feed carries several kinds at up to 20 Hz each. A frame is readable
+ * through `getState()` as soon as it arrives, while subscribers are told once
+ * per animation frame. A discrete event or a change of transport is told at
+ * once.
+ *
  * @license GPL-3.0-only
  */
 
@@ -25,6 +30,7 @@ import type {
   OccupancyLive,
 } from "@/lib/hud/nav-types";
 import type { PilotState } from "@/lib/hud/cockpit-frames";
+import { createVersionBumper } from "./coalesced-version";
 import {
   EMPTY_OCCUPANCY,
   appendTrail,
@@ -44,6 +50,8 @@ export interface Stamped<T> {
   data: T;
   /** Browser clock (ms) when the frame arrived. */
   receivedAt: number;
+  /** The drone's own stamp, when the frame carries one. */
+  tsMs?: number;
 }
 
 export interface DroneNavFeed {
@@ -70,7 +78,9 @@ const EMPTY_FEED: DroneNavFeed = { trail: [], occupancy: EMPTY_OCCUPANCY, occupa
 interface NavStreamState {
   byDrone: Record<string, DroneNavFeed>;
   setFollow: (droneId: string, data: FollowState, at?: number) => void;
-  pushFollowEvent: (droneId: string, data: FollowEvent, at?: number) => void;
+  /** `tsMs` is the drone's stamp: the same event served again by a status
+   * poll changes nothing. */
+  pushFollowEvent: (droneId: string, data: FollowEvent, at?: number, tsMs?: number) => void;
   setNav: (droneId: string, data: NavState, at?: number) => void;
   setPose: (droneId: string, data: NavPose, at?: number) => void;
   setScan: (droneId: string, data: NavScan, at?: number) => void;
@@ -81,56 +91,79 @@ interface NavStreamState {
   clear: (droneId: string) => void;
 }
 
-function patch(
-  state: NavStreamState,
-  droneId: string,
-  fn: (feed: DroneNavFeed) => Partial<DroneNavFeed>,
-): Pick<NavStreamState, "byDrone"> {
-  const feed = state.byDrone[droneId] ?? EMPTY_FEED;
-  return { byDrone: { ...state.byDrone, [droneId]: { ...feed, ...fn(feed) } } };
+type Feeds = NavStreamState["byDrone"];
+
+/** What subscribers last saw, while frames newer than it wait to be told. */
+let told: Feeds | null = null;
+
+/** Tell subscribers every frame that arrived since they last were. */
+function publish(): void {
+  bumper.cancelVersionBump();
+  if (told === null) return;
+  const state = useNavStreamStore.getState();
+  const byDrone = state.byDrone;
+  // The outgoing state gets back what it held when it was published, so a
+  // subscriber comparing the two sees what changed.
+  state.byDrone = told;
+  told = null;
+  useNavStreamStore.setState({ byDrone });
 }
 
-export const useNavStreamStore = create<NavStreamState>()((set) => ({
+const bumper = createVersionBumper(publish);
+
+/** Test/debug affordance: true while frames wait to be told. */
+export const navStreamBumpPending = bumper.hasPendingBump;
+
+/** The feeds to write to: a copy once per publish, never what subscribers hold. */
+function writable(): Feeds {
+  const state = useNavStreamStore.getState();
+  if (told === null) {
+    told = state.byDrone;
+    state.byDrone = { ...told };
+  }
+  return state.byDrone;
+}
+
+function write(droneId: string, fn: (feed: DroneNavFeed) => Partial<DroneNavFeed>): void {
+  const feeds = writable();
+  const feed = feeds[droneId] ?? EMPTY_FEED;
+  feeds[droneId] = { ...feed, ...fn(feed) };
+  bumper.scheduleVersionBump();
+}
+
+export const useNavStreamStore = create<NavStreamState>()((_set, get) => ({
   byDrone: {},
-  setFollow: (droneId, data, at = Date.now()) =>
-    set((s) => patch(s, droneId, () => ({ follow: { data, receivedAt: at } }))),
-  pushFollowEvent: (droneId, data, at = Date.now()) =>
-    set((s) => patch(s, droneId, () => ({ followEvent: { data, receivedAt: at } }))),
-  setNav: (droneId, data, at = Date.now()) =>
-    set((s) => patch(s, droneId, () => ({ nav: { data, receivedAt: at } }))),
+  setFollow: (droneId, data, at = Date.now()) => write(droneId, () => ({ follow: { data, receivedAt: at } })),
+  pushFollowEvent: (droneId, data, at = Date.now(), tsMs) => {
+    if (tsMs !== undefined && get().byDrone[droneId]?.followEvent?.tsMs === tsMs) return;
+    write(droneId, () => ({ followEvent: { data, receivedAt: at, ...(tsMs !== undefined ? { tsMs } : {}) } }));
+    publish();
+  },
+  setNav: (droneId, data, at = Date.now()) => write(droneId, () => ({ nav: { data, receivedAt: at } })),
   setPose: (droneId, data, at = Date.now()) =>
-    set((s) =>
-      patch(s, droneId, (feed) => ({
-        pose: { data, receivedAt: at },
-        trail: appendTrail(feed.trail, { x: data.t[0], y: data.t[1], at, health: data.health }),
-      })),
-    ),
-  setScan: (droneId, data, at = Date.now()) =>
-    set((s) => patch(s, droneId, () => ({ scan: { data, receivedAt: at } }))),
-  setMap: (droneId, data, at = Date.now()) =>
-    set((s) => patch(s, droneId, () => ({ map: { data, receivedAt: at } }))),
+    write(droneId, (feed) => ({
+      pose: { data, receivedAt: at },
+      trail: appendTrail(feed.trail, { x: data.t[0], y: data.t[1], at, health: data.health }),
+    })),
+  setScan: (droneId, data, at = Date.now()) => write(droneId, () => ({ scan: { data, receivedAt: at } })),
+  setMap: (droneId, data, at = Date.now()) => write(droneId, () => ({ map: { data, receivedAt: at } })),
   setPilot: (droneId, data, at = Date.now(), raw) =>
-    set((s) => patch(s, droneId, () => ({ pilot: { data, receivedAt: at, raw } }))),
+    write(droneId, () => ({ pilot: { data, receivedAt: at, raw } })),
   mergeOccupancy: (droneId, live, at = Date.now()) =>
-    set((s) =>
-      patch(s, droneId, (feed) => ({
-        occupancy: mergeOccupancy(feed.occupancy, live),
-        occupancyPolledAt: at,
-      })),
-    ),
-  setTransport: (droneId, transport) =>
-    set((s) =>
-      (s.byDrone[droneId]?.transport ?? null) === transport
-        ? s
-        : patch(s, droneId, () => ({ transport })),
-    ),
-  clear: (droneId) =>
-    set((s) => {
-      if (!(droneId in s.byDrone)) return s;
-      const byDrone = { ...s.byDrone };
-      delete byDrone[droneId];
-      return { byDrone };
-    }),
+    write(droneId, (feed) => ({
+      occupancy: mergeOccupancy(feed.occupancy, live),
+      occupancyPolledAt: at,
+    })),
+  setTransport: (droneId, transport) => {
+    if ((get().byDrone[droneId]?.transport ?? null) === transport) return;
+    write(droneId, () => ({ transport }));
+    publish();
+  },
+  clear: (droneId) => {
+    if (!(droneId in get().byDrone)) return;
+    delete writable()[droneId];
+    publish();
+  },
 }));
 
 /** Selector for one drone's feed (undefined until the first frame). */

@@ -43,6 +43,7 @@ import { missionContentHash, missionSeqToWaypointIndex } from "@/lib/mission-upl
 import { receiptFor } from "./upload-receipts-store";
 import { readPersistedDefaultFrame } from "@/lib/mission/mission-frame";
 import { missionPartialize, migrateMissionStore } from "./mission-store-persist";
+import { droneSelection } from "./drone-selection";
 import { downloadPlanMission, planWireSettings, uploadPlanMission } from "./mission-transfer";
 
 /** A terrain sample taken at a waypoint's position (metres MSL). */
@@ -89,9 +90,6 @@ export interface MissionStoreState {
    *  outcome. Null when `uploadError` is already operator text (the upload
    *  was refused before anything was sent) or nothing failed. */
   uploadErrorCode: number | null;
-  /** Items the vehicle has taken during the running upload, out of the total;
-   *  null before the first upload starts. */
-  uploadProgress: { sent: number; total: number } | null;
   downloadState: "idle" | "downloading" | "downloaded" | "error";
   /** Why the last download failed; null when it did not. */
   downloadError: string | null;
@@ -182,7 +180,6 @@ export const useMissionStore = create<MissionStoreState>()(
   uploadState: "idle",
   uploadError: null,
   uploadErrorCode: null,
-  uploadProgress: null,
   downloadState: "idle",
   downloadError: null,
   downloadWarnings: [],
@@ -376,7 +373,7 @@ export const useMissionStore = create<MissionStoreState>()(
  *  drone does not hold this plan (no upload or download receipt matching it)
  *  or the item maps onto no waypoint. */
 function planIndexForSeq(state: MissionStoreState, droneId: string, seq: number): number | null {
-  const wire = planWireSettings(state);
+  const wire = planWireSettings(state, droneSelection().drones.get(droneId)?.protocol);
   const receipt = receiptFor("mission", droneId);
   if (receipt === undefined || receipt.contentHash !== missionContentHash(state.waypoints, wire)) return null;
   return missionSeqToWaypointIndex(state.waypoints, seq, receipt.homeSlot ?? false, wire);

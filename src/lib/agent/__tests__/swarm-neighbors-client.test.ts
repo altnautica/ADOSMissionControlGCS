@@ -25,12 +25,17 @@ const WIRE = {
       seq_ms: 41234,
       lat: 12.9716,
       lon: 77.5946,
-      alt_m: 32.5,
+      alt_msl_m: 32.5,
       vx_ms: 1.2,
       vy_ms: -0.4,
       vz_ms: 0.0,
       heading_deg: 341.6,
       armed: true,
+      airborne: true,
+      ghost: false,
+      stop_latched: true,
+      stop_epoch: 12,
+      return_alt_m: 30,
       guided: true,
       emergency: false,
       gps_ok: true,
@@ -51,8 +56,8 @@ const WIRE = {
     neighbors_now: 3,
   },
   slots: [
-    { slot: 3, device_id: "ados-abc123" },
-    { slot: 9, device_id: null },
+    { slot: 3, device_id: "ados-abc123", return_alt_m: 30 },
+    { slot: 9, device_id: null, return_alt_m: null },
   ],
 };
 
@@ -69,12 +74,17 @@ describe("parseSwarmNeighbors", () => {
         seqMs: 41234,
         lat: 12.9716,
         lon: 77.5946,
-        altM: 32.5,
+        altMslM: 32.5,
         vxMs: 1.2,
         vyMs: -0.4,
         vzMs: 0,
         headingDeg: 341.6,
         armed: true,
+        airborne: true,
+        ghost: false,
+        stopLatched: true,
+        stopEpoch: 12,
+        returnAltM: 30,
         guided: true,
         emergency: false,
         gpsOk: true,
@@ -86,8 +96,8 @@ describe("parseSwarmNeighbors", () => {
       },
     ]);
     expect(snap?.slots).toEqual([
-      { slot: 3, deviceId: "ados-abc123" },
-      { slot: 9, deviceId: null },
+      { slot: 3, deviceId: "ados-abc123", returnAltM: 30 },
+      { slot: 9, deviceId: null, returnAltM: null },
     ]);
   });
 
@@ -115,7 +125,7 @@ describe("parseSwarmNeighbors", () => {
             gps_ok: false,
             lat: null,
             lon: null,
-            alt_m: null,
+            alt_msl_m: null,
             vx_ms: null,
             vy_ms: null,
             vz_ms: null,
@@ -127,7 +137,7 @@ describe("parseSwarmNeighbors", () => {
     );
     const row = snap?.rows[0];
     expect(row?.gpsOk).toBe(false);
-    expect([row?.lat, row?.lon, row?.altM, row?.headingDeg]).toEqual([
+    expect([row?.lat, row?.lon, row?.altMslM, row?.headingDeg]).toEqual([
       null,
       null,
       null,
@@ -262,24 +272,24 @@ describe("parseSwarmNeighbors", () => {
       },
       0,
     );
-    expect(snap?.slots).toEqual([{ slot: 5, deviceId: null }]);
+    expect(snap?.slots).toEqual([{ slot: 5, deviceId: null, returnAltM: null }]);
   });
 });
 
 describe("mergeSnapshots", () => {
   it("keeps the freshest report of a slot heard by two ground stations", () => {
     const near = parseSwarmNeighbors(
-      { ...WIRE, neighbors: [{ ...WIRE.neighbors[0], age_ms: 120, alt_m: 40 }] },
+      { ...WIRE, neighbors: [{ ...WIRE.neighbors[0], age_ms: 120, alt_msl_m: 40 }] },
       0,
     );
     const far = parseSwarmNeighbors(
-      { ...WIRE, neighbors: [{ ...WIRE.neighbors[0], age_ms: 2600, alt_m: 5 }] },
+      { ...WIRE, neighbors: [{ ...WIRE.neighbors[0], age_ms: 2600, alt_msl_m: 5 }] },
       0,
     );
     const merged = mergeSnapshots([far!, near!]);
     expect(merged?.rows).toHaveLength(1);
     expect(merged?.rows[0].ageMs).toBe(120);
-    expect(merged?.rows[0].altM).toBe(40);
+    expect(merged?.rows[0].altMslM).toBe(40);
   });
 
   it("unions slots across receivers", () => {
@@ -338,5 +348,13 @@ describe("mergeSnapshots", () => {
     expect(mergeSnapshots([clear!, clash!])?.slotConflict).toBe(true);
     expect(mergeSnapshots([clear!, unknown!])?.slotConflict).toBe(false);
     expect(mergeSnapshots([unknown!])?.slotConflict).toBeNull();
+  });
+
+  it("takes the newest stop state any station holds, not the first one read", () => {
+    const stopped = parseSwarmNeighbors({ ...WIRE, swarm_stop: { latched: true, epoch: 9 } }, 0);
+    const behind = parseSwarmNeighbors({ ...WIRE, swarm_stop: { latched: false, epoch: 8 } }, 0);
+    const silent = parseSwarmNeighbors({ ...WIRE, swarm_stop: null }, 0);
+    expect(mergeSnapshots([behind!, stopped!, silent!])?.swarmStop).toEqual({ latched: true, epoch: 9 });
+    expect(mergeSnapshots([silent!])?.swarmStop).toBeNull();
   });
 });

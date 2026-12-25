@@ -12,6 +12,7 @@
  * @license GPL-3.0-only
  */
 
+import { timedFetch } from "../agent-client/timeout";
 import { PairClientError } from "./errors";
 import { normaliseHost, safeJson } from "./transport";
 
@@ -90,7 +91,7 @@ export async function verifyDashboardPin(
   signal?: AbortSignal,
 ): Promise<string> {
   const host = normaliseHost(hostname);
-  const resp = await fetch(`${host}/api/dashboard/pin/verify`, {
+  const resp = await timedFetch(`${host}/api/dashboard/pin/verify`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ pin }),

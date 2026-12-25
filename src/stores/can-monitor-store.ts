@@ -1,7 +1,8 @@
 /**
  * @module can-monitor-store
- * @description Zustand store for the CAN traffic monitor panel.
- * Holds a ring buffer of recent CAN frames with simple statistics.
+ * @description Zustand store for the CAN traffic monitor panel: a ring buffer
+ * of recent CAN frames with simple statistics. One drone is captured at a
+ * time; frames from any other drone are dropped, so two buses never mix.
  * @license GPL-3.0-only
  */
 
@@ -10,6 +11,8 @@ import { createVersionBumper } from "./coalesced-version";
 import { RingBuffer } from "@/lib/ring-buffer";
 
 export interface CanFrameRecord {
+  /** The drone whose bus carried the frame. */
+  droneId: string;
   timestamp: number;
   bus: number;
   id: number;
@@ -45,7 +48,8 @@ interface IdBucket {
 
 interface CanMonitorState {
   frames: RingBuffer<CanFrameRecord>;
-  enabled: boolean;
+  /** The drone being captured, or null while no capture runs. */
+  captureDroneId: string | null;
   /**
    * Per-CAN-ID frame counter over the last {@link ID_WINDOW_MS}. Derived from
    * {@link CanMonitorState._idBuckets} on every push, so the displayed figure
@@ -54,7 +58,7 @@ interface CanMonitorState {
   idCounts: Map<number, number>;
   /** Per-id second buckets backing the rolling window. Internal. */
   _idBuckets: Map<number, IdBucket[]>;
-  /** Total frame count since enable. */
+  /** Total frame count since the capture started. */
   totalFrames: number;
   /** Frames received in the last second. */
   framesPerSecond: number;
@@ -65,7 +69,10 @@ interface CanMonitorState {
   _version: number;
 
   pushFrame: (frame: CanFrameRecord) => void;
-  setEnabled: (enabled: boolean) => void;
+  /** Capture `droneId`'s bus from empty, in place of any other drone's. */
+  startCapture: (droneId: string) => void;
+  /** End the capture and drop what it holds. */
+  stopCapture: () => void;
   clear: () => void;
 }
 
@@ -155,7 +162,7 @@ export const canMonitorBumpPending = bumper.hasPendingBump;
 
 export const useCanMonitorStore = create<CanMonitorState>((set, get) => ({
   frames: new RingBuffer<CanFrameRecord>(MAX_FRAMES),
-  enabled: false,
+  captureDroneId: null,
   idCounts: new Map(),
   _idBuckets: new Map(),
   totalFrames: 0,
@@ -166,7 +173,7 @@ export const useCanMonitorStore = create<CanMonitorState>((set, get) => ({
 
   pushFrame: (frame) => {
     const state = get();
-    if (!state.enabled) return;
+    if (frame.droneId !== state.captureDroneId) return;
     state.frames.push(frame);
 
     const now = Date.now();
@@ -192,32 +199,16 @@ export const useCanMonitorStore = create<CanMonitorState>((set, get) => ({
     bumper.scheduleVersionBump();
   },
 
-  setEnabled: (enabled) => {
-    if (enabled === get().enabled) return;
-    if (!enabled) {
-      // Reset stats when disabling
-      bumper.cancelVersionBump();
-      get().frames.clear();
-      resetTally();
-      set({
-        enabled: false,
-        idCounts: new Map(),
-        _idBuckets: new Map(),
-        totalFrames: 0,
-        framesPerSecond: 0,
-        _countSinceTally: 0,
-        _lastTallyAt: tally.lastTallyAt,
-        _version: get()._version + 1,
-      });
-    } else {
-      resetTally();
-      set({
-        enabled: true,
-        _lastTallyAt: tally.lastTallyAt,
-        _countSinceTally: 0,
-        _version: get()._version + 1,
-      });
-    }
+  startCapture: (droneId) => {
+    if (get().captureDroneId === droneId) return;
+    get().clear();
+    set({ captureDroneId: droneId });
+  },
+
+  stopCapture: () => {
+    if (get().captureDroneId === null) return;
+    get().clear();
+    set({ captureDroneId: null });
   },
 
   clear: () => {

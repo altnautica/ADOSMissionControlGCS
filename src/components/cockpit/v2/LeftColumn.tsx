@@ -33,6 +33,7 @@ import tokens from "@/lib/cockpit-spec/tokens.json";
 import { LaunchSheet } from "@/components/cockpit/v2/LaunchSheet";
 import { LaunchStepsRunning } from "@/components/cockpit/v2/LaunchSteps";
 import { usePilotState } from "@/lib/cockpit/use-pilot-state";
+import { landActionKeys } from "@/lib/hud/cockpit-frames";
 import { pilotFresh } from "@/lib/hud/pilot-fresh";
 import { pilotStreamOpen, usePilotLinkStore } from "@/lib/input/pilot-stream";
 import { specBuiltin } from "@/lib/cockpit/spec-builtins";
@@ -73,12 +74,15 @@ function ColumnButton({
   droneId,
   icon,
   label,
+  words,
   ...rest
 }: {
   id: string;
   droneId: string;
   icon: ReactNode;
   label: CSSProperties | null;
+  /** What the button does now, when that is not its built-in's own label. */
+  words?: string;
   onClick: () => void;
   "aria-expanded"?: boolean;
   "data-sheet-trigger"?: string;
@@ -89,7 +93,7 @@ function ColumnButton({
   );
   const disabled = state?.kind === "disabled";
   const reason = disabled && state.reason ? specOrAppText(t, state.reason) : null;
-  const name = specBuiltin(id).label;
+  const name = words ?? specBuiltin(id).label;
   return (
     <button
       type="button"
@@ -103,7 +107,7 @@ function ColumnButton({
       {icon}
       {label && (
         <span className="fs-col-label" data-testid={`left-col-label-${id}`} style={label}>
-          {specString(`builtin.short.${id}`)}
+          {words ?? specString(`builtin.short.${id}`)}
         </span>
       )}
     </button>
@@ -122,6 +126,8 @@ export function LeftColumn({ droneId }: { droneId: string }) {
   }, []);
   // Only a fresh pilot frame says anything; a frozen one is no pilot at all.
   const pilot = pilotFresh(receivedAt, now) ? frame : null;
+  // A fixed-wing's Land may be a mission approach, or a return to circle.
+  const landWords = landActionKeys(pilot?.landAction);
   // An unknown arm state (null) may be a vehicle in the air: Land, not Take off.
   const armed = pilot ? pilot.armed : fcArmed;
   const onGround = armed === false || vehicleLanded(droneId, now) === true;
@@ -185,7 +191,14 @@ export function LeftColumn({ droneId }: { droneId: string }) {
             onClick={() => (viaPilot ? setLaunchOpen((o) => !o) : fire("takeoff"))}
           />
         ) : (
-          <ColumnButton id="land" droneId={droneId} icon={<ArrowDownToLine size={18} aria-hidden />} label={label} onClick={() => fire("land")} />
+          <ColumnButton
+            id="land"
+            droneId={droneId}
+            icon={<ArrowDownToLine size={18} aria-hidden />}
+            label={label}
+            words={landWords ? specString(landWords.label) : undefined}
+            onClick={() => fire("land")}
+          />
         )}
         <ColumnButton id="rth" droneId={droneId} icon={<Home size={18} aria-hidden />} label={label} onClick={() => fire("rth")} />
         <ColumnButton id="pause" droneId={droneId} icon={<Pause size={18} aria-hidden />} label={label} onClick={() => fire("pause")} />

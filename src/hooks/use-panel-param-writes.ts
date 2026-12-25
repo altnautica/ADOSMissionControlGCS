@@ -26,13 +26,16 @@ import type { FlashCommitOutcome } from "./use-flash-commit-toast";
 interface WriteTarget {
   protocol: DroneProtocol;
   droneId: string;
+  /** The drone's display name. */
+  name: string;
 }
 
 /** The selected drone and its link; null while it has none. */
 function selectedTarget(): WriteTarget | null {
-  const { getSelectedProtocol, selectedDroneId } = useDroneManager.getState();
+  const { drones, getSelectedProtocol, selectedDroneId } = useDroneManager.getState();
   const protocol = getSelectedProtocol();
-  return protocol?.isConnected && selectedDroneId ? { protocol, droneId: selectedDroneId } : null;
+  if (!protocol?.isConnected || !selectedDroneId) return null;
+  return { protocol, droneId: selectedDroneId, name: drones.get(selectedDroneId)?.name ?? selectedDroneId };
 }
 
 interface PanelWriteOptions {
@@ -195,7 +198,7 @@ export function usePanelParamWrites({ panelId, droneId, limits, checks, values, 
       const result = await target.protocol.commitParamsToFlash();
       if (!result.success) return { sent: false, acknowledged: false };
       useParamSafetyStore.getState().commitFlash(target.droneId);
-      useDiagnosticsStore.getState().logEvent("flash_commit", "Flash commit");
+      useDiagnosticsStore.getState().logEvent("flash_commit", "Flash commit", { id: target.droneId, name: target.name });
       // The command is deliberately fire-and-forget, so a `success` here means
       // "reached the wire", not "the vehicle stored it"; the caller is told which.
       return { sent: true, acknowledged: result.acknowledged !== false };

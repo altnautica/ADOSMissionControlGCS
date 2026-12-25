@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   uploadFileViaFtp,
   listDirectoryViaFtp,
@@ -15,7 +15,7 @@ import {
   handleFtpOpAck,
   type FtpContext,
 } from "@/lib/protocol/mavlink-adapter/ftp-ops";
-import { FtpOpcode, FtpError } from "@/lib/protocol/messages";
+import { decodeFileTransferProtocol, FtpOpcode, FtpError } from "@/lib/protocol/messages";
 
 const FTP_INNER_OFFSET = 3;
 
@@ -58,82 +58,160 @@ function makeCtx() {
   return { ctx, sent };
 }
 
-describe("MAVLink FTP write ops", () => {
-  it("upload: CreateFile → WriteFile per chunk → resolves", async () => {
+const PATH = "APM/scripts/x.lua";
+const enc = new TextEncoder();
+
+/** What a sent frame asks for. */
+function request(frame: Uint8Array) {
+  const m = decodeFileTransferProtocol(new DataView(frame.buffer, frame.byteOffset + 10, 254));
+  return { opcode: m.opcode, seq: m.seq, offset: m.offset, text: new TextDecoder().decode(m.data.subarray(0, m.size)) };
+}
+const opcodes = (sent: Uint8Array[]) => sent.map((f) => request(f).opcode);
+
+/** The vehicle's answer to the last request sent. */
+function answer(ctx: FtpContext, sent: Uint8Array[], fields: { nak?: number; session?: number; data?: Uint8Array } = {}) {
+  const { opcode, seq } = request(sent.at(-1)!);
+  const { nak, session, data } = fields;
+  handleFtpOpAck(ctx, makeFrame({
+    opcode: nak === undefined ? FtpOpcode.Ack : FtpOpcode.Nak,
+    reqOpcode: opcode, seq: seq + 1, session,
+    data: nak === undefined ? data : new Uint8Array([nak]),
+  }));
+}
+
+/** Answer CreateFile and every WriteFile, leaving the request after them unanswered. */
+function acceptWrites(ctx: FtpContext, sent: Uint8Array[], session = 0) {
+  while ([FtpOpcode.CreateFile, FtpOpcode.WriteFile].some((o) => o === request(sent.at(-1)!).opcode)) answer(ctx, sent, { session });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("MAVLink FTP upload", () => {
+  it("writes a part file, closes it, and only then gives it the script's name", async () => {
     const { ctx, sent } = makeCtx();
-    // 500 bytes → 3 chunks (239 + 239 + 22).
-    const payload = new Uint8Array(500).map((_, i) => i & 0xff);
-    const p = uploadFileViaFtp(ctx, "APM/scripts/x.lua", payload);
-
-    expect(sent.length).toBe(1); // CreateFile
-    // ACK CreateFile with session 7.
-    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Ack, reqOpcode: FtpOpcode.CreateFile, session: 7 }));
-    expect(sent.length).toBe(2); // first WriteFile
-
-    // ACK each WriteFile until done; an ACK answers its request with seq + 1.
-    for (let guard = 0; guard < 10 && ctx.ftpOp; guard++) {
-      handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Ack, reqOpcode: FtpOpcode.WriteFile, session: 7, seq: ctx.ftpOp.seq }));
-    }
-    await expect(p).resolves.toBeUndefined();
-    // 3 WriteFile + 1 CreateFile were sent (terminate is fire-and-forget after).
-    expect(sent.length).toBeGreaterThanOrEqual(4);
-  });
-
-  it("upload: reports progress and writes all bytes", async () => {
-    const { ctx } = makeCtx();
     const seen: Array<[number, number]> = [];
-    const payload = new Uint8Array(300);
-    const p = uploadFileViaFtp(ctx, "APM/scripts/y.lua", payload, (w, t) => seen.push([w, t]));
-    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Ack, reqOpcode: FtpOpcode.CreateFile, session: 3 }));
-    for (let guard = 0; guard < 10 && ctx.ftpOp; guard++) {
-      handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Ack, reqOpcode: FtpOpcode.WriteFile, session: 3, seq: ctx.ftpOp.seq }));
-    }
-    await p;
-    expect(seen[seen.length - 1]).toEqual([300, 300]);
+    const done = uploadFileViaFtp(ctx, PATH, new Uint8Array(500), (w, t) => seen.push([w, t]));
+    acceptWrites(ctx, sent, 7);
+    answer(ctx, sent, { session: 7 });
+    answer(ctx, sent, { session: 7 });
+    await done;
+
+    const { CreateFile, WriteFile, TerminateSession, Rename } = FtpOpcode;
+    expect(opcodes(sent)).toEqual([CreateFile, WriteFile, WriteFile, WriteFile, TerminateSession, Rename]);
+    expect(request(sent[0]).text).toBe(`${PATH}.part`);
+    expect(sent.slice(1, 4).map((f) => request(f).offset)).toEqual([0, 239, 478]);
+    expect(request(sent.at(-1)!).text).toBe(`${PATH}.part\0${PATH}`);
+    expect(seen).toEqual([[0, 500], [239, 500], [478, 500], [500, 500]]);
   });
 
-  it("list: accumulates entries across ACKs until EndOfFile NAK", async () => {
-    const { ctx } = makeCtx();
-    const p = listDirectoryViaFtp(ctx, "APM/scripts");
-    // One ACK carrying two file entries (null-terminated, F<name>\t<size>).
-    const enc = new TextEncoder();
-    const entries = "Frangefinder.lua\t1420\0Fhello.lua\t210\0";
-    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Ack, reqOpcode: FtpOpcode.ListDirectory, data: enc.encode(entries), size: enc.encode(entries).length }));
-    // Then EndOfFile terminates the listing.
-    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Nak, data: new Uint8Array([FtpError.EndOfFile]), size: 1 }));
-    const result = await p;
-    expect(result).toEqual([
+  it("closes the file on a vehicle that numbers its session 0", () => {
+    const { ctx, sent } = makeCtx();
+    void uploadFileViaFtp(ctx, PATH, new Uint8Array(10));
+    acceptWrites(ctx, sent, 0);
+    expect(request(sent.at(-1)!).opcode).toBe(FtpOpcode.TerminateSession);
+  });
+
+  it("makes room first when the vehicle will not rename onto the old script", async () => {
+    const { ctx, sent } = makeCtx();
+    const done = uploadFileViaFtp(ctx, PATH, new Uint8Array(10));
+    acceptWrites(ctx, sent);
+    answer(ctx, sent);
+    answer(ctx, sent, { nak: FtpError.FailErrno });
+    expect(request(sent.at(-1)!)).toMatchObject({ opcode: FtpOpcode.RemoveFile, text: PATH });
+    answer(ctx, sent);
+    expect(request(sent.at(-1)!).opcode).toBe(FtpOpcode.Rename);
+    answer(ctx, sent);
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it("keeps going past a minute while the vehicle keeps answering", async () => {
+    const { ctx, sent } = makeCtx();
+    const done = uploadFileViaFtp(ctx, PATH, new Uint8Array(239 * 20));
+    for (let i = 0; i < 23; i++) {
+      await vi.advanceTimersByTimeAsync(8000);
+      answer(ctx, sent);
+    }
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it("gives up after 10 s without an answer, and leaves the old script alone", async () => {
+    const { ctx, sent } = makeCtx();
+    const outcome = uploadFileViaFtp(ctx, PATH, new Uint8Array(500)).then(() => "done", (e: Error) => e.message);
+    answer(ctx, sent);
+    await vi.advanceTimersByTimeAsync(9900);
+    expect(ctx.ftpOp).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await outcome).toMatch(/timed out/);
+    // Closed, then the part file removed; nothing touched the script itself.
+    expect(sent.slice(-2).map(request)).toMatchObject([
+      { opcode: FtpOpcode.TerminateSession },
+      { opcode: FtpOpcode.RemoveFile, text: `${PATH}.part` },
+    ]);
+    expect(sent.map((f) => request(f).text)).not.toContain(PATH);
+  });
+});
+
+describe("MAVLink FTP list and remove", () => {
+  it("accumulates entries across replies until the end of the folder", async () => {
+    const { ctx, sent } = makeCtx();
+    const list = listDirectoryViaFtp(ctx, "APM/scripts");
+    answer(ctx, sent, { data: enc.encode("Frangefinder.lua\t1420\0Fhello.lua\t210\0") });
+    expect(request(sent.at(-1)!).offset).toBe(2);
+    answer(ctx, sent, { nak: FtpError.EndOfFile });
+    expect(await list).toEqual([
       { name: "rangefinder.lua", size: 1420, isDir: false },
       { name: "hello.lua", size: 210, isDir: false },
     ]);
   });
 
-  it("list: a folder asked for again while it is listed gets the same answer", async () => {
+  it("counts a repeated reply once, so no entry is doubled and none is skipped", async () => {
+    const { ctx, sent } = makeCtx();
+    const list = listDirectoryViaFtp(ctx, "APM/scripts");
+    const { seq } = request(sent[0]);
+    const page = () => makeFrame({ opcode: FtpOpcode.Ack, reqOpcode: FtpOpcode.ListDirectory, seq: seq + 1, data: enc.encode("Fa.lua\t1\0") });
+    handleFtpOpAck(ctx, page());
+    handleFtpOpAck(ctx, page());
+    expect(request(sent.at(-1)!).offset).toBe(1);
+    expect(sent).toHaveLength(2);
+    // A late refusal of the first request does not end the listing either.
+    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Nak, seq: seq + 1, data: new Uint8Array([FtpError.Fail]) }));
+    answer(ctx, sent, { nak: FtpError.EndOfFile });
+    expect(await list).toEqual([{ name: "a.lua", size: 1, isDir: false }]);
+  });
+
+  it("answers a folder asked for again while it is listed with the same listing", async () => {
     const { ctx, sent } = makeCtx();
     const first = listDirectoryViaFtp(ctx, "APM/scripts");
     const second = listDirectoryViaFtp(ctx, "APM/scripts");
     expect(sent).toHaveLength(1);
-    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Nak, data: new Uint8Array([FtpError.EndOfFile]), size: 1 }));
+    answer(ctx, sent, { nak: FtpError.EndOfFile });
     await expect(Promise.all([first, second])).resolves.toEqual([[], []]);
   });
 
-  it("remove: RemoveFile ACK resolves", async () => {
-    const { ctx } = makeCtx();
-    const p = removeFileViaFtp(ctx, "APM/scripts/x.lua");
-    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Ack, reqOpcode: FtpOpcode.RemoveFile }));
-    await expect(p).resolves.toBeUndefined();
+  it("removes a file, and never numbers the next op like the last one", async () => {
+    const { ctx, sent } = makeCtx();
+    const removed = removeFileViaFtp(ctx, PATH);
+    answer(ctx, sent);
+    await expect(removed).resolves.toBeUndefined();
+    void listDirectoryViaFtp(ctx, "APM/scripts");
+    expect(request(sent[1]).seq).not.toBe(request(sent[0]).seq);
   });
 
-  it("remove: NAK FileNotFound rejects", async () => {
-    const { ctx } = makeCtx();
-    const p = removeFileViaFtp(ctx, "APM/scripts/missing.lua");
-    handleFtpOpAck(ctx, makeFrame({ opcode: FtpOpcode.Nak, data: new Uint8Array([FtpError.FileNotFound]), size: 1 }));
-    await expect(p).rejects.toThrow(/FileNotFound/);
+  it("reports why a file could not be removed", async () => {
+    const { ctx, sent } = makeCtx();
+    const removed = removeFileViaFtp(ctx, "APM/scripts/missing.lua");
+    answer(ctx, sent, { nak: FtpError.FileNotFound });
+    await expect(removed).rejects.toThrow(/FileNotFound/);
   });
 
   it("rejects a concurrent op", async () => {
     const { ctx } = makeCtx();
     void listDirectoryViaFtp(ctx, "APM/scripts");
-    await expect(removeFileViaFtp(ctx, "APM/scripts/x.lua")).rejects.toThrow(/already in progress/);
+    await expect(removeFileViaFtp(ctx, PATH)).rejects.toThrow(/already in progress/);
   });
 });

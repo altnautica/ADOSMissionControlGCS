@@ -39,6 +39,7 @@ export type {
   NodeFcBattery,
   NodeFcGps,
   NodeFcPosition,
+  NodeLostLink,
   NodePresence,
   NodeRole,
   NodeTransport,

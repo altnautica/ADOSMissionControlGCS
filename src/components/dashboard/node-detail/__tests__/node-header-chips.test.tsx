@@ -41,6 +41,7 @@ function setup(ground: WizardState): SetupStatus {
     running: null,
     wizards: [{ id: "ground", state: ground, available: true, blockers: [], completed_at: null, steps: [] }],
     report: null,
+    revert: null,
   };
 }
 

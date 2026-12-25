@@ -34,9 +34,14 @@ export interface DroneManagerState {
   removeDrone: (id: string) => void;
   /**
    * Intentional disconnect: marks the drone intentional, stops any reconnect
-   * cycle for it, then removes it.
+   * cycle for it, forgets a lost link, then removes it.
    */
   disconnectDrone: (id: string) => void;
+  /**
+   * Remove a drone whose link is known to be gone before its transport says
+   * so. Its node row keeps the lost link, as after an unexpected close.
+   */
+  loseDrone: (id: string) => void;
   /**
    * Patch identity that arrived after connect into `vehicleInfo` and the
    * stamped `connectionMeta.vehicle`, so a reconnect compares the full

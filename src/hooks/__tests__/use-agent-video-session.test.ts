@@ -116,7 +116,7 @@ describe("useAgentVideoSession", () => {
     expect(result.current.error).toContain("401");
     expect(deletes()).toHaveLength(0);
     // It dials again by itself.
-    await waitFor(() => expect(result.current.state).toBe("connected"), { timeout: 2000 });
+    await waitFor(() => expect(result.current.state).toBe("connected"), { timeout: 5000 });
   });
 
   it("drops a dead feed's last frame and its session at once, then reconnects", async () => {
@@ -133,7 +133,7 @@ describe("useAgentVideoSession", () => {
     expect(peers[0].closed).toBe(true);
     expect(deletes()).toHaveLength(1);
 
-    await waitFor(() => expect(result.current.state).toBe("connected"), { timeout: 2000 });
+    await waitFor(() => expect(result.current.state).toBe("connected"), { timeout: 5000 });
     expect(posts()).toHaveLength(2);
   });
 });

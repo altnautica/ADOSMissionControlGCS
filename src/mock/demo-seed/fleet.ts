@@ -7,6 +7,7 @@
 
 import { DEMO_LAN_NODE_IDS } from "@/lib/demo/demo-ids";
 import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
+import { MOCK_GS_RADIO } from "@/mock/agent/radio";
 import { demoTelemetryOverride } from "@/mock/demo-node-commands";
 import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
@@ -16,6 +17,7 @@ import {
   DEMO_GROUND_STATION,
   DEMO_GROUND_STATION_DIRECT,
   firmwareMeta,
+  isSurfaceVehicle,
 } from "@/mock/drones";
 import { DEMO_VISOR } from "./visor";
 
@@ -143,14 +145,14 @@ export function seedDemoLanNodes(now: number): void {
 
 /** Per-drone flight telemetry for the Command grid tiles (the map itself is fed
  * by the live mock engine through the node registry). Derived from DEMO_DRONES so
- * the roster stays in sync; ground vehicles read ~0 altitude (an honest
+ * the roster stays in sync; surface vehicles read 0 altitude (an honest
  * per-airframe reading). */
 const DRONE_TELEMETRY: Record<
   string,
   NonNullable<CommandNodeStatus["telemetry"]>
 > = Object.fromEntries(
   DEMO_DRONES.map((d) => {
-    const isGround = d.firmware === "ardupilot-rover" || d.firmware === "ardupilot-boat";
+    const isGround = isSurfaceVehicle(d.firmware);
     const flying = d.status === "in_mission";
     const altRel = isGround || !flying ? 0 : 40 + (d.pathIndex % 3) * 12;
     const speed = !flying ? 0 : isGround ? 2.5 : 6 + (d.pathIndex % 4);
@@ -250,18 +252,7 @@ export function buildDemoStatus(
       // A verified WFB link (received-side proof) so the transitive-enrollment
       // bridge (RelayedDroneBridge) treats the ground node as radio-up and
       // surfaces the funneled feed for the drones it relays (no fabricated reading).
-      radio: {
-        state: "connected",
-        iface: "wlan1",
-        channel: 149,
-        band: "u-nii-3",
-        rssiDbm: -58,
-        bitrateKbps: 18500,
-        linkDiag: "healthy",
-        validRxPacketsPerS: 312,
-        rfUnverified: false,
-        paired: true,
-      },
+      radio: MOCK_GS_RADIO,
       // The WFB peers this ground node relays. alpha-1 is also cloud-paired,
       // so it keeps its direct reach and shows the WFB path as a secondary
       // provenance chip (and a row on the ground station's carried-drones tab).

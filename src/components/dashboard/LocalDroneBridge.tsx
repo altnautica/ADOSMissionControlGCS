@@ -8,7 +8,7 @@
  * collapses both onto one row, so a node paired both ways renders once. The
  * fleet projection (`useFleetDrones`) reads the registry. This bridge no
  * longer fabricates flight state (no STABILIZE / disarmed / 0% seeds) — FC
- * telemetry comes only from a real attached FC via AgentMavlinkBridge.
+ * telemetry comes only from a real attached FC session (`lib/fc/session`).
  * @license GPL-3.0-only
  */
 

@@ -28,7 +28,7 @@ export interface OptionalPill {
 export type ReadingTranslator = (key: string, values?: Record<string, string | number>) => string;
 
 const STACK_STATES = new Set(["ok", "no_injection", "unpaired", "no_bind_artifacts", "stack_incomplete"]);
-const DIAG_STATES = new Set(["healthy", "searching", "deaf", "mis_keyed", "jammed"]);
+const DIAG_STATES = new Set(["healthy", "searching", "deaf", "mis_keyed", "jammed", "no_peer"]);
 const REPAIR_RUNGS = new Set(["reassert_reg", "renew_dhcp", "reconnect_wifi", "bounce_iface", "restart_backend", "exhausted"]);
 
 /** The words for a WFB link-diagnosis verdict; an unknown one shows raw. */

@@ -14,12 +14,12 @@ import { ChevronRight, FileDown, Pencil } from "lucide-react";
 import type { Waypoint } from "@/lib/types";
 import { currentExportOptions } from "@/lib/mission-io";
 import { exportWaypointsFormat } from "@/lib/mission-io-formats";
-import { applyTransit } from "@/lib/mission/transit";
+import { missionWireWaypoints } from "@/lib/mission-upload";
+import { planWireSettings } from "@/stores/mission-transfer";
 import { useSimulationStore } from "@/stores/simulation-store";
 import { useInterpolatedPosition } from "@/hooks/use-interpolated-position";
 import { usePlanLibraryStore } from "@/stores/plan-library-store";
 import { useMissionStore } from "@/stores/mission-store";
-import { usePlannerStore } from "@/stores/planner-store";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { SimulationStatsGrid } from "./SimulationStatsGrid";
@@ -57,10 +57,7 @@ export function SimulationPanel({ waypoints, onClose }: SimulationPanelProps) {
   const handleExport = () => {
     const mission = useMissionStore.getState();
     // The file carries the transit legs the vehicle flies.
-    const flown = applyTransit(mission.waypoints, mission.transitAltM, {
-      homeGroundElevation: mission.plannedHome?.groundAmsl,
-      defaultFrame: usePlannerStore.getState().defaultFrame,
-    });
+    const flown = missionWireWaypoints(mission.waypoints, planWireSettings(mission));
     exportWaypointsFormat(flown, planName ?? "simulation", currentExportOptions());
     toast(t("exported"), "success");
   };

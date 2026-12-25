@@ -11,7 +11,7 @@ import { AdosAgentSection } from "./AdosAgentSection";
 import { FirmwareApPeriphSection } from "./FirmwareApPeriphSection";
 import { flashApPeriph } from "./flashApPeriph";
 import { ApPeriphManifest } from "@/lib/protocol/firmware/ap-periph-manifest";
-import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
+import { useDroneManager, selectSelectedDrone } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useToast } from "@/components/ui/toast";
 import { FirmwareStackSelector, PreFlashChecklist } from "./FirmwareCommonSections";
@@ -29,7 +29,7 @@ export function FirmwarePanel() {
   const tRefused = useTranslations("flashTool.apPeriph.refused");
   const tBridge = useTranslations("canConfig.bridgeError");
   const { toast } = useToast();
-  const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const selectedDrone = useDroneManager(selectSelectedDrone);
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
   const apPeriphManifestRef = useRef(new ApPeriphManifest());
   const flashDisposerRef = useRef<null | (() => Promise<void>)>(null);
@@ -62,8 +62,8 @@ export function FirmwarePanel() {
       channel: string;
       transport: "slcan" | "can-forward";
     }) => {
-      const protocol = selectedProtocol;
-      if (!protocol) {
+      const drone = selectedDrone;
+      if (!drone) {
         toast(tToast("connectBeforeFlash"), "warning");
         return;
       }
@@ -81,7 +81,7 @@ export function FirmwarePanel() {
       }
       try {
         const handle = await flashApPeriph({
-          protocol,
+          drone,
           targetNodeId,
           board,
           channel,
@@ -98,7 +98,7 @@ export function FirmwarePanel() {
         );
       }
     },
-    [selectedProtocol, toast, tToast, tRefused, tBridge, isHardBlocked, hardBlockMessage],
+    [selectedDrone, toast, tToast, tRefused, tBridge, isHardBlocked, hardBlockMessage],
   );
 
   return (

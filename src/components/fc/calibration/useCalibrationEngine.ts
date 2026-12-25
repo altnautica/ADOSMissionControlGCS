@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
-import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
+import { useDroneManager, selectSelectedDrone, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { useArmedLock } from "@/hooks/use-armed-lock";
@@ -38,6 +38,7 @@ const CAL_SNAPSHOT_PARAMS: Record<string, string[]> = {
 
 export function useCalibrationEngine() {
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const selectedDrone = useDroneManager(selectSelectedDrone);
   const { toast } = useToast();
   const t = useTranslations("fcToasts.calibration");
   const tBatch = useTranslations("panelCommit.batch");
@@ -93,7 +94,8 @@ export function useCalibrationEngine() {
 
   const subsRef = useRef<Map<string, (() => void)[]>>(new Map());
   const timeoutRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const manager = { subsRef, timeoutRef, words };
+  const drone = selectedDrone ? { id: selectedDrone.id, name: selectedDrone.name } : null;
+  const manager = { subsRef, timeoutRef, words, drone };
 
   // Global log subscription
   useEffect(() => {
@@ -200,7 +202,7 @@ export function useCalibrationEngine() {
     const protocol = selectedProtocol;
     if (protocol) { if (type === "compass" && protocol.cancelCompassCal) protocol.cancelCompassCal(); else if (protocol.cancelCalibration) protocol.cancelCalibration(); }
     cleanupSubs(manager, type);
-    useDiagnosticsStore.getState().logCalibration(type, "cancelled");
+    useDiagnosticsStore.getState().logCalibration(type, "cancelled", drone);
     setPx4CalActiveType(null);
     setter(INITIAL_STATE);
   }, [selectedProtocol]);
@@ -294,7 +296,7 @@ export function useCalibrationEngine() {
         cleanupSubs(manager, type);
         setter({ ...INITIAL_STATE, status: "success", currentStep: stepCount, progress: 100, message: t("calTypeComplete", { type }) });
         notifyCalOutcome(type, true);
-        useDiagnosticsStore.getState().logCalibration(type, "success");
+        useDiagnosticsStore.getState().logCalibration(type, "success", drone);
       } else {
         setter((prev) => ({ ...prev, commandAccepted: true }));
         toast(t("calTypeStarted", { type }), "info");
@@ -327,7 +329,7 @@ export function useCalibrationEngine() {
     try {
       const result = protocol.startGnssMagCal ? await protocol.startGnssMagCal(yawDeg) : { success: false, resultCode: -1, message: t("status.gnssMagUnsupported") };
       if (!result.success) { setPx4CalActiveType(null); setPx4GnssMagCal((prev) => ({ ...prev, status: "error", message: result.message || t("status.gnssMagRejected") })); toast(t("compassCalFailed"), "error"); }
-      else { setPx4GnssMagCal(() => ({ ...INITIAL_STATE, status: "success", progress: 100, message: t("status.gnssMagComplete", { yaw: yawDeg }), needsReboot: true })); setPx4CalActiveType(null); toast(t("compassCalComplete"), "success"); useDiagnosticsStore.getState().logCalibration("gnss-mag", "success"); }
+      else { setPx4GnssMagCal(() => ({ ...INITIAL_STATE, status: "success", progress: 100, message: t("status.gnssMagComplete", { yaw: yawDeg }), needsReboot: true })); setPx4CalActiveType(null); toast(t("compassCalComplete"), "success"); useDiagnosticsStore.getState().logCalibration("gnss-mag", "success", drone); }
     } catch { setPx4CalActiveType(null); setPx4GnssMagCal((prev) => ({ ...prev, status: "error", message: t("compassCalSendFailed") })); toast(t("compassCalSendFailed"), "error"); }
   }, [selectedProtocol, toast, t, refuseWhileArmed]);
 

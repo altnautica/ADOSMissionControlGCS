@@ -40,8 +40,10 @@ export interface SigningActions {
   /** What the last enrollment's answer said about the node keeping the key;
    * null before an enrollment in this session. */
   nodeHoldsKey: boolean | null;
-  /** Send a new key to the flight controller. Also how a key is rotated. */
+  /** Send a first key to the flight controller, and to the node when chosen. */
   handleEnable: () => Promise<void>;
+  /** Replace the key. A node that signs its own traffic gets the new one too. */
+  handleRotate: () => Promise<void>;
   /** Stop waiting for an enrollment that did not finish. */
   cancelEnroll: () => void;
   handleDisable: () => Promise<void>;
@@ -97,7 +99,8 @@ export function useSigningActions(droneId: string): SigningActions {
     };
   }, [client, droneId, setCapability, setBrowserKey]);
 
-  const handleEnable = useCallback(async () => {
+  // `nodeHolds` undefined leaves the node as it is.
+  const enroll = useCallback(async (nodeHolds?: boolean) => {
     if (!client || !droneId) return;
     setBusy(true);
     setError(null);
@@ -122,9 +125,9 @@ export function useSigningActions(droneId: string): SigningActions {
     try {
       // The outcome is honoured whenever it arrives: a late answer still
       // decides what this browser keeps.
-      const outcome = await enrollNewKey({ client, droneId, linkId, agentHoldsKey, words: tProblem });
+      const outcome = await enrollNewKey({ client, droneId, linkId, agentHoldsKey: nodeHolds, words: tProblem });
       if (outcome.kind !== "failed") setNodeHoldsKey(outcome.nodeHoldsKey);
-      const nodeRefusedKey = agentHoldsKey && outcome.kind !== "failed" && !outcome.nodeHoldsKey;
+      const nodeRefusedKey = nodeHolds === true && outcome.kind !== "failed" && !outcome.nodeHoldsKey;
       const nodeKeyWarning = t("nodeRefusedKey");
 
       if (outcome.kind === "failed") {
@@ -154,7 +157,10 @@ export function useSigningActions(droneId: string): SigningActions {
     } finally {
       setBusy(false);
     }
-  }, [client, droneId, setBrowserKey, t, tProblem, agentHoldsKey]);
+  }, [client, droneId, setBrowserKey, t, tProblem]);
+
+  const handleEnable = useCallback(() => enroll(agentHoldsKey), [enroll, agentHoldsKey]);
+  const handleRotate = useCallback(() => enroll(), [enroll]);
 
   const handleDisable = useCallback(async () => {
     if (!client || !droneId) return;
@@ -224,6 +230,7 @@ export function useSigningActions(droneId: string): SigningActions {
     setAgentHoldsKey,
     nodeHoldsKey,
     handleEnable,
+    handleRotate,
     cancelEnroll,
     handleDisable,
     handleSettleNewKey,

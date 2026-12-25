@@ -10,34 +10,12 @@
  * depend on getSelectedProtocol() returning a real protocol.
  */
 
-import { DEMO_DRONES, type DemoDroneConfig } from "./drones";
+import { DEMO_DRONES, isSurfaceVehicle, type DemoDroneConfig } from "./drones";
 import { FLIGHT_PATHS, interpolatePath } from "./flight-paths";
 import { generateAlert } from "./alerts";
 import { MockProtocol } from "./mock-protocol";
 import { INavMockProtocol } from "./inav-mock-protocol";
-
-/** A demo protocol: the MAVLink mock for most firmwares, or the dedicated iNav
- * MSP mock (name-based settings round-trip) for an iNav vehicle. */
-type DemoProtocol = MockProtocol | INavMockProtocol;
-
-function createDemoProtocol(firmware: string | undefined): DemoProtocol {
-  if (firmware === "inav-plane") {
-    return new INavMockProtocol({
-      vehicleClass: "plane",
-      safehomes: [{ index: 0, enabled: true, lat: 12.9212, lon: 77.5938 }, { index: 1, enabled: true, lat: 12.9176, lon: 77.5979 }],
-      geozones: [
-        { number: 0, type: 1, shape: 1, minAlt: 0, maxAlt: 12000, isSeaLevelRef: false, fenceAction: 3, vertexCount: 4 },
-        { number: 1, type: 0, shape: 0, minAlt: 0, maxAlt: 0, isSeaLevelRef: false, fenceAction: 1, vertexCount: 2 },
-      ],
-      geozoneVertices: [
-        { geozoneId: 0, vertexIdx: 0, lat: 12.9150, lon: 77.5900 }, { geozoneId: 0, vertexIdx: 1, lat: 12.9150, lon: 77.6010 },
-        { geozoneId: 0, vertexIdx: 2, lat: 12.9250, lon: 77.6010 }, { geozoneId: 0, vertexIdx: 3, lat: 12.9250, lon: 77.5900 },
-        { geozoneId: 1, vertexIdx: 0, lat: 12.9225, lon: 77.5982, radius: 12000 },
-      ],
-    });
-  }
-  return new MockProtocol((firmware as ConstructorParameters<typeof MockProtocol>[0]) ?? "ardupilot-copter");
-}
+import { createDemoProtocol, type DemoProtocol } from "./engine-protocol";
 import { MockTransport } from "./mock-transport";
 import { BOOT_MESSAGES } from "./status-messages";
 import { emitSelectedDroneTelemetry } from "./engine-telemetry";
@@ -119,11 +97,12 @@ class MockFlightEngine {
       let missionTotal = 0;
       if (path && path.length >= 2 && protocol instanceof MockProtocol) {
         const homeSlot = holdsHomeSlot(protocol);
-        const items = pathMissionItems(path, homeSlot);
+        const takeoff = !isSurfaceVehicle(cfg.firmware);
+        const items = pathMissionItems(path, homeSlot, takeoff);
         protocol.loadMission(items);
         const flying = cfg.status === "in_mission";
         protocol.flight.init({ armed: flying, airborne: flying, mode: cfg.flightMode });
-        for (let i = 0; i < path.length; i++) missionSeqs.push(missionSeqForTarget(path, i, homeSlot));
+        for (let i = 0; i < path.length; i++) missionSeqs.push(missionSeqForTarget(path, i, homeSlot, takeoff));
         missionTotal = items.length - (homeSlot ? 1 : 0);
       }
 
@@ -374,12 +353,8 @@ class MockFlightEngine {
         }
         pos = state.offPath;
       }
-      if (flight) {
-        flight.missionProgress = {
-          seq: state.missionSeqs[(state.currentWaypointIdx + 1) % path.length],
-          total: state.missionTotal,
-        };
-      }
+      const missionSeq = state.missionSeqs[(state.currentWaypointIdx + 1) % path.length];
+      if (flight) flight.missionProgress = { seq: missionSeq, total: state.missionTotal };
 
       if (pos.alt > state.loopMaxAlt) state.loopMaxAlt = pos.alt;
       if (state.tickCount % 10 === 0) { state.loopTrail.push([pos.lat, pos.lon]); }
@@ -391,16 +366,19 @@ class MockFlightEngine {
       const prevHeading =
         registry.getEntry(nid(cfg.id))?.fc.position?.heading ?? pos.heading;
       const headingDelta = pos.heading - prevHeading;
-      const roll = Math.max(-30, Math.min(30, headingDelta * 0.5));
+      // A vehicle on the ground or the water stays level and has no airspeed.
+      const surface = isSurfaceVehicle(cfg.firmware);
+      const maxRoll = surface ? 5 : 30;
+      const roll = Math.max(-maxRoll, Math.min(maxRoll, headingDelta * 0.5));
       const climbSign = phase === "path" ? Math.sign(nextWp.alt - wp.alt) : 0;
-      const pitch = phase === "hold" ? 0 : climbSign > 0 ? -5 : climbSign < 0 ? 5 : -2;
+      const pitch = surface || phase === "hold" ? 0 : climbSign > 0 ? -5 : climbSign < 0 ? 5 : -2;
 
       const droneUpdate: Partial<FleetDrone> = {
         lastHeartbeat: now,
         position: {
           timestamp: now, lat: pos.lat + jitterLat, lon: pos.lon + jitterLon,
           alt: DEMO_SITE_ELEVATION_M + pos.alt, relativeAlt: pos.alt, heading: pos.heading,
-          groundSpeed: speed, airSpeed: speed * 1.05,
+          groundSpeed: speed, airSpeed: surface ? 0 : speed * 1.05,
           climbRate,
           // Velocity along the course, NED: the track the drone is flying.
           vn: speed * Math.cos((pos.heading * Math.PI) / 180),
@@ -453,7 +431,7 @@ class MockFlightEngine {
         state.statusMessageTick = emitSelectedDroneTelemetry({
           tickCount: state.tickCount, protocol: state.protocol,
           droneUpdate, pos, roll, pitch, headingDelta, battery: state.battery, speed, climbRate,
-          pathIndex: cfg.pathIndex, currentWaypointIdx: state.currentWaypointIdx,
+          pathIndex: cfg.pathIndex, currentWaypointIdx: state.currentWaypointIdx, missionSeq,
           pathProgress: state.pathProgress, segmentDistances: state.segmentDistances,
           statusMessageTick: state.statusMessageTick, rcChannels,
         });

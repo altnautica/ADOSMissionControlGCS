@@ -56,6 +56,7 @@ const words = createTranslator({ locale: "en", messages, namespace: "fcCalibrati
 
 function makeManager(): SubsManager {
   return {
+    drone: null,
     subsRef: { current: new Map() },
     timeoutRef: { current: new Map() },
     words,

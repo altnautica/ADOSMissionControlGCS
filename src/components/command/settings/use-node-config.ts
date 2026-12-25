@@ -53,6 +53,7 @@ import { flattenConfigSchema, type ConfigSchema } from "@/lib/agent/config-schem
 import type { ConfigChange } from "@/lib/agent/config-write";
 import {
   AgentHttpError,
+  AgentWriteRefusal,
   describeAgentError,
   type ArmedOverrideOptions,
 } from "@/lib/agent/agent-client/transport";
@@ -97,6 +98,8 @@ export interface SavedConfig {
   landed: string[];
   /** Why the rest did not land; null when all did. */
   failure: unknown;
+  /** What the node could not apply of the stored values; null when all took. */
+  notApplied: string | null;
   /** The stored values were read back from the node. */
   readBack: boolean;
 }
@@ -134,7 +137,8 @@ export interface NodeConfig {
   refresh: () => Promise<boolean>;
   /** Write a single dot-path key. Throws with the agent's error message when
    * the agent rejects the value, and when it could not write its config file
-   * (`persisted: false`), naming the node's reason. */
+   * (`persisted: false`), naming the node's reason. Also throws, after the
+   * read-back, when the value is stored but the node could not apply it. */
   setValue: SetConfigValue;
   setValues: SetConfigValues;
   /** What each key takes, or null until (or unless) the node says. */
@@ -287,7 +291,7 @@ export function useNodeConfig(
 
   const setValues = useCallback<SetConfigValues>(
     async (changes, opts) => {
-      const { landed, failure, radioRestartPending } = await writeConfigChanges(access, changes, opts);
+      const { landed, failure, radioRestartPending, notApplied } = await writeConfigChanges(access, changes, opts);
       if (nodeDeviceId !== null) {
         usePendingRestartStore.getState().note(nodeDeviceId, leaves, landed, radioRestartPending);
       }
@@ -295,7 +299,7 @@ export function useNodeConfig(
       // guess, over the proxy exactly as over the direct client. `refresh`
       // skips it when the surface has moved to another node meanwhile, so this
       // node's answer never lands on the next node's page.
-      return { landed, failure, readBack: landed.length > 0 && (await refresh()) };
+      return { landed, failure, notApplied, readBack: landed.length > 0 && (await refresh()) };
     },
     [access, refresh, leaves, nodeDeviceId],
   );
@@ -304,9 +308,12 @@ export function useNodeConfig(
     async (key, value, opts) => {
       const saved = await setValues([{ key, value }], opts);
       if (saved.failure !== null) throw saved.failure;
+      if (saved.notApplied !== null) {
+        throw new AgentWriteRefusal(t("savedNotApplied", { reason: saved.notApplied }));
+      }
       return saved.readBack;
     },
-    [setValues],
+    [setValues, t],
   );
 
   return {

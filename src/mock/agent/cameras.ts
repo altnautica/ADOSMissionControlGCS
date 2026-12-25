@@ -32,6 +32,7 @@ const MOCK_CAMERA_ROSTER: RosterCamera[] = [
     match: { usb: "046d:0825" },
     fov_deg: 78,
     mount_pitch_deg: 0,
+    calibrated: true,
   },
   {
     id: "belly",
@@ -54,6 +55,7 @@ const MOCK_CAMERA_ROSTER: RosterCamera[] = [
     match: { usb: "1bcf:2c99" },
     fov_deg: 120,
     mount_pitch_deg: -90,
+    calibrated: true,
     // Captured by the vision engine for mapping, triggered by the FC.
     capture: true,
     format: "gray8",
@@ -101,6 +103,7 @@ const MOCK_CAMERA_ROSTER: RosterCamera[] = [
     match: null,
     fov_deg: null,
     mount_pitch_deg: null,
+    calibrated: false,
   },
   {
     id: "rear-thermal",
@@ -121,6 +124,7 @@ const MOCK_CAMERA_ROSTER: RosterCamera[] = [
     match: { usb: "1e4e:0100" },
     fov_deg: null,
     mount_pitch_deg: null,
+    calibrated: false,
   },
 ];
 

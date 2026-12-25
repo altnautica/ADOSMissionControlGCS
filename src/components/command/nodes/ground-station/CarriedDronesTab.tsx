@@ -34,7 +34,8 @@ const CARRIED_FLEET_EQUAL = fleetFieldsEqual(["name", "directDeviceId"]);
 /** Beyond this, a peer decode is history rather than a live link. */
 const HEARD_FRESH_MS = 60_000;
 
-function ageLabel(
+/** How long ago a peer was heard (`at`, epoch ms); `t` reads this tab's catalogue. */
+export function ageLabel(
   at: number | null,
   now: number,
   t: (k: string, v?: Record<string, string | number>) => string,

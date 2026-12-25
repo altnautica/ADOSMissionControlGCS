@@ -119,7 +119,7 @@ export function subscribePx4CalStatus(
       if (s) s((prev) => prev.status !== "in_progress" ? prev : { ...INITIAL_STATE, status: "success", progress: 100, message: text, needsReboot: ["accel", "compass", "level"].includes(px4CalActiveTypeRef.current ?? "") });
       const label = px4CalActiveTypeRef.current ?? "PX4";
       notify(label, true);
-      useDiagnosticsStore.getState().logCalibration(px4CalActiveTypeRef.current ?? "px4", "success");
+      useDiagnosticsStore.getState().logCalibration(px4CalActiveTypeRef.current ?? "px4", "success", manager.drone);
       clearActiveTimeout();
       setPx4CalActiveType(null);
       return;
@@ -134,7 +134,7 @@ export function subscribePx4CalStatus(
       if (s) s((prev) => ({ ...prev, status: "error", message: text, waitingForConfirm: false }));
       const label = px4CalActiveTypeRef.current ?? "PX4";
       notify(label, false);
-      useDiagnosticsStore.getState().logCalibration(px4CalActiveTypeRef.current ?? "px4", "failed");
+      useDiagnosticsStore.getState().logCalibration(px4CalActiveTypeRef.current ?? "px4", "failed", manager.drone);
       clearActiveTimeout();
       setPx4CalActiveType(null);
       return;

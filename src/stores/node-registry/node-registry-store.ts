@@ -39,6 +39,7 @@ import type {
   NodeConnection,
   NodeEntry,
   NodeFc,
+  NodeLostLink,
   NodePresence,
   PresenceSource,
 } from "./types";
@@ -71,7 +72,8 @@ export interface NodeRegistryActions {
   /**
    * Attach a flight controller (by its drone-manager managed id) to a node.
    * Creates the entry if absent. While attached the entry survives GC even
-   * with zero presence sources (a direct-USB FC has no agent presence).
+   * with zero presence sources (a direct-USB FC has no agent presence). Ends a
+   * lost link; a flight it cut off goes on with its own arm time.
    */
   attachFc: (nodeId: string, managedId: string) => void;
 
@@ -82,6 +84,12 @@ export interface NodeRegistryActions {
    * the node then has no presence sources it is garbage-collected.
    */
   detachFc: (nodeId: string) => void;
+
+  /** Record that `nodeId`'s session closed because its link was lost. */
+  noteLostLink: (nodeId: string, lostLink: NodeLostLink) => void;
+
+  /** Forget a lost link: the operator let the drone go. */
+  clearLostLink: (nodeId: string) => void;
 
   /** Merge a connection patch (transport, mavlinkUrl, fcConnected) for a node. */
   updateConnection: (
@@ -182,7 +190,16 @@ export const useNodeRegistryStore = create<NodeRegistryStore>((set, get) => ({
     set((state) => ({
       nodes: applyToEntry(state.nodes, nodeId, (entry) => ({
         ...entry,
-        fc: { ...entry.fc, managedId },
+        fc: {
+          ...entry.fc,
+          managedId,
+          // Not "disarmed" and not unheard-of: the first heartbeat back says
+          // where the aircraft is, and is not a transition anyone observed.
+          ...(entry.lostLink?.armedAtLoss
+            ? { armState: "unknown" as const, armedAt: entry.lostLink.armedAt }
+            : {}),
+        },
+        lostLink: undefined,
       })),
       lastUpdate: Date.now(),
     })),
@@ -195,6 +212,24 @@ export const useNodeRegistryStore = create<NodeRegistryStore>((set, get) => ({
           ...entry,
           fc: { managedId: null },
         })),
+        lastUpdate: Date.now(),
+      };
+    }),
+
+  noteLostLink: (nodeId, lostLink) =>
+    set((state) => {
+      if (!state.nodes[nodeId]) return state;
+      return {
+        nodes: applyToEntry(state.nodes, nodeId, (entry) => ({ ...entry, lostLink })),
+        lastUpdate: Date.now(),
+      };
+    }),
+
+  clearLostLink: (nodeId) =>
+    set((state) => {
+      if (!state.nodes[nodeId]?.lostLink) return state;
+      return {
+        nodes: applyToEntry(state.nodes, nodeId, (entry) => ({ ...entry, lostLink: undefined })),
         lastUpdate: Date.now(),
       };
     }),

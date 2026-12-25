@@ -10,6 +10,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { usePlanVehicleProfile } from "@/hooks/use-plan-profile";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useMissionStore } from "@/stores/mission-store";
 import { planWireSettings } from "@/stores/mission-transfer";
@@ -37,6 +38,7 @@ export function useMissionUploadStatus(): ReceiptStatus {
   // The transit altitude adds legs to what an upload sends.
   const transitAltM = useMissionStore((s) => s.transitAltM);
   const plannedHome = useMissionStore((s) => s.plannedHome);
+  const vehicleProfile = usePlanVehicleProfile();
   // The expansion reads the planner defaults, so a change to them changes
   // what an upload would send.
   const defaultFrame = usePlannerStore((s) => s.defaultFrame);
@@ -44,8 +46,8 @@ export function useMissionUploadStatus(): ReceiptStatus {
   return useMemo(() => {
     void defaultFrame;
     void defaultSpeed;
-    return receiptStatus(receipt, missionContentHash(waypoints, planWireSettings({ transitAltM, plannedHome })));
-  }, [receipt, waypoints, transitAltM, plannedHome, defaultFrame, defaultSpeed]);
+    return receiptStatus(receipt, missionContentHash(waypoints, planWireSettings({ transitAltM, plannedHome, vehicleProfile })));
+  }, [receipt, waypoints, transitAltM, plannedHome, vehicleProfile, defaultFrame, defaultSpeed]);
 }
 
 export function useFenceUploadStatus(): ReceiptStatus {

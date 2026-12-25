@@ -17,7 +17,7 @@
 import { loadRecordingFrames, listRecordings } from "@/lib/telemetry-recorder";
 import type { TelemetryFrame, TelemetryRecording } from "@/lib/telemetry-recorder";
 import { useTelemetryStore } from "@/stores/telemetry-store";
-import { useTrailStore } from "@/stores/trail-store";
+import { REPLAY_TRAIL_ID, useTrailStore } from "@/stores/trail-store";
 import { useDroneManager } from "@/stores/drone-manager";
 
 // ── Types ────────────────────────────────────────────────────
@@ -172,14 +172,15 @@ function dispatchFrame(frame: TelemetryFrame): void {
 function pushTrailPoint(data: unknown): void {
   const d = data as { lat?: unknown; lon?: unknown; relativeAlt?: unknown };
   if (typeof d.lat !== "number" || typeof d.lon !== "number") return;
-  if (d.lat === 0 && d.lon === 0) return;
-  useTrailStore.getState().pushPoint(d.lat, d.lon, typeof d.relativeAlt === "number" ? d.relativeAlt : undefined);
+  useTrailStore
+    .getState()
+    .pushPoint(REPLAY_TRAIL_ID, d.lat, d.lon, typeof d.relativeAlt === "number" ? d.relativeAlt : undefined);
 }
 
 /** Empty the stores replay writes, so a fresh position starts clean. */
 function clearReplayStores(): void {
   useTelemetryStore.getState().clear();
-  useTrailStore.getState().clear();
+  useTrailStore.getState().clear(REPLAY_TRAIL_ID);
 }
 
 /**

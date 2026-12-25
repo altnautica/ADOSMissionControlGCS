@@ -132,18 +132,20 @@ export function decodeAgentCommandOutcome(body: unknown): AgentCommandOutcome {
 /**
  * Run one named command on the agent's command route and return the vehicle's
  * acknowledgement. Rejects when the agent itself refuses (no FC link, unknown
- * command, unreachable host).
+ * command, unreachable host) or gives no answer within `timeoutMs`, which
+ * also drops the request.
  */
 export async function runCommand(
   ctx: RequestContext,
   cmd: string,
   args?: unknown[],
+  timeoutMs: number = COMMAND_TIMEOUT_MS,
 ): Promise<AgentCommandOutcome> {
   const route = AGENT_ROUTES.postCommand;
   const body = await agentRequest(ctx, route.path, {
     method: "POST",
     body: JSON.stringify({ cmd, args: args ?? [] }),
-    timeoutMs: COMMAND_TIMEOUT_MS,
+    timeoutMs,
     schema: route.response,
     allowSchemaFallback: true,
   });

@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useDiagnosticsStore } from '@/stores/diagnostics-store';
 
+const DRONE = { id: 'a', name: 'Alpha' };
+
 /**
  * logMessage runs on every inbound frame regardless of whether the rate panel
  * is mounted (updateRates only runs while it is open). The per-message
@@ -90,7 +92,7 @@ describe('diagnostics-store re-render + immutability', () => {
 
   it('bumps _version on logEvent and appends the event timeline', async () => {
     const before = useDiagnosticsStore.getState()._version;
-    useDiagnosticsStore.getState().logEvent('arm', 'armed');
+    useDiagnosticsStore.getState().logEvent('arm', 'armed', DRONE);
     const timeline = useDiagnosticsStore.getState().eventTimeline.toArray();
     expect(timeline.length).toBe(1);
     expect(timeline[0].type).toBe('arm');
@@ -99,28 +101,50 @@ describe('diagnostics-store re-render + immutability', () => {
   });
 
   it('does not mutate the live connectionLog array before copying', () => {
-    useDiagnosticsStore.getState().logConnection('connect', 'serial');
+    useDiagnosticsStore.getState().logConnection('connect', 'serial', DRONE);
     // A held reference from before the mutation must not see the new entry:
     // the fix copies first, then pushes.
     const ref = useDiagnosticsStore.getState().connectionLog;
     const refLen = ref.length;
-    useDiagnosticsStore.getState().logConnection('error', 'link lost');
+    useDiagnosticsStore.getState().logConnection('error', 'link lost', DRONE);
     expect(ref.length).toBe(refLen);
     expect(useDiagnosticsStore.getState().connectionLog.length).toBe(refLen + 1);
   });
 
   it('caps connectionLog at MAX_CONNECTION_LOG (500)', () => {
     for (let i = 0; i < 600; i++) {
-      useDiagnosticsStore.getState().logConnection('error', `err ${i}`);
+      useDiagnosticsStore.getState().logConnection('error', `err ${i}`, DRONE);
     }
     expect(useDiagnosticsStore.getState().connectionLog.length).toBe(500);
   });
 
+  it('times each drone from its own connect, and an added link does not restart it', () => {
+    vi.useFakeTimers();
+    try {
+      const other = { id: 'b', name: 'Bravo' };
+      const log = useDiagnosticsStore.getState().logConnection;
+      vi.setSystemTime(10_000);
+      log('connect', 'Connected', DRONE);
+      vi.setSystemTime(40_000);
+      log('connect', 'Connected', other);
+      log('link_added', 'Added link (serial)', DRONE);
+      log('link_removed', 'Removed link 2', DRONE);
+      vi.setSystemTime(70_000);
+      log('disconnect', 'Disconnected', DRONE);
+      log('disconnect', 'Disconnected', other);
+
+      const ended = useDiagnosticsStore.getState().connectionLog.filter((e) => e.type === 'disconnect');
+      expect(ended.map((e) => [e.drone.name, e.durationMs])).toEqual([['Alpha', 60_000], ['Bravo', 30_000]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('copies before mutating calibrationHistory', () => {
-    useDiagnosticsStore.getState().logCalibration('mag', 'success');
+    useDiagnosticsStore.getState().logCalibration('mag', 'success', DRONE);
     const ref = useDiagnosticsStore.getState().calibrationHistory;
     const refLen = ref.length;
-    useDiagnosticsStore.getState().logCalibration('mag', 'failed');
+    useDiagnosticsStore.getState().logCalibration('mag', 'failed', DRONE);
     expect(ref.length).toBe(refLen);
     expect(useDiagnosticsStore.getState().calibrationHistory.length).toBe(refLen + 1);
   });

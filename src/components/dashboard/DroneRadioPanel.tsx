@@ -23,7 +23,7 @@ import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { WifiPowersaveCard } from "@/components/hardware/network/WifiPowersaveCard";
 import { BROWNOUT_TX_FLOOR_DBM, DEFAULT_TX_MAX_DBM } from "@/components/hardware/radio/constants";
-import { linkStateReach } from "@/components/hardware/radio/labels";
+import { linkStateReach } from "@/lib/nodes/radio-reach";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { LinkHealthCard } from "@/components/hardware/radio/LinkHealthCard";
 import { LinkTuning } from "@/components/hardware/radio/LinkTuning";

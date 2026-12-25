@@ -1,12 +1,14 @@
+import type { ModelDownloadState } from "@/lib/agent/agent-api.generated";
 import type { ModelFitReason } from "@/lib/vision/model-filter";
 
 export const POLL_INTERVAL_MS = 1500;
 /** A download with no progress and no answer for this long has failed. */
 export const DOWNLOAD_STALL_MS = 180_000;
-export const TERMINAL_STATES = new Set(["complete", "error", "idle"]);
+/** The agent's download states that end a download. */
+export const TERMINAL_STATES: ReadonlySet<ModelDownloadState> = new Set(["completed", "failed", "idle"]);
 
 export interface DownloadState {
-  state: string;
+  state: ModelDownloadState;
   percent: number;
 }
 

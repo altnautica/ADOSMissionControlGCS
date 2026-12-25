@@ -8,7 +8,7 @@
  *
  * Frames: `{kind: "pose"|"scan"|"nav"|"follow"|"map", ts_ms, data}` carry the
  * source payload verbatim; `{kind: "follow_event", topic, data}` carries a
- * discrete `follow.reacquired` / `follow.lost`; `{kind: "keepalive"}` is
+ * discrete `follow.reacquired` / `follow.lost` / `follow.stopped`; `{kind: "keepalive"}` is
  * consumed by the socket loop.
  *
  * @license GPL-3.0-only
@@ -31,6 +31,7 @@ import {
 } from "@/lib/hud/cockpit-frames";
 import { clearFrames, putFrame } from "@/lib/cockpit/layers/frame-store";
 import { setViewLeaseSender, viewDemand } from "@/lib/cockpit/layers/view-lease";
+import { FOLLOW_STOPPED_SHOW_MS } from "@/lib/hud/follow-words";
 
 import {
   parseFollowEvent,
@@ -54,7 +55,7 @@ export type NavFrame =
   | { kind: "nav"; data: NavState }
   | { kind: "follow"; data: FollowState }
   | { kind: "map"; data: MapStatus }
-  | { kind: "follow_event"; data: FollowEvent }
+  | { kind: "follow_event"; data: FollowEvent; tsMs?: number }
   | { kind: "pilot"; data: PilotState; raw: unknown }
   | { kind: "obstacles"; data: ObstaclesFrame }
   | { kind: "ar"; data: ArFrame }
@@ -65,7 +66,7 @@ export type NavFrame =
  * malformed payloads. */
 export function parseNavFrame(raw: unknown): NavFrame | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const f = raw as { kind?: unknown; data?: unknown; topic?: unknown };
+  const f = raw as { kind?: unknown; data?: unknown; topic?: unknown; ts_ms?: unknown };
   switch (f.kind) {
     case "pose": {
       const data = parseNavPose(f.data);
@@ -89,7 +90,7 @@ export function parseNavFrame(raw: unknown): NavFrame | null {
     }
     case "follow_event": {
       const data = parseFollowEvent(f.topic, f.data);
-      return data ? { kind: "follow_event", data } : null;
+      return data ? { kind: "follow_event", data, ...(typeof f.ts_ms === "number" ? { tsMs: f.ts_ms } : {}) } : null;
     }
     case "pilot": {
       const data = parsePilotState(f.data);
@@ -138,7 +139,7 @@ export function ingestNavFrame(droneId: string, frame: NavFrame, at: number = Da
       s.setMap(droneId, frame.data, at);
       break;
     case "follow_event":
-      s.pushFollowEvent(droneId, frame.data, at);
+      s.pushFollowEvent(droneId, frame.data, at, frame.tsMs);
       break;
     case "pilot":
       s.setPilot(droneId, frame.data, at, frame.raw);
@@ -169,11 +170,28 @@ export function navStatusViewQuery(droneId: string): string | null {
 }
 
 /**
- * One fallback poll of `GET /api/v1/nav/status`: every kind present is
- * ingested as if it had arrived on the stream, stamped with its age on the
- * drone (`age_ms`) so a stale value never reads as fresh. The `?view=` query
- * carries the view lease, so the drone computes the same overlays it would
- * for a stream client. Resolves false on any failure.
+ * Ingest one `GET /api/v1/nav/status` body: every kind present as if it had
+ * arrived on the stream, stamped with its age on the drone (`age_ms`) so a
+ * stale value never reads as fresh. False for a body that is not one.
+ */
+export function ingestNavStatus(droneId: string, raw: unknown, now: number): boolean {
+  if (typeof raw !== "object" || raw === null) return false;
+  for (const [kind, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (kind === "view_demand" || typeof entry !== "object" || entry === null) continue;
+    const e = entry as { ts_ms?: unknown; age_ms?: unknown; topic?: unknown; data?: unknown };
+    const age = typeof e.age_ms === "number" && e.age_ms >= 0 ? e.age_ms : 0;
+    // The newest event is served for as long as nothing newer happens.
+    if (kind === "follow_event" && age > FOLLOW_STOPPED_SHOW_MS) continue;
+    const frame = parseNavFrame({ kind, ts_ms: e.ts_ms, topic: e.topic, data: e.data });
+    if (frame) ingestNavFrame(droneId, frame, now - age);
+  }
+  return true;
+}
+
+/**
+ * One fallback poll of `GET /api/v1/nav/status`. The `?view=` query carries the
+ * view lease, so the drone computes the same overlays it would for a stream
+ * client. Resolves false on any failure.
  */
 export async function pollNavStatus(
   ctx: RequestContext,
@@ -184,17 +202,7 @@ export async function pollNavStatus(
   const view = navStatusViewQuery(droneId);
   const path = view ? `/api/v1/nav/status?view=${encodeURIComponent(view)}` : "/api/v1/nav/status";
   try {
-    const raw = await gsRequest<unknown>(ctx, path, { signal });
-    if (typeof raw !== "object" || raw === null) return false;
-    for (const [kind, entry] of Object.entries(raw as Record<string, unknown>)) {
-      if (kind === "view_demand" || typeof entry !== "object" || entry === null) continue;
-      const e = entry as { ts_ms?: unknown; age_ms?: unknown; data?: unknown };
-      const frame = parseNavFrame({ kind, ts_ms: e.ts_ms, data: e.data });
-      if (!frame) continue;
-      const age = typeof e.age_ms === "number" && e.age_ms >= 0 ? e.age_ms : 0;
-      ingestNavFrame(droneId, frame, now() - age);
-    }
-    return true;
+    return ingestNavStatus(droneId, await gsRequest<unknown>(ctx, path, { signal }), now());
   } catch {
     return false;
   }

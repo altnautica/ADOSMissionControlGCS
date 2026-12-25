@@ -35,7 +35,7 @@ import {
   type TrackSample,
 } from "@/lib/vision/target-lead";
 import { DETECTION_STALE_MS } from "@/stores/vision-detections-store";
-import { useSelectedTargetStore } from "@/stores/selected-target-store";
+import { useShownDesignation } from "@/hooks/use-shown-designation";
 import { useCockpitMarksStore } from "@/stores/cockpit-marks-store";
 
 /** Stable mark-source id (one owner of the lead marks). */
@@ -45,14 +45,13 @@ const LEAD_COLOR = "var(--hud-lead)";
 
 export function useTargetLead(droneId: string): void {
   const batch = useDisplayedDetectionBatch(droneId);
-  const designated = useSelectedTargetStore((s) => s.designated);
+  const here = useShownDesignation(droneId, batch?.cameraId);
   const setMarks = useCockpitMarksStore((s) => s.setMarks);
   const clearSource = useCockpitMarksStore((s) => s.clearSource);
 
   const historyRef = useRef<TrackSample[]>([]);
   const trackRef = useRef<string | null>(null);
 
-  const here = designated && designated.droneId === droneId ? designated : null;
   // The lead is drawn over the displayed video, so only a target designated on
   // the displayed camera gets one. Track ids repeat across cameras: identity is
   // (camera, track).

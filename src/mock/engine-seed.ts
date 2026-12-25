@@ -13,6 +13,8 @@ import {
   DEMO_WORKSTATION,
   DEMO_GROUND_STATION,
   DEMO_GROUND_STATION_DIRECT,
+  firmwareMeta,
+  isSurfaceVehicle,
   type DemoDroneConfig,
 } from "./drones";
 import { DEMO_VISOR } from "./demo-seed/visor";
@@ -134,12 +136,13 @@ export function seedDemoNodes(now: number): void {
  */
 function seedTelemetry(cfg: DemoDroneConfig, now: number): Partial<NodeFc> {
   const armed = cfg.status === "in_mission";
-  const alt = armed ? 50 : 0;
+  const alt = armed && !isSurfaceVehicle(cfg.firmware) ? 50 : 0;
   return {
     status: cfg.status,
     flightMode: cfg.flightMode,
     armState: armed ? "armed" : "disarmed",
     healthScore: cfg.healthScore,
+    frameType: firmwareMeta(cfg.firmware).frameType,
     lastHeartbeat: now,
     position: {
       timestamp: now,

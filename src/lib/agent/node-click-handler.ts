@@ -131,7 +131,7 @@ export async function selectNode(
   // command lane resolver) so this decision never drifts with what the
   // resolver reports once a live session exists.
   //
-  // `RelayedMavlinkBridge` opens the FC link in the background, independent of
+  // The session supervisor (`lib/fc/session`) opens the FC link in the background, independent of
   // selection, so the relay connect deliberately skips the `mavlinkUrl`
   // derivation (`{ relay: true }`) — that URL would name the ground station.
   if (node.isRelayed) {

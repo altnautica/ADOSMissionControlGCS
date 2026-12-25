@@ -11,16 +11,20 @@
  *
  * Leases are shared per (drone, camera): every view in this window counts as
  * one holder of a single lease, so one view closing never drops the lease
- * another view still needs. The call goes over the drone's direct LAN link
- * with its pairing key, the same reach as designate; a drone without one
- * reports `no-link` and holds nothing.
+ * another view still needs. The call takes the same reach as designate: the
+ * drone's own address with its pairing key, else its ground station's relay; a
+ * drone with neither reports `no-link` and holds nothing.
  *
  * @license GPL-3.0-only
  */
 
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
-import { resolveLocalAgentForDrone, type ResolvedLocalAgent } from "@/lib/agent/resolve-agent";
-import { VisionAgentClient, VisionAgentError } from "@/lib/agent/vision-client";
+import { VisionAgentError } from "@/lib/agent/vision-client";
+import {
+  resolveNodeAgentReach,
+  visionClientForReach,
+  type NodeAgentReach,
+} from "@/lib/plugins/node-agent-reach";
 
 /** Lease renewal period. */
 export const DEMAND_RENEW_MS = 2000;
@@ -77,8 +81,8 @@ interface Lease {
   status: DetectionDemandStatus;
   listeners: Set<(status: DetectionDemandStatus) => void>;
   timer: number | undefined;
-  /** The agent the last lease request went to: the release goes there too. */
-  agent: ResolvedLocalAgent | null;
+  /** Where the last lease request went: the release goes there too. */
+  reach: NodeAgentReach | null;
   /** The request in flight, so a release is sent after it, never before. */
   inflight: Promise<void>;
 }
@@ -103,14 +107,14 @@ function setStatus(lease: Lease, status: DetectionDemandStatus): void {
 
 async function renew(lease: Lease): Promise<void> {
   if (leases.get(keyOf(lease)) !== lease) return;
-  const agent = resolveLocalAgentForDrone(deviceIdFromNodeId(lease.droneId) ?? lease.droneId);
-  if (!agent) {
+  const reach = resolveNodeAgentReach(deviceIdFromNodeId(lease.droneId) ?? lease.droneId);
+  if (!reach) {
     setStatus(lease, "no-link");
     return;
   }
-  lease.agent = agent;
+  lease.reach = reach;
   try {
-    const reply = await new VisionAgentClient(agent.agentUrl, agent.apiKey).requestDetection(
+    const reply = await visionClientForReach(reach).requestDetection(
       lease.cameraId,
       DEMAND_HOLD_S,
       DEMAND_OWNER,
@@ -141,10 +145,10 @@ function release(lease: Lease): void {
   leases.delete(key);
   lease.listeners.clear();
   const done = lease.inflight.then(async () => {
-    const agent = lease.agent;
-    if (!agent || lease.status === "unsupported") return;
+    const reach = lease.reach;
+    if (!reach || lease.status === "unsupported") return;
     try {
-      await new VisionAgentClient(agent.agentUrl, agent.apiKey).requestDetection(
+      await visionClientForReach(reach).requestDetection(
         lease.cameraId,
         0,
         DEMAND_OWNER,
@@ -182,7 +186,7 @@ export function holdDetectionDemand(
       status: "pending",
       listeners: new Set(),
       timer: undefined,
-      agent: null,
+      reach: null,
       // A lease taken again right after a release renews only once that
       // release landed, so the release never cancels the new lease.
       inflight: releasing.get(key) ?? Promise.resolve(),

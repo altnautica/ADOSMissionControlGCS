@@ -20,7 +20,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { useToast } from "@/components/ui/toast";
-import { specOrAppText } from "@/lib/cockpit/spec-strings";
+import { specOrAppText, type AppTranslator } from "@/lib/cockpit/spec-strings";
 import { setSkillNotifier } from "@/lib/skills";
 
 /**
@@ -28,6 +28,11 @@ import { setSkillNotifier } from "@/lib/skills";
  * already a sentence and is shown as-is.
  */
 const KEY_SHAPE = /^[\w.-]+\.[\w.-]+$/;
+
+/** A dispatcher message as the operator reads it: a key's text, or the sentence itself. */
+export function skillMessageText(t: AppTranslator, message: string): string {
+  return KEY_SHAPE.test(message) ? specOrAppText(t, message) : message;
+}
 
 /** Route dispatcher notifications through the live toast host. */
 export function useSkillToastBridge(): void {
@@ -45,10 +50,7 @@ export function useSkillToastBridge(): void {
 
   useEffect(() => {
     setSkillNotifier((message, status) => {
-      const text = KEY_SHAPE.test(message)
-        ? specOrAppText(tRef.current, message)
-        : message;
-      toastRef.current(text, status ?? "info");
+      toastRef.current(skillMessageText(tRef.current, message), status ?? "info");
     });
   }, []);
 }

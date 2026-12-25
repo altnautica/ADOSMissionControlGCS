@@ -25,6 +25,7 @@ import { useBatteryBand, type BatteryBand } from "@/lib/battery-bands";
 import { useClockTick } from "@/lib/agent/freshness";
 import { useClockStore } from "@/stores/clock-store";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { linkStateFromHeartbeat, type LinkState } from "../band/link-state";
 import { formatElapsed } from "../band/format";
 import { useBandReserve } from "../band/use-band-reserve";
@@ -82,14 +83,20 @@ export function BatteryCell({ droneId, short = false }: { droneId: string; short
   const name = specString("cockpit.status.source.battery");
   const full = left === null ? `${name} ${pctText}` : `${name} ${pctText}, ${reserveText(left, false)}`;
   return (
-    <div className="fs-cell fs-batt" data-testid="fs-battery" title={full} aria-label={full}>
+    <div
+      className="fs-cell fs-batt"
+      data-testid="fs-battery"
+      data-stale={pct === null ? "true" : undefined}
+      title={full}
+      aria-label={full}
+    >
       <span className="fs-gauge" aria-hidden="true">
         <i style={{ width: `${pct ?? 0}%`, background: color }} />
         {reserve && (
           <b className="fs-reserve" data-testid="fs-battery-reserve" style={{ left: `${reserve.reservePct}%` }} />
         )}
       </span>
-      <span className="fs-val" style={band && band !== "good" ? { color } : undefined}>
+      <span className="fs-val" style={band === "good" ? undefined : { color }}>
         {pctText}
       </span>
       {left !== null && (
@@ -167,8 +174,13 @@ export function LinkCell(props: { droneId: string; detail: boolean; inMenu?: boo
   const lastHeartbeat = useDroneStore((s) => s.lastHeartbeat);
   const polled = useNavStreamStore((s) => s.byDrone[droneId]?.transport === "poll");
   const { signalBars } = deriveHudStatus({ radio }, { armState, flightMode, lastHeartbeat });
-  const link: LinkState = linkStateFromHeartbeat(lastHeartbeat);
-  const { text, severity } = linkAgeView(lastHeartbeat, now);
+  // A session that closed on its own is a lost link at once, however recent
+  // the last frame; the text keeps that frame's age.
+  const closed = useNodeRegistryStore((s) => s.nodes[droneId]?.lostLink !== undefined);
+  const link: LinkState = closed ? "lost" : linkStateFromHeartbeat(lastHeartbeat);
+  const age = linkAgeView(lastHeartbeat, now);
+  const { text } = age;
+  const severity: LinkSeverity = closed ? "critical" : age.severity;
   // At least one bar is lit once a frame has arrived, so the icon carries
   // the age's colour even with no signal reading.
   const bars = signalBars ?? (link === "ok" ? 4 : link === "stale" ? 1 : 0);

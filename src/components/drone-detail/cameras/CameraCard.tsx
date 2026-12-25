@@ -146,6 +146,10 @@ function CameraCardBase({
           {resolution ? <span className="shrink-0">{resolution}</span> : null}
         </div>
 
+        {camera.calibrated === false ? (
+          <p className="text-2xs text-status-warning">{t("card.notCalibrated")}</p>
+        ) : null}
+
         {!locked && !discovered ? (
           // The primary stream is always served: its switch reads on and
           // cannot be turned off.

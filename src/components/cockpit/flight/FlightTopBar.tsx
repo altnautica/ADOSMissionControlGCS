@@ -4,7 +4,8 @@
  * @module cockpit/flight/FlightTopBar
  * @description The flight screen's one top bar (cockpit spec `layout.json`
  * `top_bar`): flight-state chip · status pill · battery · link · navigation
- * source · controller · data-layer level · Full screen · Menu · STOP.
+ * source · controller · Stop swarm (a swarm member only) · data-layer level ·
+ * Full screen · Menu · STOP.
  *
  * The bar never scrolls and never wraps. Full screen, the Menu and STOP sit in a fixed end
  * group, so STOP is always fully visible. When the row runs out of room the
@@ -28,10 +29,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type C
 import { Maximize2, Menu, Minimize2, OctagonX } from "lucide-react";
 
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
-import { activate, buildSkillContext, useSkillRegistry } from "@/lib/skills";
 import { specString } from "@/lib/cockpit/spec-strings";
-import { useDroneManager } from "@/stores/drone-manager";
-import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useUiStore } from "@/stores/ui-store";
 import { FlightStateChip } from "../v2/FlightStateChip";
 import { LayerLevelButton } from "../layers/LayerLevelButton";
@@ -44,10 +42,12 @@ import { SensingChip } from "./SensingChip";
 import { BatteryCell, LinkCell } from "./TopBarCells";
 import { ControllerCell } from "./ControllerCell";
 import { FlightMenu } from "./FlightMenu";
+import { SwarmStopControl } from "@/components/command/swarm-view/SwarmStopControl";
 import { PreflightSheet } from "../PreflightSheet";
 import { useFlightSheet } from "./flight-sheet";
 import { useFlightGrid } from "./flight-context";
 import { rectStyle } from "./flight-grid";
+import { requestStop, STOP_HOLD_MS } from "./request-stop";
 
 /** A top-bar item that may move into the Menu. */
 export type TopBarItem = "controller" | "nav_source" | "link_text" | "link_icon" | "layer_button";
@@ -68,33 +68,7 @@ export function hiddenAt(stage: number): ReadonlySet<TopBarItem> {
 }
 
 const MAX_STAGE = TOP_BAR_OVERFLOW.length;
-const STOP_HOLD_MS = layoutSpec.holds_ms.stop;
 const HIT_MIN = layoutSpec.touch_target.min;
-
-/** The name the stop's confirm names the drone by. */
-function stopTargetName(droneId: string): string {
-  const managed = useDroneManager.getState().drones.get(droneId);
-  if (managed?.name) return managed.name;
-  return useNodeRegistryStore.getState().getEntry(droneId)?.presence?.name ?? droneId;
-}
-
-/**
- * Open the emergency stop's hold-to-confirm, whatever the vehicle state, and
- * hand the confirmed stop to the dispatcher (which re-reads the vehicle and
- * refuses with the reason when it cannot be sent).
- */
-export async function requestStop(droneId: string): Promise<void> {
-  const policy = useSkillRegistry.getState().skills.get("kill")?.confirm;
-  if (!policy) return;
-  const ctx = buildSkillContext(droneId);
-  const confirmed = await ctx.confirm({
-    ...policy,
-    holdMs: STOP_HOLD_MS,
-    values: { ...policy.values, drone: stopTargetName(droneId) },
-  });
-  if (!confirmed) return;
-  await activate("kill", { ...buildSkillContext(droneId), confirm: async () => true });
-}
 
 function FlightTopBarInner({ droneId }: { droneId: string }) {
   const grid = useFlightGrid();
@@ -197,6 +171,8 @@ function FlightTopBarInner({ droneId }: { droneId: string }) {
         </div>
       </div>
       <div className="fs-bar-end">
+        {/* Only while this drone holds a swarm slot; it stops the whole swarm. */}
+        <SwarmStopControl surface="cockpit" droneId={droneId} compact={compact || stage > 0} />
         {!hidden.has("layer_button") && <LayerLevelButton droneId={droneId} iconOnly={compact} />}
         <FullscreenButton />
         <button

@@ -37,6 +37,7 @@ class FakeSocket {
   readyState = 0;
   sent: Record<string, unknown>[] = [];
   onopen: ((ev: Event) => void) | null = null;
+  onmessage: ((ev: MessageEvent) => void) | null = null;
   onclose: ((ev: CloseEvent) => void) | null = null;
   constructor() {
     FakeSocket.last = this;
@@ -46,6 +47,14 @@ class FakeSocket {
   }
   close(): void {
     this.readyState = 3;
+  }
+  /** Open, with the keepalive the agent sends once a second. */
+  accept(): void {
+    this.readyState = FakeSocket.OPEN;
+    this.onopen?.(new Event("open"));
+    setInterval(() => {
+      if (this.readyState === FakeSocket.OPEN) this.onmessage?.({ data: '{"kind":"keepalive"}' } as MessageEvent);
+    }, 1000);
   }
   drop(): void {
     this.readyState = 3;
@@ -72,8 +81,7 @@ beforeEach(async () => {
   });
   conn = connectPilotStream({ droneId: DRONE, agentUrl: "http://agent.test", apiKey: null });
   await vi.advanceTimersByTimeAsync(0);
-  FakeSocket.last.readyState = FakeSocket.OPEN;
-  FakeSocket.last.onopen?.(new Event("open"));
+  FakeSocket.last.accept();
   handlePilotServerFrame(DRONE, {
     kind: "pilot",
     data: { owner: "pilot", control_mode: "ados", armed: true, rc_receiver: "absent" },
@@ -106,13 +114,15 @@ describe("leaving an armed drone with no RC", () => {
     expect(screen.getByText(text.title.replace("{name}", "Hangar Quad"))).toBeTruthy();
     expect(selected()).toBe(DRONE);
 
-    FakeSocket.last.sent = [];
+    const stream = FakeSocket.last;
+    stream.sent = [];
     const sticks = setInterval(() => sendPilotInput([0, 0.5, 0, 0], 0), 20);
     await act(() => vi.advanceTimersByTimeAsync(3000));
     clearInterval(sticks);
     // Stick frames stand in for the heartbeat; with the sticks idle it beats.
     act(() => usePilotLinkStore.getState().set({ streaming: false }));
     await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(FakeSocket.last).toBe(stream);
     const ops = FakeSocket.last.sent.map((f) => f.op);
     expect(ops.filter((op) => op === "input").length).toBeGreaterThan(100);
     expect(ops.filter((op) => op === "hb").length).toBeGreaterThanOrEqual(2);

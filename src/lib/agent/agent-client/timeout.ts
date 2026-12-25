@@ -13,7 +13,11 @@
  * 3 s poll cadence so a healthy-but-loaded agent's multi-endpoint poll
  * still completes, and well under the browser's multi-minute hang so the
  * staleness cascade fires within a couple of poll cycles. */
-export const AGENT_FETCH_TIMEOUT_MS = 6000;
+export const AGENT_FETCH_TIMEOUT_MS = 8000;
+
+/** Deadline for minting a WebSocket ticket. The dial waits behind the mint,
+ * and a control stream that lost its node must get to its redial quickly. */
+export const WS_TICKET_TIMEOUT_MS = 3000;
 
 /** Upstream deadline for an agent write that restarts one of its services
  * before answering (the active vision detector): the agent allows
@@ -28,6 +32,28 @@ export const AGENT_SERVICE_RESTART_CLIENT_TIMEOUT_MS = AGENT_SERVICE_RESTART_TIM
  * leave): the agent holds one up to 45 s and then answers for itself, so
  * Mission Control waits past that instead of calling a slow join a failure. */
 export const WIFI_COMMAND_TIMEOUT_MS = 50_000;
+
+/** Deadline for a ground station's mesh role change and for joining a receiver's
+ * mesh: the agent allows either 60 s. */
+export const MESH_COMMAND_TIMEOUT_MS = 65_000;
+
+/** Deadline for pairing a Bluetooth controller: the agent pairs for up to 30 s,
+ * then trusts (5 s) and connects (15 s). */
+export const BLUETOOTH_PAIR_TIMEOUT_MS = 55_000;
+
+/** What a Bluetooth scan may take beyond the scan itself: four commands of up
+ * to 5 s each, and a margin. */
+export const BLUETOOTH_SCAN_MARGIN_MS = 25_000;
+
+/** Deadline for a video or radio tuning write: the agent waits up to 10 s for
+ * the radio to take it. */
+export const VIDEO_CONFIG_TIMEOUT_MS = 12_000;
+
+/** Deadline for sending a detector model to the node: tens to hundreds of MB,
+ * possibly over a radio link. It still needs a bound, because an unbounded
+ * upload to a half-open peer holds one of the browser's six per-origin
+ * sockets. */
+export const MODEL_UPLOAD_TIMEOUT_MS = 600_000;
 
 /** Combine a caller-supplied signal with a fresh timeout signal. The
  * result aborts when either fires. Falls back to manual fan-in when the

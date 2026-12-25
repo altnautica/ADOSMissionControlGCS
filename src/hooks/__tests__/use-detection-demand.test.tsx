@@ -14,8 +14,12 @@ import { act, renderHook } from "@testing-library/react";
 const agents = vi.hoisted(() => new Map<string, { agentUrl: string; apiKey: string }>());
 const demo = vi.hoisted(() => ({ on: false }));
 
-vi.mock("@/lib/agent/resolve-agent", () => ({
-  resolveLocalAgentForDrone: (id: string) => agents.get(id) ?? null,
+vi.mock("@/lib/plugins/node-agent-reach", async (orig) => ({
+  ...(await orig<typeof import("@/lib/plugins/node-agent-reach")>()),
+  resolveNodeAgentReach: (id: string) => {
+    const agent = agents.get(id);
+    return agent ? { hostUrl: agent.agentUrl, apiKey: agent.apiKey, peerDeviceId: null } : null;
+  },
 }));
 vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<typeof import("@/lib/utils")>()),

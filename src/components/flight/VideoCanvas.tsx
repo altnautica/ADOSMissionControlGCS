@@ -22,6 +22,7 @@ import { formatElapsed, msSince } from "@/components/cockpit/band/format";
 import { cn } from "@/lib/utils";
 import { Camera, RefreshCw, Settings2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { VideoDegradedBand } from "./VideoDegradedBand";
 import { VideoSourceConfigPanel } from "./VideoSourceConfigPanel";
 import { useDemoFeedActive } from "@/components/cockpit/CockpitDemoStream";
 import { specString } from "@/lib/cockpit/spec-strings";
@@ -69,8 +70,8 @@ interface VideoCanvasProps {
 }
 
 /**
- * Which node is actually producing the picture, derived from which URL won
- * the resolution order below. A relayed feed (decoded by a ground station and
+ * Which node is actually producing the picture, derived from which URL is
+ * dialled. A relayed feed (decoded by a ground station and
  * republished, with materially higher latency) must be distinguishable from a
  * direct one, and a missing feed must say whose camera is missing.
  */
@@ -95,12 +96,14 @@ function VideoRecElapsed({ startedAt }: { startedAt: number }) {
 
 export function VideoCanvas({ children, className, chrome = "panel", droneId }: VideoCanvasProps) {
   const t = useTranslations("cockpit.video");
+  const tRec = useTranslations("cockpit.rec");
   const panelChrome = chrome === "panel";
   // In the cockpit a demo node's synthetic feed (a child of this pane) is the
   // picture: no placeholder over it and no real transport dialled behind it.
   const demoFeed = useDemoFeedActive(panelChrome ? undefined : droneId);
   const isStreaming = useVideoStore((s) => s.isStreaming);
-  const isRecording = useVideoStore((s) => s.isRecording);
+  const videoRecording = useVideoStore((s) => s.videoRecording);
+  const isRecording = videoRecording !== "idle";
   const recordingStartedAt = useVideoStore((s) => s.recordingStartedAt);
   const fps = useVideoStore((s) => s.fps);
   const latencyMs = useVideoStore((s) => s.latencyMs);
@@ -116,9 +119,9 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
   const {
     whepUrl: agentWhepUrl,
     funneledWhepUrl,
+    relayed,
     videoState: agentVideoState,
   } = useResolvedAgentVideo(droneId);
-  const singletonWhepUrl = useVideoStore((s) => s.agentWhepUrl);
   const agentConnected = useAgentConnectionStore((s) => s.connected);
   const transportMode = useSettingsStore((s) => s.videoTransportMode);
   // Live air-side camera state: "missing" = the agent's pipeline found no
@@ -130,7 +133,6 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
   // "no camera on this node" rather than a NO SIGNAL that implies a broken
   // link — the common case on a ground station.
   const hasCameraCapability = useAgentCapabilitiesStore((s) => s.cameras.length > 0);
-  const degradedReason = useVideoStore((s) => s.degradedReason);
 
   // Per-drone manual override (SITL / Gazebo / forced URL), persisted in
   // drone metadata. When set it wins over the auto-discovered agent URL.
@@ -143,14 +145,6 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
   // then the auto-discovered default agent URL (which itself falls back to a
   // ground station's funnelled republish of this drone's downlink).
   const effectiveWhepUrl = manualUrl || whepUrlOverride || agentWhepUrl;
-
-  const videoSource: VideoSource = manualUrl
-    ? "manual"
-    : whepUrlOverride || singletonWhepUrl
-      ? "direct"
-      : funneledWhepUrl
-        ? "relayed"
-        : "none";
 
   // Callback ref so the cascade hook re-runs once the <video> element mounts;
   // a plain useRef never triggers a re-render.
@@ -173,6 +167,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
   // + retry + stall recovery. A manual override URL forces a connect even when
   // the agent reports no running video.
   const {
+    whepUrl: dialledUrl,
     state: cascadeState,
     error: hookError,
     retry: handleRetry,
@@ -185,6 +180,14 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
     suspended: demoFeed,
     agentVideoState,
   });
+
+  const videoSource: VideoSource = manualUrl
+    ? "manual"
+    : !dialledUrl
+      ? "none"
+      : relayed && !whepUrlOverride
+        ? "relayed"
+        : "direct";
 
   const handleRecordToggle = useCallback(() => {
     if (isRecording) void stopVideoRecording();
@@ -207,7 +210,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
   // a ground station is funnelling its downlink. Then the video is the agent's job and the manual prompt never
   // appears; it is only for a drone with no agent at all (FC-only / SITL).
   const agentPresent = agentConnected || Boolean(funneledWhepUrl);
-  const offerManualConfig = Boolean(droneId) && !agentPresent && !effectiveWhepUrl;
+  const offerManualConfig = Boolean(droneId) && !agentPresent && !dialledUrl;
 
   // Each branch names a distinct condition: a down radio link, a drone that
   // is not streaming, and a node with no camera are different situations.
@@ -330,19 +333,8 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
         </div>
       )}
 
-      {/* The receive path is still installed and the last frame is still on
-          screen, but nothing is arriving. The cockpit draws its own banner. */}
-      {panelChrome && hasVideo && degradedReason && (
-        <div
-          className="absolute inset-x-0 top-0 z-20 flex items-center justify-center gap-2 bg-status-error/85 px-2 py-1"
-          data-video-degraded={degradedReason}
-          role="status"
-        >
-          <span className="text-2xs font-mono font-semibold text-on-status">
-            {degradedReason === "ice-disconnect" ? t("frozenLinkLost") : t("frozenNoFrames")}
-          </span>
-        </div>
-      )}
+      {/* The cockpit draws its own frozen banner. */}
+      {panelChrome && <VideoDegradedBand />}
 
       {showConfig && (
         <VideoSourceConfigPanel
@@ -355,13 +347,15 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
 
       {panelChrome && isRecording && (
         <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 bg-status-error motion-safe:animate-pulse" />
-          <span className="text-xs font-mono font-semibold text-status-error">REC</span>
+          <span className={cn("w-2.5 h-2.5", videoRecording === "recording" ? "bg-status-error motion-safe:animate-pulse" : "border border-status-error")} />
+          <span className="text-xs font-mono font-semibold text-status-error">
+            {videoRecording === "recording" ? "REC" : tRec("videoInterrupted")}
+          </span>
           {recordingStartedAt !== null && <VideoRecElapsed startedAt={recordingStartedAt} />}
         </div>
       )}
 
-      {hasVideo && (
+      {(hasVideo || (panelChrome && isRecording)) && (
         <div className="absolute bottom-3 left-3 z-10 flex items-center gap-1">
           {panelChrome && (
             <button
@@ -378,13 +372,15 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
               {isRecording ? "STOP" : "REC"}
             </button>
           )}
-          <button
-            onClick={() => captureScreenshot()}
-            className="pointer-events-auto flex items-center gap-1 px-2 py-1 text-2xs font-mono text-text-secondary bg-bg-primary/80 border border-border-default rounded hover:text-text-primary hover:bg-bg-primary transition-colors cursor-pointer"
-            title="Capture screenshot"
-          >
-            <Camera size={10} />
-          </button>
+          {hasVideo && (
+            <button
+              onClick={() => captureScreenshot()}
+              className="pointer-events-auto flex items-center gap-1 px-2 py-1 text-2xs font-mono text-text-secondary bg-bg-primary/80 border border-border-default rounded hover:text-text-primary hover:bg-bg-primary transition-colors cursor-pointer"
+              title="Capture screenshot"
+            >
+              <Camera size={10} />
+            </button>
+          )}
         </div>
       )}
 

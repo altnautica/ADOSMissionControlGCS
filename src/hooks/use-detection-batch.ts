@@ -15,26 +15,12 @@
 import { useMemo } from "react";
 
 import { pickActiveLegBatch } from "@/components/cockpit/VideoOverlayHost";
+import { latestForCamera } from "@/lib/vision/camera-batch";
 import {
   useVisionDetectionsStore,
   type VisionDetectionBatch,
 } from "@/stores/vision-detections-store";
 import { useVideoStreamsStore } from "@/stores/video-streams-store";
-
-/** The newest batch from `cameraId` across the drone's per-model streams. */
-export function latestForCamera(
-  perStream: Record<string, VisionDetectionBatch> | undefined,
-  cameraId: string | null,
-): VisionDetectionBatch | undefined {
-  if (!perStream || cameraId == null) return undefined;
-  let best: VisionDetectionBatch | undefined;
-  for (const b of Object.values(perStream)) {
-    if (b.cameraId === cameraId && (best == null || b.receivedAt > best.receivedAt)) {
-      best = b;
-    }
-  }
-  return best;
-}
 
 /**
  * The batch whose boxes belong on the displayed video. A node with several

@@ -51,6 +51,7 @@ export class GroundStationApi {
   getStatus = () => getStatus(this.ctx);
   getWfb = () => wfb.getWfb(this.ctx);
   setTxPower = (dbm: number, opts?: ArmedOverrideOptions) => wfb.setTxPower(this.ctx, dbm, opts);
+  getVideoConfig = () => wfb.getVideoConfig(this.ctx);
   setFec = (fecK: number, fecN: number, opts?: ArmedOverrideOptions) => wfb.setFec(this.ctx, fecK, fecN, opts);
   setMcs = (mcs: number, opts?: ArmedOverrideOptions) => wfb.setMcs(this.ctx, mcs, opts);
   setPreset = (preset: wfb.LinkPreset, opts?: ArmedOverrideOptions) => wfb.setPreset(this.ctx, preset, opts);

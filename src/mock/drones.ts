@@ -78,12 +78,12 @@ export const DEMO_DRONES: DemoDroneConfig[] = [
   },
   {
     id: "india-9", name: "India-09", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.951, homeLon: 77.666, homeAlt: 0, batteryStart: 63, pathIndex: 5, healthScore: 90,
+    homeLat: 12.92343, homeLon: 77.64021, homeAlt: 0, batteryStart: 63, pathIndex: 5, healthScore: 90,
     hasAgent: true, firmware: "ardupilot-rover",
   },
   {
     id: "juliet-10", name: "Juliet-10", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.930, homeLon: 77.650, homeAlt: 0, batteryStart: 72, pathIndex: 6, healthScore: 90,
+    homeLat: 12.92211, homeLon: 77.6413, homeAlt: 0, batteryStart: 72, pathIndex: 6, healthScore: 90,
     hasAgent: true, firmware: "ardupilot-boat",
   },
   {
@@ -98,7 +98,7 @@ export const DEMO_DRONES: DemoDroneConfig[] = [
   },
   {
     id: "mike-13", name: "Mike-13", status: "idle", flightMode: "MANUAL",
-    homeLat: 12.931, homeLon: 77.648, homeAlt: 0, batteryStart: 91, pathIndex: 6, healthScore: 92,
+    homeLat: 12.9224, homeLon: 77.6434, homeAlt: 0, batteryStart: 91, pathIndex: 7, healthScore: 92,
     hasAgent: true, firmware: "ardupilot-sub",
   },
   {
@@ -170,9 +170,15 @@ export function firmwareMeta(fw: MockFirmware | undefined): { fcFirmware: string
   }
 }
 
+/** Whether the vehicle drives or floats: it has no altitude, take-off or airspeed. */
+export function isSurfaceVehicle(fw: MockFirmware | undefined): boolean {
+  return fw === "ardupilot-rover" || fw === "ardupilot-boat" || fw === "ardupilot-sub";
+}
+
 /** Convert config to initial FleetDrone state. */
 export function configToFleetDrone(cfg: DemoDroneConfig): FleetDrone {
   const meta = firmwareMeta(cfg.firmware);
+  const alt = cfg.status === "in_mission" && !isSurfaceVehicle(cfg.firmware) ? 50 : 0;
   return {
     id: cfg.id,
     name: cfg.name,
@@ -190,8 +196,8 @@ export function configToFleetDrone(cfg: DemoDroneConfig): FleetDrone {
       timestamp: 1740600000000,
       lat: cfg.homeLat,
       lon: cfg.homeLon,
-      alt: cfg.status === "in_mission" ? 50 : 0,
-      relativeAlt: cfg.status === "in_mission" ? 50 : 0,
+      alt,
+      relativeAlt: alt,
       heading: 0,
       groundSpeed: 0,
       airSpeed: 0,

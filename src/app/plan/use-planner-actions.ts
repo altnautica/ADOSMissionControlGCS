@@ -18,11 +18,13 @@ import { useDrawingStore } from "@/stores/drawing-store";
 import { useRallyStore } from "@/stores/rally-store";
 import { usePlanPoiStore } from "@/stores/plan-poi-store";
 import { withPlannerHistory } from "@/lib/planner-history";
+import { TERMINAL_COMMANDS } from "@/lib/mission/landing-sequence";
 import { buildResumeMission } from "@/lib/mission/resume";
+import { reverseWaypoints } from "@/lib/mission/reverse";
 import { DEFAULT_PLAN_PROFILE, profileFromVehicleInfo } from "@/lib/mission/plan-profile";
 import { clampLat, clampLon, clampAlt } from "./use-planner-state";
 import type { ContextMenuState, PlannerToast } from "./use-planner-state";
-import type { Waypoint } from "@/lib/types";
+import type { PlanVehicleProfile, Waypoint } from "@/lib/types";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { datumPatternFor } from "@/lib/planner-mode";
 import { useDrawingComplete } from "./use-drawing-complete";
@@ -76,12 +78,12 @@ const TOOL_COMMAND_MAP: Record<string, Waypoint["command"]> = {
   loiter: "LOITER_TIME",
 };
 
-/** Items a plan starts with that Reverse keeps first. */
-const LEADING_COMMANDS: Record<string, true> = { TAKEOFF: true, VTOL_TAKEOFF: true };
-/** Items a plan ends with that Reverse keeps last. */
-const TRAILING_COMMANDS: Record<string, true> = { RTL: true, LAND: true, VTOL_LAND: true };
-/** Items whose altitude says nothing about the height to fly on to the next point. */
-const GROUND_END_COMMANDS: Record<string, true> = { RTL: true, LAND: true, VTOL_LAND: true };
+/** The autopilot and vehicle class the open plan is flown with. */
+function planProfile(): PlanVehicleProfile {
+  return useMissionStore.getState().vehicleProfile
+    ?? profileFromVehicleInfo(selectedDroneProtocol()?.getVehicleInfo())
+    ?? DEFAULT_PLAN_PROFILE;
+}
 
 /**
  * The frame a newly placed waypoint is stamped with: the planner default at the
@@ -98,7 +100,7 @@ const placementFrame = () => usePlannerStore.getState().defaultFrame;
  */
 export function waypointForInsert(prev: Waypoint, at: { lat: number; lon: number }): Waypoint {
   const planner = usePlannerStore.getState();
-  const groundEnd = GROUND_END_COMMANDS[prev.command ?? "WAYPOINT"] === true;
+  const groundEnd = TERMINAL_COMMANDS[prev.command ?? "WAYPOINT"] === true;
   return {
     id: randomId(),
     lat: clampLat(at.lat),
@@ -109,18 +111,6 @@ export function waypointForInsert(prev: Waypoint, at: { lat: number; lon: number
     command: "WAYPOINT",
     ...acceptRadiusDefault("WAYPOINT", planner.defaultAcceptRadius),
   };
-}
-
-/**
- * The plan in reverse flight order, with a leading TAKEOFF and a trailing
- * RTL / LAND kept where they are: the vehicle still takes off first and
- * returns or lands last.
- */
-export function reverseWaypoints(waypoints: readonly Waypoint[]): Waypoint[] {
-  const start = waypoints.length > 0 && LEADING_COMMANDS[waypoints[0].command ?? "WAYPOINT"] ? 1 : 0;
-  const last = waypoints.length - 1;
-  const end = last >= start && TRAILING_COMMANDS[waypoints[last].command ?? "WAYPOINT"] ? last : waypoints.length;
-  return [...waypoints.slice(0, start), ...waypoints.slice(start, end).reverse(), ...waypoints.slice(end)];
 }
 
 /**
@@ -400,9 +390,14 @@ export function usePlannerActions(deps: ActionsDeps) {
 
   const handleReverseWaypoints = useCallback(() => {
     if (waypoints.length < 2) return;
-    setWaypoints(reverseWaypoints(waypoints));
+    const reversed = reverseWaypoints(waypoints, { defaultSpeed, vehicleClass: planProfile().vehicleClass });
+    if (!reversed.ok) {
+      toast(t("reverseHasJumps"), "warning");
+      return;
+    }
+    setWaypoints(reversed.waypoints);
     toast(t("waypointsReversed"), "info");
-  }, [waypoints, setWaypoints, toast, t]);
+  }, [waypoints, defaultSpeed, setWaypoints, toast, t]);
 
   /**
    * Upload the mission to the selected vehicle; with `resumeFromIndex`, upload
@@ -412,12 +407,9 @@ export function usePlannerActions(deps: ActionsDeps) {
   const handleUpload = useCallback(async (resumeFromIndex?: number): Promise<{ success: boolean; message: string }> => {
     let override: Waypoint[] | undefined;
     if (resumeFromIndex !== undefined) {
-      const profile = useMissionStore.getState().vehicleProfile
-        ?? profileFromVehicleInfo(selectedDroneProtocol()?.getVehicleInfo())
-        ?? DEFAULT_PLAN_PROFILE;
       try {
         override = buildResumeMission(waypoints, resumeFromIndex, {
-          takeoffAltM: defaultAlt, speedMps: defaultSpeed, vehicleClass: profile.vehicleClass,
+          takeoffAltM: defaultAlt, speedMps: defaultSpeed, vehicleClass: planProfile().vehicleClass,
         });
       } catch (err) {
         const message = t("uploadFailedReason", { reason: err instanceof Error ? err.message : String(err) });

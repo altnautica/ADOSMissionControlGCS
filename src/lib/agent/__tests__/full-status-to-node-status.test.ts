@@ -12,6 +12,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { MOCK_GS_RADIO } from "@/mock/agent/radio";
 
 import { mapFullStatusToNodeStatus } from "../full-status-to-node-status";
 import { planRelayedEnrollment } from "../relayed-peers";
@@ -57,7 +58,7 @@ function fullStatus(
     },
     video: { state: "stopped", whep_url: null },
     telemetry: {},
-    radio: null,
+    radio: MOCK_GS_RADIO,
     fc_identity: null,
     mesh: null,
     capture_storage: false,

@@ -29,6 +29,7 @@ import type { Skill } from "@/lib/skills";
 import type { NodeRowModel } from "@/lib/nodes/node-rows";
 import { nameList } from "@/components/command/shared/name-list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useRecallPreview } from "@/components/shared/use-recall-preview";
 import type { SwarmFormation } from "@/lib/swarm/config-keys";
 
 export function SwarmSkillConfirm({
@@ -50,6 +51,11 @@ export function SwarmSkillConfirm({
   const t = useTranslations();
   const tSwarm = useTranslations("swarmView");
   const action = skillDisplayLabel(skill, t);
+  const nameOf = ({ node }: NodeRowModel) => nameByDeviceId.get(node.deviceId) ?? node.name;
+  // A return says how high each drone comes back, and which pairs would meet.
+  const preview = useRecallPreview(
+    skill.id === "rth" ? targets.map((row) => ({ id: row.node._id, name: nameOf(row) })) : null,
+  );
 
   return (
     <ConfirmDialog
@@ -59,15 +65,12 @@ export function SwarmSkillConfirm({
       title={tSwarm("bulk.confirmTitle", { action })}
       // Every target is named: a count alone lets an operator send a flight
       // command to a drone they did not mean to include.
-      message={`${tSwarm("bulk.confirmMessage", {
-        action,
-        ready: targets.length,
-        total: selectedCount,
-      })} ${tSwarm("bulk.confirmTargets", {
-        names: targets
-          .map(({ node }) => nameByDeviceId.get(node.deviceId) ?? node.name)
-          .join(", "),
-      })}`}
+      message={[
+        `${tSwarm("bulk.confirmMessage", { action, ready: targets.length, total: selectedCount })} ${tSwarm("bulk.confirmTargets", {
+          names: targets.map(nameOf).join(", "),
+        })}`,
+        ...preview,
+      ].join("\n")}
       confirmLabel={action}
       onConfirm={onRun}
       onCancel={onCancel}

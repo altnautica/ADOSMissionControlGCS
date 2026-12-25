@@ -361,6 +361,10 @@ export function scriptFollow(tSec: number, ctx: FollowContext, phase: FollowPhas
     targetNed: null,
     targetVelNed: null,
     predictedBbox: null,
+    targetCameraId: null,
+    refusal: null,
+    candidateTrackId: null,
+    candidateBbox: null,
   };
   if (phase === "idle") return base;
 

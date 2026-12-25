@@ -21,7 +21,8 @@ import { reachNeedsProxy, resolveNodeAgentReach } from "@/lib/plugins/node-agent
 import { relayProxyBaseUrl } from "@/lib/nodes/relay-reach";
 import { isDemoMode } from "@/lib/utils";
 
-async function fetchRoster(deviceId: string): Promise<RosterCamera[] | null> {
+/** One read of the roster for `deviceId`, null when it could not be read. */
+export async function fetchCameraRoster(deviceId: string): Promise<RosterCamera[] | null> {
   if (isDemoMode()) {
     // Loaded on demand so the demo fixture never reaches a production bundle.
     const { getMockCameraRoster } = await import("@/mock/agent/cameras");
@@ -56,7 +57,7 @@ export function useCameraRoster(
     }
     let alive = true;
     setRoster(undefined);
-    fetchRoster(deviceId)
+    fetchCameraRoster(deviceId)
       .then((r) => {
         if (alive) setRoster(r);
       })

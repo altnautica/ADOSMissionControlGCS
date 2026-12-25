@@ -59,6 +59,9 @@ export interface CockpitAlertInputs {
   /** Non-null from the arm transition until disarm; survives a lost link. */
   armedAt: number | null;
   lastHeartbeat: number;
+  /** The FC session closed because its link was lost: however recent the last
+   *  heartbeat, nothing will be heard until a link attaches again. */
+  linkClosed: boolean;
   /** MAV_STATE from the last heartbeat. */
   systemStatus: number;
   /** Battery band under the operator's thresholds; undefined = unknown. */
@@ -101,7 +104,7 @@ export function deriveCockpitAlerts(
 ): CockpitAlert[] {
   const alerts: CockpitAlert[] = [];
   const armed = i.armState === "armed" || i.armedAt !== null;
-  const link = linkStateFromHeartbeat(i.lastHeartbeat, now);
+  const link = i.linkClosed ? "lost" : linkStateFromHeartbeat(i.lastHeartbeat, now);
   const fresh = <T extends { timestamp: number }>(s: T | undefined): T | undefined =>
     s !== undefined && isFresh(s.timestamp, now) ? s : undefined;
 

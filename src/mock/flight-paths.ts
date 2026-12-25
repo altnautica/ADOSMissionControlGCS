@@ -79,23 +79,58 @@ const INAV_FW_CIRCUIT: PathWaypoint[] = [
 ];
 
 /**
- * Path 5: India-9 : ground-rover loop (near-ground, low speed, no altitude).
+ * Path 5: India-9 : ground-rover loop on the trail round the lake.
  */
 const ROVER_GROUND_LOOP: PathWaypoint[] = [
-  { lat: 12.951, lon: 77.666, alt: 0, speed: 3 },
-  { lat: 12.952, lon: 77.668, alt: 0, speed: 3 },
-  { lat: 12.951, lon: 77.670, alt: 0, speed: 3 },
-  { lat: 12.950, lon: 77.668, alt: 0, speed: 3 },
+  { lat: 12.92343, lon: 77.64021, alt: 0, speed: 3 },
+  { lat: 12.92354, lon: 77.64027, alt: 0, speed: 3 },
+  { lat: 12.92321, lon: 77.64134, alt: 0, speed: 3 },
+  { lat: 12.92403, lon: 77.64449, alt: 0, speed: 3 },
+  { lat: 12.92403, lon: 77.6446, alt: 0, speed: 3 },
+  { lat: 12.92326, lon: 77.64514, alt: 0, speed: 3 },
+  { lat: 12.92287, lon: 77.64528, alt: 0, speed: 3 },
+  { lat: 12.92212, lon: 77.64454, alt: 0, speed: 3 },
+  { lat: 12.92143, lon: 77.64395, alt: 0, speed: 3 },
+  { lat: 12.92015, lon: 77.6429, alt: 0, speed: 3 },
+  { lat: 12.91893, lon: 77.64203, alt: 0, speed: 3 },
+  { lat: 12.91804, lon: 77.64122, alt: 0, speed: 3 },
+  { lat: 12.91704, lon: 77.64014, alt: 0, speed: 3 },
+  { lat: 12.91668, lon: 77.63958, alt: 0, speed: 3 },
+  { lat: 12.91647, lon: 77.63903, alt: 0, speed: 3 },
+  { lat: 12.91679, lon: 77.63869, alt: 0, speed: 3 },
+  { lat: 12.91701, lon: 77.63863, alt: 0, speed: 3 },
+  { lat: 12.91967, lon: 77.63878, alt: 0, speed: 3 },
+  { lat: 12.92074, lon: 77.63902, alt: 0, speed: 3 },
+  { lat: 12.92157, lon: 77.6393, alt: 0, speed: 3 },
+  { lat: 12.92317, lon: 77.64009, alt: 0, speed: 3 },
 ];
 
 /**
- * Path 6: Juliet-10 : boat / sailboat water loop (surface, no altitude).
+ * Path 6: Juliet-10 : boat / sailboat loop on the lake, round its island.
  */
 const BOAT_WATER_LOOP: PathWaypoint[] = [
-  { lat: 12.930, lon: 77.650, alt: 0, speed: 2 },
-  { lat: 12.932, lon: 77.652, alt: 0, speed: 2 },
-  { lat: 12.930, lon: 77.654, alt: 0, speed: 2 },
-  { lat: 12.928, lon: 77.652, alt: 0, speed: 2 },
+  { lat: 12.92211, lon: 77.6413, alt: 0, speed: 2 },
+  { lat: 12.92221, lon: 77.64213, alt: 0, speed: 2 },
+  { lat: 12.9216, lon: 77.6427, alt: 0, speed: 2 },
+  { lat: 12.92081, lon: 77.64245, alt: 0, speed: 2 },
+  { lat: 12.92034, lon: 77.64214, alt: 0, speed: 2 },
+  { lat: 12.91999, lon: 77.64178, alt: 0, speed: 2 },
+  { lat: 12.91955, lon: 77.6413, alt: 0, speed: 2 },
+  { lat: 12.91922, lon: 77.64036, alt: 0, speed: 2 },
+  { lat: 12.92, lon: 77.63986, alt: 0, speed: 2 },
+  { lat: 12.92081, lon: 77.63996, alt: 0, speed: 2 },
+  { lat: 12.92137, lon: 77.6403, alt: 0, speed: 2 },
+  { lat: 12.92182, lon: 77.6407, alt: 0, speed: 2 },
+];
+
+/**
+ * Path 7: Mike-13 : submarine survey box in the lake's open north-east.
+ */
+const SUB_SURVEY_BOX: PathWaypoint[] = [
+  { lat: 12.9224, lon: 77.6434, alt: 0, speed: 1 },
+  { lat: 12.9226, lon: 77.6437, alt: 0, speed: 1 },
+  { lat: 12.9224, lon: 77.644, alt: 0, speed: 1 },
+  { lat: 12.9222, lon: 77.6437, alt: 0, speed: 1 },
 ];
 
 export const FLIGHT_PATHS: PathWaypoint[][] = [
@@ -106,6 +141,7 @@ export const FLIGHT_PATHS: PathWaypoint[][] = [
   INAV_FW_CIRCUIT,
   ROVER_GROUND_LOOP,
   BOAT_WATER_LOOP,
+  SUB_SURVEY_BOX,
 ];
 
 /**

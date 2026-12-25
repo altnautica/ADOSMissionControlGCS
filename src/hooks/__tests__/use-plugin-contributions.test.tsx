@@ -16,14 +16,6 @@ const { listCalls, freshEmptyLocal } = vi.hoisted(() => ({
   freshEmptyLocal: { value: false },
 }));
 
-vi.mock("@/stores/local-nodes-store", () => {
-  const nodes = [
-    { deviceId: "drone-1", hostname: "http://drone-1.local:8080", apiKey: "key-abc" },
-  ];
-  return {
-    useLocalNodesStore: (sel: (s: { nodes: unknown[] }) => unknown) => sel({ nodes }),
-  };
-});
 vi.mock("@/stores/local-plugin-installs-store", () => {
   const installs: unknown[] = [];
   return {
@@ -61,6 +53,7 @@ vi.mock("@/hooks/use-local-agent-plugins", async (orig) => {
 });
 
 import { usePluginContributions } from "@/hooks/use-plugin-contributions";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 const RENDER_BUDGET = 10;
 
@@ -100,11 +93,15 @@ describe("usePluginContributions render stability", () => {
   beforeEach(() => {
     listCalls.value = 0;
     freshEmptyLocal.value = false;
+    useLocalNodesStore.setState({
+      nodes: [{ deviceId: "drone-1", hostname: "http://drone-1.local:8080", apiKey: "key-abc" }] as never,
+    });
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
     errorSpy.mockRestore();
+    useLocalNodesStore.setState({ nodes: [] });
   });
 
   it("settles once a paired node reports no plugins", async () => {

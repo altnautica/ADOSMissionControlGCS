@@ -125,6 +125,7 @@ describe("useCockpitTips", () => {
     const fresh = renderHook(() => useCockpitTips("d1", () => ui));
     advance(tipsJson.rules.first_delay_ms - 500);
     act(() => pinPilot({ surface_ops: ["goto"] }, 0));
+    advance(20);
     advance(800);
     expect(fresh.result.current.tip?.id).toBe("fly_here");
   });
@@ -143,6 +144,7 @@ describe("useCockpitTips", () => {
     expect(result.current.tip).toBeNull();
     // A fresh pilot reporting disarmed on the ground settles it.
     act(() => pinPilot({ armed: false, landed: true }, 0));
+    advance(20);
     advance(500);
     expect(result.current.tip?.id).toBe("status_pill");
   });

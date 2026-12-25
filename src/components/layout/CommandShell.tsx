@@ -11,7 +11,6 @@ import { CommandNav } from "./CommandNav";
 import { ShellCompactMenu } from "./ShellCompactMenu";
 import { OPEN_COMMAND_PALETTE_EVENT, openCommandPalette, usePaletteChordLabel } from "@/lib/command-palette-open";
 import { RightRail } from "./RightRail";
-import { ShellBridges } from "./ShellBridges";
 import { FailsafeAlertBanner } from "@/components/flight/FailsafeAlertBanner";
 import { SlcanModeBanner } from "@/components/shared/SlcanModeBanner";
 import { DesktopUpdateBanner } from "./DesktopUpdateBanner";
@@ -31,13 +30,14 @@ import { ArmedWriteConfirmDialog } from "@/components/indicators/ArmedWriteConfi
 import { PilotLeaveDialog } from "@/components/indicators/PilotLeaveDialog";
 import { UnsavedChangesDialog } from "@/components/fc/shared/UnsavedChangesDialog";
 import { guardLeave } from "@/stores/dirty-panels-store";
+import { RetryingErrorBoundary } from "@/components/ui/RetryingErrorBoundary";
+import { SilentErrorBoundary } from "@/components/ui/SilentErrorBoundary";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 import { MeshToastBridge } from "@/components/command/MeshToastBridge";
 import { Px4EventsBridge } from "@/components/command/Px4EventsBridge";
 import { RoleBadge } from "@/components/command/RoleBadge";
-import { SwarmBeaconBridge } from "@/components/command/SwarmBeaconBridge";
 // Cockpit skill platform — register the built-in skills once and keep the
 // selected drone's skill state fresh, shell-wide, so the Skill Bar + the
 // keyboard/gamepad dispatcher have a live registry wherever the operator flies.
@@ -190,7 +190,11 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col h-dvh">
       {/* Welcome onboarding modal */}
-      {shellModalsAllowed && hasHydrated && !onboarded && !readFailed && <WelcomeModal />}
+      {shellModalsAllowed && hasHydrated && !onboarded && !readFailed && (
+        <SilentErrorBoundary label="WelcomeModal">
+          <WelcomeModal />
+        </SilentErrorBoundary>
+      )}
 
       {/* Disclaimer gate for an operator past onboarding who has not accepted
           the current one, or whose settings could not say whether they did. */}
@@ -240,9 +244,13 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
         {/* Right — Status indicators */}
         <div className={cn("flex items-center gap-3", isElectron && !isLinux && "[-webkit-app-region:no-drag]")}>
           {/* Ground-station role badge */}
-          <RoleBadge />
+          <SilentErrorBoundary label="RoleBadge">
+            <RoleBadge />
+          </SilentErrorBoundary>
 
-          <AlertsButton />
+          <SilentErrorBoundary label="AlertsButton">
+            <AlertsButton />
+          </SilentErrorBoundary>
 
           {/* Below md the nav and header links fold into one menu button. */}
           <div className="md:hidden flex items-center">
@@ -263,7 +271,9 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
           </Tooltip>
 
           {/* Read-only release notes */}
-          <WhatsNewButton />
+          <SilentErrorBoundary label="WhatsNewButton">
+            <WhatsNewButton />
+          </SilentErrorBoundary>
 
           {/* Discord */}
           <Tooltip content={t("joinDiscord")} position="bottom">
@@ -331,10 +341,18 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
       </header>}
 
       {/* Connect dialog */}
-      {connectMounted && <ConnectDialog />}
+      {connectMounted && (
+        <SilentErrorBoundary label="ConnectDialog" resetKey={connectOpen || pairOpen}>
+          <ConnectDialog />
+        </SilentErrorBoundary>
+      )}
 
       {/* A node just paired without a region is offered the operator's own */}
-      {shellModalsAllowed && justPaired && <PairedRegionOffer />}
+      {shellModalsAllowed && justPaired && (
+        <SilentErrorBoundary label="PairedRegionOffer">
+          <PairedRegionOffer />
+        </SilentErrorBoundary>
+      )}
 
       {/* Disconnect guard — warns about uncommitted param writes */}
       <DisconnectGuard
@@ -362,50 +380,80 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
       {/* Clipped, not hidden: a hidden box still scrolls when focus or a
           search moves to something past its edge, and nothing scrolls it back. */}
       <main className="relative flex-1 min-h-0 flex overflow-clip">
-        <ShellBridges />
-        {!flightScreenOpen && <CommandPalette />}
+        {!flightScreenOpen && (
+          <SilentErrorBoundary label="CommandPalette">
+            <CommandPalette />
+          </SilentErrorBoundary>
+        )}
         <div className="relative flex-1 flex flex-col overflow-clip min-w-0">
           <ShellBannerStack>
-            <FailsafeAlertBanner />
-            <SlcanModeBanner />
-            {!immersiveMode && <DesktopUpdateBanner />}
-            <SettingsReadBanner />
-            {!immersiveMode && <LocalStorageBanner />}
+            <RetryingErrorBoundary label="FailsafeAlertBanner">
+              <FailsafeAlertBanner />
+            </RetryingErrorBoundary>
+            <SilentErrorBoundary label="SlcanModeBanner">
+              <SlcanModeBanner />
+            </SilentErrorBoundary>
+            <SilentErrorBoundary label="DesktopUpdateBanner">
+              {!immersiveMode && <DesktopUpdateBanner />}
+            </SilentErrorBoundary>
+            <SilentErrorBoundary label="SettingsReadBanner">
+              <SettingsReadBanner />
+            </SilentErrorBoundary>
+            <SilentErrorBoundary label="LocalStorageBanner">
+              {!immersiveMode && <LocalStorageBanner />}
+            </SilentErrorBoundary>
           </ShellBannerStack>
           {children}
         </div>
-        {!immersiveMode && <RightRail />}
-        <MeshToastBridge />
-        <Px4EventsBridge />
-        {/* Feeds the fleet-slot beacon table the Swarm tab renders. Polls the
-            ground station's swarm-bus snapshot at the 2 Hz bus rate and evicts
-            a slot the moment its beacon ages out. */}
-        <SwarmBeaconBridge />
+        {!immersiveMode && (
+          <SilentErrorBoundary label="RightRail">
+            <RightRail />
+          </SilentErrorBoundary>
+        )}
+        <SilentErrorBoundary label="MeshToastBridge">
+          <MeshToastBridge />
+        </SilentErrorBoundary>
+        <SilentErrorBoundary label="Px4EventsBridge">
+          <Px4EventsBridge />
+        </SilentErrorBoundary>
 
         {/* Skill confirm host — always mounted so any dispatch path (the
             cockpit's Skill Bar, keyboard, or gamepad) can open a confirm dialog
-            from anywhere. The Skill Bar itself lives in the Cockpit tab. */}
-        <SkillConfirmHost />
+            from anywhere. The Skill Bar itself lives in the Cockpit tab. STOP
+            confirms here, so it comes back on its own after an error. */}
+        <RetryingErrorBoundary label="SkillConfirmHost">
+          <SkillConfirmHost />
+        </RetryingErrorBoundary>
         {/* Keeps the selected drone's pre-flight checklist live from telemetry,
             so the readiness the confirm host reads never depends on the
             checklist view being open. */}
-        <ChecklistAutoRunner />
+        <RetryingErrorBoundary label="ChecklistAutoRunner">
+          <ChecklistAutoRunner />
+        </RetryingErrorBoundary>
 
         {/* Operator-confirm host for safety-critical plugin RPCs. */}
-        <PluginConfirmHost />
+        <SilentErrorBoundary label="PluginConfirmHost">
+          <PluginConfirmHost />
+        </SilentErrorBoundary>
 
         {/* Plugin notifier seam → toast wiring + the headless fleet
             notification.channel host (a GCS-level plugin's background
             notification iframe runs shell-wide). Both inert until a plugin
             uses them. */}
-        <PluginNotifierHost />
-        <FleetNotificationChannelHost />
+        <SilentErrorBoundary label="PluginNotifierHost">
+          <PluginNotifierHost />
+        </SilentErrorBoundary>
+        <SilentErrorBoundary label="FleetNotificationChannelHost">
+          <FleetNotificationChannelHost />
+        </SilentErrorBoundary>
 
         {/* Local-first MCP activity: the feed tails the local file into the
             store; the bridge auto-navigates to the surface each tool touches
             (when Follow-Lock is on). Both inert until the MCP writes activity. */}
-        <McpActivityFeed />
-        <McpAutoNavBridge />
+        <SilentErrorBoundary label="McpActivity">
+          <McpActivityFeed />
+          <McpAutoNavBridge />
+        </SilentErrorBoundary>
       </main>
     </div>
   );

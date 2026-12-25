@@ -125,7 +125,7 @@ export class DemoVisionClient implements VisionClient {
   }
 
   async download(modelId: string): Promise<VisionDownloadResult> {
-    // Mark installed immediately; the poll loop then reports complete.
+    // Mark installed immediately; the poll loop then reports it completed.
     this.installed.add(modelId);
     return { status: "ok", message: "download started" };
   }
@@ -135,12 +135,13 @@ export class DemoVisionClient implements VisionClient {
     return {
       installed,
       download: {
-        state: installed ? "complete" : "downloading",
+        state: installed ? "completed" : "downloading",
         percent: installed ? 100 : 50,
         bytesDownloaded: installed ? 6_000_000 : 3_000_000,
         totalBytes: 6_000_000,
         speedBps: 2_000_000,
         etaSeconds: installed ? 0 : 2,
+        error: null,
       },
     };
   }

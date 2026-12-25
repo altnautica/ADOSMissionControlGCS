@@ -198,6 +198,49 @@ export function mergeFleetWithDirectFcs(
   return directFcs.length === 0 ? paired : [...paired, ...directFcs];
 }
 
+/** An aircraft no session or pairing stands for any more, kept because it was
+ * armed when its link was lost. */
+function isLostDirectFc(e: NodeEntry): boolean {
+  return e.lostLink?.armedAtLoss === true && e.fc.managedId === null && e.presence.sources.length === 0;
+}
+
+/** Change signal for the lost direct FCs the list carries. */
+function lostSignature(registryNodes: Record<string, NodeEntry>): string {
+  let sig = "";
+  for (const e of Object.values(registryNodes)) {
+    if (isLostDirectFc(e)) sig += `${e.nodeId}|${e.lostLink?.at}\n`;
+  }
+  return sig;
+}
+
+/** Append a row for each lost direct FC. Exported for unit tests. */
+export function mergeLostDirectFcs(
+  base: FleetNodeEntry[],
+  registryNodes: Record<string, NodeEntry>,
+): FleetNodeEntry[] {
+  const taken = new Set(base.map((n) => n._id));
+  const lost = Object.values(registryNodes).flatMap((e): FleetNodeEntry[] =>
+    isLostDirectFc(e) && e.lostLink && !taken.has(e.nodeId)
+      ? [
+          {
+            _id: e.nodeId,
+            deviceId: e.nodeId,
+            name: e.lostLink.name,
+            apiKey: "",
+            lastSeen: e.lostLink.lastHeartbeat,
+            fcConnected: false,
+            pairedAt: e.lostLink.at,
+            profile: "drone",
+            role: null,
+            isLocal: false,
+            frameType: e.lostLink.frameType,
+          },
+        ]
+      : [],
+  );
+  return lost.length === 0 ? base : [...base, ...lost];
+}
+
 /**
  * Adapt a `"relayed"` node-registry entry (a WFB-linked drone reached only
  * through a ground node — no direct pairing) into the sidebar shape. Its `_id`
@@ -316,6 +359,7 @@ export function useFleetNodes(): FleetNodeEntry[] {
   const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
   const managed = useDroneManager((s) => s.drones);
   const relayedKey = useNodeRegistryStore((s) => relayedSignature(s.nodes));
+  const lostKey = useNodeRegistryStore((s) => lostSignature(s.nodes));
 
   const merged = useMemo(
     () => mergeFleetNodes(demoAgents, localNodes),
@@ -327,10 +371,10 @@ export function useFleetNodes(): FleetNodeEntry[] {
     [merged, nodeStatuses],
   );
 
-  const withDirect = useMemo(
-    () => mergeFleetWithDirectFcs(paired, managed.values()),
-    [paired, managed],
-  );
+  const withDirect = useMemo(() => {
+    const direct = mergeFleetWithDirectFcs(paired, managed.values());
+    return lostKey === "" ? direct : mergeLostDirectFcs(direct, useNodeRegistryStore.getState().nodes);
+  }, [paired, managed, lostKey]);
 
   // Fold in the registry's relayed nodes (a WFB-linked drone reached through a
   // paired ground node). A relayed drone that is also paired directly upgrades

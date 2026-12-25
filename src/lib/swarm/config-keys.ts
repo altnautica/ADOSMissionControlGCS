@@ -62,6 +62,9 @@ export const SWARM_CONFIG_KEYS = {
   flockNeighbors: "swarm.flock.neighbors",
   separationRadiusM: "swarm.separation.radius_m",
   separationHardM: "swarm.separation.hard_m",
+  returnBaseM: "swarm.return_heights.base_m",
+  returnStepM: "swarm.return_heights.step_m",
+  returnMaxM: "swarm.return_heights.max_m",
 } as const;
 
 /**

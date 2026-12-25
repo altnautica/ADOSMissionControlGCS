@@ -48,10 +48,10 @@ describe("enrollSigningKey", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ link_id: 1, agent_holds_key: true });
   });
 
-  it("defaults agent_holds_key to false", async () => {
+  it("leaves the choice to the node when nothing is asked", async () => {
     await enrollSigningKey({ baseUrl: "http://192.168.1.50:8080", apiKey: "k" }, "00".repeat(32), 1);
     const init = fetchMock.mock.calls[0][1] as RequestInit;
-    expect(JSON.parse(init.body as string).agent_holds_key).toBe(false);
+    expect(JSON.parse(init.body as string)).not.toHaveProperty("agent_holds_key");
   });
 });
 

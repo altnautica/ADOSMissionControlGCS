@@ -5,6 +5,7 @@
  * @license GPL-3.0-only
  */
 
+import { timedFetch } from "@/lib/agent/agent-client/timeout";
 import {
   parseTokenClaims,
   type TokenClaims,
@@ -33,7 +34,7 @@ export async function mintLan(
   if (!lanUrl || !lanKey) {
     throw new Error("LAN mint requires a paired agent with a known host + key");
   }
-  const res = await fetch(`${lanUrl}/api/plugins/capability-token`, {
+  const res = await timedFetch(`${lanUrl}/api/plugins/capability-token`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

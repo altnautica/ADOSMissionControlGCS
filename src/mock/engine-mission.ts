@@ -44,21 +44,21 @@ export function holdsHomeSlot(protocol: MockProtocol): boolean {
 }
 
 /**
- * The mission a demo loop is flown as: a TAKEOFF at the loop start up to its
- * height, then a NAV_WAYPOINT per path point and a last one back on the
- * first, so the route closes the loop the drone flies and the plan it
- * downloads to launches as a real one must. Each leg's speed rides a
- * DO_CHANGE_SPEED where it changes, laid out exactly as the planner writes
- * one (the first mission item current, no heading set), so a download
- * re-expands to these same items and MISSION_CURRENT seqs map onto the right
- * waypoint. With `homeSlot` the ArduPilot layout: home (the loop start) at
- * seq 0.
+ * The mission a demo loop is flown as: with `takeoff`, a TAKEOFF at the loop
+ * start up to its height, then a NAV_WAYPOINT per path point and a last one
+ * back on the first, so the route closes the loop the drone flies and the plan
+ * it downloads to launches as a real one must. A surface vehicle has no
+ * take-off. Each leg's speed rides a DO_CHANGE_SPEED where it changes, laid
+ * out exactly as the planner writes one (the first mission item current, no
+ * heading set), so a download re-expands to these same items and
+ * MISSION_CURRENT seqs map onto the right waypoint. With `homeSlot` the
+ * ArduPilot layout: home (the loop start) at seq 0.
  */
-export function pathMissionItems(path: readonly PathWaypoint[], homeSlot: boolean): MissionItem[] {
+export function pathMissionItems(path: readonly PathWaypoint[], homeSlot: boolean, takeoff: boolean): MissionItem[] {
   const points = path.length > 1 ? [...path, path[0]] : [...path];
   // The take-off climbs at the loop start, then the loop is flown.
   const flown = [
-    ...points.slice(0, 1).map((p) => ({ command: MAV_CMD_NAV_TAKEOFF, p })),
+    ...points.slice(0, takeoff ? 1 : 0).map((p) => ({ command: MAV_CMD_NAV_TAKEOFF, p })),
     ...points.map((p) => ({ command: MAV_CMD_NAV_WAYPOINT, p })),
   ];
   const items: MissionItem[] = [];
@@ -97,8 +97,13 @@ export function pathMissionItems(path: readonly PathWaypoint[], homeSlot: boolea
  * reached as the closing waypoint (the loop back to the start), so the active
  * waypoint advances 1, 2, … N and then starts over at 1.
  */
-export function missionSeqForTarget(path: readonly PathWaypoint[], targetIdx: number, homeSlot: boolean): number {
-  const nav = pathMissionItems(path, homeSlot)
+export function missionSeqForTarget(
+  path: readonly PathWaypoint[],
+  targetIdx: number,
+  homeSlot: boolean,
+  takeoff: boolean,
+): number {
+  const nav = pathMissionItems(path, homeSlot, takeoff)
     .filter((it) => it.command === MAV_CMD_NAV_WAYPOINT && it.frame !== MAV_FRAME_GLOBAL);
   return nav[targetIdx === 0 ? path.length : targetIdx].seq;
 }

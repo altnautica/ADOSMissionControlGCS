@@ -9,9 +9,11 @@
  * belly camera). REC joins them only where the flight screen has no right
  * column (portrait), since the right column's shutter records everywhere
  * else. Hold, return and land are the left column's, never repeated here.
- * The follow skill dispatches through the shared `activate()` gate, so
- * disabled state, debounce and the confirm sheet are shared rather than
- * reimplemented.
+ * FOLLOW dispatches through the shared `activate()` gate, so disabled state,
+ * debounce and the confirm sheet are shared rather than reimplemented. While
+ * the button reads TRACKING it is a stop, written straight to the follow: a
+ * toggle would go by the skill's own last known state, which may lag what the
+ * button says.
  *
  * Given the strip's width, the rail fits beside the range readout
  * (`followRailLayout`): on a narrow strip, a portrait phone, the quick
@@ -23,9 +25,12 @@
  */
 
 import type { ReactNode } from "react";
-import { ArrowLeftRight, Circle, Crosshair, Ellipsis, X } from "lucide-react";
+import { ArrowLeftRight, Circle, Crosshair, Ellipsis, VideoOff, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
+import { useToast } from "@/components/ui/toast";
 import { activateBound, buildSkillContext, useSkillRegistry } from "@/lib/skills";
+import { stopFollowing } from "@/lib/skills/follow-stop";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { camSwapPlan } from "@/lib/cockpit/cam-swap";
 import { followRailLayout, type FollowRailButton } from "@/lib/cockpit/follow-rail-layout";
@@ -95,8 +100,11 @@ export function FollowRail({ droneId, withRec = false, stripW, settingsOpen = fa
   const streams = useVideoStreamsStore((s) => s.streamsByDrone[droneId]);
   const activeId = useVideoStreamsStore((s) => s.activeStreamIdByDrone[droneId]);
   const pipId = useVideoStreamsStore((s) => s.pipStreamIdByDrone[droneId]);
-  const { isRecording, toggle: toggleRec } = useFlightRecording(droneId);
+  const tRec = useTranslations("cockpit.rec");
+  const { isRecording, video: videoRecording, toggle: toggleRec } = useFlightRecording(droneId);
+  const videoWaiting = videoRecording === "interrupted";
   const settings = useFollowQuickSettings(droneId);
+  const { toast } = useToast();
   const legLabel = (leg: StreamDescriptor) => streamRoleLabel(leg.role) ?? leg.label;
 
   if (!following) return null;
@@ -130,10 +138,12 @@ export function FollowRail({ droneId, withRec = false, stripW, settingsOpen = fa
           label={tracking ? specString("follow.stop_following") : specString("follow.chip")}
           pressed={tracking}
           tone={tracking ? "track" : undefined}
-          disabled={followKind === "disabled"}
+          disabled={!tracking && followKind === "disabled"}
           iconOnly={iconOnly}
           testId="frail-follow"
-          onClick={() => void activateBound(FOLLOW_SKILL_ID, buildSkillContext(droneId))}
+          onClick={() =>
+            void (tracking ? stopFollowing(droneId, toast) : activateBound(FOLLOW_SKILL_ID, buildSkillContext(droneId)))
+          }
         />
       )}
       {settings.length > 0 &&
@@ -166,8 +176,9 @@ export function FollowRail({ droneId, withRec = false, stripW, settingsOpen = fa
       )}
       {withRec && (
         <RailButton
-          icon={<Circle size={16} fill={isRecording ? "currentColor" : "none"} />}
+          icon={videoWaiting ? <VideoOff size={16} /> : <Circle size={16} fill={isRecording ? "currentColor" : "none"} />}
           word={words.rec}
+          label={videoWaiting ? `${words.rec}. ${tRec("videoInterrupted")}` : undefined}
           pressed={isRecording}
           tone={isRecording ? "crit" : undefined}
           iconOnly={iconOnly}

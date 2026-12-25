@@ -18,27 +18,14 @@ import type {
   RadioHopKeyStatus,
   RadioHopState,
   RadioLinkDiag,
-  RadioLinkState,
   RadioPeerLink,
   RadioState,
   RadioTopology,
 } from "@/lib/api/ground-station/types";
 import { normalizeRadioAdapters } from "@/lib/api/ground-station/radio-adapters";
 
-// Recognized literal values for the radio link state and the power
-// topology. Unknown values fall back to safe defaults so the UI never
-// crashes on a future agent that ships an extension.
-const RADIO_LINK_STATES: ReadonlySet<RadioLinkState> = new Set<RadioLinkState>([
-  "absent",
-  "disconnected",
-  "unpaired",
-  "auto_pairing",
-  "binding",
-  "connecting",
-  "connected",
-  "degraded",
-  "rf_unverified",
-]);
+// Recognized literal values. An unknown one falls back to a safe default (or
+// null) so the UI never crashes on a future agent that ships an extension.
 const RADIO_TOPOLOGIES: ReadonlySet<RadioTopology> = new Set<RadioTopology>([
   "host_vbus",
   "powered_hub",
@@ -79,18 +66,20 @@ const RADIO_LINK_DIAGS: ReadonlySet<RadioLinkDiag> = new Set<RadioLinkDiag>([
   "jammed",
   "healthy",
   "searching",
+  "no_peer",
 ]);
 
 /** Normalize the on-wire radio block onto the GCS RadioState shape. */
 export function normalizeRadio(raw: unknown): RadioState | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  const stateRaw = typeof r.state === "string" ? r.state : "absent";
-  const state: RadioLinkState = RADIO_LINK_STATES.has(
-    stateRaw as RadioLinkState,
-  )
-    ? (stateRaw as RadioLinkState)
-    : "absent";
+  // A state this build does not know is kept as itself: reading it as "absent"
+  // would hide a working radio.
+  const state = typeof r.state === "string" && r.state.length > 0 ? r.state : "absent";
+  const regMode =
+    typeof r.regPosture === "object" && r.regPosture !== null
+      ? (r.regPosture as Record<string, unknown>).mode
+      : null;
   const topologyRaw = typeof r.topology === "string" ? r.topology : "host_vbus";
   const topology: RadioTopology = RADIO_TOPOLOGIES.has(
     topologyRaw as RadioTopology,
@@ -130,13 +119,9 @@ export function normalizeRadio(raw: unknown): RadioState | null {
       typeof r.regDomain === "string" && r.regDomain.length > 0
         ? r.regDomain
         : null,
-    // Operating-region posture. "unrestricted" | "region" only; any other
-    // string (or absent field) normalizes to null so a radio that has not
-    // reported it renders the unrestricted default without a bad badge.
-    regPosture:
-      r.regPosture === "unrestricted" || r.regPosture === "region"
-        ? r.regPosture
-        : null,
+    // Operating-region posture. Null when the radio has not reported one, or
+    // reported a mode this build does not know, so no region is claimed.
+    regPosture: regMode === "unrestricted" || regMode === "region" ? regMode : null,
     pinnedRegion:
       typeof r.pinnedRegion === "string" && r.pinnedRegion.length > 0
         ? r.pinnedRegion
@@ -208,34 +193,19 @@ export function normalizeRadio(raw: unknown): RadioState | null {
     // `adapterInjectionOk` distinguishes an explicit false (no
     // injection-capable adapter found — the agent refuses to transmit)
     // from absent (not reported) so the UI only warns when the agent
-    // actually says the adapter can't inject. Both spellings are read: the
-    // radio block's adapterChipset / adapterInjectionOk, then the
-    // heartbeat's top-level wfbAdapterChipset / wfbAdapterInjectionOk for
-    // the same reading.
+    // actually says the adapter can't inject.
     adapterChipset:
       typeof r.adapterChipset === "string" && r.adapterChipset.length > 0
         ? r.adapterChipset
-        : typeof r.wfbAdapterChipset === "string" &&
-            r.wfbAdapterChipset.length > 0
-          ? r.wfbAdapterChipset
-          : null,
+        : null,
     adapterInjectionOk:
-      typeof r.adapterInjectionOk === "boolean"
-        ? r.adapterInjectionOk
-        : typeof r.wfbAdapterInjectionOk === "boolean"
-          ? r.wfbAdapterInjectionOk
-          : null,
+      typeof r.adapterInjectionOk === "boolean" ? r.adapterInjectionOk : null,
     // USB link health of the selected adapter. `adapterUsbDegraded` true means
     // the adapter enumerated on a slow (full-speed, 12 Mbps) USB link and can
-    // advance tx_bytes yet emit no usable RF — a loud warning state. Accept the
-    // nested or the top-level wfbAdapter* spelling, same as injectionOk.
+    // advance tx_bytes yet emit no usable RF — a loud warning state.
     adapterUsbDegraded:
-      typeof r.adapterUsbDegraded === "boolean"
-        ? r.adapterUsbDegraded
-        : typeof r.wfbAdapterUsbDegraded === "boolean"
-          ? r.wfbAdapterUsbDegraded
-          : null,
-    adapterUsbSpeedMbps: num(r.adapterUsbSpeedMbps ?? r.wfbAdapterUsbSpeedMbps),
+      typeof r.adapterUsbDegraded === "boolean" ? r.adapterUsbDegraded : null,
+    adapterUsbSpeedMbps: num(r.adapterUsbSpeedMbps),
     // PHY at the muted txpower floor: injects frames yet radiates nothing.
     // Optional on the wire; null when absent so the UI distinguishes "no
     // reading" from a real false. Defensive boolean pass-through like txActive.

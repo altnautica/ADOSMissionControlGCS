@@ -92,6 +92,24 @@ export type {
 export { parseSurfacesFrame, type SurfaceZone, type SurfacesFrame } from "./cockpit-surfaces";
 export { parseArFrame, type ArCamera, type ArFrame, type ArItem } from "./cockpit-ar";
 
+const LAND_ACTIONS = ["land", "landing_sequence", "return_circle"] as const;
+/** What Land does: descend where it is, fly the mission's landing sequence,
+ *  or (a fixed-wing with none planned) return home and circle. */
+export type LandAction = (typeof LAND_ACTIONS)[number];
+
+/** The spec texts for a Land that does not land where it is: the button's
+ *  name and the confirm's line. Null for a plain landing. */
+export function landActionKeys(action: LandAction | null | undefined): { label: string; message: string } | null {
+  switch (action) {
+    case "return_circle":
+      return { label: "pilot.land_action.return_circle", message: "confirm.rth.message" };
+    case "landing_sequence":
+      return { label: "pilot.land_action.landing_sequence", message: "confirm.resume.message" };
+    default:
+      return null;
+  }
+}
+
 // ── small readers ─────────────────────────────────────────────────────────
 
 type Obj = Record<string, unknown>;
@@ -283,6 +301,9 @@ export interface PilotState {
    *  or `rth`, while its countdown runs (`rthCountdownS`) and after it
    *  fired; null while none. */
   lowBatteryAction: "land" | "rth" | null;
+  /** What the Land action does on this vehicle now; null from an agent that
+   *  does not say, or for a vehicle that does not land. */
+  landAction: LandAction | null;
   /** The charge a low-battery return home needs, airborne; null on the
    *  ground. */
   batteryReserve: BatteryReserve | null;
@@ -417,6 +438,7 @@ export function parsePilotState(raw: unknown): PilotState | null {
     failsafeCause: str(p.failsafe_cause),
     setupAbort: str(p.setup_abort),
     lowBatteryAction: oneOf(p.low_battery_action, ["land", "rth"] as const),
+    landAction: oneOf(p.land_action, LAND_ACTIONS),
     batteryReserve: parseBatteryReserve(p.battery_reserve),
     speedCap: parseSpeedCap(p.speed_cap),
     placeClass: oneOf(p.place_class, PLACE_CLASSES) ?? "open",

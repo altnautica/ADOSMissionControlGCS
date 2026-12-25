@@ -5,7 +5,7 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { FleetMap } from "@/components/shared/fleet-map";
 
 /** What a marker shows; the map ignores every other row change. */
-const MAP_FLEET_EQUAL = fleetFieldsEqual(["name", "status", "position", "battery"]);
+const MAP_FLEET_EQUAL = fleetFieldsEqual(["name", "status", "position", "battery", "frameType", "fcLinkLost"]);
 
 export function DashboardMap() {
   const drones = useFleetDrones(selectFleet, MAP_FLEET_EQUAL);

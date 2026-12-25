@@ -9,7 +9,10 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IntlWrapper } from "../../../../tests/helpers/intl-wrapper";
 
-const modelStatus = vi.fn(async () => ({ installed: false, download: { state: "downloading", percent: 40 } }));
+type Status = { installed: boolean; download: { state: string; percent: number; error: string | null } };
+const modelStatus = vi.fn(
+  async (): Promise<Status> => ({ installed: false, download: { state: "downloading", percent: 40, error: null } }),
+);
 const client = {
   listModels: async () => ({ models: [], active: null }),
   download: async () => ({ status: "ok" }),
@@ -40,11 +43,33 @@ describe("model download polling", () => {
   it("gives up on a download that makes no progress", async () => {
     const { result } = await start();
     await act(async () => { await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS + 3 * POLL_INTERVAL_MS); });
-    expect(result.current.downloads.m1.state).toBe("error");
+    expect(result.current.downloads.m1.state).toBe("failed");
     expect(toast).toHaveBeenCalledWith("The download of m1 stopped making progress.", "error");
     const asked = modelStatus.mock.calls.length;
     await act(async () => { await vi.advanceTimersByTimeAsync(10 * POLL_INTERVAL_MS); });
     expect(modelStatus).toHaveBeenCalledTimes(asked);
+  });
+
+  it("ends on the agent's own states, naming why a download failed", async () => {
+    const { result } = await start();
+    modelStatus.mockResolvedValueOnce({
+      installed: false,
+      download: { state: "failed", percent: 40, error: "sha256 mismatch" },
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
+    expect(result.current.downloads.m1.state).toBe("failed");
+    expect(toast).toHaveBeenCalledWith("sha256 mismatch", "error");
+    const asked = modelStatus.mock.calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(10 * POLL_INTERVAL_MS); });
+    expect(modelStatus).toHaveBeenCalledTimes(asked);
+  });
+
+  it("reads an installed model as completed", async () => {
+    const { result } = await start();
+    modelStatus.mockResolvedValueOnce({ installed: true, download: { state: "completed", percent: 100, error: null } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
+    expect(result.current.downloads.m1.state).toBe("completed");
+    expect(toast).toHaveBeenCalledWith("Downloaded m1", "success");
   });
 
   it("stops asking once the page is closed", async () => {

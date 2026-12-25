@@ -23,10 +23,11 @@ import { useTranslations } from "next-intl";
 
 import { skillDisplayLabel } from "@/lib/skills/skill-label";
 import { batchConfirmPhrase, batchConfirmPolicy } from "@/lib/skills/batch-confirm";
-import { useSkillRegistry } from "@/lib/skills";
+import { useSkillRegistry, type Skill } from "@/lib/skills";
 import type { NodeCommandSinkOptions } from "@/lib/nodes/command-sink";
 import type { NodeRowModel } from "@/lib/nodes/node-rows";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useRecallPreview } from "@/components/shared/use-recall-preview";
 import { resolveFleetSkillTargets } from "./use-node-skills";
 
 const RETURN_SKILL_ID = "rth";
@@ -39,7 +40,7 @@ export function FleetActionConfirm({
 }: {
   rows: readonly NodeRowModel[];
   laneOptions: NodeCommandSinkOptions;
-  onRun: (targets: NodeRowModel[]) => void;
+  onRun: (skill: Skill, targets: NodeRowModel[]) => void;
   onDone: () => void;
 }) {
   const t = useTranslations();
@@ -52,6 +53,9 @@ export function FleetActionConfirm({
     () => (skill ? resolveFleetSkillTargets(skill, rows, laneOptions) : []),
     [skill, rows, laneOptions],
   );
+
+  // How high each of them comes back, and which pairs would meet.
+  const preview = useRecallPreview(targets.map(({ node }) => ({ id: node._id, name: node.name })));
 
   if (!skill) return null;
 
@@ -79,14 +83,13 @@ export function FleetActionConfirm({
       variant={batchConfirmPolicy(skill)?.variant ?? "danger"}
       typedPhrase={batchConfirmPhrase(skill)}
       title={tNodes("fleet.confirmTitle", { action })}
-      message={tNodes("fleet.confirmMessage", {
-        action,
-        ready: targets.length,
-        total: rows.length,
-      })}
+      message={[
+        tNodes("fleet.confirmMessage", { action, ready: targets.length, total: rows.length }),
+        ...preview,
+      ].join("\n")}
       confirmLabel={action}
       onConfirm={() => {
-        onRun([...targets]);
+        onRun(skill, [...targets]);
         onDone();
       }}
       onCancel={onDone}

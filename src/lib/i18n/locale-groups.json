@@ -7,6 +7,7 @@
     "armedOverride",
     "armedWriteConfirm",
     "basemap",
+    "cockpit.video",
     "command.fcSourcePicker",
     "command.nodeStatusHoverCard",
     "commandFleet",

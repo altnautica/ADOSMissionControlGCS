@@ -23,6 +23,7 @@ function deps(over: Partial<FollowActionDeps> = {}): FollowActionDeps {
     put: vi.fn(async () => true),
     flight: vi.fn(async () => {}),
     startPick: vi.fn(),
+    confirm: vi.fn(async () => {}),
     seq: 4,
     ...over,
   };
@@ -69,6 +70,13 @@ describe("runFollowAction", () => {
     expect(d.put).not.toHaveBeenCalled();
   });
 
+  it("confirm locks the likely match and writes nothing", async () => {
+    const d = deps();
+    expect(await runFollowAction("confirm", d)).toEqual({ ok: true });
+    expect(d.confirm).toHaveBeenCalledOnce();
+    expect(d.put).not.toHaveBeenCalled();
+  });
+
   it("reports a write with no path or one that throws, never rejecting", async () => {
     expect((await runFollowAction("stop", deps({ put: async () => false }))).ok).toBe(false);
     const thrown = await runFollowAction("resume", deps({ put: async () => Promise.reject(new Error("refused")) }));
@@ -79,9 +87,10 @@ describe("runFollowAction", () => {
 });
 
 describe("followActionForKey", () => {
-  it("maps R P H L X to the offered actions only, never with a modifier", () => {
+  it("maps C R P H L X to the offered actions only, never with a modifier", () => {
     const all = FOLLOW_PROMPT_ACTIONS;
-    expect(["r", "p", "h", "l", "x"].map((key) => followActionForKey({ key, ...NO_MODS }, all))).toEqual([
+    expect(["c", "r", "p", "h", "l", "x"].map((key) => followActionForKey({ key, ...NO_MODS }, all))).toEqual([
+      "confirm",
       "resume",
       "redesignate",
       "rth",

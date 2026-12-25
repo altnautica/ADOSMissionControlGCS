@@ -4,7 +4,7 @@
  * @module drone-detail/cameras/CameraThumbnail
  * @description A small live preview for one camera, on its own WHEP
  * connection so it never touches the shared cockpit session. While there is no
- * live picture (no URL, no WebRTC, a feed that dropped) it shows nothing and
+ * live picture (no URL, no WebRTC, a feed that dropped or froze) it shows nothing and
  * the card's static placeholder stays visible behind it.
  *
  * @license GPL-3.0-only
@@ -14,9 +14,6 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useConnectedWhepKey } from "@/hooks/use-whep-key";
 import { startWhepPlayer } from "@/lib/video/whep-player";
-
-/** A preview keeps dialing for as long as its card is shown. */
-const PREVIEW_RETRIES = { dropped: Infinity, neverLive: Infinity };
 
 export function CameraThumbnail({
   whepUrl,
@@ -57,7 +54,6 @@ export function CameraThumbnail({
       whepUrl,
       apiKey,
       videoEl: videoRef.current,
-      retries: PREVIEW_RETRIES,
       onState: ({ status }) => setPlaying(status === "live"),
     });
     return () => {

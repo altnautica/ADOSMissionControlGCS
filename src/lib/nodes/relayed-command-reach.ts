@@ -10,9 +10,6 @@
  * @license GPL-3.0-only
  */
 
-import type { CommandResult } from "@/lib/protocol/types";
-import { noteModeOnSuccess } from "@/lib/skills/flight-facts";
-import { wasSuperseded } from "@/lib/skills/superseded";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { resolveDirectFcProtocol } from "@/lib/nodes/direct-fc-protocol";
 import { relayProxyBaseUrl, resolveRelayReach } from "@/lib/nodes/relay-reach";
@@ -22,37 +19,13 @@ import {
   makeDirectFcSink,
   makeSink,
   pageOriginIsHttps,
-  sendOverLan,
+  returnOverAgent,
 } from "@/lib/nodes/command-lanes";
 import type {
   CommandTargetNode,
   NodeCommandReach,
-  NodeCommandSink,
   NodeCommandSinkOptions,
 } from "@/lib/nodes/command-sink";
-
-/**
- * Return a relayed drone through its own agent over the relay-proxy route: in
- * `ados` control the agent hands `rtl` to its pilot, which flies back along
- * the flown path. When the route brings back no answer (the ground station
- * unreachable, the aux lane down, a timeout), the pilot never saw the return,
- * so the flight controller's own RTL goes out over the live MAVLink session
- * instead and the result says so. An answer, a refusal included, is final.
- */
-async function returnOverRelay(
-  relayAgent: { agentUrl: string; apiKey: string; relay: true },
-  fc: NodeCommandSink,
-  droneId: string,
-): Promise<CommandResult> {
-  const sent = await sendOverLan(relayAgent, "rtl", []);
-  if (sent.answered) return noteModeOnSuccess(droneId, "RTL", Promise.resolve(sent.result));
-  const fcResult = await fc.returnToLaunch();
-  if (wasSuperseded(fcResult)) return fcResult;
-  return {
-    ...fcResult,
-    message: `No answer over the relay (${sent.result.message}); sent the flight controller's RTL, which flies straight home: ${fcResult.message}`,
-  };
-}
 
 /** Resolve how commands reach a relayed-only `node` (`isRelayed`). */
 export function resolveRelayedCommandReach(
@@ -63,7 +36,7 @@ export function resolveRelayedCommandReach(
   // was never paired directly), so the radio is its reach — and the radio
   // carries two lanes, tried in the order of what each can honestly report.
   //
-  // First, `RelayedMavlinkBridge`'s live MAVLink session, opened in the
+  // First, its live MAVLink session (`lib/fc/session`), opened in the
   // background against the ground station's republish endpoint and keyed by
   // this same `node:<deviceId>` id in the drone manager. That is the vehicle's
   // own protocol speaking, so it keeps precedence over any HTTP lane, except
@@ -105,7 +78,8 @@ export function resolveRelayedCommandReach(
     return {
       sink: {
         ...sink,
-        returnToLaunch: () => returnOverRelay(relayAgent, sink, relayedId),
+        returnToLaunch: () =>
+          returnOverAgent(relayAgent, sink, relayedId, "over the relay", options.returnTimeoutMs),
         resumeSwarm: relaySink.resumeSwarm,
       },
     };

@@ -27,8 +27,9 @@ import {
   type VideoProfileState,
   type VideoStatus,
 } from "../agent-api.generated";
-import type { NetworkPeer, PeripheralInfo } from "../types";
-import { NetworkPeerListSchema, PeripheralListSchema } from "../schemas";
+import type { PeripheralInfo } from "../types";
+import { PeripheralListSchema } from "../schemas";
+import { VIDEO_CONFIG_TIMEOUT_MS } from "./timeout";
 import {
   AgentHttpError,
   agentRequest,
@@ -50,15 +51,6 @@ export function scanPeripherals(ctx: RequestContext): Promise<PeripheralInfo[]> 
   return agentRequest<PeripheralInfo[]>(ctx, "/api/peripherals/scan", {
     method: "POST",
     schema: PeripheralListSchema as z.ZodType<PeripheralInfo[]>,
-    allowSchemaFallback: true,
-  });
-}
-
-// ── Fleet ─────────────────────────────────────────────────────
-
-export function getPeers(ctx: RequestContext): Promise<NetworkPeer[]> {
-  return agentRequest<NetworkPeer[]>(ctx, AGENT_ROUTES.getFleetPeers.path, {
-    schema: NetworkPeerListSchema as z.ZodType<NetworkPeer[]>,
     allowSchemaFallback: true,
   });
 }
@@ -117,6 +109,7 @@ export async function setVideoConfig(
   const route = AGENT_ROUTES.postVideoConfig;
   const view = await agentRequest(ctx, route.path, {
     method: "POST",
+    timeoutMs: VIDEO_CONFIG_TIMEOUT_MS,
     body: JSON.stringify(opts?.force ? { ...body, force: true } : body),
     schema: route.response,
     allowSchemaFallback: true,
@@ -252,14 +245,14 @@ export function claimLocally(
 
 // ── MAVLink signing ───────────────────────────────────────────
 //
-// The agent holds no key material. These endpoints cover capability
-// detection, one-shot FC enrollment (key_hex zeroized after), FC
-// clearing, and passive signed-frame counters.
+// These endpoints cover capability detection, FC enrollment (key_hex zeroized
+// after), FC clearing, and passive signed-frame counters. The agent keeps a key
+// only when the operator lets it sign its own traffic.
 //
-// The two WRITES carry a 30 s deadline rather than the 6 s default.
+// The two WRITES carry a 30 s deadline rather than the 8 s default.
 // Enrollment sends SETUP_SIGNING twice with a deliberate 200 ms gap, over a
 // link that may be a congested radio, and the agent only answers after the
-// second send. Aborting at 6 s does not undo the first frame: the FC can end
+// second send. Aborting at 8 s does not undo the first frame: the FC can end
 // up enrolled while the GCS reports failure, which is the one outcome that
 // locks the operator out of their own aircraft. Waiting is strictly safer
 // than a premature abort here, and `SIGNING_WRITE_TIMEOUT_MS` still bounds it.
@@ -291,15 +284,16 @@ export class SigningPartialEnrollError extends Error {
  * so after sending the agent watches the FC for a few seconds: `verified` is
  * true only when a frame from the FC arrived signed with the new key. With
  * `agentHoldsKey` the node also keeps the key so its own traffic (heartbeat,
- * stream rates, param sweep, swarm setpoints) is signed; that only takes
- * effect where the node enables agent signing. Throws
+ * stream rates, param sweep, swarm setpoints, the commands it sends itself) is
+ * signed; that only takes effect where the node enables agent signing. Omitted,
+ * a node that holds a key now gets the new one and any other gets none. Throws
  * `SigningPartialEnrollError` when the agent reports a partially-applied
  * enrollment; every other non-2xx answer stays an `AgentHttpError`. */
 export async function enrollSigningKey(
   ctx: RequestContext,
   keyHex: string,
   linkId: number,
-  agentHoldsKey = false,
+  agentHoldsKey?: boolean,
 ): Promise<EnrollAnswer> {
   const route = AGENT_ROUTES.postMavlinkSigningEnrollFc;
   try {

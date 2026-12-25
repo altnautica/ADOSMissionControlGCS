@@ -3,7 +3,7 @@
  * Used by both calibration-subscriptions.ts and compass-cal-subscriptions.ts.
  */
 
-import { useDiagnosticsStore } from "@/stores/diagnostics-store";
+import { useDiagnosticsStore, type LoggedDrone } from "@/stores/diagnostics-store";
 import type { Words } from "@/lib/i18n/words";
 import {
   type CalibrationState,
@@ -15,6 +15,8 @@ export interface SubsManager {
   timeoutRef: React.MutableRefObject<Map<string, ReturnType<typeof setTimeout>>>;
   /** `fcCalibration.progress`. */
   words: Words;
+  /** The drone being calibrated, for its diagnostics rows. */
+  drone: LoggedDrone | null;
 }
 
 export function addSub(manager: SubsManager, type: string, unsub: () => void) {
@@ -47,7 +49,7 @@ export function resetTimeout(
       if (prev.status !== "in_progress") return prev;
       cleanupSubs(manager, type);
       if (onTimeout) return onTimeout(prev);
-      useDiagnosticsStore.getState().logCalibration(type, "failed");
+      useDiagnosticsStore.getState().logCalibration(type, "failed", manager.drone);
       return { ...prev, status: "error", message: manager.words("timedOut") };
     });
   }, ms);

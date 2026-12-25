@@ -45,10 +45,10 @@ export function inSettingsForm(
         landed.push(key);
       } catch (failure) {
         if (failure instanceof AgentArmedRefusal) throw failure;
-        return { landed, failure, readBack };
+        return { landed, failure, notApplied: null, readBack };
       }
     }
-    return { landed, failure: null, readBack };
+    return { landed, failure: null, notApplied: null, readBack };
   };
   return (
     <SettingsForm

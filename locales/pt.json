@@ -229,7 +229,8 @@
     },
     "liveness": {
       "offline": "Desconectado",
-      "stale": "Desatualizado"
+      "stale": "Desatualizado",
+      "linkLost": "Link perdido"
     },
     "role": {
       "relay": "Retransmissor",
@@ -603,6 +604,8 @@
     "resetAll": "Restaurar padrões"
   },
   "shell": {
+    "screenFailed": "A tela não pôde ser exibida. Os links com seus veículos continuam abertos.",
+    "screenRetry": "Tentar novamente",
     "missionControl": "Mission Control",
     "demo": "Demo",
     "exitDemo": "Sair do modo demonstração",
@@ -1002,6 +1005,37 @@
     "gsSilent": {
       "title": "A estação de solo não responde",
       "body": "Sem resposta há {seconds}s. Os slots sem sinal aparecem como desconhecidos, não como perdidos: a falha está no link com a estação de solo, não necessariamente na aeronave."
+    },
+    "stop": {
+      "button": "Parar enxame",
+      "hint": "Para o enxame em todos os slots e pausa cada drone. Envio imediato.",
+      "details": "Resultados da parada do enxame",
+      "title": "Parada do enxame",
+      "summary": "{confirmed} de {total} slots com parada confirmada",
+      "close": "Fechar",
+      "notOnAir": "Nenhum nó transmitiu a parada pelo rádio do enxame. Só os drones alcançados diretamente foram avisados.",
+      "state": {
+        "confirmed": "Parado",
+        "waiting": "Verificando",
+        "notConfirmed": "Não confirmado"
+      },
+      "reason": {
+        "silent": "Nada recebido deste drone.",
+        "notLatched": "Este drone é recebido, mas não aplicou a parada.",
+        "resumed": "O enxame foi retomado depois desta parada.",
+        "pauseFailed": "O enxame não o move mais, mas a pausa foi recusada: {detail}",
+        "pauseNoAnswer": "O enxame não o move mais, mas a pausa ficou sem resposta.",
+        "pauseNotSent": "O enxame não o move mais. Nenhuma pausa foi enviada daqui."
+      },
+      "resume": "Retomar enxame",
+      "resumeTitle": "Retomar o enxame?",
+      "resumeMessage": "O enxame poderá mover os {count} drones de novo. Isto cancela a parada e devolve cada drone ao enxame.",
+      "resumeFailed": "A parada continua ativa: {reason}",
+      "resumeNoPath": "A parada continua ativa: nenhum nó pôde ser alcançado.",
+      "resumed": "Enxame retomado. {count} drones devolvidos.",
+      "resumedSome": "Enxame retomado. {done} de {total} drones devolvidos. {failures}",
+      "noPath": "sem via de comando",
+      "resumeFirst": "O enxame está parado. Retome primeiro todo o enxame."
     }
   },
   "emptyState": {
@@ -1648,7 +1682,6 @@
     "download": "Baixar",
     "downloadComplete": "{id} baixado",
     "downloadFailed": "Falha ao baixar o modelo",
-    "verifying": "Verificando",
     "listFailed": "Não foi possível carregar os modelos do agente",
     "emptyRegistry": "Ainda não há modelos no registro.",
     "noAgent": "Sem conexão LAN com o agente deste drone. Abra-o na barra lateral para gerenciar os modelos de visão.",
@@ -1739,7 +1772,6 @@
       "designated": "Alvo designado",
       "designateRejected": "Designação rejeitada",
       "designateFailed": "Falha na designação",
-      "designateNeedsLan": "A designação exige um link direto com este drone; não está disponível pelo retransmissor na nuvem",
       "configWriteFailed": "Falha ao gravar a configuração"
     },
     "cameraStreamUnknown": "desconhecida",
@@ -1961,7 +1993,13 @@
       "precedenceHold": "Espera",
       "runtimeNotice": "Estes valores controlam o runtime de enxame a bordo do nó, que aplica uma alteração salva em poucos segundos. Ele só comanda a controladora de voo enquanto Ativado está ligado e a aeronave informa GUIDED; portanto, salvar aqui não coloca, por si só, o nó sob controle do enxame.",
       "participationTitle": "Participação",
-      "separationCrossed": "O raio de repulsão deve ser maior que o limite mínimo rígido."
+      "separationCrossed": "O raio de repulsão deve ser maior que o limite mínimo rígido.",
+      "returnTitle": "Alturas de retorno",
+      "returnHelp": "Cada drone do enxame retorna na sua própria altura acima do ponto de origem, para que dois retornos não se cruzem. O slot 1 recebe a primeira altura, cada slot seguinte um degrau a mais, e acima da máxima volta à primeira. Use os mesmos valores em todos os drones.",
+      "returnBaseLabel": "Primeira altura",
+      "returnStepLabel": "Degrau por slot",
+      "returnMaxLabel": "Máxima",
+      "returnCrossed": "A altura de retorno máxima não pode ser menor que a primeira."
     },
     "thisComputer": {
       "title": "Este computador",
@@ -2371,6 +2409,7 @@
       "crossed": "A tensão crítica da célula deve ficar abaixo da tensão baixa da célula."
     },
     "savedNotReRead": "Salvo, mas o novo valor não foi lido de volta. Verifique-o antes de confiar nele.",
+    "savedNotApplied": "Salvo, mas o nó não conseguiu aplicar a alteração: {reason}",
     "fixErrors": "Corrija os valores marcados primeiro",
     "saveAll": "Salvar tudo",
     "notSaved": "Nada foi salvo.",
@@ -2920,12 +2959,14 @@
       "packetsLost": "{count} pacotes perdidos",
       "retry": "Tentar novamente",
       "startRecording": "Iniciar gravação",
+      "recordingWaiting": "REC aguardando imagem",
       "stopRecording": "Parar gravação",
       "frameRate": "{fps} fps",
       "latencyLink": "Link {ms} ms",
       "latencyLinkUnknown": "Link --",
       "latencyAir": "Ar {ms} ms",
-      "latencyGlass": "Câmera até a tela {ms} ms"
+      "latencyGlass": "Câmera até a tela {ms} ms",
+      "diagnose": "Diagnosticar vídeo"
     },
     "rcInputCard": {
       "rcInput": "Entrada RC",
@@ -3069,7 +3110,8 @@
         "searching": "Buscando",
         "deaf": "Não ouve nada",
         "mis_keyed": "Chave errada",
-        "jammed": "Com interferência"
+        "jammed": "Com interferência",
+        "no_peer": "Sem par"
       },
       "management": {
         "healthy": "Em ordem",
@@ -3094,6 +3136,72 @@
       "rehomingAttempt": "Redefinindo a porta USB (tentativa {attempts})",
       "rehomeHeld": "Redefinição USB retida",
       "rehomeHeldNote": "Redefinir a porta USB do rádio poderia cortar o link de gerenciamento, por isso não foi feito."
+    },
+    "videoDiagnosis": {
+      "runAgain": "Verificar de novo",
+      "checking": "Verificando cada etapa do caminho do vídeo. Isso leva alguns segundos.",
+      "stopsAt": "O vídeo para em: {stage}",
+      "unconfirmedAt": "Não confirmado: {stage}",
+      "allFlowing": "O vídeo passa por todas as etapas verificadas.",
+      "allFlowingHint": "Se ainda não houver imagem aqui, o problema está entre o nó e este computador. Reconecte o vídeo.",
+      "directRadioNote": "Esta etapa alimenta apenas uma estação de solo. A imagem desta página vem direto do drone.",
+      "noReach": "O Mission Control não tem conexão com este nó, por isso suas etapas de vídeo não podem ser verificadas.",
+      "noRelay": "Este drone só é alcançado por uma estação de solo, e este navegador não está pareado com ela. As etapas de vídeo do drone não podem ser verificadas.",
+      "unreachable": "Este nó não respondeu, por isso suas etapas de vídeo não foram verificadas.",
+      "unreachableRelayed": "O drone não respondeu pelo rádio da estação de solo, por isso suas etapas de vídeo não foram verificadas.",
+      "unauthorized": "Este nó recusou a chave deste navegador. Pareie o nó novamente para verificar o vídeo.",
+      "unsupported": "O agente deste nó não consegue verificar o caminho do vídeo. Atualize o agente.",
+      "failed": "A verificação do vídeo falhou: {reason}",
+      "noStages": "Este nó respondeu, mas não informou nenhuma etapa de vídeo.",
+      "otherDrone": "Esta estação de solo está recebendo o vídeo de outro drone, por isso suas etapas não são listadas.",
+      "radioReports": "O rádio informa: {cause}.",
+      "verdict": {
+        "flowing": "Funcionando",
+        "stalled": "Sem vídeo",
+        "unknown": "Não confirmado",
+        "no_upstream": "Aguardando uma etapa anterior"
+      },
+      "stages": {
+        "camera_to_mediamtx": {
+          "label": "Câmera e codificador",
+          "stalled": "Nenhum vídeo vem da câmera ou do codificador. Verifique se a câmera está conectada e selecionada.",
+          "unknown": "O drone não conseguiu verificar se a câmera produz vídeo."
+        },
+        "mediamtx_to_radio_tx": {
+          "label": "Transmissor de rádio",
+          "stalled": "A câmera funciona, mas o rádio do drone não está enviando o vídeo.",
+          "unknown": "Nada confirma que uma estação de solo recebe o vídeo deste drone. Verifique se a estação está ligada, no mesmo canal e pareada com este drone."
+        },
+        "rf_to_decode": {
+          "label": "Receptor de rádio",
+          "stalled": "A estação de solo não recebe vídeo do rádio do drone.",
+          "unknown": "A estação de solo não conseguiu ler o receptor de rádio."
+        },
+        "decode_to_fanout": {
+          "label": "Entrega ao servidor de vídeo",
+          "stalled": "O vídeo chega pelo rádio, mas a estação de solo não o repassa.",
+          "unknown": "A estação de solo não conseguiu verificar se o vídeo recebido é repassado."
+        },
+        "fanout_to_served": {
+          "label": "Servidor de vídeo",
+          "stalled": "A estação de solo recebe vídeo, mas o servidor de vídeo não o entrega.",
+          "unknown": "A estação de solo não conseguiu confirmar que o vídeo chega ao servidor de vídeo."
+        },
+        "other": {
+          "stalled": "O vídeo não passa por esta etapa.",
+          "unknown": "O agente não conseguiu verificar esta etapa."
+        }
+      },
+      "history": {
+        "title": "Enlace de rádio, últimos 5 minutos",
+        "loading": "Lendo o histórico do enlace",
+        "empty": "O rádio não recebeu nada nos últimos 5 minutos.",
+        "signal": "Sinal",
+        "loss": "Perda de pacotes",
+        "lastSample": "Última amostra {time}",
+        "measuredDown": "Medido pela estação de solo no vídeo que desce.",
+        "measuredUp": "Medido pelo drone no enlace de controle que sobe, não no vídeo."
+      }
     }
   },
   "agent": {
@@ -3185,14 +3293,12 @@
     }
   },
   "fleetNetwork": {
-    "title": "Rede da Frota",
     "noPeers": "Nenhum peer detectado",
     "peerName": "Nome",
     "signal": "Sinal",
-    "distance": "Distância",
-    "battery": "Bateria",
-    "tier": "Nível",
-    "link": "Link"
+    "role": "Função",
+    "channel": "Canal",
+    "lastHeard": "Última recepção"
   },
   "moduleStore": {
     "title": "Loja de Módulos",
@@ -4264,6 +4370,7 @@
       "roiNeedsWaypoint": "Adicione um waypoint antes de definir um ROI",
       "missionCleared": "Missão apagada",
       "waypointsReversed": "Waypoints invertidos",
+      "reverseHasJumps": "Waypoints não invertidos: o plano tem saltos. Remova-os primeiro.",
       "missionUploaded": "Missão enviada ao drone",
       "uploadFailedReason": "Falha ao enviar a missão: {reason}",
       "uploadFailed": "Falha ao enviar a missão",
@@ -6305,9 +6412,16 @@
         "auto_pairing": "Autopareamento armado",
         "binding": "Pareamento em andamento",
         "connecting": "Conectando",
+        "searching": "Buscando",
         "connected": "Conectado",
         "degraded": "Degradado",
-        "rf_unverified": "Transmitindo, não verificado"
+        "rf_unverified": "Transmitindo, não verificado",
+        "blocked_unpaired": "Sem chaves de vínculo",
+        "no_injection": "Sem injeção",
+        "reg_blocked": "Bloqueado pelas regras da região",
+        "no_adapter": "Nenhum adaptador utilizável",
+        "stale": "Desatualizado",
+        "unknown": "desconhecido: {state}"
       },
       "pairing": {
         "title": "Pareamento",
@@ -6419,7 +6533,10 @@
         "applyRecommended": "Aplicar recomendada",
         "applied": "Configurações recomendadas aplicadas.",
         "noAnswer": "o drone não respondeu",
+        "configUnreadable": "o drone não conseguiu ler as próprias configurações",
+        "noSavedSetting": "A calibração não começou: não foi possível ler as configurações atuais ({msg}). Nada foi alterado.",
         "restored": "Configurações anteriores restauradas.",
+        "restoreFailed": "Não foi possível restaurar as configurações anteriores, então o drone pode ainda estar em uma configuração de teste. Defina MCS {mcs}, FEC {k}/{n} manualmente.",
         "failed": "Falha na calibração: {msg}"
       },
       "hopping": {
@@ -6530,7 +6647,8 @@
         "searching": "Buscando",
         "deaf": "Surdo (nenhuma RF detectada)",
         "mis_keyed": "Chave incorreta",
-        "jammed": "Com interferência"
+        "jammed": "Com interferência",
+        "no_peer": "Sem par"
       },
       "packetsAll": "Pacotes vistos",
       "packetsAllHint": "Total de quadros de RF que o receptor detectou, decodificados ou não. Se este número e os erros de descriptografia sobem juntos, os quadros chegam, mas não podem ser decodificados.",
@@ -6804,6 +6922,11 @@
       "partitioned": "Mesh particionada",
       "relayRevoked": "Retransmissor revogado: {id}",
       "relayDisconnected": "Retransmissor desconectado: {id}"
+    },
+    "recording": {
+      "interrupted": "Gravação de vídeo interrompida. O arquivo até agora foi salvo e um novo começa quando a imagem voltar.",
+      "resumed": "O vídeo está sendo gravado de novo, em um novo arquivo.",
+      "failed": "Não foi possível retomar a gravação de vídeo. Pressione gravar para tentar de novo."
     },
     "dismiss": "Dispensar notificação",
     "dismissWarning": "Dispensar notificação de aviso",
@@ -8190,6 +8313,13 @@
     "command": {
       "label": "CMD"
     },
+    "rec": {
+      "videoRecording": "Gravando vídeo",
+      "videoInterrupted": "Vídeo aguardando imagem",
+      "videoOff": "Vídeo não gravado",
+      "telemetryRecording": "Gravando telemetria",
+      "telemetryOff": "Telemetria não gravada"
+    },
     "video": {
       "connecting": "CONECTANDO...",
       "cameraRecovering": "RECUPERANDO CÂMERA...",
@@ -8303,6 +8433,14 @@
     "flyHere": {
       "label": "Voar até aqui",
       "effect": "Voa até o ponto escolhido no mapa na altitude definida"
+    },
+    "landHere": {
+      "label": "Pousar aqui",
+      "effect": "Voa até o ponto escolhido no mapa na altura atual e pousa lá"
+    },
+    "loiterHere": {
+      "label": "Loiter aqui",
+      "effect": "Voa até o ponto escolhido no mapa na altura atual e permanece lá no modo Loiter"
     },
     "checklistNotRun": "O checklist de pré-voo não foi concluído.",
     "followDevice": {
@@ -8729,6 +8867,7 @@
       "assign": "Atribuir",
       "remove": "Remover",
       "primary": "Primária",
+      "notCalibrated": "Não calibrada: defina o campo de visão e a inclinação de montagem",
       "noPurpose": "Nenhuma finalidade definida",
       "managedBy": "Gerenciada por {owner}"
     },
@@ -8901,7 +9040,8 @@
       "notOnThisLane": "Não disponível pelo canal de comandos deste nó",
       "noFlightState": "Nenhum estado de voo ao vivo está sendo lido deste nó",
       "nodeOffline": "O nó está offline; nada está sendo recebido dele",
-      "noAutonomousNav": "Este firmware não consegue retornar, pousar nem decolar de forma autônoma"
+      "noAutonomousNav": "Este firmware não consegue retornar, pousar nem decolar de forma autônoma",
+      "notSent": "Não enviado: o mesmo comando já está a caminho"
     },
     "actions": {
       "menuLabel": "Ações de {name}",
@@ -9755,7 +9895,6 @@
     "live": "Ao vivo",
     "result": "Resultado",
     "holdTo": "Segure para {action}",
-    "reverted": "{count} parâmetros restaurados",
     "details": "Detalhes",
     "fcId": "ID da controladora de voo",
     "cancel": "Cancelar",
@@ -11063,7 +11202,11 @@
     "rthallconfirmdialog": {
       "returnToHomeAllDrones": "Retornar à base — Todos os drones",
       "thisWillCommandALLActive": "Isso comandará TODOS os drones ativos a retornar imediatamente às suas posições de origem. Esta ação não pode ser desfeita.",
-      "rthAll": "RTH em todos"
+      "sharedReturn": "{a} e {b} têm o mesmo ponto de origem e uma altura de retorno de cerca de {height} m. Nada os mantém separados durante o retorno.",
+      "rthAll": "RTH em todos",
+      "slotName": "Slot {slot}, {name}",
+      "returnHeight": "{name} retorna a {height} m acima do ponto de origem.",
+      "returnHeightUnknown": "{name}: altura de retorno desconhecida."
     },
     "slcanModeBanner": {
       "dismiss": "Dispensar",
@@ -12503,6 +12646,7 @@
     },
     "noEvents": "Nada aconteceu ainda. Armar, mudanças de modo, erros e gravações de parâmetros aparecem aqui.",
     "showEvents": "Mostrar somente estes eventos",
+    "eventDrone": "Drone",
     "eventKind": "Evento",
     "details": "Detalhes",
     "ago": "Idade",
@@ -14581,6 +14725,7 @@
     "gps": "{fix} · {count} sats",
     "fixType": "Fixo {type}",
     "positionStale": "Posição desatualizada",
+    "linkLost": "Link perdido. Última posição às {time}",
     "noFix": "Sem fixo GPS",
     "pause": "Pausar",
     "resume": "Retomar",

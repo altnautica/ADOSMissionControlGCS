@@ -33,13 +33,13 @@ vi.mock("@/lib/protocol/select-fc-adapter", () => ({
 }));
 
 import { useSettingsStore } from "@/stores/settings-store";
-import { useAutoReconnect } from "../use-auto-reconnect";
+import { useAutoConnect } from "../use-auto-connect";
 
-describe("useAutoReconnect load-time connect", () => {
+describe("useAutoConnect", () => {
   it("closes the transport it opened when the FC handshake fails", async () => {
     useSettingsStore.setState({ _hasHydrated: true, autoConnectOnLoad: true });
 
-    renderHook(() => useAutoReconnect());
+    renderHook(() => useAutoConnect());
 
     await waitFor(() => expect(disconnect).toHaveBeenCalledTimes(1));
   });

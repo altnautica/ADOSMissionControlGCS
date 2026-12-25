@@ -21,6 +21,7 @@ import type {
   GpsData,
 } from "@/lib/types/telemetry";
 import type { NodeProfile } from "@/lib/nodes/node-profile";
+import type { ConnectionMeta } from "@/lib/connection-meta";
 
 /**
  * Which transport a presence observation arrived on. A node can be seen on
@@ -154,6 +155,12 @@ export interface NodeFc {
   status?: string;
   flightMode?: string;
   armState?: NodeArmState;
+  /**
+   * When the vehicle last went into `armed` (epoch ms); absent while disarmed.
+   * Held while the arm state is `unknown`: the flight did not end because the
+   * GCS stopped hearing it. Derived by the registry from the arm state.
+   */
+  armedAt?: number;
   healthScore?: number;
   firmwareVersion?: string;
   frameType?: string;
@@ -161,6 +168,30 @@ export interface NodeFc {
   battery?: NodeFcBattery;
   gps?: NodeFcGps;
   position?: NodeFcPosition;
+}
+
+/**
+ * What was known of an aircraft when its session closed without anyone asking.
+ * The FC sub-state goes with the session; this stays, so every surface keeps
+ * saying the link is lost and where the aircraft was last heard, until a new
+ * session attaches or the operator lets the drone go.
+ */
+export interface NodeLostLink {
+  /** When the session closed, epoch ms. */
+  at: number;
+  /** Whether the aircraft was armed, as far as anyone had heard. */
+  armedAtLoss: boolean;
+  /** The arm transition of the flight that was cut off, when armed. */
+  armedAt?: number;
+  /** The last reported position; null when none was reported. */
+  lastPosition: NodeFcPosition | null;
+  /** The last FC heartbeat, epoch ms; 0 when none was heard. */
+  lastHeartbeat: number;
+  /** The drone's name and airframe, for a row with no agent to supply them. */
+  name: string;
+  frameType?: string;
+  /** The endpoint the session was on. */
+  endpoint?: ConnectionMeta;
 }
 
 /**
@@ -175,6 +206,8 @@ export interface NodeEntry {
   presence: NodePresence;
   connection: NodeConnection;
   fc: NodeFc;
+  /** Set while the FC session is gone because its link was lost. */
+  lostLink?: NodeLostLink;
   /**
    * Monotonic mutation counter for this row.
    *

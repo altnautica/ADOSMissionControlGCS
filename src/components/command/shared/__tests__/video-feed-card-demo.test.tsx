@@ -6,19 +6,19 @@
  * exist; the transport menu still switches it, and Off turns it off.
  */
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const demo = vi.hoisted(() => ({ on: true }));
 vi.mock("@/hooks/use-demo-mode", () => ({ useDemoMode: () => demo.on }));
 vi.mock("@/hooks/use-video-latency-poll", () => ({ useVideoLatencyPoll: () => {} }));
-vi.mock("@/hooks/use-drone-clock-offset", () => ({ useDroneClockOffset: () => {} }));
 
 import messages from "../../../../../locales/en.json";
 import { VideoFeedCard } from "../VideoFeedCard";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useSettingsStore } from "@/stores/settings-store";
+import { useVideoStore } from "@/stores/video-store";
 import { useVideoStreamsStore } from "@/stores/video-streams-store";
 
 const DRONE = "node:d1";
@@ -60,6 +60,13 @@ describe("VideoFeedCard demo feed", () => {
     expect(screen.getByText("No signal")).toBeTruthy();
   });
 
+  it("opens the video check for its node", async () => {
+    renderCard();
+    fireEvent.click(screen.getByRole("button", { name: messages.command.videoFeedCard.diagnose }));
+    const dialog = await screen.findByRole("dialog", { name: messages.command.videoFeedCard.diagnose }, { timeout: 20_000 });
+    expect(dialog.textContent).toContain("d1");
+  }, 30_000);
+
   it("plays a ground station's relayed downlink though it has no camera of its own", () => {
     useAgentCapabilitiesStore.setState({ cameras: [], videoStreams: [] });
     const { container } = renderCard(true);
@@ -75,6 +82,18 @@ describe("VideoFeedCard demo feed", () => {
     );
     expect(container.querySelector("canvas")).not.toBeNull();
     expect(container.innerHTML).not.toMatch(/rounded-lg|aspect-video/);
+  });
+
+  it("labels a picture that stopped, and clears the label when it resumes", () => {
+    demo.on = false;
+    useVideoStore.setState({ isStreaming: true, degradedReason: "ice-disconnect" });
+    const { container } = renderCard();
+    expect(screen.getByText(messages.cockpit.video.frozenLinkLost)).toBeTruthy();
+    act(() => useVideoStore.setState({ degradedReason: "no-progress" }));
+    expect(screen.getByText(messages.cockpit.video.frozenNoFrames)).toBeTruthy();
+    act(() => useVideoStore.setState({ degradedReason: null }));
+    expect(container.querySelector("[data-video-degraded]")).toBeNull();
+    useVideoStore.setState({ isStreaming: false });
   });
 
   it("never paints a demo feed outside demo mode", () => {

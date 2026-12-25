@@ -8,7 +8,7 @@
 import type { z } from "zod";
 import type { HardwareCheckStatus, SetupStatus } from "../agent-api.generated";
 import { HardwareCheckStatusSchema, SetupStatusSchema } from "../schemas";
-import { agentRequest, type RequestContext } from "./transport";
+import { AgentWriteRefusal, agentRequest, type RequestContext } from "./transport";
 
 export function getSetupStatus(ctx: RequestContext): Promise<SetupStatus> {
   return agentRequest<SetupStatus>(ctx, "/api/v1/setup/status", {
@@ -135,11 +135,22 @@ export interface SetupApplySection {
 }
 
 /** Body of `POST /api/v1/setup/apply`: `overall` is false when any section
- * failed; `rolled_back` names sections reverted after that failure. */
+ * failed; `rolled_back` names the sections undone after that failure and
+ * `rollback_failed` the ones still changed, each with the reason. */
 export interface SetupApplyResponse {
   overall: boolean;
   sections: Record<string, SetupApplySection>;
   rolled_back: string[];
+  rollback_failed: Record<string, string>;
+}
+
+/** Throws when the node did not apply the update, with its own reasons and
+ * whatever it could not undo; `fallback` when it names none. */
+export function requireSetupApplied(res: SetupApplyResponse, fallback: string): void {
+  if (res.overall) return;
+  const refused = Object.values(res.sections ?? {}).filter((s) => !s.ok).map((s) => s.message);
+  const reasons = [...refused, ...Object.values(res.rollback_failed ?? {})].filter(Boolean);
+  throw new AgentWriteRefusal(reasons.join(" ") || fallback);
 }
 
 /** Apply a partial setup update, e.g. the LCD theme

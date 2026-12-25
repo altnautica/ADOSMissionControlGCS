@@ -13,7 +13,7 @@ import type { PluginStateResponse } from "../plugin-client-types";
  * Deadline for the plugin calls that move bulk bytes: two multipart
  * uploads of a `.adosplug` over what may be a radio link, one where the
  * AGENT does the download, and the plugin's own HTTP passthrough. The default
- * 6 s read deadline would abort a legitimate transfer of a few MB; these
+ * 8 s read deadline would abort a legitimate transfer of a few MB; these
  * still need a bound, because unbounded they hold a socket from Chromium's
  * 6-per-origin pool forever.
  */

@@ -18,6 +18,7 @@
 
 import { useEffect, useState } from "react";
 
+import { timedFetch } from "@/lib/agent/agent-client/timeout";
 import { nodeFetchInit } from "@/lib/nodes/target-reach";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
 
@@ -50,7 +51,7 @@ export function useNodeHostKind(nodeDeviceId: string | null): HostKind | null {
     const url = `${agentUrl.replace(/\/$/, "")}/api/status`;
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (apiKey) headers["X-ADOS-Key"] = apiKey;
-    fetch(url, nodeFetchInit(url, { headers }))
+    timedFetch(url, nodeFetchInit(url, { headers }))
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
         if (!cancelled) setRead({ url: agentUrl, kind: parseHostKind(body) });

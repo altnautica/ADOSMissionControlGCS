@@ -53,7 +53,7 @@ describe("selectDetectorInstalling", () => {
     expect(sleep).toHaveBeenCalledWith(2_000);
   });
 
-  it("stops on a failed download without selecting", async () => {
+  it.each(["failed", "idle"])("stops on a download the agent reports %s, without selecting", async (state) => {
     const putDetector = vi
       .fn()
       .mockResolvedValue({ status: "error", message: "", notInstalled: true });
@@ -61,12 +61,12 @@ describe("selectDetectorInstalling", () => {
       {
         putDetector,
         download: vi.fn().mockResolvedValue({ status: "ok", message: "" }),
-        modelStatus: vi.fn().mockResolvedValue({ installed: false, download: { state: "error" } }),
+        modelStatus: vi.fn().mockResolvedValue({ installed: false, download: { state, error: "disk full" } }),
       },
       "yolo",
       vi.fn().mockResolvedValue(undefined),
     );
-    expect(res.status).toBe("error");
+    expect(res).toEqual({ status: "error", message: "disk full" });
     expect(putDetector).toHaveBeenCalledTimes(1);
   });
 });

@@ -55,7 +55,7 @@ const client: AgentConfigClient = {
   setConfigValue: vi.fn(async () => ({ status: "ok" })),
   setConfigValues: vi.fn(async () => ({ status: "ok" })),
   getConfigSchema: vi.fn(async () => ({})),
-  applySetup: vi.fn(async () => ({ overall: true, sections: {}, rolled_back: [] })),
+  applySetup: vi.fn(async () => ({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} })),
 };
 
 let calls: { url: string; body: Record<string, unknown> }[] = [];

@@ -4,6 +4,7 @@
  * @license GPL-3.0-only
  */
 
+import { ModelDownloadStateSchema } from "../agent-api.generated";
 import type {
   EngineBackendState,
   EngineModel,
@@ -140,12 +141,15 @@ export function coerceEngineModels(raw: unknown): EngineModel[] {
 export function coerceProgress(raw: unknown): VisionDownloadProgress | null {
   if (!raw || typeof raw !== "object") return null;
   const e = raw as Record<string, unknown>;
+  const state = ModelDownloadStateSchema.safeParse(e.state);
   return {
-    state: str(e.state) || "idle",
+    // A state this build does not know is not an ended download.
+    state: state.success ? state.data : "downloading",
     percent: num(e.percent),
     bytesDownloaded: num(e.bytes_downloaded),
     totalBytes: num(e.total_bytes),
     speedBps: num(e.speed_bps),
     etaSeconds: num(e.eta_seconds),
+    error: str(e.error) || null,
   };
 }

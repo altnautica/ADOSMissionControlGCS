@@ -10,7 +10,7 @@
 
 import { useTranslations } from "next-intl";
 import type {
-  RadioLinkState,
+  RadioLinkWord,
   RadioLinkDiag,
   RadioTopology,
 } from "@/lib/api/ground-station/types";
@@ -34,7 +34,7 @@ import { LinkChip } from "./LinkChip";
 export interface LinkHealthCardProps {
   /** Null until the radio reports how it is powered. */
   topology: RadioTopology | null;
-  linkState: RadioLinkState;
+  linkState: RadioLinkWord;
   showBrownoutWarning: boolean;
   pollError: string | null;
   rssiDbm: number | null;

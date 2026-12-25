@@ -6,9 +6,10 @@
  * inside a react-leaflet MapContainer: per mover its one-sigma uncertainty
  * ring (metres, faint fill), an arrow to where it will be in 2 s on its
  * velocity, and a mark in its kind's colour and shape (person a disc,
- * vehicle a square, anything else a triangle) titled with its kind, faded
- * once it went unmeasured for over a second. Placed about the vehicle's EKF
- * origin; hidden while the pilot frame is stale or the origin is unknown.
+ * vehicle a square, aircraft a diamond, anything else a triangle) titled with
+ * its kind, faded once it went unmeasured for over a second. Placed about the
+ * vehicle's EKF origin; hidden while the pilot frame is stale or the origin is
+ * unknown.
  * @license GPL-3.0-only
  */
 
@@ -33,6 +34,7 @@ const GLYPH_SVG: Record<MoverKind, string> = {
   person: '<circle cx="6" cy="6" r="4.5"/>',
   vehicle: '<rect x="1.5" y="1.5" width="9" height="9" rx="1"/>',
   unknown: '<polygon points="6,0.6 11,10 1,10"/>',
+  aircraft: '<polygon points="6,0.6 11.4,6 6,11.4 0.6,6"/>',
 };
 
 /** One icon per kind and fade, built once: a new icon object makes

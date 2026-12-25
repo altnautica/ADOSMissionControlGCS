@@ -71,6 +71,7 @@ function buildConfig(profile: NodeProfile): ConfigObject {
         neighbors: 7,
       },
       separation: { radius_m: 8, hard_m: 4 },
+      return_heights: { base_m: 30, step_m: 5, max_m: 120 },
       // Assignment fields are agent-written in the field; the demo carries a
       // plausible pair so the read-only readout is exercisable offline.
       tasks: { enabled: true, assigned_task_id: "survey-cell-12", bundle_position: 2 },

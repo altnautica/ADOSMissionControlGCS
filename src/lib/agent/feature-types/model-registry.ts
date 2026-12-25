@@ -32,10 +32,3 @@ export interface ModelRegistry {
   version: number;
   models: RegistryModel[];
 }
-
-export interface ModelDownloadStatus {
-  model_id: string;
-  state: "idle" | "downloading" | "verifying" | "complete" | "error";
-  progress: number;
-  error?: string;
-}

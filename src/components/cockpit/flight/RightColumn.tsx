@@ -48,6 +48,7 @@ import { specString } from "@/lib/cockpit/spec-strings";
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import { useFlightRecording } from "@/hooks/use-flight-recording";
 import { firePluginSkill } from "@/hooks/use-ds4-dispatcher";
+import { RecLegs } from "../RecLegs";
 import { RecTimer } from "../RecTimer";
 import { CameraSheet } from "./CameraSheet";
 import { useFlightGrid } from "./flight-context";
@@ -70,8 +71,8 @@ export const RIGHT_DROP_ORDER: readonly RightItem[] = ZONE.drop_order;
 const HIT = layoutSpec.touch_target.min;
 /** The switch: two hit-size buttons, a 2 px gap and 2 px padding. */
 const SWITCH_H = 2 * HIT + 2 + 4;
-/** The recording timer under the shutter while recording. */
-const REC_TIMER_H = 16;
+/** The recording timer and its two legs under the shutter while recording. */
+const REC_TIMER_H = 32;
 /** The stack's gap, and its padding plus border (`.fs-col-stack`). */
 const STACK_GAP = 4;
 const STACK_PAD = 5;
@@ -176,6 +177,7 @@ export function RightColumn({ droneId }: { droneId: string }) {
             {gcsRecording && (
               <span className="fs-rec" data-testid="fs-rec-timer">
                 <RecTimer droneId={droneId} />
+                <RecLegs droneId={droneId} />
               </span>
             )}
           </Fragment>

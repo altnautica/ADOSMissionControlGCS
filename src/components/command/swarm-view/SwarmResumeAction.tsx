@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import type { NodeCommandSinkOptions } from "@/lib/nodes/command-sink";
 import type { NodeRowModel } from "@/lib/nodes/node-rows";
+import { useSwarmBeaconStore } from "@/stores/swarm-beacon-store";
 import { resolveSwarmResumeTargets, resumeSwarmOnNodes, type SwarmResumeTarget } from "./swarm-resume";
 
 export function SwarmResumeAction({ nodeRows, selectedCount, nameByDeviceId, laneOptions, gated, onRun }: {
@@ -35,6 +36,9 @@ export function SwarmResumeAction({ nodeRows, selectedCount, nameByDeviceId, lan
 }) {
   const t = useTranslations("swarmView");
   const { toast } = useToast();
+  // Until the fleet-wide stop is cleared the swarm layer flies nobody, so
+  // handing one drone back would do nothing.
+  const stopped = useSwarmBeaconStore((s) => s.swarmStop?.latched === true);
   // Fixed when the dialog opens, so it does what it says whatever changes.
   const [asking, setAsking] = useState<{ targets: SwarmResumeTarget[]; total: number } | null>(null);
   const targets = resolveSwarmResumeTargets(nodeRows, laneOptions);
@@ -57,7 +61,13 @@ export function SwarmResumeAction({ nodeRows, selectedCount, nameByDeviceId, lan
     );
   }
 
-  const reason = gated ? t("broadcast.required") : targets.length === 0 ? t("bulk.noneReady") : undefined;
+  const reason = stopped
+    ? t("stop.resumeFirst")
+    : gated
+      ? t("broadcast.required")
+      : targets.length === 0
+        ? t("bulk.noneReady")
+        : undefined;
   return (
     <>
       <button

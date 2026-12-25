@@ -16,6 +16,7 @@ const base: ValidationOptionsSnapshot = {
   defaultSpeed: 5,
   homeCircleRadiusM: null,
   plannedHome: null,
+  transitAltM: null,
   profile: { autopilot: 'ardupilot', vehicleClass: 'copter' },
 };
 

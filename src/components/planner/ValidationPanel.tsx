@@ -133,6 +133,7 @@ function IssueRow({
   onClick: (issue: ValidationIssue) => void;
 }) {
   const tIssue = useTranslations("planner.issue");
+  const tHome = useTranslations("planner.inspector.home");
   const isError = issue.severity === "blocking";
 
   return (
@@ -154,6 +155,7 @@ function IssueRow({
         }`}
       >
         {tIssue(issue.text.key, issue.text.params)}
+        {issue.transit && ` (${tHome("transitAlt")})`}
       </span>
     </button>
   );

@@ -23,6 +23,7 @@ import { StatusDot } from "@/components/ui/status-dot";
 import { resolveFeatureDot } from "@/lib/nodes/node-feature-dots";
 import { useNodePersonalizationStore } from "@/stores/node-personalization-store";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useClockTick } from "@/lib/agent/freshness";
 import { livenessFromTimestamp } from "@/lib/nodes/presence";
 import { droneLiveness } from "../fleet/types";
@@ -58,7 +59,16 @@ export function NodeMetaLine({
 
   const badges = nodeBadgesWithProvenance(node, effProfile, nodeBadgeLabels(t));
   const byKey = (key: string) => badges.find((b) => b.key === key);
-  const leading = byKey("stale") ?? byKey("offline");
+  // A lost link outranks the node's own liveness: the agent may still answer
+  // while its aircraft is out of reach.
+  const lost = useNodeRegistryStore((s) => s.nodes[node._id]?.lostLink !== undefined);
+  const leading = lost
+    ? { label: t("liveness.linkLost"), tone: "text-status-error" }
+    : byKey("stale")
+      ? { label: t("liveness.stale"), tone: "text-status-serious" }
+      : byKey("offline")
+        ? { label: t("liveness.offline"), tone: "text-text-tertiary" }
+        : null;
   const text = [
     personalization?.badge,
     ...TEXT_KEYS.map((k) => byKey(k)?.label),
@@ -70,9 +80,7 @@ export function NodeMetaLine({
     <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
       <span className="min-w-0 flex-1 truncate text-2xs text-text-tertiary">
         {leading && (
-          <span
-            className={leading.key === "stale" ? "text-status-serious" : "text-text-tertiary"}
-          >
+          <span className={leading.tone}>
             {leading.label}
             {text.length > 0 && " · "}
           </span>

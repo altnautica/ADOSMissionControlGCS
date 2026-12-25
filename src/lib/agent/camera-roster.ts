@@ -124,6 +124,7 @@ export function coerceRoster(raw: unknown): RosterCamera[] {
         match: coerceMatch(e.match),
         fov_deg: numOrNull(e.fov_deg),
         mount_pitch_deg: numOrNull(e.mount_pitch_deg),
+        calibrated: boolOrNull(e.calibrated),
         capture: boolOrNull(e.capture),
         format: oneOf(e.format, CAMERA_CAPTURE_FORMATS),
         exposure_us: numOrNull(e.exposure_us),

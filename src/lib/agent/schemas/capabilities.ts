@@ -32,6 +32,7 @@ const VideoStreamLegSchema = z
     role: z.string().optional(),
     codec: z.string().optional(),
     whepUrl: z.string(),
+    live: z.boolean().nullable().optional(),
   })
   .passthrough();
 

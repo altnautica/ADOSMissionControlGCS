@@ -20,9 +20,9 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import { useToast } from "@/components/ui/toast";
-import { latestForCamera } from "@/hooks/use-detection-batch";
 import { canonicalChord, isReservedChord } from "@/lib/skills/chord";
 import { resolveTargetActions } from "@/lib/skills/target-actions";
+import { latestForCamera } from "@/lib/vision/camera-batch";
 import { useSelectedTargetStore } from "@/stores/selected-target-store";
 import {
   DETECTION_STALE_MS,

@@ -42,6 +42,10 @@ export function followState(over: Partial<FollowState> = {}): FollowState {
     targetNed: null,
     targetVelNed: null,
     predictedBbox: null,
+    targetCameraId: null,
+    refusal: null,
+    candidateTrackId: null,
+    candidateBbox: null,
     ...over,
   };
 }

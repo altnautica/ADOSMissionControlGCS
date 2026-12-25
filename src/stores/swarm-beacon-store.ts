@@ -53,7 +53,9 @@ export interface SwarmBeaconRow {
    * the drone at 0°N 0°E. */
   lat: number | null;
   lon: number | null;
-  altM: number | null;
+  /** Metres above mean sea level, which every drone in the fleet shares;
+   * a height above home would differ with each drone's home. */
+  altMslM: number | null;
   vxMs: number | null;
   vyMs: number | null;
   vzMs: number | null;
@@ -61,6 +63,17 @@ export interface SwarmBeaconRow {
    * Heading is not transmitted in the 20-byte beacon. Null with no fix. */
   headingDeg: number | null;
   armed: boolean;
+  /** The drone's own word that it is off the ground. */
+  airborne: boolean;
+  /** Airborne when last heard and silent for over 3 s: the row is its last
+   * known state, kept because the aircraft may still be there. */
+  ghost: boolean;
+  /** The drone holds a swarm stop: its swarm layer moves it nowhere. */
+  stopLatched: boolean;
+  /** The stop, resume or directive the drone last took. */
+  stopEpoch: number;
+  /** Its flight controller's return height above its own home, metres. */
+  returnAltM: number | null;
   guided: boolean;
   emergency: boolean;
   gpsOk: boolean;
@@ -82,6 +95,9 @@ export interface SwarmBeaconRow {
 export interface SwarmFleetSlot {
   slot: number;
   deviceId: string | null;
+  /** The return height the drone last reported, kept after it goes silent;
+   * null when the station never heard one. */
+  returnAltM: number | null;
 }
 
 /** Bus counters the agent reports beside the neighbour table. */
@@ -98,6 +114,12 @@ export interface SwarmBeaconCounters {
    * fleet is misprovisioned and separation cannot tell the pair apart. */
   beaconsSlotConflict: number;
   neighborsNow: number;
+}
+
+/** The swarm stop a station holds: latched or cleared, and its epoch. */
+export interface SwarmStopState {
+  latched: boolean;
+  epoch: number;
 }
 
 export interface SwarmBeaconState {
@@ -117,6 +139,9 @@ export interface SwarmBeaconState {
   /** The ground station's registered-slot table, keyed by slot: every slot
    * the fleet has issued, whether or not it is currently beaconing. */
   registeredBySlot: Record<number, SwarmFleetSlot>;
+  /** The newest swarm stop state a ground station reports for the fleet; null
+   * when no reply carried one. */
+  swarmStop: SwarmStopState | null;
   /** Merge a poll's rows by slot. A slot absent from `rows` is left alone —
    * removal is `dropStale`'s job, so one dropped poll never blanks the board.
    * `registered` REPLACES `registeredBySlot` wholesale instead — a beacon is
@@ -131,6 +156,7 @@ export interface SwarmBeaconState {
     registered: readonly SwarmFleetSlot[],
     radioListening: boolean | null,
     slotConflict: boolean | null,
+    swarmStop: SwarmStopState | null,
   ) => void;
   /** Evict rows at or past the stale horizon. Never touches
    * `registeredBySlot` — a registered slot is a registry fact with no shelf
@@ -154,8 +180,9 @@ export const useSwarmBeaconStore = create<SwarmBeaconState>((set) => ({
   radioListening: null,
   slotConflict: null,
   registeredBySlot: {},
+  swarmStop: null,
 
-  upsertBeacons(rows, fleetId, counters, registered, radioListening, slotConflict) {
+  upsertBeacons(rows, fleetId, counters, registered, radioListening, slotConflict, swarmStop) {
     set((state) => ({
       bySlot:
         rows.length === 0
@@ -169,6 +196,7 @@ export const useSwarmBeaconStore = create<SwarmBeaconState>((set) => ({
       lastUpdatedMs: rows.length > 0 ? rows[0].receivedAtMs : Date.now(),
       radioListening,
       slotConflict,
+      swarmStop,
       registeredBySlot: Object.fromEntries(
         registered.map((slot) => [slot.slot, slot]),
       ),
@@ -199,6 +227,7 @@ export const useSwarmBeaconStore = create<SwarmBeaconState>((set) => ({
       radioListening: null,
       slotConflict: null,
       registeredBySlot: {},
+      swarmStop: null,
     });
   },
 }));

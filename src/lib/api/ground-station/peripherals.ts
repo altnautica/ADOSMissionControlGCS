@@ -12,6 +12,7 @@ import type {
   PeripheralDetail,
   PeripheralListResponse,
 } from "./types";
+import { BLUETOOTH_PAIR_TIMEOUT_MS, BLUETOOTH_SCAN_MARGIN_MS } from "@/lib/agent/agent-client/timeout";
 import { withForceQuery, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import type { RcSettings } from "@/lib/input/rc-transmitter";
 import { gsRequest, type RequestContext } from "./request";
@@ -35,17 +36,21 @@ export function scanBluetooth(
   ctx: RequestContext,
   durationS = 10,
 ): Promise<BluetoothScanResult> {
-  return gsRequest<BluetoothScanResult>(ctx, "/api/v1/ground-station/bluetooth/scan", {
-    method: "POST",
-    body: JSON.stringify({ duration_s: durationS }),
-  });
+  return gsRequest<BluetoothScanResult>(
+    ctx,
+    "/api/v1/ground-station/bluetooth/scan",
+    { method: "POST", body: JSON.stringify({ duration_s: durationS }) },
+    durationS * 1000 + BLUETOOTH_SCAN_MARGIN_MS,
+  );
 }
 
 export function pairBluetooth(ctx: RequestContext, mac: string): Promise<BluetoothPairResult> {
-  return gsRequest<BluetoothPairResult>(ctx, "/api/v1/ground-station/bluetooth/pair", {
-    method: "POST",
-    body: JSON.stringify({ mac }),
-  });
+  return gsRequest<BluetoothPairResult>(
+    ctx,
+    "/api/v1/ground-station/bluetooth/pair",
+    { method: "POST", body: JSON.stringify({ mac }) },
+    BLUETOOTH_PAIR_TIMEOUT_MS,
+  );
 }
 
 /** Refused with `AgentArmedRefusal` while the carried vehicle is armed unless

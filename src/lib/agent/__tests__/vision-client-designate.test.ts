@@ -29,7 +29,7 @@ describe("VisionAgentClient.designate", () => {
     const res = await client.designate(
       "cam-0",
       { x: 10, y: 20, width: 30, height: 40 },
-      { classLabel: "person", confidence: 0.8 },
+      { trackId: 7, classLabel: "person", confidence: 0.8 },
     );
 
     expect(res).toEqual({ designated: true, trackId: 7 });
@@ -42,6 +42,7 @@ describe("VisionAgentClient.designate", () => {
     expect(JSON.parse(init.body as string)).toEqual({
       camera_id: "cam-0",
       bbox: { x: 10, y: 20, width: 30, height: 40 },
+      track_id: 7,
       class_label: "person",
       confidence: 0.8,
     });

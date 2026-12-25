@@ -5,6 +5,7 @@
  * with their transports. Which prompt shows, and which actions it offers, is
  * the shared rule (`hud/follow-prompt`); this module only runs the actions:
  *
+ * - `confirm` locks the likely match the follow found, as a pick would;
  * - `resume` writes the next `operator_resume_seq` to the follow-me config;
  * - `redesignate` arms a new pick: the designation stays until the box picked
  *   next on the video replaces it, and follow-me re-locks on that one;
@@ -13,7 +14,7 @@
  *   pilot flies);
  * - `stop` writes `active = false` to the follow-me config.
  *
- * Keys: R search again, P pick, H home, L land, X stop. The prompt never
+ * Keys: C confirm, R search again, P pick, H home, L land, X stop. The prompt never
  * takes focus on its own; the keys answer only while the operator has put
  * focus inside it, and only without a modifier. A key pressed with focus
  * anywhere else never reaches the prompt, so a plugin's or a loadout's bare
@@ -52,10 +53,13 @@ export interface FollowActionDeps {
   /** Write one follow-me config key; resolves false when it cannot reach the
    *  drone. */
   put: (key: string, value: unknown) => Promise<boolean>;
-  /** Dispatch a flight built-in (`rth`, `land`). */
-  flight: (skillId: "rth" | "land") => Promise<void>;
+  /** Dispatch a flight built-in (`rth`, `land`). The dispatcher tells the
+   *  operator of a refusal itself, so its outcome is not read here. */
+  flight: (skillId: "rth" | "land") => Promise<unknown>;
   /** Arm the pick-a-target mode. */
   startPick: () => void;
+  /** Lock the likely match; tells the operator itself when it cannot. */
+  confirm: () => Promise<unknown>;
   /** The `operator_resume_seq` follow-me last reported. */
   seq: number;
 }
@@ -75,6 +79,9 @@ async function write(d: FollowActionDeps, key: string, value: unknown): Promise<
 /** Run one prompt action through its transport. Never rejects. */
 export async function runFollowAction(action: FollowPromptAction, d: FollowActionDeps): Promise<FollowActionResult> {
   switch (action) {
+    case "confirm":
+      await d.confirm();
+      return { ok: true };
     case "resume":
       return write(d, "operator_resume_seq", d.seq + 1);
     case "redesignate":
@@ -94,6 +101,7 @@ export async function runFollowAction(action: FollowPromptAction, d: FollowActio
 }
 
 export const FOLLOW_ACTION_KEYS: Readonly<Record<FollowPromptAction, string>> = {
+  confirm: "c",
   resume: "r",
   redesignate: "p",
   rth: "h",

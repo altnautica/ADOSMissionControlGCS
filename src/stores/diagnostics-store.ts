@@ -45,17 +45,34 @@ export type ErrorCategory =
   | "parse_error"
   | "unknown";
 
+/** The drone a diagnostics row belongs to. */
+export interface LoggedDrone {
+  id: string;
+  name: string;
+}
+
 export interface EventTimelineEntry {
   timestamp: number;
   type: EventType;
   description: string;
+  /** Null for an event no single drone caused. */
+  drone: LoggedDrone | null;
 }
 
+export type ConnectionEventType =
+  | "connect"
+  | "disconnect"
+  | "link_added"
+  | "link_removed"
+  | "error"
+  | "reconnect_attempt";
+
 export interface ConnectionLogEntry {
-  type: "connect" | "disconnect" | "error" | "reconnect_attempt";
+  type: ConnectionEventType;
   timestamp: number;
   details: string;
-  /** Duration in ms (set on disconnect, computed from matching connect) */
+  drone: LoggedDrone;
+  /** Duration in ms (set on disconnect, from the same drone's connect) */
   durationMs?: number;
   /** Error classification for error entries */
   errorCategory?: ErrorCategory;
@@ -65,6 +82,7 @@ export interface CalibrationHistoryEntry {
   type: string;
   result: "success" | "failed" | "cancelled";
   timestamp: number;
+  drone: LoggedDrone | null;
   /** Compass offset data from MAG_CAL_REPORT */
   offsets?: { ofsX: number; ofsY: number; ofsZ: number };
   /** Calibration fitness value from MAG_CAL_REPORT */
@@ -114,8 +132,8 @@ interface DiagnosticsStoreState {
   /** Monotonic counter bumped on every mutation so selectors re-render. */
   _version: number;
 
-  /** Timestamp of most recent connect event, used to compute duration on disconnect */
-  _lastConnectTimestamp: number | null;
+  /** When each connected drone connected, by drone id, for the duration on disconnect. */
+  _connectedAt: Readonly<Record<string, number>>;
 
   /** Command queue status snapshot */
   commandQueueSnapshot: CommandQueueSnapshot;
@@ -140,9 +158,9 @@ interface DiagnosticsStoreState {
   _frameProcessingTimes: RingBuffer<number>;
 
   logMessage: (msgId: number, msgName: string, direction: "in" | "out", size: number, rawHex?: string) => void;
-  logEvent: (type: EventType, description: string) => void;
-  logConnection: (type: "connect" | "disconnect" | "error" | "reconnect_attempt", details: string, errorCategory?: ErrorCategory) => void;
-  logCalibration: (type: string, result: "success" | "failed" | "cancelled", extra?: {
+  logEvent: (type: EventType, description: string, drone: LoggedDrone | null) => void;
+  logConnection: (type: ConnectionEventType, details: string, drone: LoggedDrone, errorCategory?: ErrorCategory) => void;
+  logCalibration: (type: string, result: "success" | "failed" | "cancelled", drone: LoggedDrone | null, extra?: {
     offsets?: { ofsX: number; ofsY: number; ofsZ: number };
     fitness?: number;
     compassId?: number;
@@ -203,7 +221,7 @@ export const useDiagnosticsStore = create<DiagnosticsStoreState>((set, get) => (
   connectionLog: [],
   calibrationHistory: [],
   messageRates: new Map(),
-  _lastConnectTimestamp: null,
+  _connectedAt: {},
   _version: 0,
   commandQueueSnapshot: { pendingCount: 0, entries: [] },
   diagnosticsSubscribed: 0,
@@ -269,50 +287,42 @@ export const useDiagnosticsStore = create<DiagnosticsStoreState>((set, get) => (
     scheduleVersionBump();
   },
 
-  logEvent: (type, description) => {
+  logEvent: (type, description, drone) => {
     get().eventTimeline.push({
       timestamp: Date.now(),
       type,
       description,
+      drone,
     });
     scheduleVersionBump();
   },
 
-  logConnection: (type, details, errorCategory) => {
+  logConnection: (type, details, drone, errorCategory) => {
     const now = Date.now();
-    const log = [...get().connectionLog];
-
+    const entry: ConnectionLogEntry = { type, timestamp: now, details, drone };
+    const connectedAt = { ...get()._connectedAt };
     if (type === "connect") {
-      log.push({ type, timestamp: now, details });
-      set({ connectionLog: log.slice(-MAX_CONNECTION_LOG), _lastConnectTimestamp: now, _version: get()._version + 1 });
-      return;
+      connectedAt[drone.id] = now;
+    } else if (type === "disconnect") {
+      if (drone.id in connectedAt) entry.durationMs = now - connectedAt[drone.id];
+      delete connectedAt[drone.id];
+    } else if (type === "error") {
+      entry.errorCategory = errorCategory ?? "unknown";
     }
-
-    if (type === "disconnect") {
-      const connectTs = get()._lastConnectTimestamp;
-      const durationMs = connectTs ? now - connectTs : undefined;
-      log.push({ type, timestamp: now, details, durationMs });
-      set({ connectionLog: log.slice(-MAX_CONNECTION_LOG), _lastConnectTimestamp: null, _version: get()._version + 1 });
-      return;
-    }
-
-    if (type === "error") {
-      log.push({ type, timestamp: now, details, errorCategory: errorCategory ?? "unknown" });
-      set({ connectionLog: log.slice(-MAX_CONNECTION_LOG), _version: get()._version + 1 });
-      return;
-    }
-
-    // reconnect_attempt
-    log.push({ type, timestamp: now, details });
-    set({ connectionLog: log.slice(-MAX_CONNECTION_LOG), _version: get()._version + 1 });
+    set((s) => ({
+      connectionLog: [...s.connectionLog, entry].slice(-MAX_CONNECTION_LOG),
+      _connectedAt: connectedAt,
+      _version: s._version + 1,
+    }));
   },
 
-  logCalibration: (type, result, extra) => {
+  logCalibration: (type, result, drone, extra) => {
     const history = [...get().calibrationHistory];
     history.push({
       type,
       result,
       timestamp: Date.now(),
+      drone,
       offsets: extra?.offsets,
       fitness: extra?.fitness,
       compassId: extra?.compassId,
@@ -416,7 +426,7 @@ export const useDiagnosticsStore = create<DiagnosticsStoreState>((set, get) => (
       connectionLog: [],
       calibrationHistory: [],
       messageRates: new Map(),
-      _lastConnectTimestamp: null,
+      _connectedAt: {},
       _version: 0,
       commandQueueSnapshot: { pendingCount: 0, entries: [] },
       ringBufferInfo: [],

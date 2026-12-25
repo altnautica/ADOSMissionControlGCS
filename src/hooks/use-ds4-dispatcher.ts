@@ -162,7 +162,7 @@ function runAction(droneId: string, b: Ds4Binding): void {
       break;
     case "record_toggle":
       if (!firePluginSkill(droneId, EXTENSION_RECORD_IDS)) {
-        if (useVideoStore.getState().isRecording) stopRecording();
+        if (useVideoStore.getState().videoRecording !== "idle") stopRecording();
         else startRecording();
       }
       break;

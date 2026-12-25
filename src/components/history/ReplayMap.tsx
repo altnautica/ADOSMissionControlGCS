@@ -12,7 +12,8 @@ import { MapContainer, Polyline, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useRingStamp } from "@/hooks/use-telemetry-latest";
-import { useTrailStore, type TrailPoint } from "@/stores/trail-store";
+import { useTrail } from "@/hooks/use-trail";
+import { REPLAY_TRAIL_ID } from "@/stores/trail-store";
 import { DEFAULT_CENTER } from "@/lib/map-constants";
 import { BasemapLayer } from "@/components/map/BasemapLayer";
 import { Crosshair } from "lucide-react";
@@ -52,8 +53,7 @@ export function ReplayMap() {
   // Position rings mutate in place; the ring stamp is the change signal.
   useRingStamp("position");
   const posBuffer = useTelemetryStore((s) => s.position);
-  const trailVersion = useTrailStore((s) => s._version);
-  const trailRing = useTrailStore((s) => s._ring);
+  const { points } = useTrail(REPLAY_TRAIL_ID);
 
   const pos = posBuffer.latest();
   const [autoFollow, setAutoFollow] = useState(true);
@@ -68,11 +68,7 @@ export function ReplayMap() {
   );
 
   // Trail as positions array
-  const trailPositions = useMemo(() => {
-    // trailVersion used for reactivity
-    void trailVersion;
-    return trailRing.toArray().map((p: TrailPoint) => [p.lat, p.lon] as [number, number]);
-  }, [trailRing, trailVersion]);
+  const trailPositions = useMemo(() => points.map((p): [number, number] => [p.lat, p.lon]), [points]);
 
   // Home position (first trail point)
   const homePos = trailPositions.length > 0 ? trailPositions[0] : null;

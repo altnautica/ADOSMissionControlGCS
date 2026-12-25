@@ -34,11 +34,9 @@ import type { NodeRowModel } from "@/lib/nodes/node-rows";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { nameList } from "@/components/command/shared/name-list";
-import {
-  BOARD_MODE_SKILLS,
-  dispatchSkillForNodes,
-  resolveBoardSkillState,
-} from "./use-node-skills";
+import { useRecallPreview } from "@/components/shared/use-recall-preview";
+import { BOARD_MODE_SKILLS, resolveBoardSkillState } from "./use-node-skills";
+import { useBulkSkillDispatch } from "./bulk-dispatch";
 
 /** Mode presets, then the two recoveries — the same set a row offers. */
 const BULK_SKILL_IDS: readonly string[] = [...BOARD_MODE_SKILLS, "rth", "land"];
@@ -73,10 +71,15 @@ export function BulkActionBar({
   const t = useTranslations();
   const tNodes = useTranslations("nodesView");
   const skills = useSkillRegistry((s) => s.skills);
+  const dispatch = useBulkSkillDispatch(laneOptions);
   const [pending, setPending] = useState<{
     skill: Skill;
     targets: NodeRowModel[];
   } | null>(null);
+  // A return says how high each drone comes back, and which pairs would meet.
+  const preview = useRecallPreview(
+    pending?.skill.id === "rth" ? pending.targets.map(({ node }) => ({ id: node._id, name: node.name })) : null,
+  );
 
   if (selectedRows.length === 0) return null;
 
@@ -148,23 +151,22 @@ export function BulkActionBar({
           title={tNodes("bulk.confirmTitle", {
             action: skillDisplayLabel(pending.skill, t),
           })}
-          message={tNodes("bulk.confirmMessage", {
-            action: skillDisplayLabel(pending.skill, t),
-            count: pending.targets.length,
-            names: nameList(
-              pending.targets.map((row) => row.node.name),
-              (count) => tNodes("bulk.moreNames", { count }),
-            ),
-          })}
+          message={[
+            tNodes("bulk.confirmMessage", {
+              action: skillDisplayLabel(pending.skill, t),
+              count: pending.targets.length,
+              names: nameList(
+                pending.targets.map((row) => row.node.name),
+                (count) => tNodes("bulk.moreNames", { count }),
+              ),
+            }),
+            ...preview,
+          ].join("\n")}
           confirmLabel={skillDisplayLabel(pending.skill, t)}
           onConfirm={() => {
             const { skill, targets } = pending;
             setPending(null);
-            void dispatchSkillForNodes(
-              skill.id,
-              targets.map((row) => row.node),
-              laneOptions,
-            );
+            void dispatch(skill, targets.map((row) => row.node));
           }}
           onCancel={() => setPending(null)}
         />

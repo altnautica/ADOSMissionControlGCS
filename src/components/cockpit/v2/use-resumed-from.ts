@@ -8,6 +8,7 @@
 
 import { useMemo } from "react";
 
+import { usePlanVehicleProfile } from "@/hooks/use-plan-profile";
 import { missionContentHash } from "@/lib/mission-upload";
 import type { ResumeUpload } from "@/stores/launch-request-store";
 import { useMissionStore } from "@/stores/mission-store";
@@ -18,6 +19,7 @@ export function useResumedFrom(resume: ResumeUpload | null, uploadedTo: string, 
   const waypoints = useMissionStore((s) => s.waypoints);
   const transitAltM = useMissionStore((s) => s.transitAltM);
   const plannedHome = useMissionStore((s) => s.plannedHome);
+  const vehicleProfile = usePlanVehicleProfile(droneId);
   // The hash reads the planner defaults, so a change to them is a plan edit too.
   const defaultFrame = usePlannerStore((s) => s.defaultFrame);
   const defaultSpeed = usePlannerStore((s) => s.defaultSpeed);
@@ -25,7 +27,7 @@ export function useResumedFrom(resume: ResumeUpload | null, uploadedTo: string, 
     void defaultFrame;
     void defaultSpeed;
     if (!resume || uploadedTo !== droneId) return null;
-    const planHash = missionContentHash(waypoints, planWireSettings({ transitAltM, plannedHome }));
+    const planHash = missionContentHash(waypoints, planWireSettings({ transitAltM, plannedHome, vehicleProfile }));
     return planHash === resume.planHash ? resume.fromWaypoint : null;
-  }, [resume, uploadedTo, droneId, waypoints, transitAltM, plannedHome, defaultFrame, defaultSpeed]);
+  }, [resume, uploadedTo, droneId, waypoints, transitAltM, plannedHome, vehicleProfile, defaultFrame, defaultSpeed]);
 }

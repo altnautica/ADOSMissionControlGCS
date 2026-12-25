@@ -16,7 +16,7 @@ const { localPluginsRef, getStateImpl, pushSpy, publishSpy } = vi.hoisted(
   () => ({
     localPluginsRef: { value: null as unknown },
     getStateImpl: {
-      value: (async () => null) as (id: string) => Promise<unknown>,
+      value: (async () => null) as (id: string, baseUrl: string) => Promise<unknown>,
     },
     pushSpy: { fn: vi.fn() },
     publishSpy: { fn: vi.fn() },
@@ -33,7 +33,7 @@ vi.mock("@/lib/agent/plugin-client", () => ({
       public apiKey: string,
     ) {}
     getState(id: string) {
-      return getStateImpl.value(id);
+      return getStateImpl.value(id, this.baseUrl);
     }
   },
 }));
@@ -52,6 +52,8 @@ import {
   mapReportedState,
   POLL_INTERVAL_MS,
 } from "@/hooks/use-plugin-skill-egress";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 
 const FOLLOW_ROW = {
   installId: "drone-1::follow",
@@ -236,6 +238,31 @@ describe("usePluginSkillEgress", () => {
     renderHook(() => usePluginSkillEgress(null));
     await new Promise((r) => setTimeout(r, 20));
     expect(pushSpy.fn).not.toHaveBeenCalled();
+  });
+
+  it("reads a skill's state through the ground station for a drone only its radio reaches", async () => {
+    useLocalNodesStore.setState({
+      nodes: [{ deviceId: "gs1", hostname: "http://192.168.1.60:8080", apiKey: "key-gs" }] as never,
+    });
+    useNodeRegistryStore.setState({
+      nodes: { "node:drone-1": { nodeId: "node:drone-1", presence: { reachedVia: "node:gs1" } } as never },
+    });
+    localPluginsRef.value = [{ ...FOLLOW_ROW, entrypoint: null, bundle: null }];
+    const bases: string[] = [];
+    getStateImpl.value = async (_id, baseUrl) => {
+      bases.push(baseUrl);
+      return { "follow.state": { payload: { active: true, phase: "following" }, ts_ms: 1 } };
+    };
+    try {
+      renderHook(() => usePluginSkillEgress("drone-1"));
+      await waitFor(() =>
+        expect(pushSpy.fn).toHaveBeenCalledWith("drone-1", "follow.state", { state: "active" }),
+      );
+      expect(bases[0]).toBe("http://192.168.1.60:8080/api/v1/ground-station/relay-proxy/drone-1");
+    } finally {
+      useLocalNodesStore.setState({ nodes: [] });
+      useNodeRegistryStore.setState({ nodes: {} });
+    }
   });
 
   it("skips a plugin whose agent returns no fresh state (404 -> null)", async () => {

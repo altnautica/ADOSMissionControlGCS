@@ -30,6 +30,7 @@ import { useRallyStore } from "@/stores/rally-store";
 import { usePlannerStore } from "@/stores/planner-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useMissionStore } from "@/stores/mission-store";
+import { useMissionUploadProgressStore } from "@/stores/mission-upload-progress-store";
 import { useReportedVehicleProfile } from "@/hooks/use-plan-profile";
 import { sameProfile } from "@/lib/mission/plan-profile";
 import { planWireSettings } from "@/stores/mission-transfer";
@@ -110,7 +111,7 @@ export function SendToVehicleDialog({ open, onClose, p, showGeofence, showRally,
     [fenceType, polygonPoints, circleCenter, circleRadius, zones],
   );
   const rallyCount = useRallyStore((s) => s.points.length);
-  const uploadProgress = useMissionStore((s) => s.uploadProgress);
+  const uploadProgress = useMissionUploadProgressStore((s) => s.progress);
 
   const checkedCount = countCheckedPreflightItems(usePreflightChecklistStore((s) => s.checked));
 

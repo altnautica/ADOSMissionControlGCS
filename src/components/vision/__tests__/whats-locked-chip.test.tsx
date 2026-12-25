@@ -159,6 +159,24 @@ describe("WhatsLockedChip", () => {
     expect(screen.queryByText("Locked")).toBeNull();
   });
 
+  it("shows the subject the follow reports, whoever picked it, over this window's own pick", () => {
+    seedBatch(12, "locked");
+    setFollow({ phase: "following", track_id: 12 });
+    const { unmount } = render(<WhatsLockedChip droneId={DRONE} />);
+    expect(screen.getByText(specString("lock.who", { label: "PERSON", id: 12 }))).toBeTruthy();
+    unmount();
+    designateTrack7();
+    render(<WhatsLockedChip droneId={DRONE} />);
+    expect(screen.getByText(specString("lock.who", { label: "PERSON", id: 12 }))).toBeTruthy();
+  });
+
+  it("says why the pilot refused while the follow holds", () => {
+    seedBatch(7, "locked");
+    setFollow({ phase: "holding", track_id: 7, hold_reason: "lease-refused", refusal: "no_obstacle_data" });
+    render(<WhatsLockedChip droneId={DRONE} />);
+    expect(screen.getByText(specString("lock.holding", { label: specString("refusal.no_obstacle_data") }))).toBeTruthy();
+  });
+
   it("shows 'Offload link lost' when a stale feed was running on the offload tier", () => {
     setCaps({ perceptionTier: "offload" });
     seedBatch(7, "locked", 5000);

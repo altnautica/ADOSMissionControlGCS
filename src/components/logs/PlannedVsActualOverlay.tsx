@@ -12,7 +12,7 @@
 import { useMemo } from "react";
 import { Polyline, CircleMarker, Tooltip } from "react-leaflet";
 import { useMissionStore } from "@/stores/mission-store";
-import { useTrailStore } from "@/stores/trail-store";
+import { useSelectedTrail } from "@/hooks/use-trail";
 import { pointToSegmentM } from "@/lib/geo/distance";
 
 /** Minimum distance from a point to any segment of the planned path. */
@@ -41,8 +41,7 @@ interface DeviationPoint {
 
 export function PlannedVsActualOverlay() {
   const waypoints = useMissionStore((s) => s.waypoints);
-  const ring = useTrailStore((s) => s._ring);
-  const trailVersion = useTrailStore((s) => s._version);
+  const { points } = useSelectedTrail();
 
   const plannedPositions = useMemo<[number, number][]>(
     () =>
@@ -52,11 +51,10 @@ export function PlannedVsActualOverlay() {
     [waypoints]
   );
 
-  // The ring mutates in place; the version is the trigger.
-  const actualPositions = useMemo<[number, number][]>(() => {
-    void trailVersion;
-    return ring.toArray().map((p): [number, number] => [p.lat, p.lon]);
-  }, [ring, trailVersion]);
+  const actualPositions = useMemo(
+    () => points.map((p): [number, number] => [p.lat, p.lon]),
+    [points],
+  );
 
   // Find trail points that deviate >5m from the planned path
   const deviationMarkers = useMemo<DeviationPoint[]>(() => {

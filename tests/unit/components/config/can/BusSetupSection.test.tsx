@@ -49,7 +49,7 @@ describe("starting the CAN bridge", () => {
     await act(async () => {
       fireEvent.click(startButtons().at(-1)!);
     });
-    expect(enterSlcanMode).toHaveBeenCalledWith(expect.objectContaining({ droneId: "d1", bus: 1 }));
+    expect(enterSlcanMode).toHaveBeenCalledWith(expect.objectContaining({ droneId: "d1", transport: { type: "webserial" }, bus: 1 }));
   });
 
   it.each(["armed", "unknown"] as const)("cannot be confirmed once the vehicle is %s", async (armState) => {

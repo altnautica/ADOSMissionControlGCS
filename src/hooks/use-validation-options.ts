@@ -40,6 +40,7 @@ import { usePlanVehicleProfile } from "@/hooks/use-plan-profile";
 import { useLegGroundProfiles } from "@/hooks/use-terrain-profile";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { Jurisdiction } from "@/lib/jurisdiction";
+import { flownPlan } from "@/lib/validation/mission-validator";
 import { regulatoryCeilingMetres } from "@/lib/validation/regulatory-ceiling";
 
 /** The store fields the validation options are derived from. */
@@ -58,6 +59,8 @@ export interface ValidationOptionsSnapshot {
   /** ArduPilot's home-centred circle fence radius, metres; null when none. */
   homeCircleRadiusM: number | null;
   plannedHome: PlannedHome | null;
+  /** Transit altitude above home, whose legs are validated with the plan; null = off. */
+  transitAltM: number | null;
   /** Profile the plan is validated for; null for a non-MAVLink target. */
   profile: PlanVehicleProfile | null;
   /** Operator jurisdiction; sets the advisory altitude ceiling (120 m when unset). */
@@ -95,6 +98,7 @@ export function buildValidationOptions(s: ValidationOptionsSnapshot): Validation
     home: s.plannedHome
       ? { lat: s.plannedHome.lat, lon: s.plannedHome.lon, groundElevation: s.plannedHome.groundAmsl }
       : undefined,
+    transitAltM: s.transitAltM,
     profile: s.profile ?? undefined,
     advisoryCeiling: regulatoryCeilingMetres(s.jurisdiction ?? null),
     homeCircleRadiusM:
@@ -135,6 +139,7 @@ export function readValidationOptionsSnapshot(target?: DroneProtocol | null): Va
     defaultSpeed: planner.defaultSpeed,
     homeCircleRadiusM: g.homeCircleRadiusM,
     plannedHome: mission.plannedHome,
+    transitAltM: mission.transitAltM,
     profile,
     jurisdiction: useSettingsStore.getState().jurisdiction,
   };
@@ -198,6 +203,7 @@ export function useValidationOptions(): ValidationOptions {
   const defaultFrame = usePlannerStore((s) => s.defaultFrame);
   const defaultSpeed = usePlannerStore((s) => s.defaultSpeed);
   const plannedHome = useMissionStore((s) => s.plannedHome);
+  const transitAltM = useMissionStore((s) => s.transitAltM);
   const ownProfile = useMissionStore((s) => s.vehicleProfile);
   const waypoints = useMissionStore((s) => s.waypoints);
   const planProfile = usePlanVehicleProfile();
@@ -205,15 +211,14 @@ export function useValidationOptions(): ValidationOptions {
   // MAVLink-autopilot rules.
   const mspTarget = isMspTarget(useDroneManager(selectSelectedProtocol));
   const profile = !ownProfile && mspTarget ? null : planProfile;
-  const { rtlAltitude } = useRtlReturnContext();
+  const { rtlAltitude, returnCeilingM } = useRtlReturnContext();
   const terrainEnabled = useTerrainEnabled();
   const rtlAutoland = useRtlAutoland();
-  const legGroundProfiles = useLegGroundProfiles(waypoints);
   const jurisdiction = useSettingsStore((s) => s.jurisdiction);
 
-  return useMemo(
-    () => ({
-      ...buildValidationOptions({
+  const planOptions = useMemo(
+    () =>
+      buildValidationOptions({
         enabled,
         fenceType,
         maxAltitude,
@@ -227,18 +232,21 @@ export function useValidationOptions(): ValidationOptions {
         defaultSpeed,
         homeCircleRadiusM,
         plannedHome,
+        transitAltM,
         profile,
         jurisdiction,
       }),
-      rtlAltitude,
-      terrainEnabled,
-      rtlAutoland,
-      legGroundProfiles,
-    }),
     [
       enabled, fenceType, maxAltitude, minAltitude, polygonPoints, circleCenter, circleRadius, zones,
-      rallyPoints, defaultFrame, defaultSpeed, homeCircleRadiusM, plannedHome, profile, jurisdiction, rtlAltitude,
-      terrainEnabled, rtlAutoland, legGroundProfiles,
+      rallyPoints, defaultFrame, defaultSpeed, homeCircleRadiusM, plannedHome, transitAltM, profile, jurisdiction,
     ],
+  );
+  // The ground is sampled along the legs flown, the transit legs included.
+  const flown = useMemo(() => flownPlan(waypoints, planOptions), [waypoints, planOptions]);
+  const legGroundProfiles = useLegGroundProfiles(flown);
+
+  return useMemo(
+    () => ({ ...planOptions, rtlAltitude, returnCeilingM, terrainEnabled, rtlAutoland, legGroundProfiles }),
+    [planOptions, rtlAltitude, returnCeilingM, terrainEnabled, rtlAutoland, legGroundProfiles],
   );
 }

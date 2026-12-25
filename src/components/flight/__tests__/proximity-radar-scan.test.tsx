@@ -6,7 +6,8 @@
  * header rate, and the hidden / stale states.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Profiler } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -83,10 +84,10 @@ describe("ProximityRadar companion view", () => {
     const { container } = renderRadar(SIZE_R60);
     const { c, R } = radarDial(SIZE_R60);
     expect(R).toBeCloseTo(60);
-    const dots = container.querySelectorAll("[data-dot]");
+    const dots = [...(container.querySelector("[data-dots]")?.getAttribute("d") ?? "").matchAll(/M(\S+) (\S+?)h0/g)];
     expect(dots).toHaveLength(1);
-    expect(Number(dots[0].getAttribute("cx"))).toBeCloseTo(c + 20);
-    expect(Number(dots[0].getAttribute("cy"))).toBeCloseTo(c);
+    expect(Number(dots[0][1])).toBeCloseTo(c + 20);
+    expect(Number(dots[0][2])).toBeCloseTo(c);
     expect(container.querySelector("[data-ref]")?.textContent).toBe("FWD");
     expect(container.textContent).toContain(specString("radar.scale_auto", { m: 6 }));
     expect(container.textContent).toContain(specString("cockpit.unit.m", { n: "2.0" }) + " " + specString("radar.caution"));
@@ -171,8 +172,43 @@ describe("ProximityRadar companion view", () => {
     const radar = container.querySelector(".radar");
     expect(radar?.getAttribute("data-stale")).toBe("true");
     expect(container.querySelector(".rlabel")?.textContent).toBe("—");
-    expect(container.querySelectorAll("[data-dot]")).toHaveLength(0);
+    expect(container.querySelector("[data-dots]")).toBeNull();
     expect(container.querySelectorAll("[data-sector]")).toHaveLength(0);
+  });
+
+  it("draws again for an obstacle sample or a heading it turns by, not for other telemetry", async () => {
+    const attitude = { timestamp: Date.now(), roll: 0, pitch: 0, yaw: 90, rollSpeed: 0, pitchSpeed: 0, yawSpeed: 0 };
+    const vfr = { timestamp: Date.now(), airspeed: 1, groundspeed: 1, heading: 0, throttle: 0, alt: 1, climb: 0 };
+    const frame = async (push: () => void) => {
+      await act(async () => {
+        push();
+        const { promise, resolve } = Promise.withResolvers<void>();
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        await promise;
+      });
+    };
+    const telemetry = useTelemetryStore.getState();
+    act(() => telemetry.pushObstacle(obstacle({ 0: 180 })));
+    const onRender = vi.fn();
+    render(
+      <Profiler id="radar" onRender={onRender}>
+        <ProximityRadar droneId={DRONE} size={140} />
+      </Profiler>,
+    );
+    onRender.mockClear();
+
+    await frame(() => telemetry.pushVfr(vfr));
+    await frame(() => telemetry.pushAttitude(attitude));
+    expect(onRender).not.toHaveBeenCalled();
+
+    await frame(() => telemetry.pushObstacle({ ...obstacle({ 0: 170 }), frame: 0 }));
+    expect(onRender).toHaveBeenCalled();
+
+    // North-aligned sectors under a scan are turned by the heading.
+    await frame(() => useNavStreamStore.getState().setScan(DRONE, scanWith({ 90: 2 })));
+    onRender.mockClear();
+    await frame(() => telemetry.pushAttitude({ ...attitude, yaw: 180 }));
+    expect(onRender).toHaveBeenCalled();
   });
 });
 

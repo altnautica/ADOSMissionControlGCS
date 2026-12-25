@@ -11,7 +11,6 @@ import type {
   AgentStatus,
   CommandResult,
   LogEntry,
-  NetworkPeer,
   PeripheralInfo,
   ServiceInfo,
   SystemResources,
@@ -32,7 +31,6 @@ import { delay, jitter, startTime } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
 import { MockAgentClientConfig } from "./client-config";
 import { MOCK_PERIPHERALS } from "./peripherals";
-import { MOCK_PEERS } from "./fleet";
 import { getMockCapabilities } from "./capabilities";
 import { getMockCameraRoster } from "./cameras";
 import { currentMockLogs, setMockLogOverride } from "./logs";
@@ -303,24 +301,6 @@ export class MockAgentClient extends MockAgentClientConfig {
   async scanPeripherals(): Promise<PeripheralInfo[]> {
     await delay(800);
     return MOCK_PERIPHERALS.map((p) => ({ ...p }));
-  }
-
-  // ── Fleet ───────────────────────────────────────────────
-
-  async getPeers(): Promise<NetworkPeer[]> {
-    await delay(80);
-    // The fixtures always carry these three, so the jitter falls back to the
-    // fixture value rather than fabricating a reading for an absent one.
-    return MOCK_PEERS.map((p) => ({
-      ...p,
-      signal_dbm: p.signal_dbm === undefined ? undefined : Math.round(jitter(p.signal_dbm, 3)),
-      battery_percent:
-        p.battery_percent === undefined
-          ? undefined
-          : Math.max(0, Math.min(100, Math.round(jitter(p.battery_percent, 2)))),
-      distance_m:
-        p.distance_m === undefined ? undefined : Math.max(0, Math.round(jitter(p.distance_m, 15))),
-    }));
   }
 
   // ── Pairing ──────────────────────────────────────────────

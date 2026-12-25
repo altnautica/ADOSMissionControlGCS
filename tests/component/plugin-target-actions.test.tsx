@@ -53,6 +53,7 @@ import {
 } from "@/lib/skills/target-actions";
 import type { SkillContext } from "@/lib/skills/types";
 import type { SelectedTarget } from "@/stores/selected-target-store";
+import { streamKey, useVisionDetectionsStore } from "@/stores/vision-detections-store";
 
 const FOLLOW_GATE: Gate = {
   pluginId: "com.altnautica.follow-me",
@@ -69,6 +70,22 @@ const PERSON: SelectedTarget = {
   classLabel: "person",
   confidence: 0.9,
 };
+
+/** The camera sees the person now: a target is only sent as it stands. */
+beforeEach(() => {
+  const { cameraId, trackId, bbox, classLabel, confidence, droneId } = PERSON;
+  const batch = {
+    modelId: "m",
+    cameraId,
+    frameId: 1,
+    tsMs: 1,
+    frameWidth: 640,
+    frameHeight: 360,
+    receivedAt: Date.now(),
+    detections: [{ bbox, classLabel, confidence, trackId }],
+  };
+  useVisionDetectionsStore.setState({ streams: { [droneId]: { [streamKey("m", cameraId)]: batch } } });
+});
 
 describe("buildPluginTargetAction", () => {
   it("designates then writes the plugin config on activate", async () => {

@@ -27,7 +27,7 @@ export interface DetectorSelectOps {
 /**
  * Select `modelId`, downloading it first when the node does not hold it. The
  * download is polled at a fixed interval with no attempt cap; it ends when
- * the model is installed or the agent reports the download in `error`.
+ * the model is installed or the agent reports the download over without it.
  */
 export async function selectDetectorInstalling(
   ops: DetectorSelectOps,
@@ -48,8 +48,11 @@ export async function selectDetectorInstalling(
     await sleep(DETECTOR_DOWNLOAD_POLL_MS);
     const status = await ops.modelStatus(modelId);
     if (status.installed) break;
-    if (status.download?.state === "error") {
-      return { status: "error", message: `model ${modelId} download failed` };
+    // Idle is an agent that restarted and forgot the download.
+    const state = status.download?.state;
+    if (state === "failed" || state === "idle") {
+      const why = status.download?.error;
+      return { status: "error", message: why || `model ${modelId} download failed` };
     }
   }
   const second = await ops.putDetector(modelId);

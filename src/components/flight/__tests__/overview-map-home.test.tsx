@@ -63,10 +63,10 @@ function markerPositions(container: HTMLElement): (string | null)[] {
 
 beforeEach(() => {
   useTelemetryStore.getState().clear();
-  useTrailStore.getState().clear();
+  useTrailStore.getState().clearAll();
   // Connected mid-flight: the oldest trail point is where the GCS first saw
   // the drone, and the drone is now elsewhere.
-  useTrailStore.getState().pushPoint(12.98, 77.6, 30);
+  useTrailStore.getState().pushPoint("d1", 12.98, 77.6, 30);
   useTelemetryStore.getState().pushPosition({
     timestamp: Date.now(),
     lat: 12.99,

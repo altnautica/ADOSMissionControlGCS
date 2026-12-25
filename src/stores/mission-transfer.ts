@@ -13,6 +13,7 @@ import type { MissionStoreState } from "./mission-store";
 import { droneSelection, selectedDroneProtocol } from "./drone-selection";
 import { useTelemetryStore } from "./telemetry-store";
 import { useUploadReceiptsStore } from "./upload-receipts-store";
+import { useMissionUploadProgressStore } from "./mission-upload-progress-store";
 import { withPlannerHistory } from "@/lib/planner-history";
 import { flyingMissionRefusal } from "@/lib/mission/upload-guard";
 import {
@@ -54,13 +55,19 @@ export function uploadHome(protocol: DroneProtocol, waypoints: readonly Waypoint
 
 /**
  * The plan settings that change what an upload sends: the transit altitude,
- * resolved against the planned home's ground. Every receipt hash and seq
+ * resolved against the planned home's ground, and the class of the vehicle
+ * whose landing the transit legs keep clear of: the plan's own, else the one
+ * `vehicle` (default the selected drone) reports. Every receipt hash and seq
  * mapping of the open plan reads them through here.
  */
 export function planWireSettings(
-  state: Pick<MissionStoreState, "transitAltM" | "plannedHome">,
+  state: Pick<MissionStoreState, "transitAltM" | "plannedHome" | "vehicleProfile">,
+  vehicle: DroneProtocol | null = selectedDroneProtocol(),
 ): MissionWireSettings {
-  return { transitAltM: state.transitAltM, homeGroundElevation: state.plannedHome?.groundAmsl };
+  const settings = { transitAltM: state.transitAltM, homeGroundElevation: state.plannedHome?.groundAmsl };
+  if (state.transitAltM === null) return settings;
+  const profile = state.vehicleProfile ?? profileFromVehicleInfo(vehicle?.getVehicleInfo()) ?? DEFAULT_PLAN_PROFILE;
+  return { ...settings, vehicleClass: profile.vehicleClass };
 }
 
 /** The drone id a protocol instance belongs to, if it is still managed. */
@@ -90,7 +97,7 @@ export async function uploadPlanMission(
   const planned = override ?? state.waypoints;
   if (planned.length === 0) return false;
   // The vehicle flies the plan with its transit legs.
-  const wire = planWireSettings(state);
+  const wire = planWireSettings(state, protocol);
   const flown = missionWireWaypoints(planned, wire);
 
   // Never replace the mission under a vehicle that is flying it.
@@ -100,7 +107,9 @@ export async function uploadPlanMission(
     return false;
   }
 
-  set({ uploadState: "uploading", uploadError: null, uploadErrorCode: null, uploadProgress: null });
+  set({ uploadState: "uploading", uploadError: null, uploadErrorCode: null });
+  const { setProgress } = useMissionUploadProgressStore.getState();
+  setProgress(null);
 
   // Flatten the waypoint model (NAV waypoints + their attached actions) into
   // the FC's contiguous `seq` item list, with each frame-less waypoint taking
@@ -138,9 +147,9 @@ export async function uploadPlanMission(
   const uploadsSeenBefore = droneId
     ? (useNavStreamStore.getState().byDrone[droneId]?.pilot?.data.mission?.uploadsSeen ?? undefined)
     : undefined;
-  set({ uploadProgress: { sent: 0, total: items.length } });
+  setProgress({ sent: 0, total: items.length });
   try {
-    const result = await protocol.uploadMission(items, (sent, total) => set({ uploadProgress: { sent, total } }));
+    const result = await protocol.uploadMission(items, (sent, total) => setProgress({ sent, total }));
     success = result.success;
     opaqueId = result.opaqueId;
     if (!success) {

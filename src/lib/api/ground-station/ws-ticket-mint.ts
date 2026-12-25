@@ -6,10 +6,10 @@
  * @license GPL-3.0-only
  */
 
-import { timedFetch } from "@/lib/agent/agent-client/timeout";
+import { timedFetch, WS_TICKET_TIMEOUT_MS } from "@/lib/agent/agent-client/timeout";
 import { DASHBOARD_SESSION_HEADER, dashboardSessionFor } from "@/lib/agent/local-pair/dashboard-session";
 
-import { GS_FETCH_TIMEOUT_MS, type RequestContext } from "./request";
+import type { RequestContext } from "./request";
 import { requestWsTicket, type WsAuthScope } from "./ws-ticket";
 
 /**
@@ -23,8 +23,8 @@ import { requestWsTicket, type WsAuthScope } from "./ws-ticket";
  *
  * Throws on a non-OK mint response or a malformed body so the caller can
  * fall through to a relayed path. The mint gates the dial behind it, so it
- * carries the ground-station request deadline rather than the browser's
- * multi-minute default.
+ * carries a short deadline of its own rather than the browser's multi-minute
+ * default.
  */
 export async function mintWsTicket(
   ctx: RequestContext,
@@ -38,6 +38,6 @@ export async function mintWsTicket(
   else return null;
   return requestWsTicket(ctx.baseUrl, credential, scope, {
     signal,
-    fetch: (url, init) => timedFetch(url, init, GS_FETCH_TIMEOUT_MS),
+    fetch: (url, init) => timedFetch(url, init, WS_TICKET_TIMEOUT_MS),
   });
 }

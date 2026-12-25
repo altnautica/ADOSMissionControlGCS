@@ -15,7 +15,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { latestForCamera } from "@/hooks/use-detection-batch";
+import { latestForCamera } from "@/lib/vision/camera-batch";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { useSelectedTargetStore } from "@/stores/selected-target-store";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";

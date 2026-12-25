@@ -34,6 +34,8 @@ import { delay } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
 import { parseAgentDiagnostics, type AgentDiagnostics } from "@/lib/agent/agent-diagnostics";
 import { DEMO_STATUS_EXTRAS } from "./status-extras";
+import type { LinkSample, VideoReport } from "@/lib/agent/video-diagnosis";
+import { getMockLinkHistory, getMockVideoReport } from "./video-diagnosis";
 import {
   getMockTailscaleStatus,
   mockConnectTailscale,
@@ -44,6 +46,8 @@ import {
 
 /** Simulated round trip, the same order as the rest of the demo client. */
 const DEMO_LATENCY_MS = 60;
+/** The agent samples its video counters this far apart before answering. */
+const DEMO_VIDEO_CHECK_MS = 2000;
 
 /** `GET /api/video/config` as a paired ground station answers it: static
  * radio and encoder blocks, no adaptive controller, and the listener-side hop
@@ -133,7 +137,7 @@ export class MockAgentClientExtras {
 
   async applySetup(_update: Record<string, unknown>): Promise<SetupApplyResponse> {
     await delay(DEMO_LATENCY_MS);
-    return { overall: true, sections: {}, rolled_back: [] };
+    return { overall: true, sections: {}, rolled_back: [], rollback_failed: {} };
   }
 
   async getVideoStatus(): Promise<VideoStatus | null> {
@@ -149,6 +153,16 @@ export class MockAgentClientExtras {
   async getVideoLatency(): Promise<unknown | null> {
     await delay(DEMO_LATENCY_MS);
     return null;
+  }
+
+  async getVideoDiagnostics(): Promise<VideoReport> {
+    await delay(DEMO_VIDEO_CHECK_MS);
+    return getMockVideoReport();
+  }
+
+  async getLinkHistory(seconds: number): Promise<LinkSample[]> {
+    await delay(DEMO_LATENCY_MS);
+    return getMockLinkHistory(seconds, Date.now());
   }
 
   /** The demo feed is a synthetic canvas with no encoder to retarget; the
@@ -234,6 +248,7 @@ export class MockAgentClientExtras {
     await delay(DEMO_LATENCY_MS);
     return {
       recording: this.demoRecording !== null,
+      capturing: this.demoRecording !== null,
       current_filename: this.demoRecording?.filename ?? null,
       items: [],
     };

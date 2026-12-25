@@ -34,7 +34,8 @@ vi.mock("idb-keyval", () => {
 });
 
 vi.mock("@/hooks/use-singleton-agent-video", () => ({
-  useSingletonAgentVideo: () => ({
+  useSingletonAgentVideo: (opts: { whepUrl: string | null }) => ({
+    whepUrl: opts.whepUrl,
     state: video.state,
     activeTransport: null,
     error: video.error,

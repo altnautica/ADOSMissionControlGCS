@@ -12,18 +12,15 @@
  *      its own box or a lifeline link, so off one the agent is asked first and
  *      an unpaired answer raises the pair-this-node state instead of a dial.
  *
- * AgentMavlinkBridge owns the session and calls this once per attempt.
+ * The session supervisor (`lib/fc/session`) calls this once per attempt.
  * @license GPL-3.0-only
  */
 
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { wsTargetRoute } from "@/lib/nodes/target-reach";
 import type { Transport } from "@/lib/protocol/types/transport";
-// Static: the shell already bundles this transport (auto-reconnect imports
-// it), so loading it lazily here saved nothing.
 import { WebSocketTransport } from "@/lib/protocol/transport/websocket";
-import { WS_TICKET_PROTOCOL } from "@/lib/api/ground-station/ws-ticket";
-import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket-mint";
+import { connectWithin, secureWsUrl, ticketMint } from "@/lib/agent/mavlink-ws-dial";
 import {
   agentReportsUnpaired,
   isAgentLifelineHost,
@@ -92,21 +89,6 @@ export function planDialPaths(plan: AgentDialPlan): AgentDialPaths {
 }
 
 /**
- * Force a ws:// URL to wss:// when this page cannot dial it plain (see
- * `wsTargetRoute`), so the authenticated dial isn't blocked as mixed content.
- * Returns null on a malformed URL so the caller can skip the dial.
- */
-function secureWsUrl(url: string): string | null {
-  try {
-    const u = new URL(url);
-    if (u.protocol === "ws:" && wsTargetRoute(url) === "blocked") u.protocol = "wss:";
-    return u.toString();
-  } catch {
-    return null;
-  }
-}
-
-/**
  * Dial the agent's FC once over the first path that answers. `isCancelled` is
  * checked after every await; a cancelled dial closes anything it opened and
  * reports no transport.
@@ -119,28 +101,10 @@ export async function dialAgentFc(
   const { mavlinkUrl, agentUrl, apiKey } = plan;
   const none = { transport: null, pairRequired: false } as const;
 
-  const tryWs = async (
-    url: string,
-    protocols?: string | string[],
-  ): Promise<WebSocketTransport> => {
-    const wsTransport = new WebSocketTransport();
-    const timeout = Promise.withResolvers<never>();
-    const timer = setTimeout(() => timeout.reject(new Error("timeout")), WS_TIMEOUT_MS);
-    try {
-      await Promise.race([wsTransport.connect(url, protocols), timeout.promise]);
-    } catch (err) {
-      // The race only abandons the connect; the socket underneath may still
-      // complete on a slow agent and would be left with no owner.
-      try {
-        await wsTransport.disconnect();
-      } catch {
-        /* already dead */
-      }
-      throw err;
-    } finally {
-      clearTimeout(timer);
-    }
-    return wsTransport;
+  const tryWs = async (...args: Parameters<WebSocketTransport["connect"]>): Promise<WebSocketTransport> => {
+    const transport = new WebSocketTransport();
+    await connectWithin(WS_TIMEOUT_MS, transport, ...args);
+    return transport;
   };
 
   // Try 1: ticketed dial. The ticket rides as a subprotocol so it never
@@ -149,10 +113,11 @@ export async function dialAgentFc(
     const secured = secureWsUrl(mavlinkUrl);
     if (secured) {
       try {
-        const ticket = await mintWsTicket({ baseUrl: agentUrl, apiKey }, "gs.mavlink_ws");
+        const mint = ticketMint({ baseUrl: agentUrl, apiKey });
+        const protocols = await mint();
         if (isCancelled()) return none;
-        if (ticket) {
-          const transport = await tryWs(secured, [WS_TICKET_PROTOCOL, ticket]);
+        if (protocols) {
+          const transport = await tryWs(secured, protocols, mint);
           return { transport, connType: "websocket" };
         }
       } catch {

@@ -1,17 +1,20 @@
 /**
  * @module LanPairPluginRoute
  * @description Same-origin, binary-safe proxy for the plugin routes an HTTPS
- * Mission Control needs on a plain-HTTP LAN node: an inline GCS module's
- * attestation, manifest and `gcs/` files, its locale bundles, its per-node config, and the
- * plugin's own HTTP server behind the agent passthrough
- * (`/api/plugins/{id}/x/*`). The browser cannot reach the node itself from an
- * HTTPS page (mixed content), so the call is relayed server-side, exactly as
- * the other `/api/lan-pair/*` routes do.
+ * Mission Control needs on a plain-HTTP LAN node: the plugin list and one
+ * plugin's detail, an inline GCS module's attestation, manifest and `gcs/`
+ * files, its locale bundles, its per-node config, and the plugin's own HTTP
+ * server behind the agent passthrough (`/api/plugins/{id}/x/*`). It also
+ * carries the few calls that put a plugin's behaviour on a target: designate,
+ * the detection lease and the navigation status poll. The browser cannot reach
+ * the node itself from an HTTPS page (mixed content), so the call is relayed
+ * server-side, exactly as the other `/api/lan-pair/*` routes do.
  *
  * `<METHOD> ?host=<node>&path=/api/plugins/<id>/<sub>[&query=<qs>][&peer=<id>]`
  * with the pairing key in `X-ADOS-Key` (never in the URL). `sub` is one of
  * `attestation`, `manifest`, `state`, `config`, `locales/<lang>`, `gcs/<path>` or `x/<path>`; the method
- * must fit it. `peer` selects the relay lane: `host` is then the ground station
+ * must fit it. The other paths are the fixed ones of {@link FIXED_ROUTES}, `/api/plugins` and
+ * `/api/plugins/<id>`. `peer` selects the relay lane: `host` is then the ground station
  * and the upstream is its relay-proxy route for that drone.
  *
  * Bodies pass through as bytes both ways. The upstream Content-Type is echoed
@@ -84,11 +87,26 @@ const FORWARDED_RESPONSE_HEADERS = [
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** Methods each plugin sub-route accepts. The passthrough takes any. */
-function allowedMethods(sub: string): ReadonlySet<Method> {
-  if (sub.startsWith("x/")) return new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+/** The whole paths served besides a plugin's sub-routes. */
+const FIXED_ROUTES: Readonly<Record<string, Method>> = {
+  "/api/plugins": "GET",
+  "/api/vision/designate": "POST",
+  "/api/vision/demand": "POST",
+  "/api/v1/nav/status": "GET",
+};
+
+/** The methods `path` accepts here, or null for a path this proxy does not
+ * serve. A plugin passthrough takes any. */
+function allowedMethods(path: string): ReadonlySet<Method> | null {
+  if (Object.hasOwn(FIXED_ROUTES, path)) return new Set([FIXED_ROUTES[path]]);
+  const match = /^\/api\/plugins\/([^/]+)(?:\/(.+))?$/.exec(path);
+  if (!match) return null;
+  const sub = match[2];
+  if (sub === undefined || sub === "attestation" || sub === "manifest" || sub === "state") return new Set(["GET"]);
   if (sub === "config") return new Set(["GET", "PUT"]);
-  return new Set(["GET"]);
+  if (/^locales\/[A-Za-z0-9_-]{1,16}$/.test(sub) || /^gcs\/.+/.test(sub)) return new Set(["GET"]);
+  if (/^x\/.+/.test(sub)) return new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+  return null;
 }
 
 /** Refuse a request from off the local network, or one a cross-site page
@@ -142,23 +160,15 @@ async function handle(req: NextRequest, method: Method): Promise<NextResponse> {
   const checked = checkAgentHost(q.get("host") ?? "");
   if ("reject" in checked) return checked.reject;
 
-  // `/api/plugins/<id>/<sub>`: plain segments only, and a sub-route this proxy
-  // serves. The id and path are the caller's; the route shape is fixed here.
+  // Plain segments only, and a route this proxy serves. The id and path are
+  // the caller's; the route shape is fixed here.
   const path = q.get("path") ?? "";
-  const match = /^\/api\/plugins\/([^/]+)\/(.+)$/.exec(path);
-  const sub = match?.[2] ?? "";
-  const subOk =
-    sub === "attestation" ||
-    sub === "manifest" ||
-    sub === "state" ||
-    sub === "config" ||
-    /^locales\/[A-Za-z0-9_-]{1,16}$/.test(sub) ||
-    /^(gcs|x)\/.+/.test(sub);
-  if (!match || !subOk || !isSafeSubPath(path.slice(1))) {
-    return proxyError(400, "bad_path", "path must be a plugin attestation, manifest, config, locales, gcs or x route");
+  const methods = allowedMethods(path);
+  if (!methods || !isSafeSubPath(path.slice(1))) {
+    return proxyError(400, "bad_path", "path must be a plugin, designate, detection demand or navigation status route");
   }
-  if (!allowedMethods(sub).has(method)) {
-    return proxyError(405, "method_not_allowed", `${method} is not allowed on ${sub.split("/")[0]}`);
+  if (!methods.has(method)) {
+    return proxyError(405, "method_not_allowed", `${method} is not allowed on ${path}`);
   }
 
   const rawQuery = q.get("query") ?? "";

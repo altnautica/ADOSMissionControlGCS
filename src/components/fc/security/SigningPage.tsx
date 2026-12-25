@@ -100,7 +100,7 @@ export function SigningPage() {
         confirmLabel={asked === "disable" ? t("disableConfirm") : t("rotateConfirm")}
         onCancel={() => setAsked(null)}
         onConfirm={() => {
-          void (asked === "disable" ? actions.handleDisable() : actions.handleEnable());
+          void (asked === "disable" ? actions.handleDisable() : actions.handleRotate());
           setAsked(null);
         }}
       />

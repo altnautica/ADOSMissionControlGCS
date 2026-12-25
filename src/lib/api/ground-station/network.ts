@@ -64,6 +64,8 @@ export function scanWifiClient(ctx: RequestContext, timeoutS = 10): Promise<Wifi
   return gsRequest<WifiScanResponse>(
     ctx,
     `/api/v1/ground-station/network/client/scan?timeout_s=${q}`,
+    undefined,
+    WIFI_COMMAND_TIMEOUT_MS,
   );
 }
 

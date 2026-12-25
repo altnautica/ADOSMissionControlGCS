@@ -21,11 +21,24 @@ function access(client: Partial<AgentConfigClient>): ConfigAccess {
 describe("writeConfigChanges", () => {
   it("sends every change in one request", async () => {
     const setConfigValue = vi.fn();
-    const setConfigValues = vi.fn(async () => ({ status: "ok", persisted: true, radio_restart: "pending" as const }));
+    const setConfigValues = vi.fn(async () => ({
+      status: "ok", persisted: true, applied: true, radio_restart: "pending" as const,
+    }));
     const saved = await writeConfigChanges(access({ setConfigValue, setConfigValues }), PAIR);
     expect(setConfigValues).toHaveBeenCalledTimes(1);
     expect(setConfigValue).not.toHaveBeenCalled();
-    expect(saved).toEqual({ landed: ["a", "b"], failure: null, radioRestartPending: true });
+    expect(saved).toEqual({ landed: ["a", "b"], failure: null, radioRestartPending: true, notApplied: null });
+  });
+
+  it("says what the node could not apply of the values it stored", async () => {
+    const failures = ["systemctl --no-block stop ados-crsf.service", "crsf-enabled: denied"];
+    const answer = { status: "ok", persisted: true, applied: false, side_effect_failures: failures };
+    const setConfigValues = vi.fn(async () => answer);
+    const both = await writeConfigChanges(access({ setConfigValues }), PAIR);
+    expect(both).toMatchObject({ landed: ["a", "b"], failure: null, notApplied: failures.join("; ") });
+    const setConfigValue = vi.fn(async () => answer);
+    const one = await writeConfigChanges(access({ setConfigValue }), PAIR.slice(0, 1));
+    expect(one).toMatchObject({ landed: ["a"], failure: null, notApplied: failures.join("; ") });
   });
 
   it("lands nothing, and retries nothing, when the node refuses the set for a reason", async () => {

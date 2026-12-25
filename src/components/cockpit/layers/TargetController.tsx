@@ -42,7 +42,8 @@ import { useTargetPopup } from "@/hooks/use-target-popup";
 import { useCockpitWidthClass } from "@/hooks/use-cockpit-width-class";
 import type { CockpitMark, MarkFrame } from "@/lib/cockpit/marks";
 import type { LayerEngine } from "@/lib/cockpit/layers/engine";
-import { designateTarget } from "@/lib/skills/target-actions";
+import { pickFromBox } from "@/lib/hud/target-pick";
+import { designateTarget } from "@/lib/skills/designate-target";
 import { reticleBox, setReticleSelect, useDesignateReticle } from "@/lib/cockpit/designate-reticle";
 import { DOUBLE_CLICK_MS, focusOrder } from "@/lib/vision/target-interaction";
 import { frameToScreen } from "@/lib/vision/target-geometry";
@@ -180,6 +181,7 @@ export function TargetController({ droneId, cameraId, engine, layerRef, size }: 
       bbox: d.bbox,
       classLabel: d.classLabel,
       confidence: d.confidence,
+      pickedAt: Date.now(),
     });
   };
 
@@ -205,10 +207,12 @@ export function TargetController({ droneId, cameraId, engine, layerRef, size }: 
     clickTimer.current = window.setTimeout(() => openFor(item), DOUBLE_CLICK_MS);
   };
 
+  // The detection the box was drawn round is picked as its own track; empty
+  // video as the box.
   const onDragSelect = (bbox: DetectionBox) => {
-    void designateTarget(
-      { droneId, cameraId: camera, trackId: null, bbox, classLabel: "", confidence: 0 },
-      (message, status) => toast(tRoot.has(message) ? tRoot(message) : message, status ?? "info"),
+    const pick = pickFromBox(bbox, freshBatch?.detections ?? []);
+    void designateTarget({ droneId, cameraId: camera, ...pick, pickedAt: Date.now() }, (message, status) =>
+      toast(tRoot.has(message) ? tRoot(message) : message, status ?? "info"),
     );
   };
   // The controller's designate reticle (touchpad): Cross designates the

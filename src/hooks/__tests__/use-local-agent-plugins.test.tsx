@@ -16,13 +16,17 @@ import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { useSettingsStore } from "@/stores/settings-store";
 import { renderHook, waitFor } from "@testing-library/react";
 
-const { nodesRef, installsRef, listImpl, getImpl } = vi.hoisted(() => ({
+const { nodesRef, relayRef, installsRef, listImpl, getImpl } = vi.hoisted(() => ({
   nodesRef: { value: [] as Array<Record<string, unknown>> },
+  relayRef: { value: null as Record<string, unknown> | null },
   installsRef: { value: [] as Array<Record<string, unknown>> },
   listImpl: { value: (async () => ({ installs: [] })) as () => Promise<unknown> },
   getImpl: { value: (async () => ({})) as (id: string) => Promise<unknown> },
 }));
 
+vi.mock("@/hooks/use-node-agent-reach", () => ({
+  useNodeAgentReach: (id: string | null) => (id ? relayRef.value : null),
+}));
 vi.mock("@/stores/local-nodes-store", () => ({
   useLocalNodesStore: (sel: (s: { nodes: unknown[] }) => unknown) =>
     sel({ nodes: nodesRef.value }),
@@ -117,6 +121,7 @@ describe("useLocalAgentPlugins", () => {
 
   beforeEach(() => {
     useSettingsStore.setState({ demoMode: false });
+    relayRef.value = null;
     nodesRef.value = [
       {
         deviceId: "drone-1",
@@ -150,6 +155,18 @@ describe("useLocalAgentPlugins", () => {
     const { result } = renderHook(() => useLocalAgentPlugins("drone-1"));
     // active is false (no node), so the hook stays inert.
     expect(result.current).toBeNull();
+  });
+
+  it("reads skills, target actions and parameters over a radio relay, and no panel or bundle", async () => {
+    nodesRef.value = [];
+    relayRef.value = { hostUrl: "http://station.local:8080", apiKey: "key-gs", peerDeviceId: "drone-1" };
+    const { result } = renderHook(() => useLocalAgentPlugins("drone-1"));
+    await waitFor(() => expect(result.current).not.toBeNull());
+    const [row] = result.current!;
+    expect(row.flightSkills.map((s) => s.id)).toEqual(["follow-me"]);
+    expect(row.targetActions.map((a) => a.id)).toEqual(["follow"]);
+    expect(row.gcsParameters).toHaveLength(1);
+    expect(row).toMatchObject({ gcsContributes: [], entrypoint: null, bundle: null });
   });
 
   it("normalizes the agent detail into slot + skill rows", async () => {

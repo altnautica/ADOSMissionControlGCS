@@ -46,7 +46,7 @@ function recordingClient(): AgentConfigClient & {
     },
     setConfigValues: async () => ({}),
     getConfigSchema: async () => ({}),
-    applySetup: async () => ({ overall: true, sections: {}, rolled_back: [] }),
+    applySetup: async () => ({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }),
   };
 }
 
@@ -185,7 +185,7 @@ describe("writeConfigForNodes", () => {
       setConfigValue: async () => ({ error: "unknown formation" }),
       setConfigValues: async () => ({}),
       getConfigSchema: async () => ({}),
-      applySetup: async () => ({ overall: true, sections: {}, rolled_back: [] }),
+      applySetup: async () => ({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }),
     };
     const res = await writeConfigForNodes(
       "swarm.default_formation",

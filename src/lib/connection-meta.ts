@@ -47,3 +47,29 @@ export interface ConnectedVehicleIdentity {
   vehicleType: number;
   boardId?: number;
 }
+
+/**
+ * Whether two links reach the same endpoint: the same URL, the same USB
+ * serial adapter (VID:PID), or the same UDP/TCP proto, host and port.
+ */
+export function sameEndpoint(a: ConnectionMeta, b: ConnectionMeta): boolean {
+  if (a.url !== undefined && a.url === b.url) return true;
+  if (
+    a.type === "serial" &&
+    b.type === "serial" &&
+    a.portVendorId !== undefined &&
+    a.portProductId !== undefined &&
+    a.portVendorId === b.portVendorId &&
+    a.portProductId === b.portProductId
+  ) {
+    return true;
+  }
+  return (
+    a.proto !== undefined &&
+    a.host !== undefined &&
+    a.port !== undefined &&
+    a.proto === b.proto &&
+    a.host === b.host &&
+    a.port === b.port
+  );
+}

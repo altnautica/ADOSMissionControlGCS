@@ -32,7 +32,8 @@ describe("setupRefusalText", () => {
     }
   });
 
-  it("fills blocker arguments", () => {
-    expect(setupRefusalText("battery_low", { pct: 30 })).toBe("Battery below 30 %");
+  it("fills a step blocker's arguments, and words a refused press, which carries none, without them", () => {
+    expect(setupRefusalText("setup.blocker.battery_low", { pct: 30 })).toBe("Battery below 30 %");
+    expect(setupRefusalText("battery_low")).toBe("Battery too low for a take-off");
   });
 });

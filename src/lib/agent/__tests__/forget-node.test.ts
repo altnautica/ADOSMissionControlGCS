@@ -62,7 +62,7 @@ import { usePairingStore } from "@/stores/pairing-store";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { selectFleetDrones } from "@/stores/node-registry/select-fleet-drones";
-import { useReconnectStore } from "@/stores/reconnect-store";
+import { onSessionEvent } from "@/stores/session-events";
 
 const LOCAL_DEV = "local-aaaa1111";
 
@@ -150,18 +150,15 @@ describe("forgetNode", () => {
     expect(projectedIds()).toHaveLength(0);
   });
 
-  it("stops a reconnect cycle even when the drone is between attempts", async () => {
+  it("lets go of a drone being re-dialled even between attempts", async () => {
     const nodeId = nodeIdForDevice("between-1");
-    const cancelReconnect = vi.fn();
-    const unbind = useReconnectStore.getState().bind({
-      cancelReconnect,
-      onStateChange: () => () => {},
-    });
+    const events = vi.fn();
+    const off = onSessionEvent(events);
     try {
       await forgetNode(nodeId);
-      expect(cancelReconnect).toHaveBeenCalledWith(nodeId);
+      expect(events).toHaveBeenCalledWith({ type: "released", id: nodeId });
     } finally {
-      unbind();
+      off();
     }
   });
 });

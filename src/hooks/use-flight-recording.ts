@@ -12,9 +12,11 @@
  * settings; in that case the REC button leaves it to the auto lifecycle and only
  * drives the video. When auto-record is off, the button starts a per-drone
  * telemetry recording itself and downloads it as CSV on stop. Video is
- * opportunistic — recorded when a live stream is present (auto-downloads a WebM),
- * so an FC-only drone yields a telemetry-only flight recording, and the button
- * says so. Anything asked for that did not start is reported.
+ * opportunistic: recorded when a live stream is present, so an FC-only drone
+ * yields a telemetry-only flight recording, and the button says so. Anything
+ * asked for that did not start is reported. A video session that ends saves its
+ * file and the next one starts another, so the two legs are reported apart
+ * (`useFlightRecordingLegs`): telemetry can run while the video waits.
  *
  * Start times live in stores, never in component state: the video start stamp
  * in the video store, the button-started telemetry stamp in the small store
@@ -39,7 +41,7 @@ import {
   isRecordingFor,
 } from "@/lib/telemetry-recorder";
 import { downloadTelemetryCSV } from "@/lib/telemetry-export";
-import { useVideoStore } from "@/stores/video-store";
+import { useVideoStore, type VideoRecordingState } from "@/stores/video-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useToast } from "@/components/ui/toast";
 
@@ -66,9 +68,12 @@ export const useButtonTelemetryRecordingStore = create<ButtonTelemetryState>((se
 }));
 
 export interface FlightRecording {
-  /** True while the video or a button-started telemetry recording is active. */
+  /** True while the button would stop something: the video is recording or
+   *  waiting for its picture, or a button-started telemetry recording runs. */
   isRecording: boolean;
-  /** `Date.now()` of the earliest active recording leg; `null` while idle. */
+  /** The video leg alone. */
+  video: VideoRecordingState;
+  /** `Date.now()` of the earliest leg being written; `null` while none is. */
   startedAt: number | null;
   /** Start both if idle, stop both if recording. */
   toggle: () => void;
@@ -80,7 +85,7 @@ export interface FlightRecording {
  * (disconnect, auto lifecycle) does not count as recording.
  */
 export function useFlightRecordingStartedAt(droneId: string): number | null {
-  const videoStartedAt = useVideoStore((s) => (s.isRecording ? s.recordingStartedAt : null));
+  const videoStartedAt = useVideoStore((s) => s.recordingStartedAt);
   const telemetryStamp = useButtonTelemetryRecordingStore((s) => s.startedAt[droneId] ?? null);
   const telemetryStartedAt =
     telemetryStamp !== null && isRecordingFor(droneId) ? telemetryStamp : null;
@@ -89,13 +94,26 @@ export function useFlightRecordingStartedAt(droneId: string): number | null {
   return Math.min(videoStartedAt, telemetryStartedAt);
 }
 
+export interface FlightRecordingLegs {
+  video: VideoRecordingState;
+  /** The drone's telemetry is being logged, whoever started it. */
+  telemetry: boolean;
+}
+
+/** Which legs are being written now. The telemetry recorder has no change
+ *  signal, so a caller re-reads it on the shared clock. */
+export function useFlightRecordingLegs(droneId: string): FlightRecordingLegs {
+  const video = useVideoStore((s) => s.videoRecording);
+  return { video, telemetry: isRecordingFor(droneId) };
+}
+
 export function useFlightRecording(droneId: string): FlightRecording {
   const { toast } = useToast();
-  const videoRecording = useVideoStore((s) => s.isRecording);
+  const video = useVideoStore((s) => s.videoRecording);
   const telemetryStamp = useButtonTelemetryRecordingStore((s) => s.startedAt[droneId] ?? null);
   const startedAt = useFlightRecordingStartedAt(droneId);
   const telemetryActive = telemetryStamp !== null && isRecordingFor(droneId);
-  const isRecording = videoRecording || telemetryActive;
+  const isRecording = video !== "idle" || telemetryActive;
 
   const start = useCallback(() => {
     let failed = false;
@@ -128,9 +146,9 @@ export function useFlightRecording(droneId: string): FlightRecording {
 
   const stop = useCallback(async () => {
     let failed = false;
-    if (useVideoStore.getState().isRecording) {
+    if (useVideoStore.getState().videoRecording !== "idle") {
       try {
-        await stopVideoRecording(); // auto-downloads the WebM
+        await stopVideoRecording(); // downloads the file being written
       } catch {
         failed = true;
       }
@@ -159,5 +177,5 @@ export function useFlightRecording(droneId: string): FlightRecording {
     else start();
   }, [isRecording, start, stop]);
 
-  return { isRecording, startedAt, toggle };
+  return { isRecording, video, startedAt, toggle };
 }

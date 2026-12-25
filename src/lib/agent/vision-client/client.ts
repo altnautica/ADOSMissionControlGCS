@@ -19,7 +19,7 @@
  * @license GPL-3.0-only
  */
 
-import { timedFetch } from "@/lib/agent/agent-client/timeout";
+import { MODEL_UPLOAD_TIMEOUT_MS, timedFetch } from "@/lib/agent/agent-client/timeout";
 import { nodeFetchInit, viaSameOriginProxy } from "@/lib/nodes/target-reach";
 import { contentDigestHeader, uploadRefusalCopy } from "../upload-digest";
 import { selectDetectorInstalling } from "../vision-detector-select";
@@ -50,17 +50,13 @@ import {
   str,
 } from "./coerce";
 
-/** A detector model is tens to hundreds of MB and may cross a radio link,
- *  so the 6 s read default would abort every legitimate upload. It still
- *  needs a bound: unbounded it holds one of the browser's six per-origin
- *  sockets for as long as the peer stays half-open. */
-const MODEL_UPLOAD_TIMEOUT_MS = 600_000;
+/** How a call leaves this page: `timedFetch`'s shape, given the absolute agent
+ * URL. Injected for a drone reached through the same-origin proxy. */
+export type VisionFetch = (url: string, init: RequestInit, timeoutMs?: number) => Promise<Response>;
 
 /** `timedFetch` to the node, with the address-space declaration its base
  * needs (loopback, or Local Network Access from a secure page). */
-function agentFetch(url: string, init: RequestInit, timeoutMs?: number): Promise<Response> {
-  return timedFetch(url, nodeFetchInit(url, init), timeoutMs);
-}
+const agentFetch: VisionFetch = (url, init, timeoutMs) => timedFetch(url, nodeFetchInit(url, init), timeoutMs);
 
 export class VisionAgentClient implements VisionClient {
   private readonly baseUrl: string;
@@ -74,9 +70,13 @@ export class VisionAgentClient implements VisionClient {
    */
   private readonly useProxy: boolean;
 
-  constructor(baseUrl: string, apiKey: string | null = null) {
+  /** Carries the target calls (designate, detection demand). */
+  private readonly targetFetch: VisionFetch;
+
+  constructor(baseUrl: string, apiKey: string | null = null, targetFetch: VisionFetch = agentFetch) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
     this.apiKey = apiKey;
+    this.targetFetch = targetFetch;
     this.useProxy = typeof window !== "undefined" && viaSameOriginProxy(this.baseUrl);
   }
 
@@ -267,13 +267,15 @@ export class VisionAgentClient implements VisionClient {
   /**
    * Designate the engine's follow target for a camera: lock its tracker onto a
    * specific box (the box the operator clicked), overriding the auto-lock. The
-   * box is in the source frame's own pixel resolution — the same coordinates the
-   * detection batch declares. Returns whether a target locked + its track id.
+   * box is in the source frame's own pixel resolution, the same coordinates the
+   * detection batch declares. With `trackId` the engine locks that track where
+   * it stands now, and refuses (409 `track_gone`) when it has no such track.
+   * Returns whether a target locked + its track id.
    */
   async designate(
     cameraId: string,
     bbox: DesignateBox,
-    opts?: { classLabel?: string; confidence?: number },
+    opts?: { trackId?: number | null; classLabel?: string; confidence?: number },
   ): Promise<DesignateResult> {
     const body: Record<string, unknown> = {
       camera_id: cameraId,
@@ -284,10 +286,11 @@ export class VisionAgentClient implements VisionClient {
         height: bbox.height,
       },
     };
+    if (typeof opts?.trackId === "number") body.track_id = opts.trackId;
     if (opts?.classLabel) body.class_label = opts.classLabel;
     if (typeof opts?.confidence === "number") body.confidence = opts.confidence;
     const data = await this.json(
-      await agentFetch(`${this.baseUrl}/api/vision/designate`, {
+      await this.targetFetch(`${this.baseUrl}/api/vision/designate`, {
         method: "POST",
         headers: { ...this.headers(), "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -318,7 +321,7 @@ export class VisionAgentClient implements VisionClient {
     // only when it differs.
     if (kind !== "detection") body.kind = kind;
     const data = await this.json(
-      await agentFetch(`${this.baseUrl}/api/vision/demand`, {
+      await this.targetFetch(`${this.baseUrl}/api/vision/demand`, {
         method: "POST",
         headers: { ...this.headers(), "Content-Type": "application/json" },
         body: JSON.stringify(body),

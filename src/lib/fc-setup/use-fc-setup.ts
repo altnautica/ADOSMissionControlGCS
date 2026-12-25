@@ -57,8 +57,8 @@ export interface FcSetupController {
   action: (step: SetupStep, actionId: string, args?: Record<string, SetupValue>) => Promise<void>;
   /** Run one step on its own (Settings › Aircraft setup, the calibration panels). */
   runStep: (wizard: string, step: string) => Promise<boolean>;
-  /** Restore a parameter snapshot; resolves to the restored count, or null on failure. */
-  revert: (snapshot: string) => Promise<number | null>;
+  /** Begin restoring a parameter snapshot; `status.revert` says how it goes. */
+  revert: (snapshot: string) => Promise<void>;
 }
 
 /** The least time between the full status reads a stream frame triggers
@@ -195,9 +195,7 @@ export function useFcSetup(transport: SetupTransport | null): FcSetupController 
     runStep: async (wizard, step) =>
       applyStep(await request(`${wizard}/${step}/run`, (t) => rerunStep(t, wizard, step))),
     revert: async (snapshot) => {
-      const restored = await request("revert", (t) => revertToSnapshot(t, snapshot));
-      if (restored !== null) await refresh();
-      return restored;
+      if (await request("revert", (t) => revertToSnapshot(t, snapshot))) await refresh();
     },
   };
 }

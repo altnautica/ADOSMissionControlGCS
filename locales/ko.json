@@ -229,7 +229,8 @@
     },
     "liveness": {
       "offline": "오프라인",
-      "stale": "오래됨"
+      "stale": "오래됨",
+      "linkLost": "링크 끊김"
     },
     "role": {
       "relay": "중계",
@@ -603,6 +604,8 @@
     "resetAll": "기본값으로 초기화"
   },
   "shell": {
+    "screenFailed": "화면을 표시하지 못했습니다. 기체와의 링크는 계속 열려 있습니다.",
+    "screenRetry": "다시 시도",
     "missionControl": "Mission Control",
     "demo": "데모",
     "exitDemo": "데모 모드 종료",
@@ -1002,6 +1005,37 @@
     "gsSilent": {
       "title": "지상국 응답 없음",
       "body": "{seconds}초 동안 응답이 없습니다. 응답 없는 슬롯은 끊김이 아니라 알 수 없음으로 표시됩니다. 끊긴 구간은 지상국과의 링크이며, 반드시 항공기의 문제인 것은 아닙니다."
+    },
+    "stop": {
+      "button": "스웜 정지",
+      "hint": "모든 슬롯의 스웜을 정지하고 모든 드론을 일시정지합니다. 즉시 전송됩니다.",
+      "details": "스웜 정지 결과",
+      "title": "스웜 정지",
+      "summary": "{total}개 슬롯 중 {confirmed}개 정지 확인",
+      "close": "닫기",
+      "notOnAir": "스웜 무선으로 정지를 송신한 노드가 없습니다. 직접 연결된 드론에만 전달되었습니다.",
+      "state": {
+        "confirmed": "정지됨",
+        "waiting": "확인 중",
+        "notConfirmed": "확인되지 않음"
+      },
+      "reason": {
+        "silent": "이 드론에서 수신되는 신호가 없습니다.",
+        "notLatched": "이 드론은 수신되지만 정지를 받아들이지 않았습니다.",
+        "resumed": "이 정지 이후 스웜이 재개되었습니다.",
+        "pauseFailed": "스웜은 더 이상 이 드론을 움직이지 않지만 일시정지가 거부되었습니다: {detail}",
+        "pauseNoAnswer": "스웜은 더 이상 이 드론을 움직이지 않지만 일시정지에 응답이 없습니다.",
+        "pauseNotSent": "스웜은 더 이상 이 드론을 움직이지 않습니다. 여기서 일시정지를 보내지 않았습니다."
+      },
+      "resume": "스웜 재개",
+      "resumeTitle": "스웜을 재개할까요?",
+      "resumeMessage": "스웜이 드론 {count}대를 다시 움직일 수 있습니다. 정지를 해제하고 모든 드론을 스웜에 돌려줍니다.",
+      "resumeFailed": "정지가 계속 유효합니다: {reason}",
+      "resumeNoPath": "정지가 계속 유효합니다: 연결할 수 있는 노드가 없습니다.",
+      "resumed": "스웜을 재개했습니다. 드론 {count}대를 돌려주었습니다.",
+      "resumedSome": "스웜을 재개했습니다. 드론 {total}대 중 {done}대를 돌려주었습니다. {failures}",
+      "noPath": "명령 경로 없음",
+      "resumeFirst": "스웜이 정지되어 있습니다. 먼저 전체 스웜을 재개하세요."
     }
   },
   "emptyState": {
@@ -1648,7 +1682,6 @@
     "download": "다운로드",
     "downloadComplete": "{id} 다운로드 완료",
     "downloadFailed": "모델 다운로드 실패",
-    "verifying": "검증 중",
     "listFailed": "에이전트에서 모델을 불러오지 못했습니다",
     "emptyRegistry": "레지스트리에 아직 모델이 없습니다.",
     "noAgent": "이 드론의 에이전트와 LAN으로 연결되어 있지 않습니다. 비전 모델을 관리하려면 사이드바에서 드론을 여세요.",
@@ -1739,7 +1772,6 @@
       "designated": "표적 지정됨",
       "designateRejected": "표적 지정 거부됨",
       "designateFailed": "표적 지정 실패",
-      "designateNeedsLan": "표적을 지정하려면 이 드론과 직접 연결된 링크가 필요합니다. 클라우드 중계로는 사용할 수 없습니다",
       "configWriteFailed": "구성 쓰기 실패"
     },
     "cameraStreamUnknown": "알 수 없음",
@@ -1961,7 +1993,13 @@
       "precedenceHold": "대기",
       "runtimeNotice": "이 값은 노드에 탑재된 군집 런타임에 쓰이며, 저장한 변경 사항은 몇 초 안에 반영됩니다. 런타임은 사용 설정이 켜져 있고 항공기가 GUIDED를 보고하는 동안에만 비행 컨트롤러에 명령하므로, 여기서 저장하는 것만으로 노드가 군집 제어를 받지는 않습니다.",
       "participationTitle": "참여",
-      "separationCrossed": "반발 반경은 최소 한계 거리보다 커야 합니다."
+      "separationCrossed": "반발 반경은 최소 한계 거리보다 커야 합니다.",
+      "returnTitle": "복귀 고도",
+      "returnHelp": "스웜의 각 드론은 홈 기준으로 서로 다른 고도로 복귀하여 복귀 경로가 만나지 않습니다. 슬롯 1은 첫 고도, 다음 슬롯마다 한 단계씩 높아지고, 최고 고도를 넘으면 첫 고도부터 다시 시작합니다. 모든 드론에 같은 값을 사용하세요.",
+      "returnBaseLabel": "첫 고도",
+      "returnStepLabel": "슬롯당 단계",
+      "returnMaxLabel": "최고",
+      "returnCrossed": "최고 복귀 고도는 첫 고도보다 낮을 수 없습니다."
     },
     "thisComputer": {
       "title": "이 컴퓨터",
@@ -2371,6 +2409,7 @@
       "crossed": "셀 위험 전압은 셀 저전압보다 낮아야 합니다."
     },
     "savedNotReRead": "저장했지만 새 값을 다시 읽어 확인하지 못했습니다. 사용하기 전에 값을 확인하세요.",
+    "savedNotApplied": "저장했지만 노드가 변경을 적용하지 못했습니다: {reason}",
     "fixErrors": "표시된 값을 먼저 수정하세요",
     "saveAll": "모든 변경 사항 저장",
     "notSaved": "아무것도 저장되지 않았습니다.",
@@ -2920,12 +2959,14 @@
       "packetsLost": "패킷 {count}개 손실",
       "retry": "다시 시도",
       "startRecording": "녹화 시작",
+      "recordingWaiting": "REC 화면 대기 중",
       "stopRecording": "녹화 중지",
       "frameRate": "{fps} fps",
       "latencyLink": "링크 {ms} ms",
       "latencyLinkUnknown": "링크 --",
       "latencyAir": "무선 구간 {ms} ms",
-      "latencyGlass": "카메라에서 화면까지 {ms} ms"
+      "latencyGlass": "카메라에서 화면까지 {ms} ms",
+      "diagnose": "영상 진단"
     },
     "rcInputCard": {
       "rcInput": "RC 입력",
@@ -3069,7 +3110,8 @@
         "searching": "검색 중",
         "deaf": "수신 없음",
         "mis_keyed": "잘못된 키",
-        "jammed": "전파 방해"
+        "jammed": "전파 방해",
+        "no_peer": "상대 없음"
       },
       "management": {
         "healthy": "정상",
@@ -3094,6 +3136,72 @@
       "rehomingAttempt": "USB 포트 초기화 중({attempts}번째 시도)",
       "rehomeHeld": "USB 초기화 보류됨",
       "rehomeHeldNote": "무선 장치의 USB 포트를 초기화하면 관리 링크가 끊길 수 있어 실행하지 않았습니다."
+    },
+    "videoDiagnosis": {
+      "runAgain": "다시 확인",
+      "checking": "영상 경로의 각 단계를 확인하고 있습니다. 몇 초 걸립니다.",
+      "stopsAt": "영상이 멈춘 단계: {stage}",
+      "unconfirmedAt": "확인되지 않은 단계: {stage}",
+      "allFlowing": "영상이 확인한 모든 단계를 통과합니다.",
+      "allFlowingHint": "그래도 여기에 영상이 없으면 문제는 노드와 이 컴퓨터 사이에 있습니다. 영상을 다시 연결하세요.",
+      "directRadioNote": "이 단계는 지상국에만 영상을 보냅니다. 이 페이지의 영상은 드론에서 직접 옵니다.",
+      "noReach": "Mission Control이 이 노드에 연결되어 있지 않아 영상 단계를 확인할 수 없습니다.",
+      "noRelay": "이 드론은 지상국을 통해서만 연결되며, 이 브라우저는 그 지상국과 페어링되어 있지 않습니다. 드론의 영상 단계를 확인할 수 없습니다.",
+      "unreachable": "이 노드가 응답하지 않아 영상 단계를 확인하지 못했습니다.",
+      "unreachableRelayed": "드론이 지상국 무선으로 응답하지 않아 영상 단계를 확인하지 못했습니다.",
+      "unauthorized": "이 노드가 이 브라우저의 키를 거부했습니다. 영상을 확인하려면 노드를 다시 페어링하세요.",
+      "unsupported": "이 노드의 에이전트는 영상 경로를 확인할 수 없습니다. 에이전트를 업데이트하세요.",
+      "failed": "영상 확인 실패: {reason}",
+      "noStages": "이 노드가 응답했지만 영상 단계를 보고하지 않았습니다.",
+      "otherDrone": "이 지상국은 다른 드론의 영상을 수신 중이므로 단계를 표시하지 않습니다.",
+      "radioReports": "무선 보고: {cause}.",
+      "verdict": {
+        "flowing": "정상",
+        "stalled": "영상 없음",
+        "unknown": "확인되지 않음",
+        "no_upstream": "이전 단계를 기다리는 중"
+      },
+      "stages": {
+        "camera_to_mediamtx": {
+          "label": "카메라와 인코더",
+          "stalled": "카메라 또는 인코더에서 영상이 나오지 않습니다. 카메라가 연결되고 선택되어 있는지 확인하세요.",
+          "unknown": "드론이 카메라가 영상을 내보내는지 확인하지 못했습니다."
+        },
+        "mediamtx_to_radio_tx": {
+          "label": "무선 송신기",
+          "stalled": "카메라는 작동하지만 드론의 무선이 영상을 보내지 않습니다.",
+          "unknown": "지상국이 이 드론의 영상을 수신한다는 확인이 없습니다. 지상국이 켜져 있고, 같은 채널이며, 이 드론과 페어링되어 있는지 확인하세요."
+        },
+        "rf_to_decode": {
+          "label": "무선 수신기",
+          "stalled": "지상국이 드론의 무선에서 영상을 수신하지 못합니다.",
+          "unknown": "지상국이 무선 수신기를 읽지 못했습니다."
+        },
+        "decode_to_fanout": {
+          "label": "영상 서버로 전달",
+          "stalled": "영상이 무선으로 도착하지만 지상국이 전달하지 않습니다.",
+          "unknown": "지상국이 수신한 영상이 전달되는지 확인하지 못했습니다."
+        },
+        "fanout_to_served": {
+          "label": "영상 서버",
+          "stalled": "지상국이 영상을 수신하지만 영상 서버가 내보내지 않습니다.",
+          "unknown": "지상국이 영상이 영상 서버에 도달하는지 확인하지 못했습니다."
+        },
+        "other": {
+          "stalled": "영상이 이 단계를 통과하지 못합니다.",
+          "unknown": "에이전트가 이 단계를 확인하지 못했습니다."
+        }
+      },
+      "history": {
+        "title": "무선 링크, 최근 5분",
+        "loading": "링크 기록을 읽는 중",
+        "empty": "최근 5분 동안 무선이 아무것도 수신하지 못했습니다.",
+        "signal": "신호",
+        "loss": "패킷 손실",
+        "lastSample": "마지막 측정 {time}",
+        "measuredDown": "지상국이 내려오는 영상에서 측정했습니다.",
+        "measuredUp": "드론이 올라가는 제어 링크에서 측정했으며, 영상에서 측정한 값이 아닙니다."
+      }
     }
   },
   "agent": {
@@ -3185,14 +3293,12 @@
     }
   },
   "fleetNetwork": {
-    "title": "편대 네트워크",
     "noPeers": "피어가 감지되지 않음",
     "peerName": "이름",
     "signal": "신호",
-    "distance": "거리",
-    "battery": "배터리",
-    "tier": "티어",
-    "link": "링크"
+    "role": "역할",
+    "channel": "채널",
+    "lastHeard": "마지막 수신"
   },
   "moduleStore": {
     "title": "모듈 스토어",
@@ -4264,6 +4370,7 @@
       "roiNeedsWaypoint": "ROI를 설정하기 전에 웨이포인트를 추가하세요",
       "missionCleared": "미션을 지웠습니다",
       "waypointsReversed": "웨이포인트 순서를 뒤집었습니다",
+      "reverseHasJumps": "웨이포인트 순서를 뒤집지 않았습니다. 계획에 점프가 있습니다. 먼저 삭제하세요.",
       "missionUploaded": "미션을 드론에 업로드했습니다",
       "uploadFailedReason": "미션 업로드 실패: {reason}",
       "uploadFailed": "미션 업로드 실패",
@@ -6305,9 +6412,16 @@
         "auto_pairing": "자동 페어링 대기",
         "binding": "페어링 진행 중",
         "connecting": "연결 중",
+        "searching": "검색 중",
         "connected": "연결됨",
         "degraded": "성능 저하",
-        "rf_unverified": "송신 중, 미확인"
+        "rf_unverified": "송신 중, 미확인",
+        "blocked_unpaired": "바인드 키 없음",
+        "no_injection": "인젝션 불가",
+        "reg_blocked": "지역 규정으로 차단됨",
+        "no_adapter": "사용 가능한 어댑터 없음",
+        "stale": "오래됨",
+        "unknown": "알 수 없음: {state}"
       },
       "pairing": {
         "title": "페어링",
@@ -6419,7 +6533,10 @@
         "applyRecommended": "추천 설정 적용",
         "applied": "추천 설정을 적용했습니다.",
         "noAnswer": "드론이 응답하지 않았습니다",
+        "configUnreadable": "드론이 자체 설정을 읽지 못했습니다",
+        "noSavedSetting": "캘리브레이션을 시작하지 못했습니다. 현재 설정을 읽을 수 없습니다({msg}). 변경된 내용은 없습니다.",
         "restored": "이전 설정을 복원했습니다.",
+        "restoreFailed": "이전 설정을 복원하지 못해 드론이 아직 테스트 설정일 수 있습니다. MCS {mcs}, FEC {k}/{n}을(를) 직접 설정하세요.",
         "failed": "캘리브레이션 실패: {msg}"
       },
       "hopping": {
@@ -6530,7 +6647,8 @@
         "searching": "검색 중",
         "deaf": "수신 불능(RF 감지 안 됨)",
         "mis_keyed": "키 불일치",
-        "jammed": "전파 방해"
+        "jammed": "전파 방해",
+        "no_peer": "상대 없음"
       },
       "packetsAll": "수신 패킷",
       "packetsAllHint": "디코딩 여부와 관계없이 수신기가 감지한 전체 RF 프레임 수입니다. 이 값과 복호화 오류가 함께 늘면 프레임은 도착하지만 디코딩할 수 없다는 뜻입니다.",
@@ -6804,6 +6922,11 @@
       "partitioned": "메시가 분할됨",
       "relayRevoked": "중계 권한 취소됨: {id}",
       "relayDisconnected": "중계 연결 끊김: {id}"
+    },
+    "recording": {
+      "interrupted": "영상 녹화가 중단되었습니다. 지금까지의 파일은 저장되었으며, 화면이 돌아오면 새 파일로 시작합니다.",
+      "resumed": "새 파일로 영상 녹화를 다시 시작했습니다.",
+      "failed": "영상 녹화를 재개하지 못했습니다. 다시 시도하려면 녹화를 누르세요."
     },
     "dismiss": "알림 닫기",
     "dismissWarning": "경고 알림 닫기",
@@ -8190,6 +8313,13 @@
     "command": {
       "label": "CMD"
     },
+    "rec": {
+      "videoRecording": "영상 녹화 중",
+      "videoInterrupted": "영상 화면 대기 중",
+      "videoOff": "영상 녹화 안 함",
+      "telemetryRecording": "텔레메트리 기록 중",
+      "telemetryOff": "텔레메트리 기록 안 함"
+    },
     "video": {
       "connecting": "연결 중...",
       "cameraRecovering": "카메라 복구 중...",
@@ -8303,6 +8433,14 @@
     "flyHere": {
       "label": "여기로 비행",
       "effect": "설정된 고도로 지도에서 선택한 지점까지 비행합니다"
+    },
+    "landHere": {
+      "label": "여기에 착륙",
+      "effect": "현재 고도로 지도에서 선택한 지점까지 비행한 뒤 그곳에 착륙합니다"
+    },
+    "loiterHere": {
+      "label": "여기서 Loiter",
+      "effect": "현재 고도로 지도에서 선택한 지점까지 비행한 뒤 그곳에서 Loiter 모드로 대기합니다"
     },
     "checklistNotRun": "비행 전 체크리스트가 완료되지 않았습니다.",
     "followDevice": {
@@ -8729,6 +8867,7 @@
       "assign": "할당",
       "remove": "제거",
       "primary": "기본",
+      "notCalibrated": "보정되지 않음: 시야각과 장착 피치를 설정하세요",
       "noPurpose": "용도 설정 안 됨",
       "managedBy": "{owner}에서 관리"
     },
@@ -8901,7 +9040,8 @@
       "notOnThisLane": "이 노드의 명령 경로에서는 사용할 수 없습니다",
       "noFlightState": "이 노드에서 실시간 비행 상태를 읽지 못하고 있습니다",
       "nodeOffline": "노드가 오프라인입니다. 수신되는 신호가 없습니다",
-      "noAutonomousNav": "이 펌웨어는 자동으로 복귀, 착륙 또는 이륙할 수 없습니다"
+      "noAutonomousNav": "이 펌웨어는 자동으로 복귀, 착륙 또는 이륙할 수 없습니다",
+      "notSent": "전송 안 됨: 같은 명령이 이미 전송 중입니다"
     },
     "actions": {
       "menuLabel": "{name} 동작",
@@ -9755,7 +9895,6 @@
     "live": "실시간",
     "result": "결과",
     "holdTo": "길게 눌러 {action}",
-    "reverted": "파라미터 {count}개 복원됨",
     "details": "세부 정보",
     "fcId": "비행 컨트롤러 ID",
     "cancel": "취소",
@@ -11063,7 +11202,11 @@
     "rthallconfirmdialog": {
       "returnToHomeAllDrones": "귀환 — 모든 드론",
       "thisWillCommandALLActive": "활성화된 모든 드론에 즉시 홈 위치로 귀환하도록 명령합니다. 이 작업은 되돌릴 수 없습니다.",
-      "rthAll": "전체 RTH"
+      "sharedReturn": "{a} 및 {b}의 홈이 같고 귀환 고도도 약 {height} m입니다. 귀환 중 두 기체를 떼어 놓는 장치가 없습니다.",
+      "rthAll": "전체 RTH",
+      "slotName": "슬롯 {slot}, {name}",
+      "returnHeight": "{name}: 홈 기준 {height} m 고도로 복귀합니다.",
+      "returnHeightUnknown": "{name}: 복귀 고도를 알 수 없습니다."
     },
     "slcanModeBanner": {
       "dismiss": "닫기",
@@ -12503,6 +12646,7 @@
     },
     "noEvents": "아직 발생한 이벤트가 없습니다. 시동, 모드 변경, 오류, 파라미터 쓰기가 여기에 표시됩니다.",
     "showEvents": "이 이벤트만 표시",
+    "eventDrone": "드론",
     "eventKind": "이벤트",
     "details": "상세",
     "ago": "경과 시간",
@@ -14581,6 +14725,7 @@
     "gps": "{fix} · 위성 {count}개",
     "fixType": "픽스 {type}",
     "positionStale": "위치 오래됨",
+    "linkLost": "링크 끊김. 마지막 위치 {time}",
     "noFix": "GPS 픽스 없음",
     "pause": "일시정지",
     "resume": "재개",

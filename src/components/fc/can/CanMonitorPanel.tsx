@@ -4,7 +4,8 @@
  * @module CanMonitorPanel
  * @description Read-only CAN bus traffic monitor. Shows raw CAN frames
  * passing through the flight controller's CAN passthrough (MAVLink
- * CAN_FRAME message 386). In demo mode it auto-enables and a synthetic
+ * CAN_FRAME message 386) for the selected drone; a drone switch ends the
+ * capture. In demo mode it auto-enables and a synthetic
  * DroneCAN bus with 4 nodes (ESC, GPS, airspeed, power) is emitted from
  * `src/mock/mock-can-bus.ts`. Frames are labeled with friendly DroneCAN
  * hints from `src/lib/can/known-ids.ts`.
@@ -17,6 +18,7 @@ import { Activity, Power, Trash2, Cpu } from "lucide-react";
 import { cn, isDemoMode } from "@/lib/utils";
 import { useCanMonitorStore } from "@/stores/can-monitor-store";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
+import type { DroneProtocol } from "@/lib/protocol/types";
 import { useClockTick } from "@/lib/agent/freshness";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -53,8 +55,10 @@ export function CanMonitorPanel() {
   const tl = useTranslations("fcPanels.canMonitorPanel");
   // Subscribe to version so the UI re-renders on each frame
   const version = useCanMonitorStore((s) => s._version);
-  const enabled = useCanMonitorStore((s) => s.enabled);
-  const setEnabled = useCanMonitorStore((s) => s.setEnabled);
+  const droneId = useDroneManager((s) => s.selectedDroneId);
+  const enabled = useCanMonitorStore((s) => droneId !== null && s.captureDroneId === droneId);
+  const startCapture = useCanMonitorStore((s) => s.startCapture);
+  const stopCapture = useCanMonitorStore((s) => s.stopCapture);
   const clear = useCanMonitorStore((s) => s.clear);
   const totalFrames = useCanMonitorStore((s) => s.totalFrames);
   const fps = useCanMonitorStore((s) => s.framesPerSecond);
@@ -64,9 +68,11 @@ export function CanMonitorPanel() {
   const t = useTranslations("fcToasts.can");
   const [bus, setBus] = useState("1");
   const [starting, setStarting] = useState(false);
-  // True while this panel holds CAN forwarding open on the FC, so Stop and
-  // unmount only turn off what this panel turned on.
-  const forwardingRef = useRef(false);
+  // The protocol this panel holds CAN forwarding open on, so Stop, a drone
+  // switch and unmount turn it off on the FC it was turned on at.
+  const forwardingRef = useRef<DroneProtocol | null>(null);
+  // The drone on screen, for an answer that arrives after a switch.
+  const shownDroneRef = useRef<string | null>(null);
 
   // The rate is recomputed only when a frame arrives; once frames stop, the
   // last rate would stay on screen forever. Re-evaluate on the shared clock
@@ -78,18 +84,19 @@ export function CanMonitorPanel() {
   // bus, so Start asks the FC for it and Capturing is shown only after the
   // FC acknowledged.
   const stopForwarding = useCallback(() => {
-    if (!forwardingRef.current) return;
-    forwardingRef.current = false;
-    void selectedProtocol?.enableCanForward?.(0).catch(() => {});
-  }, [selectedProtocol]);
+    const protocol = forwardingRef.current;
+    forwardingRef.current = null;
+    void protocol?.enableCanForward?.(0).catch(() => {});
+  }, []);
 
   const toggleCapture = useCallback(async () => {
+    if (droneId === null) return;
     if (enabled) {
       stopForwarding();
-      setEnabled(false);
+      stopCapture();
       return;
     }
-    if (isDemoMode()) { setEnabled(true); return; }
+    if (isDemoMode()) { startCapture(droneId); return; }
     const protocol = selectedProtocol;
     if (!protocol?.enableCanForward) {
       toast(t("forwardingUnavailable"), "error");
@@ -102,14 +109,18 @@ export function CanMonitorPanel() {
         toast(t("forwardingRefused", { bus, message: result.message }), "error");
         return;
       }
-      forwardingRef.current = true;
-      setEnabled(true);
+      forwardingRef.current = protocol;
+      if (shownDroneRef.current !== droneId) {
+        stopForwarding();
+        return;
+      }
+      startCapture(droneId);
     } catch {
       toast(t("forwardingRequestFailed"), "error");
     } finally {
       setStarting(false);
     }
-  }, [enabled, bus, selectedProtocol, setEnabled, stopForwarding, toast, t]);
+  }, [droneId, enabled, bus, selectedProtocol, startCapture, stopCapture, stopForwarding, toast, t]);
 
   // ArduPilot drops forwarding once 5 s pass without a fresh
   // MAV_CMD_CAN_FORWARD from the client, so the request is repeated while
@@ -118,20 +129,24 @@ export function CanMonitorPanel() {
   useEffect(() => {
     if (!enabled || isDemoMode()) return;
     const id = setInterval(() => {
-      if (!forwardingRef.current) return;
-      void selectedProtocol?.enableCanForward?.(Number(bus)).catch(() => {});
+      if (!forwardingRef.current || !selectedProtocol) return;
+      forwardingRef.current = selectedProtocol;
+      void selectedProtocol.enableCanForward?.(Number(bus)).catch(() => {});
     }, CAN_FORWARD_REFRESH_MS);
     return () => clearInterval(id);
   }, [enabled, bus, selectedProtocol]);
 
-  // Unmount only: a re-render must never tear forwarding down.
-  const stopForwardingRef = useRef(stopForwarding);
-  stopForwardingRef.current = stopForwarding;
-  useEffect(() => () => {
-    if (!forwardingRef.current) return;
-    stopForwardingRef.current();
-    useCanMonitorStore.getState().setEnabled(false);
-  }, []);
+  // A capture belongs to the drone it was started on: leaving that drone, or
+  // the page, ends it.
+  useEffect(() => {
+    shownDroneRef.current = droneId;
+    return () => {
+      shownDroneRef.current = null;
+      if (droneId === null || useCanMonitorStore.getState().captureDroneId !== droneId) return;
+      stopForwarding();
+      stopCapture();
+    };
+  }, [droneId, stopForwarding, stopCapture]);
 
   const framesBuffer = useCanMonitorStore((s) => s.frames);
   const idCounts = useCanMonitorStore((s) => s.idCounts);
@@ -139,10 +154,10 @@ export function CanMonitorPanel() {
   // Auto-enable capture in demo mode so the synthetic DroneCAN bus is
   // visible without requiring the user to click "Start".
   useEffect(() => {
-    if (isDemoMode() && !enabled) {
-      setEnabled(true);
+    if (isDemoMode() && !enabled && droneId !== null) {
+      startCapture(droneId);
     }
-  }, [enabled, setEnabled]);
+  }, [droneId, enabled, startCapture]);
 
   // Poll node summaries from the mock CAN bus in demo mode. The mock module
   // is loaded dynamically (never statically imported into a production build)

@@ -22,18 +22,16 @@ import { useUploadReceiptsStore } from "./upload-receipts-store";
 import { useMissionStore } from "./mission-store";
 import { useChecklistStore } from "./checklist-store";
 import { invalidateParamList } from "./param-list-cache";
+import { useMissionStateStore } from "@/lib/mission/mission-state";
 
 /**
- * The selection moved to a different drone. Telemetry is kept per drone, so
- * the store just shows the new drone's own record; the remaining cross-drone
- * singletons clear so the new drone never shows the previous one's state.
+ * The selection moved to a different drone. Telemetry and trails are kept per
+ * drone, so the surfaces just show the new drone's own; the remaining
+ * cross-drone singletons clear so the new drone never shows the previous one's
+ * state.
  */
 export function resetForSelectionChange(previousId: string | null): void {
   useTelemetryStore.getState().showDrone(droneSelection().selectedDroneId);
-  // The trail ring is single-slot global state fed only by the selected
-  // drone, so it clears on the same transition; otherwise the new drone
-  // inherits the previous track and home.
-  useTrailStore.getState().clear();
   // The checklist session is per drone: the leaving drone's ticks and
   // verdicts must not read as the new drone's readiness.
   useChecklistStore.getState().resetSession();
@@ -58,19 +56,19 @@ export function resetForSelectionChange(previousId: string | null): void {
 }
 
 /**
- * A drone's session went away: its telemetry record goes with it (the store
- * shows an empty record when it was the one shown). `wasSelected` is whether
- * it was the selected drone at removal: the trail and latched breach only
- * ever hold the selected drone's state, so a background removal must not wipe
- * the drone the operator is watching.
+ * A drone's session went away: its telemetry record and trail go with it (the
+ * store shows an empty record when it was the one shown). `wasSelected` is
+ * whether it was the selected drone at removal: the latched breach only ever
+ * holds the selected drone's state, so a background removal must not wipe the
+ * drone the operator is watching.
  */
 export function resetForRemovedDrone(id: string, wasSelected: boolean): void {
   useTelemetryStore.getState().removeDrone(id);
-  if (wasSelected) {
-    useTrailStore.getState().clear();
-    useGeofenceStore.getState().clearBreachState();
-  }
+  useTrailStore.getState().clear(id);
+  if (wasSelected) useGeofenceStore.getState().clearBreachState();
   usePanelCacheStore.getState().clearForDrone(id);
+  // The next session starts with no mission observed.
+  useMissionStateStore.getState().clear(id);
   // Its downloaded parameter list described the link that just went away.
   invalidateParamList(id);
   // The prearm STATUSTEXT buffer otherwise drains only on arm.
@@ -83,9 +81,8 @@ export function resetForRemovedDrone(id: string, wasSelected: boolean): void {
 /** The selected node has no session any more: decay its flight state. */
 export function resetSelectedFlightState(): void {
   useDroneStore.getState().setConnectionState("disconnected");
-  // Heartbeat age is a claim about a link the GCS no longer has; arm state
-  // and mode re-project from the registry, whose FC entry was detached.
-  useDroneStore.setState({ lastHeartbeat: 0 });
+  // Arm state, mode, arm time and heartbeat re-project from the registry,
+  // whose FC entry was detached; a lost link keeps its last heartbeat there.
   syncSelectedFlightState();
   // Show the selection's record: an empty one while the node has no session,
   // none at all once the node left the fleet.
@@ -97,12 +94,13 @@ export function resetAllDroneState(droneIds: Iterable<string>): void {
   const telemetry = useTelemetryStore.getState();
   for (const id of droneIds) {
     telemetry.removeDrone(id);
+    useMissionStateStore.getState().clear(id);
     useUploadReceiptsStore.getState().clearForDrone(id);
   }
   telemetry.showDrone(droneSelection().selectedDroneId);
   invalidateParamList();
   useDroneStore.getState().resetForSelection();
-  useTrailStore.getState().clear();
+  useTrailStore.getState().clearAll();
   usePrearmBufferStore.getState().clearAll();
   useChecklistStore.getState().resetSession();
   useGeofenceStore.getState().clearBreachState();

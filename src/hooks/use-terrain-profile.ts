@@ -118,7 +118,8 @@ export function flownLegs(waypoints: readonly Waypoint[]): Leg[] {
     const command = wp.command ?? "WAYPOINT";
     if (command === "RTL") break;
     if (!isFlownCommand(command) || wp.inheritsPosition || (wp.lat === 0 && wp.lon === 0)) continue;
-    if (prev) {
+    // A climb or descent in place crosses no ground.
+    if (prev && (prev.lat !== wp.lat || prev.lon !== wp.lon)) {
       legs.push({
         key: `${prev.id}>${wp.id}`,
         geom: `${prev.lat},${prev.lon}>${wp.lat},${wp.lon}`,

@@ -79,11 +79,16 @@ function fakeTransport(): Transport {
  * writes the single-slot drone store). */
 async function connectDrone(id: string) {
   const protocol = new MockProtocol();
-  let fireLinkLost: (() => void) | undefined;
+  const linkLostListeners: Array<() => void> = [];
   const subscribe = protocol.onLinkLost;
   protocol.onLinkLost = (cb) => {
-    fireLinkLost = cb;
+    linkLostListeners.push(cb);
     return subscribe(cb);
+  };
+  const closeListeners = new Set<() => void>();
+  protocol.onDisconnect = (cb) => {
+    closeListeners.add(cb);
+    return () => void closeListeners.delete(cb);
   };
   const transport = fakeTransport();
   const vehicleInfo = await protocol.connect(transport);
@@ -93,7 +98,9 @@ async function connectDrone(id: string) {
   return {
     protocol,
     heartbeat: (armed: boolean) => protocol.emitHeartbeat(armed, "AUTO"),
-    linkLost: () => fireLinkLost?.(),
+    linkLost: () => linkLostListeners.forEach((lost) => lost()),
+    /** The session's last link closes without anyone asking. */
+    close: () => [...closeListeners].forEach((closed) => closed()),
   };
 }
 
@@ -216,6 +223,32 @@ describe("cockpit alert stack", () => {
     expect(useDroneStore.getState().connectionState).toBe("disconnected");
     const declared = renderAlerts("drone-armed");
     expect(has(declared.container, "linkLost")).toBe(true);
+  });
+
+  it("raises LINK LOST at once when an armed drone's session closes, and keeps it", async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const drone = await connectDrone("drone-closed");
+    drone.heartbeat(true);
+    const { container } = renderAlerts("drone-closed");
+    act(() => drone.close());
+    expect(useDroneManager.getState().drones.has("drone-closed")).toBe(false);
+    expect(alertEl(container, "linkLost")?.getAttribute("data-level")).toBe("critical");
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(has(container, "linkLost")).toBe(true);
+
+    const again = await connectDrone("drone-closed");
+    act(() => again.heartbeat(true));
+    expect(has(container, "linkLost")).toBe(false);
+  });
+
+  it("drops LINK LOST when the operator lets the drone go", async () => {
+    const drone = await connectDrone("drone-let-go");
+    drone.heartbeat(true);
+    const { container } = renderAlerts("drone-let-go");
+    act(() => drone.close());
+    expect(has(container, "linkLost")).toBe(true);
+    act(() => useDroneManager.getState().disconnectDrone("drone-let-go"));
+    expect(has(container, "linkLost")).toBe(false);
   });
 
   it("stays quiet on a healthy armed link", async () => {

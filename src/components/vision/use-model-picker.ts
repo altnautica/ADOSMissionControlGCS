@@ -128,7 +128,7 @@ export function useModelPicker(
         if (result.status === "error") {
           setDownloads((d) => ({
             ...d,
-            [modelId]: { state: "error", percent: 0 },
+            [modelId]: { state: "failed", percent: 0 },
           }));
           toast(result.message || t("downloadFailed"), "error");
           return;
@@ -136,7 +136,7 @@ export function useModelPicker(
       } catch (err) {
         setDownloads((d) => ({
           ...d,
-          [modelId]: { state: "error", percent: 0 },
+          [modelId]: { state: "failed", percent: 0 },
         }));
         toast(err instanceof Error ? err.message : t("downloadFailed"), "error");
         return;
@@ -145,7 +145,7 @@ export function useModelPicker(
       clearTimeout(pollTimers.current[modelId]);
       const giveUp = () => {
         delete pollTimers.current[modelId];
-        setDownloads((d) => ({ ...d, [modelId]: { state: "error", percent: d[modelId]?.percent ?? 0 } }));
+        setDownloads((d) => ({ ...d, [modelId]: { state: "failed", percent: d[modelId]?.percent ?? 0 } }));
         toast(t("downloadStalled", { id: modelId }), "error");
       };
       let percent = -1;
@@ -156,14 +156,17 @@ export function useModelPicker(
         try {
           const status = await client.modelStatus(modelId);
           const dl = status.download;
-          const state = status.installed ? "complete" : (dl?.state ?? "downloading");
+          const state = status.installed ? "completed" : (dl?.state ?? "downloading");
           if (clientRef.current !== client || !mounted.current) return;
           setDownloads((d) => ({ ...d, [modelId]: { state, percent: dl?.percent ?? 0 } }));
-          if (status.installed || TERMINAL_STATES.has(state)) {
+          if (TERMINAL_STATES.has(state)) {
             delete pollTimers.current[modelId];
-            if (status.installed || state === "complete") {
+            if (state === "completed") {
               toast(t("downloadComplete", { id: modelId }), "success");
               refresh();
+            } else {
+              // Idle is an agent that restarted and forgot the download.
+              toast(dl?.error || t("downloadFailed"), "error");
             }
             return;
           }

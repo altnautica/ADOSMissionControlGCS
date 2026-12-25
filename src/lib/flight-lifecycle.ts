@@ -25,6 +25,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { useOperatorProfileStore } from "@/stores/operator-profile-store";
 import { useAircraftRegistryStore } from "@/stores/aircraft-registry-store";
 import { useMissionStore } from "@/stores/mission-store";
+import { droneSelection } from "@/stores/drone-selection";
 import { planWireSettings } from "@/stores/mission-transfer";
 import { usePlanLibraryStore } from "@/stores/plan-library-store";
 import { receiptFor } from "@/stores/upload-receipts-store";
@@ -184,7 +185,7 @@ function handleArm(droneId: string, droneName: string, snapshot: ArmSnapshot): v
   const onVehicle =
     receipt !== undefined &&
     plannedWaypoints.length > 0 &&
-    receipt.contentHash === missionContentHash(plannedWaypoints, planWireSettings(mission));
+    receipt.contentHash === missionContentHash(plannedWaypoints, planWireSettings(mission, droneSelection().drones.get(droneId)?.protocol));
   const library = usePlanLibraryStore.getState();
   const missionId = onVehicle ? receipt.contentHash : undefined;
   const missionName = onVehicle

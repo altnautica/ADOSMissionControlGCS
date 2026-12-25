@@ -9,6 +9,7 @@
 
 import { create } from "zustand";
 
+import type { RadioBlock } from "@/lib/agent/agent-api.generated";
 import type { CameraUsbRecovery } from "@/lib/agent/types";
 
 export interface CommandTelemetrySnapshot {
@@ -133,10 +134,10 @@ export interface CommandNodeStatus {
     publicUrls?: string[];
   };
   telemetry?: CommandTelemetrySnapshot;
-  // WFB radio snapshot (camelCase), copied from /api/status/full. Kept as a
-  // loose record so every status source fits without coupling to a strict
-  // type; the fleet hook normalizes it before display.
-  radio?: Record<string, unknown> | null;
+  // WFB radio block (camelCase), copied from /api/status/full. Partial so a
+  // demo row may carry only what it shows; the fleet hook normalizes it before
+  // display.
+  radio?: Partial<RadioBlock> | null;
   /** Air-side camera discovery state ("ready" | "missing" | "error").
    * Forwarded from the LAN-direct `/api/status/full`. Undefined / null until
    * reported. */

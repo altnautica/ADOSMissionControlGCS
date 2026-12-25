@@ -26,6 +26,7 @@ import { useDroneManager } from "@/stores/drone-manager";
 import type { DroneManagerState } from "@/stores/drone-manager-state";
 import { useDroneStore } from "@/stores/drone-store";
 import { useMissionStore } from "@/stores/mission-store";
+import { useMissionUploadProgressStore } from "@/stores/mission-upload-progress-store";
 import { useLaunchRequestStore } from "@/stores/launch-request-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -110,7 +111,8 @@ beforeEach(() => {
   usePreflightChecklistStore.setState({ checked: {} });
   useDroneManager.setState(initialDroneManager, true);
   useDroneStore.setState({ armState: "disarmed", flightMode: "STABILIZE" });
-  useMissionStore.setState({ vehicleProfile: null, uploadProgress: null });
+  useMissionStore.setState({ vehicleProfile: null });
+  useMissionUploadProgressStore.setState({ progress: null });
   useLaunchRequestStore.setState({ pending: null });
   mocks.push.mockReset();
   useNodeRegistryStore.getState().clear();
@@ -262,7 +264,7 @@ describe("SendToVehicleDialog", () => {
     const upload = Promise.withResolvers<{ success: boolean; message: string }>();
     renderDialog({ p: makePlanner(() => upload.promise) });
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
-    await act(async () => { useMissionStore.setState({ uploadProgress: { sent: 3, total: 12 } }); });
+    await act(async () => { useMissionUploadProgressStore.setState({ progress: { sent: 3, total: 12 } }); });
     const progress = await screen.findByTestId("send-mission-progress");
     expect(within(progress).getByText("Uploading mission 3/12")).toBeInTheDocument();
     expect(within(progress).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");

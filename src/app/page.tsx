@@ -14,6 +14,7 @@ import { useConnectDialogStore } from "@/stores/connect-dialog-store";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";
 import { DroneListPanel } from "@/components/dashboard/DroneListPanel";
 import { FleetDrawerButton } from "@/components/dashboard/FleetDrawerButton";
+import { SwarmStopControl } from "@/components/command/swarm-view/SwarmStopControl";
 import { withLocale } from "@/components/layout/LocaleGroup";
 import { cn } from "@/lib/utils";
 
@@ -167,10 +168,14 @@ export default function DashboardPage() {
       ) : (
         <div className="flex-1 flex flex-col overflow-clip min-w-0">
           {/* View switch: node grid (live video tiles), map + status cards,
-              node table, swarm. Below md it leads with the fleet drawer. */}
+              node table, swarm. Below md it leads with the fleet drawer. Stop
+              swarm leads the strip, so it is one press away in every view. */}
           <div className="flex items-stretch bg-bg-secondary">
             <div className="md:hidden pl-2 border-b border-border-default self-stretch flex items-center">
               <FleetDrawerButton open={fleetOpen} onOpen={openFleet} />
+            </div>
+            <div className="flex items-center self-stretch border-b border-border-default pl-3 empty:pl-0">
+              <SwarmStopControl surface="dashboard" always={dashboardView === "swarm"} />
             </div>
             <Tabs
               label={t("viewSwitchLabel")}

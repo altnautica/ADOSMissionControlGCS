@@ -34,7 +34,7 @@ const PATROL = FLIGHT_PATHS[0];
 
 function demoDrone(id: string, firmware: "ardupilot-copter" | "px4", path = PATROL): MockProtocol {
   const protocol = new MockProtocol(firmware);
-  protocol.loadMission(pathMissionItems(path, holdsHomeSlot(protocol)));
+  protocol.loadMission(pathMissionItems(path, holdsHomeSlot(protocol), true));
   const drones = new Map(useDroneManager.getState().drones);
   drones.set(id, { id, name: id, protocol } as Partial<ManagedDrone> as ManagedDrone);
   useDroneManager.setState({ drones });
@@ -86,7 +86,7 @@ const CHANGE_SPEED = 178;
 
 describe("pathMissionItems", () => {
   it("takes off, then flies the loop as NAV_WAYPOINTs closed back on the start, after ArduPilot's home slot", () => {
-    const items = pathMissionItems(PATROL, true);
+    const items = pathMissionItems(PATROL, true, true);
     expect(items.map((it) => it.seq)).toEqual(items.map((_, i) => i));
     // Home, the loop's one speed, the take-off, then every point and the return to the start.
     expect(items.map((it) => it.command)).toEqual([NAV, CHANGE_SPEED, TAKEOFF, ...Array(PATROL.length + 1).fill(NAV)]);
@@ -98,7 +98,7 @@ describe("pathMissionItems", () => {
   });
 
   it("has no home slot for PX4", () => {
-    const items = pathMissionItems(PATROL, false);
+    const items = pathMissionItems(PATROL, false, true);
     expect(items).toHaveLength(PATROL.length + 3);
     expect(items[1]).toMatchObject({ seq: 1, command: TAKEOFF });
     expect(items[2]).toMatchObject({ seq: 2, command: NAV, frame: 3, x: Math.round(PATROL[0].lat * 1e7) });
@@ -110,7 +110,7 @@ describe("pathMissionItems", () => {
       { lat: 1.001, lon: 1, alt: 10, speed: 5 },
       { lat: 1.001, lon: 1.001, alt: 10, speed: 9 },
     ];
-    const items = pathMissionItems(path, false);
+    const items = pathMissionItems(path, false, true);
     // The closing leg leaves the 9 m/s point, so its speed precedes the closing item.
     expect(items.map((it) => it.command)).toEqual([CHANGE_SPEED, TAKEOFF, NAV, NAV, NAV, CHANGE_SPEED, NAV]);
     expect(items[5].param2).toBe(9);
@@ -120,12 +120,14 @@ describe("pathMissionItems", () => {
 describe("missionSeqForTarget", () => {
   it("names the target's NAV_WAYPOINT and wraps through the closing item", () => {
     for (const homeSlot of [false, true]) {
-      const items = pathMissionItems(PATROL, homeSlot);
-      for (const target of [1, 3, PATROL.length - 1]) {
-        const item = items[missionSeqForTarget(PATROL, target, homeSlot)];
-        expect(item).toMatchObject({ command: NAV, x: Math.round(PATROL[target].lat * 1e7) });
+      for (const takeoff of [false, true]) {
+        const items = pathMissionItems(PATROL, homeSlot, takeoff);
+        for (const target of [1, 3, PATROL.length - 1]) {
+          const item = items[missionSeqForTarget(PATROL, target, homeSlot, takeoff)];
+          expect(item).toMatchObject({ command: NAV, x: Math.round(PATROL[target].lat * 1e7) });
+        }
+        expect(missionSeqForTarget(PATROL, 0, homeSlot, takeoff)).toBe(items.length - 1);
       }
-      expect(missionSeqForTarget(PATROL, 0, homeSlot)).toBe(items.length - 1);
     }
   });
 });
@@ -153,7 +155,7 @@ describe("DemoMissionLoader", () => {
     expect(workspaceHasUnsavedChanges()).toBe(false);
 
     // The bridge's MISSION_CURRENT handling, for the drone heading to point 3.
-    const seq = missionSeqForTarget(PATROL, 3, holdsHomeSlot(protocol));
+    const seq = missionSeqForTarget(PATROL, 3, holdsHomeSlot(protocol), true);
     useMissionStore.getState().applyMissionCurrent(DRONE, seq);
     const current = useMissionStore.getState().currentWaypoint;
     expect(current).toBe(4);
@@ -161,7 +163,7 @@ describe("DemoMissionLoader", () => {
     expect(waypoints[current!].lon).toBeCloseTo(PATROL[3].lon, 6);
 
     // Heading home to point 0 is the closing waypoint, the last of the route.
-    useMissionStore.getState().applyMissionCurrent(DRONE, missionSeqForTarget(PATROL, 0, true));
+    useMissionStore.getState().applyMissionCurrent(DRONE, missionSeqForTarget(PATROL, 0, true, true));
     expect(useMissionStore.getState().currentWaypoint).toBe(PATROL.length + 1);
   });
 
@@ -232,7 +234,7 @@ describe("DemoMissionLoader", () => {
     expect(waypoints).toHaveLength(FLIGHT_PATHS[2].length + 2);
     expect(waypoints[0].lat).toBeCloseTo(FLIGHT_PATHS[2][0].lat, 6);
     expect(waypoints[0].lon).toBeCloseTo(FLIGHT_PATHS[2][0].lon, 6);
-    useMissionStore.getState().applyMissionCurrent(OTHER, missionSeqForTarget(FLIGHT_PATHS[2], 1, false));
+    useMissionStore.getState().applyMissionCurrent(OTHER, missionSeqForTarget(FLIGHT_PATHS[2], 1, false, true));
     expect(useMissionStore.getState().currentWaypoint).toBe(2);
   });
 });
@@ -240,7 +242,7 @@ describe("DemoMissionLoader", () => {
 describe("MockProtocol mission", () => {
   it("returns what was uploaded and holds nothing after a clear", async () => {
     const protocol = new MockProtocol("px4");
-    const items = pathMissionItems(PATROL.slice(0, 3), false);
+    const items = pathMissionItems(PATROL.slice(0, 3), false, true);
     await protocol.uploadMission(items);
     const download = protocol.downloadMission();
     await vi.advanceTimersByTimeAsync(1_000);

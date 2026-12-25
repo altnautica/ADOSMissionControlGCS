@@ -17,7 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { useSuggestedRegion } from "@/hooks/use-suggested-region";
-import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
+import { requireSetupApplied } from "@/lib/agent/agent-client/setup";
 import { applySetupViaAccess, directClientForNode, resolveConfigAccess } from "@/lib/agent/config-access";
 import { regionName } from "@/lib/operating-region";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
@@ -56,9 +56,7 @@ export function PairedRegionOffer() {
       const result = await withArmedOverride((force) =>
         applySetupViaAccess(access, force ? { ...update, force } : update),
       );
-      if (!result.overall) {
-        throw new AgentWriteRefusal(result.sections?.regulatory?.message || t("applyFailed"));
-      }
+      requireSetupApplied(result, t("applyFailed"));
       useLocalNodesStore.getState().setNodeRegion(node.deviceId, region);
       toast(t("applied"), "success");
       clear();

@@ -14,6 +14,7 @@
 import type { CommandResult, UnifiedFlightMode } from "@/lib/protocol/types";
 import type { SkillProtocol } from "@/lib/skills";
 import { noteModeOnSuccess } from "@/lib/skills/flight-facts";
+import { wasSuperseded } from "@/lib/skills/superseded";
 import {
   runCommand,
   type AgentCommandName,
@@ -87,13 +88,14 @@ export interface LanSendOutcome {
 /** Send one agent command over the LAN and report the vehicle's answer, or
  * that none came back. `relay` marks the ground station's relay-proxy prefix,
  * whose requests cross the radio rather than the LAN. Nothing reads the flag
- * on this path today (`runCommand` pins its own 15 s deadline, which already
- * clears the ground's bound), but a request context that misdescribes its own
+ * on this path today (the 15 s deadline of `runCommand`, unless `timeoutMs`
+ * says otherwise, already clears the ground's bound), but a request context that misdescribes its own
  * transport is a bug the moment anything branches on it. */
 export async function sendOverLan(
   agent: { agentUrl: string; apiKey: string; relay?: boolean },
   cmd: AgentCommandName,
   args: unknown[],
+  timeoutMs?: number,
 ): Promise<LanSendOutcome> {
   try {
     const outcome = await runCommand(
@@ -104,6 +106,7 @@ export async function sendOverLan(
       },
       cmd,
       args,
+      timeoutMs,
     );
     return {
       answered: true,
@@ -126,6 +129,33 @@ export async function dispatchOverLan(
   args: unknown[],
 ): Promise<CommandResult> {
   return (await sendOverLan(agent, cmd, args)).result;
+}
+
+/**
+ * Return a drone through its own agent: in `ados` control the agent hands
+ * `rtl` to its pilot, which flies back along the flown path. When the route
+ * brings back no answer (the agent hung or refusing the key, a hop on the way
+ * down, a timeout), the pilot never saw the return as far as this station
+ * knows, so the flight controller's own RTL goes out over the live MAVLink
+ * session instead and the result says so. An answer, a refusal included, is
+ * final, and one that arrives after `timeoutMs` is dropped with its request.
+ * `route` words where no answer came from ("over the relay").
+ */
+export async function returnOverAgent(
+  agent: { agentUrl: string; apiKey: string; relay?: boolean },
+  fc: Pick<SkillProtocol, "returnToLaunch">,
+  droneId: string,
+  route: string,
+  timeoutMs?: number,
+): Promise<CommandResult> {
+  const sent = await sendOverLan(agent, "rtl", [], timeoutMs);
+  if (sent.answered) return noteModeOnSuccess(droneId, "RTL", Promise.resolve(sent.result));
+  const fcResult = await fc.returnToLaunch();
+  if (wasSuperseded(fcResult)) return fcResult;
+  return {
+    ...fcResult,
+    message: `No answer ${route} (${sent.result.message}); sent the flight controller's RTL, which flies straight home: ${fcResult.message}`,
+  };
 }
 
 /** Build a sink over one dispatch function. */

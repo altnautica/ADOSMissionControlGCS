@@ -40,7 +40,7 @@ export function BusSetupSection({ setup: { model, fields } }: { setup: BusSetup 
     // state may be airborne.
     if (!drone || useDroneStore.getState().armState !== "disarmed") return;
     try {
-      await enterSlcanMode({ protocol: drone.protocol, droneId: drone.id, bus: 1, bitrate: 1_000_000, timeoutSec: SLCAN_TIMEOUT_MAX_S, words: tBridge });
+      await enterSlcanMode({ protocol: drone.protocol, transport: drone.transport, droneId: drone.id, bus: 1, bitrate: 1_000_000, timeoutSec: SLCAN_TIMEOUT_MAX_S, words: tBridge });
     } catch {
       // The arbiter has put the reason in the store the banner reads.
     }

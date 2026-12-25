@@ -21,8 +21,9 @@
  * zones (20), PiP and card (25), columns and docks (30), top bar (40),
  * banners and alerts (45), sheets (50).
  *
- * This renders INSIDE CommandShell, so the agent/video/telemetry bridges, the
- * skill registry and the confirm host are already mounted shell-wide. The root
+ * This renders INSIDE CommandShell, beside ShellBridges, so the agent, video
+ * and telemetry bridges, the skill registry and the confirm host are already
+ * mounted shell-wide. The root
  * subscribes only to layout and input-mode state; telemetry, recording time and
  * video health are read by the leaf components that show them, so a live
  * stream never re-renders the root.
@@ -35,6 +36,7 @@
 
 import { useCallback, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { Plane } from "lucide-react";
 
@@ -66,6 +68,9 @@ import { CockpitPipInset } from "@/components/cockpit/CockpitPipInset";
 import { HudLayer } from "@/components/cockpit/HudLayer";
 import { BannerColumn } from "@/components/cockpit/flight/BannerColumn";
 import { FlightTopBar } from "@/components/cockpit/flight/FlightTopBar";
+import { StopFallback } from "@/components/cockpit/flight/StopFallback";
+import { SurfaceErrorBoundary } from "@/components/dashboard/node-detail/SurfaceErrorBoundary";
+import { RetryingErrorBoundary } from "@/components/ui/RetryingErrorBoundary";
 import { RightColumn } from "@/components/cockpit/flight/RightColumn";
 import { BottomRow } from "@/components/cockpit/flight/BottomRow";
 import { BottomLeftCard } from "@/components/cockpit/flight/BottomLeftCard";
@@ -119,7 +124,25 @@ interface CockpitViewProps {
   droneId: string;
 }
 
+/**
+ * The flight screen inside its own boundary: a fault no zone caught (the frame,
+ * a hook of the screen) leaves STOP and a way to bring the screen back.
+ */
 export function CockpitView({ droneId }: CockpitViewProps) {
+  const t = useTranslations("dronePanel");
+  return (
+    <SurfaceErrorBoundary
+      key={droneId}
+      message={t("surfaceError")}
+      retryLabel={t("surfaceErrorRetry")}
+      actions={<StopFallback droneId={droneId} />}
+    >
+      <CockpitScreen droneId={droneId} />
+    </SurfaceErrorBoundary>
+  );
+}
+
+function CockpitScreen({ droneId }: CockpitViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Shell modals (welcome, disclaimer, what's new) wait while this is up.
   useFlightScreenPresence();
@@ -180,63 +203,106 @@ export function CockpitView({ droneId }: CockpitViewProps) {
         sidePanel={viewMeta.sidePanel}
         density={density}
       >
+        {/* Every zone has a boundary of its own, and comes back by itself: a
+            readout that throws never takes the picture, the alerts or STOP
+            with it. */}
         {/* Render-null registrars: extension flight skills (with their default
             bindings), extension target actions, extension cockpit widgets. */}
-        <PluginSkillHost droneId={droneId} />
-        <PluginTargetActionHost droneId={droneId} />
-        <PluginCockpitWidgetHost droneId={droneId} />
+        <RetryingErrorBoundary label="cockpit:extensions">
+          <PluginSkillHost droneId={droneId} />
+          <PluginTargetActionHost droneId={droneId} />
+          <PluginCockpitWidgetHost droneId={droneId} />
+        </RetryingErrorBoundary>
 
         {/* Views (cockpit spec views.json): Pilot and Vision put the video
             main, Split puts the map beside it, Map puts the map main with the
             video in the bottom-left card. The video element is never remounted. */}
         {viewMeta.main === "map" || viewMeta.secondary === "map" ? (
-          <FlightMapFrame main={viewMeta.main === "map"}>
-            <CockpitMapPane droneId={droneId} className="absolute inset-0" />
-          </FlightMapFrame>
+          <RetryingErrorBoundary label="cockpit:map">
+            <FlightMapFrame main={viewMeta.main === "map"}>
+              <CockpitMapPane droneId={droneId} className="absolute inset-0" />
+            </FlightMapFrame>
+          </RetryingErrorBoundary>
         ) : null}
-        <FlightVideoFrame droneId={droneId} view={view}>
-          <VideoCanvas className="absolute inset-0" chrome="cockpit" droneId={droneId}>
-            {/* Demo-only synthetic feed so switching visibly changes the picture in
-                demo mode; self-gated, never on a real node. */}
-            <CockpitDemoStream droneId={droneId} />
-            <VideoOverlayHost droneId={droneId} />
-            {/* Every data layer (targets, marks, AR, obstacles, depth, surfaces)
-                in one canvas, with the target click areas. The PiP never draws
-                layers. */}
-            {viewMeta.main === "video" && (
-              <LayerStack droneId={droneId} cameraId={layerCamera} view={view} />
-            )}
-          </VideoCanvas>
-        </FlightVideoFrame>
+        <RetryingErrorBoundary label="cockpit:video">
+          <FlightVideoFrame droneId={droneId} view={view}>
+            <VideoCanvas className="absolute inset-0" chrome="cockpit" droneId={droneId}>
+              {/* Demo-only synthetic feed so switching visibly changes the picture in
+                  demo mode; self-gated, never on a real node. */}
+              <CockpitDemoStream droneId={droneId} />
+              <RetryingErrorBoundary label="cockpit:video-overlay">
+                <VideoOverlayHost droneId={droneId} />
+              </RetryingErrorBoundary>
+              {/* Every data layer (targets, marks, AR, obstacles, depth, surfaces)
+                  in one canvas, with the target click areas. The PiP never draws
+                  layers. */}
+              {viewMeta.main === "video" && (
+                <RetryingErrorBoundary label="cockpit:layers">
+                  <LayerStack droneId={droneId} cameraId={layerCamera} view={view} />
+                </RetryingErrorBoundary>
+              )}
+            </VideoCanvas>
+          </FlightVideoFrame>
+        </RetryingErrorBoundary>
         {viewMeta.sidePanel && (
-          <ZoneBox zone="side_panel" className="fs-panel pointer-events-auto z-30 overflow-y-auto">
-            <VisionViewPanel droneId={droneId} />
-          </ZoneBox>
+          <RetryingErrorBoundary label="cockpit:side-panel">
+            <ZoneBox zone="side_panel" className="fs-panel pointer-events-auto z-30 overflow-y-auto">
+              <VisionViewPanel droneId={droneId} />
+            </ZoneBox>
+          </RetryingErrorBoundary>
         )}
 
         {/* The centre: centre marks at every level, instruments at Instruments. */}
-        {viewMeta.main === "video" && <HudLayer droneId={droneId} />}
+        {viewMeta.main === "video" && (
+          <RetryingErrorBoundary label="cockpit:hud">
+            <HudLayer droneId={droneId} />
+          </RetryingErrorBoundary>
+        )}
         {/* Registered cockpit widgets (extension widgets, the lock and
             perception chips), placed inside the centre zone. */}
-        <CockpitZones droneId={droneId} layout={layout} />
+        <RetryingErrorBoundary label="cockpit:widgets">
+          <CockpitZones droneId={droneId} layout={layout} />
+        </RetryingErrorBoundary>
 
-        <FlightTopBar droneId={droneId} />
+        <RetryingErrorBoundary label="cockpit:top-bar" fallback={<StopFallback droneId={droneId} />}>
+          <FlightTopBar droneId={droneId} />
+        </RetryingErrorBoundary>
         {/* Every banner in one column, so none covers another. The flight-flow
             chrome is what the pilot drives (handover banner, centre-sticks
             ring, sticks-with take over, countdowns, voice). */}
         <BannerColumn>
-          <CockpitVideoStatusBanner droneId={droneId} />
-          <CockpitAlerts droneId={droneId} />
-          <FlightFlowOverlays droneId={droneId} pilot={pilot} />
+          <RetryingErrorBoundary label="cockpit:video-status">
+            <CockpitVideoStatusBanner droneId={droneId} />
+          </RetryingErrorBoundary>
+          <RetryingErrorBoundary label="cockpit:alerts">
+            <CockpitAlerts droneId={droneId} />
+          </RetryingErrorBoundary>
+          <RetryingErrorBoundary label="cockpit:flow">
+            <FlightFlowOverlays droneId={droneId} pilot={pilot} />
+          </RetryingErrorBoundary>
         </BannerColumn>
-        <CockpitPipInset droneId={droneId} />
+        <RetryingErrorBoundary label="cockpit:pip">
+          <CockpitPipInset droneId={droneId} />
+        </RetryingErrorBoundary>
 
         {/* The built-in flight column, not part of the optional skill layer. */}
-        <LeftColumn droneId={droneId} />
-        <RightColumn droneId={droneId} />
-        {viewMeta.main !== "map" && <BottomLeftCard droneId={droneId} />}
-        <BottomRow droneId={droneId} />
-        <FollowDock droneId={droneId} />
+        <RetryingErrorBoundary label="cockpit:left-column">
+          <LeftColumn droneId={droneId} />
+        </RetryingErrorBoundary>
+        <RetryingErrorBoundary label="cockpit:right-column">
+          <RightColumn droneId={droneId} />
+        </RetryingErrorBoundary>
+        {viewMeta.main !== "map" && (
+          <RetryingErrorBoundary label="cockpit:card">
+            <BottomLeftCard droneId={droneId} />
+          </RetryingErrorBoundary>
+        )}
+        <RetryingErrorBoundary label="cockpit:bottom-row">
+          <BottomRow droneId={droneId} />
+        </RetryingErrorBoundary>
+        <RetryingErrorBoundary label="cockpit:follow-dock">
+          <FollowDock droneId={droneId} />
+        </RetryingErrorBoundary>
 
         {/* EDIT banner — the dispatcher is paused and the bindings are in edit mode. */}
         {cockpitEnabled && editing && (
@@ -248,7 +314,9 @@ export function CockpitView({ droneId }: CockpitViewProps) {
         )}
         {cockpitEnabled && editing && (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 z-50 flex justify-center">
-            <SkillBarEditor onClose={closeEditor} />
+            <RetryingErrorBoundary label="cockpit:skill-editor">
+              <SkillBarEditor onClose={closeEditor} />
+            </RetryingErrorBoundary>
           </div>
         )}
 
@@ -256,7 +324,11 @@ export function CockpitView({ droneId }: CockpitViewProps) {
             explicit opt-out. */}
         <ZoneBox zone="bottom_right" className="pointer-events-auto z-30 flex items-end justify-end">
           {cockpitEnabled ? (
-            !editing && <SkillPicker droneId={droneId} pilot={pilot} notify={notifyToast} />
+            !editing && (
+              <RetryingErrorBoundary label="cockpit:skills">
+                <SkillPicker droneId={droneId} pilot={pilot} notify={notifyToast} />
+              </RetryingErrorBoundary>
+            )
           ) : (
             <div className="fs-panel fs-enable" data-testid="fs-enable-skills">
               <h2 className="text-xs font-semibold">{specString("cockpit.enable.title")}</h2>
@@ -274,27 +346,35 @@ export function CockpitView({ droneId }: CockpitViewProps) {
           )}
         </ZoneBox>
 
-        <OnScreenSticks droneId={droneId} />
+        <RetryingErrorBoundary label="cockpit:sticks">
+          <OnScreenSticks droneId={droneId} />
+        </RetryingErrorBoundary>
 
         {/* Contextual tips and the controller tour: non-modal, ground only,
             never over STOP, the left column or the flight-state chip. */}
-        <TipLayer droneId={droneId} />
-        <ControllerTourCard droneId={droneId} />
+        <RetryingErrorBoundary label="cockpit:tips">
+          <TipLayer droneId={droneId} />
+          <ControllerTourCard droneId={droneId} />
+        </RetryingErrorBoundary>
 
         {/* Quick settings (extension parameters + the vision model picker). */}
         {cockpitEnabled && quickOpen && (
-          <CockpitQuickSettings
-            droneId={droneId}
-            onClose={closeQuick}
-            {...(quickFocusPluginId ? { focusPluginId: quickFocusPluginId } : {})}
-          />
+          <RetryingErrorBoundary label="cockpit:quick-settings">
+            <CockpitQuickSettings
+              droneId={droneId}
+              onClose={closeQuick}
+              {...(quickFocusPluginId ? { focusPluginId: quickFocusPluginId } : {})}
+            />
+          </RetryingErrorBoundary>
         )}
 
         {/* Command palette (Ctrl/⌘ K): every command available on this drone,
             firing through the shared skill pipeline. Not gated on the skill
             layer — it is how the feature is discovered. */}
         {paletteOpen && (
-          <CockpitCommandPalette droneId={droneId} onClose={closePalette} />
+          <RetryingErrorBoundary label="cockpit:palette">
+            <CockpitCommandPalette droneId={droneId} onClose={closePalette} />
+          </RetryingErrorBoundary>
         )}
       </FlightFrame>
     </CockpitLayoutContext.Provider>

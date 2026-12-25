@@ -12,7 +12,7 @@
  */
 
 import type { Words } from "@/lib/i18n/words";
-import type { DroneProtocol } from "@/lib/protocol/types/protocol";
+import type { ManagedDrone } from "@/stores/drone-manager";
 import {
   MavlinkCanForwardTransport,
   type CanTransport,
@@ -24,7 +24,8 @@ import { ApPeriphManifest } from "@/lib/protocol/firmware/ap-periph-manifest";
 import { useDroneCanFlashStore } from "@/stores/dronecan/flash-store";
 
 export interface FlashApPeriphParams {
-  protocol: DroneProtocol;
+  /** The managed drone whose flight controller bridges to the CAN bus. */
+  drone: Pick<ManagedDrone, "id" | "protocol" | "transport">;
   targetNodeId: number;
   board: string;
   channel: string;
@@ -77,7 +78,7 @@ export async function flashApPeriph(
   params: FlashApPeriphParams,
 ): Promise<{ dispose: () => Promise<void> }> {
   const {
-    protocol,
+    drone,
     targetNodeId,
     board,
     channel,
@@ -108,11 +109,10 @@ export async function flashApPeriph(
   let transport: CanTransport;
   let slcanExit: (() => Promise<void>) | null = null;
   if (transportKind === "slcan") {
-    const droneId =
-      protocol.getVehicleInfo()?.systemId?.toString() ?? "unknown";
     const session = await enterSlcanMode({
-      protocol,
-      droneId,
+      protocol: drone.protocol,
+      transport: drone.transport,
+      droneId: drone.id,
       bus: bus === 2 ? 2 : 1,
       bitrate: slcanBitrate,
       timeoutSec: slcanTimeoutSec,
@@ -121,7 +121,7 @@ export async function flashApPeriph(
     transport = session.slcanTransport;
     slcanExit = session.exitFn;
   } else {
-    const fwdTransport = new MavlinkCanForwardTransport(protocol, { bus });
+    const fwdTransport = new MavlinkCanForwardTransport(drone.protocol, { bus });
     await fwdTransport.open({ bitrate: 1_000_000 });
     transport = fwdTransport;
   }

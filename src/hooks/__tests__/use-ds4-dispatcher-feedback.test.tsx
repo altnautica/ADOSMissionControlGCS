@@ -43,7 +43,10 @@ const BASE = { owner: "pilot", profile: "normal", control_mode: "ados", armed: t
 
 function receive(patch: Record<string, unknown>): void {
   const raw = { ...BASE, ...patch };
-  act(() => useNavStreamStore.getState().setPilot(DRONE, parsePilotState(raw)!, Date.now(), raw));
+  act(() => {
+    useNavStreamStore.getState().setPilot(DRONE, parsePilotState(raw)!, Date.now(), raw);
+    vi.advanceTimersByTime(20);
+  });
 }
 
 beforeEach(() => {

@@ -109,6 +109,24 @@ describe("the signing page", () => {
     expect(await getRecord(DRONE)).toBeNull();
     useDroneManager.setState({ selectedDroneId: null });
   });
+
+  it("rotates without deciding for the node whether it keeps a key", async () => {
+    const oldKeyId = await seedKey();
+    const client = stubClient(async () => ({
+      sent: true, verified: true, key_id: "abcd1234", enrolled_at: "2026-01-01T00:00:00Z", agent_holds_key: true,
+    }));
+    useDroneManager.setState({ selectedDroneId: DRONE });
+    render(<SigningPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Rotate key" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Replace key" }));
+    });
+    await waitFor(async () => expect((await getRecord(DRONE))?.keyId).not.toBe(oldKeyId));
+    expect(client.enrollSigningKey).toHaveBeenCalledTimes(1);
+    // A false here would leave a node that signs its own traffic with no key.
+    expect(client.enrollSigningKey.mock.calls[0][2]).toBeUndefined();
+    useDroneManager.setState({ selectedDroneId: null });
+  });
 });
 
 describe("enrollment that may have reached the FC", () => {

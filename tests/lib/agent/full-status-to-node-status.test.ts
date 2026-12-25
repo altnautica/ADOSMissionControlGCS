@@ -9,6 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { MOCK_GS_RADIO } from "@/mock/agent/radio";
 
 import { mapFullStatusToNodeStatus } from "@/lib/agent/full-status-to-node-status";
 import type { LanStatusFull } from "@/lib/agent/types";
@@ -49,7 +50,7 @@ function baseResp(overrides: Partial<LanStatusFull> = {}): LanStatusFull {
     resources: { cpu_percent: 10, memory_percent: 30, disk_percent: 40, temperature: 45 },
     video: { state: "running", whep_url: "http://192.168.1.40:8889/main/whep" },
     telemetry: {},
-    radio: null,
+    radio: MOCK_GS_RADIO,
     fc_identity: null,
     mesh: null,
     capture_storage: false,

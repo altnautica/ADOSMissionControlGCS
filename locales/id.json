@@ -229,7 +229,8 @@
     },
     "liveness": {
       "offline": "Offline",
-      "stale": "Usang"
+      "stale": "Usang",
+      "linkLost": "Tautan terputus"
     },
     "role": {
       "relay": "Relai",
@@ -603,6 +604,8 @@
     "resetAll": "Kembalikan ke default"
   },
   "shell": {
+    "screenFailed": "Layar gagal ditampilkan. Tautan ke kendaraan Anda masih terbuka.",
+    "screenRetry": "Coba Lagi",
     "missionControl": "Mission Control",
     "demo": "Demo",
     "exitDemo": "Keluar mode demo",
@@ -1002,6 +1005,37 @@
     "gsSilent": {
       "title": "Ground station tidak merespons",
       "body": "Tidak ada balasan selama {seconds} dtk. Slot yang senyap ditampilkan sebagai tidak diketahui, bukan hilang: gangguan ada pada tautan ke ground station, belum tentu pada pesawat."
+    },
+    "stop": {
+      "button": "Hentikan kawanan",
+      "hint": "Menghentikan kawanan di semua slot dan menjeda setiap drone. Langsung dikirim.",
+      "details": "Hasil penghentian kawanan",
+      "title": "Penghentian kawanan",
+      "summary": "{confirmed} dari {total} slot terkonfirmasi berhenti",
+      "close": "Tutup",
+      "notOnAir": "Tidak ada node yang memancarkan perintah berhenti lewat radio kawanan. Hanya drone yang terjangkau langsung yang diberi tahu.",
+      "state": {
+        "confirmed": "Berhenti",
+        "waiting": "Memeriksa",
+        "notConfirmed": "Belum terkonfirmasi"
+      },
+      "reason": {
+        "silent": "Tidak ada sinyal dari drone ini.",
+        "notLatched": "Drone ini terdengar tetapi belum menerima perintah berhenti.",
+        "resumed": "Kawanan dilanjutkan setelah penghentian ini.",
+        "pauseFailed": "Kawanan tidak lagi menggerakkannya, tetapi Jeda ditolak: {detail}",
+        "pauseNoAnswer": "Kawanan tidak lagi menggerakkannya, tetapi Jeda tidak dijawab.",
+        "pauseNotSent": "Kawanan tidak lagi menggerakkannya. Tidak ada Jeda yang dikirim dari sini."
+      },
+      "resume": "Lanjutkan kawanan",
+      "resumeTitle": "Lanjutkan kawanan?",
+      "resumeMessage": "Kawanan dapat menggerakkan kembali {count} drone. Ini mencabut penghentian dan mengembalikan setiap drone ke kawanan.",
+      "resumeFailed": "Penghentian masih berlaku: {reason}",
+      "resumeNoPath": "Penghentian masih berlaku: tidak ada node yang terjangkau.",
+      "resumed": "Kawanan dilanjutkan. {count} drone dikembalikan.",
+      "resumedSome": "Kawanan dilanjutkan. {done} dari {total} drone dikembalikan. {failures}",
+      "noPath": "tidak ada jalur perintah",
+      "resumeFirst": "Kawanan sedang dihentikan. Lanjutkan seluruh kawanan lebih dulu."
     }
   },
   "emptyState": {
@@ -1648,7 +1682,6 @@
     "download": "Unduh",
     "downloadComplete": "{id} selesai diunduh",
     "downloadFailed": "Gagal mengunduh model",
-    "verifying": "Memverifikasi",
     "listFailed": "Tidak dapat memuat model dari agent",
     "emptyRegistry": "Belum ada model di registri.",
     "noAgent": "Tidak ada koneksi LAN ke agent drone ini. Buka dari bilah samping untuk mengelola model visi.",
@@ -1739,7 +1772,6 @@
       "designated": "Target ditetapkan",
       "designateRejected": "Penetapan target ditolak",
       "designateFailed": "Penetapan target gagal",
-      "designateNeedsLan": "Penetapan target memerlukan tautan langsung ke drone ini; tidak tersedia melalui relai cloud",
       "configWriteFailed": "Gagal menulis konfigurasi"
     },
     "cameraStreamUnknown": "tidak diketahui",
@@ -1961,7 +1993,13 @@
       "precedenceHold": "Tahan posisi",
       "runtimeNotice": "Nilai ini mengendalikan runtime swarm di node, yang menerapkan perubahan tersimpan dalam beberapa detik. Runtime ini memerintah flight controller hanya selama Aktif dinyalakan dan pesawat melaporkan GUIDED, jadi menyimpan di sini tidak dengan sendirinya menempatkan node di bawah kendali swarm.",
       "participationTitle": "Partisipasi",
-      "separationCrossed": "Radius tolakan harus lebih besar dari batas minimum mutlak."
+      "separationCrossed": "Radius tolakan harus lebih besar dari batas minimum mutlak.",
+      "returnTitle": "Ketinggian kembali",
+      "returnHelp": "Setiap drone dalam kawanan kembali pada ketinggiannya sendiri di atas titik asal, agar dua drone yang kembali tidak bertemu. Slot 1 mendapat ketinggian pertama, setiap slot berikutnya naik satu tingkat, dan setelah yang tertinggi dimulai lagi dari yang pertama. Gunakan nilai yang sama di setiap drone.",
+      "returnBaseLabel": "Ketinggian pertama",
+      "returnStepLabel": "Tingkat per slot",
+      "returnMaxLabel": "Tertinggi",
+      "returnCrossed": "Ketinggian kembali tertinggi tidak boleh di bawah yang pertama."
     },
     "thisComputer": {
       "title": "Komputer ini",
@@ -2371,6 +2409,7 @@
       "crossed": "Sel kritis harus tetap di bawah sel rendah."
     },
     "savedNotReRead": "Tersimpan, tetapi nilai baru tidak dibaca ulang. Periksa sebelum Anda mengandalkannya.",
+    "savedNotApplied": "Tersimpan, tetapi node tidak dapat menerapkannya: {reason}",
     "fixErrors": "Perbaiki dulu nilai yang ditandai",
     "saveAll": "Simpan semua",
     "notSaved": "Tidak ada yang disimpan.",
@@ -2920,12 +2959,14 @@
       "packetsLost": "{count} paket hilang",
       "retry": "Coba lagi",
       "startRecording": "Mulai rekaman",
+      "recordingWaiting": "REC menunggu gambar",
       "stopRecording": "Hentikan rekaman",
       "frameRate": "{fps} fps",
       "latencyLink": "Tautan {ms} ms",
       "latencyLinkUnknown": "Tautan --",
       "latencyAir": "Udara {ms} ms",
-      "latencyGlass": "Kamera ke layar {ms} ms"
+      "latencyGlass": "Kamera ke layar {ms} ms",
+      "diagnose": "Diagnosis video"
     },
     "rcInputCard": {
       "rcInput": "Input RC",
@@ -3069,7 +3110,8 @@
         "searching": "Mencari",
         "deaf": "Tidak menerima apa pun",
         "mis_keyed": "Kunci salah",
-        "jammed": "Terganggu jamming"
+        "jammed": "Terganggu jamming",
+        "no_peer": "Tidak ada peer"
       },
       "management": {
         "healthy": "Sehat",
@@ -3094,6 +3136,72 @@
       "rehomingAttempt": "Mereset port USB (percobaan {attempts})",
       "rehomeHeld": "Reset USB ditahan",
       "rehomeHeldNote": "Mereset port USB radio dapat memutus tautan manajemen, jadi reset tidak dilakukan."
+    },
+    "videoDiagnosis": {
+      "runAgain": "Periksa lagi",
+      "checking": "Memeriksa setiap tahap jalur video. Ini perlu beberapa detik.",
+      "stopsAt": "Video berhenti di: {stage}",
+      "unconfirmedAt": "Belum terkonfirmasi: {stage}",
+      "allFlowing": "Video melewati semua tahap yang diperiksa.",
+      "allFlowingHint": "Jika gambar tetap tidak muncul di sini, masalahnya ada di antara node dan komputer ini. Sambungkan ulang video.",
+      "directRadioNote": "Tahap ini hanya mengirim ke ground station. Gambar di halaman ini datang langsung dari drone.",
+      "noReach": "Mission Control tidak terhubung ke node ini, jadi tahap videonya tidak dapat diperiksa.",
+      "noRelay": "Drone ini hanya dapat dijangkau melalui ground station, dan browser ini belum dipasangkan dengan ground station itu. Tahap video drone tidak dapat diperiksa.",
+      "unreachable": "Node ini tidak menjawab, jadi tahap videonya tidak diperiksa.",
+      "unreachableRelayed": "Drone tidak menjawab melalui radio ground station, jadi tahap videonya tidak diperiksa.",
+      "unauthorized": "Node ini menolak kunci browser ini. Pasangkan node lagi untuk memeriksa videonya.",
+      "unsupported": "Agen di node ini tidak dapat memeriksa jalur videonya. Perbarui agen.",
+      "failed": "Pemeriksaan video gagal: {reason}",
+      "noStages": "Node ini menjawab tetapi tidak melaporkan tahap video apa pun.",
+      "otherDrone": "Ground station ini sedang menerima video drone lain, jadi tahapnya tidak ditampilkan.",
+      "radioReports": "Radio melaporkan: {cause}.",
+      "verdict": {
+        "flowing": "Berfungsi",
+        "stalled": "Tidak ada video",
+        "unknown": "Belum terkonfirmasi",
+        "no_upstream": "Menunggu tahap sebelumnya"
+      },
+      "stages": {
+        "camera_to_mediamtx": {
+          "label": "Kamera dan encoder",
+          "stalled": "Tidak ada video dari kamera atau encodernya. Periksa apakah kamera terpasang dan dipilih.",
+          "unknown": "Drone tidak dapat memeriksa apakah kameranya menghasilkan video."
+        },
+        "mediamtx_to_radio_tx": {
+          "label": "Pemancar radio",
+          "stalled": "Kamera berfungsi, tetapi radio drone tidak mengirim video.",
+          "unknown": "Tidak ada konfirmasi bahwa ground station menerima video drone ini. Periksa apakah ground station menyala, di kanal yang sama, dan dipasangkan dengan drone ini."
+        },
+        "rf_to_decode": {
+          "label": "Penerima radio",
+          "stalled": "Ground station tidak menerima video dari radio drone.",
+          "unknown": "Ground station tidak dapat membaca penerima radionya."
+        },
+        "decode_to_fanout": {
+          "label": "Penyerahan ke server video",
+          "stalled": "Video tiba melalui radio, tetapi ground station tidak meneruskannya.",
+          "unknown": "Ground station tidak dapat memeriksa apakah video yang diterima diteruskan."
+        },
+        "fanout_to_served": {
+          "label": "Server video",
+          "stalled": "Ground station menerima video, tetapi server videonya tidak menyalurkannya.",
+          "unknown": "Ground station tidak dapat memastikan bahwa video sampai ke server videonya."
+        },
+        "other": {
+          "stalled": "Video tidak melewati tahap ini.",
+          "unknown": "Agen tidak dapat memeriksa tahap ini."
+        }
+      },
+      "history": {
+        "title": "Tautan radio, 5 menit terakhir",
+        "loading": "Membaca riwayat tautan",
+        "empty": "Radio tidak menerima apa pun dalam 5 menit terakhir.",
+        "signal": "Sinyal",
+        "loss": "Kehilangan paket",
+        "lastSample": "Sampel terakhir {time}",
+        "measuredDown": "Diukur oleh ground station pada video yang turun.",
+        "measuredUp": "Diukur oleh drone pada tautan kendali yang naik, bukan pada video."
+      }
     }
   },
   "agent": {
@@ -3185,14 +3293,12 @@
     }
   },
   "fleetNetwork": {
-    "title": "Jaringan Armada",
     "noPeers": "Tidak ada peer terdeteksi",
     "peerName": "Nama",
     "signal": "Sinyal",
-    "distance": "Jarak",
-    "battery": "Baterai",
-    "tier": "Tingkat",
-    "link": "Tautan"
+    "role": "Peran",
+    "channel": "Kanal",
+    "lastHeard": "Terakhir terdengar"
   },
   "moduleStore": {
     "title": "Toko Modul",
@@ -4264,6 +4370,7 @@
       "roiNeedsWaypoint": "Tambahkan waypoint sebelum menetapkan ROI",
       "missionCleared": "Misi dihapus",
       "waypointsReversed": "Urutan waypoint dibalik",
+      "reverseHasJumps": "Urutan waypoint tidak dibalik: rencana ini berisi lompatan. Hapus dahulu.",
       "missionUploaded": "Misi diunggah ke drone",
       "uploadFailedReason": "Gagal mengunggah misi: {reason}",
       "uploadFailed": "Gagal mengunggah misi",
@@ -6305,9 +6412,16 @@
         "auto_pairing": "Pasang otomatis siaga",
         "binding": "Sedang memasangkan",
         "connecting": "Menghubungkan",
+        "searching": "Mencari",
         "connected": "Terhubung",
         "degraded": "Terdegradasi",
-        "rf_unverified": "Memancar, belum terverifikasi"
+        "rf_unverified": "Memancar, belum terverifikasi",
+        "blocked_unpaired": "Tanpa kunci bind",
+        "no_injection": "Tanpa injeksi",
+        "reg_blocked": "Diblokir oleh aturan wilayah",
+        "no_adapter": "Tidak ada adaptor yang dapat dipakai",
+        "stale": "Usang",
+        "unknown": "tidak dikenal: {state}"
       },
       "pairing": {
         "title": "Memasangkan",
@@ -6419,7 +6533,10 @@
         "applyRecommended": "Terapkan rekomendasi",
         "applied": "Pengaturan yang direkomendasikan telah diterapkan.",
         "noAnswer": "drone tidak menjawab",
+        "configUnreadable": "drone tidak dapat membaca pengaturannya sendiri",
+        "noSavedSetting": "Kalibrasi tidak dimulai: pengaturan saat ini tidak dapat dibaca ({msg}). Tidak ada yang diubah.",
         "restored": "Pengaturan sebelumnya telah dipulihkan.",
+        "restoreFailed": "Pengaturan sebelumnya tidak dapat dipulihkan, jadi drone mungkin masih memakai pengaturan uji. Atur MCS {mcs}, FEC {k}/{n} secara manual.",
         "failed": "Kalibrasi gagal: {msg}"
       },
       "hopping": {
@@ -6530,7 +6647,8 @@
         "searching": "Mencari",
         "deaf": "Tuli (tidak ada RF terlihat)",
         "mis_keyed": "Kunci tidak cocok",
-        "jammed": "Terganggu jamming"
+        "jammed": "Terganggu jamming",
+        "no_peer": "Tidak ada peer"
       },
       "packetsAll": "Paket terlihat",
       "packetsAllHint": "Total frame RF yang terlihat oleh receiver, baik berhasil didekode maupun tidak. Jumlah yang naik disertai kenaikan kesalahan dekripsi berarti frame tiba tetapi tidak dapat didekode.",
@@ -6804,6 +6922,11 @@
       "partitioned": "Mesh terpecah",
       "relayRevoked": "Relai dicabut: {id}",
       "relayDisconnected": "Relai terputus: {id}"
+    },
+    "recording": {
+      "interrupted": "Rekaman video terputus. Berkas sejauh ini sudah disimpan, dan berkas baru dimulai saat gambar kembali.",
+      "resumed": "Video direkam lagi, dalam berkas baru.",
+      "failed": "Rekaman video tidak dapat dilanjutkan. Tekan rekam untuk mencoba lagi."
     },
     "dismiss": "Tutup notifikasi",
     "dismissWarning": "Tutup notifikasi peringatan",
@@ -8190,6 +8313,13 @@
     "command": {
       "label": "CMD"
     },
+    "rec": {
+      "videoRecording": "Video sedang direkam",
+      "videoInterrupted": "Video menunggu gambar",
+      "videoOff": "Video tidak direkam",
+      "telemetryRecording": "Telemetri sedang direkam",
+      "telemetryOff": "Telemetri tidak direkam"
+    },
     "video": {
       "connecting": "MENGHUBUNGKAN...",
       "cameraRecovering": "MEMULIHKAN KAMERA...",
@@ -8303,6 +8433,14 @@
     "flyHere": {
       "label": "Terbang ke Sini",
       "effect": "Terbang ke titik peta yang dipilih pada ketinggian yang diatur"
+    },
+    "landHere": {
+      "label": "Mendarat di sini",
+      "effect": "Terbang ke titik peta yang dipilih pada ketinggian saat ini lalu mendarat di sana"
+    },
+    "loiterHere": {
+      "label": "Loiter di sini",
+      "effect": "Terbang ke titik peta yang dipilih pada ketinggian saat ini lalu bertahan di sana dalam mode Loiter"
     },
     "checklistNotRun": "Daftar periksa prapenerbangan belum diselesaikan.",
     "followDevice": {
@@ -8729,6 +8867,7 @@
       "assign": "Tetapkan",
       "remove": "Hapus",
       "primary": "Utama",
+      "notCalibrated": "Belum dikalibrasi: atur bidang pandang dan kemiringan dudukan",
       "noPurpose": "Tujuan belum diatur",
       "managedBy": "Dikelola oleh {owner}"
     },
@@ -8901,7 +9040,8 @@
       "notOnThisLane": "Tidak tersedia melalui jalur perintah node ini",
       "noFlightState": "Tidak ada status terbang langsung yang terbaca dari node ini",
       "nodeOffline": "Node offline; tidak ada yang terdengar darinya",
-      "noAutonomousNav": "Firmware ini tidak dapat kembali, mendarat, atau lepas landas sendiri"
+      "noAutonomousNav": "Firmware ini tidak dapat kembali, mendarat, atau lepas landas sendiri",
+      "notSent": "Tidak dikirim: perintah yang sama sedang dikirim"
     },
     "actions": {
       "menuLabel": "Tindakan {name}",
@@ -9755,7 +9895,6 @@
     "live": "Langsung",
     "result": "Hasil",
     "holdTo": "Tahan untuk {action}",
-    "reverted": "{count} parameter dipulihkan",
     "details": "Detail",
     "fcId": "ID flight controller",
     "cancel": "Batal",
@@ -11063,7 +11202,11 @@
     "rthallconfirmdialog": {
       "returnToHomeAllDrones": "Kembali ke Home — Semua Drone",
       "thisWillCommandALLActive": "Ini akan memerintahkan SEMUA drone aktif untuk segera kembali ke posisi home masing-masing. Tindakan ini tidak dapat dibatalkan.",
-      "rthAll": "RTH Semua"
+      "sharedReturn": "{a} dan {b} memiliki home yang sama dan ketinggian kembali sekitar {height} m. Tidak ada yang menjaga jarak keduanya saat kembali.",
+      "rthAll": "RTH Semua",
+      "slotName": "Slot {slot}, {name}",
+      "returnHeight": "{name} kembali pada {height} m di atas titik asal.",
+      "returnHeightUnknown": "{name}: ketinggian kembali tidak diketahui."
     },
     "slcanModeBanner": {
       "dismiss": "Tutup",
@@ -12503,6 +12646,7 @@
     },
     "noEvents": "Belum ada peristiwa. Arming, perubahan mode, error, dan penulisan parameter tercantum di sini.",
     "showEvents": "Hanya tampilkan peristiwa ini",
+    "eventDrone": "Drone",
     "eventKind": "Peristiwa",
     "details": "Detail",
     "ago": "Usia",
@@ -14581,6 +14725,7 @@
     "gps": "{fix} · {count} satelit",
     "fixType": "Fix {type}",
     "positionStale": "Posisi usang",
+    "linkLost": "Tautan terputus. Posisi terakhir pukul {time}",
     "noFix": "Tidak ada fix GPS",
     "pause": "Jeda",
     "resume": "Lanjutkan",

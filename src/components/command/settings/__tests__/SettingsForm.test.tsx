@@ -121,6 +121,24 @@ describe("SettingsForm read-back", () => {
   });
 });
 
+describe("SettingsForm and a value the node could not apply", () => {
+  it("drops the draft, names the reason and never says plain Saved", async () => {
+    const setValues = vi.fn(async () => ({
+      landed: ["mavlink.system_id"], failure: null, notApplied: "ados-crsf did not stop", readBack: true,
+    }));
+    renderSettingsPage(<ConfigNumberField configKey="mavlink.system_id" label="B" />, {
+      config: { mavlink: { system_id: 2 } }, setValues,
+    });
+    edit("B", "9");
+    press("Save");
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith("Saved, but the node could not apply it: ados-crsf did not stop", "warning"),
+    );
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("1 change")).toBeNull();
+  });
+});
+
 describe("SettingsForm and leaving the page", () => {
   it("holds a move while a value is unsaved, and saves it on request", async () => {
     const setValue = vi.fn(async () => true);

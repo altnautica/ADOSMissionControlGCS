@@ -11,12 +11,12 @@
 
 import { useTranslations } from "next-intl";
 import { RefreshCw } from "lucide-react";
+import { stopRedialling } from "@/lib/fc/session";
 import { useReconnectStore } from "@/stores/reconnect-store";
 
 export function ReconnectingDrones() {
   const t = useTranslations("fleet.reconnecting");
   const entries = useReconnectStore((s) => s.entries);
-  const cancel = useReconnectStore((s) => s.cancel);
   if (entries.size === 0) return null;
 
   return (
@@ -32,7 +32,7 @@ export function ReconnectingDrones() {
           </span>
           <button
             type="button"
-            onClick={() => cancel(entry.droneId)}
+            onClick={() => stopRedialling(entry.droneId)}
             className="font-medium text-accent-primary hover:underline focus-ring"
           >
             {t("stop")}

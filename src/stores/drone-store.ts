@@ -3,13 +3,14 @@
  * @description Live flight state of the SELECTED vehicle: connection, mode,
  * arm state, heartbeat, firmware. Single-slot by design.
  *
- * Arm state and mode are not written here by the bridge. Their one write
- * target is the node registry's FC entry (every heartbeat and link loss lands
- * there per drone); this store projects the selected node's entry, so a
- * selection switch shows the new drone's own last state at once and a drone
- * whose FC detached reads unknown. The link fields (connection, heartbeat,
- * system status, firmware) are still the selected drone's bridge writes and
- * reset to unmeasured on a switch.
+ * Arm state, mode, arm time and heartbeat are not written here by the bridge.
+ * Their one write target is the node registry's FC entry (every heartbeat and
+ * link loss lands there per drone); this store projects the selected node's
+ * entry, so a selection switch shows the new drone's own last state at once
+ * and a drone whose FC detached reads unknown, with the arm time and heartbeat
+ * its lost link kept, if any. The other link fields (connection, system
+ * status, firmware) are still the selected drone's bridge writes and reset to
+ * unmeasured on a switch.
  *
  * Selection itself lives in `drone-manager.selectedDroneId` and nowhere else;
  * read `useDroneManager((s) => s.selectedDroneId)`.
@@ -50,14 +51,13 @@ interface DroneStoreState {
   setConnectionState: (state: ConnectionState) => void;
   setFlightMode: (mode: FlightMode) => void;
   setArmState: (state: ArmState) => void;
-  heartbeat: () => void;
   setFirmwareInfo: (version: string, frame: string) => void;
   setSystemStatus: (status: number) => void;
   setFirmwareType: (type: FirmwareType | null) => void;
   /**
-   * Return the link fields to "nothing measured" (no heartbeat, no firmware)
-   * and re-project arm state and mode for the current selection. Used when
-   * the selected vehicle changes or the fleet is torn down.
+   * Return the link fields to "nothing measured" and re-project the
+   * registry's fields for the current selection. Used when the selected
+   * vehicle changes or the fleet is torn down.
    */
   resetForSelection: () => void;
 }
@@ -84,20 +84,7 @@ export const useDroneStore = create<DroneStoreState>((set) => ({
   // overwrite AUTO and drop the paused-mission state a second after it began.
   setFlightMode: (flightMode) =>
     set((s) => (s.flightMode === flightMode ? s : { previousMode: s.flightMode, flightMode })),
-  setArmState: (armState) =>
-    set((s) => {
-      if (armState === s.armState) return { armState };
-      // Stamped on the transition into armed, and cleared on the way out, so a
-      // re-arm starts a fresh clock instead of continuing the previous one. A
-      // link loss keeps the clock, and a link that comes back armed resumes it.
-      if (armState === "unknown") return { armState };
-      if (armState === "disarmed") return { armState, armedAt: null };
-      return {
-        armState,
-        armedAt: s.armState === "unknown" && s.armedAt !== null ? s.armedAt : Date.now(),
-      };
-    }),
-  heartbeat: () => set({ lastHeartbeat: Date.now() }),
+  setArmState: (armState) => set({ armState }),
   setFirmwareInfo: (firmwareVersion, frameType) => set({ firmwareVersion, frameType }),
   setSystemStatus: (systemStatus) => set({ systemStatus }),
   setFirmwareType: (firmwareType) => set({ firmwareType }),
@@ -108,16 +95,24 @@ export const useDroneStore = create<DroneStoreState>((set) => ({
 }));
 
 /**
- * Project the selected node's registry FC arm state and mode into this store.
- * Runs on every registry change and on a selection switch; a field is written
- * only when it differs, so an unrelated registry change notifies nobody here.
+ * Project the selected node's registry arm state, mode, arm time and heartbeat
+ * into this store. Runs on every registry change and on a selection switch; a
+ * field is written only when it differs, so an unrelated registry change
+ * notifies nobody here.
  */
 export function syncSelectedFlightState(): void {
   const id = droneSelection().selectedDroneId;
-  const fc = id ? useNodeRegistryStore.getState().getEntry(id)?.fc : undefined;
+  const entry = id ? useNodeRegistryStore.getState().getEntry(id) : undefined;
+  const fc = entry?.fc;
+  const lost = entry?.lostLink;
   const armState = fc?.armState ?? "unknown";
   const flightMode = asFlightMode(fc?.flightMode) ?? "UNKNOWN";
+  const armedAt = fc?.armedAt ?? lost?.armedAt ?? null;
+  const lastHeartbeat = fc?.lastHeartbeat ?? lost?.lastHeartbeat ?? 0;
   const s = useDroneStore.getState();
+  if (s.armedAt !== armedAt || s.lastHeartbeat !== lastHeartbeat) {
+    useDroneStore.setState({ armedAt, lastHeartbeat });
+  }
   if (s.armState !== armState) s.setArmState(armState);
   if (s.flightMode !== flightMode) s.setFlightMode(flightMode);
 }

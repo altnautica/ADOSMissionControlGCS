@@ -159,6 +159,24 @@ export function SwarmSection({ droneId }: {
         />
       </Card>
 
+      <Card title={t("returnTitle")} help={t("returnHelp")}>
+        <ConfigNumberField
+          configKey={SWARM_CONFIG_KEYS.returnBaseM}
+          label={t("returnBaseLabel")}
+          unit="m"
+          rule={(base, read) =>
+            base > Number(read(SWARM_CONFIG_KEYS.returnMaxM) || Infinity) ? t("returnCrossed") : null}
+        />
+        <ConfigNumberField configKey={SWARM_CONFIG_KEYS.returnStepM} label={t("returnStepLabel")} unit="m" />
+        <ConfigNumberField
+          configKey={SWARM_CONFIG_KEYS.returnMaxM}
+          label={t("returnMaxLabel")}
+          unit="m"
+          rule={(max, read) =>
+            max < Number(read(SWARM_CONFIG_KEYS.returnBaseM) || 0) ? t("returnCrossed") : null}
+        />
+      </Card>
+
       <Card title={t("flockTitle")}>
         {gain(SWARM_CONFIG_KEYS.flockCohesion, "cohesion")}
         {gain(SWARM_CONFIG_KEYS.flockAlignment, "alignment")}

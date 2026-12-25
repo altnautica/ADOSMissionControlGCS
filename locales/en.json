@@ -229,7 +229,8 @@
     },
     "liveness": {
       "offline": "Offline",
-      "stale": "Stale"
+      "stale": "Stale",
+      "linkLost": "Link lost"
     },
     "role": {
       "relay": "Relay",
@@ -603,6 +604,8 @@
     "resetAll": "Reset to defaults"
   },
   "shell": {
+    "screenFailed": "The screen failed to render. Links to your vehicles are still open.",
+    "screenRetry": "Try again",
     "missionControl": "Mission Control",
     "demo": "Demo",
     "exitDemo": "Exit demo mode",
@@ -1002,6 +1005,37 @@
     "gsSilent": {
       "title": "Ground station not answering",
       "body": "No reply for {seconds}s. Silent slots are shown as unknown, not lost: the gap is on the link to the ground station, not necessarily the aircraft."
+    },
+    "stop": {
+      "button": "Stop swarm",
+      "hint": "Stops the swarm on every slot and pauses every drone. Sends at once.",
+      "details": "Swarm stop results",
+      "title": "Swarm stop",
+      "summary": "{confirmed} of {total} slots confirmed stopped",
+      "close": "Close",
+      "notOnAir": "No node put the stop on the swarm radio. Only drones reached directly were told.",
+      "state": {
+        "confirmed": "Stopped",
+        "waiting": "Checking",
+        "notConfirmed": "Not confirmed"
+      },
+      "reason": {
+        "silent": "Nothing heard from this drone.",
+        "notLatched": "This drone is heard but has not taken the stop.",
+        "resumed": "The swarm was resumed after this stop.",
+        "pauseFailed": "The swarm no longer moves it, but Pause was refused: {detail}",
+        "pauseNoAnswer": "The swarm no longer moves it, but Pause got no answer.",
+        "pauseNotSent": "The swarm no longer moves it. No Pause was sent to it from here."
+      },
+      "resume": "Resume swarm",
+      "resumeTitle": "Resume the swarm?",
+      "resumeMessage": "The swarm may move all {count} drones again. This clears the stop and hands every drone back.",
+      "resumeFailed": "The stop is still in force: {reason}",
+      "resumeNoPath": "The stop is still in force: no node could be reached.",
+      "resumed": "Swarm resumed. {count} drones handed back.",
+      "resumedSome": "Swarm resumed. {done} of {total} drones handed back. {failures}",
+      "noPath": "no command path",
+      "resumeFirst": "The swarm is stopped. Resume the whole swarm first."
     }
   },
   "emptyState": {
@@ -1648,7 +1682,6 @@
     "download": "Download",
     "downloadComplete": "Downloaded {id}",
     "downloadFailed": "Model download failed",
-    "verifying": "Verifying",
     "listFailed": "Could not load models from the agent",
     "emptyRegistry": "No models in the registry yet.",
     "noAgent": "No LAN connection to this drone's agent. Open it from the sidebar to manage vision models.",
@@ -1743,7 +1776,6 @@
       "designated": "Target designated",
       "designateRejected": "Designate rejected",
       "designateFailed": "Designate failed",
-      "designateNeedsLan": "Designate needs a direct link to this drone; it is not available over the cloud relay",
       "configWriteFailed": "Config write failed"
     },
     "cameraStreamUnknown": "unknown",
@@ -1961,7 +1993,13 @@
       "precedenceHold": "Hold",
       "runtimeNotice": "These values drive the node's onboard swarm runtime, which picks up a saved change within a few seconds. It commands the flight controller only while Enabled is on and the aircraft reports GUIDED, so saving here does not by itself put the node under swarm control.",
       "participationTitle": "Participation",
-      "separationCrossed": "The repulsion radius must be larger than the hard floor."
+      "separationCrossed": "The repulsion radius must be larger than the hard floor.",
+      "returnTitle": "Return heights",
+      "returnHelp": "Every drone of the swarm comes home at its own height above home, so two returns do not meet. Slot 1 gets the first height, each next slot one step more, and past the highest it starts again at the first. Use the same values on every drone.",
+      "returnBaseLabel": "First height",
+      "returnStepLabel": "Step per slot",
+      "returnMaxLabel": "Highest",
+      "returnCrossed": "The highest return height must not be below the first."
     },
     "thisComputer": {
       "title": "This computer",
@@ -2371,6 +2409,7 @@
       "crossed": "Critical cell must stay below low cell."
     },
     "savedNotReRead": "Saved, but the new value was not read back. Check it before you rely on it.",
+    "savedNotApplied": "Saved, but the node could not apply it: {reason}",
     "fixErrors": "Fix the marked values first",
     "saveAll": "Save all changes",
     "notSaved": "Nothing was saved.",
@@ -2920,12 +2959,14 @@
       "packetsLost": "{count} packets lost",
       "retry": "Retry",
       "startRecording": "Start recording",
+      "recordingWaiting": "REC waiting for picture",
       "stopRecording": "Stop recording",
       "frameRate": "{fps} fps",
       "latencyLink": "Link {ms} ms",
       "latencyLinkUnknown": "Link --",
       "latencyAir": "Air {ms} ms",
-      "latencyGlass": "Camera to screen {ms} ms"
+      "latencyGlass": "Camera to screen {ms} ms",
+      "diagnose": "Diagnose video"
     },
     "rcInputCard": {
       "rcInput": "RC input",
@@ -3069,7 +3110,8 @@
         "searching": "Searching",
         "deaf": "Hears nothing",
         "mis_keyed": "Wrong key",
-        "jammed": "Jammed"
+        "jammed": "Jammed",
+        "no_peer": "No peer"
       },
       "management": {
         "healthy": "Healthy",
@@ -3094,6 +3136,72 @@
       "rehomingAttempt": "Resetting USB port (attempt {attempts})",
       "rehomeHeld": "USB reset held back",
       "rehomeHeldNote": "Resetting the radio's USB port could cut the management link, so it was not done."
+    },
+    "videoDiagnosis": {
+      "runAgain": "Run again",
+      "checking": "Checking each stage of the video path. This takes a few seconds.",
+      "stopsAt": "Video stops at: {stage}",
+      "unconfirmedAt": "Not confirmed: {stage}",
+      "allFlowing": "Video passes every stage that was checked.",
+      "allFlowingHint": "If there is still no picture here, the problem is between the node and this computer. Reconnect the video.",
+      "directRadioNote": "This stage only feeds a ground station. The picture on this page comes straight from the drone.",
+      "noReach": "Mission Control has no connection to this node, so its video stages cannot be checked.",
+      "noRelay": "This drone is reached only through a ground station, and this browser is not paired with that station. The drone's video stages cannot be checked.",
+      "unreachable": "This node did not answer, so its video stages were not checked.",
+      "unreachableRelayed": "The drone did not answer over the ground station's radio, so its video stages were not checked.",
+      "unauthorized": "This node refused this browser's key. Pair the node again to check its video.",
+      "unsupported": "The agent on this node cannot check its video path. Update the agent.",
+      "failed": "The video check failed: {reason}",
+      "noStages": "This node answered but reported no video stages.",
+      "otherDrone": "This ground station is receiving another drone's video, so its stages are not listed.",
+      "radioReports": "The radio reports: {cause}.",
+      "verdict": {
+        "flowing": "Working",
+        "stalled": "No video",
+        "unknown": "Not confirmed",
+        "no_upstream": "Waiting for an earlier stage"
+      },
+      "stages": {
+        "camera_to_mediamtx": {
+          "label": "Camera and encoder",
+          "stalled": "No video comes from the camera or its encoder. Check that the camera is connected and selected.",
+          "unknown": "The drone could not check whether its camera produces video."
+        },
+        "mediamtx_to_radio_tx": {
+          "label": "Radio transmitter",
+          "stalled": "The camera works, but the drone's radio is not sending the video.",
+          "unknown": "Nothing confirms that a ground station receives this drone's video. Check that the station is on, on the same channel and paired with this drone."
+        },
+        "rf_to_decode": {
+          "label": "Radio receiver",
+          "stalled": "The ground station receives no video from the drone's radio.",
+          "unknown": "The ground station could not read its radio receiver."
+        },
+        "decode_to_fanout": {
+          "label": "Hand-over to the video server",
+          "stalled": "Video arrives over the radio, but the ground station does not pass it on.",
+          "unknown": "The ground station could not check whether received video is passed on."
+        },
+        "fanout_to_served": {
+          "label": "Video server",
+          "stalled": "The ground station receives video, but its video server is not delivering it.",
+          "unknown": "The ground station could not confirm that video reaches its video server."
+        },
+        "other": {
+          "stalled": "Video does not pass this stage.",
+          "unknown": "The agent could not check this stage."
+        }
+      },
+      "history": {
+        "title": "Radio link, last 5 minutes",
+        "loading": "Reading link history",
+        "empty": "The radio received nothing in the last 5 minutes.",
+        "signal": "Signal",
+        "loss": "Packet loss",
+        "lastSample": "Last sample {time}",
+        "measuredDown": "Measured by the ground station on the video coming down.",
+        "measuredUp": "Measured by the drone on the control link going up, not on the video."
+      }
     }
   },
   "agent": {
@@ -3185,14 +3293,12 @@
     "olderLimit": "Older lines stop here: {count, number} are loaded."
   },
   "fleetNetwork": {
-    "title": "Fleet Network",
     "noPeers": "No peers detected",
     "peerName": "Name",
     "signal": "Signal",
-    "distance": "Distance",
-    "battery": "Battery",
-    "tier": "Tier",
-    "link": "Link"
+    "role": "Role",
+    "channel": "Channel",
+    "lastHeard": "Last heard"
   },
   "moduleStore": {
     "title": "Module Store",
@@ -4271,6 +4377,7 @@
       "roiNeedsWaypoint": "Add a waypoint before setting an ROI",
       "missionCleared": "Plan cleared",
       "waypointsReversed": "Waypoints reversed",
+      "reverseHasJumps": "Waypoints not reversed: the plan has jumps. Remove them first.",
       "missionUploaded": "Mission uploaded to drone",
       "uploadFailedReason": "Mission upload failed: {reason}",
       "uploadFailed": "Mission upload failed",
@@ -6390,9 +6497,16 @@
         "auto_pairing": "Auto-pair armed",
         "binding": "Pairing in progress",
         "connecting": "Connecting",
+        "searching": "Searching",
         "connected": "Connected",
         "degraded": "Degraded",
-        "rf_unverified": "Transmitting, unverified"
+        "rf_unverified": "Transmitting, unverified",
+        "blocked_unpaired": "No bind keys",
+        "no_injection": "No injection",
+        "reg_blocked": "Blocked by region rules",
+        "no_adapter": "No usable adapter",
+        "stale": "Stale",
+        "unknown": "unknown: {state}"
       },
       "pairing": {
         "title": "Pairing",
@@ -6504,7 +6618,10 @@
         "applyRecommended": "Apply recommended",
         "applied": "Applied recommended settings.",
         "noAnswer": "the drone did not answer",
+        "configUnreadable": "the drone could not read its own settings",
+        "noSavedSetting": "Calibration did not start: the current settings could not be read ({msg}). Nothing was changed.",
         "restored": "Restored previous settings.",
+        "restoreFailed": "The previous settings could not be put back, so the drone may still be on a test setting. Set MCS {mcs}, FEC {k}/{n} by hand.",
         "failed": "Calibration failed: {msg}"
       },
       "hopping": {
@@ -6621,7 +6738,8 @@
         "searching": "Searching",
         "deaf": "Deaf (no RF seen)",
         "mis_keyed": "Mis-keyed",
-        "jammed": "Jammed"
+        "jammed": "Jammed",
+        "no_peer": "No peer"
       },
       "packetsAll": "Packets seen",
       "packetsAllHint": "Total RF frames the receiver has seen, whether or not they decoded. A rising count with rising decrypt errors means frames arrive but cannot be decoded.",
@@ -6849,6 +6967,11 @@
       "partitioned": "Mesh partitioned",
       "relayRevoked": "Relay revoked: {id}",
       "relayDisconnected": "Relay disconnected: {id}"
+    },
+    "recording": {
+      "interrupted": "Video recording interrupted. The file so far is saved, and a new one starts when the picture returns.",
+      "resumed": "Video is recording again, in a new file.",
+      "failed": "Video recording could not resume. Press record to try again."
     },
     "dismiss": "Dismiss notification",
     "dismissWarning": "Dismiss warning notification",
@@ -8235,6 +8358,13 @@
     "command": {
       "label": "CMD"
     },
+    "rec": {
+      "videoRecording": "Video recording",
+      "videoInterrupted": "Video waiting for picture",
+      "videoOff": "Video not recorded",
+      "telemetryRecording": "Telemetry recording",
+      "telemetryOff": "Telemetry not recorded"
+    },
     "video": {
       "connecting": "CONNECTING...",
       "cameraRecovering": "CAMERA RECOVERING...",
@@ -8348,6 +8478,14 @@
     "flyHere": {
       "label": "Fly Here",
       "effect": "Flies to the chosen map point at the set altitude"
+    },
+    "landHere": {
+      "label": "Land here",
+      "effect": "Flies to the chosen map point at its current height and lands there"
+    },
+    "loiterHere": {
+      "label": "Loiter here",
+      "effect": "Flies to the chosen map point at its current height and holds there in Loiter mode"
     },
     "checklistNotRun": "The pre-flight checklist has not been completed.",
     "followDevice": {
@@ -8774,6 +8912,7 @@
       "assign": "Assign",
       "remove": "Remove",
       "primary": "Primary",
+      "notCalibrated": "Not calibrated: set the field of view and mount pitch",
       "noPurpose": "No purpose set",
       "managedBy": "Managed by {owner}"
     },
@@ -8946,7 +9085,8 @@
       "notOnThisLane": "Not available over this node's command lane",
       "noFlightState": "No live flight state is being read from this node",
       "nodeOffline": "The node is offline; nothing is being heard from it",
-      "noAutonomousNav": "This firmware cannot return, land or take off on its own"
+      "noAutonomousNav": "This firmware cannot return, land or take off on its own",
+      "notSent": "Not sent: the same command is already on its way"
     },
     "actions": {
       "menuLabel": "{name} actions",
@@ -9755,7 +9895,6 @@
     "live": "Live",
     "result": "Result",
     "holdTo": "Hold to {action}",
-    "reverted": "Restored {count} parameters",
     "details": "Details",
     "fcId": "Flight controller ID",
     "cancel": "Cancel",
@@ -11063,7 +11202,11 @@
     "rthallconfirmdialog": {
       "returnToHomeAllDrones": "Return to Home — All Drones",
       "thisWillCommandALLActive": "This will command ALL active drones to return to their home positions immediately. This action cannot be undone.",
-      "rthAll": "RTH All"
+      "sharedReturn": "{a} and {b} share a home and a return height of about {height} m. Nothing keeps them apart on the way back.",
+      "rthAll": "RTH All",
+      "slotName": "Slot {slot}, {name}",
+      "returnHeight": "{name} returns at {height} m above home.",
+      "returnHeightUnknown": "{name}: return height unknown."
     },
     "slcanModeBanner": {
       "dismiss": "Dismiss",
@@ -12503,6 +12646,7 @@
     },
     "noEvents": "Nothing has happened yet. Arming, mode changes, errors and parameter writes are listed here.",
     "showEvents": "Show only these events",
+    "eventDrone": "Drone",
     "eventKind": "Event",
     "details": "Details",
     "ago": "Age",
@@ -14581,6 +14725,7 @@
     "gps": "{fix} · {count} sats",
     "fixType": "Fix {type}",
     "positionStale": "Position stale",
+    "linkLost": "Link lost. Last position at {time}",
     "noFix": "No GPS fix",
     "pause": "Pause",
     "resume": "Resume",

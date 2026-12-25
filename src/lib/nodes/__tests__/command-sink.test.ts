@@ -196,13 +196,13 @@ describe("relayed command sink", () => {
     lanHolder.agents[GROUND_DEVICE_ID] = GROUND_AGENT;
   }
 
-  it("drives a relayed drone through RelayedMavlinkBridge's live session once it is up", async () => {
+  it("drives a relayed drone through its live session once it is up", async () => {
     const protocol = fakeLiveProtocol();
     directFcHolder.protocol = protocol;
 
     const reach = resolveNodeCommandReach(RELAYED_NODE, {});
 
-    // Once RelayedMavlinkBridge has registered a live protocol under this
+    // Once the session supervisor has registered a live protocol under this
     // node's id in the drone manager, a relayed node is driven exactly like a
     // direct FC — the vehicle's own acknowledgement, not a queued relay
     // command — even though it holds no LAN credentials.
@@ -240,6 +240,7 @@ describe("relayed command sink", () => {
       { baseUrl: RELAY_BASE_URL, apiKey: "gs-key", relay: true },
       "arm",
       [],
+      undefined, // the agent command deadline
     );
     expect(result.success).toBe(true);
     expect(result.resultCode).toBe(0);
@@ -275,6 +276,7 @@ describe("relayed command sink", () => {
       { baseUrl: RELAY_BASE_URL, apiKey: "gs-key", relay: true },
       "rtl",
       [],
+      undefined, // the agent command deadline
     );
     expect(result.success).toBe(true);
   });
@@ -302,6 +304,7 @@ describe("relayed command sink", () => {
       { baseUrl: RELAY_BASE_URL, apiKey: "gs-key", relay: true },
       "rtl",
       [],
+      undefined, // the agent command deadline
     );
     expect(protocol.returnToLaunch).toHaveBeenCalledOnce();
     expect(result.success).toBe(true);

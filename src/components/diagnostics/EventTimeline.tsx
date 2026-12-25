@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { EmptyNote, LIST_BOX, LIST_TABLE } from "@/components/fc/workbench/full-page";
 import { useClockTick } from "@/lib/agent/freshness";
 import { cn } from "@/lib/utils";
+import { NO_DATA_GLYPH } from "@/lib/hud-draw";
 import { useDiagnosticsStore, type EventType } from "@/stores/diagnostics-store";
 
 /** Only what is wrong, or needs a second look, has a colour. */
@@ -77,11 +78,12 @@ export function EventTimeline() {
       </div>
       <div className={LIST_BOX}>
         <table className={LIST_TABLE}>
-          <thead><tr><th>{t("time")}</th><th>{t("eventKind")}</th><th className="w-full">{t("details")}</th><th className="text-right!">{t("ago")}</th></tr></thead>
+          <thead><tr><th>{t("time")}</th><th>{t("eventDrone")}</th><th>{t("eventKind")}</th><th className="w-full">{t("details")}</th><th className="text-right!">{t("ago")}</th></tr></thead>
           <tbody>
             {events.map((event, i) => (
               <tr key={`${event.timestamp}-${i}`}>
                 <td className="font-mono tabular-nums text-text-tertiary">{new Date(event.timestamp).toLocaleTimeString("en-GB")}</td>
+                <td className="whitespace-nowrap text-text-secondary">{event.drone?.name ?? NO_DATA_GLYPH}</td>
                 <td className="whitespace-nowrap text-text-secondary">
                   <span className="flex items-center gap-2">
                     <span aria-hidden className={cn("size-1.5 rounded-full", DOT[event.type] ?? "bg-border-strong")} />

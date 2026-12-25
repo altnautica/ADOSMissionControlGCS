@@ -2,15 +2,15 @@
 
 /**
  * @module GpsTrackMap
- * @description Mini GPS track map showing recorded lat/lon positions as a
- * polyline. Reads from trail-store. Uses react-leaflet (dynamic import,
- * same pattern as OverviewMap).
+ * @description Mini GPS track map: the selected drone's whole track as a
+ * polyline, with its distance and greatest height. Uses react-leaflet (dynamic
+ * import, same pattern as OverviewMap).
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
 import { useMemo, useEffect, useRef } from "react";
-import { useTrailStore } from "@/stores/trail-store";
+import { useSelectedTrail } from "@/hooks/use-trail";
 import { Card } from "@/components/ui/card";
 import { MapContainer, Polyline, CircleMarker, useMap } from "react-leaflet";
 import dynamic from "next/dynamic";
@@ -58,31 +58,8 @@ function FitBounds({ positions }: { positions: [number, number][] }) {
 
 export function GpsTrackMap() {
   const t = useTranslations("fcLive");
-  const ring = useTrailStore((s) => s._ring);
-  const trailVersion = useTrailStore((s) => s._version);
-
-  // The ring mutates in place; the version is the trigger. Everything is
-  // derived once per new point, not on every render.
-  const { positions, totalDist, maxAlt } = useMemo(() => {
-    void trailVersion;
-    const trail = ring.toArray();
-    let dist = 0;
-    let alt = 0;
-    for (let i = 0; i < trail.length; i++) {
-      const curr = trail[i];
-      if (curr.alt !== undefined && curr.alt > alt) alt = curr.alt;
-      if (i === 0) continue;
-      const prev = trail[i - 1];
-      const dlat = (curr.lat - prev.lat) * 111320;
-      const dlon = (curr.lon - prev.lon) * 111320 * Math.cos((prev.lat * Math.PI) / 180);
-      dist += Math.sqrt(dlat * dlat + dlon * dlon);
-    }
-    return {
-      positions: trail.map((p): [number, number] => [p.lat, p.lon]),
-      totalDist: dist,
-      maxAlt: alt,
-    };
-  }, [ring, trailVersion]);
+  const { points, distanceM: totalDist, maxAltM: maxAlt } = useSelectedTrail();
+  const positions = useMemo(() => points.map((p): [number, number] => [p.lat, p.lon]), [points]);
 
   const startPos = positions.length > 0 ? positions[0] : null;
   const endPos = positions.length > 1 ? positions[positions.length - 1] : null;

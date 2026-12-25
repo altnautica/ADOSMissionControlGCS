@@ -10,7 +10,8 @@
 
 import { useMemo } from "react";
 import { Polyline, Tooltip } from "react-leaflet";
-import { useTrailStore, type TrailPoint } from "@/stores/trail-store";
+import { useSelectedTrail } from "@/hooks/use-trail";
+import type { TrailPoint } from "@/stores/trail-store";
 
 /** Altitude band thresholds in meters AGL. */
 const ALT_LOW = 10;
@@ -144,16 +145,7 @@ export function buildSegments(trail: readonly AltTrailPoint[]): TrailSegment[] {
 }
 
 export function AltitudeTrail() {
-  // The ring is a stable ref mutated in place, so re-read it when the version
-  // bumps. Deriving the trail through a memo keeps its identity stable, which
-  // lets everything below key off it directly instead of off the version.
-  const ring = useTrailStore((s) => s._ring);
-  const version = useTrailStore((s) => s._version);
-
-  const trail = useMemo(() => {
-    void version; // the ring mutates in place; the version is the trigger
-    return ring.toArray();
-  }, [ring, version]);
+  const { points: trail } = useSelectedTrail();
 
   // Colour by altitude only when every point reported one; a point with no
   // height above home must not be painted into a band.

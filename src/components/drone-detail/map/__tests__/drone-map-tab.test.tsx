@@ -7,7 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import messages from "../../../../../locales/en.json";
@@ -60,12 +60,12 @@ describe("DroneMapTab", () => {
   });
   afterEach(() => cleanup());
 
-  it("runs the compute node's stream only while the placement is stream, and names the node", () => {
+  it("runs the compute node's stream only while the placement is stream, and names the node", async () => {
     useNavStreamStore.getState().setMap(DRONE, STATUS);
     const { container, unmount } = renderTab();
     expect(startStream).not.toHaveBeenCalled();
     act(() => useNavStreamStore.getState().setMap(DRONE, { ...STATUS, placement: "stream" }));
-    expect(startStream).toHaveBeenCalledWith(DRONE);
+    await waitFor(() => expect(startStream).toHaveBeenCalledWith(DRONE));
     expect(container.textContent).not.toContain(messages.hud.mapTab.streamSource);
     act(() => useReconstructStreamStore.getState().setStatus(DRONE, "forge-1", "live"));
     expect(container.textContent).toContain("forge-1 · live");

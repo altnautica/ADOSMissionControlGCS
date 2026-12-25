@@ -9,7 +9,6 @@
  */
 
 import { FLIGHT_PATHS } from "./flight-paths";
-import { holdsHomeSlot, missionSeqForTarget } from "./engine-mission";
 import { generateStatusMessage } from "./status-messages";
 import type { MockProtocol } from "./mock-protocol";
 import { mockEkfFlags } from "./mock-ekf-source";
@@ -33,6 +32,8 @@ interface TelemetryTickContext {
   climbRate: number;
   pathIndex: number;
   currentWaypointIdx: number;
+  /** The mission item the vehicle is heading for. */
+  missionSeq: number;
   pathProgress: number;
   segmentDistances: number[];
   statusMessageTick: number;
@@ -61,7 +62,7 @@ export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
   ctx.protocol.emitGps(ctx.droneUpdate.gps!);
   ctx.protocol.emitVfr({
     timestamp: now,
-    airspeed: ctx.speed * 1.05,
+    airspeed: ctx.droneUpdate.position!.airSpeed,
     groundspeed: ctx.speed,
     heading: ctx.pos.heading,
     throttle: 45 + Math.random() * 15,
@@ -162,12 +163,7 @@ export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
   }
 
   // MissionCurrent at 1Hz: the mission item the drone is flying toward.
-  if (ctx.tickCount % 5 === 0) {
-    const targetIdx = (ctx.currentWaypointIdx + 1) % path.length;
-    ctx.protocol.emitMissionCurrent(
-      missionSeqForTarget(path, targetIdx, holdsHomeSlot(ctx.protocol)),
-    );
-  }
+  if (ctx.tickCount % 5 === 0) ctx.protocol.emitMissionCurrent(ctx.missionSeq);
 
   // Wind at 1Hz
   if (ctx.tickCount % 5 === 0) {

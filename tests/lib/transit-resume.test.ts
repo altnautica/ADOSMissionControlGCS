@@ -43,6 +43,51 @@ describe("applyTransit", () => {
   });
 });
 
+describe("transit and the landing sequence", () => {
+  const work: Waypoint[] = [
+    { id: "t", ...HOME, alt: 30, command: "TAKEOFF" },
+    { id: "w1", ...north(1000), alt: 50 },
+    { id: "w2", ...north(1200), alt: 50 },
+  ];
+  const ids = (plan: Waypoint[], vehicleClass?: "plane" | "copter" | "vtol") =>
+    applyTransit(plan, 100, {}, vehicleClass).map((w) => w.id.replace("t-transit-", ""));
+
+  it("climbs back before DO_LAND_START, never between the approach and LAND", () => {
+    const plan: Waypoint[] = [
+      ...work,
+      { id: "ls", ...north(600), alt: 60, command: "DO_LAND_START" },
+      { id: "ap", ...north(600), alt: 60 },
+      { id: "l", ...HOME, alt: 0, command: "LAND" },
+    ];
+    const out = applyTransit(plan, 100, {}, "plane");
+    expect(out.map((w) => w.id)).toEqual(["t", "t-transit-out", "w1", "w2", "t-transit-back", "ls", "ap", "l"]);
+    expect(out[4]).toMatchObject({ lat: work[2].lat, alt: 100 });
+  });
+
+  it("climbs back before the approach point when a plane plan has no DO_LAND_START", () => {
+    const plan: Waypoint[] = [...work, { id: "ap", ...north(600), alt: 60 }, { id: "l", ...HOME, alt: 0, command: "LAND" }];
+    expect(ids(plan, "plane")).toEqual(["t", "out", "w1", "w2", "back", "ap", "l"]);
+    // A multirotor lands from above the point, so its last waypoint is work.
+    expect(ids(plan, "copter")).toEqual(["t", "out", "w1", "w2", "ap", "back", "l"]);
+  });
+
+  it("keeps the approach ahead of a VTOL landing", () => {
+    const plan: Waypoint[] = [...work, { id: "ap", ...north(600), alt: 60 }, { id: "l", ...HOME, alt: 0, command: "VTOL_LAND" }];
+    expect(ids(plan, "vtol")).toEqual(["t", "out", "w1", "w2", "back", "ap", "l"]);
+  });
+
+  it("climbs back before an RTL that stands ahead of the landing sequence", () => {
+    const plan: Waypoint[] = [
+      ...work,
+      { id: "r", ...north(1200), alt: 0, command: "RTL" },
+      { id: "ls", ...north(600), alt: 60, command: "DO_LAND_START" },
+      { id: "ap", ...north(600), alt: 60 },
+      { id: "l", ...HOME, alt: 0, command: "LAND" },
+    ];
+    expect(ids(plan, "plane")).toEqual(["t", "out", "w1", "w2", "back", "r", "ls", "ap", "l"]);
+  });
+});
+
 describe("buildResumeMission", () => {
   const mission: Waypoint[] = [
     { id: "t", ...HOME, alt: 30, command: "TAKEOFF", actions: [{ id: "g", command: "DO_MOUNT_CONTROL", param1: -90 }] },

@@ -46,12 +46,17 @@ function beacon(slot: number, over: Partial<SwarmBeaconRow> = {}): SwarmBeaconRo
     seqMs: 0,
     lat: 12.9716,
     lon: 77.5946,
-    altM: 30,
+    altMslM: 30,
     vxMs: 0,
     vyMs: 0,
     vzMs: 0,
     headingDeg: 0,
     armed: false,
+    airborne: false,
+    ghost: false,
+    stopLatched: false,
+    stopEpoch: 0,
+    returnAltM: null,
     guided: false,
     emergency: false,
     gpsOk: true,
@@ -192,7 +197,7 @@ describe("buildSwarmSlotRows", () => {
     const node = { deviceId: "ados-9", name: "Nine" } as FleetNodeEntry;
     const rows = buildSwarmSlotRows(
       [beacon(3)],
-      [{ slot: 9, deviceId: "ados-9" }],
+      [{ slot: 9, deviceId: "ados-9", returnAltM: null }],
       new Map([[9, node]]),
       NO_SUMMARIES,
       false,
@@ -226,7 +231,7 @@ describe("buildSwarmSlotRows", () => {
   it("renders a registered slot with no beacon and no paired node as one noBeacon row named by its registry device id", () => {
     const rows = buildSwarmSlotRows(
       [],
-      [{ slot: 14, deviceId: "whiskey-23" }],
+      [{ slot: 14, deviceId: "whiskey-23", returnAltM: null }],
       NO_NODES,
       NO_SUMMARIES,
       false,
@@ -249,7 +254,7 @@ describe("buildSwarmSlotRows", () => {
     } as CommandAgentSummary;
     const rows = buildSwarmSlotRows(
       [],
-      [{ slot: 14, deviceId: "whiskey-23" }],
+      [{ slot: 14, deviceId: "whiskey-23", returnAltM: null }],
       NO_NODES,
       new Map([["whiskey-23", summary]]),
       false,
@@ -261,8 +266,8 @@ describe("buildSwarmSlotRows", () => {
     const rows = buildSwarmSlotRows(
       [],
       [
-        { slot: 1, deviceId: "ados-1" },
-        { slot: 2, deviceId: "ados-2" },
+        { slot: 1, deviceId: "ados-1", returnAltM: null },
+        { slot: 2, deviceId: "ados-2", returnAltM: null },
       ],
       NO_NODES,
       NO_SUMMARIES,

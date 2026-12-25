@@ -12,6 +12,10 @@
  * and an unreachable node is simply retried on the next tick. Every reader of
  * one node shares one poll.
  *
+ * A drone reached only through its ground station's radio relay is read the
+ * same way with {@link useReachPluginList}, far less often: every read crosses
+ * the radio.
+ *
  * @license GPL-3.0-only
  */
 
@@ -21,6 +25,7 @@ import { startPoll } from "@/lib/poll";
 import { isDemoMode } from "@/lib/utils";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { PluginAgentClient } from "@/lib/agent/plugin-client";
+import { pluginClientForReach, type NodeAgentReach } from "@/lib/plugins/node-agent-reach";
 import type { PluginAgentManifestDetail } from "@/lib/agent/plugin-client-types";
 
 /** One install row as the agent lists it. */
@@ -28,6 +33,8 @@ export type NodePluginInstall = PluginAgentManifestDetail["install"];
 
 /** Fixed re-read interval for a node's install list. */
 export const NODE_PLUGIN_LIST_POLL_MS = 5_000;
+/** The same over a ground station's radio relay. */
+export const RELAY_PLUGIN_LIST_POLL_MS = 30_000;
 
 /** One polled node, alive while anything reads it. */
 interface ListEntry {
@@ -43,14 +50,17 @@ interface ListEntry {
 
 const entries = new Map<string, ListEntry>();
 
-function entryKey(agentUrl: string, apiKey: string): string {
-  return `${agentUrl}\n${apiKey}`;
+function entryKey({ hostUrl, apiKey, peerDeviceId }: NodeAgentReach): string {
+  return `${hostUrl}\n${apiKey}\n${peerDeviceId ?? ""}`;
 }
 
-async function readList(entry: ListEntry, agentUrl: string, apiKey: string): Promise<void> {
+async function readList(entry: ListEntry, reach: NodeAgentReach): Promise<void> {
+  const client = reach.peerDeviceId
+    ? pluginClientForReach(reach)
+    : new PluginAgentClient(reach.hostUrl, reach.apiKey);
   let installs: NodePluginInstall[];
   try {
-    ({ installs } = await new PluginAgentClient(agentUrl, apiKey).list());
+    ({ installs } = await client.list());
   } catch {
     // A failed read keeps the last answer; the next round retries.
     if (!entry.failed) {
@@ -67,12 +77,8 @@ async function readList(entry: ListEntry, agentUrl: string, apiKey: string): Pro
   for (const listener of entry.listeners) listener();
 }
 
-function subscribeList(
-  agentUrl: string,
-  apiKey: string,
-  listener: () => void,
-): () => void {
-  const key = entryKey(agentUrl, apiKey);
+function subscribeList(reach: NodeAgentReach, listener: () => void): () => void {
+  const key = entryKey(reach);
   let entry = entries.get(key);
   if (!entry) {
     const created: ListEntry = {
@@ -83,8 +89,8 @@ function subscribeList(
       stop: () => {},
     };
     created.stop = startPoll({
-      fn: () => readList(created, agentUrl, apiKey),
-      intervalMs: NODE_PLUGIN_LIST_POLL_MS,
+      fn: () => readList(created, reach),
+      intervalMs: reach.peerDeviceId ? RELAY_PLUGIN_LIST_POLL_MS : NODE_PLUGIN_LIST_POLL_MS,
     });
     entries.set(key, created);
     entry = created;
@@ -101,6 +107,20 @@ function subscribeList(
 
 const noopUnsubscribe = () => {};
 
+/** The install list read over `reach`. Null without one and until the node
+ * first answers. */
+export function useReachPluginList(reach: NodeAgentReach | null): NodePluginInstall[] | null {
+  const subscribe = useCallback(
+    (listener: () => void) => (reach ? subscribeList(reach, listener) : noopUnsubscribe),
+    [reach],
+  );
+  const getSnapshot = useCallback(
+    () => (reach ? (entries.get(entryKey(reach))?.rows ?? null) : null),
+    [reach],
+  );
+  return useSyncExternalStore(subscribe, getSnapshot, () => null);
+}
+
 /**
  * The install list `deviceId`'s LAN-paired agent reports. Null for no device,
  * in demo mode, for a node this browser holds no LAN pairing for, and until
@@ -112,20 +132,14 @@ export function useNodePluginList(
   const node = useLocalNodesStore((s) =>
     deviceId ? s.nodes.find((n) => n.deviceId === deviceId) : undefined,
   );
-  const agentUrl =
+  const hostUrl =
     deviceId && !isDemoMode() && node?.hostname && node.apiKey ? node.hostname : null;
-  const apiKey = agentUrl ? (node?.apiKey ?? "") : "";
-
-  const subscribe = useCallback(
-    (listener: () => void) =>
-      agentUrl ? subscribeList(agentUrl, apiKey, listener) : noopUnsubscribe,
-    [agentUrl, apiKey],
+  const apiKey = hostUrl ? (node?.apiKey ?? "") : "";
+  const reach = useMemo(
+    () => (hostUrl ? { hostUrl, apiKey, peerDeviceId: null } : null),
+    [hostUrl, apiKey],
   );
-  const getSnapshot = useCallback(
-    () => (agentUrl ? (entries.get(entryKey(agentUrl, apiKey))?.rows ?? null) : null),
-    [agentUrl, apiKey],
-  );
-  return useSyncExternalStore(subscribe, getSnapshot, () => null);
+  return useReachPluginList(reach);
 }
 
 /** What the LAN-paired nodes report. Empty in demo mode. */
@@ -140,8 +154,7 @@ const NO_LISTS: NodePluginLists = Object.freeze({ lists: {}, reading: [] });
 
 interface ListTarget {
   deviceId: string;
-  agentUrl: string;
-  apiKey: string;
+  reach: NodeAgentReach;
 }
 
 /** The last snapshot built per target set, so an unchanged poll hands back
@@ -153,7 +166,7 @@ const fleetSnapshots = new WeakMap<
 
 function readFleetSnapshot(targets: readonly ListTarget[]): NodePluginLists {
   const rows = targets.map((t) => {
-    const entry = entries.get(entryKey(t.agentUrl, t.apiKey));
+    const entry = entries.get(entryKey(t.reach));
     return entry?.rows ?? (entry?.failed ? "failed" : null);
   });
   const last = fleetSnapshots.get(targets);
@@ -181,13 +194,16 @@ export function useLanNodePluginLists(): NodePluginLists {
         ? []
         : nodes
             .filter((n) => n.hostname && n.apiKey)
-            .map((n) => ({ deviceId: n.deviceId, agentUrl: n.hostname, apiKey: n.apiKey })),
+            .map((n) => ({
+              deviceId: n.deviceId,
+              reach: { hostUrl: n.hostname, apiKey: n.apiKey, peerDeviceId: null },
+            })),
     [nodes],
   );
 
   const subscribe = useCallback(
     (listener: () => void) => {
-      const unsubscribes = targets.map((t) => subscribeList(t.agentUrl, t.apiKey, listener));
+      const unsubscribes = targets.map((t) => subscribeList(t.reach, listener));
       return () => {
         for (const unsubscribe of unsubscribes) unsubscribe();
       };

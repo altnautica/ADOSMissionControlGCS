@@ -20,6 +20,7 @@ import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/ag
 import { useSettingsStore } from "@/stores/settings-store";
 import { useToast } from "@/components/ui/toast";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
+import { requireSetupApplied } from "@/lib/agent/agent-client/setup";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -68,7 +69,7 @@ export function LcdThemeToggle({ nodeDeviceId }: { nodeDeviceId: string | null }
     setOptimistic(next);
     setPending(true);
     try {
-      await client.applySetup({ ui: { theme: next } });
+      requireSetupApplied(await client.applySetup({ ui: { theme: next } }), t("applyError"));
     } catch (err) {
       setOptimistic(null);
       toast(describeAgentError(err, t("applyError")), "error");

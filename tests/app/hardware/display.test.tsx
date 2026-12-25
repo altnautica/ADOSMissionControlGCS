@@ -31,7 +31,7 @@ vi.mock("idb-keyval", () => {
 
 const mockClient = {
   setDisplayPage: vi.fn().mockResolvedValue({ ok: true }),
-  applySetup: vi.fn().mockResolvedValue({ ok: true }),
+  applySetup: vi.fn().mockResolvedValue({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }),
   getConfig: vi.fn().mockResolvedValue({}),
   setConfigValue: vi.fn().mockResolvedValue({ status: "ok" }),
   startTouchCalibration: vi

@@ -61,6 +61,7 @@ export function PlanContextMenu({ planId, x, y, onClose, onPlanRenamed }: PlanCo
       : missionWireWaypoints(plan.waypoints, {
           transitAltM: plan.settings?.transitAltM ?? null,
           homeGroundElevation: plan.settings?.plannedHome?.groundAmsl,
+          vehicleClass: plan.settings?.vehicle?.vehicleClass,
         });
   };
   const exportOptions = () => currentExportOptions(isActivePlan ? undefined : plan.settings ?? {});

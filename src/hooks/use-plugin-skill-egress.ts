@@ -2,7 +2,7 @@
 
 /**
  * @module use-plugin-skill-egress
- * @description Polls a LAN-paired drone's installed plugins for their latest
+ * @description Polls the selected drone's installed plugins for their latest
  * published state and feeds it into the two GCS-side seams so the cockpit
  * Skill Bar state ring and a plugin's iframe both reflect the plugin's own
  * reported state, live.
@@ -22,8 +22,10 @@
  *      agent-state origin, which the plugin's iframe host on this drone
  *      forwards to the iframe (`ctx.events.subscribe(topic)`).
  *
- * Local-first only: the source hook is inert unless the operator is
- * signed out, not in demo, and holds a LAN key for the drone, so this hook
+ * A drone reached only through its ground station's radio relay is polled for
+ * the plugins that declare a flight skill, every {@link RELAY_POLL_INTERVAL_MS}:
+ * the Skill Bar then reads the plugin's true state there too. The source hook
+ * is inert in demo and for a drone this browser holds no path to, so this hook
  * polls only when there is a real agent to reach. It stops on unmount.
  *
  * @license GPL-3.0-only
@@ -33,6 +35,7 @@ import { useEffect, useRef } from "react";
 
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
 import { PluginAgentClient } from "@/lib/agent/plugin-client";
+import { pluginClientForReach, resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";
 import {
   agentStateOrigin,
   agentStatePayload,
@@ -49,6 +52,8 @@ import { holdReasonWord } from "@/lib/vision/target-format";
 
 /** How often to poll each plugin's published state, in ms. */
 export const POLL_INTERVAL_MS = 750;
+/** The same over a ground station's radio relay. */
+export const RELAY_POLL_INTERVAL_MS = 3000;
 
 /** Skill Bar badge per follow phase; empty = no badge. */
 const PHASE_BADGE: Readonly<Record<FollowPhase, string>> = {
@@ -160,9 +165,9 @@ function lockBadge(lock: string | undefined): string | undefined {
 }
 
 /**
- * Poll the selected drone's locally-installed plugins for their published
- * state and feed it to the Skill Bar store + the plugin event bus. No-op when
- * not local-first for the drone (the source hook returns null), in demo, or
+ * Poll the selected drone's installed plugins for their published state and
+ * feed it to the Skill Bar store + the plugin event bus. No-op when this
+ * browser has no path to the drone (the source hook returns null), in demo, or
  * when no drone is selected.
  *
  * @param droneId The selected drone's device id, or null/undefined.
@@ -184,6 +189,10 @@ export function usePluginSkillEgress(droneId: string | null | undefined): void {
     // Only poll when there is a drone and a local-first plugin set to read.
     if (!droneId || !localPlugins || localPlugins.length === 0) return;
 
+    // The source hook re-reads its rows when the relay changes.
+    const reach = resolveNodeAgentReach(droneId);
+    const relay = reach?.peerDeviceId ? reach : null;
+
     // The agent `ts_ms` last republished per drone, plugin and topic.
     const lastPublished = new Map<string, number>();
 
@@ -194,20 +203,22 @@ export function usePluginSkillEgress(droneId: string | null | undefined): void {
 
       await Promise.all(
         plugins.map(async (plugin) => {
-          // State egress polls the LAN agent that hosts the plugin; only an
-          // `agent`-kind bundle (a per-drone install) has one. A fleet /
-          // archive plugin has no agent to poll, so it is skipped here.
-          if (plugin.bundle?.kind !== "agent") return;
           // The topics this plugin's flight skills declare feed the Skill Bar.
           const skillTopics = new Set(
             plugin.flightSkills
               .map((s) => s.stateTopic)
               .filter((t): t is string => typeof t === "string" && t.length > 0),
           );
-          const client = new PluginAgentClient(
-            plugin.bundle.agentUrl,
-            plugin.bundle.apiKey,
-          );
+          // State comes from the agent that hosts the plugin: its own address,
+          // or the relay for a plugin with a skill to show. A fleet / archive
+          // plugin has no agent to poll, so it is skipped here.
+          const client =
+            plugin.bundle?.kind === "agent"
+              ? new PluginAgentClient(plugin.bundle.agentUrl, plugin.bundle.apiKey)
+              : relay && skillTopics.size > 0
+                ? pluginClientForReach(relay)
+                : null;
+          if (!client) return;
           const state = await client.getState(plugin.pluginId);
           if (signal.aborted || !state) return;
 
@@ -242,7 +253,7 @@ export function usePluginSkillEgress(droneId: string | null | undefined): void {
     };
 
     // The first sweep is immediate, so the bar lights up without a wait.
-    return startPoll({ fn: sweep, intervalMs: POLL_INTERVAL_MS });
+    return startPoll({ fn: sweep, intervalMs: relay ? RELAY_POLL_INTERVAL_MS : POLL_INTERVAL_MS });
     // Re-arm on drone switch or when the local plugin set changes identity
     // (the source hook memoizes its array). The refs carry the live values
     // between re-arms.

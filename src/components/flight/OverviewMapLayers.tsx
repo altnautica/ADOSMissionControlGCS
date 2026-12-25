@@ -14,6 +14,7 @@ import { Marker, Polyline, Popup, Tooltip } from "react-leaflet";
 import L from "leaflet";
 import { useTranslations } from "next-intl";
 import { MapFollower } from "@/components/map/MapFollower";
+import { VEHICLE_OUTLINE, vehicleKind, type VehicleKind } from "@/components/shared/vehicle-outline";
 import { useFreshTelemetry, useTelemetryLatest } from "@/hooks/use-telemetry-latest";
 import { knownRemainingPct } from "@/lib/battery";
 import { VEHICLE_ZOOM } from "@/lib/map-constants";
@@ -23,6 +24,7 @@ import type { DroneStatus, PositionData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { fleetFieldsEqual, selectFleet, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useGuidanceLine, useGuidancePathOptions } from "./use-guidance-line";
@@ -47,21 +49,24 @@ const STATUS_COLORS: Record<string, string> = {
 };
 const STATUS_COLOR_UNKNOWN = STATUS_COLORS.idle;
 const SELECTED_DRONE_COLOR = "var(--gcs-hud-green)";
+/** Where an aircraft was last heard: never the colour of a live one. */
+const LINK_LOST_COLOR = "var(--alt-status-error)";
 
 /** Heading step the marker icons are cached at; finer turns are not visible. */
 const ICON_HEADING_STEP_DEG = 5;
 const droneIconCache = new Map<string, L.DivIcon>();
 
 /**
- * SVG arrow icon for a drone marker, rotated by heading. Cached per heading
- * step, colour and size: a new icon object makes react-leaflet rebuild the
- * marker's DOM, which at telemetry rate across a fleet is the whole cost.
- * `color` is any CSS colour, including a `var(--token)`.
+ * SVG icon for a drone marker in its vehicle's outline, rotated by heading.
+ * Cached per heading step, colour, size and kind: a new icon object makes
+ * react-leaflet rebuild the marker's DOM, which at telemetry rate across a
+ * fleet is the whole cost. `color` is any CSS colour, including a
+ * `var(--token)`.
  */
-function droneIcon(heading: number, color: string, size: number): L.DivIcon {
+function droneIcon(heading: number, color: string, size: number, kind: VehicleKind): L.DivIcon {
   const step = Math.round(heading / ICON_HEADING_STEP_DEG) * ICON_HEADING_STEP_DEG;
   const bucket = ((step % 360) + 360) % 360;
-  const key = `${bucket}|${color}|${size}`;
+  const key = `${bucket}|${color}|${size}|${kind}`;
   let icon = droneIconCache.get(key);
   if (!icon) {
     icon = L.divIcon({
@@ -69,7 +74,7 @@ function droneIcon(heading: number, color: string, size: number): L.DivIcon {
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
       html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${bucket}deg)">
-      <polygon points="12,2 20,20 12,16 4,20" style="fill:${color};stroke:${color}" fill-opacity="0.9" stroke-width="1"/>
+      <path d="${VEHICLE_OUTLINE[kind]}" style="fill:${color};stroke:${color}" fill-opacity="0.9" stroke-width="1"/>
     </svg>`,
     });
     droneIconCache.set(key, icon);
@@ -100,6 +105,14 @@ function useVehiclePosition(): LatLon | null {
   return useMemo(() => (lat !== undefined && lon !== undefined ? [lat, lon] : null), [lat, lon]);
 }
 
+/** Where the selected vehicle was last heard, once its link is lost. */
+function useLostPosition(): PositionData | null {
+  const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
+  return useNodeRegistryStore((s) =>
+    selectedDroneId ? (s.nodes[selectedDroneId]?.lostLink?.lastPosition ?? null) : null,
+  );
+}
+
 /** A line from the vehicle along a bearing, in the operator's guidance style. */
 function GuidanceVector({ kind, from, bearing }: { kind: "hdg" | "trackWp" | "tgtHdg"; from: LatLon; bearing: number }) {
   const guide = useGuidanceLine(kind);
@@ -112,27 +125,38 @@ function GuidanceVector({ kind, from, bearing }: { kind: "hdg" | "trackWp" | "tg
   return guide.enabled ? <Polyline positions={line} pathOptions={pathOptions} /> : null;
 }
 
-/** The selected vehicle and its guidance lines; the map follows it when asked. */
+/** The selected vehicle and its guidance lines; the map follows it when asked.
+ * Once its link is lost it stays where it was last heard, marked as lost. */
 export function VehicleLayer({ follow }: { follow: boolean }) {
   const position = useVehiclePosition();
+  const lost = useLostPosition();
+  const lostAt = useMemo(() => (lost ? located(lost) : null), [lost]);
   const heading = useFreshTelemetry("position")?.heading ?? 0;
   const nav = useFreshTelemetry("navController");
+  const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
+  const frameType = useNodeRegistryStore((s) => {
+    const node = selectedDroneId ? s.nodes[selectedDroneId] : undefined;
+    return node?.fc.frameType ?? node?.lostLink?.frameType;
+  });
   return (
     <>
-      <MapFollower position={position} follow={follow} openZoom={VEHICLE_ZOOM} />
+      <MapFollower position={position ?? lostAt} follow={follow} openZoom={VEHICLE_ZOOM} />
+      {!position && lost && lostAt && (
+        <Marker position={lostAt} icon={droneIcon(lost.heading ?? 0, LINK_LOST_COLOR, 24, vehicleKind(frameType))} />
+      )}
       {position && (
         <>
           <GuidanceVector kind="hdg" from={position} bearing={heading} />
           {nav && <GuidanceVector kind="trackWp" from={position} bearing={nav.targetBearing} />}
           {nav && <GuidanceVector kind="tgtHdg" from={position} bearing={nav.navBearing} />}
-          <Marker position={position} icon={droneIcon(heading, SELECTED_DRONE_COLOR, 24)} />
+          <Marker position={position} icon={droneIcon(heading, SELECTED_DRONE_COLOR, 24, vehicleKind(frameType))} />
         </>
       )}
     </>
   );
 }
 
-const FLEET_LAYER_EQUAL = fleetFieldsEqual(["name", "status", "position", "battery"]);
+const FLEET_LAYER_EQUAL = fleetFieldsEqual(["name", "status", "position", "battery", "frameType", "fcLinkLost"]);
 
 /** Every other vehicle with a position, smaller and coloured by status. */
 export function FleetLayer({ labels }: { labels: boolean }) {
@@ -149,7 +173,9 @@ export function FleetLayer({ labels }: { labels: boolean }) {
         lat={position.lat}
         lon={position.lon}
         heading={position.heading ?? 0}
+        kind={vehicleKind(drone.frameType)}
         status={drone.status}
+        lostAt={drone.fcLinkLost ? position.timestamp : null}
         remaining={knownRemainingPct(drone.battery?.remaining)}
         label={labels}
       />
@@ -162,13 +188,18 @@ interface FleetMarkerProps {
   lat: number;
   lon: number;
   heading: number;
+  kind: VehicleKind;
   status: DroneStatus;
+  /** When the position was reported, once the link is lost; else null. */
+  lostAt: number | null;
   remaining: number | null;
   label: boolean;
 }
 
-const FleetMarker = memo(function FleetMarker({ name, lat, lon, heading, status, remaining, label }: FleetMarkerProps) {
-  const icon = droneIcon(heading, STATUS_COLORS[status] ?? STATUS_COLOR_UNKNOWN, 18);
+const FleetMarker = memo(function FleetMarker({ name, lat, lon, heading, kind, status, lostAt, remaining, label }: FleetMarkerProps) {
+  const t = useTranslations("flightMap");
+  const color = lostAt !== null ? LINK_LOST_COLOR : (STATUS_COLORS[status] ?? STATUS_COLOR_UNKNOWN);
+  const icon = droneIcon(heading, color, 18, kind);
   return (
     <Marker position={[lat, lon]} icon={icon}>
       {/* Its name on the map: another aircraft close by must not read as a
@@ -190,8 +221,8 @@ const FleetMarker = memo(function FleetMarker({ name, lat, lon, heading, status,
         >
           <strong>{name}</strong>
           <br />
-          {status}
-          {remaining !== null && ` | ${Math.round(remaining)}%`}
+          {lostAt !== null ? t("linkLost", { time: new Date(lostAt).toLocaleTimeString() }) : status}
+          {lostAt === null && remaining !== null && ` | ${Math.round(remaining)}%`}
         </div>
       </Popup>
     </Marker>
@@ -210,6 +241,7 @@ export function FixChips() {
   const t = useTranslations("flightMap");
   const gps = useFreshTelemetry("gps");
   const position = useVehiclePosition();
+  const lost = useLostPosition();
   const fresh = useFreshTelemetry("position");
   // Something was received but none of it is current: the link went quiet.
   const stale = useTelemetryLatest("position") !== undefined && fresh === undefined;
@@ -221,19 +253,32 @@ export function FixChips() {
         {t("gps", { fix, count: gps?.satellites ?? "--" })}
       </span>
       {!position && (
-        <span className={cn(MAP_CHIP, "px-2 py-1 font-semibold")} data-testid="map-no-position">
-          {stale ? t("positionStale") : t("noFix")}
+        <span
+          className={cn(MAP_CHIP, "px-2 py-1 font-semibold", lost && "text-status-error")}
+          data-testid="map-no-position"
+        >
+          {lost
+            ? t("linkLost", { time: new Date(lost.timestamp).toLocaleTimeString() })
+            : stale
+              ? t("positionStale")
+              : t("noFix")}
         </span>
       )}
     </>
   );
 }
 
+/** The vehicle's coordinates: where it is, or where it was last heard. */
 export function CoordinatesChip() {
-  const position = useVehiclePosition();
+  const live = useVehiclePosition();
+  const lost = useLostPosition();
+  const position = live ?? located(lost ?? undefined);
   if (!position) return <span />;
   return (
-    <span className={cn(MAP_CHIP, "px-2 py-1 tabular-nums")} data-testid="map-coordinates">
+    <span
+      className={cn(MAP_CHIP, "px-2 py-1 tabular-nums", !live && "text-status-error")}
+      data-testid="map-coordinates"
+    >
       {position[0].toFixed(6)}, {position[1].toFixed(6)}
     </span>
   );

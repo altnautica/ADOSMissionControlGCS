@@ -45,6 +45,7 @@ const BATTERY_TONE: Partial<Record<BatteryBand, StatTone>> = { warning: "warning
 
 export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTogglePause }: AgentFeedTileProps) {
   const t = useTranslations("commandFleet");
+  const tVideo = useTranslations("cockpit.video");
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
 
   const profile = tileEffProfile(agent);
@@ -69,7 +70,8 @@ export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTo
   const drawsAttitude =
     FC_PROFILES[profile] === true && (hasAttitude || agent.system.cpuPercent === null);
 
-  const playing = session.state === "connected";
+  const frozen = session.state === "frozen";
+  const playing = session.state === "connected" || frozen;
   const connecting = session.state === "connecting";
 
   // Why there is no picture, when the node is one that could have one.
@@ -129,7 +131,15 @@ export function AgentFeedTile({ agent, pinned, paused, onOpen, onTogglePin, onTo
             onRetry={session.retry}
           />
         </div>
-        {playing && (
+        {frozen && (
+          <p
+            role="status"
+            className="absolute inset-x-0 bottom-0 z-10 truncate bg-status-error/85 px-1.5 py-0.5 text-2xs font-semibold text-on-status"
+          >
+            {tVideo("frozenNoFrames")}
+          </p>
+        )}
+        {playing && !frozen && (
           <p className="absolute right-2 bottom-2 z-10 max-w-[60%] truncate rounded-sm bg-scrim/55 px-1.5 py-0.5 text-2xs text-text-secondary tabular-nums">
             {[reading(session.stats.fps || null, "fps"), reading(session.stats.bitrateKbps || null, "kbps")]
               .filter(Boolean)

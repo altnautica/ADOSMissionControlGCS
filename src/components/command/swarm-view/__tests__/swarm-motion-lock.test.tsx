@@ -14,6 +14,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import type { CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
+import { useSwarmBeaconStore } from "@/stores/swarm-beacon-store";
 import type { SwarmSlotRow } from "../swarm-rows";
 
 const LOCKED = /Formation and flocking are locked/;
@@ -79,7 +80,10 @@ beforeEach(() => {
   h.toast.mockReset();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useSwarmBeaconStore.getState().clear();
+});
 
 describe("swarm motion lock", () => {
   it.each([
@@ -150,6 +154,13 @@ describe("swarm resume", () => {
     fireEvent.click(resume()[0]);
     fireEvent.click(resume().at(-1)!);
     await waitFor(() => expect(h.toast).toHaveBeenCalledWith(expect.stringContaining("Bravo: Not armed"), "warning"));
+  });
+
+  it("is disabled while the fleet-wide stop holds, and says to resume the whole swarm", () => {
+    useSwarmBeaconStore.setState({ swarmStop: { latched: true, epoch: 3 } });
+    renderBar([1, 2]);
+    expect(resume()[0]).toBeDisabled();
+    expect(resume()[0]).toHaveAttribute("title", expect.stringMatching(/Resume the whole swarm first/));
   });
 
   it("is disabled when no selected drone can be reached", () => {

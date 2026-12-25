@@ -117,7 +117,7 @@ export function SystemTab({
     calibration: () => <CalibrationLauncher />,
     region: () => <RegulatoryRegionPanel nodeDeviceId={nodeDeviceId} relayReach={relayReach} />,
     accessPin: () => <DashboardAccessPinCard nodeDeviceId={nodeDeviceId} />,
-    fleetNetwork: () => <FleetNetworkPanel />,
+    fleetNetwork: () => <FleetNetworkPanel nodeDeviceId={nodeDeviceId} />,
     adapterStability: () => <AdapterStabilityCard nodeDeviceId={nodeDeviceId} />,
   };
   const ids = SYSTEM_LAYOUT.flat(2).filter((id) => present[id]);

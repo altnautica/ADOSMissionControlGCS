@@ -73,7 +73,7 @@ const stubClient: AgentConfigClient = {
   setConfigValue: async () => ({}),
   setConfigValues: async () => ({}),
   getConfigSchema: async () => ({}),
-  applySetup: async () => ({ overall: true, sections: {}, rolled_back: [] }),
+  applySetup: async () => ({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }),
 };
 
 beforeEach(() => {

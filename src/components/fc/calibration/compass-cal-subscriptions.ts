@@ -35,7 +35,7 @@ export function subscribeCompassCalibration(
     const failed = [...prev.compassResults].find(([, r]) => r.calStatus >= 5);
     if (results.some((r) => r.calStatus === 4)) {
       // At least one compass produced good offsets — let the operator accept/save them.
-      useDiagnosticsStore.getState().logCalibration(calType, "success");
+      useDiagnosticsStore.getState().logCalibration(calType, "success", manager.drone);
       return {
         ...prev,
         status: "waiting_accept",
@@ -46,7 +46,7 @@ export function subscribeCompassCalibration(
     }
     if (failed) {
       const { message, fixes } = magCalFailure(manager.words, failed[0], failed[1].calStatus);
-      useDiagnosticsStore.getState().logCalibration(calType, "failed");
+      useDiagnosticsStore.getState().logCalibration(calType, "failed", manager.drone);
       return {
         ...prev,
         status: "cal_warning",
@@ -55,7 +55,7 @@ export function subscribeCompassCalibration(
         failureFixes: fixes,
       };
     }
-    useDiagnosticsStore.getState().logCalibration(calType, "failed");
+    useDiagnosticsStore.getState().logCalibration(calType, "failed", manager.drone);
     return {
       ...prev,
       status: "error",
@@ -141,7 +141,7 @@ export function subscribeCompassCalibration(
           const allDone = Array.from(prev.compassProgress.keys()).every((id) => cr.has(id));
           if (allDone || prev.compassProgress.size === 0) {
             cleanupSubs(manager, calType);
-            useDiagnosticsStore.getState().logCalibration(calType, "success", {
+            useDiagnosticsStore.getState().logCalibration(calType, "success", manager.drone, {
               offsets: { ofsX, ofsY, ofsZ },
               fitness,
               compassId,
@@ -164,7 +164,7 @@ export function subscribeCompassCalibration(
           const failure = magCalFailure(manager.words, compassId, calStatus);
           const partly = passedIds.length > 0;
           cleanupSubs(manager, calType);
-          useDiagnosticsStore.getState().logCalibration(calType, "failed", {
+          useDiagnosticsStore.getState().logCalibration(calType, "failed", manager.drone, {
             offsets: { ofsX, ofsY, ofsZ },
             fitness,
             compassId,

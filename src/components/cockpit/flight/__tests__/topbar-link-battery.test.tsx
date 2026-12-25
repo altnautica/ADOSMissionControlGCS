@@ -19,6 +19,7 @@ import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import { specString } from "@/lib/cockpit/spec-strings";
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import { useDroneStore } from "@/stores/drone-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useFlightSheetStore } from "../flight-sheet";
 import { BatteryCell, LinkCell, linkAgeView } from "../TopBarCells";
@@ -138,6 +139,18 @@ describe("link age", () => {
     useDroneStore.setState({ lastHeartbeat: Date.now() } as never);
     renderWithIntl(<LinkCell droneId={DRONE} detail inMenu />);
     expect(screen.getByTestId("fs-link-rssi").textContent).toBe("RSSI -61");
+  });
+
+  it("reads lost at once when the session closed by itself, however recent the last frame", () => {
+    const at = Date.now();
+    const registry = useNodeRegistryStore.getState();
+    registry.attachFc(DRONE, DRONE);
+    registry.noteLostLink(DRONE, { at, armedAtLoss: true, lastPosition: null, lastHeartbeat: at, name: DRONE });
+    useDroneStore.setState({ lastHeartbeat: at } as never);
+    renderWithIntl(<LinkCell droneId={DRONE} detail />);
+    expect(screen.getByTestId("fs-link").getAttribute("data-link-state")).toBe("lost");
+    expect(screen.getByTestId("fs-link-icon").getAttribute("data-severity")).toBe("critical");
+    registry.clear();
   });
 });
 

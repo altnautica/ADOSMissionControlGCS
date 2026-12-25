@@ -44,7 +44,7 @@ function flyTick(protocol: MockProtocol, lat: number) {
     },
     pos: { lat, lon: 77.6, alt: 40, heading: 90 },
     roll: 4, pitch: -2, headingDelta: 1, battery: 81, speed: 8, climbRate: 0,
-    pathIndex: 0, currentWaypointIdx: 0, pathProgress: 0.5, segmentDistances: [100],
+    pathIndex: 0, currentWaypointIdx: 0, missionSeq: 1, pathProgress: 0.5, segmentDistances: [100],
     statusMessageTick: 0, rcChannels: Array(16).fill(1500),
   });
 }

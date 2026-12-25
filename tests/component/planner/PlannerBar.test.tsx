@@ -31,6 +31,7 @@ import { useClockStore } from "@/stores/clock-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import type { DroneManagerState } from "@/stores/drone-manager-state";
 import { useMissionStore } from "@/stores/mission-store";
+import { useMissionUploadProgressStore } from "@/stores/mission-upload-progress-store";
 import { useLaunchRequestStore } from "@/stores/launch-request-store";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -273,12 +274,13 @@ describe("PlannerBar overflow menu", () => {
 
 describe("PlannerBar upload progress, failure and fly", () => {
   afterEach(() => {
-    useMissionStore.setState({ uploadProgress: null, uploadError: null, uploadErrorCode: null });
+    useMissionStore.setState({ uploadError: null, uploadErrorCode: null });
+    useMissionUploadProgressStore.setState({ progress: null });
     useLaunchRequestStore.setState({ pending: null });
   });
 
   it("counts the items the drone has taken while the upload runs", () => {
-    useMissionStore.setState({ uploadProgress: { sent: 3, total: 12 } });
+    useMissionUploadProgressStore.setState({ progress: { sent: 3, total: 12 } });
     renderBar({ p: makePlanner({ uploadState: "uploading" }) });
     expect(screen.getByRole("button", { name: /Uploading 3\/12/ })).toBeInTheDocument();
   });

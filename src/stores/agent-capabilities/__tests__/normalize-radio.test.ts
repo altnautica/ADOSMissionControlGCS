@@ -192,16 +192,6 @@ describe("normalizeRadio adapter injection status", () => {
     expect(radio!.adapterChipset).toBeNull();
     expect(radio!.adapterInjectionOk).toBeNull();
   });
-
-  it("falls back to the top-level wfbAdapter* keys when nested ones are absent", () => {
-    const radio = normalizeRadio({
-      state: "connected",
-      wfbAdapterChipset: "RTL8812EU",
-      wfbAdapterInjectionOk: false,
-    });
-    expect(radio!.adapterChipset).toBe("RTL8812EU");
-    expect(radio!.adapterInjectionOk).toBe(false);
-  });
 });
 
 describe("normalizeRadio link diagnosis", () => {
@@ -212,6 +202,7 @@ describe("normalizeRadio link diagnosis", () => {
       "jammed",
       "healthy",
       "searching",
+      "no_peer",
     ] as const) {
       const radio = normalizeRadio({ state: "connected", linkDiag: diag });
       expect(radio!.linkDiag).toBe(diag);

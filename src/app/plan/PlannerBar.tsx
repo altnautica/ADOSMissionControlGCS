@@ -24,6 +24,7 @@ import { buildFenceElements } from "@/lib/geofence-elements";
 import { useGeofenceStore } from "@/stores/geofence-store";
 import { useRallyStore } from "@/stores/rally-store";
 import { useMissionStore } from "@/stores/mission-store";
+import { useMissionUploadProgressStore } from "@/stores/mission-upload-progress-store";
 import { usePlannerStore } from "@/stores/planner-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useVehicleOptions } from "./use-vehicle-options";
@@ -110,7 +111,7 @@ export function PlannerBar({ p, hasDrone, showGeofence, showRally, shareIo, onOp
   const status = useMissionUploadStatus();
   const uploadError = useMissionStore((s) => s.uploadError);
   const uploadErrorCode = useMissionStore((s) => s.uploadErrorCode);
-  const uploadProgress = useMissionStore((s) => s.uploadProgress);
+  const uploadProgress = useMissionUploadProgressStore((s) => s.progress);
   const uploadFailure = useDescribeUploadFailure()(uploadErrorCode, uploadError);
   const targetDroneId = useDroneManager((s) => s.selectedDroneId);
   const sending = p.uploadState === "uploading";

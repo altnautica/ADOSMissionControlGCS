@@ -11,7 +11,7 @@ import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useClockStore } from "@/stores/clock-store";
 import { useClockTick } from "@/lib/agent/freshness";
 import type {
-  RadioLinkState,
+  RadioLinkWord,
   RadioTopology,
   RadioPeerLink,
   RadioHopState,
@@ -56,14 +56,12 @@ export function useRadioReadings(
       ? (statusValue ?? lanValue ?? null)
       : (lanValue ?? statusValue ?? null);
 
-  const linkState: RadioLinkState =
+  const linkState: RadioLinkWord =
     source.statusWinsShared && statusRadio?.state
-      ? (statusRadio.state as RadioLinkState)
+      ? statusRadio.state
       : lan?.rssi_dbm != null
         ? "connected"
-        : statusRadio?.state
-          ? (statusRadio.state as RadioLinkState)
-          : "disconnected";
+        : (statusRadio?.state ?? "disconnected");
   // Unknown until a fresh radio row reports it: no chip and no brownout
   // warning are raised on a guessed bus-powered topology.
   const topology: RadioTopology | null = statusRadio?.topology

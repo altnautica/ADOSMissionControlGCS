@@ -46,6 +46,15 @@ import {
   type DemoSwarmSlot,
 } from "./swarm-fleet";
 import { formationOffsets, offsetLatLon } from "./swarm-formations";
+import { demoSwarmStop } from "./swarm-stop";
+
+/** The demo return heights, layered by slot so no two returns meet. */
+const RETURN_BASE_M = 30;
+const RETURN_STEP_M = 5;
+const returnAltM = (slot: number): number => RETURN_BASE_M + (slot - 1) * RETURN_STEP_M;
+
+/** Above this a simulated drone is off the ground, metres. */
+const AIRBORNE_MIN_M = 1;
 
 /** The currently-hero device id. Exclusive by construction — one variable, so
  * two heroes are unrepresentable. Defaults to the leader (slot 1). */
@@ -200,6 +209,8 @@ function buildNeighborRow(
   const ageMs = slot === OFFLINE_SLOT ? 4200 : 120 + ((slot * 37) % 300);
   const rssiDbm = WEAK_RSSI_BY_SLOT[slot] ?? -45 - ((slot * 7) % 26);
   const { vx, vy, vz } = nedVelocity(position);
+  const stop = demoSwarmStop(deviceId);
+  const airborne = armed && (position.relativeAlt ?? 0) > AIRBORNE_MIN_M;
 
   // A beacon without a GPS fix publishes no position, as the agent does.
   const fix = (value: number): number | null => (gpsOk ? value : null);
@@ -209,12 +220,19 @@ function buildNeighborRow(
     seq_ms: (slot * 1000 + nowMs) % 65536,
     lat: fix(position.lat),
     lon: fix(position.lon),
-    alt_m: fix(position.alt),
+    alt_msl_m: fix(position.alt),
     vx_ms: fix(vx),
     vy_ms: fix(vy),
     vz_ms: vz === null ? null : fix(vz),
     heading_deg: fix(position.heading ?? 0),
     armed,
+    airborne,
+    ghost: airborne && slot === OFFLINE_SLOT,
+    stop_latched: stop.latched,
+    stop_epoch: stop.epoch,
+    return_alt_m: returnAltM(slot),
+    behaviour: mode,
+    table_hash: null,
     guided,
     emergency,
     gps_ok: gpsOk,
@@ -237,9 +255,11 @@ export function demoSwarmNeighborsPayload(nowMs: number): Record<string, unknown
     default_spacing?: unknown;
   };
 
-  // A locked mode runs as hold, as on a node.
-  const mode: SwarmCommandMode =
-    SWARM_COMMAND_MODES.find((m) => m === swarm.mode && !swarmModeLocked(m, swarm.experimental_motion)) ?? "hold";
+  const stop = demoSwarmStop(null);
+  // A locked mode runs as hold, as on a node, and so does a stopped swarm.
+  const mode: SwarmCommandMode = stop.latched
+    ? "hold"
+    : SWARM_COMMAND_MODES.find((m) => m === swarm.mode && !swarmModeLocked(m, swarm.experimental_motion)) ?? "hold";
   const formation: SwarmFormation = (
     SWARM_FORMATIONS as readonly unknown[]
   ).includes(swarm.default_formation)
@@ -260,6 +280,9 @@ export function demoSwarmNeighborsPayload(nowMs: number): Record<string, unknown
     fleet_id: 1,
     slot: 0,
     slot_conflict: false,
+    swarm_stop: stop,
+    directive: null,
+    own: null,
     neighbors,
     counters: {
       beacons_tx: 0,
@@ -269,9 +292,10 @@ export function demoSwarmNeighborsPayload(nowMs: number): Record<string, unknown
       beacons_stale_dropped: cumulativeStaleDropped,
       beacons_replayed: 0,
       beacons_slot_conflict: 0,
-      neighbors_now: BEACON_SLOTS.length,
+      neighbors_now: neighbors.filter((n) => n.ghost !== true).length,
+      ghosts_now: neighbors.filter((n) => n.ghost === true).length,
     },
-    slots: BEACON_SLOTS.map((s) => ({ slot: s.slot, device_id: s.deviceId })),
+    slots: BEACON_SLOTS.map((s) => ({ slot: s.slot, device_id: s.deviceId, return_alt_m: returnAltM(s.slot) })),
     radio: { open: true, iface: "wlan1" },
   };
 }

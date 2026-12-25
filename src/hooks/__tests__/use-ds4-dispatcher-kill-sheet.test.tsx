@@ -29,7 +29,7 @@ import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
 import { useInputStore } from "@/stores/input-store";
 import { useSkillConfirmStore } from "@/stores/skill-confirm-store";
-import { requestStop } from "@/components/cockpit/flight/FlightTopBar";
+import { requestStop } from "@/components/cockpit/flight/request-stop";
 import type { ProtocolCapabilities } from "@/lib/protocol/types";
 
 const DRONE = "pad-drone";

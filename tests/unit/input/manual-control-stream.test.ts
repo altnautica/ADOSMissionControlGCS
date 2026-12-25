@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const sendManualControl = vi.fn();
+const releaseManualControl = vi.fn();
 /**
  * `manualControlHz` is a gate as much as a cadence: the stream reads it and
  * sends nothing at 0, which is what an MSP link reports when its flight
@@ -21,6 +22,7 @@ const sendManualControl = vi.fn();
 const protocol = {
   isConnected: true,
   sendManualControl,
+  releaseManualControl,
   manualControlHz: 50,
   getCapabilities() {
     return { manualControlHz: protocol.manualControlHz };
@@ -74,7 +76,8 @@ function allowEverything() {
 describe('manual-control stream gating', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    sendManualControl.mockClear();
+    sendManualControl.mockReset();
+    releaseManualControl.mockClear();
     navigator.getGamepads = () => [fakePad()] as unknown as ReturnType<Navigator['getGamepads']>;
     useInputStore.getState().resetInput();
     useInputStore.getState().setManualControlEnabled(false);
@@ -193,5 +196,76 @@ describe('manual-control stream gating', () => {
     expect(sendManualControl).toHaveBeenCalled();
     const throttle = sendManualControl.mock.calls[0][2];
     expect(throttle).toBe(0);
+  });
+
+  /** Keep a fresh stick sample coming while time passes, as the reader does. */
+  function fly(ms: number) {
+    for (let t = 0; t < ms; t += 20) {
+      useInputStore.getState().setAxes([0, 0, 0, 0]);
+      vi.advanceTimersByTime(20);
+    }
+  }
+
+  it('releases the sticks three times on every allowed-to-blocked edge', () => {
+    startManualControlStream();
+    allowEverything();
+    useDroneStore.getState().setFlightMode('AUTO');
+    fly(100);
+    // Nothing was ever sent, so there is nothing to release.
+    expect(releaseManualControl).not.toHaveBeenCalled();
+
+    for (let edge = 1; edge <= 2; edge++) {
+      useDroneStore.getState().setFlightMode('LOITER');
+      sendManualControl.mockClear();
+      fly(100);
+      expect(sendManualControl).toHaveBeenCalled();
+      expect(releaseManualControl).toHaveBeenCalledTimes(3 * (edge - 1));
+
+      useDroneStore.getState().setFlightMode('AUTO');
+      fly(200);
+      expect(releaseManualControl).toHaveBeenCalledTimes(3 * edge);
+    }
+  });
+
+  it('releases the sticks when the stream stops and when the tab is hidden', () => {
+    startManualControlStream();
+    allowEverything();
+    fly(60);
+    stopManualControlStream();
+    expect(releaseManualControl).toHaveBeenCalledTimes(3);
+
+    const spy = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    try {
+      startManualControlStream();
+      fly(60);
+      spy.mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(releaseManualControl).toHaveBeenCalledTimes(6);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('skips a frame on one slow read and releases once the reader is gone', () => {
+    startManualControlStream();
+    allowEverything();
+    fly(60);
+    vi.advanceTimersByTime(100);
+    expect(releaseManualControl).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    expect(releaseManualControl).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps streaming after one send throws', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    sendManualControl.mockImplementationOnce(() => {
+      throw new Error('send backlog full');
+    });
+    startManualControlStream();
+    allowEverything();
+    fly(100);
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(sendManualControl.mock.calls.length).toBeGreaterThan(2);
+    logged.mockRestore();
   });
 });

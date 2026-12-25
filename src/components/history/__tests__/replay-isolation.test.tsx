@@ -38,7 +38,7 @@ vi.mock("@/components/history/ReplayPlaybackBar", () => ({ ReplayPlaybackBar: ()
 
 import { useDroneManager } from "@/stores/drone-manager";
 import { useTelemetryStore } from "@/stores/telemetry-store";
-import { useTrailStore } from "@/stores/trail-store";
+import { REPLAY_TRAIL_ID, useTrailStore } from "@/stores/trail-store";
 import {
   loadPlayback,
   unloadPlayback,
@@ -88,12 +88,16 @@ function manageArmedVehicle(): void {
 
 function pushLiveSample(): void {
   useTelemetryStore.getState().pushPosition(LIVE);
-  useTrailStore.getState().pushPoint(LIVE.lat, LIVE.lon, LIVE.relativeAlt);
+  useTrailStore.getState().pushPoint("d1", LIVE.lat, LIVE.lon, LIVE.relativeAlt);
+}
+
+function trailLats(id: string): number[] | undefined {
+  return useTrailStore.getState().trails.get(id)?.points.map((p) => p.lat);
 }
 
 function expectLiveUntouched(): void {
   expect(useTelemetryStore.getState().position.latest()).toEqual(LIVE);
-  expect(useTrailStore.getState()._ring.toArray().map((p) => p.lat)).toEqual([LIVE.lat]);
+  expect(trailLats("d1")).toEqual([LIVE.lat]);
 }
 
 /** Load and pause a recording with no vehicle managed, then bring the armed vehicle up. */
@@ -102,7 +106,7 @@ async function pausedReplayThenVehicle(): Promise<void> {
   play();
   pause();
   useTelemetryStore.getState().clear();
-  useTrailStore.getState().clear();
+  useTrailStore.getState().clearAll();
   manageArmedVehicle();
   pushLiveSample();
 }
@@ -113,7 +117,7 @@ beforeEach(() => {
   recorder.loadRecordingFrames.mockResolvedValue(FRAMES.map((f) => ({ ...f })));
   manager.setState({ drones: new Map(), selectedDroneId: null });
   useTelemetryStore.getState().clear();
-  useTrailStore.getState().clear();
+  useTrailStore.getState().clearAll();
 });
 
 afterEach(() => {
@@ -173,14 +177,14 @@ describe("replay surfaces", () => {
   it("rebuilds the map trail from every replayed position up to a seek point", async () => {
     await loadPlayback("rec-1");
     seek(1000);
-    expect(useTrailStore.getState()._ring.toArray().map((p) => p.lat)).toEqual([12.9, 12.91, 12.92]);
+    expect(trailLats(REPLAY_TRAIL_ID)).toEqual([12.9, 12.91, 12.92]);
   });
 
   it("extends the map trail as playback runs", async () => {
     await loadPlayback("rec-1");
     play();
     vi.advanceTimersByTime(1200);
-    expect(useTrailStore.getState()._ring.toArray().map((p) => p.lat)).toEqual([12.9, 12.91, 12.92]);
+    expect(trailLats(REPLAY_TRAIL_ID)).toEqual([12.9, 12.91, 12.92]);
   });
 
   it("redraws the telemetry panel as playback pushes samples", async () => {

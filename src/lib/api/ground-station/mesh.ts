@@ -19,6 +19,7 @@ import type {
   RoleInfo,
 } from "./types";
 import { gsRequest, type RequestContext } from "./request";
+import { MESH_COMMAND_TIMEOUT_MS } from "@/lib/agent/agent-client/timeout";
 import { withForceQuery, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import { subscribeWebSocket } from "./ws";
 
@@ -37,10 +38,12 @@ export function setRole(
   role: GroundStationRole,
   opts?: ArmedOverrideOptions,
 ): Promise<RoleInfo> {
-  return gsRequest<RoleInfo>(ctx, "/api/v1/ground-station/role", {
-    method: "PUT",
-    body: JSON.stringify(opts?.force ? { role, force: true } : { role }),
-  });
+  return gsRequest<RoleInfo>(
+    ctx,
+    "/api/v1/ground-station/role",
+    { method: "PUT", body: JSON.stringify(opts?.force ? { role, force: true } : { role }) },
+    MESH_COMMAND_TIMEOUT_MS,
+  );
 }
 
 // --- Mesh health and topology ---
@@ -180,10 +183,12 @@ export function requestJoin(
   ctx: RequestContext,
   req: PairJoinRequest,
 ): Promise<PairJoinResult> {
-  return gsRequest<PairJoinResult>(ctx, "/api/v1/ground-station/pair/join", {
-    method: "POST",
-    body: JSON.stringify(req),
-  });
+  return gsRequest<PairJoinResult>(
+    ctx,
+    "/api/v1/ground-station/pair/join",
+    { method: "POST", body: JSON.stringify(req) },
+    MESH_COMMAND_TIMEOUT_MS,
+  );
 }
 
 // --- Mesh events ---

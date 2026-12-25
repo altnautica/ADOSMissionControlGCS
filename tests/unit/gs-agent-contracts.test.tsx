@@ -85,7 +85,7 @@ describe("service restart", () => {
   });
 
   it("restarts everything through the supervisor route", async () => {
-    const fetchMock = stubFetch({ ok: true, message: "ados-supervisor restart scheduled" });
+    const fetchMock = stubFetch({ ok: true, message: "agent restart scheduled" });
     await restartSupervisor(CTX);
     expect(fetchMock).toHaveBeenCalledWith(
       "http://192.168.1.50:8080/api/v1/system/restart-supervisor",

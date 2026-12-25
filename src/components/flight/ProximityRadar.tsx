@@ -16,12 +16,13 @@
 import { useState, type KeyboardEvent } from "react";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { useTelemetryStore } from "@/stores/telemetry-store";
-import { useTelemetryVersion } from "@/hooks/use-telemetry-latest";
+import { useTelemetryLatest } from "@/hooks/use-telemetry-latest";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { useNavStateEntry } from "@/hooks/use-nav-feed";
 import { useCockpitWidthClass } from "@/hooks/use-cockpit-width-class";
 import { useClockTick } from "@/lib/agent/freshness";
 import { freshOnly } from "@/lib/telemetry/freshness";
+import { obstacleReference } from "@/lib/telemetry/obstacle-sweep";
 import { cycleRadarScale, type RadarScaleSetting } from "@/lib/nav/radar-geometry";
 import {
   RADAR_SIZE_BY_CLASS,
@@ -42,21 +43,22 @@ interface ProximityRadarProps {
 }
 
 export function ProximityRadar({ droneId = null, size }: ProximityRadarProps) {
-  // The OBSTACLE_DISTANCE ring keeps its last sample forever: the telemetry
-  // version says new data arrived and the clock tick says time passed, which
-  // is the only signal after a link loss. Both re-run the freshness checks below.
-  useTelemetryVersion();
+  // The OBSTACLE_DISTANCE ring keeps its last sample forever: a new sample says
+  // new data arrived and the clock tick says time passed, which is the only
+  // signal after a link loss. Both re-run the freshness checks below.
+  const obstacle = useTelemetryLatest("obstacle");
   useClockTick();
   const widthClass = useCockpitWidthClass();
   const scan = useNavStreamStore((s) => (droneId ? s.byDrone[droneId]?.scan : undefined));
   const nav = useNavStateEntry(droneId);
+  // The heading matters only when north-aligned sectors are turned under a scan.
+  const turned = scan !== undefined && obstacle !== undefined && obstacleReference(obstacle) === "north";
+  const attitude = useTelemetryStore((s) => (turned ? s.attitude.latest() : undefined));
   const [setting, setSetting] = useState<RadarScaleSetting>("auto");
 
   const dialSize = size ?? RADAR_SIZE_BY_CLASS[widthClass];
-  const telemetry = useTelemetryStore.getState();
-  const obstacle = telemetry.obstacle.latest();
   const now = Date.now();
-  const yawDeg = freshOnly(telemetry.attitude.latest(), now)?.yaw ?? null;
+  const yawDeg = freshOnly(attitude, now)?.yaw ?? null;
   const lowPower =
     typeof window !== "undefined" &&
     radarLowPower(window.location.search, document.documentElement.dataset.power);
@@ -134,11 +136,18 @@ export function ProximityRadar({ droneId = null, size }: ProximityRadarProps) {
             )}
           </g>
         ))}
-        <g fill="var(--hud-ink)" fillOpacity={0.75}>
-          {model.dots.map((d, i) => (
-            <circle key={i} cx={d.x} cy={d.y} r={1.5} data-dot="" />
-          ))}
-        </g>
+        {model.dots.length > 0 && (
+          // One path: a zero-length stroke with round caps is a dot.
+          <path
+            d={model.dots.map((d) => `M${d.x} ${d.y}h0`).join("")}
+            fill="none"
+            stroke="var(--hud-ink)"
+            strokeOpacity={0.75}
+            strokeWidth={3}
+            strokeLinecap="round"
+            data-dots=""
+          />
+        )}
         <circle cx={c} cy={c} r={Math.max(2, inner / 5)} fill="var(--hud-primary)" />
         {model.rings.map((ring) => (
           <text

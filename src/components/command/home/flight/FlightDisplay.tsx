@@ -10,13 +10,15 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Compass, Video, VideoOff } from "lucide-react";
 import { VideoFeedCard } from "@/components/command/shared/VideoFeedCard";
+import { VideoDiagnosisDialog } from "@/components/command/video-diagnosis";
 import { useDemoFeedPlaying } from "@/components/cockpit/CockpitDemoStream";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { batteryBand, useBatteryThresholds } from "@/lib/battery-bands";
+import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { cn } from "@/lib/utils";
 import { useNodeHomePrefs, useNodeHomeStore } from "@/stores/node-home-store";
 import { useTelemetryStore } from "@/stores/telemetry-store";
@@ -68,6 +70,8 @@ export function FlightDisplay({ droneId, profile, hasVideo }: {
   hasVideo: boolean;
 }) {
   const t = useTranslations("nodeHome.flight");
+  const tFeed = useTranslations("command.videoFeedCard");
+  const [diagnosing, setDiagnosing] = useState(false);
   const horizon = useNodeHomePrefs(profile).horizon === true;
   const demoFeed = useDemoFeedPlaying(droneId);
   const streaming = useVideoStore((s) => s.isStreaming);
@@ -147,10 +151,20 @@ export function FlightDisplay({ droneId, profile, hasVideo }: {
         className="pointer-events-none absolute inset-0 h-full w-full"
       />
       {hasVideo && !horizon && !picture && (
-        <span className="absolute left-1/2 top-[calc(var(--strip-top,0px)+0.375rem)] flex -translate-x-1/2 items-center gap-1 rounded bg-scrim/70 px-1.5 py-0.5 text-2xs text-text-secondary">
+        // The picture's own buttons are hidden with it, so this one opens the check.
+        <button
+          type="button"
+          onClick={() => setDiagnosing(true)}
+          className="focus-ring absolute left-1/2 top-[calc(var(--strip-top,0px)+0.375rem)] flex -translate-x-1/2 items-center gap-1 rounded bg-scrim/70 px-1.5 py-0.5 text-2xs text-text-secondary transition-colors hover:text-text-primary"
+        >
           <VideoOff size={11} aria-hidden />
-          {t("noVideo")}
-        </span>
+          <span>{t("noVideo")}</span>
+          <span aria-hidden>·</span>
+          <span className="underline underline-offset-2">{tFeed("diagnose")}</span>
+        </button>
+      )}
+      {diagnosing && (
+        <VideoDiagnosisDialog deviceId={deviceIdFromNodeId(droneId) ?? droneId} onClose={() => setDiagnosing(false)} />
       )}
     </div>
   );

@@ -39,7 +39,7 @@ import {
   type ConfigAccess,
   type PairingRecords,
 } from "@/lib/agent/config-access";
-import { configWriteFailure } from "@/lib/agent/config-write";
+import { configNotApplied, configWriteFailure } from "@/lib/agent/config-write";
 import { AgentHttpError, describeAgentError } from "@/lib/agent/agent-client/transport";
 
 /** Everything the per-node transport resolution needs, captured so the
@@ -147,8 +147,8 @@ export async function writeConfigForNodes(
           // and 500 with `persisted: false` when it could not write its config
           // file; the transports hand both back as results. A fleet directive
           // that lands on 19 of 24 nodes must be reported as a failure on the
-          // other five.
-          const failure = configWriteFailure(res);
+          // other five, and so must a value a node stored but could not apply.
+          const failure = configWriteFailure(res) ?? configNotApplied(res);
           if (failure) {
             return { deviceId, mode: access.mode, ok: false, error: failure };
           }

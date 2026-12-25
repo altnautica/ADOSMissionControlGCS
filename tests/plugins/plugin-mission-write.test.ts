@@ -50,7 +50,11 @@ vi.mock("@/stores/node-registry", () => ({
     }),
   },
 }));
-const mission = vi.hoisted(() => ({ setWaypoints: vi.fn(), uploadMission: vi.fn(async () => true) }));
+const mission = vi.hoisted(() => ({
+  setWaypoints: vi.fn(),
+  uploadMission: vi.fn(async () => true),
+  transitAltM: null as number | null,
+}));
 vi.mock("@/stores/mission-store", () => ({ useMissionStore: { getState: () => mission } }));
 
 import { buildMissionWriteHandler } from "@/lib/plugins/handlers/mission-write";
@@ -68,6 +72,7 @@ function write(waypoints: unknown[]) {
 
 beforeEach(() => {
   vehicle.armState = "disarmed";
+  mission.transitAltM = null;
   mission.setWaypoints.mockClear();
   mission.uploadMission.mockClear();
   setPluginConfirmHandler(async () => true);
@@ -88,6 +93,17 @@ describe("plugin mission.write", () => {
     expect(out).toMatchObject({ ok: false, error: "invalid mission" });
     const codes = ((out as { errors?: Array<{ code: string }> }).errors ?? []).map((e) => e.code);
     expect(codes).toContain("ALTITUDE_EXCEEDED");
+    expect(mission.uploadMission).not.toHaveBeenCalled();
+  });
+
+  it("refuses a mission the open plan's transit altitude would fly over the ceiling", async () => {
+    useGeofenceStore.setState({ enabled: true, maxAltitude: 50 });
+    mission.transitAltM = 80;
+    const out = await write([
+      { id: "w1", lat: 12.9, lon: 77.6, alt: 30, command: "TAKEOFF" },
+      { id: "w2", lat: 12.901, lon: 77.601, alt: 40 },
+    ]);
+    expect(out).toMatchObject({ ok: false, error: "invalid mission" });
     expect(mission.uploadMission).not.toHaveBeenCalled();
   });
 

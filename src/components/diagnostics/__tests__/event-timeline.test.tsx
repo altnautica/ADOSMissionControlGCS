@@ -23,7 +23,7 @@ describe("EventTimeline", () => {
     expect(screen.queryByRole("table")).toBeNull();
 
     await act(async () => {
-      useDiagnosticsStore.getState().logEvent("arm", "Vehicle armed");
+      useDiagnosticsStore.getState().logEvent("arm", "Vehicle armed", { id: "a", name: "Alpha" });
       // The store coalesces its version bump to the next frame.
       const { promise, resolve } = Promise.withResolvers<void>();
       setTimeout(resolve, 50);

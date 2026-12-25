@@ -16,7 +16,9 @@
  * the sheet shows the overhead clearance the pilot reports ahead while a
  * fresh pilot frame carries one. While the follow flies on the operator's
  * phone position or a prediction, the line and the sheet name that source
- * ("Following on phone position", "Predicted"). A `follow.state` older than
+ * ("Following on phone position", "Predicted"). While the follow holds, both
+ * name why, and the sheet says how fast a subject tracking is tuned to. A
+ * `follow.state` older than
  * 2 s blanks every value, dims the plate and reads STALE.
  *
  * @license GPL-3.0-only
@@ -26,6 +28,7 @@
 import { followRecoveryLine } from "@/lib/cockpit/follow-recovery";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { followHeightLine, overheadAheadLine } from "@/lib/hud/follow-height";
+import { followHoldText } from "@/lib/hud/follow-words";
 import type { FollowState } from "@/lib/hud/nav-types";
 import { pilotFresh } from "@/lib/hud/pilot-fresh";
 import { usePilotState } from "@/lib/cockpit/use-pilot-state";
@@ -80,6 +83,7 @@ export function FollowRangePanel({
   const recovery = live ? followRecoveryLine(live) : null;
   const height = followHeightLine(live);
   const source = followSourceLine(live?.subjectSource);
+  const hold = followHoldText(live);
 
   if (variant === "line" || widthClass === "compact") {
     // A skill that measures the target's distance reports a range or range
@@ -92,6 +96,7 @@ export function FollowRangePanel({
           {measures && <span className="frp-range" data-testid="follow-range-value">{rangeText}</span>}
           {measures && sigma !== null && range !== null && <span className="frp-aux">±{sigma.toFixed(1)}</span>}
           <span className="frp-phase" style={{ color: phaseColor }}>{phaseWord}</span>
+          {hold && <span className="frp-aux" data-testid="follow-hold" title={hold} style={{ color: "var(--hud-warn)" }}>{hold}</span>}
           {recovery && <span className="frp-aux" data-testid="follow-recovery" style={{ color: "var(--hud-coast)" }}>{recovery}</span>}
           {source && <span className="frp-aux" data-testid="follow-subject-source" style={{ color: "var(--hud-coast)" }}>{source}</span>}
           {height && (
@@ -116,6 +121,11 @@ export function FollowRangePanel({
         <span className="frp-range">{rangeText}</span>
         <span className="frp-phase" style={{ color: phaseColor }}>{phaseWord}</span>
       </div>
+      {hold && (
+        <div className="frp-row" data-row="hold" data-testid="follow-hold" style={{ color: "var(--hud-warn)" }}>
+          {hold}
+        </div>
+      )}
       {recovery && (
         <div className="frp-row" data-row="recovery" data-testid="follow-recovery" style={{ color: "var(--hud-coast)" }}>
           {recovery}
@@ -148,6 +158,7 @@ export function FollowRangePanel({
           {range !== null && sigma !== null ? rangeInterval(range, sigma) : NO_DATA_GLYPH}
         </span>
       </div>
+      <div className="frp-row frp-sub" data-testid="follow-tuned-speed">{specString("follow.tuned_speed")}</div>
       {full && (
         <div className="frp-row" data-row="geometry">
           <span>{specString("follow.geo.depression", { v: dep === null ? NO_DATA_GLYPH : `${Math.round(dep)}°` })}</span>

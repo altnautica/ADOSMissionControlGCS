@@ -120,9 +120,7 @@ export function ModelPickerRows({
             {!model.installed ? (
               downloading ? (
                 <span className="font-mono text-2xs text-accent-primary">
-                  {dl.state === "verifying"
-                    ? t("verifying")
-                    : `${Math.round(dl.percent)}%`}
+                  {`${Math.round(dl.percent)}%`}
                 </span>
               ) : (
                 <Button

@@ -31,8 +31,6 @@ import {
 } from "@/stores/command-fleet-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
-import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
-import { linkStateReach } from "@/components/hardware/radio/labels";
 import {
   planRelayedEnrollment,
   type RelayGroundNode,
@@ -42,9 +40,11 @@ import {
   type RelayedPeerStatus,
 } from "@/lib/agent/relayed-status-client";
 import { fetchFleetSlots } from "@/lib/agent/fleet-slots-client";
+import { resolveLanAgentUrl } from "@/lib/agent/resolve-agent";
 import { useFleetSlotsStore } from "@/stores/ground-station/fleet-slots-store";
 import { usePoll } from "@/hooks/use-poll";
 import { parseNodeProfile } from "@/lib/nodes/node-profile";
+import { nodeRadioUp } from "@/lib/nodes/radio-reach";
 
 /** How often each directly-paired ground station is polled for the compact
  * status its relayed drones pushed over the aux lane. Well under the route's
@@ -53,13 +53,6 @@ import { parseNodeProfile } from "@/lib/nodes/node-profile";
 const RELAYED_STATUS_POLL_MS = 5000;
 /** Slower in a hidden page, but never off: relayed sessions live on these rows. */
 const HIDDEN_RELAYED_STATUS_POLL_MS = 30_000;
-
-/** True only when the node's WFB link is verified up (frames confirmed
- * received). A missing or unproven radio block is NOT up (no fabricated reading). */
-function radioUpFor(status: CommandNodeStatus | undefined): boolean {
-  const radio = status?.radio ? normalizeRadio(status.radio) : null;
-  return radio != null && linkStateReach(radio.state) === "up";
-}
 
 /** The funneled fields this bridge owns on a relayed drone's status row. A write
  * is skipped when every one of them already matches, so the bridge's own
@@ -106,23 +99,30 @@ export function RelayedDroneBridge() {
     const groundStations = useLocalNodesStore
       .getState()
       .nodes.filter((n) => n.profile === "ground-station");
-    if (groundStations.length === 0) return;
+    const paired = new Set(groundStations.map((gs) => gs.deviceId));
+    const slotsStore = useFleetSlotsStore.getState();
+    slotsStore.retainGrounds(paired);
+    setRelayedStatusByGround((prev) =>
+      [...prev.keys()].every((id) => paired.has(id))
+        ? prev
+        : new Map([...prev].filter(([id]) => paired.has(id))),
+    );
 
-    const results = await Promise.all(
+    // Each station's answer lands as it arrives: a slow one never holds back
+    // the others' drones.
+    await Promise.all(
       groundStations.map(async (gs) => {
+        const host = resolveLanAgentUrl(gs.deviceId) ?? gs.hostname;
         const [resp, slots] = await Promise.all([
-          fetchRelayedStatus(gs.hostname, gs.apiKey),
-          fetchFleetSlots(gs.hostname, gs.apiKey),
+          fetchRelayedStatus(host, gs.apiKey),
+          fetchFleetSlots(host, gs.apiKey),
         ]);
-        const byPeer = new Map<string, RelayedPeerStatus>();
-        for (const p of resp.peers) byPeer.set(p.deviceId, p);
-        return { deviceId: gs.deviceId, byPeer, slots };
+        if (signal.aborted) return;
+        const byPeer = new Map(resp.peers.map((p) => [p.deviceId, p] as const));
+        setRelayedStatusByGround((prev) => new Map(prev).set(gs.deviceId, byPeer));
+        slotsStore.setGroundSlots(gs.deviceId, slots);
       }),
     );
-    if (signal.aborted) return;
-    setRelayedStatusByGround(new Map(results.map((r) => [r.deviceId, r.byPeer] as const)));
-    const slotsStore = useFleetSlotsStore.getState();
-    for (const r of results) slotsStore.setGroundSlots(r.deviceId, r.slots);
   }, []);
   usePoll({
     fn: pollGroundStations,
@@ -149,7 +149,7 @@ export function RelayedDroneBridge() {
         deviceId,
         nodeId: nodeIdForDevice(deviceId),
         status,
-        radioUp: radioUpFor(status),
+        radioUp: nodeRadioUp(status),
         relayedStatusByPeer: relayedStatusByGround.get(deviceId),
         fleetSlots: slotsByGround[deviceId]?.slots,
       });

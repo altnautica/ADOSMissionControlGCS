@@ -12,14 +12,16 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderWithIntl } from "../../helpers/intl-wrapper";
 import { useCanMonitorStore } from "@/stores/can-monitor-store";
 
-const h = vi.hoisted(() => ({ enableCanForward: vi.fn(), toast: vi.fn() }));
+const h = vi.hoisted(() => ({ enableCanForward: vi.fn(), other: vi.fn(), toast: vi.fn(), selected: "d1" }));
 
 vi.mock("@/stores/drone-manager", async (importOriginal) => {
-  const protocol = { isConnected: true, enableCanForward: h.enableCanForward };
+  const drones = new Map([
+    ["d1", { protocol: { isConnected: true, enableCanForward: h.enableCanForward } }],
+    ["d2", { protocol: { isConnected: true, enableCanForward: h.other } }],
+  ]);
   return {
     ...(await importOriginal<typeof import("@/stores/drone-manager")>()),
-    useDroneManager: (sel: (s: unknown) => unknown) =>
-      sel({ drones: new Map([["d1", { protocol }]]), selectedDroneId: "d1" }),
+    useDroneManager: (sel: (s: unknown) => unknown) => sel({ drones, selectedDroneId: h.selected }),
   };
 });
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: h.toast }) }));
@@ -29,7 +31,8 @@ import { CanMonitorPanel } from "@/components/fc/can/CanMonitorPanel";
 beforeEach(() => {
   cleanup();
   vi.clearAllMocks();
-  useCanMonitorStore.getState().setEnabled(false);
+  h.selected = "d1";
+  useCanMonitorStore.getState().stopCapture();
 });
 
 describe("CanMonitorPanel forwarding", () => {
@@ -39,11 +42,11 @@ describe("CanMonitorPanel forwarding", () => {
 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Start/ })); });
     expect(h.enableCanForward).toHaveBeenCalledWith(1);
-    expect(useCanMonitorStore.getState().enabled).toBe(true);
+    expect(useCanMonitorStore.getState().captureDroneId).toBe("d1");
 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stop" })); });
     expect(h.enableCanForward).toHaveBeenLastCalledWith(0);
-    expect(useCanMonitorStore.getState().enabled).toBe(false);
+    expect(useCanMonitorStore.getState().captureDroneId).toBeNull();
   });
 
   it("keeps forwarding alive while capturing, since the FC drops it after 5 s", async () => {
@@ -63,16 +66,36 @@ describe("CanMonitorPanel forwarding", () => {
     h.enableCanForward.mockResolvedValue({ success: false, resultCode: 4, message: "denied" });
     renderWithIntl(<CanMonitorPanel />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Start/ })); });
-    expect(useCanMonitorStore.getState().enabled).toBe(false);
+    expect(useCanMonitorStore.getState().captureDroneId).toBeNull();
     expect(screen.queryByText("Stop")).toBeNull();
     expect(h.toast).toHaveBeenCalledWith(expect.stringContaining("refused"), "error");
   });
 
   it("shows 0 frames/sec once frames stop", () => {
     act(() => {
-      useCanMonitorStore.setState({ enabled: true, framesPerSecond: 850, _lastTallyAt: Date.now() - 10_000 });
+      useCanMonitorStore.setState({ captureDroneId: "d1", framesPerSecond: 850, _lastTallyAt: Date.now() - 10_000 });
     });
     const { container } = renderWithIntl(<CanMonitorPanel />);
     expect(container.textContent).not.toContain("850");
+  });
+
+  it("records only the captured drone's frames, and a drone switch ends the capture on the drone it ran on", async () => {
+    h.enableCanForward.mockResolvedValue({ success: true, resultCode: 0, message: "ok" });
+    const { rerender } = renderWithIntl(<CanMonitorPanel />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Start/ })); });
+
+    const frame = { timestamp: Date.now(), bus: 0, id: 0x123, len: 1, data: new Uint8Array(1) };
+    act(() => {
+      useCanMonitorStore.getState().pushFrame({ ...frame, droneId: "d1" });
+      useCanMonitorStore.getState().pushFrame({ ...frame, droneId: "d2" });
+    });
+    expect(useCanMonitorStore.getState().frames.toArray().map((f) => f.droneId)).toEqual(["d1"]);
+
+    h.selected = "d2";
+    await act(async () => { rerender(<CanMonitorPanel />); });
+    expect(h.enableCanForward).toHaveBeenLastCalledWith(0);
+    expect(h.other).not.toHaveBeenCalled();
+    expect(useCanMonitorStore.getState().captureDroneId).toBeNull();
+    expect(useCanMonitorStore.getState().frames.length).toBe(0);
   });
 });

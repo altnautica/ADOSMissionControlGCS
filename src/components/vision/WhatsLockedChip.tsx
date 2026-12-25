@@ -3,11 +3,12 @@
 /**
  * @module vision/WhatsLockedChip
  * @description The "what's locked" chip (icon tile · who/state · confidence).
- * The single, shared readout of the target the vision engine acknowledged as
- * designated: class + track id, its live state and confidence read from the
- * designated camera's detection stream by track id, and a release control.
- * Shown only while a target is designated on this drone. Styling is
- * `.ados-cockpit .lockchip` (track colour).
+ * The single, shared readout of the drone's target: the one the follow reports
+ * following, whichever window picked it, else the one the vision engine
+ * acknowledged as designated from here. Class + track id, its live state and
+ * confidence read from its camera's detection stream by track id, and a release
+ * control, which also stops the follow. Shown only while there is a target on
+ * this drone. Styling is `.ados-cockpit .lockchip` (track colour).
  *
  * State word, first match wins:
  *  1. a stale feed → the stale reason ("Feed stale" / "Offload link lost");
@@ -26,24 +27,25 @@
 import { useEffect, useState } from "react";
 import { Crosshair, X } from "lucide-react";
 
-import { hasSpecString, specString } from "@/lib/cockpit/spec-strings";
-import { useCameraDetectionBatch } from "@/hooks/use-detection-batch";
+import { useToast } from "@/components/ui/toast";
+import { specString } from "@/lib/cockpit/spec-strings";
+import { useCameraDetectionBatch, useDisplayedDetectionBatch } from "@/hooks/use-detection-batch";
 import { useFollowStateEntry } from "@/hooks/use-nav-feed";
+import { useShownDesignation } from "@/hooks/use-shown-designation";
 import { useClockTick } from "@/lib/agent/freshness";
+import { followHoldText } from "@/lib/hud/follow-words";
 import type { FollowState } from "@/lib/hud/nav-types";
+import { releaseTarget } from "@/lib/skills/follow-stop";
 import { perceptionFeedState, staleReason } from "@/lib/vision/perception-health";
 import { classWord, holdReasonWord } from "@/lib/vision/target-format";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useClockStore } from "@/stores/clock-store";
 import { FOLLOW_STALE_MS, useNavStreamStore } from "@/stores/nav-stream-store";
-import { useSelectedTargetStore } from "@/stores/selected-target-store";
 import type { LockState } from "@/stores/vision-detections-store";
 
 /** How long the chip reads "Re-acquired" after the event. */
 export const REACQUIRED_WORD_MS = 4000;
-
-/** The `hud` namespace translator. */
 
 /** Word for a live lock state. */
 function lockLabel(state: LockState | null | undefined): string {
@@ -74,10 +76,10 @@ function phaseWord(f: FollowState): string | null {
       return left !== null ? `${word} ${Math.max(0, Math.ceil(left))} s` : word;
     }
     case "holding": {
-      // A follow-me hold reason reads its spec label ("Camera lost"); an
-      // agent `HOLD_*` code reads as its words.
-      const key = `follow.hold_reason.${f.holdReason}`;
-      if (f.holdReason && hasSpecString(key)) return specString("lock.holding", { label: specString(key) });
+      // A follow-me hold reason reads its spec label ("Camera lost") or the
+      // pilot's refusal; an agent `HOLD_*` code reads as its words.
+      const label = followHoldText(f);
+      if (label) return specString("lock.holding", { label });
       const reason = holdReasonWord(f.holdReason);
       return reason
         ? specString("lock.holding", { label: reason.charAt(0) + reason.slice(1).toLowerCase() })
@@ -91,9 +93,9 @@ function phaseWord(f: FollowState): string | null {
 }
 
 export function WhatsLockedChip({ droneId }: { droneId: string }) {
-  const designated = useSelectedTargetStore((s) => s.designated);
-  const release = useSelectedTargetStore((s) => s.release);
-  const here = designated && designated.droneId === droneId ? designated : null;
+  const { toast } = useToast();
+  const displayedCamera = useDisplayedDetectionBatch(droneId)?.cameraId;
+  const here = useShownDesignation(droneId, displayedCamera);
   const batch = useCameraDetectionBatch(droneId, here?.cameraId ?? null);
   // This drone's own tier, never whichever node is attached.
   const deviceId = deviceIdFromNodeId(droneId);
@@ -137,7 +139,7 @@ export function WhatsLockedChip({ droneId }: { droneId: string }) {
   const awaiting = !stale && fresh?.phase === "holding-await-operator";
   const warnColor = (stale && tier === "offload") || awaiting ? "var(--hud-crit)" : "var(--hud-warn)";
   const warn = stale || awaiting || (notInView && !followWord);
-  const cls = classWord(here.classLabel).trim() || specString("lock.target_fallback");
+  const cls = classWord(live?.classLabel || here.classLabel).trim() || specString("lock.target_fallback");
   const who = here.trackId != null ? specString("lock.who", { label: cls, id: here.trackId }) : cls;
 
   return (
@@ -166,7 +168,7 @@ export function WhatsLockedChip({ droneId }: { droneId: string }) {
       </div>
       <button
         type="button"
-        onClick={release}
+        onClick={() => void releaseTarget(droneId, toast)}
         aria-label={specString("target.release_target")}
         title={specString("target.release_target")}
         className="text-on-media/60 hover:text-on-media"

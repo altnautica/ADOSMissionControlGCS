@@ -9,7 +9,8 @@
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-import { useDroneManager, onUnexpectedDisconnect } from "../drone-manager";
+import { useDroneManager } from "../drone-manager";
+import { onSessionEvent } from "../session-events";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { MockProtocol } from "@/mock/mock-protocol";
 import type { AutopilotVersionData, LinkInfo, Transport, VehicleInfo } from "@/lib/protocol/types";
@@ -100,6 +101,12 @@ function link(id: string, isPrimary: boolean): LinkInfo {
   return { id, type: "websocket", label: id, isConnected: true, connectedAt: 1, lastByteAt: 1, isPrimary };
 }
 
+/** Call `lost` when a session closes without anyone asking. */
+const onLost = (lost: () => void) =>
+  onSessionEvent((event) => {
+    if (event.type === "lost") lost();
+  });
+
 beforeEach(() => {
   useNodeRegistryStore.setState({ nodes: {}, lastUpdate: 0 });
   useDroneManager.getState().clear();
@@ -111,7 +118,7 @@ describe("drone-manager multi-link lifecycle", () => {
     const t1 = testTransport();
     const t2 = testTransport();
     const lost = vi.fn();
-    const unsub = onUnexpectedDisconnect(lost);
+    const unsub = onLost(lost);
     useDroneManager.getState().addDrone("fc:a", "A", c.protocol, t1, c.vehicleInfo, {
       type: "websocket",
       url: "ws://192.168.1.50:5760",
@@ -140,7 +147,7 @@ describe("drone-manager multi-link lifecycle", () => {
     const first = await controlledProtocol();
     const second = await controlledProtocol();
     const lost = vi.fn();
-    const unsub = onUnexpectedDisconnect(lost);
+    const unsub = onLost(lost);
     const meta = { type: "websocket" as const, url: "ws://192.168.1.50:5760" };
     useDroneManager.getState().addDrone("fc:a", "A", first.protocol, testTransport(), first.vehicleInfo, meta);
     useDroneManager.getState().addDrone("fc:a", "A", second.protocol, testTransport(), second.vehicleInfo, meta);
@@ -157,7 +164,7 @@ describe("drone-manager multi-link lifecycle", () => {
     const c = await controlledProtocol();
     c.setLinks([link("l1", true)]);
     const lost = vi.fn();
-    const unsub = onUnexpectedDisconnect(lost);
+    const unsub = onLost(lost);
     useDroneManager.getState().addDrone("fc:a", "A", c.protocol, testTransport(), c.vehicleInfo, {
       type: "websocket",
       url: "ws://192.168.1.50:5760",

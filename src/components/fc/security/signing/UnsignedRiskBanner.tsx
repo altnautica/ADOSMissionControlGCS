@@ -5,7 +5,8 @@
  * @description The warning shown while the node reports that the flight
  * controller enforces signing on a serial link the agent cannot sign on. The
  * FC then drops the agent's own frames (stream rates, the parameter sweep,
- * swarm setpoints). Renders nothing unless the risk is reported `true`; an
+ * swarm setpoints, the commands it sends itself). Renders nothing unless the
+ * risk is reported `true`; an
  * unmeasured (null) risk is not a warning.
  * @license GPL-3.0-only
  */

@@ -30,7 +30,7 @@ describe("pushThemeToAllAgents", () => {
   let factory: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    applySetup = vi.fn().mockResolvedValue({ ok: true });
+    applySetup = vi.fn().mockResolvedValue({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} });
     factory = vi.fn(() => ({ applySetup }));
   });
 
@@ -86,7 +86,7 @@ describe("pushThemeToAllAgents", () => {
       return {
         applySetup: i === 1
           ? vi.fn().mockRejectedValue(new Error("ECONNREFUSED"))
-          : vi.fn().mockResolvedValue({ ok: true }),
+          : vi.fn().mockResolvedValue({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }),
       };
     });
 
@@ -98,6 +98,20 @@ describe("pushThemeToAllAgents", () => {
     expect(result.succeeded).toBe(1);
     expect(result.failures.size).toBe(1);
     expect(result.failures.get("bad")).toBe("ECONNREFUSED");
+  });
+
+  it("counts a node that answered but did not apply the theme as a failure", async () => {
+    applySetup.mockResolvedValue({
+      overall: false,
+      sections: { ui: { ok: false, message: "disk full" } },
+      rolled_back: [],
+      rollback_failed: {},
+    });
+    const result = await pushThemeToAllAgents([drone({ deviceId: "d", ipv4: "10.0.0.1" })], "light", {
+      clientFactory: factory as never,
+    });
+    expect(result.succeeded).toBe(0);
+    expect(result.failures.get("d")).toBe("disk full");
   });
 
   it("never reaches the agent on auto theme (caller must filter)", async () => {
@@ -121,7 +135,7 @@ describe("pushThemeToAllAgents in demo", () => {
     const { useSettingsStore } = await import("@/stores/settings-store");
     useSettingsStore.setState({ demoMode: true, _hasHydrated: true });
     try {
-      const applySetup = vi.fn().mockResolvedValue({ ok: true });
+      const applySetup = vi.fn().mockResolvedValue({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} });
       const result = await pushThemeToAllAgents([drone({ ipv4: "10.0.0.2" })], "dark", {
         clientFactory: (() => ({ applySetup })) as never,
       });

@@ -16,7 +16,7 @@ import {
 } from "@/stores/command-fleet-store";
 import { useClockTick } from "@/lib/agent/freshness";
 import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
-import { linkStateReach } from "@/components/hardware/radio/labels";
+import { linkStateReach } from "@/lib/nodes/radio-reach";
 import { nodeFcReachable } from "@/lib/nodes/fc-reading";
 import { knownRemainingPct } from "@/lib/battery";
 import { resolveAgentVideoUrl } from "@/lib/agent/video-url";

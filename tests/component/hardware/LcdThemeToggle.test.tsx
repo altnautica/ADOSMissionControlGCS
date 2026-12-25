@@ -30,7 +30,7 @@ vi.mock("idb-keyval", () => {
 });
 
 const mockClient = {
-  applySetup: vi.fn().mockResolvedValue({ ok: true }),
+  applySetup: vi.fn().mockResolvedValue({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }),
 };
 
 vi.mock("@/stores/agent-connection", () => ({
@@ -118,6 +118,19 @@ describe("LcdThemeToggle", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("does not keep a theme the node answered it could not apply", async () => {
+    mockClient.applySetup.mockResolvedValueOnce({
+      overall: false,
+      sections: { ui: { ok: false, message: "UI settings not saved: disk full" } },
+      rolled_back: [],
+      rollback_failed: {},
+    });
+    const { container } = renderWithIntl(<LcdThemeToggle nodeDeviceId="node-1" />);
+    fireEvent.click(screen.getByText("Light"));
+    await waitFor(() => expect(toastFn).toHaveBeenCalledWith("UI settings not saved: disk full", "error"));
+    expect(container.querySelector('[data-mode="dark"]')?.getAttribute("data-active")).toBe("true");
   });
 
   it("rolls back the optimistic theme when applySetup rejects", async () => {

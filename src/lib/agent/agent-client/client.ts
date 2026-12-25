@@ -12,7 +12,6 @@ import type {
   FcSource,
   LanStatusFull,
   LogEntry,
-  NetworkPeer,
   PeripheralInfo,
   ServiceInfo,
   SystemResources,
@@ -51,11 +50,13 @@ import * as extras from "./extras";
 import * as camera from "./camera";
 import * as battery from "./battery";
 import * as remoteAccess from "./remote-access";
+import * as diagnostics from "./diagnostics";
 import { LoggingService } from "./logging";
 import type { ArmedOverrideOptions, RequestContext } from "./transport";
 import type { ConfigChange, ConfigWriteResult } from "../config-write";
 import { agentSupports, fetchVersionInfo } from "./version-cache";
 import { parseAgentDiagnostics, type AgentDiagnostics } from "../agent-diagnostics";
+import type { LinkSample, VideoReport } from "../video-diagnosis";
 import type { VideoConfig, VideoLatencyReading } from "./types";
 import type { CameraLegInput, RosterCamera } from "../camera-roster-types";
 
@@ -73,10 +74,10 @@ export class AgentClient {
    *   prefix when `opts.relay` is set.
    * @param opts.relay Marks this client as reaching its agent through another
    *   node's radio relay. The relay bound on the ground station is 10 s, above
-   *   the 6 s global fetch default, so a relay 504 would otherwise be aborted
+   *   the 8 s global fetch default, so a relay 504 would otherwise be aborted
    *   client-side and reported as a generic network failure instead of the
    *   honest gateway timeout. Raising the global default instead would slow
-   *   every direct-LAN failure by 9 s.
+   *   every direct-LAN failure by 7 s.
    */
   constructor(baseUrl: string, apiKey?: string | null, opts?: { relay?: boolean }) {
     this.ctx = {
@@ -274,12 +275,6 @@ export class AgentClient {
     return extras.scanPeripherals(this.ctx);
   }
 
-  // ── Fleet ──────────────────────────────────────────────────────
-
-  getPeers(): Promise<NetworkPeer[]> {
-    return extras.getPeers(this.ctx);
-  }
-
   // ── Video ──────────────────────────────────────────────────────
 
   getVideoStatus(): Promise<VideoStatus | null> {
@@ -363,6 +358,19 @@ export class AgentClient {
     return extras.claimLocally(this.ctx, userId);
   }
 
+  // ── Video diagnosis ────────────────────────────────────────────
+
+  /** Where along this node's video path the picture stops
+   * (`GET /api/diag/video`). Takes a few seconds: the agent samples. */
+  getVideoDiagnostics(): Promise<VideoReport> {
+    return diagnostics.getVideoDiagnostics(this.ctx);
+  }
+
+  /** The radio's recent signal and loss (`GET /api/wfb/history`). */
+  getLinkHistory(seconds: number): Promise<LinkSample[]> {
+    return diagnostics.getLinkHistory(this.ctx, seconds);
+  }
+
   // ── MAVLink signing ────────────────────────────────────────────
 
   getSigningCapability(): Promise<SigningCapability> {
@@ -372,7 +380,7 @@ export class AgentClient {
   enrollSigningKey(
     keyHex: string,
     linkId: number,
-    agentHoldsKey = false,
+    agentHoldsKey?: boolean,
   ): Promise<EnrollAnswer> {
     return extras.enrollSigningKey(this.ctx, keyHex, linkId, agentHoldsKey);
   }

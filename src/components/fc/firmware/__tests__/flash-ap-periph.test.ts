@@ -14,7 +14,8 @@ import type { Words } from "@/lib/i18n/words";
 
 import { flashApPeriph } from "../flashApPeriph";
 import type { ApPeriphManifest } from "@/lib/protocol/firmware/ap-periph-manifest";
-import type { DroneProtocol } from "@/lib/protocol/types/protocol";
+import type { DroneProtocol, Transport } from "@/lib/protocol/types";
+import { enterSlcanMode, type SlcanSession } from "@/lib/fc/slcan-flash-arbiter";
 
 const sessionClose = vi.fn(async () => undefined);
 const start = vi.fn<(opts: unknown) => Promise<void>>();
@@ -47,7 +48,7 @@ function makeManifest(version: string | null) {
 }
 
 const baseParams = {
-  protocol: {} as DroneProtocol,
+  drone: { id: "drone-7", protocol: {} as DroneProtocol, transport: { type: "webserial" } as Transport },
   targetNodeId: 42,
   board: "f303-GPS",
   channel: "stable",
@@ -69,6 +70,15 @@ describe("flashApPeriph", () => {
       flashApPeriph({ ...baseParams, manifest: makeManifest("1.7.0") }),
     ).rejects.toThrow("node did not answer");
     expect(sessionClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the USB bridge on the managed drone and its own transport", async () => {
+    start.mockResolvedValueOnce(undefined);
+    vi.mocked(enterSlcanMode).mockResolvedValueOnce({ slcanTransport: {}, exitFn: async () => undefined } as unknown as SlcanSession);
+    await flashApPeriph({ ...baseParams, transport: "slcan", manifest: makeManifest("1.7.0") });
+    expect(enterSlcanMode).toHaveBeenCalledWith(
+      expect.objectContaining({ droneId: "drone-7", transport: baseParams.drone.transport, protocol: baseParams.drone.protocol }),
+    );
   });
 
   it("asks the OTA to verify the published version", async () => {

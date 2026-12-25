@@ -11,12 +11,13 @@ import { act, renderHook } from "@testing-library/react";
 const h = vi.hoisted(() => ({
   toast: vi.fn(),
   startVideo: vi.fn(),
+  stopVideo: vi.fn(),
   startTelemetry: vi.fn(),
   logging: false,
 }));
 
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: h.toast }) }));
-vi.mock("@/lib/video/webrtc-client", () => ({ startRecording: h.startVideo, stopRecording: vi.fn() }));
+vi.mock("@/lib/video/webrtc-client", () => ({ startRecording: h.startVideo, stopRecording: h.stopVideo }));
 vi.mock("@/lib/telemetry-export", () => ({ downloadTelemetryCSV: vi.fn() }));
 vi.mock("@/lib/telemetry-recorder", () => ({
   startRecordingFor: h.startTelemetry,
@@ -36,12 +37,13 @@ function press() {
 beforeEach(() => {
   h.toast.mockReset();
   h.startVideo.mockReset();
+  h.stopVideo.mockReset();
   h.startTelemetry.mockReset();
   h.logging = false;
 });
 
 afterEach(() => {
-  useVideoStore.setState({ isStreaming: false });
+  useVideoStore.setState({ isStreaming: false, videoRecording: "idle", recordingStartedAt: null });
   useButtonTelemetryRecordingStore.setState({ startedAt: {} });
 });
 
@@ -73,5 +75,18 @@ describe("starting a flight recording", () => {
     useVideoStore.setState({ isStreaming: true });
     press();
     expect(h.toast).not.toHaveBeenCalled();
+  });
+});
+
+describe("a flight recording whose video was interrupted", () => {
+  it("still reads as recording, without a running timer, and the button stops it", () => {
+    h.logging = true;
+    useVideoStore.getState().setVideoRecording("recording");
+    useVideoStore.getState().setVideoRecording("interrupted");
+    const { result } = renderHook(() => useFlightRecording("d1"));
+    expect(result.current).toMatchObject({ isRecording: true, video: "interrupted", startedAt: null });
+    act(() => result.current.toggle());
+    expect(h.stopVideo).toHaveBeenCalledTimes(1);
+    expect(h.startVideo).not.toHaveBeenCalled();
   });
 });

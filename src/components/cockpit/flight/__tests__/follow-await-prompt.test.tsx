@@ -9,7 +9,9 @@
  * @license GPL-3.0-only
  */
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const writes = vi.hoisted(() => vi.fn(async (_input: { droneId: string; pluginId: string; key: string; value: unknown }) => true));
@@ -22,15 +24,26 @@ vi.mock("@/lib/skills", async (importOriginal) => ({
   buildSkillContext: (droneId: string) => ({ droneId }),
 }));
 
+import messages from "../../../../../locales/en.json";
 import { FollowAwaitPrompt } from "@/components/cockpit/flight/FollowAwaitPrompt";
 import { FOLLOW_ME_PLUGIN_ID } from "@/hooks/use-nav-feed";
 import { WhatsLockedChip } from "@/components/vision/WhatsLockedChip";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { useSelectedTargetStore } from "@/stores/selected-target-store";
+import { useSettingsStore } from "@/stores/settings-store";
+import { streamKey, useVisionDetectionsStore } from "@/stores/vision-detections-store";
 import { followState } from "../../__tests__/follow-fixtures";
 
 const DRONE = "node:prompt-test";
+
+function render(ui: ReactElement) {
+  return rtlRender(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      {ui}
+    </NextIntlClientProvider>,
+  );
+}
 
 function awaiting(over: Parameters<typeof followState>[0] = {}, ageMs = 0) {
   useNavStreamStore
@@ -109,6 +122,39 @@ describe("FollowAwaitPrompt", () => {
     awaiting({ reacquireMode: "strict", holdReason: "awaiting-operator" });
     render(<FollowAwaitPrompt droneId={DRONE} />);
     expect(actions()).toEqual(["redesignate", "rth", "land", "stop"]);
+  });
+
+  it("confirm locks the likely match where it stands now", async () => {
+    useSettingsStore.setState({ demoMode: true });
+    try {
+      const seen = { x: 300, y: 100, width: 40, height: 80 };
+      const batch = {
+        modelId: "m",
+        cameraId: "main",
+        frameId: 1,
+        tsMs: 1,
+        frameWidth: 1280,
+        frameHeight: 720,
+        receivedAt: Date.now(),
+        detections: [{ bbox: seen, classLabel: "person", confidence: 0.9, trackId: 21 }],
+      };
+      useVisionDetectionsStore.setState({ streams: { [DRONE]: { [streamKey("m", "main")]: batch } } });
+      awaiting({
+        holdReason: "confirm-subject",
+        candidateTrackId: 21,
+        candidateBbox: { cameraId: "main", frameW: 1280, frameH: 720, x: 100, y: 100, w: 40, h: 80 },
+      });
+      render(<FollowAwaitPrompt droneId={DRONE} />);
+      const prompt = screen.getByTestId("follow-await-prompt");
+      prompt.focus();
+      fireEvent.keyDown(prompt, { key: "c" });
+      await waitFor(() => expect(useSelectedTargetStore.getState().designated).toMatchObject({ trackId: 21, bbox: seen }));
+      expect(writes).not.toHaveBeenCalled();
+    } finally {
+      useSettingsStore.setState({ demoMode: false });
+      useSelectedTargetStore.getState().reset();
+      useVisionDetectionsStore.getState().clear();
+    }
   });
 
   it("search again and stop write the follow-me config", async () => {

@@ -43,6 +43,7 @@ vi.mock("@/hooks/use-flight-recording", () => ({
     toggle: recToggle,
   }),
   useFlightRecordingStartedAt: () => rec.startedAt,
+  useFlightRecordingLegs: () => ({ video: rec.isRecording ? "recording" : "idle", telemetry: rec.isRecording }),
 }));
 
 // Only the cockpit root calls this hook, once per render, so its call count is

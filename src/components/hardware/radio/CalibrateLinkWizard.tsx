@@ -5,8 +5,9 @@
  * @description Drives the pure calibration engine from the UI: sweeps the
  * transmitter's trio over a grid, measures the receiver's decode-side stats,
  * shows a live results table, and applies the recommended trio. Safety: it
- * captures the last-good trio before sweeping and ALWAYS restores it on cancel,
- * error, or a failed final re-validation, so a sweep never strands the link.
+ * reads the transmitter's saved setting before sweeping, refuses to start
+ * without it, puts it back on cancel, error, or a failed final re-validation,
+ * and says so when the transmitter did not take it back.
  * @license GPL-3.0-only
  */
 
@@ -24,6 +25,7 @@ import {
   AbortError,
   type CalCellResult,
   type CalMeasurement,
+  type CalSavedSetting,
   type CalTrio,
 } from "@/lib/api/ground-station/calibration";
 
@@ -32,12 +34,14 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export interface CalibrateLinkWizardProps {
   open: boolean;
   onClose: () => void;
+  /** Read the transmitter's saved setting; a run starts only when it answers. */
+  readSaved: () => Promise<CalSavedSetting>;
   /** Apply a trio to the transmitter (drone setMcs + setFec). */
   sweep: (trio: CalTrio) => Promise<void>;
+  /** Put a saved setting back; rejects when the transmitter did not take it. */
+  restore: (saved: CalSavedSetting) => Promise<void>;
   /** Read one decode-side sample from the receiver's live snapshot. */
   measure: () => CalMeasurement;
-  /** The trio to restore on cancel / error / failed re-validation. */
-  lastGood: CalTrio | null;
   /** Display name of the node whose decode stats are measured. */
   receiverName: string | null;
 }
@@ -47,9 +51,10 @@ type Phase = "idle" | "running" | "done" | "error";
 export function CalibrateLinkWizard({
   open,
   onClose,
+  readSaved,
   sweep,
+  restore: restoreSetting,
   measure,
-  lastGood,
   receiverName,
 }: CalibrateLinkWizardProps) {
   const t = useTranslations("hardware.radio.calibration");
@@ -62,55 +67,71 @@ export function CalibrateLinkWizard({
   const [best, setBest] = useState<CalCellResult | null>(null);
   const [marginal, setMarginal] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  /** The saved setting the transmitter did not take back. */
+  const [unrestored, setUnrestored] = useState<CalSavedSetting | null>(null);
 
   const abortRef = useRef<{ aborted: boolean }>({ aborted: false });
   const runningRef = useRef(false);
-  // The parent re-renders on every poll tick and hands down fresh `sweep` and
-  // `lastGood` identities. The run reads the latest sweep through a ref, and
-  // the trio to restore is captured once when Start is pressed, so a parent
-  // render never aborts or reverts a run in flight.
-  const sweepRef = useRef(sweep);
-  sweepRef.current = sweep;
-  const lastGoodRef = useRef<CalTrio | null>(null);
+  // The parent re-renders on every poll tick and hands down fresh callback
+  // identities. The run reads the latest through a ref, and the setting to
+  // restore is read once when Start is pressed, so a parent render never
+  // aborts or reverts a run in flight.
+  const linkRef = useRef({ readSaved, sweep, restore: restoreSetting });
+  linkRef.current = { readSaved, sweep, restore: restoreSetting };
+  const savedRef = useRef<CalSavedSetting | null>(null);
 
-  // Restore the trio captured at Start. Best-effort: a restore failure is
-  // never thrown (the link may already be re-acquiring).
-  const restore = useCallback(async () => {
-    const trio = lastGoodRef.current;
-    if (!trio) return;
+  // Put back the setting read at Start; false, and shown to the operator, when
+  // the transmitter did not take it.
+  const restore = useCallback(async (): Promise<boolean> => {
+    const saved = savedRef.current;
+    if (!saved) return false;
     try {
-      await sweepRef.current(trio);
+      await linkRef.current.restore(saved);
+      return true;
     } catch {
-      /* best-effort revert */
+      setUnrestored(saved);
+      return false;
     }
   }, []);
 
-  // Revert only when the dialog really unmounts mid-run.
+  // Unmounting ends the run, and puts the setting back once a sweep began.
   useEffect(() => {
     return () => {
-      if (runningRef.current) {
-        abortRef.current.aborted = true;
-        void restore();
-      }
+      abortRef.current.aborted = true;
+      if (runningRef.current) void restore();
     };
   }, [restore]);
 
   const start = async () => {
-    lastGoodRef.current = lastGood;
     setPhase("running");
     setResults([]);
     setBest(null);
     setNote(null);
     setProgress({ done: 0, total: DEFAULT_CAL_CONFIG.grid.length });
-    abortRef.current = { aborted: false };
+    const signal = { aborted: false };
+    abortRef.current = signal;
+    savedRef.current = null;
+    setUnrestored(null);
+    try {
+      savedRef.current = await linkRef.current.readSaved();
+    } catch (err) {
+      // Nothing was changed yet, and nothing could be put back.
+      setNote(t("noSavedSetting", { msg: describeAgentError(err, t("noAnswer")) }));
+      setPhase("error");
+      return;
+    }
+    if (signal.aborted) {
+      setPhase("idle");
+      return;
+    }
     runningRef.current = true;
     try {
       const outcome = await runCalibration(DEFAULT_CAL_CONFIG, {
-        sweep: (trio) => sweepRef.current(trio),
+        sweep: (trio) => linkRef.current.sweep(trio),
         measure: async () => measure(),
         sleep,
         now: Date.now,
-        signal: abortRef.current,
+        signal,
         onCell: (done, total, cell) => {
           setProgress({ done, total });
           setResults((prev) => [...prev, cell]);
@@ -118,17 +139,17 @@ export function CalibrateLinkWizard({
       });
       setBest(outcome.best);
       setMarginal(outcome.marginal);
-      // The sweep leaves the TX on the last grid cell; return to the known-good
-      // trio so the link is never left on an unvalidated setting. The operator
+      // The sweep leaves the TX on the last grid cell; return to the saved
+      // setting so the link is never left on an unvalidated one. The operator
       // then explicitly applies the recommendation.
       await restore();
       if (!outcome.best) setNote(t("noneWorked"));
       setPhase("done");
     } catch (err) {
       runningRef.current = false;
-      await restore();
+      const restored = await restore();
       if (err instanceof AbortError) {
-        setNote(t("restored"));
+        if (restored) setNote(t("restored"));
         setPhase("idle");
       } else {
         setNote(t("failed", { msg: describeAgentError(err, t("noAnswer")) }));
@@ -140,14 +161,15 @@ export function CalibrateLinkWizard({
   };
 
   // Apply the recommended trio, then re-validate it from receiver samples taken
-  // after the apply landed. If the link does not survive, revert to last-good
-  // so the operator is never stranded.
+  // after the apply landed. If the link does not survive, put the saved setting
+  // back so the operator is never stranded.
   const applyBest = async () => {
     if (!best) return;
     setNote(null);
+    setUnrestored(null);
     runningRef.current = true;
     try {
-      await sweepRef.current(best.trio);
+      await linkRef.current.sweep(best.trio);
       const check = await measureAfter(
         DEFAULT_CAL_CONFIG,
         { measure: async () => measure(), sleep, now: Date.now },
@@ -173,7 +195,7 @@ export function CalibrateLinkWizard({
   };
 
   const close = () => {
-    if (runningRef.current) cancel();
+    cancel();
     onClose();
   };
 
@@ -271,6 +293,15 @@ export function CalibrateLinkWizard({
         ) : null}
 
         {note ? <p className="text-xs text-text-tertiary">{note}</p> : null}
+        {unrestored ? (
+          <p role="alert" className="text-xs text-status-error">
+            {t("restoreFailed", {
+              mcs: unrestored.trio.mcs,
+              k: unrestored.trio.fecK,
+              n: unrestored.trio.fecN,
+            })}
+          </p>
+        ) : null}
 
         <div className="flex justify-end gap-2">
           {phase === "running" ? (

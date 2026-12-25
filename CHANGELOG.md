@@ -6,6 +6,56 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Diagnose video.** A button on the video card and the flight display asks the node which stage the video stops at, from the camera to the ground station's video server, and says what to check. It also draws the radio's signal and packet loss over the last five minutes. This used to take a terminal on the drone.
+- **Stop swarm.** One press, in every Dashboard view and in the cockpit of a drone that holds a slot, stops the swarm and pauses every drone. It then lists each slot as stopped or not confirmed, with the reason. The stop holds until you press **Resume swarm**.
+- **Resume swarm.** Drones the operator took control of go back to the swarm only when you press this on the Swarm page.
+- A return for several drones shows the height each one comes back at, and names the drones that share a home and a return height, because nothing keeps them apart on the way back.
+- The Swarm settings page has the return heights by slot.
+- The Swarm settings page has the swarm mode.
+
+### Changed
+
+- The camera card says when a camera is not calibrated. Follow-Me and the AR overlay need its field of view and mount pitch.
+- **Follow this device keeps its distance.** The drone flies to a point at least 10 m from you, on the side it comes from, instead of to your own position. It needs a location accurate to 10 m (before, 50 m), and stops when the ground is less than 8 m below or its height is not known.
+- **Formation and flocking are locked** while the node keeps `swarm.experimental_motion` off. The Swarm page says so.
+- **The desktop app always starts on port 4000.** Your nodes, missions, logs and signing keys are stored for that port. When it was taken, the app opened on another port with nothing in it. It now names what holds the port and offers **Retry** and **Quit**.
+- A take-off goes through ADOS Pilot only on a vehicle the pilot flies. On PX4 the flight controller flies it.
+- Several drones commanded at once give one summary that names each drone that did not take the command, with its reason.
+- Reversing a plan with jumps is refused, because a jump has no reversed counterpart.
+- **Land here** and **Loiter here** on the map pass the same checks as every other flight command, and end a running follow.
+- Rovers, boats and submarines have their own shapes on the maps.
+- The Fleet Network panel shows the radio peers a node really hears, with signal, role, channel and age.
+- A setting the node stored but could not apply says so, with the reason.
+- Rotating a signing key gives the new one to a node that signs its own messages.
+
+### Fixed
+
+- **PX4 heights.** Fly here, reposition and orbit sent the height above home, which PX4 flies as height above sea level: over high ground that is a descent into the ground. They now send the right height, and are refused until the vehicle has reported its home.
+- **A newer command replaces an older one.** A mode change the vehicle had not confirmed was sent again and could undo a Return or Land pressed after it.
+- **Rover and boat sticks.** Centre meant half throttle forward, and there was no reverse. Centre is stop now, and back is reverse. Letting go centres the sticks before the transmitter gets its channels back.
+- Sticks are let go every time stick control stops being allowed, and when the window is hidden. One failed frame no longer ends the stick stream.
+- **Video holds through a short fade.** One status report without video no longer ends a healthy picture. A connection that ends is dialled again.
+- **A frozen picture says so** after 3 seconds and is dialled again after 7, on the video card, the flight display, the tiles and the previews. Only new frames count: data that still arrived used to hide a stuck picture.
+- **Recordings survive a reconnect.** The video file closes when the picture drops and a new one starts when it returns, with a notice. Video and telemetry show their state apart; the REC timer used to run on with no video.
+- The camera-to-screen latency is measured. It never showed a value.
+- **A lost link stays on screen.** When the connection closes, the cockpit, the map and the fleet list keep the alert, the last position and its time until the drone is back. Commands and sticks left in a dead connection are dropped, not delivered late.
+- **Relayed drones keep their link** when a poll of the ground station fails, work through a ground station reached over Tailscale, and stay disconnected when you disconnect them. One ground station that does not answer no longer delays the others.
+- A ground station that receives a drone no longer reads as having no radio, and a state the app does not know is shown by its name.
+- **Return all** falls back to the flight controller's own return when a drone's agent does not answer within 3 seconds.
+- **A fault on one part of the screen** no longer closes the links to your vehicles or removes the stop button. Each part of the cockpit comes back by itself.
+- The desktop app restarts its server when it stops, and reloads a window that crashed.
+- **Missions.** A second flight no longer blocks an upload. Reverse keeps the camera trigger, speed and camera aim on the legs they belong to. The climb back to the transit height comes before the landing sequence, not inside it. Checks cover the transit legs an upload adds, the return check uses the height a multirotor really flies back at, and loiter turns and radii the vehicle rounds are no longer reported as different.
+- **Betaflight and iNav.** Switches and sticks set here are repeated 25 times a second, so arming, return and pause hold instead of lasting one frame. Nothing is sent when the switch ranges could not be read, a failed arm puts the switch back, and iNav reports its mission state.
+- **Scripts and logs.** A script upload may take as long as it keeps moving, and replaces the old file only when it is whole. PX4 log downloads end at the end of the log.
+- CAN firmware updates and the serial bridge use the USB port of the drone on the page. CAN messages and diagnostics carry the drone they came from.
+- The flown track starts where the drone was first seen, keeps its full distance and ignores the 0,0 position a GPS sends before its first fix.
+- Battery, height and distance go blank when their readings stop.
+- The link calibration wizard reads the saved settings before it starts, does not start without them, and says so when they could not be put back.
+- Mesh role changes, Bluetooth pairing, Wi-Fi scans and video settings wait as long as the node may need.
+- The demo boat and submarine are on the water and the rover is on the trail, at ground height and without a take-off in their missions.
+
 ## [0.70.0] - 2026-12-23
 
 This release goes through every settings page. Each page of the app, of the

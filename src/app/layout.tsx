@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { CommandShell } from "@/components/layout/CommandShell";
+import { AppShell } from "@/components/layout/AppShell";
 import { ToastProvider } from "@/components/ui/toast";
 import { LocaleProvider } from "@/components/layout/LocaleProvider";
 import { Analytics } from "@/components/analytics/Analytics";
 import { LocalStoreHydrator } from "@/components/history/LocalStoreHydrator";
-import { StorageFailureAlerts } from "@/components/history/StorageFailureAlerts";
-import { PluginLifecycleUiHost } from "@/components/plugins/install-dialog/use-plugin-lifecycle-ui";
 import { ServiceWorkerRegistrar } from "@/components/shell/ServiceWorkerRegistrar";
 
 // Force all pages to render dynamically (no static prerendering). This app is
@@ -33,9 +31,7 @@ export default function RootLayout({
       <body className="h-dvh overflow-hidden bg-bg-primary text-text-primary font-body">
         <LocaleProvider>
           <ToastProvider>
-            <StorageFailureAlerts />
-            <PluginLifecycleUiHost />
-            <CommandShell>{children}</CommandShell>
+            <AppShell>{children}</AppShell>
           </ToastProvider>
         </LocaleProvider>
         <LocalStoreHydrator />

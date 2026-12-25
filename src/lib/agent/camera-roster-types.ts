@@ -87,6 +87,9 @@ export interface RosterCamera {
   match?: CameraFingerprint | null;
   fov_deg?: number | null;
   mount_pitch_deg?: number | null;
+  /** Both of the above are set: only then is anything seen by this camera
+   * ranged or drawn over. Absent on a discovered, unassigned device. */
+  calibrated?: boolean | null;
   /** Capture + encode-plane keys of the `cameras[]` entry, carried so an
    * operator write never drops them. Null / absent when the agent did not
    * report the key. */

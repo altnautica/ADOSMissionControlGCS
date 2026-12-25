@@ -10,7 +10,9 @@ import { cleanup, renderHook } from "@testing-library/react";
 import type { Map as LeafletMap } from "leaflet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { registerBuiltins } from "@/lib/skills";
 import { useDroneManager } from "@/stores/drone-manager";
+import { useDroneStore } from "@/stores/drone-store";
 import { handleOrbitConfirmed } from "../actions/orbit";
 import { useMenuActions } from "../use-menu-actions";
 
@@ -26,10 +28,19 @@ afterEach(() => {
 function menu(relativeAlt: number | undefined) {
   const guidedGoto = vi.fn(async () => refused);
   const report = vi.fn();
+  const protocol = {
+    isConnected: true,
+    guidedGoto,
+    getCapabilities: () => ({}),
+    getFirmwareHandler: () => null,
+    getCachedParameterNames: () => [],
+  };
+  registerBuiltins();
   useDroneManager.setState({
     selectedDroneId: "d1",
-    drones: new Map([["d1", { id: "d1", protocol: { guidedGoto } }]]) as never,
+    drones: new Map([["d1", { id: "d1", protocol }]]) as never,
   });
+  useDroneStore.setState({ armState: "armed", flightMode: "GUIDED", lastHeartbeat: Date.now() });
   const noop = () => {};
   const { result } = renderHook(() =>
     useMenuActions({
@@ -56,10 +67,10 @@ describe("map reposition commands with an unknown height", () => {
     expect(report).toHaveBeenCalledWith(expect.stringMatching(/NoHeight$/), "error");
   });
 
-  it("repositions at the vehicle's own height when it is known", () => {
+  it("repositions at the vehicle's own height when it is known", async () => {
     const { dispatch, guidedGoto } = menu(82);
     dispatch("loiter-here");
-    expect(guidedGoto).toHaveBeenCalledWith(menuPos.lat, menuPos.lon, 82);
+    await vi.waitFor(() => expect(guidedGoto).toHaveBeenCalledWith(menuPos.lat, menuPos.lon, 82));
   });
 
   it("orbit sends nothing and says why", async () => {

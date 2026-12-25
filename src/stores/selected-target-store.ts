@@ -31,6 +31,9 @@ export interface SelectedTarget {
   bbox: DetectionBox;
   classLabel: string;
   confidence: number;
+  /** Epoch ms of the pick. An untracked box without one is only sent where
+   * something still overlaps it. */
+  pickedAt?: number;
 }
 
 interface SelectedTargetState {

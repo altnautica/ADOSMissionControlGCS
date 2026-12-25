@@ -19,6 +19,7 @@ import {
   PictureInPicture2,
   RefreshCw,
   Square,
+  Stethoscope,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ function ActionButton({
   );
 }
 
+/** `isRecording` stays true while a recording waits for its picture, so Stop stays on screen. */
 export function VideoFeedActions({
   videoEl,
   container,
@@ -67,6 +69,7 @@ export function VideoFeedActions({
   isRecording,
   isFullscreen,
   onReconnect,
+  onDiagnose,
   onPopOut,
 }: {
   videoEl: HTMLVideoElement | null;
@@ -75,6 +78,8 @@ export function VideoFeedActions({
   isRecording: boolean;
   isFullscreen: boolean;
   onReconnect: () => void;
+  /** Absent when no node is known to ask. */
+  onDiagnose?: () => void;
   onPopOut?: () => void;
 }) {
   const t = useTranslations("command.videoFeedCard");
@@ -88,21 +93,30 @@ export function VideoFeedActions({
         ? document.exitPictureInPicture()
         : videoEl?.requestPictureInPicture?.(),
     );
+  // The dialog renders on the page body, which a full-screen tile covers.
+  const diagnose = async () => {
+    if (document.fullscreenElement) await attempt("fullscreen", () => document.exitFullscreen());
+    onDiagnose?.();
+  };
 
   return (
     <div className="absolute right-2 top-2 z-20 flex items-center gap-1">
       {hasVideo && (
+        <ActionButton label={t("captureScreenshot")} onClick={() => void attempt("snapshot", captureScreenshot)}>
+          <Camera />
+        </ActionButton>
+      )}
+      {(hasVideo || isRecording) && (
+        <ActionButton
+          label={isRecording ? t("stopRecording") : t("startRecording")}
+          active={isRecording}
+          onClick={() => void attempt("record", isRecording ? stopRecording : startRecording)}
+        >
+          {isRecording ? <Square className="fill-current" /> : <Circle />}
+        </ActionButton>
+      )}
+      {hasVideo && (
         <>
-          <ActionButton label={t("captureScreenshot")} onClick={() => void attempt("snapshot", captureScreenshot)}>
-            <Camera />
-          </ActionButton>
-          <ActionButton
-            label={isRecording ? t("stopRecording") : t("startRecording")}
-            active={isRecording}
-            onClick={() => void attempt("record", isRecording ? stopRecording : startRecording)}
-          >
-            {isRecording ? <Square className="fill-current" /> : <Circle />}
-          </ActionButton>
           <ActionButton label={t("pictureInPicture")} onClick={() => void togglePip()}>
             <PictureInPicture2 />
           </ActionButton>
@@ -117,6 +131,11 @@ export function VideoFeedActions({
       <ActionButton label={t("reconnectVideo")} onClick={onReconnect}>
         <RefreshCw />
       </ActionButton>
+      {onDiagnose && (
+        <ActionButton label={t("diagnose")} onClick={() => void diagnose()}>
+          <Stethoscope />
+        </ActionButton>
+      )}
       {onPopOut && (
         <ActionButton label={t("popOutVideo")} onClick={onPopOut}>
           <ExternalLink />

@@ -15,12 +15,12 @@
  * dial plan win, and the fleet poll stands in while the focus has no status.
  *
  * A ground station's MAVLink port republishes every drone it relays, so a
- * session on it is not one aircraft's; `RelayedMavlinkBridge` opens those per
+ * session on it is not one aircraft's; `relayed-links` opens those per
  * drone. Each LAN-paired node is dialled on the first base this page reaches
  * (`connectionCandidates`): its LAN host on a plain page, its Tailscale HTTPS
  * address (or a loopback / Local Network Access host) on a secure one.
  *
- * Pure: the bridge reads the stores and passes their state in.
+ * Pure: the caller reads the stores and passes their state in.
  * @license GPL-3.0-only
  */
 import type { AgentDialPlan } from "./agent-mavlink-dial";
@@ -68,9 +68,10 @@ export interface AgentFcTargetInput {
   pageSecure: boolean;
 }
 
-/** The facts whose change makes a dial plan a different link. */
+/** The facts whose change makes a dial plan a different link. A key that
+ * arrives lifts an agent's refusal to be dialled unpaired. */
 export function targetLinkKey(t: AgentFcTarget): string {
-  return [t.plan.mavlinkUrl, t.plan.agentUrl, t.focused].join("|");
+  return [t.plan.mavlinkUrl, t.plan.agentUrl, t.plan.apiKey, t.focused].join("|");
 }
 
 export function planAgentFcTargets(input: AgentFcTargetInput): Map<string, AgentFcTarget> {

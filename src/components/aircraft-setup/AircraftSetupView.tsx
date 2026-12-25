@@ -31,7 +31,7 @@ import { cn, isDemoMode } from "@/lib/utils";
 
 import { GuidedView } from "./GuidedView";
 import { SetupOverview } from "./SetupOverview";
-import { ReportCard, RevertOffer } from "./SetupReportCard";
+import { ReportCard, RevertOffer, RevertStatus } from "./SetupReportCard";
 import { BUTTON } from "./StepCard";
 
 /** The narrowest wizard (px) that gets the side stepper beside the guided
@@ -137,6 +137,7 @@ export function AircraftSetupView({
             initialStep={shown.id === stepWizard?.id ? initialStep : undefined}
           />
         )}
+        {status.revert && <RevertStatus revert={status.revert} />}
         {status.report && <ReportCard report={status.report} wizards={status.wizards} setup={setup} />}
       </>
     );

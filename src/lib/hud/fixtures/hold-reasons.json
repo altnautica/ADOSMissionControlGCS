@@ -1,4 +1,5 @@
 [
+  { "reason": "aircraft-near", "emitted_by": "crates/ados-pilot/src/core/control/limiter/vertical.rs" },
   { "reason": "attitude-stale", "emitted_by": "crates/ados-pilot/src/core/control.rs" },
   { "reason": "blocked", "emitted_by": "crates/ados-pilot/src/core/control/plan.rs" },
   { "reason": "controller-lost", "emitted_by": "crates/ados-pilot/src/core/control.rs" },
@@ -6,6 +7,7 @@
   { "reason": "lease-revoked", "emitted_by": "crates/ados-pilot/src/core/control.rs" },
   { "reason": "link-loss", "emitted_by": "crates/ados-pilot/src/core/control.rs" },
   { "reason": "mission-stalled", "emitted_by": "crates/ados-pilot/src/core/control/stall.rs" },
+  { "reason": "no-obstacle-data", "emitted_by": "crates/ados-pilot/src/core/control/obstacle_data.rs" },
   { "reason": "no-vantage", "emitted_by": "crates/ados-pilot/src/core/control/vantage_goal.rs" },
   { "reason": "obstacle-close", "emitted_by": "crates/ados-pilot/src/core/control.rs" },
   { "reason": "obstacle-data-stale", "emitted_by": "crates/ados-pilot/src/core/control.rs" },

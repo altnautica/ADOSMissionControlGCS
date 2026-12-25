@@ -44,10 +44,8 @@ import {
   SwarmFormationConfirm,
   SwarmSkillConfirm,
 } from "./SwarmActionConfirm";
-import {
-  dispatchSkillForNodes,
-  resolveFleetSkillTargets,
-} from "@/components/command/nodes-view/use-node-skills";
+import { resolveFleetSkillTargets } from "@/components/command/nodes-view/use-node-skills";
+import { useBulkSkillDispatch } from "@/components/command/nodes-view/bulk-dispatch";
 import type { SwarmBeaconRow } from "@/stores/swarm-beacon-store";
 import { SwarmResumeAction } from "./SwarmResumeAction";
 import { useSwarmBulkTargets } from "./use-swarm-bulk-targets";
@@ -100,6 +98,7 @@ export function SwarmActionBar({
   const tSwarm = useTranslations("swarmView");
   const { toast } = useToast();
   const skills = useSkillRegistry((s) => s.skills);
+  const dispatch = useBulkSkillDispatch(laneOptions);
   const [pending, setPending] = useState<Pending | null>(null);
 
   const {
@@ -299,11 +298,7 @@ export function SwarmActionBar({
             const { skill, targets } = pending;
             setPending(null);
             broadcast.disarm();
-            void dispatchSkillForNodes(
-              skill.id,
-              targets.map((row) => row.node),
-              laneOptions,
-            );
+            void dispatch(skill, targets.map((row) => row.node));
           }}
           onCancel={() => setPending(null)}
         />

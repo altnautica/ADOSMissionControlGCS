@@ -14,8 +14,9 @@
  * @license GPL-3.0-only
  */
 
+import { withTimeoutSignal } from "../agent-client/timeout";
 import { PairClientError } from "./errors";
-import { normaliseHost, safeJson, shouldUseProxy } from "./transport";
+import { FETCH_TIMEOUT_MS, normaliseHost, safeJson, shouldUseProxy } from "./transport";
 import { nodeFetchInit } from "@/lib/nodes/target-reach";
 
 /** The node's dashboard-PIN posture. */
@@ -73,13 +74,13 @@ export async function getDashboardPinStatus(
           Accept: "application/json",
         },
         body: JSON.stringify({ host, apiKey }),
-        signal,
+        signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
       })
     : await fetch(
         `${host}/api/dashboard/pin/status`,
         nodeFetchInit(`${host}/api/dashboard/pin/status`, {
           headers: { "X-ADOS-Key": apiKey, Accept: "application/json" },
-          signal,
+          signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
         }),
       );
   if (!resp.ok) {
@@ -122,7 +123,7 @@ export async function setDashboardPin(
           Accept: "application/json",
         },
         body: JSON.stringify({ host, apiKey, pin }),
-        signal,
+        signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
       })
     : await fetch(
         `${host}/api/dashboard/pin/set`,
@@ -134,7 +135,7 @@ export async function setDashboardPin(
             Accept: "application/json",
           },
           body: JSON.stringify({ pin }),
-          signal,
+          signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
         }),
       );
   if (!resp.ok) {
@@ -162,14 +163,14 @@ export async function clearDashboardPin(
           Accept: "application/json",
         },
         body: JSON.stringify({ host, apiKey }),
-        signal,
+        signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
       })
     : await fetch(
         `${host}/api/dashboard/pin/clear`,
         nodeFetchInit(`${host}/api/dashboard/pin/clear`, {
           method: "POST",
           headers: { "X-ADOS-Key": apiKey, Accept: "application/json" },
-          signal,
+          signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
         }),
       );
   if (!resp.ok) {

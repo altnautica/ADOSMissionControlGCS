@@ -9,7 +9,8 @@
  * field, message}`); the mode is one the node keeps locked (422 `{error:
  * "swarm_motion_locked", field, message}`); or the config file could not be written (500 with
  * `persisted: false` and the agent's `persist_error`). Only the first took
- * effect.
+ * effect, and it may have done so in part: `applied: false` says the value is
+ * stored but a service could not be brought in line (`configNotApplied`).
  *
  * Every caller on every lane (the direct LAN client, the server-side config
  * proxy, the ground station's relay-proxy) therefore derives success from
@@ -46,6 +47,10 @@ export interface ConfigWriteResult {
   persisted?: boolean;
   /** The agent's reason for the failed disk write. */
   persist_error?: string;
+  /** False when the value is stored but not every service took it. */
+  applied?: boolean;
+  /** What failed while applying it. */
+  side_effect_failures?: string[];
   /** `"pending"` when the radio must restart onto the written fleet address:
    * the node does that itself once the vehicle is disarmed. */
   radio_restart?: string;
@@ -94,4 +99,11 @@ export function configWriteFailure(
   if (res.error === SWARM_MOTION_LOCKED) return refusalText(SWARM_MOTION_LOCKED);
   const refusal = agentRefusal(res);
   return refusal && (refusalSentence(refusal) ?? "The node refused this value.");
+}
+
+/** What the node could not apply of a value it stored, or null when all of it
+ * took. */
+export function configNotApplied(res: ConfigWriteResult): string | null {
+  if (res.applied !== false) return null;
+  return (res.side_effect_failures ?? []).join("; ") || "applied: false";
 }

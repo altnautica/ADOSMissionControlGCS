@@ -143,6 +143,25 @@ describe("CameraManagerTab · restart timer lifecycle", () => {
   });
 });
 
+describe("CameraManagerTab · calibration", () => {
+  beforeEach(() => {
+    useCameraManagerStore.setState({ byDrone: {} });
+    attached.nodeDeviceId = "dev-1";
+    session.noClient = false;
+  });
+
+  it("marks only a camera the agent says is not calibrated", async () => {
+    client.getCameraRoster.mockReset().mockResolvedValue([
+      { ...camera, id: "belly", calibrated: false },
+      { ...camera, id: "front", calibrated: true },
+      { ...camera, id: "spare", state: "discovered_unassigned" },
+    ]);
+    render(wrap(<CameraManagerTab droneId="d1" />));
+    await flush();
+    expect(screen.getAllByText(messages.cameras.card.notCalibrated)).toHaveLength(1);
+  });
+});
+
 describe("CameraManagerTab · writes that restart video", () => {
   beforeEach(() => {
     client.getCameraRoster.mockReset().mockResolvedValue([{ ...camera }]);

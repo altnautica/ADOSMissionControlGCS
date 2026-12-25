@@ -11,6 +11,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { CAMERA_RECOVERY_ACTIVE_STATES } from "@/lib/agent/camera-recovery";
+import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 // Static import for webrtc-client. Dynamic
 // imports inside useEffect were causing Turbopack to HMR-reload the
 // module on every unrelated edit, wiping module-level stats state and
@@ -21,14 +22,15 @@ import { setVideoElement } from "@/lib/video/webrtc-client";
 // Shared singleton-video connection brain (gate + cascade + retry + stall).
 // The Fly pane uses the exact same hook so the two surfaces can't diverge.
 import { useSingletonAgentVideo } from "@/hooks/use-singleton-agent-video";
+import { VideoDegradedBand } from "@/components/flight/VideoDegradedBand";
 import { VideoTransportSwitcher } from "./VideoTransportSwitcher";
 import { VideoStatsStrip } from "./VideoStatsStrip";
 import { VideoFeedActions } from "./VideoFeedActions";
 import { VideoFeedOverlay } from "./VideoFeedOverlay";
 import { useVideoLatencyPoll } from "@/hooks/use-video-latency-poll";
-import { useDroneClockOffset } from "@/hooks/use-drone-clock-offset";
 import { useResolvedAgentVideo } from "@/hooks/use-resolved-agent-video";
 import { CockpitDemoStream, useDemoFeedPlaying, useDemoFeedRoster } from "@/components/cockpit/CockpitDemoStream";
+import { VideoDiagnosisDialog } from "@/components/command/video-diagnosis";
 
 interface VideoFeedCardProps {
   className?: string;
@@ -47,7 +49,7 @@ interface VideoFeedCardProps {
 export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, chrome = "card" }: VideoFeedCardProps) {
   const tq = useTranslations("command.videoFeedCard");
   const isStreaming = useVideoStore((s) => s.isStreaming);
-  const isRecording = useVideoStore((s) => s.isRecording);
+  const videoRecording = useVideoStore((s) => s.videoRecording);
   const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
 
   // A drone reached through a paired ground station has an empty singleton
@@ -71,12 +73,9 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
   useDemoFeedRoster(droneId, downlink);
   const demoFeed = useDemoFeedPlaying(droneId);
 
-  // Air-side SEI poll (1Hz) + drone↔browser clock-offset poll (30s).
-  // Both are no-ops when the agent isn't paired / video isn't running,
-  // and they synthesise values in demo mode so the popover always
-  // renders.
+  // Air-side SEI poll (1Hz). Idle while video isn't running; synthesises
+  // values in demo mode so the popover always renders.
   useVideoLatencyPoll();
-  useDroneClockOffset();
 
   // Callback ref for the video element. The previous useRef-only pattern
   // caused the cascade hook to receive `videoEl: null` on first render
@@ -91,6 +90,8 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [diagnosing, setDiagnosing] = useState(false);
+  const diagnosedId = droneId ? (deviceIdFromNodeId(droneId) ?? droneId) : nodeDeviceId;
 
   // Listen for fullscreenchange events so we keep our state in sync if the
   // user presses ESC or otherwise exits fullscreen outside our buttons.
@@ -119,6 +120,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
   // + indefinite retry + stall recovery. The Fly pane uses the identical hook,
   // so the two surfaces can never diverge.
   const {
+    whepUrl: dialledUrl,
     state: cascadeState,
     activeTransport,
     error: cascadeError,
@@ -195,12 +197,13 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
           cascadeState={cascadeState}
           cascadeError={cascadeError}
           onRetry={handleRetry}
-          hasLanWhep={!!agentWhepUrl}
+          hasLanWhep={!!dialledUrl}
           agentVideoState={demoFeed ? "unknown" : agentVideoState}
           retryDelaySec={retryDelaySec}
         />
 
         {hasVideo && <VideoStatsStrip />}
+        <VideoDegradedBand className="top-9" />
 
         {showNoSignal && <VideoFeedOverlay tone="muted" title={tq("noSignal")} />}
 
@@ -233,12 +236,13 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
         )}
       </div>
 
-      {/* REC indicator (top-center, inside the video frame) */}
-      {hasVideo && isRecording && (
+      {/* REC indicator (top-center, inside the video frame). It stays while the
+          recording waits for the picture to come back. */}
+      {videoRecording !== "idle" && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-0.5 rounded bg-scrim/70 backdrop-blur-sm">
-          <span className="w-2 h-2 rounded-full bg-status-error animate-pulse" />
+          <span className={cn("w-2 h-2 rounded-full", videoRecording === "recording" ? "bg-status-error animate-pulse" : "border border-status-error")} />
           <span className="text-2xs font-mono font-semibold text-status-error tracking-widest">
-            REC
+            {videoRecording === "recording" ? "REC" : tq("recordingWaiting")}
           </span>
         </div>
       )}
@@ -247,11 +251,15 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
         videoEl={videoEl}
         container={() => containerRef.current}
         hasVideo={hasVideo}
-        isRecording={isRecording}
+        isRecording={videoRecording !== "idle"}
         isFullscreen={isFullscreen}
         onReconnect={handleRetry}
+        onDiagnose={diagnosedId ? () => setDiagnosing(true) : undefined}
         onPopOut={onPopOut}
       />
+      {diagnosing && diagnosedId && (
+        <VideoDiagnosisDialog deviceId={diagnosedId} onClose={() => setDiagnosing(false)} />
+      )}
     </div>
   );
 }

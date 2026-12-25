@@ -5,9 +5,10 @@
  * @description The waiting-for-instructions prompt: while follow-me holds at
  * its latched point for the operator (`holding-await-operator`), a banner
  * under the follow strip names why and offers the actions the shared
- * `followPrompt` rule allows: search again, pick a target, return home, land,
- * stop following. Modal-free, so the video and the columns stay live. It
- * never takes focus on its own: R, P, H, L and X answer only once the
+ * `followPrompt` rule allows: confirm the likely match, search again, pick a
+ * target, return home, land, stop following. Modal-free, so the video and the
+ * columns stay live. It never takes focus on its own: C, R, P, H, L and X
+ * answer only once the
  * operator has put focus inside it (Tab, or a press on the prompt between
  * its buttons), so a key pressed anywhere else reaches its own binding
  * untouched. A tapped button never takes focus, and a button pressed from
@@ -22,6 +23,7 @@
  */
 
 import { useRef, type KeyboardEvent } from "react";
+import { useTranslations } from "next-intl";
 
 import { useToast } from "@/components/ui/toast";
 import { FOLLOW_ME_PLUGIN_ID } from "@/hooks/use-nav-feed";
@@ -35,11 +37,17 @@ import {
 } from "@/lib/cockpit/follow-recovery";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { followPrompt, type FollowPromptAction } from "@/lib/hud/follow-prompt";
-import { activateBound, buildSkillContext } from "@/lib/skills";
+import type { FollowState } from "@/lib/hud/nav-types";
+import { activateBound, buildSkillContext, type SkillContext } from "@/lib/skills";
+import { designateTarget } from "@/lib/skills/designate-target";
 import { writePluginConfigValue } from "@/lib/skills/plugin-config-writer";
 
 /** The live transports for a drone's prompt actions. */
-export function followActionDeps(droneId: string, seq: number, onPick: () => void): FollowActionDeps {
+export function followActionDeps(
+  droneId: string,
+  follow: FollowState,
+  notify: SkillContext["notify"],
+): FollowActionDeps {
   return {
     put: (key, value) =>
       writePluginConfigValue({
@@ -49,24 +57,40 @@ export function followActionDeps(droneId: string, seq: number, onPick: () => voi
         value,
       }),
     flight: (skillId) => activateBound(skillId, buildSkillContext(droneId)),
-    startPick: onPick,
-    seq,
+    startPick: () => notify(specString("follow.prompt.action.redesignate"), "info"),
+    confirm: async () => {
+      const box = follow.candidateBbox;
+      if (!box || follow.candidateTrackId === null) return;
+      await designateTarget(
+        {
+          droneId,
+          cameraId: box.cameraId,
+          trackId: follow.candidateTrackId,
+          bbox: { x: box.x, y: box.y, width: box.w, height: box.h },
+          classLabel: "",
+          confidence: 0,
+        },
+        notify,
+      );
+    },
+    seq: follow.operatorResumeSeq ?? 0,
   };
 }
 
 export function FollowAwaitPrompt({ droneId }: { droneId: string }) {
   const { follow, stale } = useFollowingMode(droneId);
   const { toast } = useToast();
+  const tRoot = useTranslations();
   const ref = useRef<HTMLDivElement>(null);
 
   const prompt = follow && !stale ? followPrompt(follow) : null;
-  const seq = follow?.operatorResumeSeq ?? 0;
 
-  if (!prompt) return null;
+  if (!follow || !prompt) return null;
 
   const run = (action: FollowPromptAction) => {
-    const deps = followActionDeps(droneId, seq, () => toast(specString("follow.prompt.action.redesignate"), "info"));
-    void runFollowAction(action, deps).then((r) => {
+    const notify: SkillContext["notify"] = (message, status) =>
+      toast(tRoot.has(message) ? tRoot(message) : message, status ?? "info");
+    void runFollowAction(action, followActionDeps(droneId, follow, notify)).then((r) => {
       if (!r.ok) toast(`${specString(`follow.prompt.action.${action}`)}: ${r.err ?? ""}`, "warning");
     });
   };

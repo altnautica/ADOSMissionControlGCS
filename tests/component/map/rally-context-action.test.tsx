@@ -31,8 +31,8 @@ vi.hoisted(() => {
 
 import {
   handleAddRallyConfirmed,
-  readReturnAltitude,
 } from "@/components/map/context-menu/actions/markers";
+import { readReturnAltitude } from "@/lib/mission/return-altitude";
 import { RallyAltitudePanel } from "@/components/map/context-menu/panels/RallyAltitudePanel";
 import { useMenuItems, type MenuContext } from "@/components/map/context-menu/use-menu-items";
 import type { DroneProtocol } from "@/lib/protocol/types";

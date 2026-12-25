@@ -46,7 +46,7 @@ import { useToast } from "@/components/ui/toast";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
 import { useSuggestedRegion } from "@/hooks/use-suggested-region";
-import { AgentWriteRefusal } from "@/lib/agent/agent-client/transport";
+import { requireSetupApplied } from "@/lib/agent/agent-client/setup";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { Button } from "@/components/ui/button";
 import { Select, type SelectOption } from "@/components/ui/select";
@@ -245,9 +245,7 @@ export function RegulatoryRegionPanel({
       const result = await withArmedOverride((force) =>
         applySetupViaAccess(access, force ? { ...update, force } : update),
       );
-      if (!result.overall) {
-        throw new AgentWriteRefusal(result.sections?.regulatory?.message || t("applyFailed"));
-      }
+      requireSetupApplied(result, t("applyFailed"));
       // Remember the choice against this node so a re-pair / re-flash can
       // re-apply it. Keyed by the agent's stable device id.
       if (activeNode) {

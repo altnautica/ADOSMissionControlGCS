@@ -18,6 +18,8 @@
  *    older than the telemetry staleness window) projects `fcLinkLost`, arm
  *    state "unknown", and is never "armed" / "in_mission": the last heartbeat
  *    says nothing about an aircraft the GCS can no longer hear;
+ *  - an FC whose session closed on its own projects `fcLinkLost` too, with the
+ *    position it was last heard at, until it is reached again or let go;
  *  - a cloud presence tick never writes the FC sub-state, so it can never
  *    overwrite live flight state;
  *  - `directDeviceId` and `healthScore` are carried only when a source actually
@@ -78,6 +80,7 @@ export function freshestHeartbeat(
  * has not reported yet is not lost, only not heard from.
  */
 function isFcLinkLost(entry: NodeEntry, now: number): boolean {
+  if (entry.lostLink) return true;
   const { fc } = entry;
   if (fc.managedId === null || fc.lastHeartbeat === undefined) return false;
   return (
@@ -96,7 +99,7 @@ export function nodeEntryToFleetDrone(
   status: CommandNodeStatus | undefined,
   now: number,
 ): FleetDrone {
-  const { presence, connection, fc } = entry;
+  const { presence, connection, fc, lostLink } = entry;
   const deviceId = presence.deviceId || null;
   const fcAttached = fc.managedId !== null;
 
@@ -105,7 +108,7 @@ export function nodeEntryToFleetDrone(
   // ticks on the shared 1Hz clock). A LAN-only node with a fresh presence
   // heartbeat but no cloud row stays online (fixes the false-OFFLINE bug); a
   // node is offline only once EVERY source is past the offline threshold.
-  const lastHeartbeat = freshestHeartbeat(entry, status);
+  const lastHeartbeat = Math.max(freshestHeartbeat(entry, status), lostLink?.lastHeartbeat ?? 0);
   const online = isOnline(entry, status, now);
 
   const profile = presence.profile;
@@ -150,7 +153,7 @@ export function nodeEntryToFleetDrone(
     armState,
     lastHeartbeat,
     firmwareVersion: fc.firmwareVersion,
-    frameType: fc.frameType,
+    frameType: fc.frameType ?? lostLink?.frameType,
     // Health is real only when something measured it. Nothing derives a health
     // score from mere liveness, so an online node with no reading leaves this
     // undefined and the card renders a placeholder rather than a confident 80%.
@@ -176,8 +179,9 @@ export function nodeEntryToFleetDrone(
     profile,
     role,
     // FC-gated telemetry: undefined when no FC is attached so the card shows
-    // no fabricated battery / position / fix.
-    position: fcAttached ? fc.position : undefined,
+    // no fabricated battery / position / fix. A lost link keeps the position
+    // it was last heard at (`fcLinkLost` says it is not live).
+    position: fcAttached ? fc.position : (lostLink?.lastPosition ?? undefined),
     battery: fcAttached ? fc.battery : undefined,
     gps: fcAttached ? fc.gps : undefined,
     // ── Cloud-only display pills, merged by deviceId ──────────────

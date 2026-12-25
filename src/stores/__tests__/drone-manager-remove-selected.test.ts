@@ -24,12 +24,12 @@ describe("removing the selected drone", () => {
       _disconnectReason: null,
     } as Partial<ManagedDrone> as ManagedDrone;
     useDroneManager.setState({ drones: new Map([["fc:1", drone]]), selectedDroneId: "fc:1" });
-    useTrailStore.getState().pushPoint(47.0, 8.0, 10);
+    useTrailStore.getState().pushPoint("fc:1", 47.0, 8.0, 10);
     useGeofenceStore.getState().updateBreachState(1, 3, 3);
 
     useDroneManager.getState().removeDrone("fc:1");
 
-    expect(useTrailStore.getState()._ring.length).toBe(0);
+    expect(useTrailStore.getState().trails.has("fc:1")).toBe(false);
     expect(useGeofenceStore.getState().breachStatus).toBe(0);
   });
 });

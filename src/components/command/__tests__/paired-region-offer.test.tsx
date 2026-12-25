@@ -31,7 +31,7 @@ import { ProbeResultCard } from "../disconnected/ProbeResultCard";
 import { PairedRegionOffer } from "../PairedRegionOffer";
 
 const NODE = "dev-1";
-const applySetup = vi.fn(async (_update: unknown) => ({ overall: true, sections: {}, rolled_back: [] }));
+const applySetup = vi.fn(async (_update: unknown) => ({ overall: true, sections: {}, rolled_back: [], rollback_failed: {} }));
 
 function radioReports(fields: Record<string, unknown>) {
   const snapshot = { ...useAgentCapabilitiesStore.getState(), radio: normalizeRadio({ state: "connected", iface: "wlan1", ...fields }) };
@@ -84,7 +84,7 @@ describe("PairedRegionOffer", () => {
   it("waits for the node to say its radio has no region, then writes on the press", async () => {
     renderWithIntl(<PairedRegionOffer />);
     expect(screen.queryByRole("dialog")).toBeNull();
-    act(() => radioReports({ regPosture: "unrestricted" }));
+    act(() => radioReports({ regPosture: { mode: "unrestricted", domain: null, strict: false } }));
     expect(applySetup).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Set region to India" }));
@@ -96,7 +96,7 @@ describe("PairedRegionOffer", () => {
 
   it("asks before it changes the radio of an armed vehicle", async () => {
     applySetup.mockRejectedValueOnce(new AgentArmedRefusal('{"error":"E_ARMED"}'));
-    radioReports({ regPosture: "unrestricted" });
+    radioReports({ regPosture: { mode: "unrestricted", domain: null, strict: false } });
     renderWithIntl(<PairedRegionOffer />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Set region to India" }));
@@ -110,7 +110,7 @@ describe("PairedRegionOffer", () => {
   });
 
   it("writes nothing on Not now", () => {
-    radioReports({ regPosture: "unrestricted" });
+    radioReports({ regPosture: { mode: "unrestricted", domain: null, strict: false } });
     renderWithIntl(<PairedRegionOffer />);
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -118,11 +118,11 @@ describe("PairedRegionOffer", () => {
   });
 
   it("is not made for a node that has a region, or when the operator chose none", () => {
-    radioReports({ regPosture: "region", pinnedRegion: "DE" });
+    radioReports({ regPosture: { mode: "region", domain: "DE", strict: true }, pinnedRegion: "DE" });
     const { unmount } = renderWithIntl(<PairedRegionOffer />);
     expect(screen.queryByRole("dialog")).toBeNull();
     unmount();
-    radioReports({ regPosture: "unrestricted" });
+    radioReports({ regPosture: { mode: "unrestricted", domain: null, strict: false } });
     useSettingsStore.setState({ operatorRegion: null });
     renderWithIntl(<PairedRegionOffer />);
     expect(screen.queryByRole("dialog")).toBeNull();
