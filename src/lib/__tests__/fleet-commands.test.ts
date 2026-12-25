@@ -5,13 +5,14 @@
  * commanded, and a drone whose FC link is lost is reported to the operator as
  * not recalled rather than skipped or waited on. A drone flown by its ADOS
  * pilot gets the pilot's return, and a drone with an agent on the LAN gets the
- * agent's `rtl`, never the flight controller's own RTL.
+ * agent's `rtl`; the flight controller's own RTL goes out only when neither
+ * answers.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 import type * as AgentSystem from "@/lib/agent/agent-client/system";
-import { describeFleetOutcome, returnFleetToLaunch } from "@/lib/fleet-commands";
+import { describeFleetOutcome, RECALL_AGENT_TIMEOUT_MS, recallTargets, returnFleetToLaunch } from "@/lib/fleet-commands";
 import { setFixtureFleet } from "../../../tests/helpers/fleet-drones";
 
 vi.mock("@/stores/node-registry/use-fleet-drones", async (importOriginal) =>
@@ -19,7 +20,7 @@ vi.mock("@/stores/node-registry/use-fleet-drones", async (importOriginal) =>
 );
 const { lanAgents, runCommandMock } = vi.hoisted(() => ({
   lanAgents: {} as Record<string, { agentUrl: string; apiKey: string }>,
-  runCommandMock: vi.fn(async () => ({ accepted: true, resultCode: 0, message: "Accepted" })),
+  runCommandMock: vi.fn(async (): Promise<{ accepted: boolean; resultCode: number; message: string }> => ({ accepted: true, resultCode: 0, message: "Accepted" })),
 }));
 vi.mock("@/lib/agent/resolve-agent", () => ({
   resolveLocalAgentForDrone: (deviceId: string) => lanAgents[deviceId] ?? null,
@@ -28,7 +29,10 @@ vi.mock("@/lib/agent/agent-client/system", async (importOriginal) => ({
   ...(await importOriginal<typeof AgentSystem>()),
   runCommand: runCommandMock,
 }));
+import { readRecallReturns, recallConflicts } from "@/lib/fleet-recall-conflicts";
+import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
+import { useSwarmBeaconStore } from "@/stores/swarm-beacon-store";
 import { parsePilotState } from "@/lib/hud/cockpit-frames";
 import { handlePilotServerFrame, setPilotSender, type PilotOutboundFrame } from "@/lib/input/pilot-stream";
 import { demoPilotWire } from "@/mock/mock-pilot";
@@ -57,7 +61,7 @@ function fleetDrone(over: Partial<FleetDrone> & { id: string }): FleetDrone {
 }
 
 function managed(id: string, returnToLaunch: () => Promise<unknown>): [string, ManagedDrone] {
-  return [id, { id, protocol: { returnToLaunch } } as unknown as ManagedDrone];
+  return [id, { id, protocol: { isConnected: true, returnToLaunch } } as unknown as ManagedDrone];
 }
 
 beforeEach(() => {
@@ -182,6 +186,7 @@ describe("the fleet recall's route per drone", () => {
       { baseUrl: "http://192.168.1.50:8080", apiKey: "k", relay: false },
       "rtl",
       [],
+      RECALL_AGENT_TIMEOUT_MS,
     );
     expect(outcome.acknowledged).toEqual(["node:agent-1"]);
   });
@@ -199,7 +204,140 @@ describe("the fleet recall's route per drone", () => {
       { baseUrl: "http://192.168.1.60:8080/api/v1/ground-station/relay-proxy/drone-9", apiKey: "gs", relay: true },
       "rtl",
       [],
+      RECALL_AGENT_TIMEOUT_MS,
     );
     expect(outcome.acknowledged).toEqual(["node:drone-9"]);
+  });
+
+  it("falls back to the flight controller's return when the drone's agent does not answer", async () => {
+    const fcRtl = vi.fn(async () => ({ success: true, resultCode: 0, message: "" }));
+    lanAgents["agent-1"] = { agentUrl: "http://192.168.1.50:8080", apiKey: "k" };
+    setFixtureFleet({ drones: [fleetDrone({ id: "node:agent-1", ...armed })] });
+    useDroneManager.setState({ drones: new Map([managed("node:agent-1", fcRtl)]) });
+    runCommandMock.mockRejectedValueOnce(new Error("timeout"));
+
+    expect((await returnFleetToLaunch()).acknowledged).toEqual(["node:agent-1"]);
+    expect(fcRtl).toHaveBeenCalledTimes(1);
+
+    runCommandMock.mockRejectedValueOnce(new Error("timeout"));
+    fcRtl.mockResolvedValueOnce({ success: false, resultCode: 4, message: "denied" });
+    const [failure] = (await returnFleetToLaunch()).failures;
+    expect(failure).toContain("timeout");
+    expect(failure).toContain("denied");
+  });
+
+  it.each([
+    ["its own agent", { id: "node:agent-1" }, "agent-1"],
+    ["a ground station's relay", { id: "node:drone-9", reachedVia: "node:ground-7" }, "ground-7"],
+  ])("sends the flight controller's return after 3 s without an answer from %s, once", async (_via, drone, agentId) => {
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const deadline = new AbortController();
+      setTimeout(() => deadline.abort(new DOMException("The operation timed out.", "TimeoutError")), ms);
+      return deadline.signal;
+    });
+    // An agent that accepts the return after 5 s.
+    const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+      const { promise, resolve, reject } = Promise.withResolvers<Response>();
+      init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
+      setTimeout(() => resolve(Response.json({ status: "ok", command: "rtl" })), 5_000);
+      return promise;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const actual = await vi.importActual<typeof AgentSystem>("@/lib/agent/agent-client/system");
+    runCommandMock.mockImplementationOnce(actual.runCommand as never);
+    try {
+      const fcRtl = vi.fn(async () => ({ success: true, resultCode: 0, message: "" }));
+      lanAgents[agentId] = { agentUrl: "http://192.168.1.50:8080", apiKey: "k" };
+      setFixtureFleet({ drones: [fleetDrone({ ...drone, ...armed })] });
+      useDroneManager.setState({
+        drones: new Map([managed(drone.id, fcRtl)]),
+      });
+
+      const pending = returnFleetToLaunch();
+      await vi.advanceTimersByTimeAsync(2_999);
+      expect(fcRtl).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(fcRtl).toHaveBeenCalledTimes(1);
+      expect((await pending).acknowledged).toEqual([drone.id]);
+
+      // The late answer changes nothing.
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(fcRtl).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][1].signal!.aborted).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
+  it("takes the agent's refusal as the answer", async () => {
+    const fcRtl = vi.fn(async () => ({ success: true, resultCode: 0, message: "" }));
+    lanAgents["agent-1"] = { agentUrl: "http://192.168.1.50:8080", apiKey: "k" };
+    setFixtureFleet({ drones: [fleetDrone({ id: "node:agent-1", ...armed })] });
+    useDroneManager.setState({ drones: new Map([managed("node:agent-1", fcRtl)]) });
+    runCommandMock.mockResolvedValueOnce({ accepted: false, resultCode: 4, message: "not armed" });
+
+    expect((await returnFleetToLaunch()).failures).toEqual(["node:agent-1: not armed"]);
+    expect(fcRtl).not.toHaveBeenCalled();
+  });
+});
+
+describe("returns that meet", () => {
+  const at = (name: string, metresNorth: number, heightM: number) => ({
+    name, slot: null, heightM, home: { lat: 12.97 + metresNorth / 111_195, lon: 77.59 },
+  });
+
+  it("names every pair sharing a home and a return height", () => {
+    const pairs = recallConflicts([at("A", 0, 15), at("B", 3, 17), at("C", 4, 40), at("D", 200, 15)]);
+    expect(pairs).toEqual([{ a: "A", b: "B", heightM: 15 }]);
+  });
+
+  it("reads each vehicle's home, return altitude and height now", async () => {
+    const armed = { armState: "armed", connectionState: "armed", status: "in_mission" } as const;
+    const names = ["low", "higher", "parked"];
+    setFixtureFleet({
+      drones: [
+        fleetDrone({ id: "low", ...armed }),
+        fleetDrone({ id: "higher", ...armed }),
+        fleetDrone({ id: "parked", armState: "disarmed" }),
+      ],
+    });
+    const protocol = {
+      getVehicleInfo: () => ({ firmwareType: "ardupilot-copter", vehicleClass: "copter" }),
+      getParameter: async () => ({ value: 15 }),
+    };
+    useDroneManager.setState({
+      drones: new Map(names.map((id) => [id, { id, protocol } as unknown as ManagedDrone])),
+    });
+    const telemetry = useTelemetryStore.getState();
+    const writers = names.map((id) => telemetry.addDrone(id));
+    for (const writer of writers) writer.push("homePosition", { timestamp: 1, lat: 12.97, lon: 77.59, alt: 900 } as never);
+    const fly = (relativeAlt: number) =>
+      writers[1].push("position", { timestamp: 1, lat: 12.98, lon: 77.59, alt: 0, relativeAlt } as never);
+    try {
+      fly(10);
+      expect(recallConflicts(await readRecallReturns(recallTargets()))).toHaveLength(1);
+      fly(60); // comes home at 60 m, clear of the other's 15 m
+      expect(recallConflicts(await readRecallReturns(recallTargets()))).toEqual([]);
+      // In a swarm the height is the one the drone reports, layered by its slot.
+      fly(10);
+      useSwarmBeaconStore.setState({
+        registeredBySlot: {
+          1: { slot: 1, deviceId: "low", returnAltM: 30 },
+          2: { slot: 2, deviceId: "higher", returnAltM: 35 },
+        },
+      });
+      const returns = await readRecallReturns(recallTargets());
+      expect(returns.map(({ name, slot, heightM }) => ({ name, slot, heightM }))).toEqual(
+        returns.map(({ name }, i) => ({ name, slot: i + 1, heightM: 30 + i * 5 })),
+      );
+      expect(recallConflicts(returns)).toEqual([]);
+    } finally {
+      for (const id of names) telemetry.removeDrone(id);
+      useSwarmBeaconStore.getState().clear();
+    }
   });
 });

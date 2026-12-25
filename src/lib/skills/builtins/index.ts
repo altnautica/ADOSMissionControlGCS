@@ -22,6 +22,7 @@ import { killSkill } from "./kill";
 import { modeSkills } from "./modes";
 import { setModeSkill } from "./set-mode";
 import { flyHereSkill } from "./fly-here";
+import { landHereSkill, loiterHereSkill } from "./point-sequences";
 import { followDeviceSkill } from "./follow-device";
 
 /** Every built-in skill, in registration order. */
@@ -42,6 +43,9 @@ export const builtinSkills: Skill[] = [
   setModeSkill,
   // Parameterised, not bindable: dispatched by the Fly Here dialog.
   flyHereSkill,
+  // Parameterised, not bindable: dispatched by the map's point menu.
+  landHereSkill,
+  loiterHereSkill,
   // Mission Control only: it follows the position of this browser's device.
   followDeviceSkill,
 ];
@@ -59,5 +63,7 @@ export {
   modeSkills,
   setModeSkill,
   flyHereSkill,
+  landHereSkill,
+  loiterHereSkill,
   followDeviceSkill,
 };

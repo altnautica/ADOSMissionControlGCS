@@ -48,6 +48,19 @@ describe("skill dispatch", () => {
     expect(getCooldownState(DRONE, "test-replaced")).toBeNull();
   });
 
+  it("returns what the operator was told, or null when nothing was said", async () => {
+    register({ id: "test-throws", activate: async () => { throw new Error("send failed"); } });
+    expect(await activate("test-throws", { ...ctx, droneId: "drone-outcome" })).toEqual({ ok: false, reason: "send failed" });
+
+    register({ id: "test-replaced", activate: async () => ({ success: false, resultCode: -1, message: "superseded" }) });
+    expect(await activate("test-replaced", { ...ctx, droneId: "drone-outcome" })).toEqual({ ok: false, reason: null });
+
+    register({ id: "test-stop-throws", armRequirement: "disarmed", activate: async () => ({ success: true, resultCode: 0, message: "" }) });
+    expect(await activate("test-stop-throws", ctx)).toEqual({ ok: false, reason: "refusal.already_armed" });
+    expect(await activate("test-stop-throws", { ...ctx, armState: "disarmed" })).toEqual({ ok: true });
+    expect(await activate("test-unknown", ctx)).toEqual({ ok: false, reason: null });
+  });
+
   it("ends the position follow when the operator takes control", async () => {
     const stop = vi.spyOn(followMe, "stopFollowMe").mockImplementation(() => {});
     register({ id: "take_control" });

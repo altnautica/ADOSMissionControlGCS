@@ -15,7 +15,8 @@ import { getFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useDroneManager } from "@/stores/drone-manager";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { sticksRouteToPilot } from "@/lib/input/pilot-stream";
-import { resolveNodeCommandReach, type CommandTargetNode } from "@/lib/nodes/command-sink";
+import { returnOverAgent } from "@/lib/nodes/command-lanes";
+import { reachableAgent, resolveNodeCommandReach, type CommandTargetNode } from "@/lib/nodes/command-sink";
 import { nodeCanFly } from "@/lib/nodes/node-profile";
 import type { CommandResult } from "@/lib/protocol/types";
 import type { FleetDrone } from "@/lib/types";
@@ -34,13 +35,21 @@ function commandTarget(drone: Pick<FleetDrone, "id" | "reachedVia" | "directDevi
 }
 
 /**
+ * How long a drone's agent has to answer a fleet recall before the flight
+ * controller's own return goes out. Shorter than any other command's deadline:
+ * a recall is urgent, and a second return changes nothing for a drone whose
+ * agent took the first.
+ */
+export const RECALL_AGENT_TIMEOUT_MS = 3_000;
+
+/**
  * One drone's return. A drone this station flies through its ADOS pilot
  * (`ados` control, a live pilot) gets the pilot's `rth`, which flies back
- * along the flown path; a drone with an agent on the LAN, or seen only
- * through a ground station's relay, gets the agent's `rtl` command, which the
- * agent hands to its pilot in `ados` control. Only a drone with neither (a
- * flight controller with no agent, or no agent lane in this browser) gets the
- * flight controller's own RTL.
+ * along the flown path; a drone with an agent this browser reaches, or seen
+ * only through a ground station's relay, gets the agent's `rtl` command, which
+ * the agent hands to its pilot in `ados` control. A drone with neither (a
+ * flight controller with no agent, or no agent lane in this browser), or whose
+ * pilot or agent does not answer in time, gets the flight controller's own RTL.
  */
 export function returnOneToLaunch(
   drone: Pick<FleetDrone, "id" | "reachedVia" | "directDeviceId">,
@@ -50,9 +59,14 @@ export function returnOneToLaunch(
     return pilotActionResult("rth", undefined, () => protocol.returnToLaunch());
   }
   const node = commandTarget(drone);
-  const { sink } = resolveNodeCommandReach(node);
-  if (sink && (sink.transport === "lan" || node.isRelayed)) return sink.returnToLaunch();
-  return protocol.returnToLaunch();
+  if (node.isRelayed) {
+    const { sink } = resolveNodeCommandReach(node, { returnTimeoutMs: RECALL_AGENT_TIMEOUT_MS });
+    return sink ? sink.returnToLaunch() : protocol.returnToLaunch();
+  }
+  const agent = reachableAgent(node.deviceId);
+  return agent
+    ? returnOverAgent(agent, protocol, drone.id, "from the drone's agent", RECALL_AGENT_TIMEOUT_MS)
+    : protocol.returnToLaunch();
 }
 
 export interface FleetCommandOutcome {
@@ -62,6 +76,14 @@ export interface FleetCommandOutcome {
   failures: string[];
   /** Total drones the command was attempted against. */
   attempted: number;
+}
+
+/** The drones a fleet recall commands: vehicles armed or airborne on a live FC
+ *  link. A Visor's sensor hub is not a vehicle. */
+export function recallTargets(): FleetDrone[] {
+  return getFleetDrones().filter(
+    (d) => nodeCanFly(d.profile) && (d.connectionState === "in_flight" || d.connectionState === "armed"),
+  );
 }
 
 /**
@@ -74,11 +96,8 @@ export interface FleetCommandOutcome {
  * not recalled.
  */
 export async function returnFleetToLaunch(): Promise<FleetCommandOutcome> {
-  // Only vehicles are recalled; a Visor's sensor hub is not one.
   const fleet = getFleetDrones().filter((d) => nodeCanFly(d.profile));
-  const targets = fleet.filter(
-    (d) => d.connectionState === "in_flight" || d.connectionState === "armed",
-  );
+  const targets = recallTargets();
   const managed = useDroneManager.getState().drones;
   const acknowledged: string[] = [];
   const failures: string[] = [];

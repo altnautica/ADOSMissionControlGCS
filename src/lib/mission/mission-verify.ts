@@ -10,8 +10,9 @@
  * (`AP_Mission::mission_cmd_to_mavlink_int`): only the parameters a command
  * keeps come back, a position and frame only for the commands stored with a
  * location, and `MAV_FRAME_MISSION` is read as an absolute (`GLOBAL`) datum.
- * The comparison follows those rules so a normal upload is not reported as
- * different from what was sent.
+ * Loiter turns, radii and times are kept in one or two bytes, so a value that
+ * does not fit comes back rounded. The comparison follows those rules so a
+ * normal upload is not reported as different from what was sent.
  * @license GPL-3.0-only
  */
 
@@ -86,6 +87,51 @@ const ARDUPILOT_KEPT: Record<number, Kept> = {
   42600: { params: [1, 2, 3, 4] }, // DO_WINCH
 };
 
+const BYTE_MAX = 0xff;
+const WORD_MAX = 0xffff;
+
+/** A loiter radius in one byte: whole metres to 255, then 10 m steps. */
+function storedTurnRadius(radiusM: number): number {
+  const size = Math.abs(radiusM);
+  const kept = size <= BYTE_MAX ? Math.trunc(size) : Math.min(BYTE_MAX, Math.trunc(size * 0.1)) * 10;
+  return radiusM < 0 ? -kept : kept;
+}
+
+/**
+ * The values an ArduPilot vehicle may echo for param `index` (1..4) of
+ * `command` sent as `value`, the current firmware's first. A parameter kept in
+ * full comes back as sent.
+ */
+function storedParam(command: number, index: number, value: number): readonly number[] {
+  if (Number.isNaN(value)) return [value];
+  const word = [Math.min(WORD_MAX, Math.trunc(value))];
+  switch (command) {
+    case 16: // NAV_WAYPOINT: hold seconds, else Plane's radius and pass-by distance
+      return index === 1 ? word : index === 4 ? [value] : [Math.min(BYTE_MAX, Math.trunc(value))];
+    case 17: // NAV_LOITER_UNLIM radius
+      return index === 3 ? word : [value];
+    case 18: // NAV_LOITER_TURNS
+      if (index === 1) {
+        // Part of one turn is kept in 1/256 steps; ArduPilot 4.4 and older drop it.
+        return value > 0 && value < 1
+          ? [Math.trunc(value * 256) / 256, 0]
+          : [Math.min(BYTE_MAX, Math.trunc(value))];
+      }
+      if (index === 3) return [storedTurnRadius(value)];
+      return index === 4 ? [value > 0 ? 1 : 0] : [value];
+    case 19: // NAV_LOITER_TIME seconds, exit cross-track flag
+      return index === 1 ? word : index === 4 ? [value > 0 ? 1 : 0] : [value];
+    case 21: // NAV_LAND abort altitude
+    case 22: // NAV_TAKEOFF pitch
+    case 82: // NAV_SPLINE_WAYPOINT hold seconds
+      return index === 1 ? word : [value];
+    case 31: // NAV_LOITER_TO_ALT radius
+      return index === 2 ? word : [value];
+    default:
+      return [value];
+  }
+}
+
 /** Plane keeps a waypoint's acceptance radius and pass-by distance, not a delay. */
 const PLANE_WAYPOINT: Kept = { params: [2, 3], location: true };
 
@@ -126,13 +172,14 @@ function sameArduPilotAlt(sent: number, echoed: number): boolean {
 
 /**
  * The item an ArduPilot vehicle echoes for an uploaded `item`: a location
- * command's altitude comes back as its whole stored centimetres. Other slots
- * are left as sent.
+ * command's altitude comes back as its whole stored centimetres, and a
+ * parameter kept in fewer bits as rounded there. Other slots are left as sent.
  */
 export function arduPilotStoredItem(item: MissionItem): MissionItem {
   if (!ARDUPILOT_KEPT[item.command]?.location) return { ...item };
+  const [param1, param2, param3, param4] = PARAM_KEYS.map((key, i) => storedParam(item.command, i + 1, item[key])[0]);
   const z = Number.isNaN(item.z) ? 0 : Math.fround(arduPilotAltCm(item.z) * Math.fround(0.01));
-  return { ...item, z };
+  return { ...item, param1, param2, param3, param4, z };
 }
 
 function samePosition(a: MissionItem, b: MissionItem, arduPilot: boolean): boolean {
@@ -154,9 +201,12 @@ function sameItem(a: MissionItem, b: MissionItem, firmware: FirmwareType | undef
       samePosition(a, b, false)
     );
   }
-  if (!kept.params.every((i) => close(a[PARAM_KEYS[i - 1]], b[PARAM_KEYS[i - 1]], PARAM_TOLERANCE))) {
-    return false;
-  }
+  const sameParam = (i: number) => {
+    const key = PARAM_KEYS[i - 1];
+    // An exact echo always holds what was sent; a rounded one only as stored.
+    return [a[key], ...storedParam(a.command, i, a[key])].some((value) => close(value, b[key], PARAM_TOLERANCE));
+  };
+  if (!kept.params.every(sameParam)) return false;
   if (kept.location) return sameFrame(a.frame, b.frame, true) && samePosition(a, b, true);
   return (kept.xyz ?? []).every((key) => close(a[key], b[key], PARAM_TOLERANCE));
 }

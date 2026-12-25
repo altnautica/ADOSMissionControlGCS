@@ -33,23 +33,27 @@ const MS = { unknown: 0, noMission: 1, notStarted: 2, active: 3, paused: 4, comp
 /** MISSION_CURRENT is trusted for `mission_state` only while younger than this. */
 export const MISSION_CURRENT_FRESH_MS = 3000;
 
-type Family = "copter" | "plane" | "px4" | "other";
+type Family = "copter" | "plane" | "px4" | "inav" | "other";
 
 function family(fw: FirmwareType | undefined): Family {
   if (fw === "ardupilot-copter") return "copter";
   if (fw === "ardupilot-plane") return "plane";
   if (fw === "px4") return "px4";
+  if (fw === "inav") return "inav";
   return "other";
 }
 
 /**
  * The seq of a mission's last item. ArduPilot's MISSION_CURRENT `total`
- * excludes home at seq 0, so its last item is `total`; PX4 counts from 0, so
- * its last is `total - 1`.
+ * excludes home at seq 0, so its last item is `total`; every other autopilot
+ * counts from 0, so its last is `total - 1`.
  */
 function lastSeq(fw: FirmwareType | undefined, total: number): number {
-  return family(fw) === "px4" || family(fw) === "other" ? total - 1 : total;
+  return family(fw) === "copter" || family(fw) === "plane" ? total : total - 1;
 }
+
+/** iNav reports the permanent box id of the active navigation mode. */
+const INAV_BOX = { rth: 10, posHold: 11, waypoint: 28 } as const;
 
 /** PX4 main mode in bits 16–23, sub mode in bits 24–31. */
 function px4Modes(customMode: number): [number, number] {
@@ -66,6 +70,8 @@ export function inAuto(fw: FirmwareType | undefined, customMode: number): boolea
       const [main, sub] = px4Modes(customMode);
       return main === 4 && sub === 4;
     }
+    case "inav":
+      return customMode === INAV_BOX.waypoint;
     default:
       return false;
   }
@@ -81,6 +87,8 @@ export function isHoldMode(fw: FirmwareType | undefined, customMode: number): bo
       const [main, sub] = px4Modes(customMode);
       return main === 4 && sub === 3;
     }
+    case "inav":
+      return customMode === INAV_BOX.posHold;
     default:
       return false;
   }
@@ -92,6 +100,8 @@ export function isReturnMode(fw: FirmwareType | undefined, customMode: number): 
       return customMode === 6 || customMode === 21 || customMode === 9;
     case "plane":
       return customMode === 11 || customMode === 21 || customMode === 20;
+    case "inav":
+      return customMode === INAV_BOX.rth;
     default:
       return false;
   }
@@ -205,7 +215,9 @@ export const useMissionStateStore = create<MissionStateStore>((set, get) => ({
     const prev = get().inputs[droneId] ?? EMPTY_INPUTS;
     const next: MissionInputs = { ...prev, ...patch };
     // Disarm ends the arm cycle; a mode or seq change clears a pause; a new
-    // plan (total or non-zero id changed) clears the latches.
+    // plan (total or non-zero id changed) clears the latches. An item reached
+    // in another arm cycle or plan says nothing about this one.
+    if (prev.armed !== next.armed) next.itemReached = patch.itemReached ?? null;
     if (prev.armed && !next.armed) {
       next.latched = false;
       next.completeLatched = false;
@@ -215,6 +227,7 @@ export const useMissionStateStore = create<MissionStateStore>((set, get) => ({
     if (prev.total !== next.total || (next.id !== null && next.id !== 0 && prev.id !== next.id)) {
       next.latched = false;
       next.completeLatched = false;
+      next.itemReached = patch.itemReached ?? null;
     }
     const r = computeMissionState(next, now);
     next.latched = r.latched;

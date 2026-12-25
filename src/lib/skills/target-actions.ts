@@ -19,14 +19,11 @@ import type { LucideIcon } from "lucide-react";
 
 import { resolveNamedIcon } from "@/lib/icons/icon-registry";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
-import { resolveLocalAgentForDrone } from "@/lib/agent/resolve-agent";
-import { VisionAgentClient } from "@/lib/agent/vision-client";
-import { isDemoMode } from "@/lib/utils";
-import {
-  useSelectedTargetStore,
-  type SelectedTarget,
-} from "@/stores/selected-target-store";
+import { refusalText } from "@/lib/hud/refusal";
+import { fetchCameraRoster } from "@/lib/plugins/parameters/use-camera-roster";
+import type { SelectedTarget } from "@/stores/selected-target-store";
 import { isReservedChord } from "./chord";
+import { CHANGE_TARGET_POLICY, canDesignate, changesTarget, designateTarget } from "./designate-target";
 import {
   PLUGIN_CONFIRM_POLICY,
   type DroneSkillContribution,
@@ -90,61 +87,6 @@ export function resolveTargetActions(target: SelectedTarget): TargetAction[] {
     .getState()
     .actions.filter((a) => !a.appliesTo || a.appliesTo(target))
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
-}
-
-/** Whether designate can reach this drone's vision engine. It needs a direct
- * (LAN) agent link: the cloud relay does not carry the designate call. */
-function canDesignate(target: SelectedTarget): boolean {
-  if (isDemoMode()) return true;
-  const deviceId = deviceIdFromNodeId(target.droneId) ?? target.droneId;
-  return resolveLocalAgentForDrone(deviceId) != null;
-}
-
-/**
- * DESIGNATE a target: lock the vision engine's tracker onto the clicked box so
- * any consumer (a Follow-Me plugin, a gimbal, …) follows what is locked. Shared
- * by the built-in action AND plugin target actions that follow a designated
- * subject. Notifies only on failure; returns whether the lock took. On the
- * engine's acknowledgement the target becomes the cockpit's designated target,
- * carrying the track id the engine locked. Demo mode acknowledges without a
- * network call.
- */
-export async function designateTarget(
-  target: SelectedTarget,
-  notify: (message: string, status?: TargetActionStatus) => void,
-): Promise<boolean> {
-  if (isDemoMode()) {
-    useSelectedTargetStore.getState().setDesignated(target);
-    return true;
-  }
-  const deviceId = deviceIdFromNodeId(target.droneId) ?? target.droneId;
-  const agent = resolveLocalAgentForDrone(deviceId);
-  if (!agent) {
-    notify(
-      "vision.targetActions.designateNeedsLan",
-      "error",
-    );
-    return false;
-  }
-  try {
-    const client = new VisionAgentClient(agent.agentUrl, agent.apiKey);
-    const result = await client.designate(target.cameraId, target.bbox, {
-      classLabel: target.classLabel || undefined,
-      confidence: target.confidence || undefined,
-    });
-    if (!result.designated) {
-      notify("vision.targetActions.designateRejected", "warning");
-      return false;
-    }
-    useSelectedTargetStore.getState().setDesignated({
-      ...target,
-      trackId: result.trackId ?? target.trackId,
-    });
-    return true;
-  } catch (e) {
-    notify(e instanceof Error ? e.message : "vision.targetActions.designateFailed", "error");
-    return false;
-  }
 }
 
 /** Built-in: designate the clicked box as the vision engine's tracked target. */
@@ -251,16 +193,27 @@ export type PluginConfigWrite = (
   value: unknown,
 ) => Promise<void>;
 
+/** Whether a target's camera has its geometry set, null when unknown. */
+export type CameraCalibration = (target: SelectedTarget) => Promise<boolean | null>;
+
+const readCalibration: CameraCalibration = async (target) => {
+  const roster = await fetchCameraRoster(deviceIdFromNodeId(target.droneId) ?? target.droneId);
+  return roster?.find((c) => c.id === target.cameraId)?.calibrated ?? null;
+};
+
 /**
  * Build a {@link TargetAction} from a plugin contribution. Same shape + registry
  * + popup as the built-in actions (guideline 2). Activate: optionally designate
- * the target, then write the plugin's config so its agent half follows.
+ * the target, then write the plugin's config so its agent half follows. An
+ * action that starts flying on a target is refused from a camera whose geometry
+ * is not set: the drone has no range to anyone in its picture.
  */
 export function buildPluginTargetAction(
   c: DroneTargetActionContribution,
   droneId: string,
   writeConfig: PluginConfigWrite,
   contextFor: (droneId: string) => SkillContext = buildSkillContextFor,
+  calibrationOf: CameraCalibration = readCalibration,
 ): TargetAction {
   // A target-action hotkey never shadows a chord the app owns.
   const defaultKey =
@@ -275,12 +228,16 @@ export function buildPluginTargetAction(
     pluginId: c.pluginId,
     order: c.order ?? 100,
     ...(defaultKey ? { defaultKey } : {}),
-    ...(c.appliesToClass
-      ? { appliesTo: (t: SelectedTarget) => t.classLabel === c.appliesToClass }
-      : {}),
+    // Offered only where the lock it starts with can be sent.
+    appliesTo: (t) => (!c.appliesToClass || t.classLabel === c.appliesToClass) && (!c.designate || canDesignate(t)),
     activate: async ({ target, notify }) => {
       const armReq = c.armRequirement ?? "any";
-      if (armReq !== "any" || c.confirm) {
+      const starts = c.designate === true && c.configKey !== undefined && c.configValue !== false;
+      // Read while the operator holds the confirm.
+      const calibrated = starts ? calibrationOf(target).catch(() => null) : null;
+      const policy =
+        c.designate && changesTarget(target) ? CHANGE_TARGET_POLICY : c.confirm ? PLUGIN_CONFIRM_POLICY : null;
+      if (armReq !== "any" || policy) {
         const ctx = contextFor(droneId);
         // Same arm gate and reasons as the skill activation pipeline. An
         // unknown arm state satisfies neither requirement.
@@ -295,10 +252,14 @@ export function buildPluginTargetAction(
           );
           return;
         }
-        if (c.confirm && !(await ctx.confirm(PLUGIN_CONFIRM_POLICY))) return;
+        if (policy && !(await ctx.confirm(policy))) return;
+      }
+      if ((await calibrated) === false) {
+        notify(refusalText("camera_uncalibrated"), "warning");
+        return;
       }
       if (c.designate) {
-        const ok = await designateTarget(target, notify);
+        const ok = await designateTarget(target, notify, { confirmed: policy !== null });
         if (!ok) return;
       }
       if (c.configKey) {

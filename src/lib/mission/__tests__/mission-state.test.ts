@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { MISSION_ACTIVE_REFUSAL, flyingMissionRefusal } from "../upload-guard";
 import {
   EMPTY_INPUTS,
   computeMissionState,
   useMissionStateStore,
   type MissionInputs,
 } from "../mission-state";
+import { resetForRemovedDrone } from "@/stores/drone-selection-reset";
 
 const NOW = 1_000_000;
 const copter = (over: Partial<MissionInputs>): MissionInputs => ({
@@ -109,5 +111,56 @@ describe("useMissionStateStore", () => {
     expect(useMissionStateStore.getState().status.d.state).toBe("returning");
     s.observe("d", { armed: false }, NOW);
     expect(useMissionStateStore.getState().status.d.state).toBe("loaded");
+  });
+
+  /** Armed in AUTO, then flown to the last of five items. */
+  function fly(until: number): void {
+    const s = useMissionStateStore.getState();
+    s.observe("d", { firmware: "ardupilot-copter", armed: true, customMode: 3 }, NOW);
+    for (let seq = 1; seq <= until; seq++) {
+      s.observe("d", { seq, total: 5, id: 7, missionCurrentAt: NOW }, NOW);
+      s.observe("d", { itemReached: seq }, NOW);
+    }
+  }
+
+  it("refuses an upload for the whole of a second flight of the same mission", () => {
+    fly(5);
+    expect(useMissionStateStore.getState().status.d.state).toBe("complete");
+    useMissionStateStore.getState().observe("d", { armed: false }, NOW);
+    // The landing's own report can arrive after the disarm.
+    useMissionStateStore.getState().observe("d", { itemReached: 5 }, NOW);
+
+    fly(2);
+    expect(useMissionStateStore.getState().status.d.state).toBe("active");
+    expect(flyingMissionRefusal("d")).toBe(MISSION_ACTIVE_REFUSAL);
+  });
+
+  it("does not carry a reached item into a new plan", () => {
+    fly(3);
+    const s = useMissionStateStore.getState();
+    s.observe("d", { total: 3, id: 8, seq: 1 }, NOW);
+    s.observe("d", { seq: 1 }, NOW);
+    expect(useMissionStateStore.getState().status.d.state).toBe("active");
+  });
+
+  it("forgets a removed drone", () => {
+    fly(5);
+    resetForRemovedDrone("d", false);
+    expect(useMissionStateStore.getState().status.d).toBeUndefined();
+    fly(1);
+    expect(useMissionStateStore.getState().status.d.state).toBe("active");
+  });
+
+  it("follows iNav by its navigation boxes", () => {
+    const s = useMissionStateStore.getState();
+    const state = () => useMissionStateStore.getState().status.d.state;
+    s.observe("d", { firmware: "inav", armed: true, customMode: 28, missionState: 3, seq: 0, total: 3, missionCurrentAt: NOW }, NOW);
+    expect(state()).toBe("active");
+    s.observe("d", { customMode: 11, missionState: null }, NOW);
+    expect(state()).toBe("paused");
+    s.observe("d", { customMode: 10 }, NOW);
+    expect(state()).toBe("returning");
+    s.observe("d", { customMode: 28, itemReached: 2 }, NOW);
+    expect(state()).toBe("complete");
   });
 });

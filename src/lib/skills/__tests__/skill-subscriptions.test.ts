@@ -52,9 +52,9 @@ function stateOf(skillId: string) {
   return useSkillRegistry.getState().getState(DRONE, skillId);
 }
 
-/** Let a scheduled recompute run (animation frame). */
+/** Let a store's coalesced change and the recompute it schedules run (a frame each). */
 function frame(): void {
-  vi.advanceTimersByTime(20);
+  vi.advanceTimersByTime(40);
 }
 
 let stop: (() => void) | void;

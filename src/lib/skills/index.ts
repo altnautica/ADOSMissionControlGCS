@@ -149,31 +149,47 @@ function blindThroughUnknown(skill: Skill, ctx: SkillContext): boolean {
  */
 const PREEMPTS_FOLLOW_ME: Record<string, true> = {
   rth: true, land: true, kill: true, "set-mode": true, pause: true,
-  "fly-here": true, take_control: true,
+  "fly-here": true, "land-here": true, "loiter-here": true, take_control: true,
 };
 
+/**
+ * How an activation ended. `reason` is the text the operator was shown (a text
+ * key or a sentence), or null when nothing was said: no such skill, a repeat
+ * press, a declined confirm, or a command a newer one replaced.
+ */
+export type SkillOutcome = { ok: true } | { ok: false; reason: string | null };
+
+const NOT_RUN: SkillOutcome = { ok: false, reason: null };
+
+/** Show the operator why a skill did not run, and report it to the caller. */
+function refused(ctx: SkillContext, reason: string, status: "warning" | "error" = "warning"): SkillOutcome {
+  ctx.notify(reason, status);
+  return { ok: false, reason };
+}
+
 /** Tell the operator a command never got through, with the lane's own words. */
-function notifyFailure(ctx: SkillContext, err: unknown): void {
-  ctx.notify(err instanceof Error && err.message ? err.message : "refusal.command_rejected", "error");
+function sendFailed(ctx: SkillContext, err: unknown): SkillOutcome {
+  return refused(ctx, err instanceof Error && err.message ? err.message : "refusal.command_rejected", "error");
 }
 
 /**
  * The single gating pipeline used by keyboard, gamepad, the Skill Bar, and the
  * action panel. Enforces, in order: drone/skill presence → busy/re-entrancy →
  * disabled gate (toast, no dialog) → toggle-off short-circuit → arm-requirement
- * → prepare → confirm → idempotency debounce → activate. Always recomputes the selected
+ * → prepare → confirm → idempotency debounce → activate, and returns how it
+ * ended. Always recomputes the selected
  * drone's state when it finishes so the bar reflects the new truth.
  */
 export async function activate(
   skillId: string,
   ctx: SkillContext,
   args?: SkillActivateArgs,
-): Promise<void> {
-  if (!ctx.droneId) return;
+): Promise<SkillOutcome> {
+  if (!ctx.droneId) return NOT_RUN;
 
   const registry = useSkillRegistry.getState();
   const skill = registry.skills.get(skillId);
-  if (!skill) return;
+  if (!skill) return NOT_RUN;
 
   const key = guardKey(ctx.droneId, skillId);
   const policy = skill.confirmFor ? skill.confirmFor(args, ctx) : skill.confirm;
@@ -196,20 +212,18 @@ export async function activate(
   // pipeline then sends the stop once.
   if (busy.has(key)) {
     if (heldOnPad && policy?.gesture === "guarded") acceptOpenConfirm(key, ctx.droneId);
-    return;
+    return NOT_RUN;
   }
 
   // Disabled gate: surface the reason, never open a dialog.
   const state = skill.getState(ctx);
   if (state.kind === "disabled") {
-    if (state.reason) ctx.notify(state.reason, "warning");
-    return;
+    return state.reason ? refused(ctx, state.reason) : NOT_RUN;
   }
 
   // Toggle-off short-circuit: pressing an active toggle stops it.
   if (skill.toggle && state.kind === "active") {
-    await deactivate(skillId, ctx);
-    return;
+    return deactivate(skillId, ctx);
   }
 
   // Arm-requirement gate — explicit second check so activate never runs in the
@@ -221,22 +235,20 @@ export async function activate(
   // go out on whatever route remains.
   const armReq = skill.armRequirement ?? "any";
   if (armReq !== "any" && ctx.armState !== armReq && !blindThroughUnknown(skill, ctx)) {
-    ctx.notify(
+    return refused(
+      ctx,
       ctx.armState === "unknown"
         ? "refusal.no_fc_link"
         : armReq === "armed"
           ? "refusal.needs_armed"
           : "refusal.already_armed",
-      "warning",
     );
-    return;
   }
 
   // Charge gate — a one-shot skill with a charge budget refuses when empty,
   // before any confirm dialog opens. Toggles never consume charges.
   if (!skill.toggle && !hasCharge(ctx.droneId, skill)) {
-    ctx.notify("refusal.no_charges", "warning");
-    return;
+    return refused(ctx, "refusal.no_charges");
   }
 
   // What the skill must check before it asks. A press meanwhile is dropped.
@@ -244,10 +256,7 @@ export async function activate(
     busy.add(key);
     try {
       const prepared = await skill.prepare(ctx, args);
-      if (!prepared.ok) {
-        ctx.notify(prepared.reason, "warning");
-        return;
-      }
+      if (!prepared.ok) return refused(ctx, prepared.reason);
       args = { ...args, ...prepared.args };
     } finally {
       busy.delete(key);
@@ -290,7 +299,7 @@ export async function activate(
       busy.delete(key);
       padAccept.delete(key);
     }
-    if (!result) return;
+    if (!result) return NOT_RUN;
     if (typeof result === "object" && typeof result.altitudeM === "number") {
       activateArgs = { ...args, altitudeM: result.altitudeM };
     }
@@ -302,8 +311,7 @@ export async function activate(
     if (ctx.refresh) {
       sendCtx = { ...ctx.refresh(), notify: ctx.notify, confirm: ctx.confirm };
       if (changedSincePrompt(skill, ctx, sendCtx)) {
-        ctx.notify("refusal.changed_since_prompt", "warning");
-        return;
+        return refused(ctx, "refusal.changed_since_prompt");
       }
     }
   }
@@ -324,7 +332,7 @@ export async function activate(
   if (!skill.toggle) {
     const now = Date.now();
     const until = cooldownUntil.get(key) ?? 0;
-    if (now < until) return;
+    if (now < until) return NOT_RUN;
     cooldownUntil.set(key, now + DEBOUNCE_MS);
   }
 
@@ -344,26 +352,22 @@ export async function activate(
     // own refusal. Silence here reads as success on a surface with no other
     // feedback, so the answer is surfaced in the operator's face.
     // A command a newer one replaced failed nowhere, so nothing is said.
-    const rejected = result != null && result.success === false;
-    if (rejected && !wasSuperseded(result)) {
-      ctx.notify(
-        typeof result.message === "string" && result.message.trim() !== ""
-          ? result.message
-          : "refusal.command_rejected",
-        "error",
-      );
+    // Neither consumes a charge or arms the cooldown, and nor does a thrown
+    // protocol call (the catch below), so the badge and the sweep never assert
+    // work that did not happen.
+    if (result != null && result.success === false) {
+      if (wasSuperseded(result)) return NOT_RUN;
+      const said = typeof result.message === "string" && result.message.trim() !== "";
+      return refused(ctx, said ? result.message : "refusal.command_rejected", "error");
     }
-    // Only an accepted one-shot consumes a charge and arms the cooldown — a
-    // rejected or replaced result (above) and a thrown protocol call (the catch below) do
-    // neither, so the badge and the sweep never assert work that did not
-    // happen.
-    if (!skill.toggle && !rejected) {
+    if (!skill.toggle) {
       spendCharge(ctx.droneId, skill);
       startCooldown(ctx.droneId, skill);
     }
+    return { ok: true };
   } catch (err) {
     // The next press is allowed once the debounce elapses.
-    notifyFailure(ctx, err);
+    return sendFailed(ctx, err);
   } finally {
     busy.delete(key);
     useSkillRegistry.getState().recomputeSelected();
@@ -380,7 +384,7 @@ export function activateBound(
   skillId: string,
   ctx: SkillContext,
   args?: SkillActivateArgs,
-): Promise<void> {
+): Promise<SkillOutcome> {
   return activate(resolveBoundSkillId(skillId, ctx.armState, ctx), ctx, args);
 }
 
@@ -417,20 +421,21 @@ function changedSincePrompt(
 export async function deactivate(
   skillId: string,
   ctx: SkillContext,
-): Promise<void> {
+): Promise<SkillOutcome> {
   const registry = useSkillRegistry.getState();
   const skill = registry.skills.get(skillId);
-  if (!skill || !skill.deactivate) return;
+  if (!skill || !skill.deactivate) return NOT_RUN;
 
   const key = guardKey(ctx.droneId, skillId);
-  if (busy.has(key)) return;
+  if (busy.has(key)) return NOT_RUN;
 
   busy.add(key);
   try {
     await skill.deactivate(ctx);
+    return { ok: true };
   } catch (err) {
     // The skill may still be running: silence would read as stopped.
-    notifyFailure(ctx, err);
+    return sendFailed(ctx, err);
   } finally {
     busy.delete(key);
     useSkillRegistry.getState().recomputeSelected();

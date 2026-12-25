@@ -12,6 +12,12 @@ import type { FenceZone } from "@/stores/geofence-store";
 import type { RallyPoint } from "@/stores/rally-store";
 import type { LegGroundProfiles } from "./leg-terrain";
 
+/** The number the operator sees for the waypoint at an index of the checked list. */
+export type WaypointNumber = (index: number) => number;
+
+/** The numbering of a list checked exactly as the planner shows it. */
+export const listNumber: WaypointNumber = (index) => index + 1;
+
 /** How much a mission issue matters. */
 export type ValidationSeverity =
   /** Do not fly: the mission is unsafe or will not execute as drawn. */
@@ -36,6 +42,8 @@ export interface ValidationIssue {
   text: IssueText;
   waypointIndex?: number;
   waypointId?: string;
+  /** The issue is on a transit leg, or a takeoff raised to the transit altitude. */
+  transit?: true;
   /**
    * For a leg issue: the leg runs from `waypointId` to `toWaypointId`, with the
    * worst clearance (metres, may be negative) found `alongM` metres along it.
@@ -93,8 +101,12 @@ export interface ValidationOptions {
   defaultFrame?: AltitudeFrame;
   /** Mission default speed: the upload writes a speed item for it. */
   defaultSpeed?: number;
+  /** Transit altitude above home: its legs are validated with the plan. Absent or null = off. */
+  transitAltM?: number | null;
   /** RTL return altitude in metres above home, when configured. */
   rtlAltitude?: number;
+  /** Ceiling a copter's return altitude is capped at (altitude fence less its margin), metres above home. */
+  returnCeilingM?: number;
   /** Usable command/telemetry link range in metres, when configured. */
   linkRangeM?: number;
   /** Vehicle limits that make a drawn path un-flyable. */

@@ -14,7 +14,7 @@
 import { haversineDistance, lonDelta, pointInPolygon, pointToSegmentM } from "@/lib/geo/distance";
 import type { FenceZone } from "@/stores/geofence-store";
 import type { Waypoint } from "@/lib/types";
-import type { ValidationIssue } from "./issue-types";
+import { listNumber, type ValidationIssue, type WaypointNumber } from "./issue-types";
 
 type LatLon = readonly [number, number];
 
@@ -84,6 +84,7 @@ export function legFenceIssues(
   wp: Waypoint,
   i: number,
   fences: LegFences | undefined,
+  no: WaypointNumber = listNumber,
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const a: [number, number] = [prev.lat, prev.lon];
@@ -96,8 +97,8 @@ export function legFenceIssues(
   const outside = {
     severity: "blocking" as const,
     code: "LEG_OUTSIDE_GEOFENCE",
-    message: `WP${i} to WP${i + 1}: the straight leg leaves the geofence`,
-    text: { key: "wpToWPTheStraightLeg", params: { v0: i, v1: i + 1 } },
+    message: `WP${no(i - 1)} to WP${no(i)}: the straight leg leaves the geofence`,
+    text: { key: "wpToWPTheStraightLeg", params: { v0: no(i - 1), v1: no(i) } },
     waypointIndex: i,
     waypointId: wp.id,
   };
@@ -122,8 +123,8 @@ export function legFenceIssues(
       issues.push({
         severity: "blocking",
         code: "LEG_CROSSES_EXCLUSION_ZONE",
-        message: `WP${i} to WP${i + 1}: the straight leg crosses a no-fly exclusion zone`,
-        text: { key: "wpToWPTheStraightLeg2", params: { v0: i, v1: i + 1 } },
+        message: `WP${no(i - 1)} to WP${no(i)}: the straight leg crosses a no-fly exclusion zone`,
+        text: { key: "wpToWPTheStraightLeg2", params: { v0: no(i - 1), v1: no(i) } },
         waypointIndex: i,
         waypointId: wp.id,
       });

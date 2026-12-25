@@ -16,13 +16,15 @@ import { isFlownCommand } from "@/lib/mission/command-classes";
 import { resolveWaypointAltitude, type AltitudeDatums } from "@/lib/mission/altitude-frame";
 import { findCollisionSegments, type ClearanceSample } from "@/lib/terrain/terrain-clearance";
 import { haversineDistance } from "@/lib/geo/distance";
-import type { ValidationIssue } from "./issue-types";
+import { listNumber, type ValidationIssue, type WaypointNumber } from "./issue-types";
 
 /** Ground AMSL along each leg, keyed `${fromId}>${toId}`, from-waypoint to to-waypoint inclusive. */
 export type LegGroundProfiles = ReadonlyMap<string, readonly number[]>;
 
 const TERMINAL: Record<string, true> = { LAND: true, VTOL_LAND: true, RTL: true };
 const LANDING: Record<string, true> = { LAND: true, VTOL_LAND: true };
+/** A leg shorter than this is flown straight up or down. */
+const VERTICAL_LEG_M = 0.5;
 
 /**
  * True for a waypoint the vehicle flies to at its own coordinates: a flown
@@ -64,6 +66,7 @@ export interface LegTerrainInput {
   datums: AltitudeDatums;
   minClearance: number;
   profiles?: LegGroundProfiles;
+  no?: WaypointNumber;
 }
 
 /**
@@ -80,7 +83,7 @@ export function legTerrainIssues(input: LegTerrainInput): {
   errors: ValidationIssue[];
   warnings: ValidationIssue[];
 } {
-  const { waypoints, datums, minClearance, profiles } = input;
+  const { waypoints, datums, minClearance, profiles, no = listNumber } = input;
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];
   const unchecked: Array<[number, number]> = [];
@@ -88,6 +91,10 @@ export function legTerrainIssues(input: LegTerrainInput): {
   for (const [a, b] of flownLegs(waypoints)) {
     const from = waypoints[a];
     const to = waypoints[b];
+    const length = haversineDistance(from.lat, from.lon, to.lat, to.lon);
+    // A climb or descent in place: the ground under both ends is the same, and
+    // the per-waypoint rule checks it.
+    if (length < VERTICAL_LEG_M) continue;
     const ground = profiles?.get(`${from.id}>${to.id}`);
     if (!ground || ground.length < 2) {
       unchecked.push([a, b]);
@@ -105,7 +112,6 @@ export function legTerrainIssues(input: LegTerrainInput): {
       continue;
     }
 
-    const length = haversineDistance(from.lat, from.lon, to.lat, to.lon);
     const samples: ClearanceSample[] = [];
     for (let k = 1; k < n - 1; k++) {
       const t = k / (n - 1);
@@ -125,8 +131,8 @@ export function legTerrainIssues(input: LegTerrainInput): {
     errors.push({
       severity: "blocking",
       code: "LEG_TERRAIN_CLEARANCE",
-      message: `WP${a + 1} to WP${b + 1}: ${detail} ${along}m along the leg (min: ${minClearance}m)`,
-      text: { key: "wpToWPMAlongThe", params: { v0: a + 1, v1: b + 1, v2: detail, v3: along, v4: minClearance } },
+      message: `WP${no(a)} to WP${no(b)}: ${detail} ${along}m along the leg (min: ${minClearance}m)`,
+      text: { key: "wpToWPMAlongThe", params: { v0: no(a), v1: no(b), v2: detail, v3: along, v4: minClearance } },
       waypointIndex: a,
       waypointId: from.id,
       leg: { toWaypointId: to.id, clearanceM: at.agl, alongM: at.distance },
@@ -140,11 +146,11 @@ export function legTerrainIssues(input: LegTerrainInput): {
       code: "LEG_TERRAIN_UNCHECKED",
       message:
         unchecked.length === 1
-          ? `WP${a + 1} to WP${b + 1}: terrain along the leg not checked (no ground profile or home elevation yet)`
-          : `Terrain along ${unchecked.length} legs not checked, starting WP${a + 1} to WP${b + 1} (no ground profile or home elevation yet)`,
+          ? `WP${no(a)} to WP${no(b)}: terrain along the leg not checked (no ground profile or home elevation yet)`
+          : `Terrain along ${unchecked.length} legs not checked, starting WP${no(a)} to WP${no(b)} (no ground profile or home elevation yet)`,
       text: unchecked.length === 1
-        ? { key: "legTerrainUnchecked", params: { from: a + 1, to: b + 1 } }
-        : { key: "legsTerrainUnchecked", params: { count: unchecked.length, from: a + 1, to: b + 1 } },
+        ? { key: "legTerrainUnchecked", params: { from: no(a), to: no(b) } }
+        : { key: "legsTerrainUnchecked", params: { count: unchecked.length, from: no(a), to: no(b) } },
       waypointIndex: a,
       waypointId: waypoints[a].id,
     });

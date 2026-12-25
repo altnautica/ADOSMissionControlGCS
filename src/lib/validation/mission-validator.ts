@@ -31,19 +31,22 @@ import {
   type AltitudeDatums,
 } from "@/lib/mission/altitude-frame";
 import { haversineDistance } from "@/lib/geo/distance";
+import { applyTransit, transitOwners } from "@/lib/mission/transit";
+import { TAKEOFF_COMMANDS, TERMINAL_COMMANDS } from "@/lib/mission/landing-sequence";
 import { legFenceIssues } from "./leg-fence";
 import { isPositionedFlown, legTerrainIssues } from "./leg-terrain";
 import { jumpIssues } from "./jump-rules";
 import { autopilotIssues, effectiveWaypoints, isArduCopter, noLandMessage, noLandText } from "./autopilot-rules";
 import { fenceAndRallyIssues, fenceItemCount, waypointFenceIssues } from "./fence-rules";
+import { rtlClearanceIssues } from "./rtl-rules";
 import { waypointIssues } from "./waypoint-rules";
-import type { ValidationIssue, ValidationOptions, ValidationResult } from "./issue-types";
-
-/** Commands that end a mission, after which later items never execute. */
-const TERMINAL_COMMANDS: Record<string, true> = { LAND: true, VTOL_LAND: true, RTL: true };
-
-/** Commands that launch the vehicle. */
-const TAKEOFF_COMMANDS: Record<string, true> = { TAKEOFF: true, VTOL_TAKEOFF: true };
+import {
+  listNumber,
+  type ValidationIssue,
+  type ValidationOptions,
+  type ValidationResult,
+  type WaypointNumber,
+} from "./issue-types";
 
 /**
  * Largest circular-arc radius that fits between two legs meeting at a vertex.
@@ -64,15 +67,65 @@ function feasibleTurnRadius(legIn: number, legOut: number, courseChangeRad: numb
 }
 
 /**
- * Validate a mission's waypoints.
+ * The list the vehicle flies for `plan`: the plan with the transit legs an
+ * upload under the same settings adds.
+ */
+export function flownPlan(
+  plan: Waypoint[],
+  options: Pick<ValidationOptions, "transitAltM" | "home" | "defaultFrame" | "profile"> | undefined,
+): Waypoint[] {
+  return applyTransit(
+    plan,
+    options?.transitAltM ?? null,
+    { homeGroundElevation: options?.home?.groundElevation, defaultFrame: options?.defaultFrame },
+    options?.profile?.vehicleClass,
+  );
+}
+
+/**
+ * Validate a plan the way it is flown: with its transit legs. Every issue names
+ * a waypoint of `plan`; one on a generated leg, or on a takeoff raised to the
+ * transit altitude, names the waypoint it belongs to and carries `transit`.
  *
- * @param waypoints Array of mission waypoints
+ * @param plan The planner's waypoints
  * @param options Optional validation parameters (geofence, altitude limits, etc.)
  * @returns Blocking and advisory issues, plus `valid` (nothing blocking)
  */
-export function validateMission(
+export function validateMission(plan: Waypoint[], options?: ValidationOptions): ValidationResult {
+  const flown = flownPlan(plan, options);
+  if (flown === plan) return validateFlown(plan, options, listNumber);
+
+  const owners = transitOwners(flown, plan);
+  const planId = new Map(flown.map((w, i) => [w.id, plan[owners[i]].id]));
+  const result = validateFlown(flown, options, (i) => owners[i] + 1);
+  const toPlan = (issues: ValidationIssue[]): ValidationIssue[] => {
+    const seen = new Set<string>();
+    return issues.flatMap((issue) => {
+      // A transit point sits over its work waypoint, so a horizontal issue
+      // shows up on both.
+      if (seen.has(issue.message)) return [];
+      seen.add(issue.message);
+      if (issue.waypointIndex === undefined) return [issue];
+      const owner = owners[issue.waypointIndex];
+      return [{
+        ...issue,
+        waypointIndex: owner,
+        waypointId: plan[owner].id,
+        ...(flown[issue.waypointIndex] !== plan[owner] ? { transit: true as const } : {}),
+        ...(issue.leg
+          ? { leg: { ...issue.leg, toWaypointId: planId.get(issue.leg.toWaypointId) ?? issue.leg.toWaypointId } }
+          : {}),
+      }];
+    });
+  };
+  return { valid: result.valid, errors: toPlan(result.errors), warnings: toPlan(result.warnings) };
+}
+
+/** Validate a list exactly as given; `no` numbers its waypoints for the operator. */
+function validateFlown(
   waypoints: Waypoint[],
-  options?: ValidationOptions,
+  options: ValidationOptions | undefined,
+  no: WaypointNumber,
 ): ValidationResult {
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];
@@ -179,8 +232,8 @@ export function validateMission(
       errors.push({
         severity: "blocking",
         code: "DUPLICATE_SEQUENCE",
-        message: `WP${i + 1}: duplicate waypoint id "${id}" — the mission sequence is ambiguous`,
-        text: { key: "wpDuplicateWaypointIdTheMission", params: { v0: i + 1, v1: id } },
+        message: `WP${no(i)}: duplicate waypoint id "${id}" — the mission sequence is ambiguous`,
+        text: { key: "wpDuplicateWaypointIdTheMission", params: { v0: no(i), v1: id } },
         waypointIndex: i,
         waypointId: id,
       });
@@ -218,8 +271,8 @@ export function validateMission(
       errors.push({
         severity: "blocking",
         code: "ACTION_AS_NAV",
-        message: `WP${i + 1}: ${wp.command} is an action and must be attached to a waypoint, not placed on its own`,
-        text: { key: "wpIsAnActionAndMust", params: { v0: i + 1, v1: wp.command } },
+        message: `WP${no(i)}: ${wp.command} is an action and must be attached to a waypoint, not placed on its own`,
+        text: { key: "wpIsAnActionAndMust", params: { v0: no(i), v1: wp.command } },
         waypointIndex: i,
         waypointId: wp.id,
       });
@@ -230,39 +283,40 @@ export function validateMission(
       errors.push({
         severity: "blocking",
         code: "INVALID_COORDS",
-        message: `WP${i + 1}: Invalid coordinates (${wp.lat.toFixed(4)}, ${wp.lon.toFixed(4)})`,
-        text: { key: "wpInvalidCoordinates", params: { v0: i + 1, v1: wp.lat.toFixed(4), v2: wp.lon.toFixed(4) } },
+        message: `WP${no(i)}: Invalid coordinates (${wp.lat.toFixed(4)}, ${wp.lon.toFixed(4)})`,
+        text: { key: "wpInvalidCoordinates", params: { v0: no(i), v1: wp.lat.toFixed(4), v2: wp.lon.toFixed(4) } },
         waypointIndex: i,
         waypointId: wp.id,
       });
     }
 
     // 9-10. Fence ceiling and floor, terrain clearance, action locations.
-    const own = waypointIssues(wp, i, alt, options, minClearance);
+    const own = waypointIssues(wp, i, alt, options, minClearance, no);
     errors.push(...own.errors);
     warnings.push(...own.warnings);
 
     // 11-13. Fence containment: primary polygon or circle, and every zone.
-    errors.push(...waypointFenceIssues(wp, i, options?.geofence));
+    errors.push(...waypointFenceIssues(wp, i, options?.geofence, no));
 
     // 13b. The leg into this waypoint: both ends can sit on the right side of
     // a fence while the straight line the vehicle flies between them does not.
-    if (i > 0) errors.push(...legFenceIssues(waypoints[i - 1], wp, i, options?.geofence));
+    if (i > 0) errors.push(...legFenceIssues(waypoints[i - 1], wp, i, options?.geofence, no));
 
     // 14. Leg distance rules between positioned waypoints: duplicate point,
     // absurd leg, and a leg longer than the usable link range.
     if (positioned && prevPositioned !== -1) {
       const prev = waypoints[prevPositioned];
-      const legName = `WP${prevPositioned + 1} to WP${i + 1}`;
+      const legName = `WP${no(prevPositioned)} to WP${no(i)}`;
       const dist = haversineDistance(prev.lat, prev.lon, wp.lat, wp.lon);
-      // The vehicle climbs at a takeoff and then flies to the next point, so a
-      // shared position is not a duplicate.
-      if (dist < 0.5 && !TAKEOFF_COMMANDS[prev.command ?? "WAYPOINT"]) {
+      // The vehicle climbs at a takeoff and then flies to the next point, and
+      // climbs or descends over a work waypoint on a transit leg, so neither
+      // shared position is a duplicate.
+      if (dist < 0.5 && !TAKEOFF_COMMANDS[prev.command ?? "WAYPOINT"] && no(prevPositioned) !== no(i)) {
         warnings.push({
           severity: "advisory",
           code: "DUPLICATE_WAYPOINT",
-          message: `WP${i + 1}: Duplicate of WP${prevPositioned + 1} (${dist.toFixed(1)}m apart)`,
-          text: { key: "wpDuplicateOfWPMApart", params: { v0: i + 1, v1: prevPositioned + 1, v2: dist.toFixed(1) } },
+          message: `WP${no(i)}: Duplicate of WP${no(prevPositioned)} (${dist.toFixed(1)}m apart)`,
+          text: { key: "wpDuplicateOfWPMApart", params: { v0: no(i), v1: no(prevPositioned), v2: dist.toFixed(1) } },
           waypointIndex: i,
           waypointId: wp.id,
         });
@@ -298,8 +352,8 @@ export function validateMission(
         warnings.push({
           severity: "advisory",
           code: "OUTSIDE_LINK_RANGE",
-          message: `WP${i + 1}: ${Math.round(fromHome)}m from home, beyond the ${Math.round(options.linkRangeM)}m link range`,
-          text: { key: "wpMFromHomeBeyondThe", params: { v0: i + 1, v1: Math.round(fromHome), v2: Math.round(options.linkRangeM) } },
+          message: `WP${no(i)}: ${Math.round(fromHome)}m from home, beyond the ${Math.round(options.linkRangeM)}m link range`,
+          text: { key: "wpMFromHomeBeyondThe", params: { v0: no(i), v1: Math.round(fromHome), v2: Math.round(options.linkRangeM) } },
           waypointIndex: i,
           waypointId: wp.id,
         });
@@ -309,8 +363,8 @@ export function validateMission(
         errors.push({
           severity: "blocking",
           code: "OUTSIDE_HOME_CIRCLE_FENCE",
-          message: `WP${i + 1}: ${Math.round(fromHome)}m from home, outside the ${Math.round(circle)}m home circle fence (FENCE_RADIUS)`,
-          text: { key: "wpMFromHomeOutsideThe", params: { v0: i + 1, v1: Math.round(fromHome), v2: Math.round(circle) } },
+          message: `WP${no(i)}: ${Math.round(fromHome)}m from home, outside the ${Math.round(circle)}m home circle fence (FENCE_RADIUS)`,
+          text: { key: "wpMFromHomeOutsideThe", params: { v0: no(i), v1: Math.round(fromHome), v2: Math.round(circle) } },
           waypointIndex: i,
           waypointId: wp.id,
         });
@@ -337,8 +391,8 @@ export function validateMission(
           warnings.push({
             severity: "advisory",
             code: "TURN_RADIUS_TOO_TIGHT",
-            message: `WP${i + 1}: ${Math.round(change)}° turn needs a ${Math.round(feasible)}m radius but the vehicle minimum is ${Math.round(minRadius)}m`,
-            text: { key: "wpTurnNeedsAMRadius", params: { v0: i + 1, v1: Math.round(change), v2: Math.round(feasible), v3: Math.round(minRadius) } },
+            message: `WP${no(i)}: ${Math.round(change)}° turn needs a ${Math.round(feasible)}m radius but the vehicle minimum is ${Math.round(minRadius)}m`,
+            text: { key: "wpTurnNeedsAMRadius", params: { v0: no(i), v1: Math.round(change), v2: Math.round(feasible), v3: Math.round(minRadius) } },
             waypointIndex: i,
             waypointId: wp.id,
           });
@@ -348,7 +402,7 @@ export function validateMission(
   }
 
   // 19. Jumps: a real target, a way out of loops, and a jump the autopilot takes.
-  const jumps = jumpIssues(waypoints, profile);
+  const jumps = jumpIssues(waypoints, profile, no);
   errors.push(...jumps.errors);
   warnings.push(...jumps.warnings);
 
@@ -358,56 +412,13 @@ export function validateMission(
     datums,
     minClearance,
     profiles: options?.legGroundProfiles,
+    no,
   });
   errors.push(...legs.errors);
   warnings.push(...legs.warnings);
 
-  // 21. RTL return clearance. The return cruise sits at `homeGround + rtlAlt`
-  // (RTL altitude is relative to home on both ArduPilot and PX4). The vehicle
-  // overflies the mission area on the way back, so the highest ground the
-  // mission sampled bounds the terrain it must clear.
-  if (options?.rtlAltitude !== undefined && homeGroundElevation !== undefined) {
-    let highestGround = -Infinity;
-    let highestIndex = -1;
-    for (let i = 0; i < waypoints.length; i++) {
-      const g = waypoints[i].groundElevation;
-      if (g !== undefined && Number.isFinite(g) && g > highestGround) {
-        highestGround = g;
-        highestIndex = i;
-      }
-    }
-    if (highestIndex !== -1) {
-      const cruiseMsl = homeGroundElevation + options.rtlAltitude;
-      const clearance = cruiseMsl - highestGround;
-      if (clearance < minClearance) {
-        const rtlAlt = Math.round(options.rtlAltitude);
-        const ground = Math.round(highestGround);
-        // Under a metre, a rounded figure reads "0m" or "-0m": keep one decimal.
-        const metres = (v: number) => (Math.abs(v) < 1 ? Math.round(v * 10) / 10 : Math.round(v));
-        if (clearance < 0) {
-          const below = metres(-clearance);
-          errors.push({
-            severity: "blocking",
-            code: "RTL_ALTITUDE_LOW",
-            message: `RTL altitude ${rtlAlt}m above home is ${below}m below the highest terrain on the return path (WP${highestIndex + 1}, ${ground}m MSL)`,
-            text: { key: "rtlAltitudeBelowTerrain", params: { v0: rtlAlt, v1: below, v2: highestIndex + 1, v3: ground } },
-            waypointIndex: highestIndex,
-            waypointId: waypoints[highestIndex].id,
-          });
-        } else {
-          const by = metres(clearance);
-          errors.push({
-            severity: "blocking",
-            code: "RTL_ALTITUDE_LOW",
-            message: `RTL altitude ${rtlAlt}m above home clears the highest terrain on the return path (WP${highestIndex + 1}, ${ground}m MSL) by only ${by}m (min: ${minClearance}m)`,
-            text: { key: "rtlAltitudeMAboveHomeClears", params: { v0: rtlAlt, v1: highestIndex + 1, v2: ground, v3: by, v4: minClearance } },
-            waypointIndex: highestIndex,
-            waypointId: waypoints[highestIndex].id,
-          });
-        }
-      }
-    }
-  }
+  // 21. RTL return clearance over the ground on the way back.
+  errors.push(...rtlClearanceIssues({ waypoints, resolved, options, homeLat, homeLon, homeGroundElevation, minClearance, no }));
 
   // 22. Fence shape and rally points.
   const fenceRally = fenceAndRallyIssues(options?.geofence, options?.rally ?? []);
@@ -420,6 +431,7 @@ export function validateMission(
       waypoints,
       resolved,
       profile,
+      no,
       terrainEnabled: options?.terrainEnabled,
       rtlAutoland: options?.rtlAutoland,
       defaultSpeed: options?.defaultSpeed,

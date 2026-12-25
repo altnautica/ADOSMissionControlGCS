@@ -24,7 +24,11 @@
  * @license GPL-3.0-only
  */
 
-import { AGENT_SERVICE_RESTART_CLIENT_TIMEOUT_MS, timedFetch } from "@/lib/agent/agent-client/timeout";
+import {
+  AGENT_SERVICE_RESTART_CLIENT_TIMEOUT_MS,
+  MODEL_UPLOAD_TIMEOUT_MS,
+  timedFetch,
+} from "@/lib/agent/agent-client/timeout";
 import { resolveLocalAgentForDrone } from "@/lib/agent/resolve-agent";
 import { nodeFetchInit, targetRoute } from "@/lib/nodes/target-reach";
 import type { VisionUploadMeta } from "@/lib/agent/vision-client";
@@ -117,16 +121,17 @@ export async function uploadEngineModel(input: {
     form.append("file", input.file, input.file.name);
     form.append("metadata", metadata);
     const url = `${agent.agentUrl}/api/vision/models/upload`;
-    res = await fetch(
+    res = await timedFetch(
       url,
       nodeFetchInit(url, { method: "POST", headers: { "X-ADOS-Key": agent.apiKey }, body: form }),
+      MODEL_UPLOAD_TIMEOUT_MS,
     );
   } else {
     form.append("host", agent.agentUrl);
     form.append("apiKey", agent.apiKey);
     form.append("file", input.file, input.file.name);
     form.append("metadata", metadata);
-    res = await fetch("/api/lan-pair/vision-upload", { method: "POST", body: form });
+    res = await timedFetch("/api/lan-pair/vision-upload", { method: "POST", body: form }, MODEL_UPLOAD_TIMEOUT_MS);
   }
   if (!res.ok) {
     const text = await res.text().catch(() => `HTTP ${res.status}`);

@@ -14,7 +14,7 @@ import type { RallyPoint } from "@/stores/rally-store";
 import type { Waypoint } from "@/lib/types";
 import { isSelfIntersecting } from "@/lib/drawing/geo-utils";
 import { haversineDistance, pointInPolygon } from "@/lib/geo/distance";
-import type { ValidationIssue, ValidationOptions } from "./issue-types";
+import { listNumber, type ValidationIssue, type ValidationOptions, type WaypointNumber } from "./issue-types";
 
 type Fence = ValidationOptions["geofence"];
 
@@ -33,13 +33,18 @@ function pointInZone(lat: number, lon: number, zone: FenceZone): boolean {
 }
 
 /** Fence containment issues for one waypoint (all blocking). */
-export function waypointFenceIssues(wp: Waypoint, i: number, fence: Fence): ValidationIssue[] {
+export function waypointFenceIssues(
+  wp: Waypoint,
+  i: number,
+  fence: Fence,
+  no: WaypointNumber = listNumber,
+): ValidationIssue[] {
   if (!fence) return [];
   const issues: ValidationIssue[] = [];
   const at = { severity: "blocking" as const, waypointIndex: i, waypointId: wp.id };
 
   if (fence.polygonPoints && fence.polygonPoints.length >= 3 && !pointInPolygon([wp.lat, wp.lon], fence.polygonPoints)) {
-    issues.push({ ...at, code: "OUTSIDE_GEOFENCE", message: `WP${i + 1}: Outside geofence polygon`, text: { key: "wpOutsideGeofencePolygon", params: { v0: i + 1 } } });
+    issues.push({ ...at, code: "OUTSIDE_GEOFENCE", message: `WP${no(i)}: Outside geofence polygon`, text: { key: "wpOutsideGeofencePolygon", params: { v0: no(i) } } });
   }
   if (fence.circleCenter && fence.circleRadius) {
     const dist = haversineDistance(wp.lat, wp.lon, fence.circleCenter[0], fence.circleCenter[1]);
@@ -47,17 +52,17 @@ export function waypointFenceIssues(wp: Waypoint, i: number, fence: Fence): Vali
       issues.push({
         ...at,
         code: "OUTSIDE_GEOFENCE",
-        message: `WP${i + 1}: ${Math.round(dist)}m from center, exceeds ${fence.circleRadius}m radius`,
-        text: { key: "wpMFromCenterExceedsM", params: { v0: i + 1, v1: Math.round(dist), v2: fence.circleRadius } },
+        message: `WP${no(i)}: ${Math.round(dist)}m from center, exceeds ${fence.circleRadius}m radius`,
+        text: { key: "wpMFromCenterExceedsM", params: { v0: no(i), v1: Math.round(dist), v2: fence.circleRadius } },
       });
     }
   }
   for (const zone of fence.zones ?? []) {
     const inside = pointInZone(wp.lat, wp.lon, zone);
     if (zone.role === "inclusion" && !inside) {
-      issues.push({ ...at, code: "OUTSIDE_GEOFENCE", message: `WP${i + 1}: Outside inclusion zone`, text: { key: "wpOutsideInclusionZone", params: { v0: i + 1 } } });
+      issues.push({ ...at, code: "OUTSIDE_GEOFENCE", message: `WP${no(i)}: Outside inclusion zone`, text: { key: "wpOutsideInclusionZone", params: { v0: no(i) } } });
     } else if (zone.role === "exclusion" && inside) {
-      issues.push({ ...at, code: "INSIDE_EXCLUSION_ZONE", message: `WP${i + 1}: Inside a no-fly exclusion zone`, text: { key: "wpInsideANoFlyExclusion", params: { v0: i + 1 } } });
+      issues.push({ ...at, code: "INSIDE_EXCLUSION_ZONE", message: `WP${no(i)}: Inside a no-fly exclusion zone`, text: { key: "wpInsideANoFlyExclusion", params: { v0: no(i) } } });
     }
   }
   return issues;

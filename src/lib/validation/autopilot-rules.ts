@@ -16,7 +16,7 @@ import {
   FC_ITEM_COUNT_LIMITS,
   missionItemCount,
 } from "./fc-item-count";
-import type { ValidationIssue } from "./issue-types";
+import { listNumber, type ValidationIssue, type WaypointNumber } from "./issue-types";
 
 /** Fence items PX4's dataman stores. */
 export const PX4_MAX_FENCE_ITEMS = 64;
@@ -95,6 +95,7 @@ export interface AutopilotRuleInput {
   waypoints: readonly Waypoint[];
   resolved: readonly ResolvedAltitude[];
   profile: PlanVehicleProfile;
+  no?: WaypointNumber;
   /** The vehicle's TERRAIN_ENABLE, when connected and read. */
   terrainEnabled?: boolean;
   /** The vehicle's RTL_AUTOLAND, when an ArduPlane is connected and it was read. */
@@ -111,7 +112,7 @@ export function autopilotIssues(input: AutopilotRuleInput): {
   errors: ValidationIssue[];
   warnings: ValidationIssue[];
 } {
-  const { waypoints, resolved, profile } = input;
+  const { waypoints, resolved, profile, no = listNumber } = input;
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];
   const px4 = profile.autopilot === "px4";
@@ -128,8 +129,8 @@ export function autopilotIssues(input: AutopilotRuleInput): {
       errors.push({
         severity: "blocking",
         code: "TERRAIN_FRAME_UNSUPPORTED",
-        message: `WP${i + 1}: PX4 has no terrain altitude frame. Use Above home, or Follow terrain on patterns`,
-        text: { key: "wpPX4HasNoTerrainAltitude", params: { v0: i + 1 } },
+        message: `WP${no(i)}: PX4 has no terrain altitude frame. Use Above home, or Follow terrain on patterns`,
+        text: { key: "wpPX4HasNoTerrainAltitude", params: { v0: no(i) } },
         waypointIndex: i,
         waypointId: waypoints[i].id,
       });
@@ -224,8 +225,8 @@ export function autopilotIssues(input: AutopilotRuleInput): {
         warnings.push({
           severity: "advisory",
           code: "LOITER_TURNS_ROUNDED",
-          message: `WP${i + 1}: ${turns} turns is rounded down to ${Math.floor(turns)} turns`,
-          text: { key: "wpTurnsIsRoundedDownTo", params: { v0: i + 1, v1: turns, v2: Math.floor(turns) } },
+          message: `WP${no(i)}: ${turns} turns is rounded down to ${Math.floor(turns)} turns`,
+          text: { key: "wpTurnsIsRoundedDownTo", params: { v0: no(i), v1: turns, v2: Math.floor(turns) } },
           ...at,
         });
       }
@@ -234,8 +235,8 @@ export function autopilotIssues(input: AutopilotRuleInput): {
         warnings.push({
           severity: "advisory",
           code: "LOITER_RADIUS_COARSE",
-          message: `WP${i + 1}: a ${Math.round(radius)}m loiter radius is stored in 10 m steps`,
-          text: { key: "wpAMLoiterRadiusIs", params: { v0: i + 1, v1: Math.round(radius) } },
+          message: `WP${no(i)}: a ${Math.round(radius)}m loiter radius is stored in 10 m steps`,
+          text: { key: "wpAMLoiterRadiusIs", params: { v0: no(i), v1: Math.round(radius) } },
           ...at,
         });
       }

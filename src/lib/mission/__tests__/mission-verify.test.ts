@@ -122,6 +122,34 @@ describe("missionReadBackMatches on ArduPilot", () => {
   });
 });
 
+describe("a loiter ArduPilot stores in fewer bits", () => {
+  const home = homeItem({ lat: 47.1, lon: 8.1, alt: 410 });
+  const turns = (count: number, radius: number) =>
+    navItem({ id: "l", lat: 47.1, lon: 8.1, alt: 40, command: "LOITER_TURNS", holdTime: count, param2: radius }, 1, true, "relative");
+  const matches = (sent: MissionItem, echo: Partial<MissionItem>) =>
+    missionReadBackMatches([home, sent], [home, { ...sent, ...echo }], "ardupilot-copter");
+
+  it("accepts whole turns and 10 m radius steps, and nothing else", () => {
+    expect(matches(turns(2.5, -263), { param1: 2, param3: -260 })).toBe(true);
+    expect(matches(turns(2.5, 80.6), { param1: 2, param3: 80 })).toBe(true);
+    expect(matches(turns(2.5, 80), { param1: 3 })).toBe(false);
+    expect(matches(turns(2, 263), { param3: 250 })).toBe(false);
+    expect(matches(turns(2, -263), { param3: 260 })).toBe(false);
+  });
+
+  it("accepts part of one turn in 1/256 steps, or dropped by older firmware", () => {
+    expect(matches(turns(0.3, 20), { param1: 76 / 256 })).toBe(true);
+    expect(matches(turns(0.3, 20), { param1: 0 })).toBe(true);
+    expect(matches(turns(0.3, 20), { param1: 1 })).toBe(false);
+  });
+
+  it("accepts a hold rounded down to whole seconds", () => {
+    const hold = navItem({ ...leg, holdTime: 3.7 }, 1, true, "relative");
+    expect(matches(hold, { param1: 3, param4: 0 })).toBe(true);
+    expect(matches(hold, { param1: 4, param4: 0 })).toBe(false);
+  });
+});
+
 describe("missionReadBackMatches elsewhere", () => {
   it("compares every slot of a PX4 copy", () => {
     const sent = sentMission().slice(1).map((item, seq) => ({ ...item, seq }));
