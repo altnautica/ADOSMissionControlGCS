@@ -54,6 +54,7 @@ the project follows [Semantic Versioning](https://semver.org/).
 - The link calibration wizard reads the saved settings before it starts, does not start without them, and says so when they could not be put back.
 - Mesh role changes, Bluetooth pairing, Wi-Fi scans and video settings wait as long as the node may need.
 - The demo boat and submarine are on the water and the rover is on the trail, at ground height and without a take-off in their missions.
+- **Weather lookups.** The server asks the METAR service at most once every 10 minutes per station and answers only its own pages. Other programs could use a public copy as a free weather proxy, at the cost of the server's standing with that service. A copy opened over plain HTTP under its own host name needs that name in `ADOS_LOCAL_ROUTE_HOSTS` to keep weather in flight records.
 
 ## [0.70.0] - 2026-12-23
 
