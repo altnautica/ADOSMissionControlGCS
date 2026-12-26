@@ -47,7 +47,7 @@ Every variable is optional.
 | Variable | When it is read | Purpose |
 |----------|-----------------|---------|
 | `ADOS_LOCAL_ROUTES` | runtime | Set to `off` to refuse the server routes that act on the server's own network (the `/api/lan-pair/*` agent proxy and the MCP activity feed). Set it on any copy reached by a public name. |
-| `ADOS_LOCAL_ROUTE_HOSTS` | runtime | Comma-separated extra host names those routes accept. By default they accept only loopback names, private IP literals and `*.local` names; add your tailnet name here (for example `gcs.example-tailnet.ts.net`) to use them through `tailscale serve`. |
+| `ADOS_LOCAL_ROUTE_HOSTS` | runtime | Comma-separated extra host names those routes accept. By default they accept only loopback names, private IP literals and `*.local` names; add your tailnet name here (for example `gcs.example-tailnet.ts.net`) to use them through `tailscale serve`. A copy opened over plain HTTP under another name needs it here for the weather in flight records too. |
 | `NEXT_PUBLIC_ADOS_REGISTRY_URL` | build | Extension registry and the "What's new" feed. Default `https://registry.altnautica.com`. |
 | `NEXT_PUBLIC_CESIUM_ION_TOKEN` | build | Cesium Ion token for 3D terrain and imagery in the planner and simulator. Without it the 3D view uses its default terrain. |
 | `NEXT_PUBLIC_DEMO_MODE` | build | `true` starts with simulated drones. |

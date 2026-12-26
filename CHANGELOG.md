@@ -6,6 +6,10 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Weather lookups.** The server asks the METAR service at most once every 10 minutes per station and answers only its own pages. Other programs could use a public copy as a free weather proxy, at the cost of the server's standing with that service. A copy opened over plain HTTP under its own host name needs that name in `ADOS_LOCAL_ROUTE_HOSTS` to keep weather in flight records.
+
 ## [0.70.0] - 2026-12-23
 
 This release goes through every settings page. Each page of the app, of the

@@ -2,7 +2,8 @@
 /**
  * The METAR service sends no CORS header, so the browser reads it through the
  * same-origin `/api/metar` route, and a failing lookup logs one line, not one
- * per arm.
+ * per arm. The route answers only its own pages and holds each station's reply,
+ * so the shared METAR service is not asked again for every request.
  *
  * @license GPL-3.0-only
  */
@@ -18,18 +19,24 @@ vi.mock("@/lib/environment/nearest-airport", () => ({
   })),
 }));
 
-import { GET } from "@/app/api/metar/route";
+import type { GET as MetarGet } from "@/app/api/metar/route";
 import { getWeatherSnapshot, resetWeatherFailureLogForTest } from "@/lib/environment/weather-provider";
 
 let fetchMock: Mock;
+/** Imported per test: the route holds replies in module state. */
+let GET: typeof MetarGet;
 
-beforeEach(() => {
+beforeEach(async () => {
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   resetWeatherFailureLogForTest();
+  vi.resetModules();
+  ({ GET } = await import("@/app/api/metar/route"));
 });
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -78,5 +85,62 @@ describe("/api/metar route", () => {
     fetchMock.mockResolvedValue(new Response("nope", { status: 500 }));
     const res = await GET(new NextRequest("http://localhost/api/metar?ids=VOBL"));
     expect(res.status).toBe(502);
+  });
+
+  it("asks upstream once per station until the held report expires", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    fetchMock.mockImplementation(async () => new Response('[{"icaoId":"X"}]', { status: 200 }));
+    const ask = (id: string) => GET(new NextRequest(`http://localhost/api/metar?ids=${id}`));
+
+    await Promise.all([ask("VOBL"), ask("VOBL")]);
+    vi.advanceTimersByTime(9 * 60_000);
+    expect(await (await ask("VOBL")).json()).toEqual([{ icaoId: "X" }]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await ask("KJFK");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(2 * 60_000);
+    await ask("VOBL");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves a failing upstream alone for a minute, then tries again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    fetchMock.mockResolvedValueOnce(new Response("[]", { status: 200 }));
+    const ask = () => GET(new NextRequest("http://localhost/api/metar?ids=VOBL"));
+
+    expect((await ask()).status).toBe(502);
+    expect((await ask()).status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(61_000);
+    expect((await ask()).status).toBe(200);
+  });
+
+  it("drops the oldest station once it holds 500", async () => {
+    fetchMock.mockImplementation(async () => new Response("[]", { status: 200 }));
+    const ask = (id: string) => GET(new NextRequest(`http://localhost/api/metar?ids=${id}`));
+    await ask("VOBL");
+    for (let i = 0; i < 500; i++) await ask(`X${String(i).padStart(3, "0")}`);
+    await ask("X499");
+    expect(fetchMock).toHaveBeenCalledTimes(501);
+    await ask("VOBL");
+    expect(fetchMock).toHaveBeenCalledTimes(502);
+  });
+
+  it.each([
+    ["a page of a public deployment", "https://gcs.example.com", "same-origin", 200],
+    ["a script that sends no marker to a public deployment", "https://gcs.example.com", null, 403],
+    ["another site's page", "https://gcs.example.com", "cross-site", 403],
+    ["a plain-HTTP page on the local network", "http://192.168.1.50:4000", null, 200],
+  ])("answers %s with the right status", async (_who, origin, site, status) => {
+    if (origin.startsWith("https")) vi.stubEnv("ADOS_LOCAL_ROUTES", "off");
+    fetchMock.mockResolvedValue(new Response("[]", { status: 200 }));
+    const headers: Record<string, string> = site === null ? {} : { "sec-fetch-site": site };
+    const res = await GET(new NextRequest(`${origin}/api/metar?ids=VOBL`, { headers }));
+    expect(res.status).toBe(status);
+    expect(fetchMock).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
   });
 });
