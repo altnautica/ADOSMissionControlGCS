@@ -7,9 +7,13 @@
  * @license GPL-3.0-only
  */
 
+import type { InviteNetwork, RouterView } from "@/lib/agent/agent-api.generated";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { fleetRequest } from "./fleet-request";
 import type { RequestContext } from "./request";
+
+/** The Wi-Fi a join file is for, and the operator's router as the fleet sees it. */
+export type { InviteNetwork, RouterView };
 
 /** How much video a drone sends, from least to most. */
 export type VideoTier = "thumb" | "low" | "grid" | "main";
@@ -65,8 +69,10 @@ export interface FleetMember {
   device_id: string;
   name: string;
   bearer: Bearer;
-  /** The id of the hotspot radio it is on. */
+  /** The id of the hotspot radio it is on; null on the router. */
   ap_id: string | null;
+  /** It registered over the operator's router, not over the hotspot. */
+  via_router: boolean;
   /** The long-range radio group it is on. */
   group: string | null;
   /** Why it is on that link, or what is wrong with the other one, in words for
@@ -117,6 +123,8 @@ export interface FleetMembers {
   selected: string | null;
   summary: FleetSummary;
   hotspots: HotspotView[];
+  /** Null while no router is switched on. */
+  router: RouterView | null;
   radio_groups: RadioGroupView[];
   /** Every registered drone, in slot order. */
   members: FleetMember[];
@@ -243,9 +251,10 @@ export const setFleetTier = (ctx: RequestContext, deviceId: string, tier: Exclud
 export const rebalanceFleet = (ctx: RequestContext) =>
   fleetRequest<RebalanceResult>(ctx, { method: "POST", path: "rebalance" });
 
-/** Mint a join file; any earlier one stops working. */
-export const mintFleetInvite = (ctx: RequestContext, hours = 24, maxUses = 24) =>
-  fleetRequest<JoinFile>(ctx, { method: "POST", path: "invite", body: { hours, max_uses: maxUses } });
+/** Mint a join file for one of the station's two Wi-Fi networks; any earlier
+ * file stops working. */
+export const mintFleetInvite = (ctx: RequestContext, network: InviteNetwork, hours = 24, maxUses = 24) =>
+  fleetRequest<JoinFile>(ctx, { method: "POST", path: "invite", body: { hours, max_uses: maxUses, network } });
 
 export const getFleetInvite = (ctx: RequestContext) =>
   fleetRequest<FleetInvite>(ctx, { method: "GET", path: "invite" });

@@ -69,6 +69,7 @@ function member(slot: number, over: Partial<FleetMember> = {}): FleetMember {
     name: `Drone ${slot}`,
     bearer: "wifi",
     ap_id: "a",
+    via_router: false,
     group: null,
     signal_dbm: -58,
     rx_mbps: 120,

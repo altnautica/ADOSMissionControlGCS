@@ -300,7 +300,7 @@ export function planRelayedEnrollment(args: {
         reachedVia: gs.nodeId,
         lastHeartbeat,
         peerRssiDbm,
-        // A drone joins a hotspot by its agent's own request.
+        // A drone joins the fleet's Wi-Fi by its agent's own request.
         agentIdentityKnown: relayedStatus?.profile !== undefined || member?.bearer === "wifi",
         realProfile: relayedStatus?.profile,
         // The operator renames a drone at its ground station.

@@ -4,7 +4,7 @@
 // dashboard-PIN session header, so both surfaces share one transport, one
 // deadline mechanism and one error type (`AgentHttpError`).
 
-import { agentRequest } from "@/lib/agent/agent-client/transport";
+import { agentRequest, type RequestOptions } from "@/lib/agent/agent-client/transport";
 import {
   DASHBOARD_SESSION_HEADER,
   dashboardSessionFor,
@@ -27,7 +27,7 @@ export interface RequestContext {
 export async function gsRequest<T>(
   ctx: RequestContext,
   path: string,
-  init?: RequestInit,
+  init?: RequestOptions<T>,
   timeoutMs: number = GS_FETCH_TIMEOUT_MS,
 ): Promise<T> {
   const headers: Record<string, string> = {

@@ -19,7 +19,7 @@ const radio = (id: string, channel: number, over: Partial<ApRadio> = {}): ApRadi
   channel,
   width_mhz: 80,
   standard: "ac",
-  max_stations: 15,
+  max_stations: 13,
   up: true,
   error: null,
   clients: [],
@@ -118,7 +118,7 @@ describe("AccessPointCard", () => {
     expect(saveButton()?.disabled).toBe(true);
     fireEvent.change(second, { target: { value: "8" } });
     await confirmSave();
-    const row = { match: "", width_mhz: 80, standard: "ac", max_stations: 15 };
+    const row = { match: "", width_mhz: 80, standard: "ac", max_stations: 13 };
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({
         radios: [

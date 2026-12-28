@@ -38,19 +38,33 @@ const NETWORK = {
   share_uplink: false,
 };
 
+const ROUTER = {
+  addr: "192.168.50.10", enabled: true, iface: "eno1", interface: "", passphrase_set: true,
+  ports: [{ addr: "192.168.50.10", mac: "02:00:00:00:00:0a", name: "eno1" }],
+  problem: null, ssid: "Field", warnings: [] as string[],
+};
+
 const writes: string[] = [];
+/** How the station answers a read of its router; 0 stands for no answer. */
+let routerStatus = 200;
 
 beforeEach(() => {
   writes.length = 0;
+  routerStatus = 200;
   useGroundStationStore.getState().reset();
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const { pathname, search } = new URL(String(url));
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (init?.method === "PUT") {
       writes.push(`${pathname}${search}`);
+      if (pathname.endsWith("/fleet-router")) return json({ ...ROUTER, ssid: "Meadow", warnings: ["Create a new join file."] });
       return search
         ? json(NETWORK.ap)
         : json({ error: "E_ARMED", message: "Vehicle is armed", override: "force" }, 409);
+    }
+    if (pathname.endsWith("/fleet-router")) {
+      if (routerStatus === 0) throw new TypeError("Failed to fetch");
+      return json(ROUTER, routerStatus);
     }
     if (pathname.endsWith("/network")) return json(NETWORK);
     if (pathname.endsWith("/modem")) return json(MODEM);
@@ -82,6 +96,33 @@ describe("NetworkTab", () => {
     fireEvent.click(buttons[buttons.length - 1]);
     await waitFor(() => expect(writes[1]).toBe("/api/v1/ground-station/network/ap?force=1"));
     await screen.findByText("Saved");
+  });
+
+  it("saves the router, and keeps its warning and a new edit while the station restarts", async () => {
+    show();
+    const name = await screen.findByLabelText<HTMLInputElement>("Wi-Fi name");
+    fireEvent.change(name, { target: { value: "Meadow" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    routerStatus = 0;
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Change" }));
+    await screen.findByText("Create a new join file.");
+    expect(writes).toEqual(["/api/v1/ground-station/network/fleet-router"]);
+
+    // The access point has the first passphrase field.
+    const passphrase = screen.getAllByLabelText<HTMLInputElement>("Passphrase")[1];
+    fireEvent.change(passphrase, { target: { value: "another-one" } });
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    expect(screen.getByLabelText<HTMLInputElement>("Wi-Fi name").value).toBe("Meadow");
+    expect(passphrase.value).toBe("another-one");
+    expect(screen.getByText("Create a new join file.")).toBeTruthy();
+    expect(screen.queryByText(/Failed to fetch/)).toBeNull();
+  });
+
+  it("has no router card for a station that does not know the router", async () => {
+    routerStatus = 404;
+    show();
+    await screen.findByLabelText("SSID");
+    await waitFor(() => expect(screen.queryByText("Fleet router")).toBeNull());
   });
 
   it("opens the Cellular page, after asking about unsaved edits", async () => {

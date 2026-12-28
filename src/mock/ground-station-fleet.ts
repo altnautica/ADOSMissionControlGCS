@@ -1,7 +1,7 @@
 /**
  * @module mock/ground-station-fleet
- * @description The demo ground station that hosts a fleet: two hotspots, 24
- * drones, and every fleet call answered in memory, so focus, tiers, moves,
+ * @description The demo ground station that hosts a fleet: two hotspots, a
+ * router with two access points, 24 drones, nine of them on the router, and every fleet call answered in memory, so focus, tiers, moves,
  * rebalance, invites, renames and removals act on it as on a real station. A
  * drone with a poor link does not answer its removal, so its slot is reserved.
  *
@@ -21,6 +21,7 @@ import type {
   FleetMembers,
   FocusResult,
   HotspotView,
+  InviteNetwork,
   JoinFile,
   RebalanceResult,
   RemoveResult,
@@ -32,19 +33,27 @@ import { resolveNodeId, useNodeRegistryStore } from "@/stores/node-registry";
 import { getMockConfig } from "./agent/config";
 import { CFG_BY_DEVICE_ID, BEACON_SLOTS } from "./swarm-fleet";
 import { DEMO_GROUND_STATION_DIRECT } from "./drones";
+import { DEMO_HOTSPOT_SSID, DEMO_ROUTER_APS, demoFleetRouter } from "./ground-station-router";
 import { VISION_OFF_DEMO_DRONE } from "./mock-detections";
 
 /** The demo station that carries the fleet. */
 export const DEMO_FLEET_STATION_ID = DEMO_GROUND_STATION_DIRECT.deviceId;
 
-const MAX_STATIONS = 15;
+const MAX_STATIONS = 13;
 const HOTSPOTS = [
   { id: "a", iface: "wlan1", bssid: "02:00:00:00:0a:01", channel: 36 },
   { id: "b", iface: "wlan2", bssid: "02:00:00:00:0b:01", channel: 149 },
 ] as const;
 
+/** The drones from this slot on are on the router, the ones from the second slot
+ * on at its second access point. */
+const ROUTER_FROM_SLOT = 16;
+const SECOND_AP_FROM_SLOT = 21;
+
 const TIER_KBPS: Record<VideoTier, number> = { thumb: 50, low: 600, grid: 800, main: 800 };
 const MAIN_KBPS = 4000;
+/** The tiers a drone without focus sends, from least to most. */
+const GRID_TIERS: readonly VideoTier[] = ["thumb", "low", "grid"];
 
 /** Drones that start on the other hotspot than their slot's. Charlie-03 is
  * flying, so Rebalance has to leave it. */
@@ -71,7 +80,9 @@ interface DemoMember {
   slot: number;
   deviceId: string;
   name: string;
+  /** The hotspot it is on, or was before the router. */
   apId: string;
+  viaRouter: boolean;
   pin: Exclude<VideoTier, "main"> | null;
   /** Focus leases: holder → expiry, epoch ms. */
   leases: Map<string, number>;
@@ -86,21 +97,24 @@ interface DemoInvite {
   expiresAt: number;
   maxUses: number;
   revoked: boolean;
+  network: InviteNetwork;
   joined: FleetInvite["joined"];
 }
 
 const homeAp = (slot: number) => HOTSPOTS[(slot - 1) % 2].id;
+const routerAp = (slot: number) => DEMO_ROUTER_APS[slot < SECOND_AP_FROM_SLOT ? 0 : 1];
 
 function refuse(status: number, error: string, detail: string): AgentHttpError {
   return new AgentHttpError(status, JSON.stringify({ error, detail }));
 }
 
-function newMember(slot: number, deviceId: string): DemoMember {
+function newMember(slot: number, deviceId: string, viaRouter: boolean): DemoMember {
   return {
     slot,
     deviceId,
     name: CFG_BY_DEVICE_ID.get(deviceId)?.name ?? deviceId,
     apId: homeAp(slot),
+    viaRouter,
     pin: null,
     leases: new Map(),
     displaced: new Map(),
@@ -137,7 +151,7 @@ function readPolicy(): DemoPolicy {
 
 export class DemoFleetHost {
   private members = BEACON_SLOTS.map(({ slot, deviceId }) => {
-    const member = newMember(slot, deviceId);
+    const member = newMember(slot, deviceId, slot >= ROUTER_FROM_SLOT);
     if (MISPLACED.has(deviceId)) member.apId = homeAp(slot + 1);
     return member;
   });
@@ -192,7 +206,9 @@ export class DemoFleetHost {
       return { device_id: this.selected };
     }
     if (head === "rebalance") return this.rebalance();
-    if (head === "invite" && call.method === "POST") return this.mint(Number(body.hours), Number(body.max_uses), now);
+    if (head === "invite" && call.method === "POST") {
+      return this.mint(body.network as InviteNetwork, Number(body.hours), Number(body.max_uses), now);
+    }
     if (head === "invite" && call.method === "DELETE") {
       const live = this.inviteLive(now);
       if (this.invite) this.invite.revoked = true;
@@ -236,7 +252,7 @@ export class DemoFleetHost {
       if (at > now) return;
       const back = this.removed.shift();
       if (back) {
-        this.members = [...this.members, newMember(back.slot, back.deviceId)].sort((a, b) => a.slot - b.slot);
+        this.members = [...this.members, newMember(back.slot, back.deviceId, invite.network === "router")].sort((a, b) => a.slot - b.slot);
         this.reserved = this.reserved.filter((r) => r.device_id !== back.deviceId);
       }
       const member = back ?? this.members.find((m) => m.deviceId === REJOINING[invite.joined.length]);
@@ -246,12 +262,13 @@ export class DemoFleetHost {
   }
 
   private stationsOn(apId: string): number {
-    return this.members.filter((m) => m.apId === apId).length;
+    return this.members.filter((m) => !m.viaRouter && m.apId === apId).length;
   }
 
   private move(member: DemoMember, apId: string): { moved: boolean; reason: string | null } {
     const no = (reason: string) => ({ moved: false, reason });
     if (armedNow(member.deviceId) === true) return no("The drone is armed");
+    if (member.viaRouter) return no("The drone is on the router");
     if (!HOTSPOTS.some((h) => h.id === apId)) return no("There is no such hotspot");
     if (this.stationsOn(apId) >= MAX_STATIONS) return no("That hotspot is full");
     member.apId = apId;
@@ -259,7 +276,7 @@ export class DemoFleetHost {
   }
 
   private rebalance(): RebalanceResult {
-    const away = this.members.filter((m) => m.apId !== homeAp(m.slot));
+    const away = this.members.filter((m) => !m.viaRouter && m.apId !== homeAp(m.slot));
     const [stay, go] = [
       away.filter((m) => armedNow(m.deviceId) !== false),
       away.filter((m) => armedNow(m.deviceId) === false),
@@ -297,19 +314,27 @@ export class DemoFleetHost {
 
   private tierOf(member: DemoMember): VideoTier {
     if (member.leases.size > 0) return "main";
-    return member.pin ?? (POOR_LINK[member.deviceId]?.retry > 30 ? "low" : this.policy.grid_tier);
+    if (member.pin) return member.pin;
+    if (POOR_LINK[member.deviceId]?.retry > 30) return "low";
+    const { grid_tier: tier } = this.policy;
+    const down = member.viaRouter ? routerAp(member.slot).down : 0;
+    return GRID_TIERS[Math.max(0, GRID_TIERS.indexOf(tier) - down)] ?? tier;
   }
 
-  private mint(hours: number, maxUses: number, now: number): JoinFile {
+  private mint(network: InviteNetwork, hours: number, maxUses: number, now: number): JoinFile {
+    const router = demoFleetRouter.view();
+    if (network === "router" && !router.addr) {
+      throw refuse(409, "E_ROUTER_NOT_READY", router.problem ?? "The router is switched off.");
+    }
     const expiresAt = now + hours * 3_600_000;
-    this.invite = { mintedAt: now, expiresAt, maxUses, revoked: false, joined: [] };
+    this.invite = { mintedAt: now, expiresAt, maxUses, revoked: false, network, joined: [] };
     return {
       v: 1,
-      ssid: "ADOS-Node-AP",
+      ssid: network === "router" ? router.ssid : DEMO_HOTSPOT_SSID,
       psk: "demo-passphrase",
       country: "IN",
       gs_device_id: DEMO_FLEET_STATION_ID,
-      gs_addr: "192.168.4.1",
+      gs_addr: (network === "router" && router.addr) || "192.168.4.1",
       gs_key: DEMO_STATION_KEY,
       token: hex(crypto.getRandomValues(new Uint8Array(32))),
       expires_at: Math.floor(expiresAt / 1000),
@@ -335,6 +360,9 @@ export class DemoFleetHost {
 
   private table(now: number): FleetMembers {
     const members = this.members.map((m) => this.row(m, now));
+    const onRouter = this.members.filter((m) => m.viaRouter);
+    demoFleetRouter.joined = onRouter.length;
+    const router = demoFleetRouter.view();
     return {
       v: 1,
       selected: this.members.some((m) => m.deviceId === this.selected) ? this.selected : null,
@@ -362,6 +390,17 @@ export class DemoFleetHost {
           busy_pct: Math.min(99, Math.round(7 + airtime * 180 + wave(now, i, 6) * 2)),
         };
       }),
+      router: router.enabled
+        ? {
+            ssid: router.ssid,
+            addr: router.addr,
+            problem: router.problem,
+            aps: DEMO_ROUTER_APS.map((ap) => ({
+              ...ap,
+              drones: onRouter.filter((m) => routerAp(m.slot).id === ap.id).length,
+            })).filter((ap) => ap.drones > 0),
+          }
+        : null,
       radio_groups: [],
       members,
       reserved: [...this.reserved],
@@ -382,7 +421,8 @@ export class DemoFleetHost {
       device_id: deviceId,
       name: member.name,
       bearer: "wifi",
-      ap_id: member.apId,
+      ap_id: member.viaRouter ? null : member.apId,
+      via_router: member.viaRouter,
       group: null,
       link_note: null,
       moving: false,
@@ -412,6 +452,7 @@ export class DemoFleetHost {
 
 /** The demo's stations: the fleet host answers, any other has no fleet. */
 export function createDemoFleetStation(): (baseUrl: string, call: FleetCall) => unknown {
+  demoFleetRouter.reset();
   const host = new DemoFleetHost();
   return (baseUrl, call) => {
     if (baseUrl !== `mock://${DEMO_FLEET_STATION_ID}`) {

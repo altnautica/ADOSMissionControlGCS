@@ -2,7 +2,8 @@
 
 /**
  * @module ground-station/links/LinkCards
- * @description One card per hotspot radio and per long-range radio group. A
+ * @description One card per hotspot radio, one for the operator's router and one
+ * per long-range radio group. A
  * hotspot card draws its places, because a radio takes a fixed number of drones:
  * each taken place is one drone, coloured by its link. A figure the station
  * could not read is a dash.
@@ -10,11 +11,11 @@
  */
 
 import { useTranslations } from "next-intl";
-import { RadioTower, Wifi } from "lucide-react";
+import { RadioTower, Router, Wifi } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Meter } from "@/components/ui/meter";
 import { NO_VALUE, StatRow, toneAbove } from "@/components/ui/stat";
-import type { FleetMember, HotspotView, RadioGroupView } from "@/lib/api/ground-station/fleet-members";
+import type { FleetMember, HotspotView, RadioGroupView, RouterView } from "@/lib/api/ground-station/fleet-members";
 import { reading } from "@/lib/reading";
 import { cn } from "@/lib/utils";
 import { linkLevel, type LinkLevel } from "./link-health";
@@ -80,6 +81,47 @@ export function HotspotCard({ hotspot, members, stale }: {
       {!hotspot.up && (
         <p role="alert" className="text-xs text-status-error">
           {hotspot.error ?? t("hotspotDown")}
+        </p>
+      )}
+    </Card>
+  );
+}
+
+/** The operator's router: the station does not run it, so there is no channel and
+ * no number of places, only what its drones say. */
+export function RouterCard({ router, stale }: { router: RouterView; stale: boolean }) {
+  const t = useTranslations("fleetLinks");
+  const tRouter = useTranslations("hardware.fleetRouter");
+  return (
+    <Card
+      title={tRouter("title")}
+      icon={Router}
+      state={stale ? "stale" : "ready"}
+      bodyClassName="gap-3"
+      trailing={
+        <span className="min-w-0 truncate text-xs text-text-secondary" title={router.ssid}>
+          {router.ssid}
+        </span>
+      }
+    >
+      <div>
+        <StatRow label={tRouter("address")} value={router.addr} />
+        {router.aps.map((ap) => (
+          <StatRow
+            key={ap.id}
+            text
+            label={t("accessPoint", { bssid: ap.bssid })}
+            value={[t("routerDrones", { count: ap.drones }), ap.down > 0 && t("lessQuality")].filter(Boolean).join(", ")}
+            tone={ap.down > 0 ? "warning" : "default"}
+          />
+        ))}
+      </div>
+      {router.aps.length === 0 && !router.problem && (
+        <p className="text-xs text-text-tertiary">{t("noRouterDrones")}</p>
+      )}
+      {router.problem && (
+        <p role="alert" className="text-xs text-status-error">
+          {router.problem}
         </p>
       )}
     </Card>

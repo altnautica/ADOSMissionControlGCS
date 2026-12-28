@@ -7,7 +7,7 @@
 // Exempt from 300 LOC soft rule: barrel re-export aggregator over per-domain HTTP modules
 import { isDemoMode } from "@/lib/utils";
 import type {
-  ApUpdate, DisplayUpdate, EthernetConfigUpdate, GnssBaseBody, GroundStationRole,
+  ApUpdate, DisplayUpdate, EthernetConfigUpdate, FleetRouterUpdate, GnssBaseBody, GroundStationRole,
   LoraUpdate, MeshConfigUpdate, MeshEvent, MeshGatewayPreferenceUpdate, ModemUpdate,
   OledUpdate, PairJoinRequest, PicEvent, ScreensUpdate, UplinkEvent,
 } from "./ground-station/types";
@@ -66,6 +66,8 @@ export class GroundStationApi {
   takeBackRadioUplink = () => uplinkHandover.takeBackRadioUplink(this.ctx);
   getNetwork = () => net.getNetwork(this.ctx);
   setAp = (update: ApUpdate, opts?: ArmedOverrideOptions) => net.setAp(this.ctx, update, opts);
+  getFleetRouter = () => net.getFleetRouter(this.ctx);
+  setFleetRouter = (update: FleetRouterUpdate, opts?: ArmedOverrideOptions) => net.setFleetRouter(this.ctx, update, opts);
   getEthernetConfig = () => net.getEthernetConfig(this.ctx);
   setEthernetConfig = (update: EthernetConfigUpdate, opts?: ArmedOverrideOptions) => net.setEthernetConfig(this.ctx, update, opts);
   scanWifiClient = (timeoutS = 10) => net.scanWifiClient(this.ctx, timeoutS);

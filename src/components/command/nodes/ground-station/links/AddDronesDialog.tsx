@@ -2,18 +2,20 @@
 
 /**
  * @module ground-station/links/AddDronesDialog
- * @description Makes a join file for new drones, follows the invite behind it
+ * @description Makes a join file for new drones, for the station's hotspot or the
+ * operator's router, follows the invite behind it
  * and lists the drones as they arrive. The station hands the file over once:
  * it goes straight into the download, and neither it nor its token is kept,
  * stored or logged here. A lost file is replaced by a new one.
  * @license GPL-3.0-only
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusDot } from "@/components/ui/status-dot";
 import { useToast } from "@/components/ui/toast";
 import { useDescribeAgentError } from "@/hooks/use-describe-agent-error";
@@ -24,7 +26,10 @@ import {
   mintFleetInvite,
   revokeFleetInvite,
   type FleetInvite,
+  type FleetMembers,
+  type InviteNetwork,
 } from "@/lib/api/ground-station/fleet-members";
+import { fleetNetworkApi } from "@/lib/api/ground-station/fleet-network-source";
 import type { RequestContext } from "@/lib/api/ground-station/request";
 import { downloadBlob } from "@/lib/download";
 import { useClockStore } from "@/stores/clock-store";
@@ -62,12 +67,46 @@ function InviteState({ invite, minutes }: { invite: FleetInvite; minutes: number
   );
 }
 
-export function AddDronesDialog({ ctx, onClose }: { ctx: RequestContext; onClose: () => void }) {
+/** The Wi-Fi name of the station's hotspot, null until it is read or when it
+ * cannot be. */
+function useHotspotName(ctx: RequestContext): string | null {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    let left = false;
+    fleetNetworkApi(ctx.baseUrl, ctx.apiKey)
+      ?.getNetwork()
+      .then(({ ap }) => {
+        if (!left) setName(ap.ssid);
+      })
+      .catch(() => undefined);
+    return () => {
+      left = true;
+    };
+  }, [ctx]);
+  return name;
+}
+
+export function AddDronesDialog({ ctx, doc, onClose }: {
+  ctx: RequestContext;
+  /** The station's fleet, null while it has reported none. */
+  doc: FleetMembers | null;
+  onClose: () => void;
+}) {
   const t = useTranslations("fleetLinks.add");
   const tLinks = useTranslations("fleetLinks");
   const { toast } = useToast();
   const describeAgentError = useDescribeAgentError();
   const [invite, setInvite] = useState<FleetInvite | null>(null);
+  const [picked, setPicked] = useState<InviteNetwork>("router");
+  const hotspotName = useHotspotName(ctx);
+  const router = doc?.router ?? null;
+  const hotspotReady = doc?.hotspots.some((h) => h.up) ?? false;
+  const routerReady = router !== null && router.problem === null;
+  // With neither ready the station says what is missing, the router's reason
+  // first: somebody switched it on.
+  const network: InviteNetwork =
+    hotspotReady && routerReady ? picked : routerReady || (router && !hotspotReady) ? "router" : "hotspot";
+  const wifiName = network === "router" ? router?.ssid : hotspotName;
   const [busy, setBusy] = useState<"making" | "revoking" | null>(null);
   useClockTick();
   const now = useClockStore((s) => s.now);
@@ -100,7 +139,7 @@ export function AddDronesDialog({ ctx, onClose }: { ctx: RequestContext; onClose
 
   const make = () =>
     run("making", async () => {
-      const file = await mintFleetInvite(ctx);
+      const file = await mintFleetInvite(ctx, network);
       downloadBlob(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }), JOIN_FILE_NAME);
     });
 
@@ -133,6 +172,24 @@ export function AddDronesDialog({ ctx, onClose }: { ctx: RequestContext; onClose
       }
     >
       <div className="flex flex-col gap-3 text-sm text-text-secondary">
+        {hotspotReady && routerReady && (
+          <SegmentedControl
+            ariaLabel={t("network")}
+            value={network}
+            onChange={setPicked}
+            options={[
+              { value: "hotspot", label: t("hotspot") },
+              { value: "router", label: tLinks("router") },
+            ]}
+          />
+        )}
+        {network === "router" && router?.problem ? (
+          <p role="status" className="text-status-warning">
+            {router.problem}
+          </p>
+        ) : (
+          <p>{wifiName ? t("wifiName", { ssid: wifiName }) : t("wifiNameUnknown")}</p>
+        )}
         <ol className="flex list-decimal flex-col gap-1.5 pl-5 marker:text-text-tertiary">
           {STEPS.map((step) => (
             <li key={step}>{t(`step.${step}`, { file: JOIN_FILE_NAME })}</li>

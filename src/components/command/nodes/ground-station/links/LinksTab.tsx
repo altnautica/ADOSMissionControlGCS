@@ -3,8 +3,8 @@
 /**
  * @module ground-station/links/LinksTab
  * @description The Links surface of a ground station: how its fleet is linked
- * right now. The counts, a card per hotspot and per long-range radio group, and
- * a row per drone with what can be done to it. Reads the table
+ * right now. The counts, a card per hotspot, for the router and per long-range
+ * radio group, and a row per drone with what can be done to it. Reads the table
  * `FleetMembersBridge` polls and asks it to poll every second while open.
  * @license GPL-3.0-only
  */
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { AddDronesDialog } from "./AddDronesDialog";
 import { FleetTable } from "./FleetTable";
-import { HotspotCard, RadioGroupCard } from "./LinkCards";
+import { HotspotCard, RadioGroupCard, RouterCard } from "./LinkCards";
 import { ReservedSlots } from "./ReservedSlots";
 import { REBALANCING, useFleetOperations } from "./use-fleet-operations";
 
@@ -63,7 +63,7 @@ function StationLinks({ groundDeviceId, ctx }: { groundDeviceId: string; ctx: Re
       help={t("help")}
       actions={
         <>
-          {doc && doc.hotspots.length > 1 && doc.members.length > 0 && (
+          {doc && doc.hotspots.length > 1 && doc.members.some((m) => !m.via_router) && (
             <Button
               size="sm"
               variant="secondary"
@@ -94,7 +94,7 @@ function StationLinks({ groundDeviceId, ctx }: { groundDeviceId: string; ctx: Re
             </p>
           )}
           <Counts summary={doc.summary} />
-          {(doc.hotspots.length > 0 || doc.radio_groups.length > 0) && (
+          {(doc.hotspots.length > 0 || doc.router || doc.radio_groups.length > 0) && (
             <div className="grid gap-3 @min-[640px]:grid-cols-2 @min-[1200px]:grid-cols-4">
               {doc.hotspots.map((h) => (
                 <HotspotCard
@@ -104,6 +104,7 @@ function StationLinks({ groundDeviceId, ctx }: { groundDeviceId: string; ctx: Re
                   members={doc.members.filter((m) => m.bearer === "wifi" && m.ap_id === h.id)}
                 />
               ))}
+              {doc.router && <RouterCard router={doc.router} stale={fleet.stale} />}
               {doc.radio_groups.map((g) => (
                 <RadioGroupCard key={g.id} group={g} stale={fleet.stale} />
               ))}
@@ -126,7 +127,7 @@ function StationLinks({ groundDeviceId, ctx }: { groundDeviceId: string; ctx: Re
           )}
         </>
       )}
-      {adding && <AddDronesDialog ctx={ctx} onClose={() => setAdding(false)} />}
+      {adding && <AddDronesDialog ctx={ctx} doc={doc ?? null} onClose={() => setAdding(false)} />}
       {operations.dialogs}
     </Page>
   );

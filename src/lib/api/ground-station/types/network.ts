@@ -6,12 +6,16 @@
  * @license GPL-3.0-only
  */
 
-import type { ApRadio, ApUpdate, ApView } from "@/lib/agent/agent-api.generated";
+import type { ApRadio, ApUpdate, ApView, FleetRouterUpdate, FleetRouterView } from "@/lib/agent/agent-api.generated";
 
 /** The access point as the node reports it (`enabled` is the saved switch,
  * `running` the live state) with one row for each radio, and the write body. No
  * read returns the passphrase. */
 export type { ApRadio, ApUpdate, ApView };
+
+/** The operator's own Wi-Fi router the fleet can join, and the write body. No
+ * read returns the passphrase. */
+export type { FleetRouterUpdate, FleetRouterView };
 
 export interface WifiClientStatus {
   available: boolean;

@@ -12,7 +12,7 @@
  *   the station has not heard yet (no flight link is opened until it has);
  * - a drone whose station lists no fleet, which this app cannot fly through it;
  * - the drone's relay credential state when it is not `held`, unless the drone
- *   is on the station's hotspot, where no credential is needed;
+ *   is on the station's hotspot or router, where no credential is needed;
  * - why the last relayed connect was refused (relay ticket or the drone's own
  *   API), from the relay's own answer.
  *

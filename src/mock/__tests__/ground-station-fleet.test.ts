@@ -1,6 +1,7 @@
 /**
  * @module mock/ground-station-fleet.test
- * @description The demo ground station carries 24 drones on two hotspots and
+ * @description The demo ground station carries 24 drones on two hotspots and a
+ * router and
  * answers fleet calls the way a real one does: focus is limited and a displaced
  * holder stays refused, an armed drone is never moved, and an invite brings a
  * removed drone back to its slot.
@@ -51,8 +52,8 @@ afterEach(() => {
 });
 
 describe("the demo fleet", () => {
-  it("is 24 drones on two hotspots, a couple of them with a poor link", async () => {
-    const { members, hotspots, summary } = await table();
+  it("is 24 drones on two hotspots and a router, a couple of them with a poor link", async () => {
+    const { members, hotspots, router, summary } = await table();
     expect(members.map((m) => m.slot)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
     expect(new Set(members.map((m) => m.device_id)).size).toBe(24);
     expect(summary).toMatchObject({ drones: 24, wifi: 24, focus_used: 0, focus_max: 4 });
@@ -63,6 +64,12 @@ describe("the demo fleet", () => {
       expect(h.busy_pct).toBeGreaterThan(5);
       expect(h.busy_pct).toBeLessThan(70);
     }
+    const onRouter = members.filter((m) => m.via_router);
+    expect(onRouter).toHaveLength(9);
+    expect(onRouter.every((m) => m.bearer === "wifi" && m.ap_id === null && m.signal_dbm !== null)).toBe(true);
+    expect(router).toMatchObject({ ssid: "Field", addr: "192.168.50.10", problem: null });
+    expect(router?.aps.map((ap) => [ap.drones, ap.down])).toEqual([[5, 0], [4, 1]]);
+    expect(onRouter.filter((m) => m.tier === "low")).toHaveLength(4);
     expect(members.filter((m) => (m.retry_pct ?? 0) > 15).map((m) => m.device_id)).toEqual(["lima-12", "november-14"]);
     expect(members[2].video).toMatchObject({ grid_path: "d03-grid", main_path: "d03-main", main_kbps: null });
   });
@@ -116,11 +123,19 @@ describe("the demo fleet", () => {
     const { slot } = await memberNow("kilo-11");
     await removeFleetMember(ctx, "kilo-11");
     expect((await table()).members).toHaveLength(23);
-    const file = await mintFleetInvite(ctx);
+    const file = await mintFleetInvite(ctx, "hotspot");
+    expect(file.gs_addr).toBe("192.168.4.1");
     expect(file.token).toMatch(/^[0-9a-f]{64}$/);
     vi.advanceTimersByTime(7000);
     expect(await getFleetInvite(ctx)).toMatchObject({ active: true, uses: 1, joined: [{ device_id: "kilo-11", slot }] });
     expect((await memberNow("kilo-11")).slot).toBe(slot);
+  });
+
+  it("makes a join file for its router, which brings the drone back over it", async () => {
+    await removeFleetMember(ctx, "kilo-11");
+    expect(await mintFleetInvite(ctx, "router")).toMatchObject({ ssid: "Field", gs_addr: "192.168.50.10" });
+    vi.advanceTimersByTime(7000);
+    expect(await memberNow("kilo-11")).toMatchObject({ via_router: true, ap_id: null });
   });
 
   it("reserves the slot of a drone that does not answer its removal", async () => {

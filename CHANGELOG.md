@@ -14,6 +14,7 @@ the project follows [Semantic Versioning](https://semver.org/).
 - If this computer cannot decode every picture, the least important tiles pause, say so, and come back by themselves.
 - **Links page** on every ground station: hotspots, radio groups and each drone's link, with focus, quality, move, restart video, rename, remove and rebalance.
 - **Add drones** makes a join file for the whole fleet and lists the drones as they arrive.
+- **Fleet router.** A ground station's Network page takes the name and password of your own Wi-Fi router, so drones can join that instead of the hotspot, or beside it. The Links page shows the router with the drones on each access point, and **Add drones** asks which network the join file is for when both run.
 - Every drone of a paired ground station appears by itself, with nothing to pair. Mission Control offers to connect to a ground station that runs on the same computer.
 - **Fleet video** settings: the quality without focus, how many drones can be in focus, and the busy-channel limits.
 - Detection boxes on every drone behind a ground station, over one connection.

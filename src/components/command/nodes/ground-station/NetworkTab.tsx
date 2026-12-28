@@ -4,11 +4,12 @@
  * @module NetworkTab
  * @description Command-tab home for the ground-station uplink
  * configuration. Composes per-uplink sections (WiFi AP + client,
- * Ethernet, 4G modem) and the uplink priority + share-uplink
+ * Ethernet, 4G modem), the operator's own router for the fleet and the uplink priority + share-uplink
  * panel. Polls /network every 2 s. The Overview tab owns the uplink
  * WS subscription. Renders the networking surface for a ground-station node.
- * The access point and the uplink order wait in the change bar until Save. In
- * demo mode there is no REST endpoint, so every write says it is inert.
+ * The access point, the router and the uplink order wait in the change bar until
+ * Save. In demo mode only the router answers a write; every other says it is
+ * inert.
  * @license GPL-3.0-only
  */
 
@@ -22,14 +23,16 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { isDemoMode } from "@/lib/utils";
 import { AgentArmedRefusal, AgentWriteRefusal, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
-import { groundStationApiFromAgent, type ApUpdate } from "@/lib/api/ground-station-api";
+import { groundStationApiFromAgent, type ApUpdate, type FleetRouterUpdate } from "@/lib/api/ground-station-api";
 import { useGroundStationPoll } from "./use-gs-poll";
+import { useFleetRouter } from "./use-fleet-router";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { useDemoMode } from "@/hooks/use-demo-mode";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { INITIAL_UPLINK } from "@/stores/ground-station/initial-state";
 import { AccessPointCard } from "@/components/hardware/network/AccessPointCard";
+import { FleetRouterCard } from "@/components/hardware/network/FleetRouterCard";
 import { WifiClientCard } from "@/components/hardware/network/WifiClientCard";
 import { EthernetSection } from "@/components/hardware/network/EthernetSection";
 import { CellularSection } from "@/components/hardware/network/CellularSection";
@@ -80,6 +83,7 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
   const { toast } = useToast();
   const t = useTranslations("hardware");
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
+  const fleetRouter = useFleetRouter(nodeDeviceId, direct);
 
   // The client for a write. Demo mode has a truthy agent URL but no REST
   // endpoint, so a write there says it is inert instead of doing nothing.
@@ -132,6 +136,9 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
     if (res.ap === null) throw new AgentWriteRefusal(res.error ?? tk("accessPointFailed"));
     if (res.error) toast(res.error, "warning");
   };
+
+  const saveRouter = (update: FleetRouterUpdate) =>
+    withArmedOverride((force) => fleetRouter.save(update, { force }));
 
   const handleConfirmLeaveWifi = async () => {
     setLeaveWifiConfirmOpen(false);
@@ -186,7 +193,9 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
       }
     >
       <CardPairs>
-        <AccessPointCard ap={ap} lastError={lastError} onSave={saveAp} />
+        <AccessPointCard ap={ap} lastError={fleetRouter.restarting ? null : lastError} onSave={saveAp} />
+
+        {fleetRouter.supported && <FleetRouterCard router={fleetRouter.router} onSave={saveRouter} />}
 
         <WifiClientCard
           wifiClient={network?.wifi_client}

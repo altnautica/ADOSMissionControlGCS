@@ -3,7 +3,8 @@
  *
  * The Links page: a figure nobody read is a dash, an armed drone can be neither
  * moved nor removed, a silent station stops every action, and a join file goes
- * into the download and nowhere else.
+ * into the download and nowhere else. A drone on the operator's router is named so
+ * and is never offered a hotspot.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +16,7 @@ vi.mock("@/lib/download", () => ({ downloadBlob: h.download }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: h.toast }) }));
 
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
-import type { FleetMembers, HotspotView } from "@/lib/api/ground-station/fleet-members";
+import type { FleetMembers, HotspotView, RouterView } from "@/lib/api/ground-station/fleet-members";
 import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { fleetMember, fleetTable } from "../../../../../../../tests/helpers/fleet-member";
@@ -32,8 +33,16 @@ const hotspot = (id: string, over: Partial<HotspotView> = {}): HotspotView => ({
   up: true,
   error: null,
   stations: 1,
-  max_stations: 15,
+  max_stations: 13,
   busy_pct: 20,
+  ...over,
+});
+
+const router = (over: Partial<RouterView> = {}): RouterView => ({
+  ssid: "Field",
+  addr: "192.168.50.10",
+  problem: null,
+  aps: [],
   ...over,
 });
 
@@ -54,6 +63,7 @@ beforeEach(() => {
   h.request.mockReset().mockResolvedValue({});
   h.download.mockReset();
   h.toast.mockReset();
+  vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
   useLocalNodesStore.setState({
     nodes: [
       { deviceId: "gs-1", name: "Ground", hostname: "http://192.168.1.50:8080", apiKey: "k", profile: "ground-station", pairedAt: 0 },
@@ -63,6 +73,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   useFleetMembersStore.setState({ byGround: {}, watchers: 0 });
 });
 
@@ -84,7 +95,7 @@ describe("figures", () => {
     );
     const cells = within(rowOf("Drone 1")).getAllByRole("cell").map((c) => c.textContent);
     expect(cells.slice(1, 9)).toEqual(["No link", "—", "—", "—", "Standard quality", "—", "—", "—"]);
-    expect(screen.getByRole("img", { name: "— of 15 places taken" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "— of 13 places taken" })).toBeTruthy();
     expect(screen.getByRole("meter", { name: "Channel busy" }).getAttribute("aria-valuetext")).toBe("—");
   });
 
@@ -92,6 +103,44 @@ describe("figures", () => {
     show(table({ hotspots: [hotspot("a", { up: false, error: "No Wi-Fi adapter was found." })] }, fleetMember(1)));
     expect(screen.getByRole("alert").textContent).toBe("No Wi-Fi adapter was found.");
     expect(screen.queryByText(/Radio group/)).toBeNull();
+  });
+});
+
+describe("the operator's router", () => {
+  const onRouter = { ap_id: null, via_router: true };
+
+  it("has a card of its own without any hotspot, with the drones on each access point", () => {
+    const aps = [
+      { id: "router-020000000101", bssid: "02:00:00:00:01:01", drones: 5, down: 0 },
+      { id: "router-020000000102", bssid: "02:00:00:00:01:02", drones: 1, down: 1 },
+    ];
+    show(table({ router: router({ aps }) }, fleetMember(1, onRouter)));
+    expect(screen.getByText("Fleet router")).toBeTruthy();
+    expect(screen.getByText("Field")).toBeTruthy();
+    expect(screen.getByText("192.168.50.10")).toBeTruthy();
+    expect(screen.getByText("5 drones")).toBeTruthy();
+    expect(screen.getByText("1 drone, less quality")).toBeTruthy();
+  });
+
+  it("says why no drone can use it", () => {
+    const problem = "The router's network has to use the mask 255.255.255.0.";
+    show(table({ router: router({ addr: null, problem }) }));
+    expect(screen.getByRole("alert").textContent).toBe(problem);
+  });
+
+  it("is the link of its drones, which cannot be moved to a hotspot", () => {
+    show(table({ hotspots: [hotspot("a"), hotspot("b")], router: router() }, fleetMember(1, onRouter), fleetMember(2)));
+    const link = (name: string) => within(rowOf(name)).getAllByRole("cell")[1].textContent;
+    expect(link("Drone 1")).toBe("Router");
+    expect(link("Drone 2")).toBe("Wi-Fi A");
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Drone 1" }));
+    expect(screen.queryByRole("menuitem", { name: /Move to/ })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Restart video" })).toBeTruthy();
+  });
+
+  it("does not hide that one of its drones is carried by radio now", () => {
+    show(table({ router: router() }, fleetMember(1, { ...onRouter, bearer: "rtl", group: "g1" })));
+    expect(within(rowOf("Drone 1")).getAllByRole("cell")[1].textContent).toBe("Radio G1");
   });
 });
 
@@ -202,7 +251,7 @@ describe("operations", () => {
   });
 
   it("will not fill a full hotspot", () => {
-    show(table({ hotspots: [hotspot("a"), hotspot("b", { stations: 15 })] }, fleetMember(1)));
+    show(table({ hotspots: [hotspot("a"), hotspot("b", { stations: 13 })] }, fleetMember(1)));
     expect(menuItem("Drone 1", "Move to Hotspot B").title).toBe("Hotspot B is full.");
   });
 
@@ -217,6 +266,8 @@ describe("operations", () => {
 });
 
 describe("Add drones", () => {
+  const NO_INVITE = { active: false, expires_at: null, uses: 0, max_uses: 0, joined: [] };
+
   it("downloads the join file, lists who joined, and keeps the token nowhere", async () => {
     const logs = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
       vi.spyOn(console, level).mockImplementation(() => undefined),
@@ -260,6 +311,51 @@ describe("Add drones", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revoke file" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Revoke file" })).toBeNull());
     vi.restoreAllMocks();
+  });
+
+  const problem = "No wired port has an address from the router.";
+  it.each([
+    ["the router when both are ready", [hotspot("a")], router(), "router", "Wi-Fi name in the file: Field"],
+    ["the hotspot without a router", [hotspot("a")], null, "hotspot", "The drones join the hotspot of this ground station."],
+    ["the router without a hotspot", [], router(), "router", "Wi-Fi name in the file: Field"],
+    ["the hotspot while the router has a problem", [hotspot("a")], router({ problem }), "hotspot", /hotspot of this/],
+    ["the router, with its problem, when nothing is ready", [hotspot("a", { up: false })], router({ problem }), "router", problem],
+  ])("makes the file for %s", async (_, hotspots, itsRouter, network, says) => {
+    h.request.mockResolvedValue(NO_INVITE);
+    show(table({ hotspots, router: itsRouter }));
+    fireEvent.click(screen.getByRole("button", { name: "Add drones" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(says)).toBeTruthy();
+    expect(within(dialog).queryByRole("radiogroup") !== null).toBe(hotspots.some((h) => h.up) && itsRouter?.problem === null);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Make join file" }));
+    await waitFor(() =>
+      expect(h.request).toHaveBeenCalledWith(expect.anything(), {
+        method: "POST",
+        path: "invite",
+        body: { hours: 24, max_uses: 24, network },
+      }),
+    );
+  });
+
+  it("makes the file for the hotspot when it is chosen, names its Wi-Fi, and shows a refusal as it is", async () => {
+    h.request.mockResolvedValue(NO_INVITE);
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ap: { ssid: "ADOS-GS-1a2b" } })));
+    show(table({ hotspots: [hotspot("a")], router: router() }));
+    fireEvent.click(screen.getByRole("button", { name: "Add drones" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Hotspot" }));
+    await screen.findByText("Wi-Fi name in the file: ADOS-GS-1a2b");
+
+    const message = "Pair this ground station first.";
+    const refusal = JSON.stringify({ detail: { error: { code: "E_STATION_NOT_PAIRED", message } } });
+    h.request.mockImplementation(async (_ctx: unknown, call: { method: string }) => {
+      if (call.method === "POST") throw new AgentHttpError(409, refusal);
+      return NO_INVITE;
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Make join file" }));
+    await waitFor(() => expect(h.toast).toHaveBeenCalledWith(message, "error"));
+    const body = { hours: 24, max_uses: 24, network: "hotspot" };
+    expect(h.request).toHaveBeenCalledWith(expect.anything(), { method: "POST", path: "invite", body });
+    expect(h.download).not.toHaveBeenCalled();
   });
 
   it.each([

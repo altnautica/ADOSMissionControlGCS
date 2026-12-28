@@ -5,11 +5,13 @@
  */
 
 import { useGroundStationStore } from "@/stores/ground-station-store";
-import type { ApRadio, ApView, PhoneInvite } from "@/lib/api/ground-station/types";
+import type { ApRadio, ApView, NetworkStatus, PhoneInvite } from "@/lib/api/ground-station/types";
 import type { GroundStationApi } from "@/lib/api/ground-station-api";
 import { setDemoMeshApi } from "@/lib/api/ground-station/mesh-source";
+import { setDemoFleetNetworks } from "@/lib/api/ground-station/fleet-network-source";
 import { setDemoPairApi } from "@/lib/api/ground-station/pair-source";
 import { demoGroundStationPair } from "@/mock/ground-station-wfb-pair";
+import { DEMO_HOTSPOT_SSID, demoRouterAt } from "@/mock/ground-station-router";
 import { demoGroundStationUplink } from "@/mock/ground-station-uplink";
 import {
   DEMO_GS_ROLE,
@@ -47,7 +49,7 @@ function demoApRadio(id: string, iface: string, channel: number, clients: string
     channel,
     width_mhz: 80,
     standard: "ac",
-    max_stations: 15,
+    max_stations: 13,
     up: true,
     error: null,
     clients,
@@ -60,7 +62,7 @@ const DEMO_AP_CLIENT = "02:00:5e:10:20:30";
 const DEMO_AP: ApView = {
   enabled: true,
   running: true,
-  ssid: "ADOS-GS-AP",
+  ssid: DEMO_HOTSPOT_SSID,
   gateway: "192.168.4.1",
   connected_clients: [DEMO_AP_CLIENT],
   radios: [demoApRadio("a", "wlan1", 36, [DEMO_AP_CLIENT]), demoApRadio("b", "wlan2", 149, [])],
@@ -70,6 +72,43 @@ const DEMO_AP: ApView = {
   pending: null,
   warnings: [],
   wifi_phy_count: 2,
+};
+
+/** Its uplinks beside the access point. */
+const DEMO_NETWORK: NetworkStatus = {
+  ap: DEMO_AP,
+  wifi_client: {
+    available: true,
+    connected: false,
+    ssid: null,
+    rssi_dbm: null,
+    ip: null,
+  },
+  ethernet: {
+    available: true,
+    link: true,
+    speed_mbps: 1000,
+    ip: "192.168.1.60",
+    gateway: "192.168.1.1",
+    iface: "eth0",
+  },
+  modem_4g: {
+    enabled: false,
+    apn: "internet",
+    cap_mb: null,
+    connected: null,
+    iface: null,
+    ip: null,
+    signal_quality: null,
+    technology: null,
+    operator: null,
+    state: null,
+    data_used_mb: null,
+    percent: null,
+  },
+  active_uplink: "ethernet",
+  priority: ["ethernet", "wifi", "modem"],
+  share_uplink: false,
 };
 
 /** Phone receivers waiting for approval on the demo ground station. The expiry
@@ -107,6 +146,12 @@ export function seedGroundStationStore(): void {
   demoGroundStationPair.reset();
   setDemoPairApi(demoGroundStationPair as unknown as GroundStationApi);
   demoGroundStationUplink.reset();
+  setDemoFleetNetworks((baseUrl) => ({
+    baseUrl,
+    getNetwork: async () => DEMO_NETWORK,
+    getFleetRouter: async () => demoRouterAt(baseUrl).view(),
+    setFleetRouter: async (update) => demoRouterAt(baseUrl).put(update),
+  }));
   seedGroundStationLanes();
   useGroundStationStore.setState({
     meshFor: DEMO_MESH_BASE_URL,
@@ -128,41 +173,7 @@ export function seedGroundStationStore(): void {
     // WiFi access point + full uplink matrix (WiFi client / Ethernet / 4G) for
     // the Network tab's per-uplink sections.
     ap: DEMO_AP,
-    network: {
-      ap: DEMO_AP,
-      wifi_client: {
-        available: true,
-        connected: false,
-        ssid: null,
-        rssi_dbm: null,
-        ip: null,
-      },
-      ethernet: {
-        available: true,
-        link: true,
-        speed_mbps: 1000,
-        ip: "192.168.1.60",
-        gateway: "192.168.1.1",
-        iface: "eth0",
-      },
-      modem_4g: {
-        enabled: false,
-        apn: "internet",
-        cap_mb: null,
-        connected: null,
-        iface: null,
-        ip: null,
-        signal_quality: null,
-        technology: null,
-        operator: null,
-        state: null,
-        data_used_mb: null,
-        percent: null,
-      },
-      active_uplink: "ethernet",
-      priority: ["ethernet", "wifi", "modem"],
-      share_uplink: false,
-    },
+    network: DEMO_NETWORK,
     modem: {
       enabled: false,
       apn: "internet",

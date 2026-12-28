@@ -95,13 +95,14 @@ function FocusToggle({ member, ctx, disabled }: { member: FleetMember; ctx: Requ
   );
 }
 
-/** Where a drone can be moved, and why a place cannot take it now. */
+/** Where a drone can be moved, and why a place cannot take it now. A drone on the
+ * operator's router has no way onto a hotspot without a new join file. */
 function moveTargets(
   doc: FleetMembers,
   member: FleetMember,
   t: (key: string, values: Record<string, string>) => string,
 ): (MoveTarget & { id: string; full: string | null })[] {
-  const hotspots = doc.hotspots.filter((h) => h.up && h.id !== member.ap_id);
+  const hotspots = member.via_router ? [] : doc.hotspots.filter((h) => h.up && h.id !== member.ap_id);
   const groups = doc.radio_groups.filter((g) => g.id !== member.group);
   return [
     ...hotspots.map((h) => {
@@ -139,9 +140,11 @@ function Row({ member, fleet, ctx, operations }: {
 
   const place =
     member.bearer === "wifi"
-      ? member.ap_id === null
-        ? tVideo("linkWifi")
-        : t("wifiOn", { name: hotspotName(member.ap_id) })
+      ? member.via_router
+        ? t("router")
+        : member.ap_id === null
+          ? tVideo("linkWifi")
+          : t("wifiOn", { name: hotspotName(member.ap_id) })
       : member.bearer === "rtl"
         ? member.group === null
           ? tVideo("linkRadio")

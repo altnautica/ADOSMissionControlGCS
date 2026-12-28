@@ -5,6 +5,8 @@ import type {
   ApUpdate,
   EthernetConfig,
   EthernetConfigUpdate,
+  FleetRouterUpdate,
+  FleetRouterView,
   ModemDetailStatus,
   ModemView,
   ModemUpdate,
@@ -16,6 +18,7 @@ import type {
   WifiLeaveResult,
   WifiScanResponse,
 } from "./types";
+import { AGENT_ROUTES } from "@/lib/agent/agent-api.generated";
 import { withForceQuery, type ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import { WIFI_COMMAND_TIMEOUT_MS } from "@/lib/agent/agent-client/timeout";
 import { gsRequest, type RequestContext } from "./request";
@@ -34,6 +37,27 @@ export function setAp(ctx: RequestContext, update: ApUpdate, opts?: ArmedOverrid
     { method: "PUT", body: JSON.stringify(update) },
     WIFI_COMMAND_TIMEOUT_MS,
   );
+}
+
+/** The router the fleet can join beside the hotspot. A node without the route
+ * answers 404. */
+export function getFleetRouter(ctx: RequestContext): Promise<FleetRouterView> {
+  const route = AGENT_ROUTES.getV1GroundStationNetworkFleetRouter;
+  return gsRequest<FleetRouterView>(ctx, route.path, { schema: route.response });
+}
+
+/** Save the router's settings; the answer is the router after the change. */
+export function setFleetRouter(
+  ctx: RequestContext,
+  update: FleetRouterUpdate,
+  opts?: ArmedOverrideOptions,
+): Promise<FleetRouterView> {
+  const route = AGENT_ROUTES.putV1GroundStationNetworkFleetRouter;
+  return gsRequest<FleetRouterView>(ctx, withForceQuery(route.path, opts), {
+    method: route.method,
+    body: JSON.stringify(update),
+    schema: route.response,
+  });
 }
 
 /**
