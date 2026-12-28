@@ -52,7 +52,7 @@ function serve(droneId: string | null): void {
   const rows = ["drone-1", "drone-2"].map((device_id, slot) => ({
     slot,
     device_id,
-    video_hero: device_id === droneId,
+    shown: device_id === droneId,
   }));
   useFleetSlotsStore.getState().setGroundSlots("ground-1", rows as never);
 }

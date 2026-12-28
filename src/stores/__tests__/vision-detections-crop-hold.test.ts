@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { CONTRACT_VERSIONS } from "@/lib/plugins/contracts.generated";
 import { ingestWireBatch } from "@/lib/agent/vision-detections-ws";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 
@@ -25,6 +26,7 @@ function ids(): number[] {
 
 function feed(tsMs: number, dets: Det[], crop?: typeof CROP) {
   ingestWireBatch("d1", {
+    v: CONTRACT_VERSIONS["vision.detection"],
     model_id: "m",
     camera_id: "c",
     frame_id: tsMs,
@@ -71,9 +73,10 @@ describe("crop-only detection batches", () => {
   });
 });
 
-/** A polled reply: a crop-only batch with the camera's newest whole frame. */
+/** A crop-only batch with the camera's newest whole frame. */
 function poll(tsMs: number, dets: Det[], full: { tsMs: number; dets: Det[]; modelId?: string }) {
   ingestWireBatch("d1", {
+    v: CONTRACT_VERSIONS["vision.detection"],
     model_id: "m",
     camera_id: "c",
     frame_id: tsMs,
@@ -81,6 +84,7 @@ function poll(tsMs: number, dets: Det[], full: { tsMs: number; dets: Det[]; mode
     detections: dets,
     crop_window: CROP,
     full_frame: {
+      v: CONTRACT_VERSIONS["vision.detection"],
       model_id: full.modelId ?? "m",
       camera_id: "c",
       frame_id: full.tsMs,
@@ -90,14 +94,13 @@ function poll(tsMs: number, dets: Det[], full: { tsMs: number; dets: Det[]; mode
   });
 }
 
-describe("polled crop-only replies", () => {
+describe("crop-only batches that carry a whole frame", () => {
   beforeEach(() => useVisionDetectionsStore.getState().clear());
 
-  it("hold the boxes of the whole frame the reply carries", () => {
-    // A relay poller never received the whole frame itself.
+  it("hold the boxes of the whole frame the batch carries", () => {
     poll(1100, [det(1, 285, 180)], { tsMs: 1000, dets: [det(1, 280, 180), det(2, 20, 20), det(3, 500, 300)] });
     expect(ids()).toEqual([1, 2, 3]);
-    // A newer whole frame in a later reply replaces the held boxes.
+    // A newer whole frame in a later batch replaces the held boxes.
     poll(1400, [det(1, 290, 180)], { tsMs: 1300, dets: [det(1, 288, 180), det(3, 505, 300)] });
     expect(ids()).toEqual([1, 3]);
   });

@@ -3,37 +3,33 @@
 /**
  * @module node-detail/RelayedNodeNotices
  * @description The node-detail notices that come from a ground station's
- * fleet slot table and from the relay itself:
+ * fleet tables and from the relay itself:
  *
- * - a blocking banner, on the ground station and on every affected drone,
- *   while two aircraft in its fleet share one MAVLink system id (the station
- *   holds every command to that id);
- * - "Waiting for vehicle identity" on a relayed drone whose system id the
- *   station has not heard yet (no flight link is opened until it has);
- * - the drone's relay credential state when it is not `held`;
+ * - that aircraft in a fleet share one MAVLink system id, on the ground station
+ *   and on each of them. Nothing here is affected; programs that address
+ *   aircraft by that id are;
+ * - "Waiting for vehicle identity" on a relayed drone whose flight controller
+ *   the station has not heard yet (no flight link is opened until it has);
+ * - a drone whose station lists no fleet, which this app cannot fly through it;
+ * - the drone's relay credential state when it is not `held`, unless the drone
+ *   is on the station's hotspot, where no credential is needed;
  * - why the last relayed connect was refused (relay ticket or the drone's own
- *   API), from the relay's own answer;
- * - "Live video follows the selected drone" on a relayed drone whose video
- *   the station is not serving, with the action that makes it the served one.
+ *   API), from the relay's own answer.
  *
- * Reads the slot table `RelayedDroneBridge` polls; renders nothing when no
- * notice applies.
+ * Reads the tables `RelayedDroneBridge` and `FleetMembersBridge` poll; renders
+ * nothing when no notice applies.
  * @license GPL-3.0-only
  */
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { AlertOctagon, Info, Video } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
+import { AlertOctagon, Info } from "lucide-react";
 import {
-  conflictingSystemIds,
   slotRowFor,
   useFleetSlotsStore,
 } from "@/stores/ground-station/fleet-slots-store";
+import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
-import { GroundStationApi } from "@/lib/api/ground-station-api";
-import { fleetHeroFailureReason } from "@/lib/api/ground-station/fleet";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 
@@ -52,48 +48,40 @@ const BANNER = "flex items-start gap-2 border-b px-3 py-2 text-xs";
 
 export function RelayedNodeNotices({ deviceId, profile, reachedVia, relayReach }: RelayedNodeNoticesProps) {
   const t = useTranslations("nodeNotices");
-  const { toast } = useToast();
   const byGround = useFleetSlotsStore((s) => s.byGround);
+  const fleets = useFleetMembersStore((s) => s.byGround);
   const relayRefusal = useAgentConnectionStore((s) => (s.relay ? s.relayRefusal : null));
-  const [selectingHero, setSelectingHero] = useState(false);
 
   const groundDeviceId = reachedVia ? deviceIdFromNodeId(reachedVia) : null;
   const slot = groundDeviceId ? slotRowFor(byGround, groundDeviceId, deviceId) : null;
-  const conflictIds =
+  const member = groundDeviceId ? fleets[groundDeviceId]?.doc.members.find((m) => m.device_id === deviceId) : undefined;
+  const sharing =
     profile === "ground-station"
-      ? conflictingSystemIds(byGround[deviceId]?.slots ?? [])
-      : slot?.system_id_conflict && slot.fc_system_id !== null
-        ? [slot.fc_system_id]
+      ? (fleets[deviceId]?.doc.members ?? []).filter((m) => m.system_id_conflict)
+      : member?.system_id_conflict
+        ? [member]
         : [];
-
-  const showThisDrone = async () => {
-    if (!relayReach || selectingHero) return;
-    setSelectingHero(true);
-    try {
-      await new GroundStationApi(relayReach.baseUrl, relayReach.apiKey).setFleetHero(deviceId);
-    } catch (err) {
-      toast(t("showThisDroneFailed", { reason: fleetHeroFailureReason(err) }), "error");
-    } finally {
-      setSelectingHero(false);
-    }
-  };
+  const sharedIds = new Set(sharing.flatMap((m) => (m.system_id === null ? [] : [m.system_id])));
 
   const notices: ReactNode[] = [];
-  for (const id of conflictIds) {
+  for (const id of sharedIds) {
     notices.push(
       <div
         key={`sysid-${id}`}
-        role="alert"
-        className={`${BANNER} border-status-error/40 bg-status-error/10 text-status-error`}
+        role="status"
+        className={`${BANNER} border-border-default bg-bg-secondary text-text-secondary`}
       >
-        <AlertOctagon size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{t("sysidConflict", { id })}</span>
       </div>,
     );
   }
 
-  if (slot) {
-    if (slot.fc_system_id === null) {
+  if (slot || member) {
+    if (!member || member.system_id === null) {
+      const [title, detail] = member
+        ? (["waitingIdentity", "waitingIdentityDetail"] as const)
+        : (["noFleetTable", "noFleetTableDetail"] as const);
       notices.push(
         <div
           key="identity"
@@ -102,13 +90,13 @@ export function RelayedNodeNotices({ deviceId, profile, reachedVia, relayReach }
         >
           <Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
-            <span className="font-medium text-text-primary">{t("waitingIdentity")}</span>{" "}
-            {t("waitingIdentityDetail")}
+            <span className="font-medium text-text-primary">{t(title)}</span>{" "}
+            {t(detail)}
           </span>
         </div>,
       );
     }
-    if (slot.relay_credential !== "held") {
+    if (slot && slot.relay_credential !== "held" && member?.bearer !== "wifi") {
       notices.push(
         <div
           key="credential"
@@ -119,23 +107,6 @@ export function RelayedNodeNotices({ deviceId, profile, reachedVia, relayReach }
           <span>
             {slot.relay_credential === "conflict" ? t("credentialConflict") : t("credentialPending")}
           </span>
-        </div>,
-      );
-    }
-    if (!slot.video_hero) {
-      notices.push(
-        <div
-          key="video"
-          role="status"
-          className={`${BANNER} items-center border-border-default bg-bg-secondary text-text-secondary`}
-        >
-          <Video size={14} className="shrink-0" aria-hidden="true" />
-          <span className="flex-1">{t("videoFollowsHero")}</span>
-          {relayReach ? (
-            <Button size="sm" variant="secondary" disabled={selectingHero} onClick={() => void showThisDrone()}>
-              {t("showThisDrone")}
-            </Button>
-          ) : null}
         </div>,
       );
     }

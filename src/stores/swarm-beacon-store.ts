@@ -77,8 +77,6 @@ export interface SwarmBeaconRow {
   guided: boolean;
   emergency: boolean;
   gpsOk: boolean;
-  /** True when this slot is the operator-selected full-rate video source. */
-  hero: boolean;
   modePrecedence: SwarmModePrecedence;
   /** Agent-computed age of the beacon at the moment the snapshot was built. */
   ageMs: number;

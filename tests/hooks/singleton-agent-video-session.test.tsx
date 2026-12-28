@@ -12,15 +12,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const startStream = vi.fn<(url: string) => Promise<MediaStream>>();
 const stopStream = vi.fn(async () => {});
-const releaseHero = vi.fn();
-const acquireHero = vi.fn((_agentUrl: string) => releaseHero);
+const releaseHold = vi.fn();
+const acquireHold = vi.fn((_agentUrl: string) => releaseHold);
 
 vi.mock("@/lib/video/webrtc-client", () => ({
   startStream: (url: string) => startStream(url),
   stopStream: () => stopStream(),
 }));
-vi.mock("@/lib/video/hero-profile-hold", () => ({
-  acquireHeroProfile: (agentUrl: string) => acquireHero(agentUrl),
+vi.mock("@/lib/video/main-tier-hold", () => ({
+  acquireMainTier: (agentUrl: string) => acquireHold(agentUrl),
 }));
 
 import { useSingletonAgentVideo } from "@/hooks/use-singleton-agent-video";
@@ -96,9 +96,9 @@ describe("a live agent video session", () => {
     expect(startStream).toHaveBeenCalledTimes(1);
     expect(stopStream).not.toHaveBeenCalled();
     expect(videoEl.srcObject).not.toBeNull();
-    // The encoder profile hold belongs to the node, not to the URL.
-    expect(acquireHero).toHaveBeenCalledTimes(1);
-    expect(releaseHero).not.toHaveBeenCalled();
+    // The video tier hold belongs to the node, not to the URL.
+    expect(acquireHold).toHaveBeenCalledTimes(1);
+    expect(releaseHold).not.toHaveBeenCalled();
   });
 
   it("ends once video stayed off for the whole grace", async () => {
@@ -132,7 +132,7 @@ describe("a live agent video session", () => {
     await advance(0);
     expect(startStream.mock.calls).toEqual([[MANUAL], [MANUAL]]);
     // A manual source elsewhere never promotes the drone.
-    expect(acquireHero).not.toHaveBeenCalled();
+    expect(acquireHold).not.toHaveBeenCalled();
   });
 
   it("redials a stall raised during a poll gap once video is reported again", async () => {

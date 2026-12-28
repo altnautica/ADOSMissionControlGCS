@@ -27,7 +27,7 @@ vi.mock('@/stores/drone-store', () => ({
   useDroneStore: { getState: () => ({ armState: 'armed', flightMode: 'STABILIZE' }) },
 }))
 
-const { manualControlTick, stopManualControlStream } = await import('../gamepad-poller')
+const { manualControlTick, stopManualControlStream } = await import('../manual-control-stream')
 
 interface FakeProtocol {
   isConnected: boolean

@@ -71,12 +71,13 @@ export const NAV_SECTIONS: NavSectionSpec[] = [
     items: ["network", "wifi", "cellular", "mac-pin", "discovery", "mavlink"],
   },
   {
-    // Fleet autonomy. A nine-row bucket mixing radio physics, IP networking
+    // Fleet autonomy on a drone, fleet video on the ground station that
+    // carries it. A nine-row bucket mixing radio physics, IP networking
     // and swarm coordination defeated the sticky-header scanning the rail was
     // built for, and nobody hunting swarm settings scans a networking band.
     key: "fleet",
     labelKey: "nodeSettings.groups.fleet",
-    items: ["swarm"],
+    items: ["swarm", "fleet-policy"],
   },
   {
     key: "videoVision",

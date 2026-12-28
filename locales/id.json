@@ -619,7 +619,12 @@
     "docs": "Dokumentasi",
     "flashTool": "Alat Flash",
     "settings": "Pengaturan",
-    "noAlerts": "Tidak ada peringatan yang menunggu"
+    "noAlerts": "Tidak ada peringatan yang menunggu",
+    "localStation": {
+      "found": "Ada stasiun darat yang berjalan di komputer ini: {name}",
+      "connect": "Hubungkan ke stasiun darat di komputer ini",
+      "dismiss": "Jangan tawarkan lagi"
+    }
   },
   "configNav": {
     "title": "Pengaturan",
@@ -950,7 +955,7 @@
       "columnBattery": "Baterai",
       "columnRssi": "RSSI",
       "columnBeaconAge": "Beacon",
-      "columnHero": "Utama",
+      "columnFocus": "Fokus",
       "columnActions": "Aksi",
       "selectAll": "Pilih semua slot yang terlihat",
       "selectSlot": "Pilih slot {slot}",
@@ -973,11 +978,13 @@
         "unknown": "Tidak diketahui: ground station tidak merespons"
       }
     },
-    "hero": {
-      "make": "Jadikan hero",
-      "current": "Hero — video laju penuh",
-      "unavailable": "Tidak ada stasiun darat terjangkau",
-      "failed": "Gagal menetapkan hero: {reason}"
+    "focus": {
+      "take": "Tampilkan dalam kualitas penuh",
+      "asking": "Meminta ke stasiun darat…",
+      "on": "Kualitas penuh. Klik untuk melepas.",
+      "elsewhere": "Dalam kualitas penuh untuk penonton lain. Klik untuk ikut menahannya.",
+      "refused": "Tidak dalam kualitas penuh: {reason}",
+      "unavailable": "Tidak ada stasiun darat yang terjangkau"
     },
     "map": {
       "title": "Posisi",
@@ -992,12 +999,9 @@
     },
     "video": {
       "title": "Video",
-      "heroIs": "Utama: {name} (slot {slot})",
-      "noHero": "Belum ada hero dipilih.",
-      "connectToHero": "Sambungkan ke hero",
-      "showingConnected": "Menampilkan drone yang tersambung ke sesi ini, bukan hero.",
-      "pickHeroHint": "Pilih hero untuk memberi satu drone anggaran video laju penuh.",
-      "open": "Buka"
+      "showingConnected": "Menampilkan drone yang terhubung dengan sesi ini.",
+      "open": "Buka",
+      "inFocus": "{count, plural, =0 {Tidak ada drone dalam fokus} other {# drone dalam fokus}}"
     },
     "gsSilent": {
       "title": "Ground station tidak merespons",
@@ -1731,6 +1735,8 @@
     "tierHint_unknown": "Agent ini belum melaporkan tingkat eksekusi.",
     "acceleratorPresent": "Node ini memiliki akselerator {tops} TOPS dan dapat menjalankan detektor sendiri.",
     "acceleratorNone": "Node ini tidak memiliki akselerator. Gunakan workstation untuk menjalankan detektor.",
+    "acceleratorIdle": "Akselerator node ini tidak berjalan.",
+    "acceleratorIdleReason": "Alasan: {reason}",
     "offloadTargetActive": "Saat ini offload ke {target}.",
     "perceptionSession": "Sesi persepsi",
     "sessionState_opening": "Membuka",
@@ -1802,6 +1808,7 @@
       "runtimes": {
         "onnx": "ONNX (CPU, portabel)",
         "rknn": "RKNN (NPU Rockchip)",
+        "hailo": "Hailo (AI HAT)",
         "tflite": "TFLite"
       },
       "width": "Lebar input",
@@ -1917,7 +1924,8 @@
       "hotspotApAppliedNotPersisted": "Diterapkan ke access point yang sedang berjalan, tetapi tidak disimpan ke konfigurasi node: akan kembali ke nilai semula saat mulai ulang berikutnya.",
       "hotspotChannelRange": "Masukkan kanal dari 1 sampai 13.",
       "hotspotPasswordLength": "Frasa sandi harus 8 sampai 63 karakter.",
-      "hotspotPasswordCharset": "Frasa sandi hanya boleh memakai karakter ASCII yang dapat dicetak."
+      "hotspotPasswordCharset": "Frasa sandi hanya boleh memakai karakter ASCII yang dapat dicetak.",
+      "edgeSpaces": "Tidak boleh diawali atau diakhiri spasi."
     },
     "advanced": {
       "title": "Lanjutan",
@@ -2478,6 +2486,22 @@
       "label": "Cari pengaturan",
       "clear": "Hapus pencarian",
       "none": "Tidak ada yang cocok."
+    },
+    "fleetPolicy": {
+      "title": "Video armada",
+      "blurb": "Cara stasiun darat ini membagi hotspotnya untuk video semua drone.",
+      "qualityTitle": "Kualitas",
+      "gridTierLabel": "Kualitas tanpa fokus",
+      "gridTierHint": "Yang selalu dikirim setiap drone. Drone dalam fokus juga mengirim gambar kualitas penuh.",
+      "maxFocusLabel": "Drone dalam fokus sekaligus",
+      "maxFocusHint": "Satu lagi mengambil tempat drone yang paling lama dalam fokus.",
+      "busyTitle": "Kanal sibuk",
+      "busyHelp": "Stasiun menurunkan kualitas di hotspot yang sibuk dan menaikkannya lagi saat kanal tenang. Drone dalam fokus mempertahankan kualitasnya.",
+      "busyHighLabel": "Turunkan kualitas di atas",
+      "busyHighHint": "Setelah 5 detik di atas nilai ini, drone tanpa fokus turun satu tingkat.",
+      "busyLowLabel": "Naikkan kualitas di bawah",
+      "busyLowHint": "Setelah 30 detik di bawah nilai ini, drone naik satu tingkat.",
+      "busyCrossed": "Batas bawah harus lebih kecil dari batas atas."
     }
   },
   "dronePlugins": {
@@ -2647,7 +2671,8 @@
         "peripherals": "Periferal",
         "meshAndRx": "Mesh & RX",
         "gnss": "GNSS",
-        "lora": "LoRa"
+        "lora": "LoRa",
+        "links": "Tautan"
       },
       "demoMode": {
         "title": "Data demo tidak tersedia untuk kontrol stasiun darat",
@@ -2893,6 +2918,7 @@
       "lastHeartbeat": "Heartbeat terakhir",
       "npu": "NPU {tops} TOPS {runtime}",
       "npuNone": "Tidak ada NPU",
+      "npuUnrated": "NPU",
       "radioModule": {
         "label": "Modul radio: {source}",
         "prebuilt": "bawaan siap pakai",
@@ -3173,15 +3199,10 @@
           "stalled": "Ground station tidak menerima video dari radio drone.",
           "unknown": "Ground station tidak dapat membaca penerima radionya."
         },
-        "decode_to_fanout": {
-          "label": "Penyerahan ke server video",
-          "stalled": "Video tiba melalui radio, tetapi ground station tidak meneruskannya.",
-          "unknown": "Ground station tidak dapat memeriksa apakah video yang diterima diteruskan."
-        },
-        "fanout_to_served": {
+        "decode_to_served": {
           "label": "Server video",
-          "stalled": "Ground station menerima video, tetapi server videonya tidak menyalurkannya.",
-          "unknown": "Ground station tidak dapat memastikan bahwa video sampai ke server videonya."
+          "stalled": "Video tiba lewat radio, tetapi server video stasiun darat tidak menyalurkannya.",
+          "unknown": "Stasiun darat tidak dapat memastikan bahwa video sampai ke server videonya."
         },
         "other": {
           "stalled": "Video tidak melewati tahap ini.",
@@ -6423,6 +6444,7 @@
         "title": "Memasangkan",
         "statusPaired": "Berpasangan dengan {peer}",
         "statusUnpaired": "Belum dipasangkan",
+        "statusAwaitingDrone": "Siap, belum ada drone",
         "statusAutoArmed": "Pasang otomatis siaga",
         "fingerprintLabel": "Sidik jari",
         "pairedAtLabel": "Berpasangan",
@@ -6678,6 +6700,10 @@
         "roleSelect": "Peran",
         "roleRestart": "Tersimpan. Mulai ulang layanan radio untuk menerapkannya.",
         "roleFailed": "Peran tidak tersimpan.",
+        "groupSelect": "Grup radio",
+        "groupAuto": "Otomatis",
+        "groupBadge": "Grup {group}",
+        "groupFailed": "Grup radio tidak tersimpan.",
         "txBadge": "TX",
         "antenna": "Antena",
         "notReported": "Tidak dilaporkan",
@@ -6740,6 +6766,7 @@
     "connectionRisk": {
       "apTitle": "Terapkan perubahan access point?",
       "apMessage": "Access point dimulai ulang dengan pengaturan baru. Semua kliennya, termasuk komputer ini jika terhubung melaluinya, akan terputus dan mungkin tidak tersambung kembali.",
+      "apDrones": "Jika Anda mengubah nama atau frasa sandi, drone yang sudah bergabung kehilangan hotspot. Masing-masing lalu memerlukan file bergabung yang baru.",
       "apConfirm": "Terapkan, mulai ulang",
       "modemDisableTitle": "Nonaktifkan modem seluler?",
       "modemDisableMessage": "Jika seluler adalah satu-satunya uplink ground station ini, menonaktifkan modem memutus koneksi jarak jauh Anda ke sana sampai seseorang mengaktifkannya kembali di lokasi.",
@@ -6765,7 +6792,12 @@
       "leave": "Keluar",
       "clients": "{count, plural, other {# klien}}",
       "enabled": "Aktif",
-      "standingDown": "Access point dijeda: node ini hanya punya satu radio Wi-Fi dan radio itu sedang dipakai sebagai koneksi jaringan."
+      "standingDown": "Access point dijeda: node ini hanya punya satu radio Wi-Fi dan radio itu sedang dipakai sebagai koneksi jaringan.",
+      "radio": "Radio {id}",
+      "radioDown": "Tidak mengudara",
+      "width": "Lebar kanal",
+      "standard": "Standar Wi-Fi",
+      "maxClients": "Klien terbanyak"
     },
     "cellularSection": {
       "enabled": "Aktif",
@@ -7334,8 +7366,7 @@
     }
   },
   "commandFleet": {
-    "title": "Ringkasan agen",
-    "subtitle": "Feed langsung dan telemetri ringkas untuk setiap Drone Agent yang dipasangkan.",
+    "title": "Dinding video",
     "total": "Total",
     "live": "Langsung",
     "stale": "Usang",
@@ -7351,14 +7382,12 @@
       "fc": "Flight controller",
       "gpu": "Komputasi"
     },
-    "feedBudget": "{active}/{max} feed aktif",
     "noAgentsTitle": "Tidak ada agen yang dipasangkan",
     "noAgentsBody": "Pasangkan Drone Agent untuk melihat video dan telemetri armada di sini.",
     "pairAgent": "Tambah node",
     "noFilterMatches": "Tidak ada agen yang cocok dengan filter ini.",
     "connecting": "Menghubungkan",
     "videoFailed": "Video gagal",
-    "queued": "Dalam antrean",
     "paused": "Dijeda",
     "noVideo": "Tidak ada video",
     "fcOff": "FC mati",
@@ -7370,7 +7399,6 @@
     "resume": "Lanjutkan feed",
     "retry": "Coba lagi video",
     "open": "Buka detail agen",
-    "unknownBoard": "Board tidak dikenal",
     "battery": "Baterai",
     "gps": "GPS",
     "alt": "Ketinggian",
@@ -7380,8 +7408,6 @@
     "temp": "Suhu",
     "video": "Video",
     "unavailable": "Tidak tersedia",
-    "profileDrone": "Drone",
-    "profileGround": "Ground",
     "roleDirect": "Langsung",
     "roleRelay": "Relai",
     "roleReceiver": "Receiver",
@@ -7403,7 +7429,28 @@
     "noAttitude": "Tidak ada data langsung",
     "memory": "Memori",
     "cpuHistory": "Riwayat CPU",
-    "memoryHistory": "Riwayat memori"
+    "memoryHistory": "Riwayat memori",
+    "heldBack": "Dijeda: komputer ini tidak dapat mendekode lebih banyak",
+    "highQualityUnavailable": "Kualitas tinggi tidak tersedia",
+    "decodingHardware": "Dekode perangkat keras",
+    "decodingSoftware": "Dekode perangkat lunak",
+    "decodingMixed": "Dekode perangkat keras dan lunak",
+    "pictureSize": "Ukuran gambar",
+    "bitrate": "Laju data",
+    "frameAge": "Usia frame",
+    "bearerWifi": "WiFi",
+    "bearerRadio": "Radio jarak jauh",
+    "bearerDirect": "Koneksi langsung",
+    "shrink": "Kembali ke dinding",
+    "layout": "Tata letak dinding",
+    "layoutAuto": "Otomatis",
+    "previousPage": "Halaman sebelumnya",
+    "nextPage": "Halaman berikutnya",
+    "playing": "{count} diputar",
+    "heldCount": "{count} dijeda",
+    "wallHelp": "Tombol 1 sampai 9 memperbesar ubin di halaman ini dan Esc kembali. Enter atau klik dua kali membuka drone. Page Up dan Page Down mengganti halaman.",
+    "highQualityRefused": "Kualitas tinggi tidak tersedia: {reason}",
+    "pageOf": "{page} / {pages}"
   },
   "flashTool": {
     "ados": {
@@ -7818,7 +7865,17 @@
       "heardSecondsAgo": "terdengar {seconds} dtk lalu",
       "heardMinutesAgo": "terdengar {minutes} mnt lalu",
       "authorityFull": "Node ground ini dipasangkan di browser ini, jadi perintah dan konfigurasi untuk drone ini dikirim lewat jalur relay-proxy node tersebut.",
-      "authorityNotPaired": "Node ground ini tidak dipasangkan di browser ini, jadi tidak ada yang dapat dikirim ke drone ini melaluinya. Pasangkan node ground untuk menjangkau drone."
+      "authorityNotPaired": "Node ground ini tidak dipasangkan di browser ini, jadi tidak ada yang dapat dikirim ke drone ini melaluinya. Pasangkan node ground untuk menjangkau drone.",
+      "select": {
+        "take": "Arahkan kendali stasiun ke sini",
+        "current": "Kendali stasiun",
+        "hint": "Layar kokpit, pengendali, dan panel depan stasiun darat mengikuti drone ini.",
+        "failed": "Tidak dapat memilih drone ini: {reason}",
+        "noAnswer": "Stasiun darat tidak menjawab.",
+        "confirmTitle": "Lepaskan kendali dari drone yang sedang terbang?",
+        "confirmBody": "Pengendali stasiun darat sedang menerbangkan drone yang armed. Pengendali berhenti menerbangkannya dan beralih ke {name}.",
+        "confirmGo": "Beralih ke {name}"
+      }
     },
     "freshness": {
       "stale": "usang",
@@ -8758,14 +8815,14 @@
         "unreachable": "Tak terjangkau",
         "recheck": "Periksa lagi",
         "fleetBody": "Jalankan perintah di bawah, atau periksa drone Anda langsung dari sini:",
-        "summary": "{reachable} dari {total} drone terjangkau"
+        "summary": "{reachable} dari {total} node terjangkau"
       },
       "pick": {
         "title": "Pilih drone Anda",
         "body": "Pilih drone yang sudah Anda pairing di LAN. Setiap koneksi memakai kunci pairing milik drone itu sendiri, jadi tidak perlu masuk akun dan tidak ada yang melewati cloud.",
         "emptyTitle": "Belum ada drone LAN yang di-pairing",
         "emptyBody": "Pairing drone dari kartu Tambah Node di Dasbor terlebih dahulu, lalu buka lagi penyiapan ini. Drone yang sudah di-pairing muncul di sini secara otomatis.",
-        "allTitle": "Kendalikan semua drone saya ({count})",
+        "allTitle": "Kendalikan semua node saya ({count})",
         "allBody": "Server mengendalikan setiap drone yang sudah Anda pairing: satu perintah, tanpa file, tanpa memilih.",
         "someTitle": "Pilih drone tertentu saja",
         "autoAdopt": "Adopsi otomatis juga drone baru di LAN saya",
@@ -9299,14 +9356,13 @@
     "confirm": "Lanjutkan"
   },
   "nodeNotices": {
-    "sysidConflict": "Dua pesawat memakai ID sistem MAVLink {id} yang sama. Perintah ke ID {id} diblokir. Beri salah satu pesawat SYSID_THISMAV yang unik, lalu boot ulang.",
+    "sysidConflict": "Beberapa pesawat memakai ID sistem MAVLink {id} yang sama. Mission Control tetap mengendalikan masing-masing secara terpisah. Program lain yang menyapa pesawat dengan ID ini ditolak.",
     "waitingIdentity": "Menunggu identitas wahana",
     "waitingIdentityDetail": "Ground station belum menerima data dari flight controller drone ini, jadi tautan penerbangan belum dibuka.",
+    "noFleetTable": "Tidak ada tautan penerbangan melalui ground station ini",
+    "noFleetTableDetail": "Ground station ini tidak mencantumkan drone-nya, jadi tautan penerbangan tidak dibuka. Jika pesan ini tetap muncul, perbarui ground station.",
     "credentialPending": "Ground station ini belum mengirimkan kredensial relainya ke drone. Panggilan melalui relai ditolak sampai kredensial terkirim.",
     "credentialConflict": "Drone ini menyimpan kredensial relai dari ground station lain. Panggilan melalui relai ditolak sampai pemasangannya dengan ground station itu dilepas.",
-    "videoFollowsHero": "Video langsung mengikuti drone yang dipilih",
-    "showThisDrone": "Tampilkan drone ini",
-    "showThisDroneFailed": "Tidak dapat mengalihkan video langsung ke drone ini: {reason}",
     "relayRefusal": {
       "expired": "Drone menolak panggilan melalui relai: tiketnya sudah kedaluwarsa. Periksa apakah jam ground station dan jam drone sama.",
       "clock_skew": "Drone menolak panggilan melalui relai: jam ground station dan jam drone berselisih lebih dari lima menit.",
@@ -15494,5 +15550,141 @@
     "vtx_halfduplex": "Satu kabel",
     "vtx_smartaudio_stopbits": "Stop bit SmartAudio",
     "vtx_softserial_shortstop": "Stop bit pendek di soft serial"
+  },
+  "fleetVideo": {
+    "connecting": "Menghubungkan",
+    "noVideo": "Tidak ada video",
+    "frozen": "Gambar beku, menyambung ulang",
+    "mainUnavailable": "Kualitas tinggi tidak tersedia",
+    "mainRefused": "Kualitas tinggi tidak tersedia: {reason}",
+    "linkWifi": "Wi-Fi",
+    "linkRadio": "Radio",
+    "linkNone": "Tidak ada tautan",
+    "tierMain": "Kualitas tinggi",
+    "tierGrid": "Kualitas standar",
+    "tierLow": "Kualitas rendah",
+    "tierThumb": "Kualitas pratinjau",
+    "looking": "Mencari drone {id}",
+    "noStation": "Tidak ada stasiun darat yang dipasangkan dengan Mission Control di sini. Pasangkan stasiun darat drone ini, lalu buka lagi jendela ini.",
+    "stationSilent": "Stasiun darat tidak menjawab. Periksa apakah stasiun menyala dan berada di jaringan yang sama.",
+    "droneUnknown": "Tidak ada stasiun darat yang dipasangkan di sini yang mencantumkan drone {id}.",
+    "droneNoLink": "Stasiun darat tidak dapat menjangkau drone ini. Periksa apakah drone menyala dan dalam jangkauan."
+  },
+  "fleetLinks": {
+    "title": "Tautan",
+    "help": "Cara setiap drone mencapai stasiun darat ini sekarang. Setiap drone selalu mengirim video biasanya; fokus menambah gambar kualitas penuh untuk beberapa drone.",
+    "drones": "Drone",
+    "inFocus": "Dalam fokus",
+    "ofMax": "{used} dari {max}",
+    "hotspot": "Hotspot {name}",
+    "group": "Grup radio {name}",
+    "channel": "Kanal {channel}, {width} MHz",
+    "groupChannel": "Kanal {channel}",
+    "places": "{taken} dari {max} tempat terisi",
+    "otherDevice": "Perangkat lain",
+    "busy": "Kesibukan kanal",
+    "hotspotDown": "Hotspot ini tidak berjalan.",
+    "adapter": {
+      "rxtx": "{id} mengirim dan menerima",
+      "rx": "{id} menerima",
+      "down": "{id} tidak berfungsi"
+    },
+    "column": {
+      "drone": "Drone",
+      "link": "Tautan",
+      "signal": "Sinyal",
+      "speed": "Kecepatan",
+      "loss": "Kehilangan",
+      "tier": "Kualitas",
+      "video": "Video",
+      "boxes": "Kotak",
+      "lastSeen": "Terakhir terlihat",
+      "actions": "Tindakan"
+    },
+    "wifiOn": "Wi-Fi {name}",
+    "radioOn": "Radio {name}",
+    "tierAuto": "Otomatis",
+    "tierOf": "Kualitas {name}: {tier}",
+    "focus": "Fokus",
+    "focusOn": "Kualitas penuh untuk {name}",
+    "focusLost": "{name} tidak lagi dalam fokus.",
+    "moveTo": "Pindahkan ke {place}",
+    "restartVideo": "Mulai ulang video",
+    "rename": "Ganti nama",
+    "remove": "Hapus",
+    "actionsFor": "Tindakan untuk {name}",
+    "full": "{name} penuh.",
+    "noLinkReason": "{name} tidak punya tautan.",
+    "stationSilent": "Stasiun darat tidak menjawab.",
+    "ask": {
+      "move": {
+        "title": "Pindahkan {name} ke {place}?",
+        "message": "Drone meninggalkan hotspot atau grup radionya dan bergabung ke yang lain. Video dan kendali berhenti beberapa detik.",
+        "action": "Pindahkan"
+      },
+      "restart": {
+        "title": "Mulai ulang video {name}?",
+        "message": "Gambar hilang beberapa detik. Kendali drone tidak terpengaruh.",
+        "action": "Mulai ulang video"
+      },
+      "remove": {
+        "title": "Hapus {name} dari stasiun darat ini?",
+        "message": "Drone kehilangan tempatnya di armada dan tautannya. Drone perlu berkas gabung baru untuk kembali.",
+        "action": "Hapus"
+      },
+      "rebalance": {
+        "title": "Seimbangkan ulang hotspot?",
+        "message": "Drone berpindah sampai semua hotspot membawa jumlah yang sama. Setiap drone yang berpindah kehilangan video dan kendali beberapa detik. Drone yang armed tetap di tempatnya.",
+        "action": "Seimbangkan ulang"
+      },
+      "removeUnheard": {
+        "title": "Hapus {name} tanpa jawabannya?",
+        "message": "Stasiun darat tidak dapat menjangkau drone, jadi drone tetap memiliki kunci radio armada. Slotnya tetap dicadangkan sampai Anda melepasnya.",
+        "action": "Tetap hapus"
+      },
+      "release": {
+        "title": "Lepaskan slot {slot}?",
+        "message": "{name} masih memiliki kunci radio armada. Jika ia kembali dan drone lain memakai slot ini, keduanya dapat menjawab satu perintah. Lepaskan slot hanya jika drone lama sudah disiapkan ulang atau tidak akan kembali.",
+        "action": "Lepaskan slot"
+      }
+    },
+    "moved": "{name} sedang pindah ke {place}.",
+    "restarted": "Video {name} sedang dimulai ulang.",
+    "removed": "{name} telah dihapus.",
+    "renamed": "Drone ini sekarang bernama {name}.",
+    "rebalanced": "Dipindahkan: {moved}. Dibiarkan karena mungkin armed: {skipped}.",
+    "failed": "Stasiun darat tidak melakukan ini.",
+    "renameTitle": "Ganti nama {name}",
+    "nameLabel": "Nama",
+    "rebalance": "Seimbangkan ulang",
+    "addDrones": "Tambah drone",
+    "noTable": "Menunggu stasiun darat melaporkan armadanya. Jika tetap begini, perbarui perangkat lunak di stasiun darat.",
+    "stale": "Stasiun darat tidak menjawab. Ini angka terakhir yang dikirimnya.",
+    "noDrones": "Belum ada drone. \"Tambah drone\" membuat berkas agar drone bisa bergabung.",
+    "notPaired": "Stasiun darat ini belum dipasangkan dengan browser ini. Pasangkan untuk melihat armadanya.",
+    "add": {
+      "title": "Tambah drone",
+      "step": {
+        "copy": "Salin {file} ke partisi boot kartu SD drone.",
+        "start": "Pasang kartu di drone lalu nyalakan. Satu berkas berlaku untuk semua drone.",
+        "watch": "Drone bergabung sendiri dan muncul di bawah."
+      },
+      "make": "Buat berkas gabung",
+      "makeAgain": "Buat berkas baru",
+      "replaces": "Berkas baru membuat berkas sebelumnya tidak berlaku. Drone yang sudah bergabung tidak terpengaruh.",
+      "secret": "Berkas ini berisi kata sandi hotspot. Gunakan hanya untuk drone Anda sendiri.",
+      "revoke": "Cabut berkas",
+      "active": "Sisa {hours} jam {minutes} menit, dipakai {uses} dari {max} kali",
+      "inactive": "Tidak ada berkas gabung yang berlaku sekarang.",
+      "usedUp": "Semua kuota pakai sudah habis. Untuk menambah drone, buat file baru.",
+      "waiting": "Menunggu drone pertama.",
+      "joined": "Bergabung",
+      "slot": "Slot {slot}"
+    },
+    "moving": "{name} sedang berpindah grup radio.",
+    "removedUnconfirmed": "{name} dihapus, tetapi slotnya tetap dicadangkan: {reason}",
+    "released": "Slot {slot} kosong lagi.",
+    "reservedTitle": "Dihapus, belum dikonfirmasi",
+    "reservedHelp": "Drone ini tidak mengonfirmasi bahwa mereka sudah keluar. Mereka masih memiliki kunci radio armada, jadi slotnya tidak diberikan kepada yang lain."
   }
 }

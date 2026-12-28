@@ -20,7 +20,7 @@ import { useBrowserIdentityStore } from "@/stores/browser-identity-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { isLoopbackHost } from "@/lib/nodes/loopback";
 import { isTailnetHostname } from "@/lib/agent/host-validation";
-import { isElectron } from "@/lib/utils";
+import { LOCAL_GROUND_STATION_URL, shouldAutoProbeLocal } from "@/lib/agent/local-station";
 import { usePairDialogStore } from "@/stores/pair-dialog-store";
 import { useDiscoveredAgents } from "@/hooks/use-discovered-agents";
 import { useToast } from "@/components/ui/toast";
@@ -37,25 +37,11 @@ interface AddNodeFormProps {
 
 export type AddNodeTab = "lan" | "tailscale" | "thisComputer";
 
-/** Where a ground station served from this computer answers. */
-export const LOCAL_GROUND_STATION_URL = "http://127.0.0.1:8080";
-
 /** The install line for one, in the form the project's README publishes. */
 export const LOCAL_GROUND_STATION_INSTALL =
   "curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | sudo bash -s -- --profile ground_station";
 
 const PANEL_ID = "add-node-panel";
-
-/** Whether this page is served from this computer (or is the desktop app), in
- * which case a probe of the local agent costs nothing and needs no permission
- * prompt. On the hosted site the probe waits for the button, because the
- * browser's private-network prompt should follow a user gesture and a visitor
- * with no agent should never see it. */
-export function shouldAutoProbeLocal(): boolean {
-  if (isElectron()) return true;
-  if (typeof window === "undefined") return false;
-  return isLoopbackHost(window.location.origin);
-}
 
 /** The tab a pre-filled target belongs on: a tailnet name on Tailscale, this
  * computer on This computer, anything else on the network tab. */

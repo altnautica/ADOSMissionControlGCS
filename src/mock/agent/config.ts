@@ -39,7 +39,7 @@ function buildConfig(profile: NodeProfile): ConfigObject {
         enabled: true,
         ssid: "ADOS-Node-AP",
         password: "altnautica",
-        channel: 6,
+        radios: [],
       },
       cellular: { enabled: false, apn: "internet" },
       mac_pin: { enabled: true, apply_live_allowed: false },
@@ -144,6 +144,7 @@ function buildConfig(profile: NodeProfile): ConfigObject {
     api: {
       mission_control_url: "https://command.altnautica.com",
     },
+    fleet: { policy: { grid_tier: "grid", max_focus: 4, busy_high_pct: 70, busy_low_pct: 50 } },
     ground_station: { kiosk: { enabled: true, resolution: "auto", target_url: "" } },
   };
 }

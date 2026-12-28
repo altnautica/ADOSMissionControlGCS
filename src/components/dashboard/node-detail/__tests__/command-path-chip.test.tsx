@@ -28,6 +28,14 @@ describe("CommandPathView", () => {
     expect(screen.getByText("1 · Change deferred while armed (slot needs 2)")).toBeDefined();
   });
 
+  it("says that the autopilot restarts to take its slot's number", () => {
+    const note = "Taking slot number 2: restarting the autopilot.";
+    renderWith({
+      fc_identity: { enabled: true, outcome: "restarting", note, wanted_system_id: 2, current_system_id: 1 },
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(note);
+  });
+
   it("renders the proxy edges the router holds", () => {
     renderWith({
       mavlink_proxy_posture: { tcp_listening: false, udp_listening: [true, false], ws_listening: null },

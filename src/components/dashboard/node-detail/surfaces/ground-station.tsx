@@ -4,7 +4,8 @@
  *
  * A **Status** band — overview, the received-video cockpit and the drones this
  * box carries. A
- * **Link** band — the ground radio, IP networking, the mesh and its
+ * **Link** band — how the whole fleet is linked, the ground radio, IP
+ * networking, the mesh and its
  * distributed-receive data plane, GNSS and the LoRa lane when fitted, and the
  * RC/ELRS control lane. A **Device** band — the physical box: display,
  * buttons, peripherals (shared with the Visor). Then Logs and the Agent page.
@@ -18,9 +19,10 @@
  * Controls drive the agent REST surface; in demo the surface reads the seeded
  * ground-station store (the demo agent URL has no REST endpoint, so the tabs'
  * polls no-op — see groundStationApiFromAgent). Demo WRITES are inert and say
- * so rather than swallowing the click. Mesh & RX is the exception: it drives an
- * in-memory demo mesh client (see meshApiFromAgent), so its role switch and
- * receiver pairing window work in demo.
+ * so rather than swallowing the click. Links and Mesh & RX are the exceptions:
+ * an in-memory station answers them (see fleet-request and meshApiFromAgent),
+ * so every fleet operation, the role switch and the receiver pairing window
+ * work in demo.
  * @license GPL-3.0-only
  */
 
@@ -42,6 +44,9 @@ const GroundStationCockpit = dynamic(
 );
 const CarriedDronesTab = dynamic(
   withLocale(["agent"], () => import("@/components/command/nodes/ground-station/CarriedDronesTab").then((m) => m.CarriedDronesTab)),
+);
+const LinksTab = dynamic(
+  withLocale(["agent"], () => import("@/components/command/nodes/ground-station/links/LinksTab").then((m) => m.LinksTab)),
 );
 const RadioTab = dynamic(
   withLocale(["agent"], () => import("@/components/command/nodes/ground-station/RadioTab").then((m) => m.RadioTab)),
@@ -94,6 +99,14 @@ export const GROUND_STATION_SURFACES: SurfaceSpec[] = [
     labelKey: "groundStationOverview.carriedDrones.title",
     group: STATUS_GROUP,
     render: (ctx) => <CarriedDronesTab nodeDeviceId={surfaceNodeDeviceId(ctx)} />,
+  },
+  {
+    // Every drone of the fleet with the link that carries it: hotspots, radio
+    // groups, signal, tier, and the operations on them.
+    id: "links",
+    labelKey: "command.groundStation.tabs.links",
+    group: LINK_GROUP,
+    render: (ctx) => <LinksTab nodeDeviceId={surfaceNodeDeviceId(ctx)} />,
   },
   {
     id: "radio",

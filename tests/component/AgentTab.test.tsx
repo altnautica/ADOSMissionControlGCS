@@ -173,6 +173,7 @@ describe("the Agent page has one sidebar", () => {
       "Node",
       "Radio & link",
       "Networking",
+      "Fleet",
       "Remote access",
       "System & safety",
       "Software",

@@ -19,6 +19,7 @@ import type { ReactNode } from "react";
 import {
   BatteryMedium,
   Fingerprint,
+  Gauge,
   Globe,
   HeartPulse,
   Info,
@@ -56,6 +57,7 @@ import { SelfHealSection } from "./SelfHealSection";
 import { MavlinkRoutingSection } from "./MavlinkRoutingSection";
 import { SecuritySection } from "./SecuritySection";
 import { BatterySection } from "./BatterySection";
+import { FleetPolicySection } from "./FleetPolicySection";
 import { AllSettingsSection } from "./AllSettingsSection";
 import { ALL_SETTINGS_PAGE } from "./setting-places";
 
@@ -262,6 +264,17 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     // live here moved to the Radio page above.
     when: isDroneProfile,
     render: () => <VideoSection />,
+  },
+  {
+    // How the station shares its hotspots between its drones. Only a ground
+    // station carries a fleet.
+    id: "fleet-policy",
+    labelKey: "nodeSettings.fleetPolicy.title",
+    helpKey: "nodeSettings.fleetPolicy.blurb",
+    icon: <Gauge size={14} />,
+    readsConfig: true,
+    when: (ctx) => ctx.profile === "ground-station",
+    render: () => <FleetPolicySection />,
   },
   // `vision-perception`, not `vision`: the live Perception dashboard (engine
   // tier, session health, usage, detection overlay) owns that id in

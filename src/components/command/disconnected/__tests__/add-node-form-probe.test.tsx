@@ -45,7 +45,8 @@ vi.mock("../ProbeResultCard", () => ({
   ProbeResultCard: ({ probe }: { probe: ProbeResult }) => <div data-testid="probe-card">{probe.name}</div>,
 }));
 
-import { AddNodeForm, LOCAL_GROUND_STATION_URL, shouldAutoProbeLocal } from "../AddNodeForm";
+import { LOCAL_GROUND_STATION_URL, shouldAutoProbeLocal } from "@/lib/agent/local-station";
+import { AddNodeForm } from "../AddNodeForm";
 
 const t = messages.command.addNode;
 

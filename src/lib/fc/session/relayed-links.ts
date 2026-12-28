@@ -1,15 +1,15 @@
 /**
  * @module fc/session/relayed-links
- * @description The links to drones reached only through a ground station's
- * radio relay. This browser holds no credential for such a drone, only for the
- * station, so each is dialled at the station's own MAVLink WebSocket
- * (`relayed-mavlink-dial`) and its session keyed by the drone's node id. A
- * drone that is also paired directly has an agent link instead.
+ * @description The links to drones reached only through a ground station, over
+ * its radio or its hotspots. This browser holds no credential for such a drone,
+ * only for the station, so each is dialled at the station's own MAVLink
+ * WebSocket (`relayed-mavlink-dial`) and its session keyed by the drone's node
+ * id. A drone that is also paired directly has an agent link instead.
  *
  * A station republishes every drone of its fleet on that one socket, so a
- * session is confined to its own aircraft: it is dialled only once the
- * station's fleet slot table names the drone's MAVLink system id, and one the
- * station has not named, or that two slots share, gets none.
+ * session names its drone by device id and is sent that aircraft alone. It is
+ * dialled once the station's fleet table lists the drone with a flight
+ * controller that was heard.
  *
  * An open session outlives failed polls and missing reports; it ends only on
  * evidence that it is the wrong one (`relayed-sessions`).
@@ -26,6 +26,7 @@ import { isDemoMode } from "@/lib/utils";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useDroneManager } from "@/stores/drone-manager";
+import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { useFleetSlotsStore } from "@/stores/ground-station/fleet-slots-store";
 import { useLiveBaseStore, useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -51,6 +52,7 @@ export function relayedLinks(): FcLinkKind<RelayedLink> {
         onChange(useLiveBaseStore, (s) => [s.base], changed),
         onChange(useCommandFleetStore, (s) => [s.nodeStatuses], changed),
         onChange(useFleetSlotsStore, (s) => [s.byGround], changed),
+        onChange(useFleetMembersStore, (s) => [s.byGround], changed),
       ];
       return () => offs.forEach((off) => off());
     },
@@ -60,6 +62,8 @@ export function relayedLinks(): FcLinkKind<RelayedLink> {
       const { nodes } = useLocalNodesStore.getState();
       const { nodeStatuses } = useCommandFleetStore.getState();
       const { byGround } = useFleetSlotsStore.getState();
+      const fleets = useFleetMembersStore.getState().byGround;
+      const { drones } = useDroneManager.getState();
       const focusedDeviceId = useAgentConnectionStore.getState().nodeDeviceId;
       const directDeviceIds = new Set(nodes.map((n) => n.deviceId));
       const groundNodes = nodes
@@ -70,8 +74,15 @@ export function relayedLinks(): FcLinkKind<RelayedLink> {
           status: nodeStatuses[deviceId],
           radioUp: nodeRadioUp(nodeStatuses[deviceId]),
           fleetSlots: byGround[deviceId]?.slots,
+          fleet: fleets[deviceId],
         }));
       const groundDeviceIds = new Set(groundNodes.map((g) => g.deviceId));
+      const enrollments = planRelayedEnrollment({ groundNodes, directlyPairedDeviceIds: directDeviceIds });
+      const linkedTo = new Map<string, string>();
+      for (const { deviceId, reachedVia, linked } of enrollments) {
+        const groundDeviceId = linked && deviceIdFromNodeId(reachedVia);
+        if (groundDeviceId) linkedTo.set(deviceId, groundDeviceId);
+      }
 
       // Once a session is open, only evidence against it counts.
       const links = [...held.values()].map((link): RelayedLink => ({
@@ -81,25 +92,25 @@ export function relayedLinks(): FcLinkKind<RelayedLink> {
         want: relayedSessionIsOver(link.deviceId, link.confinedTo, {
           directDeviceIds,
           groundDeviceIds,
-          table: byGround[link.confinedTo.groundDeviceId],
+          linkedTo: linkedTo.get(link.deviceId),
+          fleet: fleets[link.confinedTo.groundDeviceId],
+          systemId: drones.get(link.id)?.vehicleInfo.systemId,
         })
           ? "end"
           : "dial",
       }));
 
-      const enrollments = planRelayedEnrollment({ groundNodes, directlyPairedDeviceIds: directDeviceIds });
       enrolled = new Set(enrollments.map((e) => e.nodeId));
-      for (const { nodeId, deviceId, reachedVia, slot } of enrollments) {
+      for (const { nodeId, deviceId, reachedVia, realName, flies } of enrollments) {
         if (held.has(nodeId) || directDeviceIds.has(deviceId)) continue;
         const groundDeviceId = deviceIdFromNodeId(reachedVia);
         const station = groundDeviceId && resolveLocalAgentForDrone(groundDeviceId);
-        const systemId = slot?.fc_system_id ?? null;
-        if (!groundDeviceId || !station || systemId === null || slot?.system_id_conflict) continue;
+        if (!groundDeviceId || !station || !flies) continue;
         links.push({
           id: nodeId,
           deviceId,
-          confinedTo: { systemId, groundDeviceId },
-          key: [groundDeviceId, systemId, station.agentUrl, station.apiKey].join("|"),
+          confinedTo: { groundDeviceId },
+          key: [groundDeviceId, station.agentUrl, station.apiKey].join("|"),
           want: "dial",
           focused: deviceId === focusedDeviceId,
           pairKey: station.apiKey,
@@ -109,11 +120,11 @@ export function relayedLinks(): FcLinkKind<RelayedLink> {
             // Known once the station has decoded the drone's status; absent,
             // the adapter defaults to MAVLink.
             const fcVariant = useCommandFleetStore.getState().nodeStatuses[deviceId]?.fcVariant;
-            const opened = await dialRelayedDrone(station, systemId, fcVariant);
+            const opened = await dialRelayedDrone(station, deviceId, fcVariant);
             return (
               opened && {
                 ...opened,
-                name: `Agent ${deviceId.slice(0, 8)}`,
+                name: realName ?? `Agent ${deviceId.slice(0, 8)}`,
                 meta: { type: "websocket", url: opened.url },
               }
             );

@@ -75,6 +75,12 @@ export const SETTING_PLACES: ReadonlyMap<string, SettingPlace> = new Map([
     [SWARM_CONFIG_KEYS.flockRadiusM]: "flockRadiusLabel",
     [SWARM_CONFIG_KEYS.flockNeighbors]: "flockNeighborsLabel",
   }),
+  ...at("fleet-policy", "nodeSettings.fleetPolicy", {
+    "fleet.policy.grid_tier": "gridTierLabel",
+    "fleet.policy.max_focus": "maxFocusLabel",
+    "fleet.policy.busy_high_pct": "busyHighLabel",
+    "fleet.policy.busy_low_pct": "busyLowLabel",
+  }),
   ...at("remote-access", "remoteAccess.cloudflare", {
     "remote_access.provider": "providerLabel",
     "remote_access.cloudflare.enabled": "enabledLabel",

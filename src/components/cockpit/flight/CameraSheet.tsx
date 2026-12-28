@@ -6,7 +6,7 @@
  * camera roster and the live video figures (resolution, frame rate, frame age
  * with the estimator that produced it, and the network round trip labelled
  * `net` so it is never read as end-to-end delay), the Stream quality choice
- * (Auto, or High through the shared hero lease) and Start/Stop recording.
+ * (Auto, or High through the shared main-tier lease) and Start/Stop recording.
  * As a sheet it follows the
  * flight screen's sheet rules: rendered at the screen's root beside the right
  * column and below the top bar, closed by Escape, a press outside or its ✕.

@@ -28,6 +28,10 @@ vi.mock("@/lib/utils", async (orig) => ({
 
 import { useDetectionDemand } from "../use-detection-demand";
 import { DEMAND_OWNER } from "@/lib/agent/detection-demand";
+import type { FleetMembers } from "@/lib/api/ground-station/fleet-members";
+import { useDetectionWatchStore } from "@/stores/detection-watch-store";
+import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 let fetchMock: ReturnType<typeof vi.fn>;
 let visibility: DocumentVisibilityState = "visible";
@@ -278,6 +282,42 @@ describe("useDetectionDemand", () => {
     await advance(0);
     // One request; no renewals and no release.
     expect(fetchMock.mock.calls.length).toBe(1);
+  });
+
+  it("asks nothing of a drone behind a ground station, even on a stale table, but still counts the view", async () => {
+    useLocalNodesStore.setState({
+      nodes: [{ deviceId: "gs-1", name: "gs-1", hostname: "http://192.168.4.1:8080", apiKey: "k" } as never],
+    });
+    const doc = { members: [{ device_id: "dev-1", bearer: "wifi" }] } as unknown as FleetMembers;
+    useFleetMembersStore.setState({ byGround: { "gs-1": { doc, fetchedAt: 0, stale: true } } });
+    try {
+      const boxes = renderHook(() => useDetectionDemand("node:dev-1", "main", true));
+      await advance(4000);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(boxes.result.current).toBe("station");
+      expect(useDetectionWatchStore.getState().watched).toEqual({ "dev-1": 1 });
+
+      setVisibility("hidden");
+      expect(useDetectionWatchStore.getState().watched).toEqual({});
+      setVisibility("visible");
+      expect(useDetectionWatchStore.getState().watched).toEqual({ "dev-1": 1 });
+      boxes.unmount();
+      await advance(0);
+      expect(useDetectionWatchStore.getState().watched).toEqual({});
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      // The station holds no depth lease, so depth is still asked for, and it
+      // is not a view of detections.
+      const depth = renderHook(() => useDetectionDemand("node:dev-1", "main", true, "depth"));
+      await advance(0);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(useDetectionWatchStore.getState().watched).toEqual({});
+      depth.unmount();
+      await advance(0);
+    } finally {
+      useFleetMembersStore.setState({ byGround: {} });
+      useLocalNodesStore.setState({ nodes: [] });
+    }
   });
 
   it("reports an unreachable agent and keeps renewing", async () => {

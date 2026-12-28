@@ -9,15 +9,15 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { mapWireBatch } from "../vision-detections-ws";
+import { ingestWireBatch, mapWireBatch } from "../vision-detections-ws";
 import { CONTRACT_VERSIONS } from "@/lib/plugins/contracts.generated";
-import type { VisionDetectionBatch } from "@/stores/vision-detections-store";
+import { useVisionDetectionsStore, type VisionDetectionBatch } from "@/stores/vision-detections-store";
 
 /** The detection wire version this GCS speaks (the agent's contract registry). */
 const WIRE_V = CONTRACT_VERSIONS["vision.detection"];
 
 /** Narrow the now-nullable `mapWireBatch` result for the known-good batches
- * these mapping tests build (they omit `v` or carry the supported one). */
+ * these mapping tests build. */
 function must(
   b: Omit<VisionDetectionBatch, "receivedAt"> | null,
 ): Omit<VisionDetectionBatch, "receivedAt"> {
@@ -29,6 +29,7 @@ describe("mapWireBatch", () => {
   it("maps a full batch onto the camelCase store shape", () => {
     const batch = must(
       mapWireBatch({
+        v: WIRE_V,
         model_id: "com.example.weeds",
         camera_id: "uvc-0",
         frame_id: 7,
@@ -66,6 +67,7 @@ describe("mapWireBatch", () => {
   it("defaults the lock fields to null when the agent omits them", () => {
     const batch = must(
       mapWireBatch({
+        v: WIRE_V,
         model_id: "m",
         camera_id: "c",
         frame_id: 1,
@@ -87,6 +89,7 @@ describe("mapWireBatch", () => {
   it("maps the uncertain lock state and rejects an unknown one", () => {
     const ok = must(
       mapWireBatch({
+        v: WIRE_V,
         model_id: "m",
         camera_id: "c",
         frame_id: 1,
@@ -115,6 +118,7 @@ describe("mapWireBatch", () => {
   it("uses explicit frame dimensions when the agent advertises them", () => {
     const batch = must(
       mapWireBatch({
+        v: WIRE_V,
         model_id: "m",
         camera_id: "c",
         frame_id: 1,
@@ -132,6 +136,7 @@ describe("mapWireBatch", () => {
   it("defaults a missing track_id to null", () => {
     const batch = must(
       mapWireBatch({
+        v: WIRE_V,
         model_id: "m",
         camera_id: "c",
         frame_id: 1,
@@ -151,6 +156,7 @@ describe("mapWireBatch", () => {
   it("tolerates malformed entries without throwing", () => {
     const batch = must(
       mapWireBatch({
+        v: WIRE_V,
         detections: [null, 42, { bbox: {}, class_label: "y", confidence: "bad" }],
       } as never),
     );
@@ -203,11 +209,9 @@ describe("mapWireBatch wire-version gate (A7)", () => {
     expect(batch).toBeNull();
   });
 
-  it("maps the poll's stale reply, which carries no `v`, as an empty batch", () => {
-    const staleReply = { detections: [], stale: true, available: true };
-    const batch = mapWireBatch(staleReply);
-    expect(batch).not.toBeNull();
-    expect(batch!.detections).toEqual([]);
+  it("is no batch without `v` or without a detection list", () => {
+    expect(mapWireBatch({ detections: [], stale: true } as never)).toBeNull();
+    expect(mapWireBatch({ v: WIRE_V, detections: "none" })).toBeNull();
   });
 });
 
@@ -276,5 +280,16 @@ describe("mapWireBatch typed percept fields", () => {
       [100, 0],
       [50, 100],
     ]);
+  });
+});
+
+describe("ingestWireBatch", () => {
+  it("returns false for a reply without `v` and leaves the drone's boxes alone", () => {
+    const store = useVisionDetectionsStore.getState();
+    store.clear();
+    expect(ingestWireBatch("d1", { v: WIRE_V, frame_id: 1, ts_ms: 1, detections: [] })).toBe(true);
+    const before = useVisionDetectionsStore.getState().batches.d1;
+    expect(ingestWireBatch("d1", { detections: [], stale: true } as never)).toBe(false);
+    expect(useVisionDetectionsStore.getState().batches.d1).toBe(before);
   });
 });

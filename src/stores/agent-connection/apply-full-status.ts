@@ -35,6 +35,8 @@ import { useAgentCapabilitiesStore } from "../agent-capabilities";
 import { useAgentPeripheralsStore } from "../agent-peripherals-store";
 import { useAgentSystemStore } from "../agent-system-store";
 import { useVideoStore } from "../video-store";
+import { memberOf } from "../ground-station/fleet-members-store";
+import { stationStreams } from "@/lib/video/fleet-whep-url";
 
 /**
  * Project the consolidated response's top-level fields onto the canonical
@@ -105,6 +107,10 @@ let videoRunning: { deviceId: string | null; at: number } | null = null;
  * whose video is not running lists no legs, so the known ones are kept for the
  * same grace the session gets: dropping them on one poll would reset the
  * selected camera and the inset.
+ *
+ * The `grid` leg is the primary camera a second time, not another camera. A
+ * drone read through a ground station that streams it has the one camera the
+ * station carries, under the station's own name for it.
  */
 function videoStreamsOf(
   full: LanStatusFull,
@@ -114,10 +120,19 @@ function videoStreamsOf(
   const running = full.video?.state === "running";
   if (running) videoRunning = { deviceId, at: Date.now() };
   if (full.video?.streams?.length) {
+    const legs = full.video.streams.filter((leg) => leg.role !== "grid");
+    const row = deviceId && agentUrl?.includes("/relay-proxy/") ? memberOf(deviceId) : null;
+    const station = row && stationStreams(row.ctx, row.member);
+    if (station) {
+      const whepUrl = station.main ?? station.grid;
+      return whepUrl
+        ? legs.slice(0, 1).map(({ id, role, codec, live }) => ({ id, role, codec, live, whepUrl }))
+        : [];
+    }
     // Re-point each leg's WHEP host to the one we poll successfully (proven
     // reachable, dodging an unreachable mDNS name), so the cockpit stream
     // switcher connects LAN-direct.
-    return full.video.streams
+    return legs
       .map((leg) => ({
         id: leg.id,
         role: leg.role,

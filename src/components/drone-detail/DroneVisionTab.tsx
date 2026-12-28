@@ -37,6 +37,7 @@ import {
   selectDeviceCapabilities,
 } from "@/stores/agent-capabilities";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
+import { useWatchDetections } from "@/hooks/use-watch-detections";
 import { connectVisionDetections } from "@/lib/agent/vision-detections-ws";
 import { isDemoMode } from "@/lib/utils";
 
@@ -64,7 +65,11 @@ export function DroneVisionTab({ droneId, nodeDeviceId }: DroneVisionTabProps) {
     return caps.visionAvailable === true ? ("on" as const) : ("off" as const);
   });
 
-  // Live detection feed for the engine and session cards. Connect while this
+  // The cards read the detections of a drone behind a ground station from the
+  // station's fleet feed.
+  useWatchDetections(nodeDeviceId);
+
+  // A directly paired node's own feed for the same cards. Connect while this
   // tab is mounted and tear the socket down on unmount or when the agent
   // connection changes.
   useEffect(() => {
@@ -108,7 +113,7 @@ export function DroneVisionTab({ droneId, nodeDeviceId }: DroneVisionTabProps) {
           </Section>
 
           <Section title={t("sectionExecution")}>
-            <PerceptionTierCard droneId={droneId} nodeDeviceId={nodeDeviceId} />
+            <PerceptionTierCard droneId={droneId} nodeDeviceId={nodeDeviceId} agent={direct} />
           </Section>
 
           <Section title={t("sectionHealth")}>

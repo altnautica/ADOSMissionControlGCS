@@ -64,7 +64,7 @@ function attachDirect() {
 }
 
 /** A drone known only through a ground station's radio. */
-function relayDrone({ paired = true, hero = true } = {}) {
+function relayDrone({ paired = true, shown = true } = {}) {
   const now = Date.now();
   useNodeRegistryStore.getState().upsertPresence(
     `node:${DRONE}`,
@@ -78,7 +78,7 @@ function relayDrone({ paired = true, hero = true } = {}) {
   }
   useFleetSlotsStore.setState({
     byGround: {
-      [GROUND]: { slots: [{ device_id: DRONE, video_hero: hero } as FleetSlotRow], fetchedAt: now, stale: false },
+      [GROUND]: { slots: [{ device_id: DRONE, shown } as FleetSlotRow], fetchedAt: now, stale: false },
     },
   });
 }
@@ -187,7 +187,7 @@ describe("a relayed drone", () => {
   });
 
   it("does not read another drone's reception as this one's", async () => {
-    relayDrone({ hero: false });
+    relayDrone({ shown: false });
     answer(RELAY_URL, async () => report("drone", { camera_to_mediamtx: "flowing" }));
     await open();
     expect(screen.getByText(m.otherDrone)).toBeInTheDocument();

@@ -112,6 +112,11 @@ class MockDetectionStream {
     return this.intervalId !== null;
   }
 
+  /** Whether this stream is the one that feeds `deviceId` now. */
+  serves(deviceId: string): boolean {
+    return this.droneId !== null && (deviceIdFromNodeId(this.droneId) ?? this.droneId) === deviceId;
+  }
+
   private tick(): void {
     const droneId = this.droneId;
     if (!droneId) return;

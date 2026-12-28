@@ -32,7 +32,7 @@ const REPLY: PairResult = {
       paired_at_ms: 1_700_000_000_000,
       fc_system_id: null,
       system_id_conflict: false,
-      video_hero: true,
+      shown: true,
       relay_credential: "pending",
     },
   ],

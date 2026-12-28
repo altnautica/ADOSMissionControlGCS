@@ -33,7 +33,7 @@ test("add the agent by IP, then read its live vehicle state", async ({ page }) =
   await page.getByText("Pair a companion computer", { exact: true }).first().click();
   const dialog = page.getByRole("dialog").first();
   await dialog.waitFor({ state: "visible" });
-  const field = dialog.getByPlaceholder("my-drone.local  or  9TW85C");
+  const field = dialog.getByRole("tabpanel", { name: "On this network" }).getByRole("textbox");
   const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
   await expect(async () => {
     if (await cancel.isVisible()) await cancel.click();
@@ -46,17 +46,20 @@ test("add the agent by IP, then read its live vehicle state", async ({ page }) =
   await pairLocally.click();
   await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 60_000 });
 
-  // Heartbeat and flight mode: the fleet overview card reads them from the
-  // agent's MAVLink stream. Right after pairing the app may still move to the
-  // node's own page, so reopen the overview until the card reads back.
-  const main = page.locator("main");
+  // Heartbeat and flight mode: the node's tile on the video wall reads them
+  // from the agent's MAVLink stream. Right after pairing the app may still move
+  // to the node's own page, so reopen the overview until the tile reads back.
+  // The tile names a missing flight controller and an armed one; without either
+  // badge, the mode it shows comes from a flight controller that is disarmed.
+  const tile = page.locator("main").getByTestId("agent-feed-tile");
+  const expectDisarmed = async () => {
+    await expect(tile.getByText(fcMode, { exact: true })).toBeVisible({ timeout: 2_000 });
+    await expect(tile.getByText("FC off", { exact: true })).toHaveCount(0, { timeout: 2_000 });
+    await expect(tile.getByText("ARMED", { exact: true })).toHaveCount(0, { timeout: 2_000 });
+  };
   await expect(async () => {
-    if (!(await main.getByText("Agent Overview").isVisible())) {
-      await page.getByRole("button", { name: "Fleet overview" }).click();
-    }
-    await expect(main.getByText("FC ON", { exact: true })).toBeVisible({ timeout: 2_000 });
-    await expect(main.getByText("DISARMED", { exact: true })).toBeVisible({ timeout: 2_000 });
-    await expect(main.getByText(fcMode, { exact: true })).toBeVisible({ timeout: 2_000 });
+    if (!(await tile.isVisible())) await page.getByRole("button", { name: "Fleet overview" }).click();
+    await expectDisarmed();
   }).toPass({ timeout: 90_000 });
 
   // Arm while the SITL's pre-arm check fails: the confirm sheet names the
@@ -83,5 +86,5 @@ test("add the agent by IP, then read its live vehicle state", async ({ page }) =
   await sheet.getByRole("button", { name: "Cancel" }).last().click();
 
   await page.getByRole("button", { name: "Fleet overview" }).click();
-  await expect(main.getByText("DISARMED", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(expectDisarmed).toPass({ timeout: 10_000 });
 });

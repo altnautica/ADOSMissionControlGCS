@@ -39,9 +39,6 @@ import { useBulkSkillDispatch } from "./bulk-dispatch";
 import { FleetActionConfirm } from "./FleetActionConfirm";
 import { MeshReachPanel } from "./MeshReachPanel";
 
-/** The board renders no feeds, so both video budgets are permanently empty. */
-const NO_VIDEO_IDS: Set<string> = new Set();
-
 const HEAD_CELL =
   "px-2 py-2 text-left text-2xs font-semibold text-text-tertiary";
 
@@ -81,7 +78,7 @@ export function NodesView({
 
   // The same projection the grid consumes. It carries its own 1 Hz tick, so
   // liveness and the age labels below re-derive every second.
-  const summaries = useCommandAgentFleet(fleetNodes, NO_VIDEO_IDS, NO_VIDEO_IDS);
+  const summaries = useCommandAgentFleet(fleetNodes);
   const rows = useMemo(
     () => joinNodeRows(fleetNodes, summaries),
     [fleetNodes, summaries],

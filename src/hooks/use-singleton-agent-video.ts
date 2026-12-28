@@ -17,12 +17,17 @@
  * - indefinite fixed-interval auto-retry while the agent reports the video
  *   service running, so the feed self-heals whenever the link recovers;
  * - a stall re-cascade driven by the frozen-stream watchdog and by a peer
- *   connection that was lost.
+ *   connection that was lost;
+ * - for a drone its ground station streams (`fleet`), which of its two streams
+ *   to play, and the focus lease the full-quality one needs. When such a drone
+ *   changes link its old stream ends before the station names the next one, so
+ *   an ended stream keeps its last picture until the next one's first frame
+ *   (`bridging`) and is redialled only when no other is named in time.
  *
  * @license GPL-3.0-only
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { VIDEO_NOT_RUNNING_GRACE_MS } from "@/lib/video/webrtc-constants";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useDroneManager } from "@/stores/drone-manager";
@@ -31,6 +36,9 @@ import {
   useVideoTransportCascade,
   type CascadeResult,
 } from "@/hooks/use-video-transport-cascade";
+import { useFleetFocusLease } from "@/stores/fleet-focus-store";
+import type { FleetVideoSource } from "@/hooks/use-resolved-agent-video";
+import { streamQualityFor, useStreamQualityStore } from "@/lib/cockpit/stream-quality";
 
 type TransportMode = "auto" | "lan-whep" | "off";
 
@@ -45,6 +53,10 @@ type TransportMode = "auto" | "lan-whep" | "off";
  * failed state is a state that needs a human to clear.
  */
 const RETRY_DELAY_SEC = 3;
+
+/** How long an ended stream of a station waits to be named anew: two polls of
+ *  the station's fleet. */
+export const NEXT_STREAM_MS = 2500;
 
 interface SingletonAgentVideoOpts {
   /** Effective LAN WHEP URL to dial (a manual override URL wins over the
@@ -66,6 +78,10 @@ interface SingletonAgentVideoOpts {
   /** Keep every transport idle: something else (the demo feed) is the
    *  picture, so nothing real is dialled behind it. */
   suspended?: boolean;
+  /** The drone's streams at the ground station that carries it. They replace
+   *  `whepUrl`: the full-quality one under a focus lease, the always-on one
+   *  while the station refuses the lease or the full one does not play. */
+  fleet?: FleetVideoSource | null;
 }
 
 export interface SingletonAgentVideoResult {
@@ -79,6 +95,9 @@ export interface SingletonAgentVideoResult {
   retry: () => void;
   /** Seconds until the next automatic retry (0 when not waiting). */
   retryDelaySec: number;
+  /** The stream on screen has ended and the drone's next one is on its way: the
+   *  last picture stays, and it is not live. */
+  bridging: boolean;
 }
 
 export function useSingletonAgentVideo({
@@ -88,6 +107,7 @@ export function useSingletonAgentVideo({
   agentVideoState,
   forceEnabled = false,
   suspended = false,
+  fleet = null,
 }: SingletonAgentVideoOpts): SingletonAgentVideoResult {
   const videoStallSignal = useVideoStore((s) => s.videoStallSignal);
 
@@ -122,14 +142,34 @@ export function useSingletonAgentVideo({
   // so the connection, not one status poll, decides when a session ends. A
   // manual override is the operator's own and is not held once removed.
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
+  const highQuality = useStreamQualityStore((s) => streamQualityFor(s.byDrone, selectedDroneId) === "high");
+  const lease = useFleetFocusLease(
+    fleet?.deviceId,
+    fleet?.ctx,
+    fleet !== null && highQuality && !suspended && transportMode !== "off",
+  );
+  // The always-on stream connects first; the cascade moves the picture to the
+  // full-quality one on its first frame.
+  const sourceUrl = fleet ? (fleet.grid ?? fleet.main) : whepUrl;
   const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
-  const [held, setHeld] = useState({ url: forceEnabled ? null : whepUrl, selectedDroneId, nodeDeviceId });
+  const [held, setHeld] = useState({ url: forceEnabled ? null : sourceUrl, selectedDroneId, nodeDeviceId });
   const sameNode = held.selectedDroneId === selectedDroneId && held.nodeDeviceId === nodeDeviceId;
-  const dialledUrl = whepUrl ?? (sameNode && stableEnabled ? held.url : null);
+  const dialledUrl = sourceUrl ?? (sameNode && stableEnabled ? held.url : null);
   const nextHeld = forceEnabled ? null : dialledUrl;
   if (!sameNode || held.url !== nextHeld) {
     setHeld({ url: nextHeld, selectedDroneId, nodeDeviceId });
   }
+
+  const upgradeUrl = fleet?.grid && highQuality && lease?.granted !== false ? fleet.main : null;
+
+  const onAir = useVideoStore((s) => s.streamUrl);
+  const redialledStall = useVideoStore((s) => s.redialledVideoStall);
+  const [handledStall, setHandledStall] = useState(videoStallSignal);
+  const [stalled, setStalled] = useState({ signal: videoStallSignal, url: onAir });
+  if (stalled.signal !== videoStallSignal) setStalled({ signal: videoStallSignal, url: onAir });
+  const isStalled = videoStallSignal !== handledStall;
+  /** The stream on screen is one the drone still has. */
+  const onAirNamed = onAir === dialledUrl || onAir === upgradeUrl;
 
   const cascade = useVideoTransportCascade({
     agentWhepUrl: dialledUrl,
@@ -137,9 +177,14 @@ export function useSingletonAgentVideo({
     videoEl,
     retryKey,
     enabled: stableEnabled && !suspended,
-    // The hero hold outlives a "not running" stretch: that stretch is often
-    // the encoder respawning, and releasing here would demote the drone.
-    holdHero: !suspended,
+    // The `main` tier hold outlives a "not running" stretch: that stretch is often
+    // the encoder respawning, and releasing here would demote the drone. A
+    // drone its ground station streams is held by the focus lease instead.
+    holdMainTier: !suspended && fleet === null,
+    station: fleet?.ctx,
+    sourceId: fleet?.deviceId,
+    upgradeUrl,
+    pictureLost: isStalled && fleet !== null && onAir === stalled.url && !onAirNamed,
   });
 
   // A healthy connect stops any pending countdown display.
@@ -152,15 +197,38 @@ export function useSingletonAgentVideo({
   // cannot renegotiate in place). A stall raised while the agent reports no
   // video waits for it to report video again; once the session has been
   // disabled there is nothing left to redial.
-  const lastHandledStallRef = useRef(videoStallSignal);
+  const playsFromStation = fleet !== null && stableEnabled && cascade.state === "connected";
   useEffect(() => {
-    if (videoStallSignal === lastHandledStallRef.current) return;
+    if (!isStalled) return;
     if (stableEnabled && !liveGate) return;
-    lastHandledStallRef.current = videoStallSignal;
-    if (!stableEnabled) return;
-    setRetryDelaySec(0);
-    setRetryKey((k) => k + 1);
-  }, [videoStallSignal, liveGate, stableEnabled]);
+    const settle = (redial: boolean) => {
+      setHandledStall(videoStallSignal);
+      if (!redial) return;
+      setRetryDelaySec(0);
+      setRetryKey((k) => k + 1);
+    };
+    if (!playsFromStation) {
+      settle(stableEnabled);
+      return;
+    }
+    // The picture has moved on to another stream.
+    if (onAir !== stalled.url) {
+      settle(false);
+      return;
+    }
+    // The station names other streams now: the swap tries them, and keeps the
+    // last picture meanwhile.
+    if (!onAirNamed) return;
+    // The ended stream is still named, so nothing but a redial brings it back,
+    // whichever stream is wanted. Every surface of the session redials in the
+    // same commit: one alone would rejoin the ended session the others hold.
+    if (redialledStall === videoStallSignal) {
+      settle(true);
+      return;
+    }
+    const handle = setTimeout(() => useVideoStore.getState().redialVideoStall(videoStallSignal), NEXT_STREAM_MS);
+    return () => clearTimeout(handle);
+  }, [isStalled, videoStallSignal, redialledStall, liveGate, stableEnabled, playsFromStation, onAir, stalled.url, onAirNamed]);
 
   // Indefinite fixed-interval auto-retry while the agent reports the video
   // service running (or a manual override is forcing the session) — the feed
@@ -183,5 +251,6 @@ export function useSingletonAgentVideo({
     error: cascade.error,
     retry: handleRetry,
     retryDelaySec,
+    bridging: isStalled && playsFromStation,
   };
 }

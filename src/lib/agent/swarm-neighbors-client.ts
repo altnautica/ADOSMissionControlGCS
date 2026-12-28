@@ -153,7 +153,6 @@ function parseNeighbor(
     guided: n.guided === true,
     emergency: n.emergency === true,
     gpsOk: n.gps_ok === true,
-    hero: n.hero === true,
     modePrecedence: precedence,
     ageMs: num(n.age_ms, 0),
     rssiDbm: typeof n.rssi_dbm === "number" ? n.rssi_dbm : null,

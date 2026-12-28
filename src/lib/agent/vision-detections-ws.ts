@@ -13,9 +13,9 @@
  * the URL).
  *
  * The agent is reached directly: over the same network or over the operator's
- * tailnet. A drone reached only through a ground station's radio relay is
- * polled by `VisionDetectionsBridge` instead and feeds the same
- * `setBatch`.
+ * tailnet. A drone behind a ground station arrives on that station's one fleet
+ * socket (`fleet-detections-ws`) and is stored through the same
+ * `ingestWireBatch`.
  *
  * @license GPL-3.0-only
  */
@@ -43,14 +43,10 @@ const DEFAULT_FRAME_HEIGHT = 480;
 /** The detection-batch wire version this GCS speaks. The agent stamps `v` on
  * every batch (`ados_protocol::framebus::VISION_DETECTION_VERSION`) and rejects
  * a version it does not speak; the GCS mirrors that contract. A batch whose `v`
- * is present but does NOT equal this is DROPPED rather than mis-mapped onto a
- * shape a newer version may have reshaped under us (never present
- * garbage as data). Every batch carries `v`: the LAN stream and poll forward
- * the engine's typed batch, and the cloud relay re-encodes it from the typed
- * batch. The one body without `v` is the poll's stale reply
- * (`{"detections": [], "stale": true}`), which maps to an empty batch that
- * clears the overlay. Sourced from the generated contract registry so it
- * never drifts from the agent's stamp. */
+ * does NOT equal this is DROPPED rather than mis-mapped onto a shape a newer
+ * version may have reshaped under us (never present garbage as data). Every
+ * batch carries `v`, so a body without one is not a batch. Sourced from the
+ * generated contract registry so it never drifts from the agent's stamp. */
 const SUPPORTED_DETECTION_VERSION = CONTRACT_VERSIONS["vision.detection"];
 
 /** One detection as it arrives on the wire (contract field names). The box and
@@ -75,8 +71,7 @@ interface WireDetection {
  * optionally so the overlay can scale precisely when they are present. */
 export interface WireDetectionBatch {
   /** Wire schema version the agent stamps on every batch (see
-   * {@link SUPPORTED_DETECTION_VERSION}). Absent only on the poll's stale
-   * reply. */
+   * {@link SUPPORTED_DETECTION_VERSION}). */
   v?: unknown;
   model_id?: unknown;
   camera_id?: unknown;
@@ -88,7 +83,8 @@ export interface WireDetectionBatch {
   /** The frame-pixel window a crop-only batch was detected in; absent on a
    * whole-frame batch. */
   crop_window?: unknown;
-  /** On a polled crop-only reply: the camera's newest whole-frame batch. */
+  /** On a crop-only batch that carries it: the camera's newest whole-frame
+   * batch. */
   full_frame?: unknown;
 }
 
@@ -189,9 +185,9 @@ export function detectionVersionNotice(version: number): string {
 /** Map one wire batch into the store for `droneId`. A batch at a wire
  * version this GCS does not speak is dropped and the node flagged, so the
  * operator sees "update" rather than an empty overlay. A crop-only batch's
- * `full_frame` (the agent's polled reply carries its stream's newest whole
- * frame) seeds the boxes held outside the window. Returns whether a batch
- * was stored. */
+ * `full_frame` seeds the boxes held outside the window. Returns whether the
+ * body was a batch this GCS speaks; anything else, a body without `v`
+ * included, leaves the stored boxes to age out. */
 export function ingestWireBatch(droneId: string, raw: WireDetectionBatch): boolean {
   const store = useVisionDetectionsStore.getState();
   if (typeof raw.v === "number" && raw.v !== SUPPORTED_DETECTION_VERSION) {
@@ -204,7 +200,7 @@ export function ingestWireBatch(droneId: string, raw: WireDetectionBatch): boole
   return true;
 }
 
-/** The whole frame a crop-only reply carries for the same stream, if any. */
+/** The whole frame a crop-only batch carries for the same stream, if any. */
 function fullFrameOf(
   raw: WireDetectionBatch,
   batch: Omit<VisionDetectionBatch, "receivedAt">,
@@ -218,10 +214,9 @@ function fullFrameOf(
   return { tsMs: full.tsMs, detections: full.detections };
 }
 
-/** Whether the agent's detection poll says the engine is reachable. Every
- * poll reply carries `available`: false when the engine socket cannot be
- * read, so "vision is off" never reads as "nothing detected". `null` for a
- * body that is not a poll reply. */
+/** Whether the agent says its detection engine is reachable: `available` is
+ * false when the engine socket cannot be read, so "vision is off" never reads
+ * as "nothing detected". `null` for a body that does not say. */
 export function detectionsAvailability(raw: unknown): boolean | null {
   if (raw && typeof raw === "object" && "available" in raw) {
     return typeof raw.available === "boolean" ? raw.available : null;
@@ -230,23 +225,20 @@ export function detectionsAvailability(raw: unknown): boolean | null {
 }
 
 /** Map a wire batch onto the store's camelCase shape (minus `receivedAt`,
- * which the store stamps). Frame dimensions default to the engine's
- * normalized size unless the agent advertised them. */
+ * which the store stamps), or null when it is not a batch at the wire version
+ * this GCS speaks. Frame dimensions default to the engine's normalized size
+ * unless the agent advertised them. */
 export function mapWireBatch(
   raw: WireDetectionBatch,
 ): Omit<VisionDetectionBatch, "receivedAt"> | null {
-  // Drop a batch whose wire version is present but not the one we speak: a newer
-  // version may reshape fields, so mapping it would silently produce garbage.
-  // An absent `v` is the poll's stale reply: an empty batch, mapped so the
-  // overlay clears.
-  if (raw.v !== undefined && raw.v !== SUPPORTED_DETECTION_VERSION) {
+  // Another version may reshape fields, so mapping it would silently produce
+  // garbage.
+  if (raw.v !== SUPPORTED_DETECTION_VERSION || !Array.isArray(raw.detections)) {
     return null;
   }
-  const detections = Array.isArray(raw.detections)
-    ? raw.detections.flatMap((d) =>
-        d && typeof d === "object" ? [mapDetection(d as WireDetection)] : [],
-      )
-    : [];
+  const detections = raw.detections.flatMap((d) =>
+    d && typeof d === "object" ? [mapDetection(d as WireDetection)] : [],
+  );
   const frameWidth = num(raw.frame_width) || DEFAULT_FRAME_WIDTH;
   const frameHeight = num(raw.frame_height) || DEFAULT_FRAME_HEIGHT;
   const cw = raw.crop_window;

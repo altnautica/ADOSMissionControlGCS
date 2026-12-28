@@ -76,7 +76,7 @@ function useStampingAgent(): StampingAgent | null {
   );
   const servedDroneId = useFleetSlotsStore((s) =>
     nodeDeviceId
-      ? (s.byGround[nodeDeviceId]?.slots.find((r) => r.video_hero)?.device_id ?? null)
+      ? (s.byGround[nodeDeviceId]?.slots.find((r) => r.shown)?.device_id ?? null)
       : null,
   );
   const isGroundStation =

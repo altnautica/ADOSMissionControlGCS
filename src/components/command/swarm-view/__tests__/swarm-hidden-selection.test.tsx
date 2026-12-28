@@ -54,7 +54,7 @@ vi.mock("@/lib/skills/batch-confirm", () => ({
   batchConfirmPolicy: () => ({ variant: "danger" }),
   batchConfirmPhrase: () => undefined,
 }));
-vi.mock("../use-fleet-hero", () => ({ useFleetHero: () => ({}) }));
+vi.mock("../use-swarm-focus", () => ({ useSwarmFocus: () => ({ held: new Set(), toggle: () => {} }) }));
 vi.mock("../SwarmVideoRail", () => ({ SwarmVideoRail: () => null }));
 vi.mock("../SwarmFleetMap", () => ({ SwarmFleetMap: () => null }));
 vi.mock("../SwarmSeverityStrip", () => ({

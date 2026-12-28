@@ -21,11 +21,8 @@ import { useFlightInputSurface } from "@/hooks/use-skill-input";
 import { useCockpitInput } from "@/hooks/use-cockpit-input";
 import { useVideoStreams } from "@/hooks/use-video-streams";
 import { useDemoMode } from "@/hooks/use-demo-mode";
-import {
-  acquireGamepadPolling,
-  startManualControlStream,
-  stopManualControlStream,
-} from "@/lib/input/gamepad-poller";
+import { acquireGamepadPolling } from "@/lib/input/gamepad-poller";
+import { startManualControlStream, stopManualControlStream } from "@/lib/input/manual-control-stream";
 import { useSkillConfirmStore } from "@/stores/skill-confirm-store";
 import { useSkillInputStore } from "@/stores/skill-input-store";
 import { useCockpitStore } from "@/stores/cockpit-store";

@@ -5,7 +5,7 @@
  */
 
 import { useGroundStationStore } from "@/stores/ground-station-store";
-import type { PhoneInvite } from "@/lib/api/ground-station/types";
+import type { ApRadio, ApView, PhoneInvite } from "@/lib/api/ground-station/types";
 import type { GroundStationApi } from "@/lib/api/ground-station-api";
 import { setDemoMeshApi } from "@/lib/api/ground-station/mesh-source";
 import { setDemoPairApi } from "@/lib/api/ground-station/pair-source";
@@ -37,6 +37,40 @@ function focusedDemoRole(): GroundStationRole {
   const dev = sel ? (deviceIdFromNodeId(sel) ?? sel) : null;
   return dev === DEMO_GROUND_STATION_DIRECT.deviceId ? DEMO_GROUND_STATION_DIRECT.role : DEMO_GS_ROLE;
 }
+
+function demoApRadio(id: string, iface: string, channel: number, clients: string[]): ApRadio {
+  return {
+    id,
+    match: "",
+    iface,
+    bssid: `02:00:5e:00:00:0${id}`,
+    channel,
+    width_mhz: 80,
+    standard: "ac",
+    max_stations: 15,
+    up: true,
+    error: null,
+    clients,
+  };
+}
+
+const DEMO_AP_CLIENT = "02:00:5e:10:20:30";
+
+/** The demo ground station's access point, on two adapters. */
+const DEMO_AP: ApView = {
+  enabled: true,
+  running: true,
+  ssid: "ADOS-GS-AP",
+  gateway: "192.168.4.1",
+  connected_clients: [DEMO_AP_CLIENT],
+  radios: [demoApRadio("a", "wlan1", 36, [DEMO_AP_CLIENT]), demoApRadio("b", "wlan2", 149, [])],
+  client_uplink_active: false,
+  standing_down: false,
+  standdown_reason: "not_single_radio",
+  pending: null,
+  warnings: [],
+  wifi_phy_count: 2,
+};
 
 /** Phone receivers waiting for approval on the demo ground station. The expiry
  * is a far-future constant: the demo has no agent to lapse it. */
@@ -93,25 +127,9 @@ export function seedGroundStationStore(): void {
     },
     // WiFi access point + full uplink matrix (WiFi client / Ethernet / 4G) for
     // the Network tab's per-uplink sections.
-    ap: {
-      enabled: true,
-      running: true,
-      ssid: "ADOS-GS-AP",
-      channel: 6,
-      interface: "wlan0",
-      gateway: "192.168.4.1",
-      connected_clients: ["02:00:5e:10:20:30"],
-    },
+    ap: DEMO_AP,
     network: {
-      ap: {
-        enabled: true,
-        running: true,
-        ssid: "ADOS-GS-AP",
-        channel: 6,
-        interface: "wlan0",
-        gateway: "192.168.4.1",
-        connected_clients: ["02:00:5e:10:20:30"],
-      },
+      ap: DEMO_AP,
       wifi_client: {
         available: true,
         connected: false,

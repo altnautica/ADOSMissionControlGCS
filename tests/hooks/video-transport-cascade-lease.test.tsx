@@ -75,7 +75,7 @@ describe("cascade session holds", () => {
         videoEl: el,
         retryKey: 0,
         enabled: true,
-        holdHero: true,
+        holdMainTier: true,
       }),
     );
     expect(startStream).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe("cascade session holds", () => {
         videoEl: el,
         retryKey: 0,
         enabled: false,
-        holdHero: true,
+        holdMainTier: true,
       }),
     );
     unmount();
@@ -110,7 +110,7 @@ describe("cascade session holds", () => {
         videoEl: null,
         retryKey: 0,
         enabled: true,
-        holdHero: true,
+        holdMainTier: true,
       }),
     );
     unmount();
@@ -126,7 +126,7 @@ describe("cascade session holds", () => {
         videoEl: el,
         retryKey: 0,
         enabled: true,
-        holdHero: true,
+        holdMainTier: true,
       }),
     );
     await vi.waitFor(() => expect(result.current.state).toBe("connected"));
@@ -147,7 +147,7 @@ describe("cascade session holds", () => {
         videoEl: el,
         retryKey: 0,
         enabled: true,
-        holdHero: true,
+        holdMainTier: true,
       }),
     );
     await vi.waitFor(() => expect(result.current.state).toBe("failed"));
@@ -169,7 +169,7 @@ describe("cascade WHEP credential", () => {
         videoEl: el,
         retryKey: 0,
         enabled: true,
-        holdHero: true,
+        holdMainTier: true,
       }),
     );
   }

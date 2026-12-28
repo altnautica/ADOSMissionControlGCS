@@ -84,10 +84,32 @@ describe("adapter roles", () => {
         <RadioAdaptersView adapters={adapters} summary={diversitySummary(adapters)} historyKey="gs-role" onSetRole={onSetRole} />
       </NextIntlClientProvider>,
     );
-    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(screen.getAllByRole("combobox", { name: "Role" })).toHaveLength(1);
     fireEvent.change(screen.getByRole("combobox", { name: "Role" }), { target: { value: "survey" } });
     expect(onSetRole).toHaveBeenCalledWith(adapters[0], "survey");
     await waitFor(() => expect(screen.getByText("Saved. Restart the radio services to apply it.")).toBeTruthy());
+  });
+
+  it("puts an adapter on a radio group without changing its role, and back on automatic", async () => {
+    const onSetRole = vi.fn().mockResolvedValue(undefined);
+    const [plain, , , grouped] = normalizeRadioAdapters([...WIRE.slice(0, 3), { ...WIRE[0], iface: "wlan5", group: "g2" }]);
+    const view = (adapter: typeof plain) => (
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <RadioAdaptersView adapters={[adapter]} summary={diversitySummary([adapter])} historyKey="gs-group" onSetRole={onSetRole} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(view(plain));
+    fireEvent.change(screen.getByRole("combobox", { name: "Radio group" }), { target: { value: "g3" } });
+    expect(onSetRole).toHaveBeenLastCalledWith(plain, "rxtx", "g3");
+    expect(adapterRoleUpdate(plain, "rxtx", "g3")).toEqual({ usb_path: "1-1.2", role: "rxtx", group: "g3" });
+    await screen.findByText("Saved. Restart the radio services to apply it.");
+
+    rerender(view(grouped));
+    expect(screen.getByRole("group", { name: "wlan5" }).textContent).toContain("Group g2");
+    fireEvent.change(screen.getByRole("combobox", { name: "Radio group" }), { target: { value: "" } });
+    expect(onSetRole).toHaveBeenLastCalledWith(grouped, "rxtx", null);
+    expect(normalizeRadioAdapters([{ iface: "wlan1", group: "g9" }])[0].group).toBeNull();
+    await screen.findByText("Saved. Restart the radio services to apply it.");
   });
 
   it("reports a write that failed", async () => {

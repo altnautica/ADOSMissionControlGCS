@@ -7,7 +7,7 @@
  * reconciler's outcome, the proxy edges the router holds, injector
  * arbitration, the agent's signing state and how its services run. The chip
  * turns amber when one of them needs attention (unsigned traffic the
- * controller rejects, video encoded on the CPU).
+ * controller rejects, video encoded on the CPU, a system id on its way).
  *
  * Read from `/api/status/full` on the attached LAN agent only: the system
  * store holds one focused agent, and another node's verdicts must never be
@@ -92,6 +92,11 @@ export function CommandPathView({ diagnostics: d }: { diagnostics: AgentDiagnost
   return (
     <div className="flex flex-col gap-2">
       <UnsignedRiskBanner risk={d.unsignedRejectedRisk} />
+      {d.fcIdentity?.note && (
+        <p role="status" className="text-xs text-status-warning">
+          {d.fcIdentity.note}
+        </p>
+      )}
       {d.encoderForcedSoftware === true && (
         <p className="flex items-center gap-1.5 text-xs text-status-warning">
           <Cpu size={13} aria-hidden />
@@ -136,7 +141,8 @@ export function CommandPathChip({ agentDeviceId }: { agentDeviceId: string | nul
   const anchorRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   if (!diagnostics) return null;
-  const attention = diagnostics.unsignedRejectedRisk === true || diagnostics.encoderForcedSoftware === true;
+  const attention = diagnostics.unsignedRejectedRisk === true || diagnostics.encoderForcedSoftware === true ||
+    Boolean(diagnostics.fcIdentity?.note);
   return (
     <>
       <button

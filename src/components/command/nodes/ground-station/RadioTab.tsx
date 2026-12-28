@@ -63,8 +63,8 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
   // Roles are written to this node's own connection; none in demo mode.
   const api = groundStationApiFromAgent(agentUrl, apiKey);
   const onSetRole: SetAdapterRole | undefined = api
-    ? async (adapter, role) => {
-        const update = adapterRoleUpdate(adapter, role);
+    ? async (adapter, role, group) => {
+        const update = adapterRoleUpdate(adapter, role, group);
         if (update === null) throw new Error("adapter has no matcher");
         await api.setAdapterRole(update);
       }

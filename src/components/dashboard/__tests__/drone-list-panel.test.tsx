@@ -9,9 +9,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
+const h = vi.hoisted(() => ({ nodes: [] as unknown[] }));
 vi.mock("@/hooks/use-fleet-nodes", () => ({
-  useFleetNodes: () => [],
+  useFleetNodes: () => h.nodes,
 }));
+vi.mock("@/components/command/nodes/NodeRow", () => ({ NodeRow: () => null }));
 vi.mock("@/hooks/use-forget-node", () => ({
   useForgetNode: () => async () => {},
 }));
@@ -20,7 +22,10 @@ vi.mock("../ReconnectingDrones", () => ({ ReconnectingDrones: () => null }));
 import messages from "../../../../locales/en.json";
 import { DroneListPanel } from "../DroneListPanel";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  h.nodes = [];
+});
 
 function renderPanel() {
   return render(
@@ -35,6 +40,13 @@ describe("DroneListPanel", () => {
     renderPanel();
     expect(screen.getByText(messages.fleet.overview)).toBeTruthy();
     expect(screen.getByText("0 drones")).toBeTruthy();
+  });
+
+  it("counts the drones, not the ground station that carries them", () => {
+    const node = (deviceId: string, profile: string) => ({ _id: `node:${deviceId}`, deviceId, name: deviceId, profile });
+    h.nodes = [node("ground-0001", "ground-station"), node("drone-0001", "drone"), node("drone-0002", "drone")];
+    renderPanel();
+    expect(screen.getByText("2 drones")).toBeTruthy();
   });
 
   it("gives the header buttons a 36 px target and an accessible name", () => {

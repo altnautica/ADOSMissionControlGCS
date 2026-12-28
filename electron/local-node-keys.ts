@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain, safeStorage } from "electron";
-import { fromMainFrame } from "./ipc-guard";
+import { fromMainFrame, fromVideoWindow } from "./ipc-guard";
 
 /** Longest key or ciphertext accepted over the bridge. Agent keys are short;
  * this only bounds what a misbehaving page can make the main process do. */
@@ -18,7 +18,8 @@ function keyStoreAvailable(): boolean {
  * key with `safeStorage` and answers base64 ciphertext (or null when the OS has
  * no key store, so the renderer keeps its web behaviour), and
  * `localNodes:decrypt` opens it again. Only the main window's own top-level
- * frame, showing the app's origin on `port`, may call either.
+ * frame, showing the app's origin on `port`, may call either; the top-level
+ * frame of a drone's video window may only open a key, as it never stores one.
  */
 export function setupLocalNodeKeys(window: BrowserWindow, port: number): void {
   ipcMain.handle("localNodes:encrypt", (e, key: unknown): string | null => {
@@ -31,7 +32,9 @@ export function setupLocalNodeKeys(window: BrowserWindow, port: number): void {
   });
 
   ipcMain.handle("localNodes:decrypt", (e, sealed: unknown): string => {
-    if (!fromMainFrame(e, window, port)) throw new Error("localNodes:decrypt: unauthorized sender");
+    if (!fromMainFrame(e, window, port) && !fromVideoWindow(e, port)) {
+      throw new Error("localNodes:decrypt: unauthorized sender");
+    }
     if (typeof sealed !== "string" || sealed.length === 0 || sealed.length > MAX_INPUT_CHARS) {
       throw new Error("localNodes:decrypt: invalid value");
     }

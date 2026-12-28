@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import { SETTING_PLACES } from "@/components/command/settings/setting-places";
+import { flattenConfigSchema } from "@/lib/agent/config-schema";
 import { AGENT_SCHEMA } from "../../../../../tests/helpers/settings-form";
 import type { ResolvedAgentNav } from "../agent/agent-nav-sections";
 import { buildAgentSearchIndex, EXTENSION_RESULT } from "../agent/agent-search-index";
@@ -27,6 +28,19 @@ describe("buildAgentSearchIndex", () => {
     expect(pageOf(away)).toBe("all-settings");
     // Every key is reachable, wherever it lives.
     for (const key of AGENT_SCHEMA.keys()) expect(away.some((i) => i.param === key)).toBe(true);
+  });
+
+  it("finds the fleet video rules by key and by name, on their own page", () => {
+    const schema = flattenConfigSchema({
+      properties: {
+        fleet: { properties: { policy: { properties: { max_focus: { type: "integer" } } } } },
+      },
+    });
+    const index = buildAgentSearchIndex(nav("fleet-policy", "all-settings"), schema, [], text);
+    expect(index.find((i) => i.param === "fleet.policy.max_focus")).toMatchObject({
+      page: "fleet-policy",
+      label: "nodeSettings.fleetPolicy.maxFocusLabel",
+    });
   });
 
   it("names only keys the agent has", () => {

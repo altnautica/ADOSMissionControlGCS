@@ -43,6 +43,7 @@ export function PairingCard({
   const t = useTranslations("hardware.radio");
   const unknown = pairStatus == null;
   const paired = pairStatus?.paired === true;
+  const awaitingDrone = !paired && pairStatus?.awaiting_drone === true;
   const autoArmed =
     !paired && pairStatus?.auto_pair_enabled === true;
   const peer = pairStatus?.paired_with_device_id ?? null;
@@ -204,9 +205,11 @@ export function PairingCard({
       ) : (
         <div className="flex flex-col gap-3">
           <div>
-            <LinkChip tone={autoArmed ? "muted" : "warning"}>{autoArmed
-                ? t("pairing.statusAutoArmed")
-                : t("pairing.statusUnpaired")}</LinkChip>
+            <LinkChip tone={awaitingDrone ? "success" : autoArmed ? "muted" : "warning"}>{awaitingDrone
+                ? t("pairing.statusAwaitingDrone")
+                : autoArmed
+                  ? t("pairing.statusAutoArmed")
+                  : t("pairing.statusUnpaired")}</LinkChip>
           </div>
           {autoArmed ? (
             <p className="text-xs text-text-secondary">

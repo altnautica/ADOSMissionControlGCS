@@ -619,7 +619,12 @@
     "docs": "ドキュメント",
     "flashTool": "書き込みツール",
     "settings": "設定",
-    "noAlerts": "未対応のアラートなし"
+    "noAlerts": "未対応のアラートなし",
+    "localStation": {
+      "found": "このコンピューターで地上局が動作しています: {name}",
+      "connect": "このコンピューターの地上局に接続",
+      "dismiss": "今後は表示しない"
+    }
   },
   "configNav": {
     "title": "設定",
@@ -950,7 +955,7 @@
       "columnBattery": "バッテリー",
       "columnRssi": "RSSI",
       "columnBeaconAge": "ビーコン",
-      "columnHero": "ヒーロー",
+      "columnFocus": "フォーカス",
       "columnActions": "操作",
       "selectAll": "表示中の全スロットを選択",
       "selectSlot": "スロット {slot} を選択",
@@ -973,11 +978,13 @@
         "unknown": "不明: 地上局が応答していません"
       }
     },
-    "hero": {
-      "make": "ヒーローに指定",
-      "current": "ヒーロー — フルレート映像",
-      "unavailable": "到達可能な地上局なし",
-      "failed": "ヒーローを設定できません: {reason}"
+    "focus": {
+      "take": "フル画質で表示",
+      "asking": "地上局に問い合わせ中…",
+      "on": "フル画質です。クリックで解除します。",
+      "elsewhere": "別の閲覧者がフル画質で表示中です。クリックするとこちらでも維持します。",
+      "refused": "フル画質ではありません: {reason}",
+      "unavailable": "接続できる地上局がありません"
     },
     "map": {
       "title": "位置",
@@ -992,12 +999,9 @@
     },
     "video": {
       "title": "映像",
-      "heroIs": "ヒーロー: {name}（スロット {slot}）",
-      "noHero": "ヒーロー未選択。",
-      "connectToHero": "ヒーローに接続",
-      "showingConnected": "ヒーローではなく、このセッションが接続中の機体を表示中。",
-      "pickHeroHint": "ヒーローを選ぶと1機にフルレート映像帯域を割り当てます。",
-      "open": "開く"
+      "showingConnected": "このセッションが接続しているドローンを表示しています。",
+      "open": "開く",
+      "inFocus": "{count, plural, =0 {フォーカス中のドローンはありません} other {# 機がフォーカス中}}"
     },
     "gsSilent": {
       "title": "地上局が応答していません",
@@ -1731,6 +1735,8 @@
     "tierHint_unknown": "このエージェントはまだ実行ティアを報告していません。",
     "acceleratorPresent": "このノードには {tops} TOPS のアクセラレーターがあり、自身で検出器を実行できます。",
     "acceleratorNone": "このノードにはアクセラレーターがありません。検出器はワークステーションで実行してください。",
+    "acceleratorIdle": "このノードのアクセラレーターは動作していません。",
+    "acceleratorIdleReason": "理由: {reason}",
     "offloadTargetActive": "現在 {target} にオフロード中です。",
     "perceptionSession": "認識セッション",
     "sessionState_opening": "開いています...",
@@ -1802,6 +1808,7 @@
       "runtimes": {
         "onnx": "ONNX(CPU、汎用)",
         "rknn": "RKNN(Rockchip NPU)",
+        "hailo": "Hailo (AI HAT)",
         "tflite": "TFLite"
       },
       "width": "入力の幅",
@@ -1917,7 +1924,8 @@
       "hotspotApAppliedNotPersisted": "動作中のアクセスポイントに適用しましたが、ノードの設定には保存されていません。次のリスタートで元に戻ります。",
       "hotspotChannelRange": "1~13のチャンネルを入力してください。",
       "hotspotPasswordLength": "パスフレーズは8~63文字にしてください。",
-      "hotspotPasswordCharset": "パスフレーズに使えるのは印字可能なASCII文字のみです。"
+      "hotspotPasswordCharset": "パスフレーズに使えるのは印字可能なASCII文字のみです。",
+      "edgeSpaces": "先頭と末尾にスペースは使えません。"
     },
     "advanced": {
       "title": "詳細設定",
@@ -2478,6 +2486,22 @@
       "label": "設定を検索",
       "clear": "検索をクリア",
       "none": "一致するものはありません。"
+    },
+    "fleetPolicy": {
+      "title": "フリート映像",
+      "blurb": "この地上局がドローンの映像にホットスポットをどう配分するかを設定します。",
+      "qualityTitle": "画質",
+      "gridTierLabel": "フォーカスなしの画質",
+      "gridTierHint": "すべてのドローンが常に送信する映像です。フォーカス中のドローンはフル画質の映像も送信します。",
+      "maxFocusLabel": "同時にフォーカスできる台数",
+      "maxFocusHint": "上限を超えると、最も長くフォーカスしているドローンと入れ替わります。",
+      "busyTitle": "チャンネルの混雑",
+      "busyHelp": "地上局は混雑したホットスポットの画質を下げ、チャンネルが空くと元に戻します。フォーカス中のドローンの画質は変わりません。",
+      "busyHighLabel": "画質を下げる使用率",
+      "busyHighHint": "この値を 5 秒間上回ると、フォーカスしていないドローンの画質が 1 段下がります。",
+      "busyLowLabel": "画質を上げる使用率",
+      "busyLowHint": "この値を 30 秒間下回ると、画質が 1 段上がります。",
+      "busyCrossed": "下限は上限より小さくしてください。"
     }
   },
   "dronePlugins": {
@@ -2647,7 +2671,8 @@
         "peripherals": "周辺機器",
         "meshAndRx": "メッシュ & RX",
         "gnss": "GNSS",
-        "lora": "LoRa"
+        "lora": "LoRa",
+        "links": "リンク"
       },
       "demoMode": {
         "title": "デモデータは地上局コントロールでは利用できません",
@@ -2893,6 +2918,7 @@
       "lastHeartbeat": "最終ハートビート",
       "npu": "NPU {tops} TOPS {runtime}",
       "npuNone": "NPUなし",
+      "npuUnrated": "NPU",
       "radioModule": {
         "label": "無線モジュール: {source}",
         "prebuilt": "ビルド済み",
@@ -3173,15 +3199,10 @@
           "stalled": "地上局はドローンの無線から映像を受信していません。",
           "unknown": "地上局は無線受信機を読み取れませんでした。"
         },
-        "decode_to_fanout": {
-          "label": "映像サーバーへの受け渡し",
-          "stalled": "映像は無線で届いていますが、地上局が次へ渡していません。",
-          "unknown": "地上局は受信した映像が渡されているか確認できませんでした。"
-        },
-        "fanout_to_served": {
+        "decode_to_served": {
           "label": "映像サーバー",
-          "stalled": "地上局は映像を受信していますが、映像サーバーが配信していません。",
-          "unknown": "地上局は映像が映像サーバーに届いていることを確認できませんでした。"
+          "stalled": "映像は無線で届いていますが、地上局の映像サーバーが配信していません。",
+          "unknown": "地上局は、映像が映像サーバーに届いていることを確認できませんでした。"
         },
         "other": {
           "stalled": "映像がこの段階を通過していません。",
@@ -6423,6 +6444,7 @@
         "title": "ペアリング",
         "statusPaired": "{peer}とペアリング済み",
         "statusUnpaired": "未ペアリング",
+        "statusAwaitingDrone": "準備完了、ドローン未接続",
         "statusAutoArmed": "自動ペア待機中",
         "fingerprintLabel": "フィンガープリント",
         "pairedAtLabel": "ペアリング日時",
@@ -6678,6 +6700,10 @@
         "roleSelect": "役割",
         "roleRestart": "保存しました。無線サービスを再起動すると適用されます。",
         "roleFailed": "役割を保存できませんでした。",
+        "groupSelect": "無線グループ",
+        "groupAuto": "自動",
+        "groupBadge": "グループ {group}",
+        "groupFailed": "無線グループは保存されませんでした。",
         "txBadge": "TX",
         "antenna": "アンテナ",
         "notReported": "未報告",
@@ -6740,6 +6766,7 @@
     "connectionRisk": {
       "apTitle": "アクセスポイントの変更を適用しますか？",
       "apMessage": "アクセスポイントは新しい設定でリスタートします。接続中のすべてのクライアントが切断され、再接続できない場合があります。このコンピューターもアクセスポイント経由で接続している場合は対象です。",
+      "apDrones": "名前またはパスフレーズを変更すると、参加済みのドローンはホットスポットに接続できなくなります。各ドローンに新しい参加ファイルが必要です。",
       "apConfirm": "適用してAPをリスタート",
       "modemDisableTitle": "セルラーモデムを無効にしますか？",
       "modemDisableMessage": "この地上局のアップリンクがセルラーのみの場合、モデムを無効にするとリモート接続が切れ、現地で誰かが再度有効にするまで復旧しません。",
@@ -6765,7 +6792,12 @@
       "leave": "切断",
       "clients": "{count, plural, other {# 台のクライアント}}",
       "enabled": "有効",
-      "standingDown": "アクセスポイントは一時停止中です。このノードの Wi-Fi 無線は1つだけで、ネットワーク接続に使用されています。"
+      "standingDown": "アクセスポイントは一時停止中です。このノードの Wi-Fi 無線は1つだけで、ネットワーク接続に使用されています。",
+      "radio": "無線機 {id}",
+      "radioDown": "送信していません",
+      "width": "チャンネル幅",
+      "standard": "Wi-Fi 規格",
+      "maxClients": "最大クライアント数"
     },
     "cellularSection": {
       "enabled": "有効",
@@ -7334,8 +7366,7 @@
     }
   },
   "commandFleet": {
-    "title": "エージェント概要",
-    "subtitle": "ペアリング済みのすべての Drone Agent のライブ映像と簡易テレメトリーを表示します。",
+    "title": "ビデオウォール",
     "total": "合計",
     "live": "ライブ",
     "stale": "更新停止",
@@ -7351,14 +7382,12 @@
       "fc": "フライトコントローラー",
       "gpu": "コンピュート"
     },
-    "feedBudget": "映像 {active}/{max} 件が有効",
     "noAgentsTitle": "ペアリング済みのエージェントなし",
     "noAgentsBody": "Drone Agent をペアリングすると、フリートの映像とテレメトリーがここに表示されます。",
     "pairAgent": "ノードを追加",
     "noFilterMatches": "このフィルターに一致するエージェントはありません。",
     "connecting": "接続中",
     "videoFailed": "映像エラー",
-    "queued": "待機中",
     "paused": "一時停止",
     "noVideo": "映像なし",
     "fcOff": "FCオフ",
@@ -7370,7 +7399,6 @@
     "resume": "映像を再開",
     "retry": "映像を再試行",
     "open": "エージェントの詳細を開く",
-    "unknownBoard": "不明なボード",
     "battery": "バッテリー",
     "gps": "GPS",
     "alt": "高度",
@@ -7380,8 +7408,6 @@
     "temp": "温度",
     "video": "ビデオ",
     "unavailable": "利用不可",
-    "profileDrone": "ドローン",
-    "profileGround": "地上",
     "roleDirect": "直接",
     "roleRelay": "中継",
     "roleReceiver": "受信機",
@@ -7403,7 +7429,28 @@
     "noAttitude": "ライブデータなし",
     "memory": "メモリ",
     "cpuHistory": "CPU履歴",
-    "memoryHistory": "メモリ履歴"
+    "memoryHistory": "メモリ履歴",
+    "heldBack": "一時停止中: このコンピューターではこれ以上デコードできません",
+    "highQualityUnavailable": "高画質は利用できません",
+    "decodingHardware": "ハードウェアデコード",
+    "decodingSoftware": "ソフトウェアデコード",
+    "decodingMixed": "ハードウェアとソフトウェアのデコード",
+    "pictureSize": "画像サイズ",
+    "bitrate": "データレート",
+    "frameAge": "フレームの経過時間",
+    "bearerWifi": "WiFi",
+    "bearerRadio": "長距離無線",
+    "bearerDirect": "直接接続",
+    "shrink": "ウォールに戻る",
+    "layout": "ウォールのレイアウト",
+    "layoutAuto": "自動",
+    "previousPage": "前のページ",
+    "nextPage": "次のページ",
+    "playing": "{count} 件再生中",
+    "heldCount": "{count} 件一時停止中",
+    "wallHelp": "1～9 キーでこのページのタイルを拡大し、Esc で戻ります。Enter またはダブルクリックでドローンを開きます。Page Up と Page Down でページを切り替えます。",
+    "highQualityRefused": "高画質は利用できません: {reason}",
+    "pageOf": "{page} / {pages}"
   },
   "flashTool": {
     "ados": {
@@ -7818,7 +7865,17 @@
       "heardSecondsAgo": "{seconds}秒前に受信",
       "heardMinutesAgo": "{minutes}分前に受信",
       "authorityFull": "この地上ノードはこのブラウザーとペアリングされているため、このドローンへのコマンドと設定は、ノードの中継プロキシ経路を通ります。",
-      "authorityNotPaired": "この地上ノードはこのブラウザーとペアリングされていないため、ノード経由でこのドローンには何も送信できません。ドローンと通信するには、地上ノードをペアリングしてください。"
+      "authorityNotPaired": "この地上ノードはこのブラウザーとペアリングされていないため、ノード経由でこのドローンには何も送信できません。ドローンと通信するには、地上ノードをペアリングしてください。",
+      "select": {
+        "take": "局の操縦をこのドローンに切り替える",
+        "current": "局の操縦対象",
+        "hint": "地上局のコックピット画面、コントローラー、前面パネルがこのドローンに切り替わります。",
+        "failed": "このドローンを選択できませんでした: {reason}",
+        "noAnswer": "地上局が応答しませんでした。",
+        "confirmTitle": "飛行中のドローンから操縦を外しますか？",
+        "confirmBody": "地上局のコントローラーはアーム中のドローンを操縦しています。その操縦をやめ、{name} に切り替わります。",
+        "confirmGo": "{name} に切り替える"
+      }
     },
     "freshness": {
       "stale": "更新停止",
@@ -8758,14 +8815,14 @@
         "unreachable": "到達不可",
         "recheck": "再確認",
         "fleetBody": "下のコマンドを実行するか、ここからドローンへの接続を直接確認します:",
-        "summary": "ドローン {total} 機中 {reachable} 機に到達可能"
+        "summary": "ノード {total} 台中 {reachable} 台に到達可能"
       },
       "pick": {
         "title": "ドローンを選択",
         "body": "LAN でペアリング済みのドローンを選択します。各接続にはそのドローン自身のペアリングキーを使うため、サインインは不要で、クラウドも経由しません。",
         "emptyTitle": "ペアリング済みの LAN ドローンはありません",
         "emptyBody": "先にダッシュボードの「ノードを追加」カードからドローンをペアリングし、このセットアップを開き直してください。ペアリング済みのドローンは自動的にここに表示されます。",
-        "allTitle": "すべてのドローンを制御 ({count})",
+        "allTitle": "すべてのノードを制御 ({count})",
         "allBody": "サーバーはペアリング済みのすべてのドローンを制御します。コマンドは 1 つだけで、ファイルも選択も不要です。",
         "someTitle": "特定のドローンを選択",
         "autoAdopt": "LAN 上の新しいドローンも自動登録",
@@ -9299,14 +9356,13 @@
     "confirm": "続ける"
   },
   "nodeNotices": {
-    "sysidConflict": "2機の航空機が同じMAVLinkシステムID {id}を使用しています。ID {id}へのコマンドはブロックされています。一方の航空機に重複しないSYSID_THISMAVを設定し、再起動してください。",
+    "sysidConflict": "複数の航空機が同じMAVLinkシステムID {id}を使用しています。Mission Controlは引き続き各機を個別に操作できます。このIDで航空機を指定する他のプログラムは拒否されます。",
     "waitingIdentity": "ビークルの識別情報を待機中",
     "waitingIdentityDetail": "地上局がこのドローンのフライトコントローラーからまだ何も受信していないため、フライトリンクは開かれていません。",
+    "noFleetTable": "この地上局経由のフライトリンクはありません",
+    "noFleetTableDetail": "この地上局はドローンの一覧を提供していないため、フライトリンクは開かれていません。このメッセージが消えない場合は、地上局を更新してください。",
     "credentialPending": "この地上局は中継用の認証情報をまだドローンに渡していません。渡すまで、中継された呼び出しは拒否されます。",
     "credentialConflict": "このドローンは別の地上局の中継用認証情報を保持しています。その地上局とのペアリングを解除するまで、中継された呼び出しは拒否されます。",
-    "videoFollowsHero": "ライブ映像は選択中のドローンに追従します",
-    "showThisDrone": "このドローンを表示",
-    "showThisDroneFailed": "ライブ映像をこのドローンに切り替えられませんでした: {reason}",
     "relayRefusal": {
       "expired": "ドローンが中継された呼び出しを拒否しました: チケットの有効期限が切れていました。地上局とドローンの時計が合っているか確認してください。",
       "clock_skew": "ドローンが中継された呼び出しを拒否しました: 地上局とドローンの時計が5分を超えてずれています。",
@@ -15494,5 +15550,141 @@
     "vtx_halfduplex": "1線式",
     "vtx_smartaudio_stopbits": "SmartAudioストップビット",
     "vtx_softserial_shortstop": "ソフトシリアル短縮停止"
+  },
+  "fleetVideo": {
+    "connecting": "接続中",
+    "noVideo": "映像なし",
+    "frozen": "映像停止、再接続中",
+    "mainUnavailable": "高画質は利用できません",
+    "mainRefused": "高画質は利用できません: {reason}",
+    "linkWifi": "Wi-Fi",
+    "linkRadio": "無線",
+    "linkNone": "リンクなし",
+    "tierMain": "高画質",
+    "tierGrid": "標準画質",
+    "tierLow": "低画質",
+    "tierThumb": "プレビュー画質",
+    "looking": "ドローン {id} を検索中",
+    "noStation": "ここの Mission Control とペアリングされた地上局がありません。ドローンの地上局をペアリングしてから、このウィンドウを開き直してください。",
+    "stationSilent": "地上局が応答しません。電源が入っていて同じネットワークにあるか確認してください。",
+    "droneUnknown": "ここでペアリングされた地上局にドローン {id} は登録されていません。",
+    "droneNoLink": "地上局からこのドローンに接続できません。電源が入っていて圏内にあるか確認してください。"
+  },
+  "fleetLinks": {
+    "title": "リンク",
+    "help": "各ドローンが現在この地上局にどうつながっているかを示します。どのドローンも通常の映像を常に送信し、フォーカスすると一部のドローンにフル画質の映像が加わります。",
+    "drones": "ドローン",
+    "inFocus": "フォーカス中",
+    "ofMax": "{used} / {max}",
+    "hotspot": "ホットスポット {name}",
+    "group": "無線グループ {name}",
+    "channel": "チャンネル {channel}、{width} MHz",
+    "groupChannel": "チャンネル {channel}",
+    "places": "{max} 枠中 {taken} 枠を使用",
+    "otherDevice": "その他の機器",
+    "busy": "チャンネル使用率",
+    "hotspotDown": "このホットスポットは動作していません。",
+    "adapter": {
+      "rxtx": "{id} 送受信",
+      "rx": "{id} 受信",
+      "down": "{id} 動作していません"
+    },
+    "column": {
+      "drone": "ドローン",
+      "link": "リンク",
+      "signal": "信号",
+      "speed": "速度",
+      "loss": "損失",
+      "tier": "画質",
+      "video": "映像",
+      "boxes": "検出枠",
+      "lastSeen": "最終確認",
+      "actions": "操作"
+    },
+    "wifiOn": "Wi-Fi {name}",
+    "radioOn": "無線 {name}",
+    "tierAuto": "自動",
+    "tierOf": "{name} の画質: {tier}",
+    "focus": "フォーカス",
+    "focusOn": "{name} をフル画質にする",
+    "focusLost": "{name} のフォーカスが外れました。",
+    "moveTo": "{place} へ移動",
+    "restartVideo": "映像を再起動",
+    "rename": "名前を変更",
+    "remove": "削除",
+    "actionsFor": "{name} の操作",
+    "full": "{name} は満員です。",
+    "noLinkReason": "{name} にはリンクがありません。",
+    "stationSilent": "地上局が応答しません。",
+    "ask": {
+      "move": {
+        "title": "{name} を {place} へ移動しますか？",
+        "message": "ドローンは今のホットスポットまたは無線グループを離れ、移動先に参加します。映像と操縦が数秒間途切れます。",
+        "action": "移動"
+      },
+      "restart": {
+        "title": "{name} の映像を再起動しますか？",
+        "message": "映像が数秒間途切れます。ドローンの操縦には影響しません。",
+        "action": "映像を再起動"
+      },
+      "remove": {
+        "title": "{name} をこの地上局から削除しますか？",
+        "message": "ドローンはフリートの枠とリンクを失います。戻すには新しい参加ファイルが必要です。",
+        "action": "削除"
+      },
+      "rebalance": {
+        "title": "ホットスポットの割り当てを均等にしますか？",
+        "message": "各ホットスポットの台数が同じになるまでドローンが移動します。移動するドローンは数秒間、映像と操縦が途切れます。アーム中のドローンは移動しません。",
+        "action": "均等に割り当て"
+      },
+      "removeUnheard": {
+        "title": "応答がないまま {name} を削除しますか？",
+        "message": "地上局がドローンに接続できないため、ドローンはフリートの無線キーを持ったままになります。スロットは解放するまで予約されます。",
+        "action": "それでも削除"
+      },
+      "release": {
+        "title": "スロット {slot} を解放しますか？",
+        "message": "{name} はフリートの無線キーをまだ持っています。このスロットを別のドローンが使っているときに戻ってくると、1 つのコマンドに両方が反応するおそれがあります。古いドローンを再設定した場合か、もう戻らない場合にだけ解放してください。",
+        "action": "スロットを解放"
+      }
+    },
+    "moved": "{name} を {place} へ移動しています。",
+    "restarted": "{name} の映像を再起動しています。",
+    "removed": "{name} を削除しました。",
+    "renamed": "ドローンの名前を {name} に変更しました。",
+    "rebalanced": "移動: {moved}。アーム中の可能性があるため移動せず: {skipped}。",
+    "failed": "地上局はこの操作を実行しませんでした。",
+    "renameTitle": "{name} の名前を変更",
+    "nameLabel": "名前",
+    "rebalance": "均等に割り当て",
+    "addDrones": "ドローンを追加",
+    "noTable": "地上局からのフリート情報を待っています。この状態が続く場合は、地上局のソフトウェアを更新してください。",
+    "stale": "地上局が応答しません。最後に受信した値を表示しています。",
+    "noDrones": "ドローンはまだありません。「ドローンを追加」で参加用ファイルを作成します。",
+    "notPaired": "この地上局はこのブラウザーとペアリングされていません。フリートを表示するにはペアリングしてください。",
+    "add": {
+      "title": "ドローンを追加",
+      "step": {
+        "copy": "{file} をドローンの SD カードのブートパーティションにコピーします。",
+        "start": "カードをドローンに入れて電源を入れます。1 つのファイルをすべてのドローンに使えます。",
+        "watch": "ドローンは自動で参加し、下に表示されます。"
+      },
+      "make": "参加ファイルを作成",
+      "makeAgain": "新しいファイルを作成",
+      "replaces": "新しいファイルを作成すると、以前のファイルは使えなくなります。参加済みのドローンには影響しません。",
+      "secret": "ファイルにはホットスポットのパスワードが含まれます。自分のドローンにだけ使ってください。",
+      "revoke": "ファイルを無効にする",
+      "active": "残り {hours} 時間 {minutes} 分、{max} 回中 {uses} 回使用",
+      "inactive": "現在有効な参加ファイルはありません。",
+      "usedUp": "使用回数の上限に達しました。ドローンを追加するには新しいファイルを作成してください。",
+      "waiting": "最初のドローンを待っています。",
+      "joined": "参加済み",
+      "slot": "スロット {slot}"
+    },
+    "moving": "{name} は無線グループを切り替え中です。",
+    "removedUnconfirmed": "{name} を削除しましたが、スロットは予約されたままです: {reason}",
+    "released": "スロット {slot} が空きました。",
+    "reservedTitle": "削除済み (未確認)",
+    "reservedHelp": "これらのドローンは離脱を確認していません。フリートの無線キーをまだ持っているため、そのスロットは他のドローンに割り当てられません。"
   }
 }

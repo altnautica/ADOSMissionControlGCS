@@ -26,6 +26,7 @@ import { relayProxyBaseUrl, resolveRelayReach } from "@/lib/nodes/relay-reach";
 import type { FleetDrone } from "@/lib/types/drone";
 import { isDemoMode } from "@/lib/utils";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
+import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { slotRowFor, useFleetSlotsStore } from "@/stores/ground-station/fleet-slots-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { nodeRowEqual, useFleetDrones, type NodeRow } from "@/stores/node-registry/use-fleet-drones";
@@ -98,16 +99,22 @@ function useNodeRow(nodeId: string | null): NodeRow | undefined {
   return useFleetDrones<NodeRow | undefined>(select, nodeRowEqual);
 }
 
-/** Whether the station's received video is this drone's: its fleet table says,
- * and without one only a sole peer can be meant. */
+/** Whether the station receives this drone's video: a drone of its fleet with a
+ * stream of its own always; else its slot table says which one it serves, and
+ * without one only a sole peer can be meant. */
 function useGroundServes(groundDeviceId: string | null, deviceId: string): boolean {
+  const ownStream = useFleetMembersStore((s) =>
+    groundDeviceId !== null &&
+    s.byGround[groundDeviceId]?.doc.members.some((m) => m.device_id === deviceId && m.video.grid_path !== null) === true,
+  );
   const byGround = useFleetSlotsStore((s) => s.byGround);
   const peers = useCommandFleetStore((s) =>
     groundDeviceId ? extractLinkedPeers(s.nodeStatuses[groundDeviceId]).length : 0,
   );
   if (!groundDeviceId) return false;
+  if (ownStream) return true;
   return byGround[groundDeviceId]
-    ? slotRowFor(byGround, groundDeviceId, deviceId)?.video_hero === true
+    ? slotRowFor(byGround, groundDeviceId, deviceId)?.shown === true
     : peers <= 1;
 }
 

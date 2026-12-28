@@ -22,6 +22,7 @@
  */
 
 import type { PersistStorage, StorageValue } from "zustand/middleware";
+import { isPopoutPath } from "@/lib/video/popout";
 import type { LocalNode } from "./local-nodes-store";
 
 export const LOCAL_NODES_STORE_KEY = "altcmd:local-nodes";
@@ -124,6 +125,13 @@ function withKeys(
   return { ...value, state: { ...value.state, nodes } };
 }
 
+/** A drone's video window reads the registry and never writes it: the desktop
+ * app seals no key for it, so a write from there would leave keys in plain
+ * text. Its changes stay in its own memory. */
+function isReadOnlyWindow(): boolean {
+  return typeof window !== "undefined" && isPopoutPath(window.location.pathname);
+}
+
 /**
  * The persist adapter. Synchronous on the web, so the registry hydrates
  * before the first render; asynchronous only when the desktop app has keys to
@@ -155,6 +163,7 @@ export const localNodesStorage: PersistStorage<PersistedLocalNodes> = {
     ).then((nodes) => withKeys(value, nodes));
   },
   setItem(name, value) {
+    if (isReadOnlyWindow()) return;
     const codec = keyCodec();
     if (!codec) {
       const raw = JSON.stringify(value);
@@ -181,6 +190,7 @@ export const localNodesStorage: PersistStorage<PersistedLocalNodes> = {
     return writeChain;
   },
   removeItem(name) {
+    if (isReadOnlyWindow()) return;
     ownRaw = null;
     backingStore()?.removeItem(name);
   },
@@ -192,7 +202,7 @@ export const localNodesStorage: PersistStorage<PersistedLocalNodes> = {
  * still being sealed, or the stored value is from another schema version).
  */
 export function persistedNodesIfChanged(version: number): LocalNode[] | null {
-  if (pendingWrites > 0) return null;
+  if (pendingWrites > 0 || isReadOnlyWindow()) return null;
   const raw = backingStore()?.getItem(LOCAL_NODES_STORE_KEY) ?? null;
   if (raw === null || raw === ownRaw) return null;
   const value = parse(raw);

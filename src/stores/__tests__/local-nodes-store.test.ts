@@ -301,4 +301,33 @@ describe("desktop key sealing", () => {
     await useLocalNodesStore.persist.rehydrate();
     expect(nodes()[0].apiKey).toBe("secret-key");
   });
+
+  it("is read, and never written, from a drone's video window", async () => {
+    const encrypt = vi.fn(async (): Promise<string> => {
+      throw new Error("localNodes:encrypt: unauthorized sender");
+    });
+    Object.defineProperty(window, "electronAPI", {
+      configurable: true,
+      value: { localNodes: { encrypt, decrypt: async (sealed: string) => atob(sealed).slice("sealed:".length) } },
+    });
+    // One key sealed, one still in plain text, and an older schema: each a
+    // reason to write the registry back.
+    const sealed = node({ deviceId: "a", apiKey: `safestorage:${btoa("sealed:key-a")}` });
+    const stored = JSON.stringify({ state: { nodes: [sealed, node({ deviceId: "b" })] }, version: 6 });
+    localStorage.setItem(STORE_KEY, stored);
+    window.history.replaceState(null, "", "/popout/drone-0001");
+    try {
+      await useLocalNodesStore.persist.rehydrate();
+      expect(nodes().map((n) => n.apiKey)).toEqual(["key-a", "key"]);
+      useLocalNodesStore.getState().recordReachOk("a", "http://192.168.0.5:8080");
+      useLocalNodesStore.getState().removeNode("b");
+      expect(nodes().map((n) => n.deviceId)).toEqual(["a"]);
+      // A read runs after any write that was queued.
+      await useLocalNodesStore.persist.rehydrate();
+      expect(localStorage.getItem(STORE_KEY)).toBe(stored);
+      expect(encrypt).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
 });

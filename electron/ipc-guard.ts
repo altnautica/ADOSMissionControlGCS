@@ -20,6 +20,24 @@ export function fromMainFrame(
   return isSameFrame(frame, win.webContents.mainFrame) && isTrustedOrigin(frame.url, port);
 }
 
+/**
+ * Whether an IPC message came from the top-level frame of a drone's video
+ * window (`/popout/<deviceId>` on the app's own origin). Such a window reads
+ * the paired-node registry like the main one, and needs nothing else.
+ */
+export function fromVideoWindow(
+  event: { sender: Electron.WebContents; senderFrame: WebFrameMain | null },
+  port: number,
+): boolean {
+  const frame = event.senderFrame;
+  if (frame === null || event.sender.isDestroyed()) return false;
+  return (
+    isSameFrame(frame, event.sender.mainFrame) &&
+    isTrustedOrigin(frame.url, port) &&
+    new URL(frame.url).pathname.startsWith("/popout/")
+  );
+}
+
 /** The same frame, by wrapper identity or by its (process, routing) id pair,
  *  so the check does not depend on Electron reusing one JS wrapper per frame. */
 function isSameFrame(a: WebFrameMain, b: WebFrameMain): boolean {

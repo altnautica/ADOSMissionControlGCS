@@ -48,4 +48,11 @@ describe("PairingCard · unknown pair state", () => {
     expect(screen.getByRole("button", { name: "Open local bind window" })).toBeInTheDocument();
     expect(screen.queryByText("Unknown (last check failed)")).toBeNull();
   });
+
+  it("says a station with its own key and no drone is ready", () => {
+    renderCard({ paired: false, awaiting_drone: true, auto_pair_enabled: true } as PairStatusResponse);
+    expect(screen.getByText("Ready, no drone yet")).toBeInTheDocument();
+    expect(screen.queryByText("Not paired")).toBeNull();
+    expect(screen.getByRole("button", { name: "Open local bind window" })).toBeInTheDocument();
+  });
 });

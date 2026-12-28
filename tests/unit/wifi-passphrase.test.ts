@@ -9,6 +9,12 @@ describe("wpaPassphraseProblem", () => {
     expect(wpaPassphraseProblem("a".repeat(63))).toBeNull();
   });
 
+  it("refuses a space at either end and takes one inside", () => {
+    expect(wpaPassphraseProblem(" walkwalk1")).toBe("edgeSpaces");
+    expect(wpaPassphraseProblem("walkwalk1 ")).toBe("edgeSpaces");
+    expect(wpaPassphraseProblem("walk the dog")).toBeNull();
+  });
+
   it("refuses what an access point cannot start with", () => {
     expect(wpaPassphraseProblem("a".repeat(7))).not.toBeNull();
     expect(wpaPassphraseProblem("a".repeat(64))).not.toBeNull();

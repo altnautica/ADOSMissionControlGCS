@@ -17,8 +17,8 @@
  *   client at `@/lib/agent/vision-detections-ws` opens that WebSocket for a
  *   paired drone, maps each batch onto the shape below, and calls
  *   `setBatch()`. A demo/test injector can also call `setBatch()` directly.
- *   A drone reached only through a ground station's radio relay is polled
- *   by `VisionDetectionsBridge` and feeds the same `setBatch()`.
+ *   The drones behind a ground station share that station's one fleet socket
+ *   (`@/lib/agent/fleet-detections-ws`) and feed the same `setBatch()`.
  *
  * @license GPL-3.0-only
  */
@@ -27,23 +27,19 @@ import { create } from "zustand";
 
 import { RingBuffer } from "@/lib/ring-buffer";
 import { holdOutsideCrop, type WholeFrame } from "@/lib/vision/crop-hold";
+import {
+  hasFeed,
+  keepKeys,
+  withoutDrone,
+  withStream,
+  type StreamClock,
+  type VisionDetectionsState,
+} from "./vision-detections-state";
 
 /** Capacity of a drone's rolling receipt-timestamp window. Sized for a few
  * seconds of headroom even at a fast (~30 Hz) inference cadence, so the
  * throughput (batches/sec) readout never grows unbounded (bounded memory). */
 const RATE_WINDOW_CAP = 128;
-
-/**
- * Ceiling on concurrent detection STREAMS tracked per drone.
- *
- * A stream is keyed `modelId::cameraId`, both supplied by the agent's vision
- * engine, so the key space is open: a plugin that rotates model ids (a version
- * suffix, a per-run identifier) added a permanent entry per rotation and the
- * map only ever shrank on `clearBatch`. A rig runs a handful of pipelines; 32
- * is far past any real fan-out. When full, the stream whose last batch is
- * oldest is evicted — the ones actively producing survive.
- */
-const MAX_STREAMS_PER_DRONE = 32;
 
 /** Recent (receipt − tsMs) samples kept per stream. `tsMs` is the agent's
  * host-monotonic frame time (ms since its boot), never wall time, so the
@@ -58,26 +54,6 @@ function isOlderFrame(
   current: VisionDetectionBatch,
 ): boolean {
   return next.tsMs < current.tsMs || (next.tsMs === current.tsMs && next.frameId < current.frameId);
-}
-
-/**
- * Insert `batch` under `key`, evicting the stalest stream once the per-drone
- * ceiling is reached.
- */
-function withStream(
-  streams: Record<string, VisionDetectionBatch>,
-  key: string,
-  batch: VisionDetectionBatch,
-): Record<string, VisionDetectionBatch> {
-  const next = { ...streams, [key]: batch };
-  const keys = Object.keys(next);
-  if (keys.length <= MAX_STREAMS_PER_DRONE) return next;
-  let stalest = keys[0];
-  for (const k of keys) {
-    if (k !== key && next[k].receivedAt < next[stalest].receivedAt) stalest = k;
-  }
-  if (stalest !== key) delete next[stalest];
-  return next;
 }
 
 /**
@@ -196,54 +172,6 @@ export function streamKey(modelId: string, cameraId: string): string {
   return `${modelId}::${cameraId}`;
 }
 
-/** What a stream's clock-restart check needs: the first `tsMs` seen since its
- * clock offset was last learned (the start of its observed span) and the
- * connection epoch it was learned on. */
-interface StreamClock {
-  firstTsMs: number;
-  epoch: number;
-}
-
-type FeedMaps = Pick<
-  VisionDetectionsState,
-  "batches" | "streams" | "rateWindows" | "offsetWindows" | "streamClocks"
->;
-
-/** A drone's feed maps with its entry removed. */
-function withoutDrone(state: FeedMaps, droneId: string): FeedMaps {
-  const out: FeedMaps = {
-    batches: { ...state.batches },
-    streams: { ...state.streams },
-    rateWindows: { ...state.rateWindows },
-    offsetWindows: { ...state.offsetWindows },
-    streamClocks: { ...state.streamClocks },
-  };
-  for (const map of Object.values(out)) delete map[droneId];
-  return out;
-}
-
-/** `map` limited to the keys `keep` has; the same reference when nothing
- * is dropped, so an unchanged map costs no render. */
-function keepKeys<T>(
-  map: Record<string, T> | undefined,
-  keep: Record<string, unknown>,
-): Record<string, T> | undefined {
-  if (!map || Object.keys(map).every((k) => k in keep)) return map;
-  return Object.fromEntries(Object.entries(map).filter(([k]) => k in keep));
-}
-
-/** Whether a drone has any feed state left. Reads the feed maps by name: the
- * store state passed in also carries non-feed records keyed by drone. */
-function hasFeed(state: FeedMaps, droneId: string): boolean {
-  return (
-    droneId in state.batches ||
-    droneId in state.streams ||
-    droneId in state.rateWindows ||
-    droneId in state.offsetWindows ||
-    droneId in state.streamClocks
-  );
-}
-
 /** Whether `batch` comes from a restarted agent: its host-monotonic `tsMs`
  * went backwards and the jump cannot be a late frame of the same run, because
  * it arrived on a new connection, after the stream went stale, or from before
@@ -261,69 +189,6 @@ function isClockRestart(
     now - current.receivedAt > DETECTION_STALE_MS ||
     batch.tsMs < clock.firstTsMs
   );
-}
-
-interface VisionDetectionsState {
-  /** Latest batch per drone (keyed by drone/device id), across every stream —
-   * the simple "what did this drone see most recently" view the cockpit
-   * overlay + chip read. For a single-detector drone this is the one stream. */
-  batches: Record<string, VisionDetectionBatch>;
-  /** Latest batch per drone, split by (model, camera) STREAM, so the vision
-   * hub can show every pipeline's output separately instead of the newest one
-   * clobbering the rest. Keyed `droneId -> streamKey -> batch`. */
-  streams: Record<string, Record<string, VisionDetectionBatch>>;
-  /** Per-drone rolling ring buffer of batch receipt timestamps (epoch ms),
-   * feeding the live throughput (batches/sec) readout. Ring-buffered so it
-   * never grows unbounded (bounded memory). Not part of the reactive render path — read
-   * on a tick via {@link receiptTimes}. */
-  rateWindows: Record<string, RingBuffer<number>>;
-  /** Per-stream (receipt − tsMs) window, keyed `droneId -> streamKey`. Not
-   * part of the reactive render path. */
-  offsetWindows: Record<string, Record<string, RingBuffer<number>>>;
-  /** Per-stream span start + connection epoch, keyed `droneId -> streamKey`,
-   * for telling an agent restart from a late frame. Not reactive. */
-  streamClocks: Record<string, Record<string, StreamClock>>;
-  /** Per-drone connection epoch, bumped by {@link markReconnect}. */
-  connectionEpochs: Record<string, number>;
-  /** Drones whose agent reported its vision engine unreachable
-   * (`available:false` on the detection poll or the detection socket's close
-   * reason), so a surface can say "vision not running" instead of reading an
-   * empty feed as "nothing detected". Absent = not reported. The next batch
-   * clears it. */
-  visionUnavailable: Record<string, true>;
-  /** Drones whose agent sent a detection batch at a wire version this GCS
-   * does not speak (the batch is dropped), keyed to that version, so a
-   * surface can tell the operator to update. A batch clears it. */
-  outdatedDetectionVersion: Record<string, number>;
-  /** Record that `droneId` sent an unsupported detection wire version. */
-  setOutdatedDetectionVersion: (droneId: string, version: number) => void;
-  /** Replace the latest batch for a drone (and its stream). `receivedAt` is
-   * stamped here so callers do not have to. A batch taken before the one its
-   * stream already shows is dropped while that one is still fresh.
-   * `fullFrame` is a whole-frame batch that came with a crop-only one (a
-   * polled reply's `full_frame`); its boxes are held like the stream's own
-   * ({@link holdOutsideCrop}). */
-  setBatch: (
-    droneId: string,
-    batch: Omit<VisionDetectionBatch, "receivedAt" | "wholeFrame">,
-    fullFrame?: WholeFrame,
-  ) => void;
-  /** Record the agent's engine-availability report for a drone. `false`
-   * drops the drone's batches (there is no live feed) and flags it; `true`
-   * clears the flag. */
-  setVisionAvailable: (droneId: string, available: boolean) => void;
-  /** Record that a drone's detection connection dropped: the next batch on
-   * it comes over a new connection, so a backward frame time is a restart. */
-  markReconnect: (droneId: string) => void;
-  /** Receipt timestamps (epoch ms, oldest first) of a drone's recent batches,
-   * for computing live throughput over a rolling window. Empty when no feed. */
-  receiptTimes: (droneId: string) => number[];
-  /** Every current stream for a drone (one per model×camera), newest first. */
-  streamsForDrone: (droneId: string) => VisionDetectionBatch[];
-  /** Drop a drone's batches (on disconnect or feed stop). */
-  clearBatch: (droneId: string) => void;
-  /** Reset everything. */
-  clear: () => void;
 }
 
 export const useVisionDetectionsStore = create<VisionDetectionsState>(
@@ -437,7 +302,7 @@ export const useVisionDetectionsStore = create<VisionDetectionsState>(
           delete visionUnavailable[droneId];
           return { visionUnavailable };
         }
-        // The relay lane repeats the report every poll: an already-flagged
+        // Every refused redial repeats the report: an already-flagged
         // drone with no feed left is a no-op, not a fresh render.
         const flagged = droneId in state.visionUnavailable;
         if (flagged && !hasFeed(state, droneId)) {
@@ -471,6 +336,7 @@ export const useVisionDetectionsStore = create<VisionDetectionsState>(
       set((state) => {
         if (
           !hasFeed(state, droneId) &&
+          !(droneId in state.connectionEpochs) &&
           !(droneId in state.visionUnavailable) &&
           !(droneId in state.outdatedDetectionVersion)
         ) {
@@ -480,7 +346,14 @@ export const useVisionDetectionsStore = create<VisionDetectionsState>(
         delete visionUnavailable[droneId];
         const outdatedDetectionVersion = { ...state.outdatedDetectionVersion };
         delete outdatedDetectionVersion[droneId];
-        return { ...withoutDrone(state, droneId), visionUnavailable, outdatedDetectionVersion };
+        const connectionEpochs = { ...state.connectionEpochs };
+        delete connectionEpochs[droneId];
+        return {
+          ...withoutDrone(state, droneId),
+          connectionEpochs,
+          visionUnavailable,
+          outdatedDetectionVersion,
+        };
       }),
     clear: () =>
       set({

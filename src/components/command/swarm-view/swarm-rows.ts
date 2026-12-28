@@ -355,7 +355,7 @@ export function swarmRowName(row: SwarmSlotRow, slotLabel: string): string {
   return row.node?.name ?? row.beacon?.deviceId ?? row.registeredDeviceId ?? slotLabel;
 }
 
-/** The device the row's commands and its hero request address, when known. */
+/** The device the row's commands and its focus address, when known. */
 export function swarmRowDeviceId(row: SwarmSlotRow): string | null {
   return row.node?.deviceId ?? row.beacon?.deviceId ?? row.registeredDeviceId ?? null;
 }

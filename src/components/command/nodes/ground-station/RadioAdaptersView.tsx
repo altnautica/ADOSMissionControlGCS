@@ -6,8 +6,8 @@
  * adapters, combined loss vs the best single adapter and the gain ratio) and
  * one card per adapter (interface, role, TX badge, antenna, driver, RSSI per
  * chain, packets, loss, FEC recoveries, verification). With a role writer the
- * card carries a role selector; the radio services apply a new role when they
- * next start, which the card says.
+ * card carries a role and a radio group selector; the radio services apply a new
+ * choice when they next start, which the card says.
  * @license GPL-3.0-only
  */
 
@@ -19,7 +19,9 @@ import {
   type DiversitySummary,
   type RadioAdapter,
   type RadioAdapterRole,
+  type RadioGroupId,
 } from "@/lib/api/ground-station-api";
+import { RADIO_GROUPS } from "@/lib/api/ground-station/types/radio-adapters";
 import type { RingBuffer } from "@/lib/ring-buffer";
 import { useAdapterRssiHistoryStore } from "@/stores/ground-station/adapter-rssi-history-store";
 import { Card } from "@/components/ui/card";
@@ -30,8 +32,13 @@ import { RssiSparkline } from "./RssiSparkline";
 
 const ROLES: RadioAdapterRole[] = ["rxtx", "rx", "tx", "mesh", "survey", "idle"];
 
-/** Store `role` for `adapter`; rejects when the write fails. */
-export type SetAdapterRole = (adapter: RadioAdapter, role: RadioAdapterRole) => Promise<void>;
+/** Store `role` for `adapter`, and its radio group when one is given (null
+ * pairs it automatically); rejects when the write fails. */
+export type SetAdapterRole = (
+  adapter: RadioAdapter,
+  role: RadioAdapterRole,
+  group?: RadioGroupId | null,
+) => Promise<void>;
 
 interface AdapterCardProps {
   adapter: RadioAdapter;
@@ -40,39 +47,46 @@ interface AdapterCardProps {
   onSetRole?: SetAdapterRole;
 }
 
-function RoleSelect({ adapter, onSetRole }: { adapter: RadioAdapter; onSetRole: SetAdapterRole }) {
+interface ChoiceSelectProps {
+  label: string;
+  /** What the node reports. */
+  reported: string;
+  options: readonly { value: string; label: string }[];
+  failed: string;
+  save: (value: string) => Promise<void>;
+}
+
+/** One stored setting of an adapter, applied when the radio next starts. */
+function ChoiceSelect({ label, reported, options, failed, save }: ChoiceSelectProps) {
   const t = useTranslations("hardware.radio.adapters");
   const [write, setWrite] = useState<{
-    role: RadioAdapterRole;
-    /** The role the node reported when this one was chosen. */
-    from: RadioAdapterRole | null;
+    value: string;
+    /** What the node reported when this one was chosen. */
+    from: string;
     status: "saving" | "saved" | "failed";
   } | null>(null);
-  // Once the node reports another role, that report replaces the choice.
-  const state = write?.from === adapter.role ? write : null;
-  const value = (state?.status === "failed" ? null : state?.role) ?? adapter.role ?? "";
-  const choose = (role: RadioAdapterRole) => {
-    const from = adapter.role;
-    setWrite({ role, from, status: "saving" });
-    onSetRole(adapter, role).then(
-      () => setWrite({ role, from, status: "saved" }),
-      () => setWrite({ role, from, status: "failed" }),
+  // Once the node reports another value, that report replaces the choice.
+  const state = write?.from === reported ? write : null;
+  const choose = (value: string) => {
+    setWrite({ value, from: reported, status: "saving" });
+    save(value).then(
+      () => setWrite({ value, from: reported, status: "saved" }),
+      () => setWrite({ value, from: reported, status: "failed" }),
     );
   };
   return (
     <div className="mb-2 flex flex-col gap-1">
       <label className="flex items-center justify-between gap-2 text-xs text-text-secondary">
-        {t("roleSelect")}
+        {label}
         <select
           className="h-7 rounded-md border border-border-default bg-bg-tertiary px-1.5 text-xs text-text-primary focus-ring"
-          value={value}
+          value={(state?.status === "failed" ? null : state?.value) ?? reported}
           disabled={state?.status === "saving"}
-          onChange={(e) => choose(e.target.value as RadioAdapterRole)}
+          onChange={(e) => choose(e.target.value)}
         >
-          {adapter.role === null ? <option value="">{t("role.unknown")}</option> : null}
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {t(`role.${r}`)}
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>
@@ -80,9 +94,41 @@ function RoleSelect({ adapter, onSetRole }: { adapter: RadioAdapter; onSetRole: 
       {state?.status === "saved" ? (
         <p className="text-xs text-status-warning">{t("roleRestart")}</p>
       ) : state?.status === "failed" ? (
-        <p className="text-xs text-status-error">{t("roleFailed")}</p>
+        <p className="text-xs text-status-error">{failed}</p>
       ) : null}
     </div>
+  );
+}
+
+function AdapterSettings({ adapter, onSetRole }: { adapter: RadioAdapter; onSetRole: SetAdapterRole }) {
+  const t = useTranslations("hardware.radio.adapters");
+  const { role } = adapter;
+  return (
+    <>
+      <ChoiceSelect
+        label={t("roleSelect")}
+        reported={role ?? ""}
+        options={[
+          ...(role === null ? [{ value: "", label: t("role.unknown") }] : []),
+          ...ROLES.map((r) => ({ value: r, label: t(`role.${r}`) })),
+        ]}
+        failed={t("roleFailed")}
+        save={(value) => onSetRole(adapter, value as RadioAdapterRole)}
+      />
+      {/* A group is stored beside the role, so an unknown one cannot carry it. */}
+      {role === "rxtx" || role === "rx" || role === "tx" ? (
+        <ChoiceSelect
+          label={t("groupSelect")}
+          reported={adapter.group ?? ""}
+          options={[
+            { value: "", label: t("groupAuto") },
+            ...RADIO_GROUPS.map((id) => ({ value: id, label: id })),
+          ]}
+          failed={t("groupFailed")}
+          save={(value) => onSetRole(adapter, role, RADIO_GROUPS.find((id) => id === value) ?? null)}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -97,6 +143,7 @@ function AdapterCard({ adapter, rings, rev, onSetRole }: AdapterCardProps) {
         <LinkChip>
           {adapter.role ? t(`role.${adapter.role}`) : t("role.unknown")}
         </LinkChip>
+        {adapter.group ? <LinkChip>{t("groupBadge", { group: adapter.group })}</LinkChip> : null}
         {adapter.tx_active ? <LinkChip>{t("txBadge")}</LinkChip> : null}
         {adapter.verified === true ? (
           <LinkChip tone="success">{t("verified")}</LinkChip>
@@ -104,7 +151,7 @@ function AdapterCard({ adapter, rings, rev, onSetRole }: AdapterCardProps) {
           <LinkChip tone="warning">{t("unverified")}</LinkChip>
         ) : null}
       </div>
-      {canSetRole ? <RoleSelect adapter={adapter} onSetRole={onSetRole} /> : null}
+      {canSetRole ? <AdapterSettings adapter={adapter} onSetRole={onSetRole} /> : null}
       <div>
         <StatRow label={t("antenna")} value={adapter.antenna ?? t("notReported")} />
         <StatRow label={t("driver")} value={adapter.driver ?? t("notReported")} />

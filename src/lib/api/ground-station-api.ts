@@ -22,13 +22,11 @@ import * as p from "./ground-station/peripherals";
 import type { RcSettings } from "@/lib/input/rc-transmitter";
 import * as pic from "./ground-station/pic";
 import * as mesh from "./ground-station/mesh";
-import * as fleet from "./ground-station/fleet";
 import * as gnss from "./ground-station/gnss";
 import * as lora from "./ground-station/lora";
 import * as adapters from "./ground-station/radio-adapters";
 import * as uplinkHandover from "./ground-station/uplink-handover";
 
-export type { FleetHeroSlot, FleetHeroResult } from "./ground-station/fleet";
 export { gnssBaseBody, type GnssBaseDraft } from "./ground-station/gnss";
 export {
   adapterLossPct,
@@ -120,7 +118,6 @@ export class GroundStationApi {
   revokeRelay = (device_id: string) => mesh.revokeRelay(this.ctx, device_id);
   requestJoin = (req: PairJoinRequest) => mesh.requestJoin(this.ctx, req);
   subscribeMeshEvents = (onEvent: (e: MeshEvent) => void, onState?: (state: "connected" | "reconnecting" | "closed") => void) => mesh.subscribeMeshEvents(this.ctx, onEvent, onState);
-  setFleetHero = (deviceId: string) => fleet.setFleetHero(this.ctx, deviceId);
   getGnss = () => gnss.getGnss(this.ctx);
   setGnssBase = (body: GnssBaseBody) => gnss.setGnssBase(this.ctx, body);
   getLora = () => lora.getLora(this.ctx);

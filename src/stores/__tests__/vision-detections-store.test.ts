@@ -244,3 +244,21 @@ describe("vision-detections-store engine availability", () => {
     expect(useVisionDetectionsStore.getState().visionUnavailable[DRONE]).toBe(true);
   });
 });
+
+describe("vision-detections-store with a whole fleet", () => {
+  beforeEach(() => useVisionDetectionsStore.getState().clear());
+
+  it("a drone's own view does not change on another drone's batch", () => {
+    const store = useVisionDetectionsStore.getState();
+    store.setBatch("node:a", batch({ frameId: 1 }));
+    const seen = vi.fn();
+    const stop = useVisionDetectionsStore.subscribe((s, prev) => {
+      if (s.batches["node:a"] !== prev.batches["node:a"] || s.streams["node:a"] !== prev.streams["node:a"]) seen();
+    });
+    for (let i = 1; i <= 50; i += 1) store.setBatch("node:b", batch({ frameId: i, tsMs: i }));
+    expect(seen).not.toHaveBeenCalled();
+    store.setBatch("node:a", batch({ frameId: 2, tsMs: 2 }));
+    expect(seen).toHaveBeenCalledTimes(1);
+    stop();
+  });
+});

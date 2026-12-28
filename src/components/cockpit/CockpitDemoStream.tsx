@@ -236,9 +236,11 @@ interface CockpitDemoStreamProps {
   droneId: string;
   /** Render this specific stream (the PiP inset). Omit for the active stream. */
   streamId?: string;
+  /** False where the surface names the picture, and says it is a demo, itself. */
+  caption?: boolean;
 }
 
-export function CockpitDemoStream({ droneId, streamId }: CockpitDemoStreamProps) {
+export function CockpitDemoStream({ droneId, streamId, caption = true }: CockpitDemoStreamProps) {
   const active = useDemoFeedActive(droneId);
   const streams = useVideoStreamsStore((s) => s.streamsByDrone[droneId]);
   const activeId = useVideoStreamsStore((s) => s.activeStreamIdByDrone[droneId]);
@@ -302,18 +304,20 @@ export function CockpitDemoStream({ droneId, streamId }: CockpitDemoStreamProps)
       const att = useTelemetryStore.getState().attitude.latest();
       drawTerrain(ctx, w, h, pal, { roll: att?.roll ?? 0, pitch: att?.pitch ?? 0, yaw: att?.yaw ?? 0 }, still ? 0 : t);
 
-      ctx.textAlign = "left";
-      ctx.fillStyle = pal.ink;
-      ctx.font = "600 13px system-ui, sans-serif";
-      ctx.fillText(streamRoleLabel(targetRole) ?? targetLabel, 12, labelTop + 24);
-      ctx.font = "500 11px system-ui, sans-serif";
-      ctx.fillText(tag, 12, labelTop + 39);
+      if (caption) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = pal.ink;
+        ctx.font = "600 13px system-ui, sans-serif";
+        ctx.fillText(streamRoleLabel(targetRole) ?? targetLabel, 12, labelTop + 24);
+        ctx.font = "500 11px system-ui, sans-serif";
+        ctx.fillText(tag, 12, labelTop + 39);
+      }
 
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [active, targetId, targetIndex, targetLabel, targetRole, count, inset]);
+  }, [active, targetId, targetIndex, targetLabel, targetRole, count, inset, caption]);
 
   if (!active || !target) return null;
 

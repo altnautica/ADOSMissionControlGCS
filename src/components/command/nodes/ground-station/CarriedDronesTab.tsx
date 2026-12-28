@@ -22,11 +22,13 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useClockStore } from "@/stores/clock-store";
 import { useClockTick } from "@/lib/agent/freshness";
-import { extractLinkedPeers } from "@/lib/agent/relayed-peers";
+import { carriedDrones } from "@/lib/agent/relayed-peers";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
+import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { useUiStore } from "@/stores/ui-store";
 import { Page } from "@/components/ui/page";
 import { StatusDot } from "@/components/ui/status-dot";
+import { SelectDroneButton } from "./SelectDroneButton";
 
 /** Carried-drone rows only resolve a peer to its node id and name. */
 const CARRIED_FLEET_EQUAL = fleetFieldsEqual(["name", "directDeviceId"]);
@@ -55,6 +57,7 @@ export function CarriedDronesTab({
   const status = useCommandFleetStore((s) =>
     nodeDeviceId ? s.nodeStatuses[nodeDeviceId] : undefined,
   );
+  const fleet = useFleetMembersStore((s) => (nodeDeviceId ? s.byGround[nodeDeviceId] : undefined));
   const drones = useFleetDrones(selectFleet, CARRIED_FLEET_EQUAL);
   // Whether the GCS holds this ground node's LAN credentials. That, and only
   // that, is what makes the relay-proxy route usable — so it is what decides
@@ -69,7 +72,10 @@ export function CarriedDronesTab({
   useClockTick();
   const now = useClockStore((s) => s.now);
 
-  const peers = extractLinkedPeers(status);
+  const peers = carriedDrones(status, fleet);
+  // Only a drone the station lists can be selected on it.
+  const inFleet = (deviceId: string) =>
+    groundPairedLocally && fleet?.doc.members.some((m) => m.device_id === deviceId) === true;
 
   return (
     <Page
@@ -91,10 +97,7 @@ export function CarriedDronesTab({
             const row = drones.find(
               (d) => d.id === nodeId || d.directDeviceId === peer.deviceId,
             );
-            const seenAt =
-              typeof peer.seenAtUnix === "number" && peer.seenAtUnix > 0
-                ? peer.seenAtUnix * 1000
-                : null;
+            const { seenAt } = peer;
             const heardRecently =
               seenAt !== null && now - seenAt < HEARD_FRESH_MS;
             return (
@@ -123,9 +126,18 @@ export function CarriedDronesTab({
                   <span className="text-2xs text-text-tertiary">
                     {ageLabel(seenAt, now, t)}
                   </span>
-                  {peer.rssiDbm != null && (
+                  {peer.signalDbm !== null && (
                     <span className="text-2xs font-mono text-text-tertiary">
-                      {peer.rssiDbm} dBm
+                      {peer.signalDbm} dBm
+                    </span>
+                  )}
+                  {nodeDeviceId && inFleet(peer.deviceId) && (
+                    <span className="ml-auto shrink-0">
+                      <SelectDroneButton
+                        groundDeviceId={nodeDeviceId}
+                        deviceId={peer.deviceId}
+                        name={row?.name ?? peer.deviceId}
+                      />
                     </span>
                   )}
                 </div>

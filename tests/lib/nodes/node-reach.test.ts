@@ -137,10 +137,7 @@ function summary(deviceId: string, name: string): CommandAgentSummary {
     },
     video: {
       state: "unavailable",
-      agentState: "unknown",
       whepUrl: null,
-      active: false,
-      queued: false,
     },
     telemetry: {
       armed: null,

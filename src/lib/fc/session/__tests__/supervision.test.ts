@@ -18,7 +18,7 @@ vi.mock("@/lib/protocol/select-fc-adapter", async () => {
 
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useDroneManager } from "@/stores/drone-manager";
-import { useFleetSlotsStore } from "@/stores/ground-station/fleet-slots-store";
+import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { startFcSessions } from "..";
@@ -26,6 +26,7 @@ import { dialDirect } from "../direct-link";
 import { REDIAL_MS } from "../redial";
 import { SILENT_WINDOW_MS } from "../silent-link";
 import { FakeSocket, LinkedProtocol, SYSTEM_ID } from "./fake-link";
+import { fleetMember, fleetTable } from "../../../../../tests/helpers/fleet-member";
 
 const STATION = "gs-1";
 const DRONE = "drone-1";
@@ -81,20 +82,11 @@ const LINKS = [
       useCommandFleetStore
         .getState()
         .upsertNodeStatuses([{ deviceId: STATION, updatedAt: 1, linkedPeers: [{ deviceId: DRONE }] } as never]);
-      useFleetSlotsStore.getState().setGroundSlots(STATION, [
-        {
-          slot: 1,
-          device_id: DRONE,
-          paired_at_ms: 0,
-          fc_system_id: SYSTEM_ID,
-          system_id_conflict: false,
-          video_hero: true,
-          relay_credential: "held",
-        },
-      ]);
+      const member = fleetMember(1, { device_id: DRONE, system_id: SYSTEM_ID });
+      useFleetMembersStore.getState().setGround(STATION, fleetTable(member));
       useLocalNodesStore.setState({ nodes: [node(STATION, "ground-station")] });
     },
-    gone: () => useFleetSlotsStore.getState().setGroundSlots(STATION, []),
+    gone: () => useFleetMembersStore.getState().setGround(STATION, fleetTable()),
   },
 ];
 
@@ -141,7 +133,7 @@ describe.each(LINKS)("a $kind link", ({ id, ticketed, connect, gone }) => {
     useDroneManager.getState().clear();
     useNodeRegistryStore.getState().clear();
     useCommandFleetStore.getState().removeNodeStatuses([STATION, DRONE]);
-    useFleetSlotsStore.setState({ byGround: {} });
+    useFleetMembersStore.setState({ byGround: {} });
     useLocalNodesStore.setState({ nodes: [] });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

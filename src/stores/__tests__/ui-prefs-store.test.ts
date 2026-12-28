@@ -122,6 +122,13 @@ describe("ui-prefs-store migration", () => {
     expect(s.collapsedPanels).toEqual({ meshMap: true });
   });
 
+  it("keeps a known wall layout and defaults an unknown one to auto", async () => {
+    await rehydrateFrom({ wallLayout: "4x4" });
+    expect(useUiPrefsStore.getState().wallLayout).toBe("4x4");
+    await rehydrateFrom({ wallLayout: "9x9" });
+    expect(useUiPrefsStore.getState().wallLayout).toBe("auto");
+  });
+
   it("falls back to the grid for a view that does not exist", async () => {
     await rehydrateFrom({ dashboardView: "radar" });
     expect(useUiPrefsStore.getState().dashboardView).toBe("grid");

@@ -12,8 +12,8 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { NO_VALUE } from "@/components/ui/stat";
 import { freshOnly } from "@/lib/telemetry/freshness";
+import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useTelemetryStore } from "@/stores/telemetry-store";
-import type { CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
 import { Sparkline } from "./shared/Sparkline";
 import { useNodeLoadHistoryStore } from "./fleet/node-load-history";
 
@@ -128,24 +128,25 @@ export function AttitudeTile({ droneId }: { droneId: string }) {
 
 const NO_SAMPLES: readonly number[] = [];
 
-/** Two lines of load for a node that has no picture and no attitude. */
-export function LoadTile({ agent }: { agent: CommandAgentSummary }) {
+/** Two lines of load for a node that has no picture and no attitude. A sample
+ * is one status report of the node. */
+export function LoadTile({ deviceId, live }: { deviceId: string; live: boolean }) {
   const t = useTranslations("commandFleet");
-  const { deviceId } = agent.identity;
-  const { cpuPercent, memoryPercent } = agent.system;
-  const live = agent.liveness === "live";
+  const cpu = useCommandFleetStore((s) => s.nodeStatuses[deviceId]?.cpuPercent ?? null);
+  const memory = useCommandFleetStore((s) => s.nodeStatuses[deviceId]?.memoryPercent ?? null);
+  const reportedAt = useCommandFleetStore((s) => s.nodeStatuses[deviceId]?.updatedAt ?? null);
   const history = useNodeLoadHistoryStore((s) => s.byDevice[deviceId]);
   const record = useNodeLoadHistoryStore((s) => s.record);
   useEffect(() => {
-    if (agent.lastSeen !== null) record(deviceId, agent.lastSeen, cpuPercent, memoryPercent);
-  }, [record, deviceId, agent.lastSeen, cpuPercent, memoryPercent]);
+    if (reportedAt !== null) record(deviceId, reportedAt, cpu, memory);
+  }, [record, deviceId, reportedAt, cpu, memory]);
 
   const lines = [
-    { key: "cpu", values: history?.cpu ?? NO_SAMPLES, now: cpuPercent, tone: "text-accent-primary" },
-    { key: "memory", values: history?.memory ?? NO_SAMPLES, now: memoryPercent, tone: "text-text-secondary" },
+    { key: "cpu", values: history?.cpu ?? NO_SAMPLES, now: cpu, tone: "text-accent-primary" },
+    { key: "memory", values: history?.memory ?? NO_SAMPLES, now: memory, tone: "text-text-secondary" },
   ] as const;
   return (
-    <div className="absolute inset-0 flex flex-col justify-end gap-2 px-3 pt-11 pb-3">
+    <div className="absolute inset-0 flex flex-col justify-end gap-2 px-3 pt-13 pb-3">
       {lines.map((line) => (
         <div key={line.key} className="flex min-h-0 flex-1 flex-col">
           <div className="flex justify-between text-2xs text-text-tertiary">

@@ -186,6 +186,11 @@ function isReusable(candidate: VideoSession): boolean {
   return tracks.some((t) => t.readyState === "live");
 }
 
+/** Whether the shared session carries `key` now and another surface can join it. */
+export function isSessionLive(key: string): boolean {
+  return session !== null && session.key === key && isReusable(session);
+}
+
 /**
  * Negotiate `key` exactly once, however many callers ask for it.
  *

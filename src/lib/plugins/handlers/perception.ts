@@ -26,6 +26,7 @@
 import type { BridgeHandler, BridgeHandlerContext } from "@/lib/plugins/bridge";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { perMount } from "./per-mount";
+import { watchDetections } from "@/stores/detection-watch-store";
 import {
   useVisionDetectionsStore,
   type VisionDetectionBatch,
@@ -141,7 +142,8 @@ export function buildPerceptionHandlers(deviceId: string | null): {
     state.unsub?.();
     const capability = ctx.capability ?? "";
     let last = useVisionDetectionsStore.getState().batches[deviceId];
-    state.unsub = useVisionDetectionsStore.subscribe((vs) => {
+    const unwatch = watchDetections([deviceId]);
+    const unsubscribeStore = useVisionDetectionsStore.subscribe((vs) => {
       const batch = vs.batches[deviceId];
       // `setBatch` replaces the batch object each frame, so a new reference is a
       // new batch. Emit only fresh batches for this plugin's drone.
@@ -154,6 +156,10 @@ export function buildPerceptionHandlers(deviceId: string | null): {
         );
       }
     });
+    state.unsub = () => {
+      unsubscribeStore();
+      unwatch();
+    };
     return { ok: true };
   };
 

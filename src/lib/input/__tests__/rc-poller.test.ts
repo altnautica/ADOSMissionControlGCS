@@ -17,7 +17,8 @@ vi.mock("../pilot-stream", async (importOriginal) => ({
   sendPilotInput: (axes: number[], buttons: number) => spies.input(axes, buttons),
 }));
 
-import { acquireGamepadPolling, manualControlTick } from "../gamepad-poller";
+import { acquireGamepadPolling } from "../gamepad-poller";
+import { manualControlTick } from "../manual-control-stream";
 import { usePadStatusStore } from "../pad-status";
 import { RC_COND } from "../rc-pad";
 import { rcAxes } from "../rc-transmitter";

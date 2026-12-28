@@ -43,7 +43,7 @@ function parseSlot(raw: unknown): FleetSlotRow | null {
     paired_at_ms: typeof r.paired_at_ms === "number" ? r.paired_at_ms : 0,
     fc_system_id: sysid,
     system_id_conflict: r.system_id_conflict === true,
-    video_hero: r.video_hero === true,
+    shown: r.shown === true,
     relay_credential: credential,
   };
 }

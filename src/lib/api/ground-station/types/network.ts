@@ -6,12 +6,12 @@
  * @license GPL-3.0-only
  */
 
-import type { ApUpdate, ApView } from "@/lib/agent/agent-api.generated";
+import type { ApRadio, ApUpdate, ApView } from "@/lib/agent/agent-api.generated";
 
 /** The access point as the node reports it (`enabled` is the saved switch,
- * `running` the live state) and the write body. No read returns the
- * passphrase. */
-export type { ApUpdate, ApView };
+ * `running` the live state) with one row for each radio, and the write body. No
+ * read returns the passphrase. */
+export type { ApRadio, ApUpdate, ApView };
 
 export interface WifiClientStatus {
   available: boolean;

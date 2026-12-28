@@ -65,7 +65,7 @@ export interface InferHeartbeatExtras {
    * producer omitted it. */
   npuTops?: number | null;
   /** The agent's own declaration that the board carries an inference
-   * accelerator. The only source of `compute.npu_available`. */
+   * accelerator. */
   hasAccelerator?: boolean | null;
 }
 
@@ -236,13 +236,14 @@ export function inferCapabilities(
   const isWorkstation = profile === "workstation" || profile === "compute";
   const extras = heartbeatExtras ?? {};
 
-  // The agent's declaration is the only source of NPU capability: it reads
-  // the board profile it actually booted on.
+  // The agent is the only source of NPU capability. `npuTops` is what the board
+  // profile declares, running or not; `hasAccelerator` is an accelerator ready
+  // to infer, which also covers an add-on no board profile declares.
   const npuTops =
     typeof extras.npuTops === "number" && Number.isFinite(extras.npuTops)
       ? extras.npuTops
       : 0;
-  const npuAvailable = extras.hasAccelerator === true;
+  const npuAvailable = npuTops > 0 || extras.hasAccelerator === true;
 
   const compute: ComputeCapability = {
     npu_available: npuAvailable,
@@ -453,6 +454,6 @@ export function inferCapabilities(
     // Inference cannot know the RESOLVED perceptionTier (an agent decision), so
     // that stays undefined here; the accelerator headroom it can derive.
     npuTops: compute.npu_tops,
-    hasAccelerator: compute.npu_available || compute.gpu_available,
+    hasAccelerator: (extras.hasAccelerator ?? compute.npu_available) || compute.gpu_available,
   };
 }

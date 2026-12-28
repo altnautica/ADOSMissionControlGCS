@@ -619,7 +619,12 @@
     "docs": "Docs",
     "flashTool": "Flash Tool",
     "settings": "Settings",
-    "noAlerts": "No alerts waiting"
+    "noAlerts": "No alerts waiting",
+    "localStation": {
+      "found": "A ground station runs on this computer: {name}",
+      "connect": "Connect to this computer's ground station",
+      "dismiss": "Do not offer this again"
+    }
   },
   "configNav": {
     "title": "Settings",
@@ -950,7 +955,7 @@
       "columnBattery": "Battery",
       "columnRssi": "RSSI",
       "columnBeaconAge": "Beacon",
-      "columnHero": "Hero",
+      "columnFocus": "Focus",
       "columnActions": "Actions",
       "selectAll": "Select all visible slots",
       "selectSlot": "Select slot {slot}",
@@ -973,11 +978,13 @@
         "unknown": "Unknown: ground station not answering"
       }
     },
-    "hero": {
-      "make": "Make hero",
-      "current": "Hero — full-rate video",
-      "unavailable": "No ground station reachable",
-      "failed": "Could not set hero: {reason}"
+    "focus": {
+      "take": "Show in full quality",
+      "asking": "Asking the ground station…",
+      "on": "Full quality. Click to let go.",
+      "elsewhere": "In full quality for another viewer. Click to hold it too.",
+      "refused": "Not in full quality: {reason}",
+      "unavailable": "No ground station reachable"
     },
     "map": {
       "title": "Positions",
@@ -992,12 +999,9 @@
     },
     "video": {
       "title": "Video",
-      "heroIs": "Hero: {name} (slot {slot})",
-      "noHero": "No hero selected.",
-      "connectToHero": "Connect to hero",
-      "showingConnected": "Showing the drone this session is connected to, not the hero.",
-      "pickHeroHint": "Pick a hero to give one drone the full-rate video budget.",
-      "open": "Open"
+      "showingConnected": "Showing the drone this session is connected to.",
+      "open": "Open",
+      "inFocus": "{count, plural, =0 {No drone in focus} one {# drone in focus} other {# drones in focus}}"
     },
     "gsSilent": {
       "title": "Ground station not answering",
@@ -1735,6 +1739,8 @@
     "tierHint_unknown": "This agent does not report an execution tier yet.",
     "acceleratorPresent": "This node has an accelerator of {tops} TOPS and can run a detector itself.",
     "acceleratorNone": "This node has no accelerator. Let a workstation run the detector.",
+    "acceleratorIdle": "This node's accelerator is not running.",
+    "acceleratorIdleReason": "Reason: {reason}",
     "offloadTargetActive": "Currently offloading to {target}.",
     "perceptionSession": "Perception session",
     "sessionState_opening": "Opening",
@@ -1805,6 +1811,7 @@
       "runtimes": {
         "onnx": "ONNX (CPU, portable)",
         "rknn": "RKNN (Rockchip NPU)",
+        "hailo": "Hailo (AI HAT)",
         "tflite": "TFLite"
       },
       "width": "Input width",
@@ -1917,7 +1924,8 @@
       "hotspotApAppliedNotPersisted": "Applied to the running access point, but not saved to the node's config: it reverts at the next restart.",
       "hotspotChannelRange": "Enter a channel from 1 to 13.",
       "hotspotPasswordLength": "The passphrase must be 8 to 63 characters.",
-      "hotspotPasswordCharset": "The passphrase may use printable ASCII characters only."
+      "hotspotPasswordCharset": "The passphrase may use printable ASCII characters only.",
+      "edgeSpaces": "It must not start or end with a space."
     },
     "advanced": {
       "title": "Advanced",
@@ -2478,6 +2486,22 @@
       "label": "Search settings",
       "clear": "Clear search",
       "none": "Nothing matches."
+    },
+    "fleetPolicy": {
+      "title": "Fleet video",
+      "blurb": "How this ground station shares its hotspots between the videos of its drones.",
+      "qualityTitle": "Quality",
+      "gridTierLabel": "Quality without focus",
+      "gridTierHint": "What every drone sends all the time. A drone in focus also sends a full-quality picture.",
+      "maxFocusLabel": "Drones in focus at once",
+      "maxFocusHint": "One more takes the place of the drone that has been in focus longest.",
+      "busyTitle": "Busy channel",
+      "busyHelp": "The station lowers the quality on a busy hotspot and raises it again when the channel is quiet. Drones in focus keep their quality.",
+      "busyHighLabel": "Lower quality above",
+      "busyHighHint": "After 5 seconds busier than this, drones without focus go down one step.",
+      "busyLowLabel": "Raise quality below",
+      "busyLowHint": "After 30 seconds quieter than this, they go up one step.",
+      "busyCrossed": "The lower limit must stay below the upper one."
     }
   },
   "dronePlugins": {
@@ -2666,7 +2690,8 @@
         "peripherals": "Peripherals",
         "meshAndRx": "Mesh & RX",
         "gnss": "GNSS",
-        "lora": "LoRa"
+        "lora": "LoRa",
+        "links": "Links"
       },
       "demoMode": {
         "title": "Demo data is not available for ground-station controls",
@@ -2893,6 +2918,7 @@
       "lastHeartbeat": "Last heartbeat",
       "npu": "NPU {tops} TOPS {runtime}",
       "npuNone": "No NPU",
+      "npuUnrated": "NPU",
       "radioModule": {
         "label": "Radio module: {source}",
         "prebuilt": "prebuilt",
@@ -3173,14 +3199,9 @@
           "stalled": "The ground station receives no video from the drone's radio.",
           "unknown": "The ground station could not read its radio receiver."
         },
-        "decode_to_fanout": {
-          "label": "Hand-over to the video server",
-          "stalled": "Video arrives over the radio, but the ground station does not pass it on.",
-          "unknown": "The ground station could not check whether received video is passed on."
-        },
-        "fanout_to_served": {
+        "decode_to_served": {
           "label": "Video server",
-          "stalled": "The ground station receives video, but its video server is not delivering it.",
+          "stalled": "Video arrives over the radio, but the ground station's video server does not deliver it.",
           "unknown": "The ground station could not confirm that video reaches its video server."
         },
         "other": {
@@ -6414,6 +6435,10 @@
         "roleSelect": "Role",
         "roleRestart": "Saved. Restart the radio services to apply it.",
         "roleFailed": "The role was not saved.",
+        "groupSelect": "Radio group",
+        "groupAuto": "Automatic",
+        "groupBadge": "Group {group}",
+        "groupFailed": "The radio group was not saved.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",
@@ -6508,6 +6533,7 @@
         "title": "Pairing",
         "statusPaired": "Paired with {peer}",
         "statusUnpaired": "Not paired",
+        "statusAwaitingDrone": "Ready, no drone yet",
         "statusAutoArmed": "Auto-pair armed",
         "fingerprintLabel": "Fingerprint",
         "pairedAtLabel": "Paired",
@@ -6785,6 +6811,7 @@
     "connectionRisk": {
       "apTitle": "Apply access point changes?",
       "apMessage": "The access point restarts with the new settings. Every client on it, including this computer if it is connected through it, is disconnected and may not reconnect.",
+      "apDrones": "If you change the name or the passphrase, drones that already joined lose the hotspot. Each of them then needs a new join file.",
       "apConfirm": "Apply and restart AP",
       "modemDisableTitle": "Disable the cellular modem?",
       "modemDisableMessage": "If cellular is this ground station's only uplink, disabling the modem drops your remote connection to it until someone re-enables it on site.",
@@ -6810,7 +6837,12 @@
       "leave": "Leave",
       "clients": "{count, plural, one {# client} other {# clients}}",
       "enabled": "Enabled",
-      "standingDown": "The access point is paused: this node has one Wi-Fi radio and it is in use as the network connection."
+      "standingDown": "The access point is paused: this node has one Wi-Fi radio and it is in use as the network connection.",
+      "radio": "Radio {id}",
+      "radioDown": "Not on the air",
+      "width": "Channel width",
+      "standard": "Wi-Fi standard",
+      "maxClients": "Most clients"
     },
     "cellularSection": {
       "enabled": "Enabled",
@@ -7379,8 +7411,7 @@
     }
   },
   "commandFleet": {
-    "title": "Agent overview",
-    "subtitle": "Live feeds and quick telemetry for every paired Drone Agent.",
+    "title": "Video wall",
     "total": "Total",
     "live": "Live",
     "stale": "Stale",
@@ -7396,14 +7427,12 @@
       "fc": "Flight controllers",
       "gpu": "Compute"
     },
-    "feedBudget": "{active}/{max} feeds active",
     "noAgentsTitle": "No paired agents",
     "noAgentsBody": "Pair a Drone Agent to see fleet video and telemetry here.",
     "pairAgent": "Add a node",
     "noFilterMatches": "No agents match this filter.",
     "connecting": "Connecting",
     "videoFailed": "Video failed",
-    "queued": "Queued",
     "paused": "Paused",
     "noVideo": "No video",
     "fcOff": "FC off",
@@ -7415,7 +7444,6 @@
     "resume": "Resume feed",
     "retry": "Retry video",
     "open": "Open agent details",
-    "unknownBoard": "Unknown board",
     "battery": "Battery",
     "gps": "GPS",
     "alt": "Alt",
@@ -7425,8 +7453,6 @@
     "temp": "Temp",
     "video": "Video",
     "unavailable": "Unavailable",
-    "profileDrone": "Drone",
-    "profileGround": "Ground",
     "roleDirect": "Direct",
     "roleRelay": "Relay",
     "roleReceiver": "Receiver",
@@ -7448,7 +7474,28 @@
     "noAttitude": "No live data",
     "memory": "Memory",
     "cpuHistory": "CPU history",
-    "memoryHistory": "Memory history"
+    "memoryHistory": "Memory history",
+    "heldBack": "Paused: this computer can't decode more",
+    "highQualityUnavailable": "High quality unavailable",
+    "decodingHardware": "Hardware decoding",
+    "decodingSoftware": "Software decoding",
+    "decodingMixed": "Hardware and software decoding",
+    "pictureSize": "Picture size",
+    "bitrate": "Data rate",
+    "frameAge": "Frame age",
+    "bearerWifi": "WiFi",
+    "bearerRadio": "Long-range radio",
+    "bearerDirect": "Direct connection",
+    "shrink": "Back to the wall",
+    "layout": "Wall layout",
+    "layoutAuto": "Auto",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "playing": "{count} playing",
+    "heldCount": "{count} paused",
+    "wallHelp": "Keys 1 to 9 enlarge a tile on this page and Esc returns. Enter or a double-click opens the drone. Page Up and Page Down turn the page.",
+    "highQualityRefused": "High quality unavailable: {reason}",
+    "pageOf": "{page} / {pages}"
   },
   "flashTool": {
     "ados": {
@@ -7867,7 +7914,17 @@
       "heardSecondsAgo": "heard {seconds}s ago",
       "heardMinutesAgo": "heard {minutes}m ago",
       "authorityFull": "This ground node is paired on this browser, so commands and configuration for this drone route through its relay-proxy lane.",
-      "authorityNotPaired": "This ground node is not paired on this browser, so nothing can be sent to this drone through it. Pair the ground node to reach the drone."
+      "authorityNotPaired": "This ground node is not paired on this browser, so nothing can be sent to this drone through it. Pair the ground node to reach the drone.",
+      "select": {
+        "take": "Put station controls here",
+        "current": "Station controls",
+        "hint": "The cockpit screen, the controller and the front panel of the ground station follow this drone.",
+        "failed": "Could not select this drone: {reason}",
+        "noAnswer": "The ground station did not answer.",
+        "confirmTitle": "Take the controls off the drone in flight?",
+        "confirmBody": "The ground station's controller is flying an armed drone. It stops flying it and moves to {name}.",
+        "confirmGo": "Move to {name}"
+      }
     }
   },
   "navigation": {
@@ -8810,14 +8867,14 @@
         "unreachable": "Unreachable",
         "recheck": "Check again",
         "fleetBody": "Run the command below, or check your drones directly from here:",
-        "summary": "{reachable} of {total} drones reachable"
+        "summary": "{reachable} of {total} nodes reachable"
       },
       "pick": {
         "title": "Pick your drones",
         "body": "Choose the drones you have already paired on your LAN. Each connection uses that drone's own pairing key, so there is no sign-in and nothing routes through the cloud.",
         "emptyTitle": "No LAN drones paired yet",
         "emptyBody": "Pair a drone from the Dashboard's Add-a-Node card first, then reopen this setup. Your paired drones appear here automatically.",
-        "allTitle": "Control all my drones ({count})",
+        "allTitle": "Control all my nodes ({count})",
         "allBody": "The server controls every drone you have paired — one command, no file, no picking.",
         "someTitle": "Choose specific drones instead",
         "autoAdopt": "Also auto-adopt new drones on my LAN",
@@ -9595,14 +9652,13 @@
     "confirm": "Continue"
   },
   "nodeNotices": {
-    "sysidConflict": "Two aircraft share MAVLink system ID {id}. Commands to ID {id} are blocked. Give one aircraft a unique SYSID_THISMAV and reboot it.",
+    "sysidConflict": "Two or more aircraft share MAVLink system ID {id}. Mission Control still controls each one separately. Other programs that address aircraft by this ID are refused.",
     "waitingIdentity": "Waiting for vehicle identity",
     "waitingIdentityDetail": "The ground station has not heard this drone's flight controller yet, so no flight link is opened.",
+    "noFleetTable": "No flight link through this ground station",
+    "noFleetTableDetail": "This ground station does not list its drones, so no flight link is opened. If this message stays, update the ground station.",
     "credentialPending": "This ground station has not delivered its relay credential to the drone yet. Relayed calls are refused until it does.",
     "credentialConflict": "This drone holds another ground station's relay credential. Relayed calls are refused until it is unpaired from that station.",
-    "videoFollowsHero": "Live video follows the selected drone",
-    "showThisDrone": "Show this drone",
-    "showThisDroneFailed": "Could not switch the live video to this drone: {reason}",
     "relayRefusal": {
       "expired": "The drone refused the relayed call: the ticket had expired. Check that the ground station's and the drone's clocks agree.",
       "clock_skew": "The drone refused the relayed call: the ground station's clock and the drone's differ by more than five minutes.",
@@ -15494,5 +15550,141 @@
     "vtx_halfduplex": "One wire",
     "vtx_smartaudio_stopbits": "SmartAudio stop bits",
     "vtx_softserial_shortstop": "Short stop bit on soft serial"
+  },
+  "fleetVideo": {
+    "connecting": "Connecting",
+    "noVideo": "No video",
+    "frozen": "Picture frozen, reconnecting",
+    "mainUnavailable": "High quality unavailable",
+    "mainRefused": "High quality unavailable: {reason}",
+    "linkWifi": "Wi-Fi",
+    "linkRadio": "Radio",
+    "linkNone": "No link",
+    "tierMain": "High quality",
+    "tierGrid": "Standard quality",
+    "tierLow": "Low quality",
+    "tierThumb": "Preview quality",
+    "looking": "Looking for drone {id}",
+    "noStation": "No ground station is paired with Mission Control here. Pair the drone's ground station, then open this window again.",
+    "stationSilent": "The ground station does not answer. Check that it is on and on the same network.",
+    "droneUnknown": "No ground station paired here lists drone {id}.",
+    "droneNoLink": "The ground station cannot reach this drone. Check that it is on and in range."
+  },
+  "fleetLinks": {
+    "title": "Links",
+    "help": "How each drone reaches this ground station now. Every drone sends its everyday video all the time; focus adds a full-quality picture for a few of them.",
+    "drones": "Drones",
+    "inFocus": "In focus",
+    "ofMax": "{used} of {max}",
+    "hotspot": "Hotspot {name}",
+    "group": "Radio group {name}",
+    "channel": "Channel {channel}, {width} MHz",
+    "groupChannel": "Channel {channel}",
+    "places": "{taken} of {max} places taken",
+    "otherDevice": "Another device",
+    "busy": "Channel busy",
+    "hotspotDown": "This hotspot is not running.",
+    "adapter": {
+      "rxtx": "{id} sends and receives",
+      "rx": "{id} receives",
+      "down": "{id} is not working"
+    },
+    "column": {
+      "drone": "Drone",
+      "link": "Link",
+      "signal": "Signal",
+      "speed": "Speed",
+      "loss": "Loss",
+      "tier": "Quality",
+      "video": "Video",
+      "boxes": "Boxes",
+      "lastSeen": "Last seen",
+      "actions": "Actions"
+    },
+    "wifiOn": "Wi-Fi {name}",
+    "radioOn": "Radio {name}",
+    "tierAuto": "Automatic",
+    "tierOf": "Quality of {name}: {tier}",
+    "focus": "Focus",
+    "focusOn": "Full quality for {name}",
+    "focusLost": "{name} is no longer in focus.",
+    "moveTo": "Move to {place}",
+    "restartVideo": "Restart video",
+    "rename": "Rename",
+    "remove": "Remove",
+    "actionsFor": "Actions for {name}",
+    "full": "{name} is full.",
+    "noLinkReason": "{name} has no link.",
+    "stationSilent": "The ground station does not answer.",
+    "ask": {
+      "move": {
+        "title": "Move {name} to {place}?",
+        "message": "The drone leaves its hotspot or radio group and joins the other one. Video and control stop for a few seconds.",
+        "action": "Move"
+      },
+      "restart": {
+        "title": "Restart the video of {name}?",
+        "message": "The picture is gone for a few seconds. Control of the drone is not affected.",
+        "action": "Restart video"
+      },
+      "remove": {
+        "title": "Remove {name} from this ground station?",
+        "message": "The drone loses its place in the fleet and its link. It needs a new join file to come back.",
+        "action": "Remove"
+      },
+      "rebalance": {
+        "title": "Rebalance the hotspots?",
+        "message": "Drones move until the hotspots carry the same number. Each one that moves loses video and control for a few seconds. Armed drones stay where they are.",
+        "action": "Rebalance"
+      },
+      "removeUnheard": {
+        "title": "Remove {name} without its answer?",
+        "message": "The ground station cannot reach the drone, so the drone keeps the fleet's radio key. Its slot stays reserved until you release it.",
+        "action": "Remove anyway"
+      },
+      "release": {
+        "title": "Release slot {slot}?",
+        "message": "{name} still has the fleet's radio key. If it comes back and another drone has this slot, both can answer one command. Release the slot only when the old drone was set up again or is gone for good.",
+        "action": "Release slot"
+      }
+    },
+    "moved": "{name} is moving to {place}.",
+    "restarted": "The video of {name} is restarting.",
+    "removed": "{name} was removed.",
+    "renamed": "The drone is now called {name}.",
+    "rebalanced": "Moved: {moved}. Left in place because they may be armed: {skipped}.",
+    "failed": "The ground station did not do this.",
+    "renameTitle": "Rename {name}",
+    "nameLabel": "Name",
+    "rebalance": "Rebalance",
+    "addDrones": "Add drones",
+    "noTable": "Waiting for the ground station to report its fleet. If this stays, update the software on the ground station.",
+    "stale": "The ground station does not answer. These are the last figures it sent.",
+    "noDrones": "No drones yet. Add drones makes the file that lets them join.",
+    "notPaired": "This ground station is not paired with this browser. Pair it to see its fleet.",
+    "add": {
+      "title": "Add drones",
+      "step": {
+        "copy": "Copy {file} to the boot partition of the drone's SD card.",
+        "start": "Put the card in the drone and switch it on. One file works for every drone.",
+        "watch": "The drone joins by itself and appears below."
+      },
+      "make": "Make join file",
+      "makeAgain": "Make a new file",
+      "replaces": "A new file stops the earlier one from working. Drones that already joined are not affected.",
+      "secret": "The file holds the hotspot password. Keep it to your own drones.",
+      "revoke": "Revoke file",
+      "active": "{hours} h {minutes} min left, used {uses} of {max} times",
+      "inactive": "No join file works now.",
+      "usedUp": "Every use is taken. To add more drones, make a new file.",
+      "waiting": "Waiting for the first drone.",
+      "joined": "Joined",
+      "slot": "Slot {slot}"
+    },
+    "moving": "{name} is changing its radio group.",
+    "removedUnconfirmed": "{name} was removed, but its slot stays reserved: {reason}",
+    "released": "Slot {slot} is free again.",
+    "reservedTitle": "Removed, not confirmed",
+    "reservedHelp": "These drones did not confirm that they left. They still have the fleet's radio key, so nobody else gets their slots."
   }
 }

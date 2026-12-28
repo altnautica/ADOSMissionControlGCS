@@ -121,6 +121,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
     funneledWhepUrl,
     relayed,
     videoState: agentVideoState,
+    fleet,
   } = useResolvedAgentVideo(droneId);
   const agentConnected = useAgentConnectionStore((s) => s.connected);
   const transportMode = useSettingsStore((s) => s.videoTransportMode);
@@ -143,8 +144,10 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
 
   // Manual override wins, then the stream switcher's selected concurrent leg,
   // then the auto-discovered default agent URL (which itself falls back to a
-  // ground station's funnelled republish of this drone's downlink).
-  const effectiveWhepUrl = manualUrl || whepUrlOverride || agentWhepUrl;
+  // ground station's funnelled republish of this drone's downlink). A drone its
+  // ground station streams has no legs to switch between.
+  const legUrl = fleet ? null : whepUrlOverride;
+  const effectiveWhepUrl = manualUrl || legUrl || agentWhepUrl;
 
   // Callback ref so the cascade hook re-runs once the <video> element mounts;
   // a plain useRef never triggers a re-render.
@@ -172,6 +175,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
     error: hookError,
     retry: handleRetry,
     retryDelaySec,
+    bridging,
   } = useSingletonAgentVideo({
     whepUrl: effectiveWhepUrl,
     transportMode,
@@ -179,13 +183,14 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
     forceEnabled: Boolean(manualUrl),
     suspended: demoFeed,
     agentVideoState,
+    fleet: manualUrl ? null : fleet,
   });
 
   const videoSource: VideoSource = manualUrl
     ? "manual"
     : !dialledUrl
       ? "none"
-      : relayed && !whepUrlOverride
+      : relayed && !legUrl
         ? "relayed"
         : "direct";
 
@@ -200,7 +205,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
   };
 
   const hasVideo = isStreaming;
-  const showConnecting = cascadeState === "connecting" || agentVideoState === "starting";
+  const showConnecting = cascadeState === "connecting" || bridging || agentVideoState === "starting";
   const cascadeError = cascadeState === "failed" ? hookError : null;
   const airCameraRecovering =
     cameraUsbRecovery != null && CAMERA_RECOVERY_ACTIVE_STATES.has(cameraUsbRecovery.state);
@@ -256,7 +261,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
         autoPlay
         muted
         playsInline
-        className={cn("absolute inset-0 w-full h-full object-contain", !hasVideo && "hidden")}
+        className={cn("absolute inset-0 w-full h-full object-contain", !hasVideo && (bridging ? "opacity-40" : "hidden"))}
       />
 
       {!hasVideo && !demoFeed && (

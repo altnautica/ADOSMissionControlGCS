@@ -9,46 +9,10 @@
 
 import { beforeEach, describe, it, expect } from "vitest";
 
-import {
-  extractLinkedPeers,
-  planRelayedEnrollment,
-  type RelayGroundNode,
-} from "../relayed-peers";
-import type { CommandNodeStatus } from "@/stores/command-fleet-store";
-import type { RelayedPeerStatus } from "../relayed-status-client";
-import { useLocalNodesStore } from "@/stores/local-nodes-store";
+import { extractLinkedPeers, planRelayedEnrollment } from "../relayed-peers";
+import { ground, gsStatus, NOW, storeGroundStation } from "../../../../tests/helpers/relay-ground";
 
-// The funneled feed resolves against the ground station's stored base.
-beforeEach(() => {
-  useLocalNodesStore.setState({
-    nodes: [
-      {
-        deviceId: "gs-1",
-        name: "Ground",
-        hostname: "http://192.168.1.50:8080",
-        apiKey: "k",
-        profile: "ground-station",
-        pairedAt: 0,
-      },
-    ],
-  });
-});
-
-const NOW = 1_700_000_000_000;
-
-function gsStatus(over: Partial<CommandNodeStatus> = {}): CommandNodeStatus {
-  return { deviceId: "gs-1", updatedAt: NOW, ...over };
-}
-
-function ground(over: Partial<RelayGroundNode> = {}): RelayGroundNode {
-  return {
-    deviceId: "gs-1",
-    nodeId: "node:gs-1",
-    status: gsStatus(),
-    radioUp: true,
-    ...over,
-  };
-}
+beforeEach(storeGroundStation);
 
 describe("extractLinkedPeers", () => {
   it("reads the linkedPeers[] list", () => {
@@ -131,14 +95,14 @@ describe("planRelayedEnrollment", () => {
     expect(e.funneledStatus?.videoWhepUrl).toBeUndefined();
   });
 
-  it("labels the station's served video only as the hero slot's drone", () => {
-    const slot = (deviceId: string, slotNo: number, hero: boolean) => ({
+  it("labels the station's served video only as the shown slot's drone", () => {
+    const slot = (deviceId: string, slotNo: number, shown: boolean) => ({
       slot: slotNo,
       device_id: deviceId,
       paired_at_ms: 0,
       fc_system_id: slotNo,
       system_id_conflict: false,
-      video_hero: hero,
+      shown,
       relay_credential: "held" as const,
     });
     const enrollments = planRelayedEnrollment({
@@ -158,7 +122,8 @@ describe("planRelayedEnrollment", () => {
     const byId = new Map(enrollments.map((e) => [e.deviceId, e]));
     expect(byId.get("drone-b")?.funneledStatus?.videoWhepUrl).toBe("http://192.168.1.50:8080/whep");
     expect(byId.get("drone-a")?.funneledStatus?.videoWhepUrl).toBeUndefined();
-    expect(byId.get("drone-a")?.slot?.fc_system_id).toBe(1);
+    // The slot table alone names no drone a flight link could ask for.
+    expect(byId.get("drone-a")?.flies).toBe(false);
   });
 
   it("attributes no served video among several peers when the slot table is unknown", () => {
@@ -362,128 +327,5 @@ describe("planRelayedEnrollment liveness", () => {
       directlyPairedDeviceIds: new Set(),
     });
     expect(e.funneledStatus?.updatedAt).toBe(0);
-  });
-});
-
-describe("planRelayedEnrollment relayed-status funnel", () => {
-  function freshPeerStatus(
-    over: Partial<NonNullable<RelayedPeerStatus["status"]>> = {},
-  ): RelayedPeerStatus {
-    return {
-      deviceId: "drone-a",
-      statusFresh: true,
-      status: {
-        fcConnected: true,
-        mavlinkAlive: true,
-        fcVariant: "ardupilot",
-        fcFirmware: "ardupilot",
-        cpuPercent: 42,
-        memoryPercent: 55,
-        diskPercent: 30,
-        temperature: 47.5,
-        boardName: "Radxa Cubie A7S",
-        boardSoc: "Allwinner A733",
-        boardTier: 3,
-        uptimeSeconds: 600,
-        agentVersion: "0.99.244",
-        cameraState: "ready",
-        ...over,
-      },
-    };
-  }
-
-  it("populates the drone's FC, board and resource fields from a fresh relayed status", () => {
-    const [e] = planRelayedEnrollment({
-      groundNodes: [
-        ground({
-          status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }),
-          relayedStatusByPeer: new Map([["drone-a", freshPeerStatus()]]),
-        }),
-      ],
-      directlyPairedDeviceIds: new Set(),
-    });
-    expect(e.funneledStatus?.fcConnected).toBe(true);
-    expect(e.funneledStatus?.mavlinkAlive).toBe(true);
-    expect(e.funneledStatus?.fcVariant).toBe("ardupilot");
-    expect(e.funneledStatus?.cpuPercent).toBe(42);
-    expect(e.funneledStatus?.memoryPercent).toBe(55);
-    expect(e.funneledStatus?.diskPercent).toBe(30);
-    expect(e.funneledStatus?.temperature).toBe(47.5);
-    expect(e.funneledStatus?.boardName).toBe("Radxa Cubie A7S");
-    expect(e.funneledStatus?.boardTier).toBe(3);
-    expect(e.funneledStatus?.version).toBe("0.99.244");
-    expect(e.funneledStatus?.cameraState).toBe("ready");
-  });
-
-  it("leaves every relayed-status field absent before the first poll lands", () => {
-    // No relayedStatusByPeer at all — must read absent, never a fabricated
-    // false/zero (no fabricated reading). This is the state every drone starts in.
-    const [e] = planRelayedEnrollment({
-      groundNodes: [ground({ status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }) })],
-      directlyPairedDeviceIds: new Set(),
-    });
-    expect(e.funneledStatus?.fcConnected).toBeUndefined();
-    expect(e.funneledStatus?.cpuPercent).toBeUndefined();
-    expect(e.funneledStatus?.boardName).toBeUndefined();
-  });
-
-  it("leaves the status fields absent when the ground station reports the peer's status as stale", () => {
-    // The agent route itself drops an aged-out status block rather than
-    // serving it; the client must not resurrect one from a non-fresh entry.
-    const stale: RelayedPeerStatus = {
-      deviceId: "drone-a",
-      statusFresh: false,
-      statusAgeS: 45,
-    };
-    const [e] = planRelayedEnrollment({
-      groundNodes: [
-        ground({
-          status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }),
-          relayedStatusByPeer: new Map([["drone-a", stale]]),
-        }),
-      ],
-      directlyPairedDeviceIds: new Set(),
-    });
-    expect(e.funneledStatus?.fcConnected).toBeUndefined();
-    expect(e.funneledStatus?.cpuPercent).toBeUndefined();
-  });
-
-  it("keys the relayed status by device id, so one ground node's second peer does not borrow the first peer's readings", () => {
-    const [a, b] = planRelayedEnrollment({
-      groundNodes: [
-        ground({
-          status: gsStatus({
-            linkedPeers: [
-              { deviceId: "drone-a", rssiDbm: -50 },
-              { deviceId: "drone-b", rssiDbm: -60 },
-            ],
-          }),
-          relayedStatusByPeer: new Map([
-            ["drone-a", freshPeerStatus({ cpuPercent: 10 })],
-            ["drone-b", freshPeerStatus({ cpuPercent: 90 })],
-          ]),
-        }),
-      ],
-      directlyPairedDeviceIds: new Set(),
-    });
-    expect(a.deviceId).toBe("drone-a");
-    expect(a.funneledStatus?.cpuPercent).toBe(10);
-    expect(b.deviceId).toBe("drone-b");
-    expect(b.funneledStatus?.cpuPercent).toBe(90);
-  });
-
-  it("still withholds the whole funneled status for a drone that is also paired directly", () => {
-    // A direct pair's own bridge owns the status row; the relayed-status
-    // funnel must not clobber it even when fresh data is available.
-    const [e] = planRelayedEnrollment({
-      groundNodes: [
-        ground({
-          status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }),
-          relayedStatusByPeer: new Map([["drone-a", freshPeerStatus()]]),
-        }),
-      ],
-      directlyPairedDeviceIds: new Set(["drone-a"]),
-    });
-    expect(e.funneledStatus).toBeUndefined();
   });
 });

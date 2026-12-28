@@ -34,6 +34,7 @@ export { captureScreenshot, startRecording, stopRecording } from "./webrtc/recor
 // Session ownership. `sessionSnapshot` is the diagnostics view of who holds
 // the shared stream and how many negotiations it took.
 export {
+  isSessionLive,
   sessionSnapshot,
   whepSessionKey,
   type SessionSnapshot,

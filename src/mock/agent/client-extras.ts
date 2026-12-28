@@ -17,8 +17,8 @@ import type {
   RecordingList,
   RecordingStarted,
   RecordingStopped,
-  VideoProfile,
-  VideoProfileState,
+  VideoTier,
+  VideoTierState,
   TailscaleConnectResult,
   TailscaleStatus,
   VideoStatus,
@@ -29,7 +29,7 @@ import type {
   TouchCalibrationStart,
   TouchCalibrationStatus,
 } from "@/lib/agent/agent-client/setup";
-import type { VideoProfileLeaseRequest } from "@/lib/agent/agent-client/extras";
+import type { VideoTierLeaseRequest } from "@/lib/agent/agent-client/extras";
 import { delay } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
 import { parseAgentDiagnostics, type AgentDiagnostics } from "@/lib/agent/agent-diagnostics";
@@ -70,10 +70,18 @@ export const DEMO_VIDEO_CONFIG = {
   },
 } as const;
 
+/** The agent's tiers at their default settings, from least to most. */
+const DEMO_TIERS: { tier: VideoTier; width: number; height: number; fps: number; bitrate_kbps: number }[] = [
+  { tier: "thumb", width: 320, height: 180, fps: 1, bitrate_kbps: 50 },
+  { tier: "low", width: 640, height: 360, fps: 10, bitrate_kbps: 600 },
+  { tier: "grid", width: 848, height: 480, fps: 15, bitrate_kbps: 800 },
+  { tier: "main", width: 1280, height: 720, fps: 30, bitrate_kbps: 4000 },
+];
+
 export class MockAgentClientExtras {
   private demoRecording: { filename: string; startedAt: number } | null = null;
-  private demoBaseProfile: VideoProfile = "hero";
-  private demoLeases = new Map<string, number>();
+  private demoBaseTier: VideoTier = "main";
+  private demoLeases = new Map<string, { tier: VideoTier; ttlS: number }>();
 
   async getVersion(_opts?: { force?: boolean }): Promise<AgentVersion | null> {
     await delay(DEMO_LATENCY_MS);
@@ -167,40 +175,39 @@ export class MockAgentClientExtras {
 
   /** The demo feed is a synthetic canvas with no encoder to retarget; the
    * answer is the agent's lease bookkeeping at its default settings. */
-  async setVideoProfile(
-    profile: VideoProfile,
-    lease?: VideoProfileLeaseRequest,
-  ): Promise<VideoProfileState> {
+  async setVideoTier(
+    tier: VideoTier,
+    lease?: VideoTierLeaseRequest,
+  ): Promise<VideoTierState> {
     await delay(DEMO_LATENCY_MS);
     if (lease) {
-      if (profile === "hero") this.demoLeases.set(lease.holder, lease.leaseS);
-      else this.demoLeases.delete(lease.holder);
+      this.demoLeases.set(lease.holder, { tier, ttlS: lease.ttlS });
     } else {
-      this.demoBaseProfile = profile;
+      this.demoBaseTier = tier;
     }
-    return this.demoProfileState();
+    return this.demoTierState();
   }
 
-  async releaseVideoProfile(holder: string): Promise<VideoProfileState> {
+  async releaseVideoTier(holder: string): Promise<VideoTierState> {
     await delay(DEMO_LATENCY_MS);
     this.demoLeases.delete(holder);
-    return this.demoProfileState();
+    return this.demoTierState();
   }
 
-  private demoProfileState(): VideoProfileState {
-    const profile: VideoProfile =
-      this.demoLeases.size > 0 ? "hero" : this.demoBaseProfile;
-    const leases = [...this.demoLeases].map(([holder, leaseS]) => ({
+  private demoTierState(): VideoTierState {
+    const leases = [...this.demoLeases].map(([holder, { tier, ttlS }]) => ({
       holder,
-      expires_in_s: leaseS,
+      tier,
+      radio: false,
+      expires_in_s: ttlS,
     }));
-    const encoder = profile === "hero"
-      ? { width: 1280, height: 720, fps: 30, bitrate_kbps: 4000 }
-      : { width: 320, height: 180, fps: 1, bitrate_kbps: 50 };
+    const held = DEMO_TIERS.filter((t) => leases.some((l) => l.tier === t.tier));
+    const effective = held.at(-1) ?? DEMO_TIERS.find((t) => t.tier === this.demoBaseTier) ?? DEMO_TIERS[0];
     return {
-      profile,
-      base_profile: this.demoBaseProfile,
-      ...encoder,
+      ...effective,
+      base_tier: this.demoBaseTier,
+      dual: false,
+      radio_tier: null,
       ceiling_kbps: null,
       ceiling_deferred: false,
       encoder_respawns: 0,

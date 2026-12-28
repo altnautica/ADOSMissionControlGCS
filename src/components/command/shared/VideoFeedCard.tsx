@@ -31,10 +31,11 @@ import { useVideoLatencyPoll } from "@/hooks/use-video-latency-poll";
 import { useResolvedAgentVideo } from "@/hooks/use-resolved-agent-video";
 import { CockpitDemoStream, useDemoFeedPlaying, useDemoFeedRoster } from "@/components/cockpit/CockpitDemoStream";
 import { VideoDiagnosisDialog } from "@/components/command/video-diagnosis";
+import { openVideoPopout } from "@/lib/video/popout";
+import { useFleetMember } from "@/stores/ground-station/fleet-members-store";
 
 interface VideoFeedCardProps {
   className?: string;
-  onPopOut?: () => void;
   /** The node shown; in demo mode its synthetic feed plays here as in the cockpit. */
   droneId?: string;
   /** The node is a ground station: its demo feed is the one drone downlink it relays. */
@@ -46,17 +47,17 @@ interface VideoFeedCardProps {
   chrome?: "card" | "bare";
 }
 
-export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, chrome = "card" }: VideoFeedCardProps) {
+export function VideoFeedCard({ className, droneId, downlink = false, chrome = "card" }: VideoFeedCardProps) {
   const tq = useTranslations("command.videoFeedCard");
   const isStreaming = useVideoStore((s) => s.isStreaming);
   const videoRecording = useVideoStore((s) => s.videoRecording);
   const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
 
   // A drone reached through a paired ground station has an empty singleton
-  // store; the shared resolver falls back to its funnelled fleet-status row
-  // for both the URL and the reported state.
-  const { whepUrl: agentWhepUrl, videoState: agentVideoState } =
-    useResolvedAgentVideo(nodeDeviceId);
+  // store; the shared resolver falls back to the station's stream of it for
+  // both the URL and the reported state.
+  const { whepUrl: agentWhepUrl, videoState: agentVideoState, fleet } =
+    useResolvedAgentVideo(deviceIdFromNodeId(droneId) ?? nodeDeviceId);
   // Live air-side camera state for the focused drone (distinct from the
   // static capability catalog). "missing" means the agent's video
   // pipeline found no primary camera right now; the recovery block, when
@@ -92,6 +93,8 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
   const containerRef = useRef<HTMLDivElement>(null);
   const [diagnosing, setDiagnosing] = useState(false);
   const diagnosedId = droneId ? (deviceIdFromNodeId(droneId) ?? droneId) : nodeDeviceId;
+  // The pop-out plays through a ground station, so only its drones have one.
+  const member = useFleetMember(diagnosedId);
 
   // Listen for fullscreenchange events so we keep our state in sync if the
   // user presses ESC or otherwise exits fullscreen outside our buttons.
@@ -126,12 +129,14 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
     error: cascadeError,
     retry: handleRetry,
     retryDelaySec,
+    bridging,
   } = useSingletonAgentVideo({
     whepUrl: agentWhepUrl,
     transportMode,
     videoEl,
     agentVideoState,
     suspended: demoFeed,
+    fleet,
   });
 
   const hasVideo = isStreaming;
@@ -140,7 +145,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
   const cameraGate = useSurfaceGate("capability:camera");
   const noCamera = cameraGate.mode === "capability-missing";
   const tLink = useTranslations("linkUp");
-  const showConnecting = cascadeState === "connecting" || agentVideoState === "starting";
+  const showConnecting = cascadeState === "connecting" || bridging || agentVideoState === "starting";
   // Live air-side states, distinct from the static capability catalog.
   // A camera the agent reports missing right now (vs. a board the catalog
   // says never had one), and an in-flight self-heal. The recovering case
@@ -181,7 +186,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
           playsInline
           className={cn(
             "absolute inset-0 w-full h-full object-contain bg-media",
-            !hasVideo && "hidden"
+            !hasVideo && (bridging ? "opacity-40" : "hidden")
           )}
         />
         {demoFeed && droneId && <CockpitDemoStream droneId={droneId} />}
@@ -255,7 +260,11 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false, 
         isFullscreen={isFullscreen}
         onReconnect={handleRetry}
         onDiagnose={diagnosedId ? () => setDiagnosing(true) : undefined}
-        onPopOut={onPopOut}
+        onPopOut={
+          member && (member.member.video.grid_path || member.member.video.main_path)
+            ? () => openVideoPopout(member.member.device_id)
+            : undefined
+        }
       />
       {diagnosing && diagnosedId && (
         <VideoDiagnosisDialog deviceId={diagnosedId} onClose={() => setDiagnosing(false)} />

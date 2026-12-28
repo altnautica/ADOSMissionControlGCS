@@ -88,7 +88,7 @@ describe("ground-station store node switch", () => {
 
   it("shows nothing of node A's network under node B, before or after B answers", async () => {
     const network = (ssid: string) => ({
-      ap: { ssid, passphrase: "", channel: 6, enabled: true },
+      ap: { ssid, radios: [], enabled: true },
       priority: [ssid],
       active_uplink: "ethernet",
     });

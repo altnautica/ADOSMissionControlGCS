@@ -23,7 +23,8 @@ interface WireRow {
 }
 
 describe("demo roster", () => {
-  it("has thirteen drones", () => {
+  it("has twenty-four companions and one drone without", () => {
+    expect(DEMO_DRONES.filter((d) => d.hasAgent)).toHaveLength(24);
     expect(DEMO_DRONES.map((d) => d.id)).toEqual([
       "alpha-1",
       "bravo-2",
@@ -38,6 +39,18 @@ describe("demo roster", () => {
       "lima-12",
       "mike-13",
       "november-14",
+      "oscar-15",
+      "papa-16",
+      "quebec-17",
+      "romeo-18",
+      "sierra-19",
+      "tango-20",
+      "uniform-21",
+      "victor-22",
+      "whiskey-23",
+      "xray-24",
+      "yankee-25",
+      "zulu-26",
     ]);
   });
 

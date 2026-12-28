@@ -96,7 +96,7 @@ describe("RadioAdaptersView · refused role", () => {
       <RadioAdaptersView adapters={adapters} summary={diversitySummary(adapters, null, null)} historyKey="k"
         onSetRole={() => Promise.reject(new Error("no"))} />,
     ));
-    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    const select = screen.getByRole("combobox", { name: messages.hardware.radio.adapters.roleSelect }) as HTMLSelectElement;
     fireEvent.change(select, { target: { value: "tx" } });
     await screen.findByText(messages.hardware.radio.adapters.roleFailed);
     expect(select.value).toBe("rx");

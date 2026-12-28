@@ -125,6 +125,12 @@ export function createMainWindow(port: number): BrowserWindow {
     win.show();
   });
 
+  // The windows it opened (video windows, detached instruments) go with it:
+  // on their own they would keep the app running with no way back to it.
+  win.once("closed", () => {
+    for (const other of BrowserWindow.getAllWindows()) other.close();
+  });
+
   // Log page load events for diagnostics. Force-show the window on either
   // outcome so a renderer that loaded but never emitted ready-to-show, or a
   // page that failed to load, never leaves the user staring at a dock icon

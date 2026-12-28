@@ -21,7 +21,7 @@ import {
   BatteryFull,
   BatteryLow,
   BatteryMedium,
-  Crosshair,
+  
   Signal,
 } from "lucide-react";
 
@@ -181,47 +181,5 @@ export function BeaconAgeCell({ row }: { row: SwarmSlotRow }) {
     <span className="font-mono text-2xs tabular-nums text-text-tertiary">
       {t("beaconAgeSeconds", { seconds: seconds.toFixed(1) })}
     </span>
-  );
-}
-
-/**
- * The hero affordance. Deliberately not a Pin: this one is exclusive across the
- * fleet and moves real RF allocation, so it takes its own verb, its own
- * `Crosshair` icon and its own handler. The pressed state comes from the
- * beacon's own bit, never from the click — a promotion whose demotion failed
- * shows two lit crosshairs, which is the truth.
- */
-export function HeroToggle({
-  row,
-  pending,
-  disabled,
-  onMakeHero,
-}: {
-  row: SwarmSlotRow;
-  pending: boolean;
-  disabled: boolean;
-  onMakeHero: () => void;
-}) {
-  const t = useTranslations("swarmView.hero");
-  const isHero = row.beacon?.hero ?? false;
-
-  return (
-    <button
-      type="button"
-      onClick={onMakeHero}
-      disabled={disabled || isHero || pending}
-      aria-pressed={isHero}
-      title={isHero ? t("current") : disabled ? t("unavailable") : t("make")}
-      className={cn(
-        "inline-flex items-center justify-center rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
-        isHero
-          ? "bg-accent-primary/15 text-accent-primary"
-          : "text-text-tertiary hover:text-text-primary",
-        (disabled || pending) && !isHero && "opacity-40",
-      )}
-    >
-      <Crosshair size={13} className={pending ? "animate-pulse" : undefined} />
-      <span className="sr-only">{isHero ? t("current") : t("make")}</span>
-    </button>
   );
 }

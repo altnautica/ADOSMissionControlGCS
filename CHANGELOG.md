@@ -8,6 +8,18 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Video wall.** The Grid view plays every drone on screen; the limit of four is gone. Choose Auto, 1+7, 3x3, 4x4 or 6x4. Tiles keep their places: pinned first, then fleet order.
+- **Focus.** Click a tile or press 1-9 to enlarge it in full quality, and Esc to return. Double-click or Enter opens the drone. A drone's video also opens in its own window.
+- Each tile shows its link, battery, armed state, picture size, data rate and frame age, and is outlined briefly when something new is detected or the link fails.
+- If this computer cannot decode every picture, the least important tiles pause, say so, and come back by themselves.
+- **Links page** on every ground station: hotspots, radio groups and each drone's link, with focus, quality, move, restart video, rename, remove and rebalance.
+- **Add drones** makes a join file for the whole fleet and lists the drones as they arrive.
+- Every drone of a paired ground station appears by itself, with nothing to pair. Mission Control offers to connect to a ground station that runs on the same computer.
+- **Fleet video** settings: the quality without focus, how many drones can be in focus, and the busy-channel limits.
+- Detection boxes on every drone behind a ground station, over one connection.
+- Choose which drone a ground station's own controls follow.
+- `.hef` models for the Raspberry Pi AI HAT can be uploaded, and the Perception page tells an accelerator that is not running, and why, from a node that has none.
+- The demo has a 24-drone fleet on two hotspots.
 - **Diagnose video.** A button on the video card and the flight display asks the node which stage the video stops at, from the camera to the ground station's video server, and says what to check. It also draws the radio's signal and packet loss over the last five minutes. This used to take a terminal on the drone.
 - **Stop swarm.** One press, in every Dashboard view and in the cockpit of a drone that holds a slot, stops the swarm and pauses every drone. It then lists each slot as stopped or not confirmed, with the reason. The stop holds until you press **Resume swarm**.
 - **Resume swarm.** Drones the operator took control of go back to the swarm only when you press this on the Swarm page.
@@ -17,6 +29,10 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The Swarm view's hero drone is now the drone in focus.
+- When a drone changes from Wi-Fi to radio or its quality changes, the new picture takes over on its first frame.
+- The access point card edits each hotspot adapter, shows warnings and changes that wait for a drone to be disarmed, and says when joined drones will need a new join file.
+- Drone counts leave out ground stations and other nodes.
 - The camera card says when a camera is not calibrated. Follow-Me and the AR overlay need its field of view and mount pitch.
 - **Follow this device keeps its distance.** The drone flies to a point at least 10 m from you, on the side it comes from, instead of to your own position. It needs a location accurate to 10 m (before, 50 m), and stops when the ground is less than 8 m below or its height is not known.
 - **The desktop app always starts on port 4000.** Your nodes, missions, logs and signing keys are stored for that port. When it was taken, the app opened on another port with nothing in it. It now names what holds the port and offers **Retry** and **Quit**.
@@ -31,6 +47,8 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A drone's page and its commands stay with that drone when another one with the same MAVLink system id is switched on.
+- Fly a drone through the ground station's hotspot or radio: sticks and actions name their drone, so they cannot reach another one.
 - **PX4 heights.** Fly here, reposition and orbit sent the height above home, which PX4 flies as height above sea level: over high ground that is a descent into the ground. They now send the right height, and are refused until the vehicle has reported its home.
 - **A newer command replaces an older one.** A mode change the vehicle had not confirmed was sent again and could undo a Return or Land pressed after it.
 - **Rover and boat sticks.** Centre meant half throttle forward, and there was no reverse. Centre is stop now, and back is reverse. Letting go centres the sticks before the transmitter gets its channels back.

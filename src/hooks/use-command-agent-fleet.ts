@@ -13,6 +13,7 @@ import {
   useCommandFleetStore,
   type CommandNodeStatus,
   type CommandTelemetrySnapshot,
+  type StreamedTelemetry,
 } from "@/stores/command-fleet-store";
 import { useClockTick } from "@/lib/agent/freshness";
 import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
@@ -34,12 +35,8 @@ import { countRunning } from "@/lib/agent/service-state";
 export type { CommandAgentLiveness } from "@/lib/nodes/presence";
 
 export type CommandAgentRole = "direct" | "relay" | "receiver" | null;
-export type CommandAgentVideoState =
-  | "live"
-  | "queued"
-  | "paused"
-  | "unavailable"
-  | "offline";
+/** Whether the node has a feed this page can play now. */
+export type CommandAgentVideoState = "live" | "unavailable" | "offline";
 
 export interface CommandAgentSummary {
   identity: {
@@ -67,10 +64,7 @@ export interface CommandAgentSummary {
   };
   video: {
     state: CommandAgentVideoState;
-    agentState: string;
     whepUrl: string | null;
-    active: boolean;
-    queued: boolean;
   };
   telemetry: {
     armed: boolean | null;
@@ -83,8 +77,6 @@ export interface CommandAgentSummary {
     groundspeed: number | null;
   };
 }
-
-const videoUrl = resolveAgentVideoUrl;
 
 /**
  * Ground-station device ids whose WFB downlink is already funneled under a live
@@ -136,127 +128,108 @@ export function normalizeFleetTelemetry(
   };
 }
 
-export function useCommandAgentFleet(
-  pairedDrones: FleetNodeEntry[],
-  activeVideoIds: ReadonlySet<string>,
-  pausedVideoIds: ReadonlySet<string>,
-): CommandAgentSummary[] {
+/**
+ * One node as the fleet surfaces show it, judged at `Date.now()`.
+ * `feedFunneled`: this is a ground station whose downlink already shows under a
+ * drone ({@link groundStationsFunneledUnderDrone}).
+ */
+export function summarizeAgent(
+  drone: FleetNodeEntry,
+  status: CommandNodeStatus | undefined,
+  streamed: StreamedTelemetry | undefined,
+  feedFunneled: boolean,
+): CommandAgentSummary {
+  const telemetry = telemetryValue(streamed, status);
+  // The same answer the sidebar and the command gates read, so an offline
+  // row's dark cells and its disabled controls always agree.
+  const liveness: CommandAgentLiveness = selectNodeLiveness(drone._id, drone);
+  const profile = drone.profile ?? "drone";
+  const radio = status?.radio ? normalizeRadio(status.radio) : null;
+  // A ground station has no camera of its own: its video is the downlink it
+  // receives over the WFB radio, so it can only be flowing while that link is
+  // up. Gate the GS feed on the radio link state so a stale
+  // videoState="running" from the agent does not keep a dead feed on screen
+  // after the link drops. Only a link classified "up" carries frames: a
+  // transmitting-but-unproven link has confirmed no reception, so it has
+  // nothing to show, and a missing radio block has no link at all. A drone
+  // streams its own camera over LAN/WebRTC independently of WFB, so it is
+  // never gated.
+  const radioLinkDown =
+    profile === "ground-station" && (radio == null || linkStateReach(radio.state) !== "up");
+  // When a ground station's downlink is funneled under the drone node, the
+  // ground station's own picture is dropped so the feed shows exactly once.
+  const whepUrl = radioLinkDown || feedFunneled ? null : resolveAgentVideoUrl(status);
+  const services = status?.services ?? [];
+
+  return {
+    identity: {
+      id: drone._id,
+      deviceId: drone.deviceId,
+      name: drone.name,
+      board: status?.boardName ?? drone.board,
+      tier: status?.boardTier ?? drone.tier,
+      version: status?.version ?? drone.agentVersion,
+      lastIp: status?.lastIp ?? drone.lastIp,
+    },
+    profile,
+    role: drone.role ?? null,
+    radio,
+    liveness,
+    lastSeen: nodeLastSeen(drone, status),
+    system: {
+      cpuPercent: status?.cpuPercent ?? null,
+      memoryPercent: status?.memoryPercent ?? null,
+      diskPercent: status?.diskPercent ?? null,
+      temperature: status?.temperature ?? null,
+      // The reachability verdict, not the raw fcConnected flag: the board
+      // cells and the per-node skill context judge the FC through it.
+      fcReachable: nodeFcReachable(drone, status),
+      serviceCount: services.length,
+      runningServiceCount: countRunning(services),
+    },
+    video: {
+      state: liveness === "offline" ? "offline" : liveness === "live" && whepUrl ? "live" : "unavailable",
+      whepUrl,
+    },
+    // A stale or offline node's last snapshot is not a current reading:
+    // armed state, battery, mode and position show as unknown until the
+    // node is heard from again.
+    telemetry: normalizeFleetTelemetry(liveness === "live" ? telemetry : undefined),
+  };
+}
+
+const LIVE_RANK: Record<CommandAgentLiveness, number> = { live: 0, stale: 1, offline: 2 };
+const VIDEO_RANK: Record<CommandAgentVideoState, number> = { live: 0, unavailable: 1, offline: 2 };
+
+export function useCommandAgentFleet(pairedDrones: FleetNodeEntry[]): CommandAgentSummary[] {
   const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
   const telemetryByDeviceId = useCommandFleetStore((s) => s.telemetryByDeviceId);
-  // Liveness, the video-state gate, and canStream all derive from Date.now()
-  // against each agent's lastSeen. Without a changing dependency the memo never
-  // re-runs, so a dead agent stays "live" with a streaming video tile. The 1Hz
-  // shared clock tick forces a re-derivation every second so liveness can
-  // transition live -> stale -> offline as time passes.
+  // Liveness and the video state derive from Date.now() against each agent's
+  // lastSeen. Without a changing dependency the memo never re-runs, so a dead
+  // agent stays "live". The 1Hz shared clock tick forces a re-derivation every
+  // second so liveness can go live -> stale -> offline as time passes.
   const tick = useClockTick();
 
   return useMemo(() => {
-    // Ground nodes whose downlink is already shown under a relayed drone, so
-    // their own video tile is suppressed below to keep the feed on screen once.
-    const funneledGsIds = groundStationsFunneledUnderDrone(
-      pairedDrones,
-      nodeStatuses,
-    );
-    const summaries = pairedDrones.map((drone): CommandAgentSummary => {
-      const status = nodeStatuses[drone.deviceId];
-      const telemetry = telemetryValue(
-        telemetryByDeviceId[drone.deviceId],
-        status,
+    const funneledGsIds = groundStationsFunneledUnderDrone(pairedDrones, nodeStatuses);
+    return pairedDrones
+      .map((drone) =>
+        summarizeAgent(
+          drone,
+          nodeStatuses[drone.deviceId],
+          telemetryByDeviceId[drone.deviceId],
+          funneledGsIds.has(drone.deviceId),
+        ),
+      )
+      .sort(
+        (a, b) =>
+          LIVE_RANK[a.liveness] - LIVE_RANK[b.liveness] ||
+          VIDEO_RANK[a.video.state] - VIDEO_RANK[b.video.state] ||
+          a.identity.name.localeCompare(b.identity.name),
       );
-      const lastSeen = nodeLastSeen(drone, status);
-      // The same answer the sidebar and the command gates read, so an offline
-      // row's dark cells and its disabled controls always agree.
-      const liveness: CommandAgentLiveness = selectNodeLiveness(drone._id, drone);
-      const profile = drone.profile ?? "drone";
-      const radio = status?.radio ? normalizeRadio(status.radio) : null;
-      // A ground station has no camera of its own — its video is the downlink
-      // it receives over the WFB radio, so it can only be flowing while that
-      // link is up. Gate the GS feed on the radio link state so a stale
-      // videoState="running" from the agent does not keep a dead feed on
-      // screen after the link drops. Only a link classified "up" carries
-      // frames: a transmitting-but-unproven link has confirmed no reception,
-      // so it has nothing to show, and a missing radio block has no link at
-      // all. The radio block reaches the cloud-relay path now that the
-      // heartbeat ingest forwards it. A drone streams its own camera over
-      // LAN/WebRTC independently of WFB, so it is never gated.
-      const radioLinkDown =
-        profile === "ground-station" &&
-        (radio == null || linkStateReach(radio.state) !== "up");
-      // The ground station's only video is the drone downlink it relays. When
-      // that same stream is funneled under the drone node, drop the ground
-      // station's own tile so the feed shows exactly once (under the drone). The
-      // ground station still reports it is relaying — it just loses the
-      // duplicate live tile.
-      const gsFeedFunneled =
-        profile === "ground-station" && funneledGsIds.has(drone.deviceId);
-      const whepUrl = radioLinkDown || gsFeedFunneled ? null : videoUrl(status);
-      const paused = pausedVideoIds.has(drone.deviceId);
-      const active = activeVideoIds.has(drone.deviceId);
-      const canStream =
-        !radioLinkDown && liveness === "live" && !!whepUrl && !paused;
-      // No reported video state is unknown; a URL alone proves no stream.
-      const agentVideoState = status?.videoState ?? "unknown";
-      const services = status?.services ?? [];
-
-      return {
-        identity: {
-          id: drone._id,
-          deviceId: drone.deviceId,
-          name: drone.name,
-          board: status?.boardName ?? drone.board,
-          tier: status?.boardTier ?? drone.tier,
-          version: status?.version ?? drone.agentVersion,
-          lastIp: status?.lastIp ?? drone.lastIp,
-        },
-        profile,
-        role: drone.role ?? null,
-        radio,
-        liveness,
-        lastSeen,
-        system: {
-          cpuPercent: status?.cpuPercent ?? null,
-          memoryPercent: status?.memoryPercent ?? null,
-          diskPercent: status?.diskPercent ?? null,
-          temperature: status?.temperature ?? null,
-          // The reachability verdict, not the raw fcConnected flag: the board
-          // cells and the per-node skill context judge the FC through it.
-          fcReachable: nodeFcReachable(drone, status),
-          serviceCount: services.length,
-          runningServiceCount: countRunning(services),
-        },
-        video: {
-          state:
-            liveness === "offline"
-              ? "offline"
-              : paused
-                ? "paused"
-                : canStream
-                  ? active
-                    ? "live"
-                    : "queued"
-                  : "unavailable",
-          agentState: agentVideoState,
-          whepUrl,
-          active,
-          queued: canStream && !active,
-        },
-        // A stale or offline node's last snapshot is not a current reading:
-        // armed state, battery, mode and position show as unknown until the
-        // node is heard from again.
-        telemetry: normalizeFleetTelemetry(liveness === "live" ? telemetry : undefined),
-      };
-    });
-
-    return summaries.sort((a, b) => {
-      const liveRank = { live: 0, stale: 1, offline: 2 };
-      const videoRank = { live: 0, queued: 1, paused: 2, unavailable: 3, offline: 4 };
-      return (
-        liveRank[a.liveness] - liveRank[b.liveness] ||
-        videoRank[a.video.state] - videoRank[b.video.state] ||
-        a.identity.name.localeCompare(b.identity.name)
-      );
-    });
-  }, [activeVideoIds, nodeStatuses, pairedDrones, pausedVideoIds, telemetryByDeviceId, tick]);
+    // summarizeAgent reads Date.now(); the clock tick is what re-derives it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodeStatuses, pairedDrones, telemetryByDeviceId, tick]);
 }
 
 export function formatCommandAge(ts: number | null): string {

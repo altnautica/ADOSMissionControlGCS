@@ -2,7 +2,10 @@
  * @module input/pilot-stream
  * @description The operator's link to the drone's flight pilot: one
  * `WS /api/v1/pilot/stream` per selected agent-connected drone, in the shared
- * client's frames (`./pilot-wire`). It carries stick `input` frames at 50 Hz,
+ * client's frames (`./pilot-wire`). A drone carried by a ground station is
+ * flown through the station's stream, and every frame names it; while it
+ * cannot be named with certainty no stream is open and every action answers
+ * with the reason. It carries stick `input` frames at 50 Hz,
  * `release` when the sticks stop, flight `action`s and the stick-session
  * handover, and it receives the pilot's state. The pairing key never reaches
  * the URL.
@@ -73,6 +76,8 @@ interface PilotLinkState {
   /** The drone this surface reaches through its agent (the bridge holds a
    * pilot stream for it, open or reconnecting), or null for a direct link. */
   agentFor: string | null;
+  /** Why nothing may be sent to `agentFor` (a refusal code), or null. */
+  blocked: string | null;
   /** Raw pilot state the stream pushed, handed to `onPilotState` subscribers. */
   set: (patch: Partial<Omit<PilotLinkState, "set">>) => void;
 }
@@ -84,6 +89,7 @@ export const usePilotLinkStore = create<PilotLinkState>((set) => ({
   framesSent: 0,
   controlMode: null,
   agentFor: null,
+  blocked: null,
   set: (patch) => set(patch),
 }));
 
@@ -158,6 +164,12 @@ export function sticksRouteToFc(droneId: string | null | undefined): boolean {
   return pilotStreamOpen(droneId) && s.controlMode === "fc_manual";
 }
 
+/** Why nothing may be sent to `droneId` (a refusal code), or null. */
+export function pilotStreamBlock(droneId: string | null | undefined): string | null {
+  const s = usePilotLinkStore.getState();
+  return droneId && s.agentFor === droneId ? s.blocked : null;
+}
+
 /** Send one stick frame. `axes` already carry deadzone and mode mapping. */
 export function sendPilotInput(axes: PilotAxes, buttons: number): boolean {
   const ok = pilot.input(axes, buttons);
@@ -228,14 +240,28 @@ export interface PilotStreamConnection {
 }
 
 /** Open the pilot stream for one drone. Closing releases the sticks and
- *  says `bye` first. */
+ *  says `bye` first. `deviceId` names the drone on a ground station's stream;
+ *  with `blocked` nothing is opened, and the reason answers every action. */
 export function connectPilotStream(opts: {
   droneId: string;
   agentUrl: string;
   apiKey: string | null;
+  deviceId?: string | null;
+  blocked?: string | null;
 }): PilotStreamConnection {
-  const { droneId, agentUrl, apiKey } = opts;
+  const { droneId, agentUrl, apiKey, deviceId = null, blocked = null } = opts;
   if (typeof window === "undefined" || !agentUrl) return { close: () => {} };
+  pilot.target = deviceId;
+  pilot.blocked = blocked;
+  if (blocked !== null) {
+    usePilotLinkStore.getState().set({ agentFor: droneId, controlMode: null, blocked });
+    return {
+      close: () => {
+        pilot.blocked = null;
+        usePilotLinkStore.getState().set({ agentFor: null, blocked: null });
+      },
+    };
+  }
   const ctx: RequestContext = { baseUrl: agentUrl, apiKey };
   const url = agentUrl.replace(/^http/, "ws") + PILOT_STREAM_PATH;
   let socket: WebSocket | null = null;
@@ -294,6 +320,7 @@ export function connectPilotStream(opts: {
         connected: live,
         ...(live ? {} : { streaming: false, controlMode: null }),
       });
+      if (live) pilot.subscribe();
       if (!live) pilot.failPending(PILOT_CLOSED);
     },
   });
@@ -315,6 +342,7 @@ export function connectPilotStream(opts: {
       hb.stop();
       if (heartbeat === hb) heartbeat = null;
       leaveState = null;
+      pilot.target = null;
       pilot.failPending(PILOT_CLOSED);
       teardown();
       socket = null;

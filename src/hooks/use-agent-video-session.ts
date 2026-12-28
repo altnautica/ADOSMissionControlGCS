@@ -9,9 +9,10 @@
  * @license GPL-3.0-only
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { createPlaybackMeter, NO_PLAYBACK_STATS, type PlaybackStats } from "@/lib/video/playback-stats";
 import { createWhepPlayer } from "@/lib/video/whep-player";
-import type { VideoFeedState, VideoTransport } from "@/lib/video/webrtc/video-transport";
+import type { VideoFeedState } from "@/lib/video/webrtc/video-transport";
 
 /** `frozen`: the last frame is still on screen but no new one arrives. */
 export type AgentVideoSessionState = "idle" | "connecting" | "connected" | "frozen" | "failed";
@@ -23,20 +24,11 @@ const SESSION_STATE: Record<VideoFeedState, AgentVideoSessionState> = {
   failed: "failed",
 };
 
-interface AgentVideoSessionStats {
-  fps: number;
-  bitrateKbps: number;
-}
-
 interface AgentVideoSessionResult {
   state: AgentVideoSessionState;
   error: string | null;
-  stats: AgentVideoSessionStats;
-  /** Dial again now instead of waiting for the next automatic attempt. */
-  retry: () => void;
+  stats: PlaybackStats;
 }
-
-const EMPTY_STATS: AgentVideoSessionStats = { fps: 0, bitrateKbps: 0 };
 
 export function useAgentVideoSession({
   whepUrl,
@@ -52,8 +44,7 @@ export function useAgentVideoSession({
 }): AgentVideoSessionResult {
   const [state, setState] = useState<AgentVideoSessionState>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [stats, setStats] = useState<AgentVideoSessionStats>(EMPTY_STATS);
-  const playerRef = useRef<VideoTransport | null>(null);
+  const [stats, setStats] = useState<PlaybackStats>(NO_PLAYBACK_STATS);
 
   useEffect(() => {
     if (!enabled || !whepUrl || !videoEl) {
@@ -61,6 +52,7 @@ export function useAgentVideoSession({
       setError(null);
       return;
     }
+    const meter = createPlaybackMeter();
     const player = createWhepPlayer({
       whepUrl,
       apiKey,
@@ -68,26 +60,13 @@ export function useAgentVideoSession({
       onChange: (feed) => {
         setState(SESSION_STATE[feed.state]);
         setError(feed.error);
-        if (feed.state === "failed") setStats(EMPTY_STATS);
+        if (feed.state === "failed") setStats(NO_PLAYBACK_STATS);
       },
-      onStats: (rates) =>
-        setStats(
-          rates
-            ? { fps: Math.round(rates.decodedFps ?? 0), bitrateKbps: Math.round(rates.kbps ?? 0) }
-            : EMPTY_STATS,
-        ),
+      onStats: (sample) => setStats(meter(sample)),
     });
-    playerRef.current = player;
     player.start();
-    return () => {
-      playerRef.current = null;
-      player.stop();
-    };
+    return () => player.stop();
   }, [apiKey, enabled, videoEl, whepUrl]);
 
-  const retry = useCallback(() => {
-    playerRef.current?.stop();
-    playerRef.current?.start();
-  }, []);
-  return { state, error, stats, retry };
+  return { state, error, stats };
 }

@@ -196,6 +196,10 @@ interface VideoStoreState {
   // so the bump acts as a one-way "tear down and reconnect" edge.
   videoStallSignal: number;
   signalVideoStall: () => void;
+  /** The last stall that waited for its stream to come back and is redialled
+   *  now, by every surface of the session together. */
+  redialledVideoStall: number;
+  redialVideoStall: (signal: number) => void;
 
   /**
    * The live receive path has stopped delivering while still installed, or
@@ -284,6 +288,7 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
   },
 
   videoStallSignal: 0,
+  redialledVideoStall: 0,
 
   degradedReason: null,
   degradedSince: null,
@@ -336,6 +341,7 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
       },
     }),
   signalVideoStall: () => set((prev) => ({ videoStallSignal: prev.videoStallSignal + 1 })),
+  redialVideoStall: (redialledVideoStall) => set({ redialledVideoStall }),
   setVideoDegraded: (reason) =>
     set((prev) => {
       // Re-asserting the same reason must not restamp `degradedSince`: the

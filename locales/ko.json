@@ -619,7 +619,12 @@
     "docs": "문서",
     "flashTool": "플래시 도구",
     "settings": "설정",
-    "noAlerts": "대기 중인 경고 없음"
+    "noAlerts": "대기 중인 경고 없음",
+    "localStation": {
+      "found": "이 컴퓨터에서 지상국이 실행 중입니다: {name}",
+      "connect": "이 컴퓨터의 지상국에 연결",
+      "dismiss": "다시 제안하지 않기"
+    }
   },
   "configNav": {
     "title": "설정",
@@ -950,7 +955,7 @@
       "columnBattery": "배터리",
       "columnRssi": "RSSI",
       "columnBeaconAge": "비컨",
-      "columnHero": "히어로",
+      "columnFocus": "포커스",
       "columnActions": "동작",
       "selectAll": "보이는 슬롯 모두 선택",
       "selectSlot": "슬롯 {slot} 선택",
@@ -973,11 +978,13 @@
         "unknown": "알 수 없음: 지상국 응답 없음"
       }
     },
-    "hero": {
-      "make": "히어로로 지정",
-      "current": "히어로 — 최대 화질 영상",
-      "unavailable": "도달 가능한 지상국 없음",
-      "failed": "히어로를 설정할 수 없음: {reason}"
+    "focus": {
+      "take": "최고 화질로 보기",
+      "asking": "지상국에 요청하는 중…",
+      "on": "최고 화질입니다. 클릭하면 해제됩니다.",
+      "elsewhere": "다른 시청자가 최고 화질로 보고 있습니다. 클릭하면 여기서도 유지합니다.",
+      "refused": "최고 화질이 아님: {reason}",
+      "unavailable": "연결할 수 있는 지상국이 없습니다"
     },
     "map": {
       "title": "위치",
@@ -992,12 +999,9 @@
     },
     "video": {
       "title": "영상",
-      "heroIs": "히어로: {name} (슬롯 {slot})",
-      "noHero": "선택된 히어로 없음.",
-      "connectToHero": "히어로에 연결",
-      "showingConnected": "히어로가 아니라 이 세션이 연결된 기체를 표시 중입니다.",
-      "pickHeroHint": "히어로를 지정하면 한 기체에 최대 화질 영상 대역을 할당합니다.",
-      "open": "열기"
+      "showingConnected": "이 세션이 연결된 드론을 표시하고 있습니다.",
+      "open": "열기",
+      "inFocus": "{count, plural, =0 {포커스 중인 드론 없음} other {드론 #대 포커스 중}}"
     },
     "gsSilent": {
       "title": "지상국 응답 없음",
@@ -1731,6 +1735,8 @@
     "tierHint_unknown": "이 에이전트는 아직 실행 계층을 보고하지 않습니다.",
     "acceleratorPresent": "이 노드에는 {tops} TOPS 가속기가 있어 검출기를 직접 실행할 수 있습니다.",
     "acceleratorNone": "이 노드에는 가속기가 없습니다. 워크스테이션에서 검출기를 실행하세요.",
+    "acceleratorIdle": "이 노드의 가속기가 작동하고 있지 않습니다.",
+    "acceleratorIdleReason": "이유: {reason}",
     "offloadTargetActive": "현재 {target}(으)로 오프로드 중입니다.",
     "perceptionSession": "인식 세션",
     "sessionState_opening": "여는 중",
@@ -1802,6 +1808,7 @@
       "runtimes": {
         "onnx": "ONNX (CPU, 범용)",
         "rknn": "RKNN (Rockchip NPU)",
+        "hailo": "Hailo (AI HAT)",
         "tflite": "TFLite"
       },
       "width": "입력 너비",
@@ -1917,7 +1924,8 @@
       "hotspotApAppliedNotPersisted": "실행 중인 액세스 포인트에 적용되었지만 노드 구성에는 저장되지 않았습니다. 다음 재시작 시 이전 값으로 돌아갑니다.",
       "hotspotChannelRange": "1~13 사이의 채널을 입력하세요.",
       "hotspotPasswordLength": "암호는 8~63자여야 합니다.",
-      "hotspotPasswordCharset": "암호에는 출력 가능한 ASCII 문자만 사용할 수 있습니다."
+      "hotspotPasswordCharset": "암호에는 출력 가능한 ASCII 문자만 사용할 수 있습니다.",
+      "edgeSpaces": "처음이나 끝에 공백을 쓸 수 없습니다."
     },
     "advanced": {
       "title": "고급",
@@ -2478,6 +2486,22 @@
       "label": "설정 검색",
       "clear": "검색 지우기",
       "none": "일치하는 항목이 없습니다."
+    },
+    "fleetPolicy": {
+      "title": "플릿 영상",
+      "blurb": "이 지상국이 드론 영상에 핫스팟을 나누어 쓰는 방식입니다.",
+      "qualityTitle": "화질",
+      "gridTierLabel": "포커스하지 않은 화질",
+      "gridTierHint": "모든 드론이 항상 보내는 영상입니다. 포커스한 드론은 최고 화질 영상도 보냅니다.",
+      "maxFocusLabel": "동시에 포커스할 드론 수",
+      "maxFocusHint": "하나를 더 포커스하면 가장 오래 포커스한 드론의 자리를 대신합니다.",
+      "busyTitle": "혼잡한 채널",
+      "busyHelp": "지상국은 혼잡한 핫스팟의 화질을 낮추고 채널이 한산해지면 다시 높입니다. 포커스한 드론의 화질은 유지됩니다.",
+      "busyHighLabel": "화질을 낮추는 기준",
+      "busyHighHint": "5초 동안 이 값보다 혼잡하면 포커스하지 않은 드론의 화질이 한 단계 내려갑니다.",
+      "busyLowLabel": "화질을 높이는 기준",
+      "busyLowHint": "30초 동안 이 값보다 한산하면 화질이 한 단계 올라갑니다.",
+      "busyCrossed": "아래쪽 기준은 위쪽 기준보다 낮아야 합니다."
     }
   },
   "dronePlugins": {
@@ -2647,7 +2671,8 @@
         "peripherals": "주변기기",
         "meshAndRx": "메시 & RX",
         "gnss": "GNSS",
-        "lora": "LoRa"
+        "lora": "LoRa",
+        "links": "링크"
       },
       "demoMode": {
         "title": "데모 데이터는 지상국 컨트롤에서 사용할 수 없습니다",
@@ -2893,6 +2918,7 @@
       "lastHeartbeat": "마지막 하트비트",
       "npu": "NPU {tops} TOPS {runtime}",
       "npuNone": "NPU 없음",
+      "npuUnrated": "NPU",
       "radioModule": {
         "label": "무선 모듈: {source}",
         "prebuilt": "사전 빌드됨",
@@ -3173,14 +3199,9 @@
           "stalled": "지상국이 드론의 무선에서 영상을 수신하지 못합니다.",
           "unknown": "지상국이 무선 수신기를 읽지 못했습니다."
         },
-        "decode_to_fanout": {
-          "label": "영상 서버로 전달",
-          "stalled": "영상이 무선으로 도착하지만 지상국이 전달하지 않습니다.",
-          "unknown": "지상국이 수신한 영상이 전달되는지 확인하지 못했습니다."
-        },
-        "fanout_to_served": {
+        "decode_to_served": {
           "label": "영상 서버",
-          "stalled": "지상국이 영상을 수신하지만 영상 서버가 내보내지 않습니다.",
+          "stalled": "영상이 무선으로 도착하지만 지상국의 영상 서버가 전달하지 않습니다.",
           "unknown": "지상국이 영상이 영상 서버에 도달하는지 확인하지 못했습니다."
         },
         "other": {
@@ -6423,6 +6444,7 @@
         "title": "페어링",
         "statusPaired": "{peer}와(과) 페어링됨",
         "statusUnpaired": "페어링 안 됨",
+        "statusAwaitingDrone": "준비됨, 아직 드론 없음",
         "statusAutoArmed": "자동 페어링 대기",
         "fingerprintLabel": "지문",
         "pairedAtLabel": "페어링됨",
@@ -6678,6 +6700,10 @@
         "roleSelect": "역할",
         "roleRestart": "저장했습니다. 적용하려면 무선 서비스를 다시 시작하세요.",
         "roleFailed": "역할을 저장하지 못했습니다.",
+        "groupSelect": "무선 그룹",
+        "groupAuto": "자동",
+        "groupBadge": "그룹 {group}",
+        "groupFailed": "무선 그룹을 저장하지 못했습니다.",
         "txBadge": "TX",
         "antenna": "안테나",
         "notReported": "보고되지 않음",
@@ -6740,6 +6766,7 @@
     "connectionRisk": {
       "apTitle": "액세스 포인트 변경 사항을 적용할까요?",
       "apMessage": "액세스 포인트가 새 설정으로 재시작됩니다. 연결된 모든 클라이언트의 연결이 끊기며 다시 연결되지 않을 수 있습니다. 이 컴퓨터도 이 액세스 포인트로 연결되어 있다면 마찬가지입니다.",
+      "apDrones": "이름이나 암호를 바꾸면 이미 참여한 드론은 핫스팟에 연결할 수 없습니다. 드론마다 새 참여 파일이 필요합니다.",
       "apConfirm": "적용 후 AP 재시작",
       "modemDisableTitle": "셀룰러 모뎀을 비활성화할까요?",
       "modemDisableMessage": "셀룰러가 이 지상국의 유일한 업링크인 경우 모뎀을 비활성화하면 원격 연결이 끊깁니다. 누군가 현장에서 다시 활성화할 때까지 연결할 수 없습니다.",
@@ -6765,7 +6792,12 @@
       "leave": "연결 해제",
       "clients": "{count, plural, other {클라이언트 #개}}",
       "enabled": "활성화됨",
-      "standingDown": "액세스 포인트가 일시 중지되었습니다. 이 노드에는 Wi-Fi 무선 장치가 하나뿐이며 현재 네트워크 연결에 사용 중입니다."
+      "standingDown": "액세스 포인트가 일시 중지되었습니다. 이 노드에는 Wi-Fi 무선 장치가 하나뿐이며 현재 네트워크 연결에 사용 중입니다.",
+      "radio": "무선 장치 {id}",
+      "radioDown": "송출 중이 아님",
+      "width": "채널 폭",
+      "standard": "Wi-Fi 표준",
+      "maxClients": "최대 클라이언트 수"
     },
     "cellularSection": {
       "enabled": "사용",
@@ -7334,8 +7366,7 @@
     }
   },
   "commandFleet": {
-    "title": "에이전트 개요",
-    "subtitle": "페어링된 모든 Drone Agent의 실시간 영상과 간단한 텔레메트리입니다.",
+    "title": "비디오 월",
     "total": "전체",
     "live": "실시간",
     "stale": "오래됨",
@@ -7351,14 +7382,12 @@
       "fc": "비행 컨트롤러",
       "gpu": "컴퓨트"
     },
-    "feedBudget": "영상 {active}/{max}개 활성",
     "noAgentsTitle": "페어링된 에이전트 없음",
     "noAgentsBody": "Drone Agent를 페어링하면 여기에 전체 기체의 영상과 텔레메트리가 표시됩니다.",
     "pairAgent": "노드 추가",
     "noFilterMatches": "이 필터와 일치하는 에이전트가 없습니다.",
     "connecting": "연결 중",
     "videoFailed": "영상 실패",
-    "queued": "대기 중",
     "paused": "일시정지됨",
     "noVideo": "영상 없음",
     "fcOff": "FC 꺼짐",
@@ -7370,7 +7399,6 @@
     "resume": "영상 재개",
     "retry": "영상 다시 시도",
     "open": "에이전트 상세 열기",
-    "unknownBoard": "알 수 없는 보드",
     "battery": "배터리",
     "gps": "GPS",
     "alt": "고도",
@@ -7380,8 +7408,6 @@
     "temp": "온도",
     "video": "비디오",
     "unavailable": "사용할 수 없음",
-    "profileDrone": "드론",
-    "profileGround": "지상",
     "roleDirect": "직접",
     "roleRelay": "중계",
     "roleReceiver": "수신기",
@@ -7403,7 +7429,28 @@
     "noAttitude": "실시간 데이터 없음",
     "memory": "메모리",
     "cpuHistory": "CPU 기록",
-    "memoryHistory": "메모리 기록"
+    "memoryHistory": "메모리 기록",
+    "heldBack": "일시정지됨: 이 컴퓨터는 더 이상 디코딩할 수 없습니다",
+    "highQualityUnavailable": "고화질을 사용할 수 없음",
+    "decodingHardware": "하드웨어 디코딩",
+    "decodingSoftware": "소프트웨어 디코딩",
+    "decodingMixed": "하드웨어 및 소프트웨어 디코딩",
+    "pictureSize": "화면 크기",
+    "bitrate": "데이터 속도",
+    "frameAge": "프레임 경과 시간",
+    "bearerWifi": "WiFi",
+    "bearerRadio": "장거리 무선",
+    "bearerDirect": "직접 연결",
+    "shrink": "월로 돌아가기",
+    "layout": "월 배치",
+    "layoutAuto": "자동",
+    "previousPage": "이전 페이지",
+    "nextPage": "다음 페이지",
+    "playing": "{count}개 재생 중",
+    "heldCount": "{count}개 일시정지됨",
+    "wallHelp": "1~9 키로 이 페이지의 타일을 확대하고 Esc로 돌아갑니다. Enter 또는 더블 클릭으로 드론을 엽니다. Page Up과 Page Down으로 페이지를 넘깁니다.",
+    "highQualityRefused": "고화질을 사용할 수 없음: {reason}",
+    "pageOf": "{page} / {pages}"
   },
   "flashTool": {
     "ados": {
@@ -7818,7 +7865,17 @@
       "heardSecondsAgo": "{seconds}초 전 수신",
       "heardMinutesAgo": "{minutes}분 전 수신",
       "authorityFull": "이 지상 노드는 이 브라우저에 페어링되어 있으므로, 이 드론의 명령과 구성은 해당 노드의 중계 프록시 경로로 전달됩니다.",
-      "authorityNotPaired": "이 지상 노드는 이 브라우저에 페어링되어 있지 않아, 이 노드를 통해 이 드론에 아무것도 보낼 수 없습니다. 드론에 연결하려면 지상 노드를 페어링하세요."
+      "authorityNotPaired": "이 지상 노드는 이 브라우저에 페어링되어 있지 않아, 이 노드를 통해 이 드론에 아무것도 보낼 수 없습니다. 드론에 연결하려면 지상 노드를 페어링하세요.",
+      "select": {
+        "take": "지상국 조종을 이 드론으로 전환",
+        "current": "지상국 조종 대상",
+        "hint": "지상국의 조종석 화면, 조종기, 전면 패널이 이 드론을 따릅니다.",
+        "failed": "이 드론을 선택할 수 없습니다: {reason}",
+        "noAnswer": "지상국이 응답하지 않았습니다.",
+        "confirmTitle": "비행 중인 드론에서 조종을 해제할까요?",
+        "confirmBody": "지상국의 조종기가 시동이 걸린 드론을 조종하고 있습니다. 그 드론의 조종을 멈추고 {name}(으)로 전환합니다.",
+        "confirmGo": "{name}(으)로 전환"
+      }
     },
     "freshness": {
       "stale": "오래됨",
@@ -8758,14 +8815,14 @@
         "unreachable": "연결할 수 없음",
         "recheck": "다시 확인",
         "fleetBody": "아래 명령을 실행하거나 여기에서 드론을 직접 확인하세요:",
-        "summary": "드론 {total}대 중 {reachable}대 연결 가능"
+        "summary": "노드 {total}개 중 {reachable}개 연결 가능"
       },
       "pick": {
         "title": "드론 선택",
         "body": "LAN에서 이미 페어링한 드론을 선택하세요. 각 연결은 해당 드론의 페어링 키를 사용하므로 로그인이 필요 없고 클라우드를 거치지 않습니다.",
         "emptyTitle": "아직 페어링된 LAN 드론 없음",
         "emptyBody": "먼저 대시보드의 노드 추가 카드에서 드론을 페어링한 다음 이 설정을 다시 여세요. 페어링된 드론은 여기에 자동으로 표시됩니다.",
-        "allTitle": "내 드론 모두 제어({count})",
+        "allTitle": "내 노드 모두 제어({count})",
         "allBody": "서버가 페어링된 모든 드론을 제어합니다. 명령 하나면 되며 파일이나 선택이 필요 없습니다.",
         "someTitle": "특정 드론만 선택",
         "autoAdopt": "내 LAN의 새 드론도 자동으로 페어링",
@@ -9299,14 +9356,13 @@
     "confirm": "계속"
   },
   "nodeNotices": {
-    "sysidConflict": "항공기 두 대가 MAVLink 시스템 ID {id}을(를) 함께 사용합니다. ID {id}(으)로 보내는 명령은 차단됩니다. 한 항공기에 고유한 SYSID_THISMAV를 지정하고 재부팅하세요.",
+    "sysidConflict": "항공기 여러 대가 MAVLink 시스템 ID {id}을(를) 함께 사용합니다. Mission Control은 각 항공기를 계속 따로 제어합니다. 이 ID로 항공기를 지정하는 다른 프로그램은 거부됩니다.",
     "waitingIdentity": "기체 식별 정보 대기 중",
     "waitingIdentityDetail": "지상국이 아직 이 드론의 비행 컨트롤러 신호를 받지 못해 비행 링크를 열지 않았습니다.",
+    "noFleetTable": "이 지상국을 통한 비행 링크 없음",
+    "noFleetTableDetail": "이 지상국이 드론 목록을 제공하지 않아 비행 링크를 열지 않았습니다. 이 메시지가 계속 표시되면 지상국을 업데이트하세요.",
     "credentialPending": "이 지상국이 아직 드론에 중계 자격 증명을 전달하지 않았습니다. 전달할 때까지 중계 호출은 거부됩니다.",
     "credentialConflict": "이 드론은 다른 지상국의 중계 자격 증명을 가지고 있습니다. 그 지상국과 페어링을 해제할 때까지 중계 호출은 거부됩니다.",
-    "videoFollowsHero": "실시간 영상은 선택한 드론을 따라갑니다",
-    "showThisDrone": "이 드론 보기",
-    "showThisDroneFailed": "실시간 영상을 이 드론으로 전환하지 못했습니다: {reason}",
     "relayRefusal": {
       "expired": "드론이 중계 호출을 거부했습니다. 티켓이 만료되었습니다. 지상국과 드론의 시계가 일치하는지 확인하세요.",
       "clock_skew": "드론이 중계 호출을 거부했습니다. 지상국과 드론의 시계가 5분 넘게 차이 납니다.",
@@ -15494,5 +15550,141 @@
     "vtx_halfduplex": "단선 연결",
     "vtx_smartaudio_stopbits": "SmartAudio 정지 비트",
     "vtx_softserial_shortstop": "소프트 시리얼 짧은 정지 비트"
+  },
+  "fleetVideo": {
+    "connecting": "연결 중",
+    "noVideo": "영상 없음",
+    "frozen": "화면 정지, 재연결 중",
+    "mainUnavailable": "고화질을 사용할 수 없음",
+    "mainRefused": "고화질을 사용할 수 없음: {reason}",
+    "linkWifi": "Wi-Fi",
+    "linkRadio": "무선",
+    "linkNone": "링크 없음",
+    "tierMain": "고화질",
+    "tierGrid": "표준 화질",
+    "tierLow": "저화질",
+    "tierThumb": "미리보기 화질",
+    "looking": "드론 {id} 찾는 중",
+    "noStation": "여기의 Mission Control과 페어링된 지상국이 없습니다. 드론의 지상국을 페어링한 다음 이 창을 다시 여세요.",
+    "stationSilent": "지상국이 응답하지 않습니다. 전원이 켜져 있고 같은 네트워크에 있는지 확인하세요.",
+    "droneUnknown": "여기에 페어링된 지상국 중 드론 {id}을(를) 등록한 곳이 없습니다.",
+    "droneNoLink": "지상국이 이 드론에 연결할 수 없습니다. 전원이 켜져 있고 통신 범위 안에 있는지 확인하세요."
+  },
+  "fleetLinks": {
+    "title": "링크",
+    "help": "각 드론이 지금 이 지상국에 어떻게 연결되어 있는지 보여 줍니다. 모든 드론은 평소 영상을 항상 보내며, 포커스하면 일부 드론의 최고 화질 영상이 추가됩니다.",
+    "drones": "드론",
+    "inFocus": "포커스 중",
+    "ofMax": "{used} / {max}",
+    "hotspot": "핫스팟 {name}",
+    "group": "무선 그룹 {name}",
+    "channel": "채널 {channel}, {width} MHz",
+    "groupChannel": "채널 {channel}",
+    "places": "{max}자리 중 {taken}자리 사용",
+    "otherDevice": "다른 기기",
+    "busy": "채널 사용률",
+    "hotspotDown": "이 핫스팟이 작동하지 않습니다.",
+    "adapter": {
+      "rxtx": "{id} 송수신",
+      "rx": "{id} 수신",
+      "down": "{id} 작동하지 않음"
+    },
+    "column": {
+      "drone": "드론",
+      "link": "링크",
+      "signal": "신호",
+      "speed": "속도",
+      "loss": "손실",
+      "tier": "화질",
+      "video": "영상",
+      "boxes": "감지 상자",
+      "lastSeen": "마지막 확인",
+      "actions": "작업"
+    },
+    "wifiOn": "Wi-Fi {name}",
+    "radioOn": "무선 {name}",
+    "tierAuto": "자동",
+    "tierOf": "{name} 화질: {tier}",
+    "focus": "포커스",
+    "focusOn": "{name} 최고 화질",
+    "focusLost": "{name}의 포커스가 해제되었습니다.",
+    "moveTo": "{place}(으)로 이동",
+    "restartVideo": "영상 다시 시작",
+    "rename": "이름 바꾸기",
+    "remove": "제거",
+    "actionsFor": "{name} 작업",
+    "full": "{name}이(가) 가득 찼습니다.",
+    "noLinkReason": "{name}에 링크가 없습니다.",
+    "stationSilent": "지상국이 응답하지 않습니다.",
+    "ask": {
+      "move": {
+        "title": "{name}을(를) {place}(으)로 이동할까요?",
+        "message": "드론이 현재 핫스팟이나 무선 그룹을 떠나 다른 곳에 연결됩니다. 영상과 조종이 몇 초 동안 끊깁니다.",
+        "action": "이동"
+      },
+      "restart": {
+        "title": "{name}의 영상을 다시 시작할까요?",
+        "message": "화면이 몇 초 동안 사라집니다. 드론 조종에는 영향이 없습니다.",
+        "action": "영상 다시 시작"
+      },
+      "remove": {
+        "title": "{name}을(를) 이 지상국에서 제거할까요?",
+        "message": "드론이 플릿의 자리와 링크를 잃습니다. 다시 연결하려면 새 참여 파일이 필요합니다.",
+        "action": "제거"
+      },
+      "rebalance": {
+        "title": "핫스팟을 균등하게 다시 배분할까요?",
+        "message": "핫스팟마다 드론 수가 같아질 때까지 드론이 이동합니다. 이동하는 드론은 몇 초 동안 영상과 조종이 끊깁니다. 시동이 걸린 드론은 그대로 있습니다.",
+        "action": "다시 배분"
+      },
+      "removeUnheard": {
+        "title": "응답 없이 {name}을(를) 제거할까요?",
+        "message": "지상국이 드론에 연결할 수 없어 드론이 플릿의 무선 키를 계속 가지고 있습니다. 슬롯은 해제할 때까지 예약됩니다.",
+        "action": "그래도 제거"
+      },
+      "release": {
+        "title": "슬롯 {slot}을(를) 해제할까요?",
+        "message": "{name}은(는) 아직 플릿의 무선 키를 가지고 있습니다. 다른 드론이 이 슬롯을 쓰는 동안 돌아오면 두 드론이 한 명령에 함께 응답할 수 있습니다. 이전 드론을 다시 설정했거나 다시 돌아오지 않을 때만 해제하세요.",
+        "action": "슬롯 해제"
+      }
+    },
+    "moved": "{name}이(가) {place}(으)로 이동하고 있습니다.",
+    "restarted": "{name}의 영상을 다시 시작하고 있습니다.",
+    "removed": "{name}을(를) 제거했습니다.",
+    "renamed": "드론 이름이 {name}(으)로 바뀌었습니다.",
+    "rebalanced": "이동: {moved}. 시동이 걸려 있을 수 있어 그대로 둠: {skipped}.",
+    "failed": "지상국이 이 작업을 수행하지 않았습니다.",
+    "renameTitle": "{name} 이름 바꾸기",
+    "nameLabel": "이름",
+    "rebalance": "다시 배분",
+    "addDrones": "드론 추가",
+    "noTable": "지상국의 플릿 정보를 기다리고 있습니다. 계속 이 상태이면 지상국의 소프트웨어를 업데이트하세요.",
+    "stale": "지상국이 응답하지 않습니다. 마지막으로 받은 값입니다.",
+    "noDrones": "아직 드론이 없습니다. \"드론 추가\"에서 참여 파일을 만드세요.",
+    "notPaired": "이 지상국은 이 브라우저와 페어링되어 있지 않습니다. 플릿을 보려면 페어링하세요.",
+    "add": {
+      "title": "드론 추가",
+      "step": {
+        "copy": "{file}을(를) 드론 SD 카드의 부트 파티션에 복사하세요.",
+        "start": "카드를 드론에 넣고 전원을 켜세요. 파일 하나로 모든 드론에 쓸 수 있습니다.",
+        "watch": "드론이 스스로 연결되어 아래에 나타납니다."
+      },
+      "make": "참여 파일 만들기",
+      "makeAgain": "새 파일 만들기",
+      "replaces": "새 파일을 만들면 이전 파일은 쓸 수 없습니다. 이미 참여한 드론에는 영향이 없습니다.",
+      "secret": "파일에 핫스팟 비밀번호가 들어 있습니다. 본인의 드론에만 사용하세요.",
+      "revoke": "파일 취소",
+      "active": "{hours}시간 {minutes}분 남음, {max}회 중 {uses}회 사용",
+      "inactive": "지금 유효한 참여 파일이 없습니다.",
+      "usedUp": "사용 횟수를 모두 썼습니다. 드론을 더 추가하려면 새 파일을 만드세요.",
+      "waiting": "첫 드론을 기다리고 있습니다.",
+      "joined": "참여함",
+      "slot": "슬롯 {slot}"
+    },
+    "moving": "{name}이(가) 무선 그룹을 변경하는 중입니다.",
+    "removedUnconfirmed": "{name}을(를) 제거했지만 슬롯은 계속 예약됩니다: {reason}",
+    "released": "슬롯 {slot}이(가) 다시 비었습니다.",
+    "reservedTitle": "제거됨, 확인되지 않음",
+    "reservedHelp": "이 드론들은 이탈을 확인하지 않았습니다. 아직 플릿의 무선 키를 가지고 있어 슬롯을 다른 드론에 주지 않습니다."
   }
 }

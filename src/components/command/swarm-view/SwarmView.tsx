@@ -18,7 +18,7 @@
  *   3. the slot selection; fleet-wide actions take the part of it the active
  *      severity chip shows;
  *   4. the severity chip currently narrowing the board;
- *   5. the one hero request state the table and the video rail share.
+ *   5. the drones in focus, which the table and the video rail share.
  *
  * When the ground station feeding the board stops answering, a banner says so
  * once for the whole fleet, and silent slots read `unknown` rather than
@@ -46,12 +46,13 @@ import {
   selectSwarmRows,
   selectSwarmFleetSlots,
 } from "@/stores/swarm-beacon-store";
+import { useFleetMembersWatch } from "@/stores/ground-station/fleet-members-store";
 import { SwarmSeverityStrip } from "./SwarmSeverityStrip";
 import { SwarmActionBar } from "./SwarmActionBar";
 import { SwarmBoardTable } from "./SwarmBoardTable";
 import { SwarmFleetMap } from "./SwarmFleetMap";
 import { SwarmVideoRail } from "./SwarmVideoRail";
-import { useFleetHero } from "./use-fleet-hero";
+import { useSwarmFocus } from "./use-swarm-focus";
 import { swarmSourceSilent, type SwarmSeverityId } from "./swarm-rows";
 
 export interface SwarmViewProps {
@@ -74,7 +75,8 @@ export function SwarmView({
   const fleetSlots = useSwarmBeaconStore(selectSwarmFleetSlots);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [activeFilter, setActiveFilter] = useState<SwarmSeverityId | null>(null);
-  const hero = useFleetHero();
+  const focus = useSwarmFocus();
+  useFleetMembersWatch();
   const lastAnswerMs = useSwarmBeaconStore((s) => s.lastUpdatedMs);
   useClockTick();
   const now = useClockStore((s) => s.now);
@@ -203,7 +205,7 @@ export function SwarmView({
               onOpenAgent={onOpenAgent}
               laneOptions={laneOptions}
               activeFilter={activeFilter}
-              hero={hero}
+              focus={focus}
             />
           </div>
 
@@ -220,7 +222,7 @@ export function SwarmView({
           rows={rows}
           nodesBySlot={nodesBySlot}
           onOpenAgent={onOpenAgent}
-          hero={hero}
+          focus={focus}
         />
       </Page>
     </div>

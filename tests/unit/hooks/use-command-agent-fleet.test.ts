@@ -3,7 +3,7 @@
  *
  * A ground station receives its video downlink over the WFB radio, so when
  * the radio link is not connected no video can be flowing. The hook must not
- * report the video state as "live"/"queued" (and must not produce a WHEP URL)
+ * report the video state as "live" (and must not produce a WHEP URL)
  * for a ground station whose radio link is down, even if a stale videoState
  * arrives from the agent. A drone streams its own camera independently of the
  * WFB radio and must never be gated by this rule.
@@ -76,21 +76,15 @@ describe("useCommandAgentFleet — ground-station video guard", () => {
       }),
     ]);
 
-    // The UI has the tile "active" (in the active set). The guard must
-    // still refuse to mark the link as streamable.
     const { result } = renderHook(() =>
-      useCommandAgentFleet([drone], new Set(["gs-1"]), new Set()),
+      useCommandAgentFleet([drone]),
     );
 
     const agent = result.current.find((a) => a.identity.deviceId === "gs-1");
     expect(agent).toBeDefined();
     expect(agent!.radio?.state).toBe("disconnected");
-    // Video must be neither live nor queued, and no WHEP URL is produced.
-    expect(agent!.video.state).not.toBe("live");
-    expect(agent!.video.state).not.toBe("queued");
     expect(agent!.video.state).toBe("unavailable");
     expect(agent!.video.whepUrl).toBeNull();
-    expect(agent!.video.queued).toBe(false);
   });
 
   it("reports video as live for a ground station when the radio link is connected", () => {
@@ -110,7 +104,7 @@ describe("useCommandAgentFleet — ground-station video guard", () => {
     ]);
 
     const { result } = renderHook(() =>
-      useCommandAgentFleet([drone], new Set(["gs-2"]), new Set()),
+      useCommandAgentFleet([drone]),
     );
 
     const agent = result.current.find((a) => a.identity.deviceId === "gs-2");
@@ -138,7 +132,7 @@ describe("useCommandAgentFleet — ground-station video guard", () => {
     ]);
 
     const { result } = renderHook(() =>
-      useCommandAgentFleet([drone], new Set(["drone-1"]), new Set()),
+      useCommandAgentFleet([drone]),
     );
 
     const agent = result.current.find((a) => a.identity.deviceId === "drone-1");
@@ -163,7 +157,7 @@ describe("useCommandAgentFleet — ground-station video guard", () => {
     ]);
 
     const { result } = renderHook(() =>
-      useCommandAgentFleet([drone], new Set(["drone-2"]), new Set()),
+      useCommandAgentFleet([drone]),
     );
 
     const agent = result.current.find((a) => a.identity.deviceId === "drone-2");
@@ -182,7 +176,7 @@ describe("useCommandAgentFleet — telemetry of a silent node", () => {
     seed([makeStatus({ deviceId: "d-off", updatedAt: heardAt, telemetry })]);
 
     const { result } = renderHook(() =>
-      useCommandAgentFleet([node], new Set(), new Set()),
+      useCommandAgentFleet([node]),
     );
     const agent = result.current[0];
     expect(agent.liveness).toBe("offline");
@@ -196,7 +190,7 @@ describe("useCommandAgentFleet — telemetry of a silent node", () => {
     seed([makeStatus({ deviceId: "d-live", telemetry })]);
 
     const { result } = renderHook(() =>
-      useCommandAgentFleet([node], new Set(), new Set()),
+      useCommandAgentFleet([node]),
     );
     const agent = result.current[0];
     expect(agent.liveness).toBe("live");
@@ -305,7 +299,7 @@ describe("useCommandAgentFleet — funneled-feed dedup", () => {
     ]);
 
     const { result } = renderHook(() =>
-      useCommandAgentFleet([gs, drone], new Set(), new Set()),
+      useCommandAgentFleet([gs, drone]),
     );
 
     const gsAgent = result.current.find((a) => a.identity.deviceId === "gs-1");
@@ -331,7 +325,7 @@ describe("useCommandAgentFleet — funneled-feed dedup", () => {
     ]);
 
     const { result } = renderHook(() =>
-      useCommandAgentFleet([gs], new Set(), new Set()),
+      useCommandAgentFleet([gs]),
     );
 
     const gsAgent = result.current.find((a) => a.identity.deviceId === "gs-1");

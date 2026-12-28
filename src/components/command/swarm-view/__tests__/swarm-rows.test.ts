@@ -60,7 +60,6 @@ function beacon(slot: number, over: Partial<SwarmBeaconRow> = {}): SwarmBeaconRo
     guided: false,
     emergency: false,
     gpsOk: true,
-    hero: false,
     modePrecedence: "hold",
     ageMs: 120,
     rssiDbm: -48,

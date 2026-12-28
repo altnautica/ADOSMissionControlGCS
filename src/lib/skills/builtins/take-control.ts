@@ -8,7 +8,8 @@
  * @license GPL-3.0-only
  */
 
-import { pilotStreamOpen } from "@/lib/input/pilot-stream";
+import { refusalText } from "@/lib/hud/refusal";
+import { pilotStreamBlock, pilotStreamOpen } from "@/lib/input/pilot-stream";
 import type { Skill } from "../types";
 import { disabledIfNoLink, disabledInFailsafe, pilotActionResult, REASON } from "./_shared";
 
@@ -25,6 +26,8 @@ export const takeControlSkill: Skill = {
     if (noLink) return noLink;
     // Any control mode: taking control from the FC (owner fc_mode) is the
     // handover from a traditional start.
+    const blocked = pilotStreamBlock(ctx.droneId);
+    if (blocked !== null) return { kind: "disabled", reason: refusalText(blocked) };
     if (!pilotStreamOpen(ctx.droneId)) return { kind: "disabled", reason: REASON.noPilot };
     if (ctx.armState === "disarmed") return { kind: "disabled", reason: REASON.notArmed };
     return disabledInFailsafe(ctx) ?? { kind: "idle" };

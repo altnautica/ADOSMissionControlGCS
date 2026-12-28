@@ -13,6 +13,11 @@
  * singleton wins when it knows anything; otherwise the funnelled row fills in
  * both the URL and the reported state.
  *
+ * A drone in a ground station's fleet plays from that station alone: the
+ * station serves each drone's streams under names of their own (`fleet`), and
+ * what the drone's agent advertises through the relay names paths only the
+ * drone itself serves. A drone paired directly keeps its own feed.
+ *
  * The reported state feeds the connection gates in
  * {@link useSingletonAgentVideo}: a surface that resolved a funnelled feed
  * must hand the same resolved state to the retry and stall gates, or a
@@ -21,9 +26,21 @@
  * @license GPL-3.0-only
  */
 
+import { useMemo } from "react";
 import { useVideoStore } from "@/stores/video-store";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
+import { useFleetMember } from "@/stores/ground-station/fleet-members-store";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
+import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { resolveAgentVideoUrl } from "@/lib/agent/video-url";
+import type { RequestContext } from "@/lib/api/ground-station/request";
+import { stationStreams, type FleetStreams } from "@/lib/video/fleet-whep-url";
+
+/** A drone's streams at the ground station that carries it. */
+export interface FleetVideoSource extends FleetStreams {
+  deviceId: string;
+  ctx: RequestContext;
+}
 
 export interface ResolvedAgentVideo {
   /** URL to dial: the singleton agent URL, else the funnelled one. */
@@ -35,15 +52,30 @@ export interface ResolvedAgentVideo {
   relayed: boolean;
   /** The agent's reported video state for the resolved source. */
   videoState: string;
+  /** Set for a drone whose ground station streams it. */
+  fleet: FleetVideoSource | null;
+}
+
+function useFleetVideoSource(deviceId: string | null): FleetVideoSource | null {
+  const paired = useLocalNodesStore((s) => s.nodes.some((n) => n.deviceId === deviceId));
+  const row = useFleetMember(paired ? null : deviceId);
+  const streams = row && stationStreams(row.ctx, row.member);
+  const ctx = streams ? row.ctx : null;
+  const grid = streams?.grid ?? null;
+  const main = streams?.main ?? null;
+  // The row changes with every poll; the source only with where it plays from.
+  return useMemo(() => (deviceId && ctx ? { deviceId, ctx, grid, main } : null), [deviceId, ctx, grid, main]);
 }
 
 /**
- * @param deviceId the node whose fleet-status row may carry a funnelled feed;
- *   null or undefined disables the fallback.
+ * @param nodeId the node (its node id or device id) whose fleet row may carry
+ *   the feed; null or undefined disables both fallbacks.
  */
 export function useResolvedAgentVideo(
-  deviceId: string | null | undefined,
+  nodeId: string | null | undefined,
 ): ResolvedAgentVideo {
+  const deviceId = deviceIdFromNodeId(nodeId) ?? nodeId ?? null;
+  const fleet = useFleetVideoSource(deviceId);
   const singletonWhepUrl = useVideoStore((s) => s.agentWhepUrl);
   const singletonVideoState = useVideoStore((s) => s.agentVideoState);
   const nodeStatus = useCommandFleetStore((s) =>
@@ -59,10 +91,15 @@ export function useResolvedAgentVideo(
   const relayed =
     singletonWhepUrl === null &&
     (!singletonKnows || (singletonVideoState === "running" && funneledWhepUrl !== null));
+  if (fleet) {
+    const whepUrl = fleet.grid ?? fleet.main;
+    return { whepUrl, funneledWhepUrl: whepUrl, relayed: true, videoState: whepUrl ? "running" : "stopped", fleet };
+  }
   return {
     whepUrl: singletonWhepUrl ?? (relayed ? funneledWhepUrl : null),
     funneledWhepUrl,
     relayed,
     videoState,
+    fleet,
   };
 }

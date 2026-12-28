@@ -15,6 +15,11 @@
  * drone's own address with its pairing key, else its ground station's relay; a
  * drone with neither reports `no-link` and holds nothing.
  *
+ * A drone a paired ground station lists needs no detection request: the station
+ * holds that lease for its whole fleet while its detection socket is open, and
+ * the view opens the socket by being listed in `detection-watch-store`. Depth
+ * and surfaces are still leased from here.
+ *
  * @license GPL-3.0-only
  */
 
@@ -25,6 +30,7 @@ import {
   visionClientForReach,
   type NodeAgentReach,
 } from "@/lib/plugins/node-agent-reach";
+import { memberOf } from "@/stores/ground-station/fleet-members-store";
 
 /** Lease renewal period. */
 export const DEMAND_RENEW_MS = 2000;
@@ -56,6 +62,8 @@ export const PRIMARY_CAMERA_ID = "main";
  *    Mission Control holds for this drone is stale;
  *  - `unsupported`: the agent has no demand endpoint (it detects on every
  *    captured camera without one);
+ *  - `station`: the drone's ground station holds the lease; whether the
+ *    detector runs shows only in the boxes that arrive;
  *  - `no-link`: no direct LAN link to the drone, so no lease can be held;
  *  - `error`: the last request failed (unreachable agent, engine down, any
  *    other refusal).
@@ -67,6 +75,7 @@ export type DetectionDemandStatus =
   | "rejected"
   | "unauthorized"
   | "unsupported"
+  | "station"
   | "no-link"
   | "error";
 
@@ -107,7 +116,12 @@ function setStatus(lease: Lease, status: DetectionDemandStatus): void {
 
 async function renew(lease: Lease): Promise<void> {
   if (leases.get(keyOf(lease)) !== lease) return;
-  const reach = resolveNodeAgentReach(deviceIdFromNodeId(lease.droneId) ?? lease.droneId);
+  const deviceId = deviceIdFromNodeId(lease.droneId) ?? lease.droneId;
+  if (lease.kind === "detection" && memberOf(deviceId)) {
+    setStatus(lease, "station");
+    return;
+  }
+  const reach = resolveNodeAgentReach(deviceId);
   if (!reach) {
     setStatus(lease, "no-link");
     return;

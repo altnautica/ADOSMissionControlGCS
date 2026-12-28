@@ -16,8 +16,11 @@ import type { LanStatusFull } from "./types";
 /** The identity reconciler's verdict, camelCased. */
 export interface FcIdentityVerdict {
   enabled: boolean | null;
-  /** `disabled` | `in_sync` | `deferred_armed` | `written` | `error`. */
+  /** `disabled` | `in_sync` | `deferred_armed` | `waiting` | `written` | `error` |
+   * `restart_waiting` | `restarting` | `restart_failed`. */
   outcome: string | null;
+  /** The outcome in the agent's words; null when there is nothing to know. */
+  note: string | null;
   wantedSystemId: number | null;
   currentSystemId: number | null;
 }
@@ -95,6 +98,7 @@ export function parseAgentDiagnostics(full: DiagnosticsSource): AgentDiagnostics
     ? {
         enabled: bool(identity.enabled),
         outcome: text(identity.outcome),
+        note: text(identity.note),
         wantedSystemId: int(identity.wanted_system_id),
         currentSystemId: int(identity.current_system_id),
       }
@@ -136,7 +140,11 @@ export const FC_IDENTITY_OUTCOME_COPY: Record<string, string> = {
   in_sync: "In sync with the fleet slot",
   deferred_armed: "Change deferred while armed",
   written: "Written; reboot the FC to apply",
+  waiting: "Waiting for the FC and its parameters",
   error: "The FC refused the write",
+  restart_waiting: "Written; waits to restart the FC",
+  restarting: "Restarting the FC to apply",
+  restart_failed: "Restarted; the FC kept its old id",
 };
 
 /** Operator copy for the injector arbitration mode. */

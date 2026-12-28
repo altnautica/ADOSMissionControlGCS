@@ -20,8 +20,9 @@ import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
 import { useUiStore } from "@/stores/ui-store";
-import { extractLinkedPeers } from "@/lib/agent/relayed-peers";
+import { carriedDrones } from "@/lib/agent/relayed-peers";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
+import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { useNodeRegistryStore, type NodeEntry } from "@/stores/node-registry";
 import { useNodePersonalizationStore } from "@/stores/node-personalization-store";
 
@@ -54,9 +55,10 @@ interface GroundStationCockpitProps {
 }
 
 export function GroundStationCockpit({ groundDeviceId }: GroundStationCockpitProps) {
+  const fleet = useFleetMembersStore((s) => (groundDeviceId ? s.byGround[groundDeviceId] : undefined));
   const peerDeviceId = useCommandFleetStore((s) =>
     groundDeviceId
-      ? (extractLinkedPeers(s.nodeStatuses[groundDeviceId])[0]?.deviceId ?? null)
+      ? (carriedDrones(s.nodeStatuses[groundDeviceId], fleet)[0]?.deviceId ?? null)
       : null,
   );
   const carriedNodeId = peerDeviceId ? nodeIdForDevice(peerDeviceId) : null;

@@ -619,7 +619,12 @@
     "docs": "Docs",
     "flashTool": "Herramienta de flasheo",
     "settings": "Ajustes",
-    "noAlerts": "No hay alertas pendientes"
+    "noAlerts": "No hay alertas pendientes",
+    "localStation": {
+      "found": "En este ordenador funciona una estación de tierra: {name}",
+      "connect": "Conectar con la estación de tierra de este ordenador",
+      "dismiss": "No volver a ofrecerlo"
+    }
   },
   "configNav": {
     "title": "Configuración",
@@ -950,7 +955,7 @@
       "columnBattery": "Batería",
       "columnRssi": "RSSI",
       "columnBeaconAge": "Baliza",
-      "columnHero": "Principal",
+      "columnFocus": "Foco",
       "columnActions": "Acciones",
       "selectAll": "Seleccionar todas las ranuras visibles",
       "selectSlot": "Seleccionar ranura {slot}",
@@ -973,11 +978,13 @@
         "unknown": "Desconocido: la estación terrestre no responde"
       }
     },
-    "hero": {
-      "make": "Designar hero",
-      "current": "Hero — vídeo a tasa completa",
-      "unavailable": "Ninguna estación terrestre alcanzable",
-      "failed": "No se pudo designar el hero: {reason}"
+    "focus": {
+      "take": "Mostrar en calidad completa",
+      "asking": "Preguntando a la estación de tierra…",
+      "on": "Calidad completa. Haz clic para soltarla.",
+      "elsewhere": "En calidad completa para otro espectador. Haz clic para mantenerla también.",
+      "refused": "No está en calidad completa: {reason}",
+      "unavailable": "No hay ninguna estación de tierra accesible"
     },
     "map": {
       "title": "Posiciones",
@@ -992,12 +999,9 @@
     },
     "video": {
       "title": "Vídeo",
-      "heroIs": "Hero: {name} (ranura {slot})",
-      "noHero": "Sin hero seleccionado.",
-      "connectToHero": "Conectar al hero",
-      "showingConnected": "Se muestra el dron al que está conectada esta sesión, no el hero.",
-      "pickHeroHint": "Elige un hero para dar a un dron todo el presupuesto de vídeo.",
-      "open": "Abrir"
+      "showingConnected": "Se muestra el dron al que está conectada esta sesión.",
+      "open": "Abrir",
+      "inFocus": "{count, plural, =0 {Ningún dron en foco} one {# dron en foco} other {# drones en foco}}"
     },
     "gsSilent": {
       "title": "La estación terrestre no responde",
@@ -1731,6 +1735,8 @@
     "tierHint_unknown": "Este agente aún no informa un nivel de ejecución.",
     "acceleratorPresent": "Este nodo tiene un acelerador de {tops} TOPS y puede ejecutar un detector por sí mismo.",
     "acceleratorNone": "Este nodo no tiene acelerador. Deje que una estación de trabajo ejecute el detector.",
+    "acceleratorIdle": "El acelerador de este nodo no está en funcionamiento.",
+    "acceleratorIdleReason": "Motivo: {reason}",
     "offloadTargetActive": "Delegando el proceso a {target}.",
     "perceptionSession": "Sesión de percepción",
     "sessionState_opening": "Abriendo",
@@ -1802,6 +1808,7 @@
       "runtimes": {
         "onnx": "ONNX (CPU, portátil)",
         "rknn": "RKNN (NPU de Rockchip)",
+        "hailo": "Hailo (AI HAT)",
         "tflite": "TFLite"
       },
       "width": "Ancho de entrada",
@@ -1917,7 +1924,8 @@
       "hotspotApAppliedNotPersisted": "Aplicado al punto de acceso en ejecución, pero no guardado en la configuración del nodo: se revierte en el próximo reinicio.",
       "hotspotChannelRange": "Ingrese un canal del 1 al 13.",
       "hotspotPasswordLength": "La contraseña debe tener entre 8 y 63 caracteres.",
-      "hotspotPasswordCharset": "La contraseña solo puede usar caracteres ASCII imprimibles."
+      "hotspotPasswordCharset": "La contraseña solo puede usar caracteres ASCII imprimibles.",
+      "edgeSpaces": "No puede empezar ni terminar con un espacio."
     },
     "advanced": {
       "title": "Avanzado",
@@ -2478,6 +2486,22 @@
       "label": "Buscar ajustes",
       "clear": "Borrar búsqueda",
       "none": "Sin coincidencias."
+    },
+    "fleetPolicy": {
+      "title": "Vídeo de la flota",
+      "blurb": "Cómo reparte esta estación de tierra sus puntos de acceso entre los vídeos de sus drones.",
+      "qualityTitle": "Calidad",
+      "gridTierLabel": "Calidad sin foco",
+      "gridTierHint": "Lo que cada dron envía siempre. Un dron en foco envía además una imagen de calidad completa.",
+      "maxFocusLabel": "Drones en foco a la vez",
+      "maxFocusHint": "Uno más ocupa el lugar del dron que lleva más tiempo en foco.",
+      "busyTitle": "Canal ocupado",
+      "busyHelp": "La estación baja la calidad en un punto de acceso ocupado y la sube cuando el canal queda libre. Los drones en foco conservan su calidad.",
+      "busyHighLabel": "Bajar la calidad por encima de",
+      "busyHighHint": "Tras 5 segundos por encima de este valor, los drones sin foco bajan un nivel.",
+      "busyLowLabel": "Subir la calidad por debajo de",
+      "busyLowHint": "Tras 30 segundos por debajo de este valor, suben un nivel.",
+      "busyCrossed": "El límite inferior debe quedar por debajo del superior."
     }
   },
   "dronePlugins": {
@@ -2647,7 +2671,8 @@
         "peripherals": "Periféricos",
         "meshAndRx": "Malla y RX",
         "gnss": "GNSS",
-        "lora": "LoRa"
+        "lora": "LoRa",
+        "links": "Enlaces"
       },
       "demoMode": {
         "title": "Los datos de demostración no están disponibles para los controles de la estación terrestre",
@@ -2893,6 +2918,7 @@
       "lastHeartbeat": "Último heartbeat",
       "npu": "NPU {tops} TOPS {runtime}",
       "npuNone": "Sin NPU",
+      "npuUnrated": "NPU",
       "radioModule": {
         "label": "Módulo de radio: {source}",
         "prebuilt": "precompilado",
@@ -3173,15 +3199,10 @@
           "stalled": "La estación terrestre no recibe vídeo de la radio del dron.",
           "unknown": "La estación terrestre no pudo leer su receptor de radio."
         },
-        "decode_to_fanout": {
-          "label": "Entrega al servidor de vídeo",
-          "stalled": "El vídeo llega por radio, pero la estación terrestre no lo entrega.",
-          "unknown": "La estación terrestre no pudo comprobar si entrega el vídeo recibido."
-        },
-        "fanout_to_served": {
+        "decode_to_served": {
           "label": "Servidor de vídeo",
-          "stalled": "La estación terrestre recibe vídeo, pero su servidor de vídeo no lo distribuye.",
-          "unknown": "La estación terrestre no pudo confirmar que el vídeo llegue a su servidor de vídeo."
+          "stalled": "El vídeo llega por radio, pero el servidor de vídeo de la estación de tierra no lo entrega.",
+          "unknown": "La estación de tierra no pudo confirmar que el vídeo llega a su servidor de vídeo."
         },
         "other": {
           "stalled": "El vídeo no pasa por esta etapa.",
@@ -6423,6 +6444,7 @@
         "title": "Emparejamiento",
         "statusPaired": "Emparejado con {peer}",
         "statusUnpaired": "No emparejado",
+        "statusAwaitingDrone": "Listo, aún sin dron",
         "statusAutoArmed": "Autoemparejamiento listo",
         "fingerprintLabel": "Huella",
         "pairedAtLabel": "Emparejado",
@@ -6678,6 +6700,10 @@
         "roleSelect": "Función",
         "roleRestart": "Guardado. Reinicia los servicios de radio para aplicarlo.",
         "roleFailed": "No se guardó la función.",
+        "groupSelect": "Grupo de radio",
+        "groupAuto": "Automático",
+        "groupBadge": "Grupo {group}",
+        "groupFailed": "No se guardó el grupo de radio.",
         "txBadge": "TX",
         "antenna": "Antena",
         "notReported": "No informado",
@@ -6740,6 +6766,7 @@
     "connectionRisk": {
       "apTitle": "¿Aplicar cambios al punto de acceso?",
       "apMessage": "El punto de acceso se reinicia con la nueva configuración. Todos sus clientes, incluida esta computadora si está conectada a través de él, se desconectan y es posible que no se vuelvan a conectar.",
+      "apDrones": "Si cambia el nombre o la contraseña, los drones que ya se unieron pierden el punto de acceso. Cada uno necesita entonces un nuevo archivo de unión.",
       "apConfirm": "Aplicar y reiniciar AP",
       "modemDisableTitle": "¿Desactivar el módem celular?",
       "modemDisableMessage": "Si la red celular es el único enlace ascendente de esta estación terrestre, desactivar el módem corta su conexión remota con ella hasta que alguien lo reactive en el sitio.",
@@ -6765,7 +6792,12 @@
       "leave": "Desconectar",
       "clients": "{count, plural, one {# cliente} other {# clientes}}",
       "enabled": "Activada",
-      "standingDown": "El punto de acceso está en pausa: este nodo tiene una sola radio Wi-Fi y se está usando como conexión de red."
+      "standingDown": "El punto de acceso está en pausa: este nodo tiene una sola radio Wi-Fi y se está usando como conexión de red.",
+      "radio": "Radio {id}",
+      "radioDown": "Sin emitir",
+      "width": "Ancho de canal",
+      "standard": "Estándar Wi-Fi",
+      "maxClients": "Máximo de clientes"
     },
     "cellularSection": {
       "enabled": "Activado",
@@ -7334,8 +7366,7 @@
     }
   },
   "commandFleet": {
-    "title": "Resumen de agentes",
-    "subtitle": "Video en vivo y telemetría rápida de cada Drone Agent emparejado.",
+    "title": "Muro de video",
     "total": "Total",
     "live": "En vivo",
     "stale": "Desactualizado",
@@ -7351,14 +7382,12 @@
       "fc": "Controladoras",
       "gpu": "Cómputo"
     },
-    "feedBudget": "{active}/{max} videos activos",
     "noAgentsTitle": "No hay agentes emparejados",
     "noAgentsBody": "Empareje un Drone Agent para ver aquí el video y la telemetría de la flota.",
     "pairAgent": "Añadir un nodo",
     "noFilterMatches": "Ningún agente coincide con este filtro.",
     "connecting": "Conectando",
     "videoFailed": "Falló el video",
-    "queued": "En cola",
     "paused": "Pausado",
     "noVideo": "Sin video",
     "fcOff": "FC apagada",
@@ -7370,7 +7399,6 @@
     "resume": "Reanudar video",
     "retry": "Reintentar video",
     "open": "Abrir detalles",
-    "unknownBoard": "Placa desconocida",
     "battery": "Batería",
     "gps": "GPS",
     "alt": "Alt.",
@@ -7380,8 +7408,6 @@
     "temp": "Temp.",
     "video": "Video",
     "unavailable": "No disponible",
-    "profileDrone": "Dron",
-    "profileGround": "Tierra",
     "roleDirect": "Directo",
     "roleRelay": "Repetidor",
     "roleReceiver": "Receptor",
@@ -7403,7 +7429,28 @@
     "noAttitude": "Sin datos en vivo",
     "memory": "Memoria",
     "cpuHistory": "Historial de CPU",
-    "memoryHistory": "Historial de memoria"
+    "memoryHistory": "Historial de memoria",
+    "heldBack": "En pausa: este equipo no puede decodificar más",
+    "highQualityUnavailable": "Alta calidad no disponible",
+    "decodingHardware": "Decodificación por hardware",
+    "decodingSoftware": "Decodificación por software",
+    "decodingMixed": "Decodificación por hardware y software",
+    "pictureSize": "Tamaño de imagen",
+    "bitrate": "Velocidad de datos",
+    "frameAge": "Antigüedad del cuadro",
+    "bearerWifi": "WiFi",
+    "bearerRadio": "Radio de largo alcance",
+    "bearerDirect": "Conexión directa",
+    "shrink": "Volver al muro",
+    "layout": "Diseño del muro",
+    "layoutAuto": "Automático",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "playing": "{count} en reproducción",
+    "heldCount": "{count} en pausa",
+    "wallHelp": "Las teclas 1 a 9 amplían un mosaico de esta página y Esc vuelve. Intro o un doble clic abre el dron. Re Pág y Av Pág cambian de página.",
+    "highQualityRefused": "Alta calidad no disponible: {reason}",
+    "pageOf": "{page} / {pages}"
   },
   "flashTool": {
     "ados": {
@@ -7818,7 +7865,17 @@
       "heardSecondsAgo": "recibido hace {seconds} s",
       "heardMinutesAgo": "recibido hace {minutes} min",
       "authorityFull": "Este nodo terrestre está emparejado en este navegador, por lo que los comandos y la configuración de este dron pasan por su canal proxy de retransmisión.",
-      "authorityNotPaired": "Este nodo terrestre no está emparejado en este navegador, por lo que no se puede enviar nada a este dron a través de él. Empareje el nodo terrestre para comunicarse con el dron."
+      "authorityNotPaired": "Este nodo terrestre no está emparejado en este navegador, por lo que no se puede enviar nada a este dron a través de él. Empareje el nodo terrestre para comunicarse con el dron.",
+      "select": {
+        "take": "Traer aquí los controles de la estación",
+        "current": "Controles de la estación",
+        "hint": "La pantalla de cabina, el mando y el panel frontal de la estación de tierra siguen a este dron.",
+        "failed": "No se pudo seleccionar este dron: {reason}",
+        "noAnswer": "La estación de tierra no respondió.",
+        "confirmTitle": "¿Quitar los controles al dron en vuelo?",
+        "confirmBody": "El mando de la estación de tierra está pilotando un dron armado. Dejará de pilotarlo y pasará a {name}.",
+        "confirmGo": "Pasar a {name}"
+      }
     },
     "freshness": {
       "stale": "desactualizado",
@@ -8758,14 +8815,14 @@
         "unreachable": "Inaccesible",
         "recheck": "Comprobar de nuevo",
         "fleetBody": "Ejecute el comando de abajo o compruebe sus drones directamente desde aquí:",
-        "summary": "{reachable} de {total} drones accesibles"
+        "summary": "{reachable} de {total} nodos accesibles"
       },
       "pick": {
         "title": "Elegir sus drones",
         "body": "Elija los drones que ya emparejó en su LAN. Cada conexión usa la clave de emparejamiento propia de ese dron, así que no hay inicio de sesión y nada pasa por la nube.",
         "emptyTitle": "Aún no hay drones emparejados por LAN",
         "emptyBody": "Primero empareje un dron desde la tarjeta para agregar un nodo del panel principal y luego vuelva a abrir esta configuración. Sus drones emparejados aparecen aquí automáticamente.",
-        "allTitle": "Controlar todos mis drones ({count})",
+        "allTitle": "Controlar todos mis nodos ({count})",
         "allBody": "El servidor controla todos los drones que haya emparejado: un solo comando, sin archivos y sin tener que elegir.",
         "someTitle": "Elegir drones específicos",
         "autoAdopt": "Adoptar también automáticamente los drones nuevos de mi LAN",
@@ -9299,14 +9356,13 @@
     "confirm": "Continuar"
   },
   "nodeNotices": {
-    "sysidConflict": "Dos aeronaves comparten el ID de sistema MAVLink {id}. Los comandos al ID {id} están bloqueados. Asigne a una aeronave un SYSID_THISMAV único y reinicie su controladora.",
+    "sysidConflict": "Varias aeronaves comparten el ID de sistema MAVLink {id}. Mission Control sigue controlando cada una por separado. Se rechazan otros programas que se dirijan a las aeronaves por este ID.",
     "waitingIdentity": "Esperando la identidad del vehículo",
     "waitingIdentityDetail": "La estación terrestre aún no ha recibido datos de la controladora de vuelo de este dron, por lo que no se abre ningún enlace de vuelo.",
+    "noFleetTable": "Sin enlace de vuelo a través de esta estación terrestre",
+    "noFleetTableDetail": "Esta estación terrestre no enumera sus drones, por lo que no se abre ningún enlace de vuelo. Si este mensaje no desaparece, actualice la estación terrestre.",
     "credentialPending": "Esta estación terrestre aún no ha entregado su credencial de retransmisión al dron. Las llamadas retransmitidas se rechazan hasta que lo haga.",
     "credentialConflict": "Este dron tiene la credencial de retransmisión de otra estación terrestre. Las llamadas retransmitidas se rechazan hasta que se desvincule de esa estación.",
-    "videoFollowsHero": "El video en vivo sigue al dron seleccionado",
-    "showThisDrone": "Mostrar este dron",
-    "showThisDroneFailed": "No se pudo cambiar el video en vivo a este dron: {reason}",
     "relayRefusal": {
       "expired": "El dron rechazó la llamada retransmitida: el ticket había vencido. Verifique que los relojes de la estación terrestre y del dron coincidan.",
       "clock_skew": "El dron rechazó la llamada retransmitida: los relojes de la estación terrestre y del dron difieren en más de cinco minutos.",
@@ -15494,5 +15550,141 @@
     "vtx_halfduplex": "Un solo cable",
     "vtx_smartaudio_stopbits": "Bits de parada SmartAudio",
     "vtx_softserial_shortstop": "Parada corta en soft serial"
+  },
+  "fleetVideo": {
+    "connecting": "Conectando",
+    "noVideo": "Sin video",
+    "frozen": "Imagen congelada, reconectando",
+    "mainUnavailable": "Alta calidad no disponible",
+    "mainRefused": "Alta calidad no disponible: {reason}",
+    "linkWifi": "Wi-Fi",
+    "linkRadio": "Radio",
+    "linkNone": "Sin enlace",
+    "tierMain": "Alta calidad",
+    "tierGrid": "Calidad estándar",
+    "tierLow": "Baja calidad",
+    "tierThumb": "Calidad de vista previa",
+    "looking": "Buscando el dron {id}",
+    "noStation": "No hay ninguna estación de tierra emparejada con Mission Control aquí. Empareje la estación de tierra del dron y vuelva a abrir esta ventana.",
+    "stationSilent": "La estación de tierra no responde. Compruebe que está encendida y en la misma red.",
+    "droneUnknown": "Ninguna estación de tierra emparejada aquí incluye el dron {id}.",
+    "droneNoLink": "La estación de tierra no alcanza este dron. Compruebe que está encendido y dentro del alcance."
+  },
+  "fleetLinks": {
+    "title": "Enlaces",
+    "help": "Cómo llega ahora cada dron a esta estación de tierra. Todos los drones envían siempre su vídeo habitual; el foco añade una imagen de calidad completa para algunos.",
+    "drones": "Drones",
+    "inFocus": "En foco",
+    "ofMax": "{used} de {max}",
+    "hotspot": "Punto de acceso {name}",
+    "group": "Grupo de radio {name}",
+    "channel": "Canal {channel}, {width} MHz",
+    "groupChannel": "Canal {channel}",
+    "places": "{taken} de {max} plazas ocupadas",
+    "otherDevice": "Otro dispositivo",
+    "busy": "Ocupación del canal",
+    "hotspotDown": "Este punto de acceso no está en marcha.",
+    "adapter": {
+      "rxtx": "{id} transmite y recibe",
+      "rx": "{id} recibe",
+      "down": "{id} no funciona"
+    },
+    "column": {
+      "drone": "Dron",
+      "link": "Enlace",
+      "signal": "Señal",
+      "speed": "Velocidad",
+      "loss": "Pérdida",
+      "tier": "Calidad",
+      "video": "Vídeo",
+      "boxes": "Recuadros",
+      "lastSeen": "Visto por última vez",
+      "actions": "Acciones"
+    },
+    "wifiOn": "Wi-Fi {name}",
+    "radioOn": "Radio {name}",
+    "tierAuto": "Automática",
+    "tierOf": "Calidad de {name}: {tier}",
+    "focus": "Foco",
+    "focusOn": "Calidad completa para {name}",
+    "focusLost": "{name} ya no está en foco.",
+    "moveTo": "Mover a {place}",
+    "restartVideo": "Reiniciar vídeo",
+    "rename": "Cambiar nombre",
+    "remove": "Quitar",
+    "actionsFor": "Acciones para {name}",
+    "full": "{name} está lleno.",
+    "noLinkReason": "{name} no tiene enlace.",
+    "stationSilent": "La estación de tierra no responde.",
+    "ask": {
+      "move": {
+        "title": "¿Mover {name} a {place}?",
+        "message": "El dron deja su punto de acceso o grupo de radio y se une al otro. El vídeo y el control se interrumpen unos segundos.",
+        "action": "Mover"
+      },
+      "restart": {
+        "title": "¿Reiniciar el vídeo de {name}?",
+        "message": "La imagen desaparece unos segundos. El control del dron no se ve afectado.",
+        "action": "Reiniciar vídeo"
+      },
+      "remove": {
+        "title": "¿Quitar {name} de esta estación de tierra?",
+        "message": "El dron pierde su plaza en la flota y su enlace. Necesita un nuevo archivo de unión para volver.",
+        "action": "Quitar"
+      },
+      "rebalance": {
+        "title": "¿Reequilibrar los puntos de acceso?",
+        "message": "Los drones se mueven hasta que los puntos de acceso llevan el mismo número. Cada uno que se mueve pierde el vídeo y el control unos segundos. Los drones armados se quedan donde están.",
+        "action": "Reequilibrar"
+      },
+      "removeUnheard": {
+        "title": "¿Eliminar {name} sin su respuesta?",
+        "message": "La estación de tierra no alcanza el dron, así que el dron conserva la clave de radio de la flota. Su plaza sigue reservada hasta que la liberes.",
+        "action": "Eliminar de todos modos"
+      },
+      "release": {
+        "title": "¿Liberar la plaza {slot}?",
+        "message": "{name} aún tiene la clave de radio de la flota. Si vuelve y otro dron tiene esta plaza, ambos pueden responder a una misma orden. Libera la plaza solo si el dron antiguo se configuró de nuevo o ya no volverá.",
+        "action": "Liberar plaza"
+      }
+    },
+    "moved": "{name} se está moviendo a {place}.",
+    "restarted": "El vídeo de {name} se está reiniciando.",
+    "removed": "Se quitó {name}.",
+    "renamed": "El dron se llama ahora {name}.",
+    "rebalanced": "Movidos: {moved}. Sin mover porque pueden estar armados: {skipped}.",
+    "failed": "La estación de tierra no lo ha hecho.",
+    "renameTitle": "Cambiar el nombre de {name}",
+    "nameLabel": "Nombre",
+    "rebalance": "Reequilibrar",
+    "addDrones": "Añadir drones",
+    "noTable": "Esperando a que la estación de tierra informe de su flota. Si esto no cambia, actualice el software de la estación.",
+    "stale": "La estación de tierra no responde. Estos son los últimos datos que envió.",
+    "noDrones": "Aún no hay drones. «Añadir drones» crea el archivo que les permite unirse.",
+    "notPaired": "Esta estación de tierra no está emparejada con este navegador. Emparéjela para ver su flota.",
+    "add": {
+      "title": "Añadir drones",
+      "step": {
+        "copy": "Copie {file} en la partición de arranque de la tarjeta SD del dron.",
+        "start": "Ponga la tarjeta en el dron y enciéndalo. Un solo archivo sirve para todos los drones.",
+        "watch": "El dron se une solo y aparece abajo."
+      },
+      "make": "Crear archivo de unión",
+      "makeAgain": "Crear un archivo nuevo",
+      "replaces": "Un archivo nuevo anula el anterior. Los drones que ya se unieron no se ven afectados.",
+      "secret": "El archivo contiene la contraseña del punto de acceso. Úselo solo en sus propios drones.",
+      "revoke": "Revocar archivo",
+      "active": "Quedan {hours} h {minutes} min, usado {uses} de {max} veces",
+      "inactive": "Ningún archivo de unión es válido ahora.",
+      "usedUp": "Ya no quedan usos. Para añadir más drones, crea un archivo nuevo.",
+      "waiting": "Esperando al primer dron.",
+      "joined": "Unido",
+      "slot": "Plaza {slot}"
+    },
+    "moving": "{name} está cambiando de grupo de radio.",
+    "removedUnconfirmed": "{name} se eliminó, pero su plaza sigue reservada: {reason}",
+    "released": "La plaza {slot} vuelve a estar libre.",
+    "reservedTitle": "Eliminados, sin confirmar",
+    "reservedHelp": "Estos drones no confirmaron que salieron. Aún tienen la clave de radio de la flota, así que nadie más recibe sus plazas."
   }
 }

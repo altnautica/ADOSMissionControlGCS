@@ -619,7 +619,12 @@
     "docs": "Doku",
     "flashTool": "Flash-Tool",
     "settings": "Einstellungen",
-    "noAlerts": "Keine Warnungen offen"
+    "noAlerts": "Keine Warnungen offen",
+    "localStation": {
+      "found": "Auf diesem Computer läuft eine Bodenstation: {name}",
+      "connect": "Mit der Bodenstation dieses Computers verbinden",
+      "dismiss": "Nicht mehr anbieten"
+    }
   },
   "configNav": {
     "title": "Einstellungen",
@@ -950,7 +955,7 @@
       "columnBattery": "Akku",
       "columnRssi": "RSSI",
       "columnBeaconAge": "Beacon",
-      "columnHero": "Hero",
+      "columnFocus": "Fokus",
       "columnActions": "Aktionen",
       "selectAll": "Alle sichtbaren Slots auswählen",
       "selectSlot": "Slot {slot} auswählen",
@@ -973,11 +978,13 @@
         "unknown": "Unbekannt: Bodenstation antwortet nicht"
       }
     },
-    "hero": {
-      "make": "Zum Hero machen",
-      "current": "Hero — Video in voller Rate",
-      "unavailable": "Keine Bodenstation erreichbar",
-      "failed": "Hero konnte nicht gesetzt werden: {reason}"
+    "focus": {
+      "take": "In voller Qualität zeigen",
+      "asking": "Bodenstation wird gefragt…",
+      "on": "Volle Qualität. Zum Freigeben klicken.",
+      "elsewhere": "Für einen anderen Betrachter in voller Qualität. Klicken, um sie auch zu halten.",
+      "refused": "Nicht in voller Qualität: {reason}",
+      "unavailable": "Keine Bodenstation erreichbar"
     },
     "map": {
       "title": "Positionen",
@@ -992,12 +999,9 @@
     },
     "video": {
       "title": "Video",
-      "heroIs": "Hero: {name} (Slot {slot})",
-      "noHero": "Kein Hero ausgewählt.",
-      "connectToHero": "Mit Hero verbinden",
-      "showingConnected": "Zeigt die Drohne, mit der diese Sitzung verbunden ist, nicht den Hero.",
-      "pickHeroHint": "Hero wählen, um einer Drohne das volle Videobudget zu geben.",
-      "open": "Öffnen"
+      "showingConnected": "Gezeigt wird die Drohne, mit der diese Sitzung verbunden ist.",
+      "open": "Öffnen",
+      "inFocus": "{count, plural, =0 {Keine Drohne im Fokus} one {# Drohne im Fokus} other {# Drohnen im Fokus}}"
     },
     "gsSilent": {
       "title": "Bodenstation antwortet nicht",
@@ -1731,6 +1735,8 @@
     "tierHint_unknown": "Dieser Agent meldet noch keine Ausführungsstufe.",
     "acceleratorPresent": "Dieser Knoten hat einen Beschleuniger mit {tops} TOPS und kann einen Detektor selbst ausführen.",
     "acceleratorNone": "Dieser Knoten hat keinen Beschleuniger. Lassen Sie den Detektor auf einer Workstation laufen.",
+    "acceleratorIdle": "Der Beschleuniger dieses Knotens läuft nicht.",
+    "acceleratorIdleReason": "Grund: {reason}",
     "offloadTargetActive": "Wird derzeit an {target} ausgelagert.",
     "perceptionSession": "Wahrnehmungssitzung",
     "sessionState_opening": "Wird geöffnet",
@@ -1802,6 +1808,7 @@
       "runtimes": {
         "onnx": "ONNX (CPU, portabel)",
         "rknn": "RKNN (Rockchip NPU)",
+        "hailo": "Hailo (AI HAT)",
         "tflite": "TFLite"
       },
       "width": "Eingabebreite",
@@ -1917,7 +1924,8 @@
       "hotspotApAppliedNotPersisted": "Auf den laufenden Access Point angewendet, aber nicht in der Konfiguration des Knotens gespeichert: Beim nächsten Neustart wird die Änderung zurückgesetzt.",
       "hotspotChannelRange": "Geben Sie einen Kanal von 1 bis 13 ein.",
       "hotspotPasswordLength": "Das Passwort muss 8 bis 63 Zeichen lang sein.",
-      "hotspotPasswordCharset": "Das Passwort darf nur druckbare ASCII-Zeichen enthalten."
+      "hotspotPasswordCharset": "Das Passwort darf nur druckbare ASCII-Zeichen enthalten.",
+      "edgeSpaces": "Kein Leerzeichen am Anfang oder Ende."
     },
     "advanced": {
       "title": "Erweitert",
@@ -2478,6 +2486,22 @@
       "label": "Einstellungen suchen",
       "clear": "Suche löschen",
       "none": "Keine Treffer."
+    },
+    "fleetPolicy": {
+      "title": "Flottenvideo",
+      "blurb": "Wie diese Bodenstation ihre Hotspots auf die Videos ihrer Drohnen aufteilt.",
+      "qualityTitle": "Qualität",
+      "gridTierLabel": "Qualität ohne Fokus",
+      "gridTierHint": "Was jede Drohne ständig sendet. Eine Drohne im Fokus sendet zusätzlich ein Bild in voller Qualität.",
+      "maxFocusLabel": "Drohnen gleichzeitig im Fokus",
+      "maxFocusHint": "Eine weitere nimmt den Platz der Drohne ein, die am längsten im Fokus ist.",
+      "busyTitle": "Ausgelasteter Kanal",
+      "busyHelp": "Die Station senkt die Qualität auf einem ausgelasteten Hotspot und hebt sie wieder an, wenn der Kanal ruhig ist. Drohnen im Fokus behalten ihre Qualität.",
+      "busyHighLabel": "Qualität senken über",
+      "busyHighHint": "Liegt die Auslastung 5 Sekunden lang darüber, gehen Drohnen ohne Fokus eine Stufe herunter.",
+      "busyLowLabel": "Qualität anheben unter",
+      "busyLowHint": "Liegt sie 30 Sekunden lang darunter, gehen sie eine Stufe hinauf.",
+      "busyCrossed": "Die untere Grenze muss unter der oberen liegen."
     }
   },
   "dronePlugins": {
@@ -2647,7 +2671,8 @@
         "peripherals": "Peripheriegeräte",
         "meshAndRx": "Mesh & RX",
         "gnss": "GNSS",
-        "lora": "LoRa"
+        "lora": "LoRa",
+        "links": "Verbindungen"
       },
       "demoMode": {
         "title": "Demodaten sind für die Bodenstationssteuerung nicht verfügbar",
@@ -2893,6 +2918,7 @@
       "lastHeartbeat": "Letzter Heartbeat",
       "npu": "NPU {tops} TOPS {runtime}",
       "npuNone": "Keine NPU",
+      "npuUnrated": "NPU",
       "radioModule": {
         "label": "Funkmodul: {source}",
         "prebuilt": "vorkompiliert",
@@ -3173,14 +3199,9 @@
           "stalled": "Die Bodenstation empfängt kein Video vom Funk der Drohne.",
           "unknown": "Die Bodenstation konnte ihren Funkempfänger nicht auslesen."
         },
-        "decode_to_fanout": {
-          "label": "Übergabe an den Videoserver",
-          "stalled": "Das Video kommt über Funk an, aber die Bodenstation gibt es nicht weiter.",
-          "unknown": "Die Bodenstation konnte nicht prüfen, ob empfangenes Video weitergegeben wird."
-        },
-        "fanout_to_served": {
+        "decode_to_served": {
           "label": "Videoserver",
-          "stalled": "Die Bodenstation empfängt Video, aber ihr Videoserver liefert es nicht aus.",
+          "stalled": "Video kommt über Funk an, aber der Videoserver der Bodenstation liefert es nicht aus.",
           "unknown": "Die Bodenstation konnte nicht bestätigen, dass Video ihren Videoserver erreicht."
         },
         "other": {
@@ -6423,6 +6444,7 @@
         "title": "Kopplung",
         "statusPaired": "Gekoppelt mit {peer}",
         "statusUnpaired": "Nicht gekoppelt",
+        "statusAwaitingDrone": "Bereit, noch keine Drohne",
         "statusAutoArmed": "Autokopplung an",
         "fingerprintLabel": "Fingerabdruck",
         "pairedAtLabel": "Gekoppelt",
@@ -6678,6 +6700,10 @@
         "roleSelect": "Rolle",
         "roleRestart": "Gespeichert. Starte die Funkdienste neu, um sie anzuwenden.",
         "roleFailed": "Die Rolle wurde nicht gespeichert.",
+        "groupSelect": "Funkgruppe",
+        "groupAuto": "Automatisch",
+        "groupBadge": "Gruppe {group}",
+        "groupFailed": "Die Funkgruppe wurde nicht gespeichert.",
         "txBadge": "TX",
         "antenna": "Antenne",
         "notReported": "Nicht gemeldet",
@@ -6740,6 +6766,7 @@
     "connectionRisk": {
       "apTitle": "Access-Point-Änderungen anwenden?",
       "apMessage": "Der Access Point startet mit den neuen Einstellungen neu. Alle Clients werden getrennt, auch dieser Computer, wenn er darüber verbunden ist, und verbinden sich möglicherweise nicht wieder.",
+      "apDrones": "Wenn du den Namen oder das Passwort änderst, verlieren bereits beigetretene Drohnen den Hotspot. Jede braucht dann eine neue Beitrittsdatei.",
       "apConfirm": "Anwenden, AP-Neustart",
       "modemDisableTitle": "Mobilfunkmodem deaktivieren?",
       "modemDisableMessage": "Wenn Mobilfunk der einzige Uplink dieser Bodenstation ist, trennt das Deaktivieren des Modems Ihre Fernverbindung zu ihr, bis es jemand vor Ort wieder aktiviert.",
@@ -6765,7 +6792,12 @@
       "leave": "Trennen",
       "clients": "{count, plural, one {# Client} other {# Clients}}",
       "enabled": "Aktiviert",
-      "standingDown": "Der Access Point ist pausiert: Dieser Knoten hat nur ein Wi-Fi-Funkmodul, und es wird für die Netzwerkverbindung verwendet."
+      "standingDown": "Der Access Point ist pausiert: Dieser Knoten hat nur ein Wi-Fi-Funkmodul, und es wird für die Netzwerkverbindung verwendet.",
+      "radio": "Funkmodul {id}",
+      "radioDown": "Nicht auf Sendung",
+      "width": "Kanalbreite",
+      "standard": "WLAN-Standard",
+      "maxClients": "Höchstzahl Clients"
     },
     "cellularSection": {
       "enabled": "Aktiviert",
@@ -7334,8 +7366,7 @@
     }
   },
   "commandFleet": {
-    "title": "Agent-Übersicht",
-    "subtitle": "Live-Videobilder und wichtige Telemetrie für jeden gekoppelten Drone Agent.",
+    "title": "Videowand",
     "total": "Gesamt",
     "live": "Live",
     "stale": "Veraltet",
@@ -7351,14 +7382,12 @@
       "fc": "Flugcontroller",
       "gpu": "Rechner"
     },
-    "feedBudget": "{active}/{max} Videobilder aktiv",
     "noAgentsTitle": "Keine gekoppelten Agents",
     "noAgentsBody": "Koppeln Sie einen Drone Agent, um hier Video und Telemetrie der Flotte zu sehen.",
     "pairAgent": "Knoten hinzufügen",
     "noFilterMatches": "Keine Agents entsprechen diesem Filter.",
     "connecting": "Verbindet…",
     "videoFailed": "Videofehler",
-    "queued": "In Warteschlange",
     "paused": "Pausiert",
     "noVideo": "Kein Video",
     "fcOff": "FC aus",
@@ -7370,7 +7399,6 @@
     "resume": "Videobild fortsetzen",
     "retry": "Video neu laden",
     "open": "Agent-Details öffnen",
-    "unknownBoard": "Unbekanntes Board",
     "battery": "Akku",
     "gps": "GPS",
     "alt": "Höhe",
@@ -7380,8 +7408,6 @@
     "temp": "Temp.",
     "video": "Video",
     "unavailable": "Nicht verfügbar",
-    "profileDrone": "Drohne",
-    "profileGround": "Boden",
     "roleDirect": "Direkt",
     "roleRelay": "Relais",
     "roleReceiver": "Empfänger",
@@ -7403,7 +7429,28 @@
     "noAttitude": "Keine Live-Daten",
     "memory": "Speicher",
     "cpuHistory": "CPU-Verlauf",
-    "memoryHistory": "Speicherverlauf"
+    "memoryHistory": "Speicherverlauf",
+    "heldBack": "Pausiert: Dieser Computer kann nicht mehr dekodieren",
+    "highQualityUnavailable": "Hohe Qualität nicht verfügbar",
+    "decodingHardware": "Hardware-Dekodierung",
+    "decodingSoftware": "Software-Dekodierung",
+    "decodingMixed": "Hardware- und Software-Dekodierung",
+    "pictureSize": "Bildgröße",
+    "bitrate": "Datenrate",
+    "frameAge": "Bildalter",
+    "bearerWifi": "WLAN",
+    "bearerRadio": "Langstreckenfunk",
+    "bearerDirect": "Direkte Verbindung",
+    "shrink": "Zurück zur Wand",
+    "layout": "Anordnung der Wand",
+    "layoutAuto": "Automatisch",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
+    "playing": "{count} aktiv",
+    "heldCount": "{count} pausiert",
+    "wallHelp": "Die Tasten 1 bis 9 vergrößern eine Kachel dieser Seite, Esc führt zurück. Eingabe oder ein Doppelklick öffnet die Drohne. Bild auf und Bild ab blättern.",
+    "highQualityRefused": "Hohe Qualität nicht verfügbar: {reason}",
+    "pageOf": "{page} / {pages}"
   },
   "flashTool": {
     "ados": {
@@ -7818,7 +7865,17 @@
       "heardSecondsAgo": "vor {seconds} s gehört",
       "heardMinutesAgo": "vor {minutes} min gehört",
       "authorityFull": "Dieser Bodenknoten ist in diesem Browser gekoppelt. Befehle und Konfiguration für diese Drohne laufen daher über seinen Relais-Proxy.",
-      "authorityNotPaired": "Dieser Bodenknoten ist in diesem Browser nicht gekoppelt, daher kann über ihn nichts an diese Drohne gesendet werden. Koppeln Sie den Bodenknoten, um die Drohne zu erreichen."
+      "authorityNotPaired": "Dieser Bodenknoten ist in diesem Browser nicht gekoppelt, daher kann über ihn nichts an diese Drohne gesendet werden. Koppeln Sie den Bodenknoten, um die Drohne zu erreichen.",
+      "select": {
+        "take": "Stationssteuerung hierher legen",
+        "current": "Stationssteuerung",
+        "hint": "Der Cockpit-Bildschirm, der Controller und das Frontpanel der Bodenstation folgen dieser Drohne.",
+        "failed": "Diese Drohne konnte nicht ausgewählt werden: {reason}",
+        "noAnswer": "Die Bodenstation hat nicht geantwortet.",
+        "confirmTitle": "Der fliegenden Drohne die Steuerung entziehen?",
+        "confirmBody": "Der Controller der Bodenstation fliegt eine scharfe Drohne. Er hört auf, sie zu fliegen, und wechselt zu {name}.",
+        "confirmGo": "Zu {name} wechseln"
+      }
     },
     "freshness": {
       "stale": "veraltet",
@@ -8758,14 +8815,14 @@
         "unreachable": "Nicht erreichbar",
         "recheck": "Erneut prüfen",
         "fleetBody": "Führen Sie den Befehl unten aus oder prüfen Sie Ihre Drohnen direkt von hier:",
-        "summary": "{reachable} von {total} Drohnen erreichbar"
+        "summary": "{reachable} von {total} Knoten erreichbar"
       },
       "pick": {
         "title": "Drohnen auswählen",
         "body": "Wählen Sie die Drohnen, die Sie in Ihrem LAN bereits gekoppelt haben. Jede Verbindung nutzt den eigenen Kopplungsschlüssel der Drohne, daher gibt es keine Anmeldung und nichts läuft über die Cloud.",
         "emptyTitle": "Noch keine LAN-Drohnen gekoppelt",
         "emptyBody": "Koppeln Sie zuerst eine Drohne über die Karte „Knoten hinzufügen“ im Dashboard und öffnen Sie dann diese Einrichtung erneut. Ihre gekoppelten Drohnen erscheinen hier automatisch.",
-        "allTitle": "Alle meine Drohnen steuern ({count})",
+        "allTitle": "Alle meine Knoten steuern ({count})",
         "allBody": "Der Server steuert jede Drohne, die Sie gekoppelt haben – ein Befehl, keine Datei, keine Auswahl.",
         "someTitle": "Stattdessen bestimmte Drohnen wählen",
         "autoAdopt": "Auch neue Drohnen in meinem LAN automatisch übernehmen",
@@ -9299,14 +9356,13 @@
     "confirm": "Fortfahren"
   },
   "nodeNotices": {
-    "sysidConflict": "Zwei Luftfahrzeuge verwenden dieselbe MAVLink-System-ID {id}. Befehle an ID {id} sind blockiert. Geben Sie einem Luftfahrzeug eine eindeutige SYSID_THISMAV und führen Sie dort einen Reboot durch.",
+    "sysidConflict": "Mehrere Luftfahrzeuge verwenden dieselbe MAVLink-System-ID {id}. Mission Control steuert weiterhin jedes einzeln. Andere Programme, die Luftfahrzeuge über diese ID ansprechen, werden abgewiesen.",
     "waitingIdentity": "Warten auf Fahrzeugkennung",
     "waitingIdentityDetail": "Die Bodenstation hat vom Flugcontroller dieser Drohne noch nichts empfangen, daher wird keine Flugverbindung geöffnet.",
+    "noFleetTable": "Keine Flugverbindung über diese Bodenstation",
+    "noFleetTableDetail": "Diese Bodenstation listet ihre Drohnen nicht auf, daher wird keine Flugverbindung geöffnet. Bleibt diese Meldung bestehen, aktualisieren Sie die Bodenstation.",
     "credentialPending": "Diese Bodenstation hat ihre Relais-Zugangsdaten noch nicht an die Drohne übermittelt. Bis dahin werden Aufrufe über das Relais abgelehnt.",
     "credentialConflict": "Diese Drohne hat die Relais-Zugangsdaten einer anderen Bodenstation. Aufrufe über das Relais werden abgelehnt, bis die Kopplung mit jener Station aufgehoben ist.",
-    "videoFollowsHero": "Das Live-Videobild folgt der ausgewählten Drohne",
-    "showThisDrone": "Diese Drohne zeigen",
-    "showThisDroneFailed": "Das Live-Videobild konnte nicht auf diese Drohne umgeschaltet werden: {reason}",
     "relayRefusal": {
       "expired": "Die Drohne hat den Aufruf über das Relais abgelehnt: Das Ticket war abgelaufen. Prüfen Sie, ob die Uhren von Bodenstation und Drohne übereinstimmen.",
       "clock_skew": "Die Drohne hat den Aufruf über das Relais abgelehnt: Die Uhren von Bodenstation und Drohne weichen um mehr als fünf Minuten voneinander ab.",
@@ -15494,5 +15550,141 @@
     "vtx_halfduplex": "Eine Leitung",
     "vtx_smartaudio_stopbits": "SmartAudio-Stoppbits",
     "vtx_softserial_shortstop": "Kurzes Stoppbit bei Softserial"
+  },
+  "fleetVideo": {
+    "connecting": "Verbinden",
+    "noVideo": "Kein Video",
+    "frozen": "Bild eingefroren, Verbindung wird neu aufgebaut",
+    "mainUnavailable": "Hohe Qualität nicht verfügbar",
+    "mainRefused": "Hohe Qualität nicht verfügbar: {reason}",
+    "linkWifi": "WLAN",
+    "linkRadio": "Funk",
+    "linkNone": "Keine Verbindung",
+    "tierMain": "Hohe Qualität",
+    "tierGrid": "Standardqualität",
+    "tierLow": "Niedrige Qualität",
+    "tierThumb": "Vorschauqualität",
+    "looking": "Drohne {id} wird gesucht",
+    "noStation": "Hier ist keine Bodenstation mit Mission Control gekoppelt. Koppeln Sie die Bodenstation der Drohne und öffnen Sie dieses Fenster erneut.",
+    "stationSilent": "Die Bodenstation antwortet nicht. Prüfen Sie, ob sie eingeschaltet und im selben Netzwerk ist.",
+    "droneUnknown": "Keine hier gekoppelte Bodenstation führt die Drohne {id}.",
+    "droneNoLink": "Die Bodenstation erreicht diese Drohne nicht. Prüfen Sie, ob sie eingeschaltet und in Reichweite ist."
+  },
+  "fleetLinks": {
+    "title": "Verbindungen",
+    "help": "Wie jede Drohne diese Bodenstation gerade erreicht. Jede Drohne sendet ständig ihr normales Video; der Fokus liefert für einige zusätzlich ein Bild in voller Qualität.",
+    "drones": "Drohnen",
+    "inFocus": "Im Fokus",
+    "ofMax": "{used} von {max}",
+    "hotspot": "Hotspot {name}",
+    "group": "Funkgruppe {name}",
+    "channel": "Kanal {channel}, {width} MHz",
+    "groupChannel": "Kanal {channel}",
+    "places": "{taken} von {max} Plätzen belegt",
+    "otherDevice": "Anderes Gerät",
+    "busy": "Kanalauslastung",
+    "hotspotDown": "Dieser Hotspot läuft nicht.",
+    "adapter": {
+      "rxtx": "{id} sendet und empfängt",
+      "rx": "{id} empfängt",
+      "down": "{id} funktioniert nicht"
+    },
+    "column": {
+      "drone": "Drohne",
+      "link": "Verbindung",
+      "signal": "Signal",
+      "speed": "Geschwindigkeit",
+      "loss": "Verlust",
+      "tier": "Qualität",
+      "video": "Video",
+      "boxes": "Boxen",
+      "lastSeen": "Zuletzt gesehen",
+      "actions": "Aktionen"
+    },
+    "wifiOn": "Wi-Fi {name}",
+    "radioOn": "Funk {name}",
+    "tierAuto": "Automatisch",
+    "tierOf": "Qualität von {name}: {tier}",
+    "focus": "Fokus",
+    "focusOn": "Volle Qualität für {name}",
+    "focusLost": "{name} ist nicht mehr im Fokus.",
+    "moveTo": "Zu {place} verschieben",
+    "restartVideo": "Video neu starten",
+    "rename": "Umbenennen",
+    "remove": "Entfernen",
+    "actionsFor": "Aktionen für {name}",
+    "full": "{name} ist voll.",
+    "noLinkReason": "{name} hat keine Verbindung.",
+    "stationSilent": "Die Bodenstation antwortet nicht.",
+    "ask": {
+      "move": {
+        "title": "{name} zu {place} verschieben?",
+        "message": "Die Drohne verlässt ihren Hotspot oder ihre Funkgruppe und tritt dem anderen Ziel bei. Video und Steuerung fallen für einige Sekunden aus.",
+        "action": "Verschieben"
+      },
+      "restart": {
+        "title": "Video von {name} neu starten?",
+        "message": "Das Bild fehlt für einige Sekunden. Die Steuerung der Drohne ist nicht betroffen.",
+        "action": "Video neu starten"
+      },
+      "remove": {
+        "title": "{name} von dieser Bodenstation entfernen?",
+        "message": "Die Drohne verliert ihren Platz in der Flotte und ihre Verbindung. Für die Rückkehr braucht sie eine neue Beitrittsdatei.",
+        "action": "Entfernen"
+      },
+      "rebalance": {
+        "title": "Hotspots neu verteilen?",
+        "message": "Drohnen wechseln, bis alle Hotspots gleich viele tragen. Jede Drohne, die wechselt, verliert für einige Sekunden Video und Steuerung. Scharfe Drohnen bleiben, wo sie sind.",
+        "action": "Neu verteilen"
+      },
+      "removeUnheard": {
+        "title": "{name} ohne Antwort entfernen?",
+        "message": "Die Bodenstation erreicht die Drohne nicht, daher behält die Drohne den Funkschlüssel der Flotte. Ihr Platz bleibt reserviert, bis Sie ihn freigeben.",
+        "action": "Trotzdem entfernen"
+      },
+      "release": {
+        "title": "Platz {slot} freigeben?",
+        "message": "{name} hat noch den Funkschlüssel der Flotte. Kommt sie zurück und eine andere Drohne hat diesen Platz, können beide auf einen Befehl reagieren. Geben Sie den Platz nur frei, wenn die alte Drohne neu eingerichtet wurde oder endgültig weg ist.",
+        "action": "Platz freigeben"
+      }
+    },
+    "moved": "{name} wechselt zu {place}.",
+    "restarted": "Das Video von {name} startet neu.",
+    "removed": "{name} wurde entfernt.",
+    "renamed": "Die Drohne heißt jetzt {name}.",
+    "rebalanced": "Verschoben: {moved}. Nicht verschoben, weil möglicherweise scharf: {skipped}.",
+    "failed": "Die Bodenstation hat dies nicht ausgeführt.",
+    "renameTitle": "{name} umbenennen",
+    "nameLabel": "Name",
+    "rebalance": "Neu verteilen",
+    "addDrones": "Drohnen hinzufügen",
+    "noTable": "Warten auf die Flottendaten der Bodenstation. Wenn das so bleibt, aktualisieren Sie die Software der Bodenstation.",
+    "stale": "Die Bodenstation antwortet nicht. Dies sind die letzten Werte, die sie gesendet hat.",
+    "noDrones": "Noch keine Drohnen. „Drohnen hinzufügen“ erstellt die Datei, mit der sie beitreten.",
+    "notPaired": "Diese Bodenstation ist nicht mit diesem Browser gekoppelt. Koppeln Sie sie, um ihre Flotte zu sehen.",
+    "add": {
+      "title": "Drohnen hinzufügen",
+      "step": {
+        "copy": "Kopieren Sie {file} auf die Boot-Partition der SD-Karte der Drohne.",
+        "start": "Setzen Sie die Karte in die Drohne ein und schalten Sie sie an. Eine Datei gilt für alle Drohnen.",
+        "watch": "Die Drohne tritt von selbst bei und erscheint unten."
+      },
+      "make": "Beitrittsdatei erstellen",
+      "makeAgain": "Neue Datei erstellen",
+      "replaces": "Eine neue Datei macht die frühere ungültig. Bereits beigetretene Drohnen sind nicht betroffen.",
+      "secret": "Die Datei enthält das Hotspot-Passwort. Verwenden Sie sie nur für Ihre eigenen Drohnen.",
+      "revoke": "Datei widerrufen",
+      "active": "Noch {hours} Std. {minutes} Min., {uses} von {max} Mal verwendet",
+      "inactive": "Derzeit gilt keine Beitrittsdatei.",
+      "usedUp": "Alle Nutzungen sind verbraucht. Erstelle eine neue Datei, um weitere Drohnen hinzuzufügen.",
+      "waiting": "Warten auf die erste Drohne.",
+      "joined": "Beigetreten",
+      "slot": "Platz {slot}"
+    },
+    "moving": "{name} wechselt die Funkgruppe.",
+    "removedUnconfirmed": "{name} wurde entfernt, aber der Platz bleibt reserviert: {reason}",
+    "released": "Platz {slot} ist wieder frei.",
+    "reservedTitle": "Entfernt, nicht bestätigt",
+    "reservedHelp": "Diese Drohnen haben nicht bestätigt, dass sie die Flotte verlassen haben. Sie haben noch den Funkschlüssel der Flotte, deshalb erhält niemand sonst ihre Plätze."
   }
 }

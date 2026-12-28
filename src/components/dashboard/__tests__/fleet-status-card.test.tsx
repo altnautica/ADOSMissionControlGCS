@@ -20,8 +20,8 @@ vi.mock("@/stores/node-registry/use-fleet-drones", async (importOriginal) =>
 );
 import type { FleetDrone } from "@/lib/types";
 
-function row(id: string, status: string, navigationGpsDenied: boolean): FleetDrone {
-  return { id, name: id, status, navigationGpsDenied } as unknown as FleetDrone;
+function row(id: string, status: string, navigationGpsDenied: boolean, profile = "drone"): FleetDrone {
+  return { id, name: id, status, navigationGpsDenied, profile } as unknown as FleetDrone;
 }
 
 afterEach(() => {
@@ -48,5 +48,13 @@ describe("FleetStatusCard GPS-denied count", () => {
     setFixtureFleet({ drones: [row("b", "offline", true)] });
     render(<FleetStatusCard />);
     expect(screen.queryByText("gpsDenied")).toBeNull();
+  });
+
+  it("does not count a ground station as a drone", () => {
+    setFixtureFleet({ drones: [row("a", "online", false), row("g", "online", false, "ground-station")] });
+    render(<FleetStatusCard />);
+    const group = screen.getByRole("group", { name: "fleetStatus.title" });
+    expect(group.textContent).toMatch(/totalDrones 1/);
+    expect(group.textContent).toMatch(/online1$/);
   });
 });

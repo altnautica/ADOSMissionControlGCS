@@ -114,13 +114,17 @@ export interface FleetSlotRow {
   /** Another linked slot heartbeats with the same system id; commands to that
    *  id are held by the ground station until one aircraft is renumbered. */
   system_id_conflict: boolean;
-  /** This slot's video is the one the ground station decodes and serves. */
-  video_hero: boolean;
+  /** The drone on the station's own screens, whose picture is its unnamed
+   *  (`main`) stream. */
+  shown: boolean;
   relay_credential: RelayCredentialState;
 }
 
 export interface PairStatusResponse {
   paired: boolean;
+  /** The station made its fleet key itself and no drone has it yet: its radio
+   *  is ready. Absent on an agent that does not report it. */
+  awaiting_drone?: boolean;
   paired_with_device_id: string | null;
   paired_at: string | null;
   fingerprint: string | null;

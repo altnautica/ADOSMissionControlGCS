@@ -35,7 +35,8 @@ describe.each([
     const { regPosture, ...rest } = body.radio;
     for (const [key, value] of Object.entries(rest)) {
       if (value === null || UNREAD.has(key)) continue;
-      expect(radio[key], key).toEqual(value);
+      // What the agent leaves out may be filled in as null; what it sent stays.
+      expect({ [key]: radio[key] }).toMatchObject({ [key]: value });
     }
     expect(radio.regPosture).toBe(regPosture.mode);
   });

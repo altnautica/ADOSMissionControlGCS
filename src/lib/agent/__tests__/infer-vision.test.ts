@@ -94,6 +94,16 @@ describe("inferCapabilities vision flag", () => {
     expect(caps!.visionSummary).toBeUndefined();
   });
 
+  it("keeps a declared NPU that nothing runs on apart from a ready accelerator", () => {
+    const idle = inferCapabilities(statusWithSoc("RK3588"), [], { npuTops: 6, hasAccelerator: false });
+    expect(idle!.compute.npu_available).toBe(true);
+    expect(idle!.hasAccelerator).toBe(false);
+    // An add-on accelerator: ready, and in no board profile.
+    const hat = inferCapabilities(statusWithSoc("BCM2712"), [], { npuTops: 0, hasAccelerator: true });
+    expect(hat!.compute.npu_available).toBe(true);
+    expect(hat!.hasAccelerator).toBe(true);
+  });
+
   it("reports no accelerator and no vision on a Pi-class board with no surface", () => {
     // A Broadcom Pi SoC has no NPU: inference must not claim one (no
     // `npu_available`, no RKNN runtime) or light the vision tab.

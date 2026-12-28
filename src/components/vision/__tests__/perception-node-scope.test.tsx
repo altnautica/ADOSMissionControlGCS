@@ -93,7 +93,7 @@ describe("Perception cards on node B while node A is attached", () => {
   });
 
   it("execution card shows node B's own reported tier", () => {
-    attachA({ "dev-b": { ...base, perceptionTier: "offload", hasAccelerator: false } as AgentCapabilitySnapshot });
+    attachA({ "dev-b": { ...base, perceptionTier: "offload", hasAccelerator: false, npuTops: 0 } as AgentCapabilitySnapshot });
     wrap(<PerceptionTierCard droneId={DRONE_B} nodeDeviceId="dev-b" />);
     expect(screen.getByText(v.tier_offload)).toBeTruthy();
     expect(screen.getByText(v.acceleratorNone)).toBeTruthy();
@@ -149,6 +149,46 @@ describe("Perception cards on node B while node A is attached", () => {
     expect(screen.queryByText("camera-on-a")).toBeNull();
     expect(screen.queryByText(v.noInputs)).toBeNull();
     expect(screen.getByText(v.inputsNotReported)).toBeTruthy();
+  });
+});
+
+describe("PerceptionTierCard accelerator line", () => {
+  const agent = { agentUrl: "http://node-c.local:8080", apiKey: null };
+  const show = (slice: Partial<AgentCapabilitySnapshot>) => {
+    useAgentCapabilitiesStore.setState({
+      byDevice: { "dev-c": { ...base, hasAccelerator: false, npuTops: 0, ...slice } as AgentCapabilitySnapshot },
+    });
+    return wrap(<PerceptionTierCard droneId="node:dev-c" nodeDeviceId="dev-c" agent={agent} />);
+  };
+  const engine = (backend: string, backendReason: string | null) => ({
+    known: true,
+    models: [],
+    npuUtilizationPct: null,
+    modelCount: 0,
+    backend,
+    backendState: backendReason ? "unavailable" : "ready",
+    backendReason,
+  });
+
+  it("says why an add-on accelerator the board does not declare is not running", async () => {
+    getEngineStatus.mockResolvedValueOnce(engine("hailo", "HailoRT finds no Hailo device") as never);
+    show({});
+    expect(await screen.findByText(v.acceleratorIdle)).toBeTruthy();
+    expect(screen.getByText(/HailoRT finds no Hailo device/)).toBeTruthy();
+    expect(screen.queryByText(v.acceleratorNone)).toBeNull();
+  });
+
+  it("calls a declared NPU idle, not absent, and gives no CPU engine reason for it", async () => {
+    getEngineStatus.mockResolvedValueOnce(engine("onnx", null) as never);
+    const { container } = show({ npuTops: 6 });
+    expect(await screen.findByText(v.acceleratorIdle)).toBeTruthy();
+    expect(container.querySelector(".text-status-warning")).toBeNull();
+  });
+
+  it("says there is none on a node with no accelerator", async () => {
+    getEngineStatus.mockResolvedValueOnce(engine("onnx", null) as never);
+    show({});
+    expect(await screen.findByText(v.acceleratorNone)).toBeTruthy();
   });
 });
 

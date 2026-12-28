@@ -1,7 +1,7 @@
 /**
  * @module cockpit/stream-quality
  * @description The operator's Stream quality choice for a drone's LAN feed
- * (spec `camera.quality.*`): `high` holds the drone on the `hero` video
+ * (spec `camera.quality.*`): `high` holds the drone on the `main` video
  * profile through the shared lease while a detail surface plays it; `auto`
  * takes no hold, so the drone stays on whatever profile the fleet gives it.
  * High is the default, as before the choice existed.

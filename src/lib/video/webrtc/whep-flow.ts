@@ -72,16 +72,21 @@ const ICE_DISCONNECT_GRACE_MS = 3000;
  *                  offer and on the session DELETE. The front refuses an
  *                  unauthenticated WHEP request on a paired node. Pass null
  *                  only for an endpoint that is not an agent (a SITL URL).
+ * @param beforeTakeover — Run with the received stream before it becomes the
+ *                  shared session. The present session keeps playing until it
+ *                  resolves; a rejection closes the new connection alone. Not
+ *                  run when the stream is already live or being negotiated.
  * @returns The MediaStream to attach to a <video> element.
  */
 export async function startStream(
   whepUrl: string,
   signal: AbortSignal | undefined,
   apiKey: string | null,
+  beforeTakeover?: (stream: MediaStream) => Promise<void>,
 ): Promise<MediaStream> {
   try {
     return await acquireSession(whepSessionKey(whepUrl), signal, (negotiationSignal) =>
-      negotiateWhep(whepUrl, negotiationSignal, apiKey),
+      negotiateWhep(whepUrl, negotiationSignal, apiKey, beforeTakeover),
     );
   } catch (err) {
     // A session whose last caller left as it was installed has been torn down
@@ -96,6 +101,7 @@ async function negotiateWhep(
   whepUrl: string,
   signal: AbortSignal,
   apiKey: string | null,
+  beforeTakeover?: (stream: MediaStream) => Promise<void>,
 ): Promise<MediaStream> {
   const store = useVideoStore.getState();
   const startedAt = Date.now();
@@ -103,8 +109,9 @@ async function negotiateWhep(
   // attached to is authoritative, whatever host the URL names.
   const transport: VideoTransport = "lan-whep";
 
-  // Report testing state for the cascade UX
-  reportHealth(transport, { state: "testing", stage: "starting" });
+  // Report testing state for the cascade UX. A stream that waits to take over
+  // says nothing until it does: the transport on screen is the present one.
+  if (!beforeTakeover) reportHealth(transport, { state: "testing", stage: "starting" });
 
   // No pre-emptive teardown of whatever is currently installed. The registry
   // displaces the incumbent in `installSession`, i.e. only once this
@@ -132,7 +139,9 @@ async function negotiateWhep(
       iceServers: [], // Local network — no STUN/TURN needed
     });
     localPc = newPc;
-    setPc(newPc);
+    // One that waits to take over is not the active connection yet: the stats
+    // poll and its watchdog stay on the session that is playing.
+    if (!beforeTakeover) setPc(newPc);
 
     // Capture newPc (a const) in the handler closure. Even if a
     // parallel call replaces the global pc, this handler still refers
@@ -259,6 +268,10 @@ async function negotiateWhep(
 
     const stream = await abortable(trackPromise, signal);
     checkAborted(signal);
+    if (beforeTakeover) {
+      await abortable(beforeTakeover(stream), signal);
+      checkAborted(signal);
+    }
 
     // Publish as the shared session before any store write, so a concurrent
     // acquisition of the same stream is served from here rather than
@@ -279,7 +292,9 @@ async function negotiateWhep(
       connectMs: Date.now() - startedAt,
     });
 
-    // Start stats polling
+    // The poll keeps its previous reading per connection: one that took over
+    // from another starts its own.
+    if (beforeTakeover) stopStatsPolling();
     startStatsPolling();
     // Attach SEI script transform on the receiver to enable true
     // camera→monitor latency. Pass-through only — never modifies
@@ -295,8 +310,10 @@ async function negotiateWhep(
       closePeerConnection(localPc);
       if (localPc === getPc()) setPc(null);
     }
-    const { code, message } = classifyError(err);
-    reportHealth(transport, { state: "failed", code, error: message });
+    if (!beforeTakeover) {
+      const { code, message } = classifyError(err);
+      reportHealth(transport, { state: "failed", code, error: message });
+    }
     throw err;
   }
 }

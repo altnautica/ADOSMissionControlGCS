@@ -41,10 +41,11 @@ import {
 import {
   BatteryCell,
   BeaconAgeCell,
-  HeroToggle,
   PrecedenceCell,
   RssiCell,
 } from "./swarm-cells";
+import { SwarmFocusToggle } from "./SwarmFocusToggle";
+import type { SwarmFocus } from "./use-swarm-focus";
 import { ConditionsCell } from "./SwarmConditionsCell";
 
 const CELL = "px-2 py-2 align-middle";
@@ -55,9 +56,7 @@ export interface SwarmBoardRowProps {
   selected: boolean;
   onToggleSelected: () => void;
   onOpen: (deviceId: string) => void;
-  heroPending: boolean;
-  heroUnavailable: boolean;
-  onMakeHero: (deviceId: string) => void;
+  focus: SwarmFocus;
 }
 
 export function SwarmBoardRow({
@@ -66,9 +65,7 @@ export function SwarmBoardRow({
   selected,
   onToggleSelected,
   onOpen,
-  heroPending,
-  heroUnavailable,
-  onMakeHero,
+  focus,
 }: SwarmBoardRowProps) {
   const t = useTranslations("swarmView.table");
   const freshness = swarmBeaconFreshness(row.beacon);
@@ -149,12 +146,7 @@ export function SwarmBoardRow({
       </td>
 
       <td className={CELL}>
-        <HeroToggle
-          row={row}
-          pending={heroPending}
-          disabled={heroUnavailable || deviceId === null}
-          onMakeHero={() => deviceId && onMakeHero(deviceId)}
-        />
+        <SwarmFocusToggle deviceId={deviceId} focus={focus} />
       </td>
 
       <td className={`${CELL} text-right`}>

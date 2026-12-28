@@ -92,6 +92,11 @@ describe("window-open policy", () => {
     expect(fakeContents().open(`${APP}/simulate`)).toBe("allow");
   });
 
+  it("allows a drone's video window, on the app's own origin only", () => {
+    expect(fakeContents().open(`${APP}/popout/drone-0001`)).toBe("allow");
+    expect(fakeContents().open("https://example.com/popout/drone-0001")).toBe("deny");
+  });
+
   it("denies an external page and hands it to the OS browser", () => {
     expect(fakeContents().open("https://example.com/docs")).toBe("deny");
     expect(openExternal).toHaveBeenCalledWith("https://example.com/docs");

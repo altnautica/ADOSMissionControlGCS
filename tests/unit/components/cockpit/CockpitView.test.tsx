@@ -28,6 +28,9 @@ vi.mock("@/components/flight/VideoCanvas", () => ({
 vi.mock("@/lib/input/gamepad-poller", async (orig) => ({
   ...(await orig<typeof import("@/lib/input/gamepad-poller")>()),
   acquireGamepadPolling: () => () => {},
+}));
+vi.mock("@/lib/input/manual-control-stream", async (orig) => ({
+  ...(await orig<typeof import("@/lib/input/manual-control-stream")>()),
   startManualControlStream: vi.fn(),
   stopManualControlStream: vi.fn(),
 }));

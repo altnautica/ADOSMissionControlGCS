@@ -151,7 +151,7 @@ export class DemoGroundStationPair implements DemoPairMethods {
         paired_at_ms: Date.now(),
         fc_system_id: null,
         system_id_conflict: false,
-        video_hero: this.state.slots.length === 0,
+        shown: this.state.slots.length === 0,
         relay_credential: "pending",
       };
       this.state.slots = [...this.state.slots, row];

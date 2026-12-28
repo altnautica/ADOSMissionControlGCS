@@ -110,7 +110,7 @@ export function ComputeMetricsCard() {
         label={t("npu")}
         value={compute.npu_utilization_pct}
         digits={1}
-        detail={`${compute.npu_tops.toFixed(1)} TOPS · ${runtime}`}
+        detail={compute.npu_tops > 0 ? `${compute.npu_tops.toFixed(1)} TOPS · ${runtime}` : runtime}
       />
 
       <div>

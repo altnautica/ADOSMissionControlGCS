@@ -29,7 +29,7 @@ import {
   type SwarmSeverityId,
 } from "./swarm-rows";
 import { useSwarmSlotRows } from "./use-swarm-slot-rows";
-import type { FleetHero } from "./use-fleet-hero";
+import type { SwarmFocus } from "./use-swarm-focus";
 import { SwarmBoardRow } from "./SwarmBoardRow";
 
 const HEAD_CELL =
@@ -46,7 +46,7 @@ const COLUMNS = [
   "columnBattery",
   "columnRssi",
   "columnBeaconAge",
-  "columnHero",
+  "columnFocus",
   "columnActions",
 ] as const;
 
@@ -60,8 +60,8 @@ export interface SwarmBoardTableProps {
   laneOptions: NodeCommandSinkOptions;
   /** The severity chip currently narrowing the board, or null for everything. */
   activeFilter: SwarmSeverityId | null;
-  /** The one hero request state `SwarmView` shares with the video rail. */
-  hero: FleetHero;
+  /** The drones in focus, shared with the video rail. */
+  focus: SwarmFocus;
 }
 
 export function SwarmBoardTable({
@@ -73,7 +73,7 @@ export function SwarmBoardTable({
   onOpenAgent,
   laneOptions,
   activeFilter,
-  hero,
+  focus,
 }: SwarmBoardTableProps) {
   const t = useTranslations("swarmView.table");
 
@@ -130,12 +130,7 @@ export function SwarmBoardTable({
               selected={selected.has(row.slot)}
               onToggleSelected={() => onToggleSlot(row.slot)}
               onOpen={onOpenAgent}
-              heroPending={
-                hero.pendingDeviceId !== null &&
-                hero.pendingDeviceId === swarmRowDeviceId(row)
-              }
-              heroUnavailable={hero.unavailable}
-              onMakeHero={hero.makeHero}
+              focus={focus}
             />
           ))}
         </tbody>

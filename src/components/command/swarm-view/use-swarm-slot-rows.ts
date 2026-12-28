@@ -34,9 +34,6 @@ import {
   type SwarmSlotRow,
 } from "./swarm-rows";
 
-/** This board renders no round-robin feeds, so both video budgets are empty. */
-const NO_VIDEO_IDS: Set<string> = new Set();
-
 export function useSwarmSlotRows(
   beacons: readonly SwarmBeaconRow[],
   nodesBySlot: ReadonlyMap<number, FleetNodeEntry>,
@@ -54,7 +51,7 @@ export function useSwarmSlotRows(
 
   // Carries its own 1 Hz tick, so liveness and every age label below re-derive
   // once a second without this hook owning a timer of its own.
-  const summaries = useCommandAgentFleet(nodes, NO_VIDEO_IDS, NO_VIDEO_IDS);
+  const summaries = useCommandAgentFleet(nodes);
   const summariesByDeviceId = useMemo(
     () =>
       new Map(

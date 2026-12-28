@@ -11,6 +11,7 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
+  pathname: "/",
   shellBroken: false,
   bridgeMounts: 0,
   bridgeUnmounts: 0,
@@ -31,6 +32,9 @@ vi.mock("../CommandShell", () => ({
     return <main>{children}</main>;
   },
 }));
+vi.mock("next/navigation", () => ({ usePathname: () => h.pathname }));
+vi.mock("@/components/command/FleetMembersBridge", () => ({ FleetMembersBridge: () => null }));
+vi.mock("@/components/command/VisionDetectionsBridge", () => ({ VisionDetectionsBridge: () => null }));
 vi.mock("@/components/history/StorageFailureAlerts", () => ({ StorageFailureAlerts: () => null }));
 vi.mock("@/components/plugins/install-dialog/use-plugin-lifecycle-ui", () => ({
   PluginLifecycleUiHost: () => {
@@ -43,6 +47,7 @@ import { BOUNDARY_RETRY_MS, RetryingErrorBoundary } from "@/components/ui/Retryi
 import { AppShell } from "../AppShell";
 
 beforeEach(() => {
+  h.pathname = "/";
   h.shellBroken = false;
   h.bridgeMounts = 0;
   h.bridgeUnmounts = 0;
@@ -56,6 +61,13 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
+  it("gives a video window neither the vehicle links nor the navigation", () => {
+    h.pathname = "/popout/drone-0001";
+    renderWithIntl(<AppShell>picture</AppShell>);
+    expect(screen.getByText("picture").tagName).not.toBe("MAIN");
+    expect(h.bridgeMounts).toBe(0);
+  });
+
   it("keeps the bridges mounted while the visual shell is down, and brings it back", () => {
     const view = renderWithIntl(<AppShell>page</AppShell>);
     expect(screen.getByText("page")).toBeTruthy();

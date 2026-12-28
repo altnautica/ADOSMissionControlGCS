@@ -61,6 +61,7 @@ export interface FleetTelemetryRow {
 }
 
 export interface FleetSummary {
+  /** Drones in the fleet; its ground stations and other nodes are not counted. */
   total: number;
   statusCounts: Partial<Record<DroneStatus, number>>;
   /** Rows whose FC went silent: no arm or mission state stands behind them. */
@@ -101,11 +102,14 @@ export function selectFleetSummary(
   const batteries: FleetBatteryReading[] = [];
   let gpsDeniedCount = 0;
   let armedCount = 0;
+  let total = 0;
   let gpsReporting = 0;
   let fix3d = 0;
   let lowSats = 0;
 
   for (const d of drones) {
+    if (d.profile !== "drone") continue;
+    total++;
     statusCounts[d.status] = (statusCounts[d.status] ?? 0) + 1;
     if (d.fcLinkLost === true) linkLost.push(d);
     if (d.status === "in_mission") inFlight.push(d);
@@ -118,13 +122,7 @@ export function selectFleetSummary(
       batteries.push({ drone: d, remaining, voltage: d.battery.voltage });
     }
 
-    if (
-      d.profile !== "drone" ||
-      d.fcAttached !== true ||
-      d.connectionState === "disconnected"
-    ) {
-      continue;
-    }
+    if (d.fcAttached !== true || d.connectionState === "disconnected") continue;
     if (d.armState === "armed") armedCount++;
     if (d.gps && live) {
       gpsReporting++;
@@ -160,7 +158,7 @@ export function selectFleetSummary(
   }).length;
 
   return {
-    total: drones.length,
+    total,
     statusCounts,
     linkLost,
     gpsDeniedCount,

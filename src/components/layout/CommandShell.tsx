@@ -16,6 +16,7 @@ import { SlcanModeBanner } from "@/components/shared/SlcanModeBanner";
 import { DesktopUpdateBanner } from "./DesktopUpdateBanner";
 import { useSettingsStore } from "@/stores/settings-store";
 import { LocalStorageBanner } from "./LocalStorageBanner";
+import { LocalStationOffer } from "./LocalStationOffer";
 import { SettingsReadBanner } from "./SettingsReadBanner";
 import { AlertsButton } from "./AlertsButton";
 import { ShellBannerStack } from "./ShellBanner";
@@ -401,6 +402,9 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
             </SilentErrorBoundary>
             <SilentErrorBoundary label="LocalStorageBanner">
               {!immersiveMode && <LocalStorageBanner />}
+            </SilentErrorBoundary>
+            <SilentErrorBoundary label="LocalStationOffer">
+              {!immersiveMode && <LocalStationOffer />}
             </SilentErrorBoundary>
           </ShellBannerStack>
           {children}

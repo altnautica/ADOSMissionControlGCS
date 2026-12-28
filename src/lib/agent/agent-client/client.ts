@@ -40,8 +40,8 @@ import type {
   TailscaleStatus,
   VideoCameraList,
   VideoConfigBody,
-  VideoProfile,
-  VideoProfileState,
+  VideoTier,
+  VideoTierState,
   VideoStatus,
 } from "../agent-api.generated";
 import * as system from "./system";
@@ -285,18 +285,18 @@ export class AgentClient {
     return extras.listCameras(this.ctx);
   }
 
-  /** Set this drone's video attention profile, or take/renew a hero lease
-   * when `lease` is given (`POST /api/video/profile`). */
-  setVideoProfile(
-    profile: VideoProfile,
-    lease?: extras.VideoProfileLeaseRequest,
-  ): Promise<VideoProfileState> {
-    return extras.setVideoProfile(this.ctx, profile, lease);
+  /** Set this drone's base video tier, or take/renew a lease on one
+   * when `lease` is given (`POST /api/video/tier`). */
+  setVideoTier(
+    tier: VideoTier,
+    lease?: extras.VideoTierLeaseRequest,
+  ): Promise<VideoTierState> {
+    return extras.setVideoTier(this.ctx, tier, lease);
   }
 
-  /** Release one holder's hero lease (`DELETE /api/video/profile?holder=`). */
-  releaseVideoProfile(holder: string): Promise<VideoProfileState> {
-    return extras.releaseVideoProfile(this.ctx, holder);
+  /** Release one holder's tier lease (`DELETE /api/video/tier?holder=`). */
+  releaseVideoTier(holder: string): Promise<VideoTierState> {
+    return extras.releaseVideoTier(this.ctx, holder);
   }
 
   /** The reconciled camera-management roster (`GET /api/video/roster`):

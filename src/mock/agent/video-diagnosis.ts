@@ -62,15 +62,8 @@ const GROUND_BODY: VideoDiagnostics = {
     },
     {
       ...flowing,
-      name: "decode_to_fanout",
-      label: "wfb_rx → fan-out",
-      metric: "824 datagrams in 2.0s",
-      method: "fanout_forwarded delta",
-    },
-    {
-      ...flowing,
-      name: "fanout_to_served",
-      label: "Fan-out → mediamtx → WHEP",
+      name: "decode_to_served",
+      label: "wfb_rx → mediamtx → WHEP",
       metric: "1009664 bytes in 2.0s",
       method: "mediamtx main bytesReceived delta",
     },

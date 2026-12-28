@@ -8,7 +8,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REDIAL_MS } from "../redial";
 import { SILENT_WINDOW_MS, redialSilentLink } from "../silent-link";
-import { SystemIdFilterTransport } from "@/lib/agent/relayed-sysid-filter";
 import { SigningTransport } from "@/lib/protocol/signing-transport";
 import { NetMavlinkTransport } from "@/lib/protocol/transport/net-mavlink";
 import { WebSocketTransport } from "@/lib/protocol/transport/websocket";
@@ -147,9 +146,9 @@ describe("a WebSocket link that is lost", () => {
     expect(transport.isConnected).toBe(false);
   });
 
-  it("reaches the socket through the signing and relay wrappers", async () => {
+  it("reaches the socket through the signing wrapper", async () => {
     const transport = await connected();
-    session(new SigningTransport(new SystemIdFilterTransport(transport, 1), () => null)).lose();
+    session(new SigningTransport(transport, () => null)).lose();
     expect(FakeSocket.all[0].readyState).toBe(3);
   });
 });

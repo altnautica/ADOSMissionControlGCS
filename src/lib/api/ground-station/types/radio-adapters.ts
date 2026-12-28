@@ -9,6 +9,10 @@
 
 export type RadioAdapterRole = "rxtx" | "rx" | "tx" | "mesh" | "survey" | "idle";
 
+/** The radio groups a ground station can run: one channel each. */
+export const RADIO_GROUPS = ["g1", "g2", "g3", "g4"] as const;
+export type RadioGroupId = (typeof RADIO_GROUPS)[number];
+
 export interface RadioAdapter {
   iface: string;
   mac: string | null;
@@ -16,6 +20,8 @@ export interface RadioAdapter {
   driver: string | null;
   /** Null when the agent reports a role this app does not know. */
   role: RadioAdapterRole | null;
+  /** The radio group it runs in; null while the station runs only one. */
+  group: RadioGroupId | null;
   antenna: string | null;
   tx_active: boolean | null;
   /** One reading per receive chain; empty when unmeasured. */

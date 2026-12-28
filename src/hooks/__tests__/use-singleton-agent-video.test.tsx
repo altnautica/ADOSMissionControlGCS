@@ -4,7 +4,7 @@
  * The singleton video session stays enabled through a short "not running"
  * blip from the agent, and is disabled once the agent has kept reporting video
  * as not running for the grace window. A steady report never changes the
- * prop, so the gate has to be driven by time, not by re-renders. The hero
+ * prop, so the gate has to be driven by time, not by re-renders. The main-tier
  * hold does not follow that gate: a "not running" stretch is usually the
  * encoder respawning, and releasing the hold there demoted the drone.
  */
@@ -16,9 +16,9 @@ const enabledCalls: boolean[] = [];
 const holdCalls: boolean[] = [];
 
 vi.mock("@/hooks/use-video-transport-cascade", () => ({
-  useVideoTransportCascade: (opts: { enabled: boolean; holdHero: boolean }) => {
+  useVideoTransportCascade: (opts: { enabled: boolean; holdMainTier: boolean }) => {
     enabledCalls.push(opts.enabled);
-    holdCalls.push(opts.holdHero);
+    holdCalls.push(opts.holdMainTier);
     return { state: "idle", activeTransport: null, error: null };
   },
 }));
@@ -56,7 +56,7 @@ describe("useSingletonAgentVideo enable gate", () => {
     });
 
     expect(enabledCalls.at(-1)).toBe(false);
-    // The session is down, but the surface still wants hero.
+    // The session is down, but the surface still wants the main tier.
     expect(holdCalls.length).toBeGreaterThan(0);
     expect(holdCalls.every(Boolean)).toBe(true);
   });

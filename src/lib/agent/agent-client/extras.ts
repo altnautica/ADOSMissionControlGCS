@@ -23,8 +23,8 @@ import {
   type SigningCounters,
   type VideoCameraList,
   type VideoConfigBody,
-  type VideoProfile,
-  type VideoProfileState,
+  type VideoTier,
+  type VideoTierState,
   type VideoStatus,
 } from "../agent-api.generated";
 import type { PeripheralInfo } from "../types";
@@ -133,48 +133,48 @@ export async function getVideoLatency(
   }
 }
 
-/** A hero lease request: `holder` is 1-64 chars of `[A-Za-z0-9._:-]`,
- * `leaseS` 5-120 s. The holder renews by sending the same request again. */
-export interface VideoProfileLeaseRequest {
+/** A video tier lease request: `holder` is 1-64 chars of `[A-Za-z0-9._:-]`,
+ * `ttlS` 5-120 s. The holder renews by sending the same request again. */
+export interface VideoTierLeaseRequest {
   holder: string;
-  leaseS: number;
+  ttlS: number;
 }
 
-/** Agent's encoder-socket client bound (10 s) plus margin: a profile switch
- * respawns the encoder and the route answers only once it is applied. */
-const VIDEO_PROFILE_TIMEOUT_MS = 12_000;
+/** Agent's encoder-socket client bound (10 s) plus margin: a tier change can
+ * respawn the encoder and the route answers only once it is applied. */
+const VIDEO_TIER_TIMEOUT_MS = 12_000;
 
-/** Set the drone's video attention profile (`POST /api/video/profile`). With
- * `lease`, a `hero` request takes or renews that holder's lease instead of
- * changing the base profile. A ground station answers 404 and a rig with no
+/** Set the drone's base video tier (`POST /api/video/tier`). With `lease`, the
+ * request takes or renews that holder's lease on the tier instead; the highest
+ * live lease wins. A ground station answers 404 and a rig with no
  * video pipeline 503. */
-export function setVideoProfile(
+export function setVideoTier(
   ctx: RequestContext,
-  profile: VideoProfile,
-  lease?: VideoProfileLeaseRequest,
-): Promise<VideoProfileState> {
+  tier: VideoTier,
+  lease?: VideoTierLeaseRequest,
+): Promise<VideoTierState> {
   const body = lease
-    ? { profile, holder: lease.holder, lease_s: lease.leaseS }
-    : { profile };
-  const route = AGENT_ROUTES.postVideoProfile;
+    ? { tier, holder: lease.holder, ttl_s: lease.ttlS }
+    : { tier };
+  const route = AGENT_ROUTES.postVideoTier;
   return agentRequest(ctx, route.path, {
     method: "POST",
     body: JSON.stringify(body),
-    timeoutMs: VIDEO_PROFILE_TIMEOUT_MS,
+    timeoutMs: VIDEO_TIER_TIMEOUT_MS,
     schema: route.response,
   });
 }
 
-/** Release one holder's hero lease (`DELETE /api/video/profile?holder=`).
+/** Release one holder's tier lease (`DELETE /api/video/tier?holder=`).
  * Idempotent: an unknown holder still answers 200. */
-export function releaseVideoProfile(
+export function releaseVideoTier(
   ctx: RequestContext,
   holder: string,
-): Promise<VideoProfileState> {
-  const route = AGENT_ROUTES.deleteVideoProfile;
+): Promise<VideoTierState> {
+  const route = AGENT_ROUTES.deleteVideoTier;
   return agentRequest(ctx, `${route.path}?holder=${encodeURIComponent(holder)}`, {
     method: "DELETE",
-    timeoutMs: VIDEO_PROFILE_TIMEOUT_MS,
+    timeoutMs: VIDEO_TIER_TIMEOUT_MS,
     schema: route.response,
   });
 }

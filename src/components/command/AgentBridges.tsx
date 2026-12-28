@@ -17,6 +17,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";
 import { isDemoMode } from "@/lib/utils";
 import { CommandFleetLocalBridge } from "./CommandFleetLocalBridge";
+import { FleetMembersBridge } from "./FleetMembersBridge";
 import { VisionDetectionsBridge } from "./VisionDetectionsBridge";
 import { NavStreamBridge } from "./NavStreamBridge";
 import { PilotStreamBridge } from "./PilotStreamBridge";
@@ -26,12 +27,14 @@ export function AgentBridges() {
   const fleetNodes = useFleetNodes();
 
   // In demo the mock engine seeds the fleet + agent stores directly; the real
-  // LAN bridges would only fail to reach a node and spam retries.
-  if (demoMode || isDemoMode()) return null;
+  // LAN bridges would only fail to reach a node and spam retries. The fleet
+  // table is read either way: the simulated station answers the same calls.
+  if (demoMode || isDemoMode()) return <FleetMembersBridge />;
 
   return (
     <>
       <CommandFleetLocalBridge enabled={fleetNodes.length > 0} />
+      <FleetMembersBridge />
       {/* Opens the selected drone's detection WS local-first (host+key from
           local-nodes-store), so bounding boxes flow on any tab. */}
       <VisionDetectionsBridge />

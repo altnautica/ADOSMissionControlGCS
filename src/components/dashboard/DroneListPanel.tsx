@@ -76,6 +76,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
       )
       .map(({ n }) => n);
   }, [nodes, search]);
+  const droneCount = nodes.filter((n) => n.profile === "drone").length;
 
   // Stable callbacks so the memoised rows only re-render for their own entry.
   const openContext = useCallback((nodeId: string, x: number, y: number) => {
@@ -175,7 +176,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
 
         {/* Count */}
         <div className="text-center py-1 border-t border-border-default">
-          <span className="text-2xs text-text-tertiary font-mono">{nodes.length}</span>
+          <span className="text-2xs text-text-tertiary font-mono">{droneCount}</span>
         </div>
         {contextEl}
       </div>
@@ -257,7 +258,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
       {/* Footer */}
       <div className="px-3 py-1.5 border-t border-border-default">
         <span className="text-2xs text-text-tertiary">
-          {t("droneCount", { count: nodes.length })}
+          {t("droneCount", { count: droneCount })}
         </span>
       </div>
 

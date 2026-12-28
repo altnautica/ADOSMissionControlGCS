@@ -29,7 +29,10 @@ import { seedVisorReadings } from "@/mock/demo-seed/visor";
 import { useNodeSensorsStore } from "@/stores/node-sensors-store";
 import { seedFocusedAgentSystem } from "@/mock/demo-seed/agent-system";
 import { focusDemoAgentNode, seedFocusedCapabilities } from "@/mock/demo-seed/agent-focus";
+import { startDemoFleetDetections } from "@/mock/fleet-detections";
+import { createDemoFleetStation } from "@/mock/ground-station-fleet";
 import { getDemoMcpPlugins } from "@/mock/mock-mcp-plugins";
+import { setDemoFleetStation } from "@/lib/api/ground-station/fleet-request";
 import { useMcpPluginStore } from "@/lib/plugins/mcp-plugin-tools";
 
 /** The subset of the mock engine this provider drives. */
@@ -129,6 +132,8 @@ export function DemoProvider() {
     seedFocusedAgentSystem(Date.now());
     seedFocusedCapabilities();
     useMcpPluginStore.setState({ plugins: getDemoMcpPlugins(), status: "ready" });
+    setDemoFleetStation(createDemoFleetStation());
+    const stopFleetDetections = startDemoFleetDetections();
 
     const updateCommandFleetDemo = () => {
       const now = Date.now();
@@ -187,6 +192,8 @@ export function DemoProvider() {
       useNodeSensorsStore.getState().clear();
       useMcpPluginStore.setState({ plugins: [], status: "idle" });
       failDemoAgentPolls(0);
+      setDemoFleetStation(null);
+      stopFleetDetections();
       delete window.__adosDemo;
     };
   }, []);

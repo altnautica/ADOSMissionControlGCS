@@ -1,15 +1,16 @@
 /**
  * @module agent/relayed-peers
  * @description Pure logic for transitive node enrollment: given the
- * directly-paired ground nodes and their reported WFB peers, decide which
+ * directly-paired ground nodes and the drones they report, decide which
  * drones to enroll as `"relayed"` registry nodes and what funneled-feed status
  * to register for each.
  *
  * The field case: the GCS pairs with the ground agent only, but that ground
- * agent is WFB-paired to a drone. The drone must appear as its own first-class
- * node reached "through" the ground node. The trigger data — the peer id (and,
- * once agents ship it, the `linkedPeers[]` list) — already rides the ground
- * node's heartbeat; this module turns it into enrollment intents.
+ * agent carries a fleet. Every drone must appear as its own first-class node
+ * reached "through" the ground node, with no pairing step of its own. Two
+ * reports name the drones: the radio peers of the ground node's heartbeat
+ * (`linkedPeers[]`) and its fleet table, which also lists the drones on its
+ * hotspots.
  *
  * Pure and side-effect-free so the enrollment, the funneled-feed gating, the
  * dedupe against a direct pair, and the drop-when-no-longer-relayed are unit
@@ -25,8 +26,11 @@ import type {
 } from "@/stores/command-fleet-store";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { resolveAgentVideoUrl } from "@/lib/agent/video-url";
+import { memberHeardAt, memberVideoUrl } from "@/lib/agent/fleet-carried";
 import type { RelayedPeerStatus } from "@/lib/agent/relayed-status-client";
+import type { FleetMember } from "@/lib/api/ground-station/fleet-members";
 import type { FleetSlotRow } from "@/lib/api/ground-station/types";
+import type { GroundFleet } from "@/stores/ground-station/fleet-members-store";
 
 /** A directly-paired ground node that may be relaying drones. */
 export interface RelayGroundNode {
@@ -45,9 +49,11 @@ export interface RelayGroundNode {
   /** The ground node's fleet slot table, when it could be read. Undefined
    * means unknown (cloud-only station, or the read failed), not empty. */
   fleetSlots?: readonly FleetSlotRow[];
+  /** The ground node's fleet table, when one was read. */
+  fleet?: GroundFleet;
 }
 
-/** One enrollment intent for a WFB-linked drone reached through a ground node. */
+/** One enrollment intent for a drone reached through a ground node. */
 export interface RelayedEnrollment {
   /** `node:<peerDeviceId>` — the drone's canonical node id. */
   nodeId: string;
@@ -84,8 +90,11 @@ export interface RelayedEnrollment {
    * Undefined until an identity snapshot lands — the caller falls back to
    * `Agent <hash>` in that case. */
   realName?: string;
-  /** This drone's row in the ground node's fleet slot table, when known. */
-  slot?: FleetSlotRow;
+  /** The ground node's fleet table lists the drone and hears its flight
+   * controller, so a flight link to it can be asked for. */
+  flies: boolean;
+  /** The ground node's current fleet table names a link to this drone. */
+  linked: boolean;
 }
 
 /**
@@ -101,6 +110,37 @@ export function extractLinkedPeers(
     (p): p is LinkedPeer =>
       typeof p?.deviceId === "string" && p.deviceId.length > 0,
   );
+}
+
+/** One drone a ground node carries, whichever of its reports names it. */
+export interface CarriedDrone {
+  deviceId: string;
+  signalDbm: number | null;
+  /** Epoch ms it was last heard, or null when nothing dates it. */
+  seenAt: number | null;
+}
+
+/** Every drone a ground node carries: its radio peers, then the rest of its
+ * fleet table in slot order. */
+export function carriedDrones(
+  status: CommandNodeStatus | undefined,
+  fleet: GroundFleet | undefined,
+): CarriedDrone[] {
+  const carried = new Map<string, CarriedDrone>();
+  for (const peer of extractLinkedPeers(status)) {
+    const seenAt = peer.seenAtUnix && peer.seenAtUnix > 0 ? peer.seenAtUnix * 1000 : null;
+    carried.set(peer.deviceId, { deviceId: peer.deviceId, signalDbm: peer.rssiDbm ?? null, seenAt });
+  }
+  for (const member of fleet?.doc.members ?? []) {
+    const peer = carried.get(member.device_id);
+    const heardAt = Math.max(peer?.seenAt ?? 0, (fleet && memberHeardAt(member, fleet)) ?? 0);
+    carried.set(member.device_id, {
+      deviceId: member.device_id,
+      signalDbm: member.signal_dbm ?? peer?.signalDbm ?? null,
+      seenAt: heardAt > 0 ? heardAt : null,
+    });
+  }
+  return [...carried.values()];
 }
 
 /**
@@ -130,24 +170,22 @@ function peerObservedAt(
 }
 
 /**
- * Whether the ground node's served video is THIS drone's. A ground station
- * decodes only one slot's video (the hero, `main`); every other drone in its
- * fleet has no live feed there. With the slot table in hand the answer is the
- * row's `video_hero`. Without it, the served video can be attributed only when
- * the station reports this drone as its sole peer.
+ * Whether the video a ground station serves without naming a camera is THIS
+ * drone's: that is the picture of the drone on the station's own screens. With the slot table in hand
+ * the answer is the row's `shown`. Without it, that video can be
+ * attributed only when the station reports this drone as its sole peer.
  */
 function servesVideoOf(
   slot: FleetSlotRow | undefined,
   gs: RelayGroundNode,
   peerCount: number,
 ): boolean {
-  if (gs.fleetSlots !== undefined) return slot?.video_hero === true;
+  if (gs.fleetSlots !== undefined) return slot?.shown === true;
   return peerCount === 1;
 }
 
-/** Build the funneled-feed status row for a relayed-only drone. Honest: the
- * feed is present only while the ground node's WFB link is verified up (no
- * fabricated reading) AND the station's served video is this drone's, and it
+/** Build the funneled-feed status row for a relayed-only drone. Honest: a feed
+ * is present only when the ground node serves this drone's video now, and it
  * points at the ground node's own WHEP (the drone has no direct reach).
  *
  * `updatedAt` is the peer-observation time, not the ground node's report time,
@@ -157,46 +195,42 @@ function funneledStatusFor(args: {
   droneDeviceId: string;
   groundDeviceId: string;
   peerRssiDbm: number | null;
-  groundStatus: CommandNodeStatus | undefined;
-  radioUp: boolean;
-  /** True when the ground node's served video belongs to this drone. */
-  servesThisVideo: boolean;
+  /** Where the ground node serves this drone's video, or null. */
+  videoUrl: string | null;
   updatedAt: number;
-  /** The compact node-status snapshot the drone pushed over the aux lane, via
-   * the ground station's relayed/status route — undefined until the first
-   * poll lands, or when the ground station reports nothing fresh for this
-   * peer (absent, not zeroed). */
+  /** The compact node-status snapshot the drone pushed to the ground station,
+   * from its relayed/status route — undefined until the first poll lands, or
+   * when the ground station reports nothing fresh for this peer (absent, not
+   * zeroed). */
   relayedStatus?: RelayedPeerStatus;
+  /** Its row in the ground station's fleet table. */
+  member?: FleetMember;
 }): CommandNodeStatus {
-  const {
-    droneDeviceId,
-    groundDeviceId,
-    peerRssiDbm,
-    groundStatus,
-    radioUp,
-    servesThisVideo,
-    updatedAt,
-    relayedStatus,
-  } = args;
-  const funneledUrl = radioUp && servesThisVideo ? resolveAgentVideoUrl(groundStatus) : null;
+  const { droneDeviceId, groundDeviceId, peerRssiDbm, videoUrl, updatedAt, relayedStatus, member } = args;
   const s = relayedStatus?.status;
+  const armed = member?.armed ?? undefined;
+  const remaining = member?.battery_pct ?? undefined;
 
   return {
     deviceId: droneDeviceId,
     // The drone's WFB peer IS the ground node it reaches through.
     peerDeviceId: groundDeviceId,
     peerRssiDbm,
-    // Only surface the funneled video while the link is proven up and the
-    // ground node is actually serving it; otherwise the drone shows no feed.
-    videoState: funneledUrl ? "running" : undefined,
-    videoWhepUrl: funneledUrl ?? undefined,
+    videoState: videoUrl ? "running" : undefined,
+    videoWhepUrl: videoUrl ?? undefined,
     updatedAt,
-    // Everything below rides the aux-lane node-status snapshot when the
+    // Everything below rides the node-status snapshot when the
     // ground station reports one fresh for this peer. `fcConnected` here is
     // the agent's own connected-or-reachable verdict (true for a healthy MSP
     // flight controller too). Left honestly absent rather than
     // guessed when the ground station has no fresh reading at all.
-    fcConnected: s?.fcConnected,
+    // A drone on the hotspot pushes no snapshot, but the fleet table says
+    // whether it is armed only while its flight controller reports.
+    fcConnected: s?.fcConnected ?? (armed === undefined ? undefined : true),
+    telemetry:
+      armed === undefined && remaining === undefined
+        ? undefined
+        : { armed, battery: remaining === undefined ? undefined : { remaining } },
     mavlinkAlive: s?.mavlinkAlive,
     fcVariant: s?.fcVariant,
     fcFirmware: s?.fcFirmware,
@@ -218,9 +252,10 @@ function funneledStatusFor(args: {
 
 /**
  * Plan the transitive enrollments for a set of ground nodes. One intent per
- * distinct relayed drone (the first ground node that reports a peer wins when
- * two report the same drone). A drone that is also directly paired still gets a
- * relay intent (so the row carries both reaches) but no funneled status.
+ * distinct drone. When two ground nodes report the same drone, the one whose
+ * fleet table names a link to it wins, else the first. A drone that is also
+ * directly paired still gets a relay intent (so the row carries both reaches)
+ * but no funneled status.
  */
 export function planRelayedEnrollment(args: {
   groundNodes: RelayGroundNode[];
@@ -228,55 +263,64 @@ export function planRelayedEnrollment(args: {
   directlyPairedDeviceIds: ReadonlySet<string>;
 }): RelayedEnrollment[] {
   const { groundNodes, directlyPairedDeviceIds } = args;
-  const enrollments: RelayedEnrollment[] = [];
-  const seen = new Set<string>();
+  const enrollments = new Map<string, RelayedEnrollment>();
 
   for (const gs of groundNodes) {
-    const peers = extractLinkedPeers(gs.status);
-    const peerCount = peers.filter((p) => p.deviceId !== gs.deviceId).length;
-    for (const peer of peers) {
-      const droneDeviceId = peer.deviceId;
-      // Guard self-reference and duplicates across ground nodes.
-      if (!droneDeviceId || droneDeviceId === gs.deviceId) continue;
-      if (seen.has(droneDeviceId)) continue;
-      seen.add(droneDeviceId);
+    const peers = new Map(extractLinkedPeers(gs.status).map((p) => [p.deviceId, p]));
+    const members = new Map(gs.fleet?.doc.members.map((m) => [m.device_id, m]));
+    // A ground node never carries itself.
+    peers.delete(gs.deviceId);
+    members.delete(gs.deviceId);
+
+    for (const droneDeviceId of new Set([...peers.keys(), ...members.keys()])) {
+      const peer = peers.get(droneDeviceId);
+      const member = members.get(droneDeviceId);
+      const linked = member !== undefined && member.bearer !== "none" && gs.fleet?.stale === false;
+      const taken = enrollments.get(droneDeviceId);
+      if (taken && (taken.linked || !linked)) continue;
 
       // 0 when nothing dates an observation, so the drone enrolls (the link is
       // real and named) but reads offline until something is actually heard.
-      const lastHeartbeat = peerObservedAt(peer, gs) ?? 0;
+      const lastHeartbeat = Math.max(
+        (peer && peerObservedAt(peer, gs)) ?? 0,
+        (member && gs.fleet && memberHeardAt(member, gs.fleet)) ?? 0,
+      );
       const peerRssiDbm =
-        typeof peer.rssiDbm === "number" && Number.isFinite(peer.rssiDbm)
+        typeof peer?.rssiDbm === "number" && Number.isFinite(peer.rssiDbm)
           ? peer.rssiDbm
           : null;
-      const direct = directlyPairedDeviceIds.has(droneDeviceId);
       const relayedStatus = gs.relayedStatusByPeer?.get(droneDeviceId);
       const slot = gs.fleetSlots?.find((r) => r.device_id === droneDeviceId);
+      const ownVideo = member ? memberVideoUrl(member, gs.deviceId, gs.status?.lastIp) : null;
+      const servedVideo = gs.radioUp && servesVideoOf(slot, gs, peers.size) ? resolveAgentVideoUrl(gs.status) : null;
 
-      enrollments.push({
+      enrollments.set(droneDeviceId, {
         nodeId: nodeIdForDevice(droneDeviceId),
         deviceId: droneDeviceId,
         reachedVia: gs.nodeId,
         lastHeartbeat,
         peerRssiDbm,
-        agentIdentityKnown: relayedStatus?.profile !== undefined,
+        // A drone joins a hotspot by its agent's own request.
+        agentIdentityKnown: relayedStatus?.profile !== undefined || member?.bearer === "wifi",
         realProfile: relayedStatus?.profile,
-        realName: relayedStatus?.name,
-        slot,
-        funneledStatus: direct
+        // The operator renames a drone at its ground station.
+        realName: (member?.name !== droneDeviceId && member?.name) || relayedStatus?.name,
+        flies: member !== undefined && member.system_id !== null,
+        linked,
+        funneledStatus: directlyPairedDeviceIds.has(droneDeviceId)
           ? undefined
           : funneledStatusFor({
               droneDeviceId,
               groundDeviceId: gs.deviceId,
               peerRssiDbm,
-              groundStatus: gs.status,
-              radioUp: gs.radioUp,
-              servesThisVideo: servesVideoOf(slot, gs, peerCount),
+              videoUrl: ownVideo ?? servedVideo,
               updatedAt: lastHeartbeat,
               relayedStatus,
+              member,
             }),
       });
     }
   }
 
-  return enrollments;
+  return [...enrollments.values()];
 }

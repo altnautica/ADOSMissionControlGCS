@@ -55,18 +55,6 @@ const returnAltM = (slot: number): number => RETURN_BASE_M + (slot - 1) * RETURN
 /** Above this a simulated drone is off the ground, metres. */
 const AIRBORNE_MIN_M = 1;
 
-/** The currently-hero device id. Exclusive by construction — one variable, so
- * two heroes are unrepresentable. Defaults to the leader (slot 1). */
-let heroDeviceId: string = BEACON_SLOTS[0].deviceId;
-
-/** Set the demo hero slot. Ignored for a device id outside the beacon table —
- * the real bridge only ever calls this with a slot the board itself rendered. */
-export function setDemoSwarmHero(deviceId: string): void {
-  if (BEACON_SLOTS.some((s) => s.deviceId === deviceId)) {
-    heroDeviceId = deviceId;
-  }
-}
-
 /** Cumulative bus counters — `beacons_rx` and `beacons_stale_dropped` grow
  * every call, honest for a ground station: it never transmits, so `beacons_tx`
  * stays 0, and the other two are running totals exactly like the real
@@ -235,7 +223,7 @@ function buildNeighborRow(
     guided,
     emergency,
     gps_ok: gpsOk,
-    hero: deviceId === heroDeviceId,
+    full_video: false,
     mode_precedence: modePrecedence,
     age_ms: ageMs,
     rssi_dbm: rssiDbm,

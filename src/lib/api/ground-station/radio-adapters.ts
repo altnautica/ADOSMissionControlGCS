@@ -2,11 +2,13 @@
 // permissive adapter normalizer shared with the capability radio block, and
 // the receive-diversity summary.
 
-import type {
-  RadioAdapter,
-  RadioAdapterRole,
-  RadioAdaptersResponse,
-  RadioDiversity,
+import {
+  RADIO_GROUPS,
+  type RadioAdapter,
+  type RadioAdapterRole,
+  type RadioAdaptersResponse,
+  type RadioDiversity,
+  type RadioGroupId,
 } from "./types";
 import { gsRequest, type RequestContext } from "./request";
 
@@ -49,6 +51,7 @@ export function normalizeRadioAdapters(raw: unknown): RadioAdapter[] {
         typeof roleRaw === "string" && Object.hasOwn(ADAPTER_ROLES, roleRaw)
           ? (roleRaw as RadioAdapterRole)
           : null,
+      group: RADIO_GROUPS.find((id) => id === a.group) ?? null,
       antenna: str(a.antenna),
       tx_active: bool(a.tx_active ?? a.txActive),
       rssi_dbm: Array.isArray(rssiRaw)
@@ -90,6 +93,9 @@ export interface AdapterRoleUpdate {
   usb_path?: string;
   mac?: string;
   role: RadioAdapterRole;
+  /** The radio group to put it on; null pairs it automatically. Left out, the
+   * stored choice stays. */
+  group?: RadioGroupId | null;
 }
 
 /** The stored assignment; the radio services apply it when they next start. */
@@ -97,6 +103,7 @@ export interface AdapterRoleWritten {
   matched_by: "usb_path" | "mac";
   matcher: string;
   role: RadioAdapterRole;
+  group: RadioGroupId | null;
   restart_required: boolean;
 }
 
@@ -111,14 +118,16 @@ export function setAdapterRole(
   });
 }
 
-/** The role write for `adapter`, or null when it reports neither a USB path
- * nor a MAC to match it by. */
+/** The role write for `adapter`, with a radio group when one is chosen, or null
+ * when it reports neither a USB path nor a MAC to match it by. */
 export function adapterRoleUpdate(
   adapter: RadioAdapter,
   role: RadioAdapterRole,
+  group?: RadioGroupId | null,
 ): AdapterRoleUpdate | null {
-  if (adapter.usb_path) return { usb_path: adapter.usb_path, role };
-  if (adapter.mac) return { mac: adapter.mac, role };
+  const choice = group === undefined ? { role } : { role, group };
+  if (adapter.usb_path) return { usb_path: adapter.usb_path, ...choice };
+  if (adapter.mac) return { mac: adapter.mac, ...choice };
   return null;
 }
 

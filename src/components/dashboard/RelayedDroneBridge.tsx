@@ -2,18 +2,19 @@
 
 /**
  * @module RelayedDroneBridge
- * @description Transitively enrolls a WFB-linked drone as its own first-class
- * node when the GCS pairs with the ground agent only. For each directly-paired
- * ground node that reports a WFB peer, this upserts `"relayed"` presence for
- * `node:<peerDeviceId>` (with `reachedVia` naming the ground node) into the
- * canonical registry, and — for a drone that is NOT also paired directly —
- * re-registers the funneled feed under the drone node so the drone's stream
- * shows under the DRONE, not the ground station.
+ * @description Transitively enrolls every drone a ground station carries as its
+ * own first-class node when the GCS pairs with the ground agent only. For each
+ * directly-paired ground node that reports a radio peer or a fleet member, this
+ * upserts `"relayed"` presence for `node:<peerDeviceId>` (with `reachedVia`
+ * naming the ground node) into the canonical registry, and — for a drone that
+ * is NOT also paired directly — re-registers the feed the ground node serves
+ * for it under the drone node, so the drone's stream shows under the DRONE, not
+ * the ground station.
  *
  * The ground-node list is read from the directly-paired stores (pairing +
  * local), NOT the registry, so this bridge's own relayed writes never
- * re-trigger it. The peer data comes from `command-fleet-store` (the node's
- * `linkedPeers[]` list). A later direct
+ * re-trigger it. The drones come from `command-fleet-store` (the node's
+ * `linkedPeers[]` list) and `fleet-members-store`. A later direct
  * pair of the same drone merges onto the same `node:<deviceId>` row — the
  * transitive row upgrades in place (the canonical one-row-per-device dedup); the
  * direct source takes reach precedence and this bridge stops owning the funneled
@@ -41,6 +42,7 @@ import {
 } from "@/lib/agent/relayed-status-client";
 import { fetchFleetSlots } from "@/lib/agent/fleet-slots-client";
 import { resolveLanAgentUrl } from "@/lib/agent/resolve-agent";
+import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { useFleetSlotsStore } from "@/stores/ground-station/fleet-slots-store";
 import { usePoll } from "@/hooks/use-poll";
 import { parseNodeProfile } from "@/lib/nodes/node-profile";
@@ -59,14 +61,18 @@ const HIDDEN_RELAYED_STATUS_POLL_MS = 30_000;
  * writes do not loop. Compares the whole funneled subset rather than a
  * hand-kept field list: the relayed-status poll runs on its own cadence,
  * independent of the peer-observation `updatedAt`, so a change to any single
- * funneled field with an unmoved `updatedAt` must still be written. */
+ * funneled field with an unmoved `updatedAt` must still be written. An object
+ * (`telemetry`) is built anew on every plan, so it is compared by its content:
+ * by identity it would differ from the bridge's own last write forever. */
 function funneledDiffers(
   existing: CommandNodeStatus | undefined,
   funneled: CommandNodeStatus,
 ): boolean {
   if (!existing) return true;
   return (Object.keys(funneled) as (keyof CommandNodeStatus)[]).some(
-    (key) => existing[key] !== funneled[key],
+    (key) =>
+      existing[key] !== funneled[key] &&
+      (typeof funneled[key] !== "object" || JSON.stringify(existing[key]) !== JSON.stringify(funneled[key])),
   );
 }
 
@@ -82,6 +88,9 @@ export function RelayedDroneBridge() {
   // Each LAN ground station's fleet slot table (system id per drone, which
   // drone's video it serves), polled beside the relayed status below.
   const slotsByGround = useFleetSlotsStore((s) => s.byGround);
+  // Each ground station's fleet table, which also lists the drones on its
+  // hotspots; polled by `FleetMembersBridge`.
+  const fleetByGround = useFleetMembersStore((s) => s.byGround);
 
   // The latest relayed/status peers reported by each LAN-paired ground
   // station, keyed by ground deviceId -> (peer deviceId -> status). Populated
@@ -152,6 +161,7 @@ export function RelayedDroneBridge() {
         radioUp: nodeRadioUp(status),
         relayedStatusByPeer: relayedStatusByGround.get(deviceId),
         fleetSlots: slotsByGround[deviceId]?.slots,
+        fleet: fleetByGround[deviceId],
       });
     };
     for (const d of demoAgents) addGs(d.deviceId, d.profile);
@@ -217,7 +227,7 @@ export function RelayedDroneBridge() {
 
     ownedNodeIds.current = nextNodeIds;
     ownedStatusIds.current = nextStatusIds;
-  }, [demoAgents, localNodes, nodeStatuses, relayedStatusByGround, slotsByGround]);
+  }, [demoAgents, localNodes, nodeStatuses, relayedStatusByGround, slotsByGround, fleetByGround]);
 
   useEffect(() => {
     const nodeIds = ownedNodeIds.current;

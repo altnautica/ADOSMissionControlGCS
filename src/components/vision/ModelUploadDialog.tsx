@@ -27,15 +27,16 @@ import type {
   VisionUploadResult,
 } from "@/lib/agent/vision-client";
 
-const FORMATS = [".rknn", ".onnx", ".tflite"];
+const FORMATS = [".rknn", ".hef", ".onnx", ".tflite"];
 const ACCEPT = FORMATS.join(",");
 
-const RUNTIMES = ["onnx", "rknn", "tflite"] as const;
+const RUNTIMES = ["onnx", "rknn", "hailo", "tflite"] as const;
 
 /** Guess the runtime from a file extension so the form pre-fills sanely. */
 function runtimeFromName(name: string): string {
   const lower = name.toLowerCase();
   if (lower.endsWith(".rknn")) return "rknn";
+  if (lower.endsWith(".hef")) return "hailo";
   if (lower.endsWith(".tflite")) return "tflite";
   return "onnx";
 }

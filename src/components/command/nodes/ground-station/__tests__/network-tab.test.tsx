@@ -27,7 +27,7 @@ const MODEM = {
 };
 const NETWORK = {
   ap: {
-    enabled: true, running: true, ssid: "ADOS-GS-1a2b", channel: 6, interface: "wlan0",
+    enabled: true, running: true, ssid: "ADOS-GS-1a2b", radios: [], pending: null, warnings: [],
     gateway: "192.168.4.1", connected_clients: [],
   },
   wifi_client: { available: true, connected: false },

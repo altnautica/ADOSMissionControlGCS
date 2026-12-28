@@ -41,7 +41,7 @@ describe("useCommandAgentFleet profile/role/radio", () => {
       drone({ deviceId: "gs1", name: "gs", profile: "ground-station", role: "direct" }),
     ];
     const { result } = renderHook(() =>
-      useCommandAgentFleet(drones, new Set(), new Set()),
+      useCommandAgentFleet(drones),
     );
     const gs = result.current.find((a) => a.identity.deviceId === "gs1")!;
     expect(gs.profile).toBe("ground-station");
@@ -56,7 +56,7 @@ describe("useCommandAgentFleet profile/role/radio", () => {
   it("defaults profile to drone and radio to null when absent", () => {
     const drones = [drone({ deviceId: "d1", name: "drone" })];
     const { result } = renderHook(() =>
-      useCommandAgentFleet(drones, new Set(), new Set()),
+      useCommandAgentFleet(drones),
     );
     const d = result.current.find((a) => a.identity.deviceId === "d1")!;
     expect(d.profile).toBe("drone");

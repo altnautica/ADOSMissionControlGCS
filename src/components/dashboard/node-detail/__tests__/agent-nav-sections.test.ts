@@ -159,6 +159,14 @@ describe("resolveAgentNav", () => {
     );
   });
 
+  it("offers the fleet video rules on the station that carries a fleet, and nowhere else", () => {
+    const fleetPages = (profile: NodeProfile) =>
+      nav(profile).sections.find((s) => s.key === "fleet")?.items.map((i) => i.id);
+    expect(fleetPages("ground-station")).toEqual(["fleet-policy"]);
+    expect(fleetPages("drone")).toEqual(["swarm"]);
+    expect(fleetPages("workstation")).toBeUndefined();
+  });
+
   it("omits a section outright when a profile's gates close every page in it", () => {
     // A ground station encodes no video and runs no perception, so every page
     // under Video & vision is gated away — the header must not render alone.

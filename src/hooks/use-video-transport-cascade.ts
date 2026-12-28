@@ -21,14 +21,22 @@
  * feed, meant one surface's unmount tore down another surface's live stream.
  * `holdsSession` is what makes the release symmetric.
  *
- * ## Hero profile
+ * ## Holding the `main` tier
  *
  * While a surface wants the connected drone's LAN Direct feed (a paired node
  * this page reaches directly, not a manual URL elsewhere), the hook holds the
- * drone on the `hero` video profile (see `video/hero-profile-hold`). The hold
+ * drone on the `main` video tier (see `video/main-tier-hold`). The hold
  * follows the node, not the current URL: a pipeline restart clears the URL for
  * a poll or two, and releasing there would demote the drone and restart it. Every caller is a detail surface of the focused
- * drone; the fleet grid's tiles use their own session and never promote.
+ * drone; the fleet grid's tiles use their own session and never promote. A
+ * drone whose ground station streams it (`station`) takes no hold here: its
+ * caller holds a focus lease on the station.
+ *
+ * ## A station's stream that changes its name
+ *
+ * A ground station names a drone's stream anew when the drone changes link
+ * (`sourceId` stays). That is no new connection to make: while the picture
+ * plays, it moves to the new name on that stream's first frame.
  *
  * All mutable cascade state lives in useRef to survive Turbopack HMR
  * cleanly. Module-level globals get reset on HMR.
@@ -38,15 +46,18 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
-import { startStream, stopStream } from "@/lib/video/webrtc-client";
+import { useEffect, useRef, useState } from "react";
+import { useStreamSwap, type AttachedStream } from "@/hooks/use-stream-swap";
+import { isSessionLive, startStream, stopStream, whepSessionKey } from "@/lib/video/webrtc-client";
 import { useVideoStore, type VideoTransport } from "@/stores/video-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { whepKeyFor } from "@/lib/video/webrtc/whep-auth";
-import { acquireHeroProfile } from "@/lib/video/hero-profile-hold";
+import { swapStream } from "@/lib/video/stream-swap";
+import { acquireMainTier } from "@/lib/video/main-tier-hold";
 import { streamQualityFor, useStreamQualityStore } from "@/lib/cockpit/stream-quality";
 import { useDroneManager } from "@/stores/drone-manager";
 import { targetRoute } from "@/lib/nodes/target-reach";
+import type { RequestContext } from "@/lib/api/ground-station/request";
 
 type TransportMode = "auto" | "lan-whep" | "off";
 
@@ -56,11 +67,25 @@ interface CascadeOpts {
   videoEl: HTMLVideoElement | null;
   retryKey: number;                // bump to force re-cascade
   enabled: boolean;                // false when video service not running
-  /** The surface wants the drone on hero. Unlike `enabled` it does not follow
+  /** The surface wants the drone on `main`. Unlike `enabled` it does not follow
    *  transient session states: a pipeline restart, a missing element during a
    *  remount or a status gap must not release the hold, because the release
-   *  drops the drone to thumbnail and the next hold respawns the encoder. */
-  holdHero: boolean;
+   *  drops the drone to a lower tier and the next hold respawns the encoder. */
+  holdMainTier: boolean;
+  /** The ground station `agentWhepUrl` belongs to, when it carries the drone's
+   *  streams itself; absent for a URL on the connected agent. */
+  station?: RequestContext | null;
+  /** The drone `station` streams under `agentWhepUrl`: another URL with the same
+   *  id is the same drone's next stream, and the picture moves to it. */
+  sourceId?: string | null;
+  /** A better stream of the same drone, on the same station. Once
+   *  `agentWhepUrl` plays, the picture moves to it, and back when it goes,
+   *  each time on the next stream's first frame. It is also tried whenever
+   *  `agentWhepUrl` does not connect. */
+  upgradeUrl?: string | null;
+  /** The stream on screen has ended and the station no longer names it: move to
+   *  `agentWhepUrl` before trying `upgradeUrl`. */
+  pictureLost?: boolean;
 }
 
 export interface CascadeResult {
@@ -80,29 +105,49 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
     videoEl,
     retryKey,
     enabled,
-    holdHero,
+    holdMainTier,
+    station,
+    sourceId = null,
+    upgradeUrl = null,
+    pictureLost = false,
   } = opts;
 
   const [state, setState] = useState<CascadeResult["state"]>("idle");
   const [activeTransport, setActiveTransport] = useState<VideoTransport>("unknown");
   const [error, setError] = useState<string | null>(null);
+  const [attached, setAttached] = useState<AttachedStream | null>(null);
+  // The URL to connect. A drone's next stream does not redial a picture that
+  // plays: the swap below moves it.
+  const [dialled, setDialled] = useState({ url: agentWhepUrl, sourceId, retryKey });
+  const keepsPicture =
+    attached !== null &&
+    agentWhepUrl !== null &&
+    sourceId !== null &&
+    sourceId === dialled.sourceId &&
+    retryKey === dialled.retryKey;
+  const connectUrl = keepsPicture ? dialled.url : agentWhepUrl;
+  if (dialled.url !== connectUrl || dialled.sourceId !== sourceId || dialled.retryKey !== retryKey) {
+    setDialled({ url: connectUrl, sourceId, retryKey });
+  }
   const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
   const agentApiKey = useAgentConnectionStore((s) => s.apiKey);
-  const whepApiKey = whepKeyFor(agentWhepUrl, agentUrl, agentApiKey);
+  const whepApiKey = station
+    ? whepKeyFor(agentWhepUrl, station.baseUrl, station.apiKey)
+    : whepKeyFor(agentWhepUrl, agentUrl, agentApiKey);
   const agentClient = useAgentConnectionStore((s) => s.client);
   // Held for as long as the surface wants the LAN feed, not only while a
-  // connection is up: the profile switch respawns the encoder, and a hold tied
+  // connection is up: a tier change can respawn the encoder, and a hold tied
   // to "connected" would let that reconnect demote the drone again.
   // The operator's Stream quality for the focused drone: Auto takes no hold.
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const quality = useStreamQualityStore((s) => streamQualityFor(s.byDrone, selectedDroneId));
-  // The hero profile rides the agent's own WHEP front, so it holds only when
+  // The tier hold rides the agent's own WHEP front, so it holds only when
   // this page reaches that base directly (any base from a plain page; an
   // https Tailscale, loopback or Local Network Access base from a secure one).
   const manualHost = agentWhepUrl !== null && whepApiKey === null;
-  const heroEligible =
+  const mainTierEligible =
     quality === "high" &&
-    holdHero &&
+    holdMainTier &&
     !!agentApiKey &&
     !manualHost &&
     (transportMode === "auto" || transportMode === "lan-whep") &&
@@ -111,9 +156,16 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
     targetRoute(agentUrl) !== "blocked";
 
   useEffect(() => {
-    if (!heroEligible || !agentUrl || !agentClient) return;
-    return acquireHeroProfile(agentUrl, agentClient);
-  }, [heroEligible, agentUrl, agentClient]);
+    if (!mainTierEligible || !agentUrl || !agentClient) return;
+    return acquireMainTier(agentUrl, agentClient);
+  }, [mainTierEligible, agentUrl, agentClient]);
+
+  // Read when dialling only: a change moves the picture through the swap
+  // below, never by a new cascade.
+  const upgradeUrlRef = useRef(upgradeUrl);
+  useEffect(() => {
+    upgradeUrlRef.current = upgradeUrl;
+  });
 
   useEffect(() => {
     // Whether THIS effect run holds a hold on the shared session. Only a run
@@ -176,13 +228,14 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
 
     const cascade: VideoTransport[] =
       transportMode === "auto"
-        ? agentWhepUrl
+        ? connectUrl
           ? ["lan-whep"]
           : []
         : [transportMode];
 
     // Per-mode timeout handle so we can clear it on success/abort
     let modeTimeoutHandle: ReturnType<typeof setTimeout> | null = null;
+    let dialUrl: string | null = null;
 
     async function tryMode(mode: VideoTransport): Promise<MediaStream | null> {
       const timeoutMs = LAN_TIMEOUT_MS;
@@ -201,10 +254,14 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
 
       try {
         if (mode === "lan-whep") {
-          if (!agentWhepUrl) {
+          if (!connectUrl) {
             throw new Error("LAN Direct unavailable: no agent WHEP URL");
           }
-          return await startStream(agentWhepUrl, modeController.signal, whepApiKey);
+          // Another surface already plays the better stream: join it, as
+          // dialling the always-on one would take the session from it.
+          const better = upgradeUrlRef.current;
+          dialUrl = better && isSessionLive(whepSessionKey(better)) ? better : connectUrl;
+          return await startStream(dialUrl, modeController.signal, whepApiKey);
         }
         return null;
       } catch (err) {
@@ -231,6 +288,32 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
         }
         controller.signal.removeEventListener("abort", onCascadeAbort);
       }
+    }
+
+    /** The always-on stream did not connect. The better one may play without it;
+     *  as nothing is on screen, it is shown once it presents a frame. */
+    async function playBetter(): Promise<boolean> {
+      const better = upgradeUrlRef.current;
+      if (cancelled || !videoEl || !connectUrl || !better || better === dialUrl) return false;
+      return swapStream({
+        url: better,
+        apiKey: whepApiKey,
+        video: videoEl,
+        signal: controller.signal,
+        onTakeover: () => {
+          if (cancelled) {
+            void stopStream();
+            return false;
+          }
+          holdsSession = true;
+          attachedEl = videoEl;
+          setAttached({ base: connectUrl, url: better, video: videoEl });
+          setState("connected");
+          setActiveTransport("lan-whep");
+          setError(null);
+          return true;
+        },
+      });
     }
 
     async function runCascade() {
@@ -270,12 +353,14 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
           }
           videoEl.srcObject = stream;
           attachedEl = videoEl;
+          if (connectUrl) setAttached({ base: connectUrl, url: dialUrl ?? connectUrl, video: videoEl });
           setState("connected");
           setActiveTransport(mode);
           setError(null);
           return;
         }
         lastErrorMode = mode;
+        if (await playBetter()) return;
       }
       // All modes exhausted
       if (cancelled) return;
@@ -312,16 +397,24 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
       if (attachedEl) {
         attachedEl.srcObject = null;
         attachedEl = null;
+        setAttached(null);
       }
     };
   }, [
-    agentWhepUrl,
+    connectUrl,
     whepApiKey,
     transportMode,
     videoEl,
     retryKey,
     enabled,
   ]);
+
+  useStreamSwap(
+    attached,
+    upgradeUrl ?? (keepsPicture ? agentWhepUrl : null),
+    whepApiKey,
+    pictureLost && keepsPicture ? agentWhepUrl : null,
+  );
 
   return { state, activeTransport, error };
 }

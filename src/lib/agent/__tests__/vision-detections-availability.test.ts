@@ -61,7 +61,7 @@ describe("connectVisionDetections engine availability", () => {
   it("clears the flag when a batch arrives again", () => {
     const opts = open();
     opts.onClose?.(1011, UNAVAILABLE_REASON);
-    opts.onEvent({ model_id: "person", camera_id: "uvc-0", frame_id: 1, ts_ms: Date.now(), detections: [] });
+    opts.onEvent({ v: CONTRACT_VERSIONS["vision.detection"], model_id: "person", camera_id: "uvc-0", frame_id: 1, ts_ms: Date.now(), detections: [] });
     const state = useVisionDetectionsStore.getState();
     expect(DRONE in state.visionUnavailable).toBe(false);
     expect(state.batches[DRONE]?.modelId).toBe("person");

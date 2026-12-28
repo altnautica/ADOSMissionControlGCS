@@ -1,9 +1,9 @@
 /**
  * Per-user UI preferences that are not part of the settings store: the last
  * node-detail tab visited per node (first open falls back to the per-profile
- * default), and how the dashboard is arranged: its view, the pinned feeds and
- * the panels folded away. Node keys are the stable deviceId. Local-first, per
- * browser.
+ * default), and how the dashboard is arranged: its view, the video wall's
+ * layout and pinned tiles, and the panels folded away. Node keys are the
+ * stable deviceId. Local-first, per browser.
  *
  * @module ui-prefs-store
  * @license GPL-3.0-only
@@ -16,6 +16,10 @@ import { guardedLocalStorage } from "@/lib/storage/persistence-gate";
 export const DASHBOARD_VIEWS = ["grid", "overview", "nodes", "swarm"] as const;
 export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
 
+/** Arrangements of the video wall; "auto" picks one by how many tiles there are. */
+export const WALL_LAYOUTS = ["auto", "1+7", "3x3", "4x4", "6x4"] as const;
+export type WallLayout = (typeof WALL_LAYOUTS)[number];
+
 /** Dashboard panels that fold away. */
 export type DashboardPanel = "fleetSidebar" | "meshMap" | "swarmMap";
 const DASHBOARD_PANELS: Record<DashboardPanel, true> = { fleetSidebar: true, meshMap: true, swarmMap: true };
@@ -23,7 +27,9 @@ const DASHBOARD_PANELS: Record<DashboardPanel, true> = { fleetSidebar: true, mes
 interface UiPrefsState {
   dashboardView: DashboardView;
   setDashboardView: (view: DashboardView) => void;
-  /** Nodes whose feeds keep a video slot first, by deviceId. */
+  wallLayout: WallLayout;
+  setWallLayout: (layout: WallLayout) => void;
+  /** Nodes that lead the video wall, in the order they were pinned, by deviceId. */
   pinnedNodeIds: readonly string[];
   togglePinnedNode: (deviceId: string) => void;
   /** Panels the operator folded away; one that is absent is open. */
@@ -45,6 +51,8 @@ export const useUiPrefsStore = create<UiPrefsState>()(
     (set, get) => ({
       dashboardView: "grid",
       setDashboardView: (dashboardView) => set({ dashboardView }),
+      wallLayout: "auto",
+      setWallLayout: (wallLayout) => set({ wallLayout }),
       pinnedNodeIds: [],
       togglePinnedNode: (deviceId) =>
         set((s) => ({
@@ -77,10 +85,11 @@ export const useUiPrefsStore = create<UiPrefsState>()(
     {
       name: "altcmd:ui-prefs",
       storage: createJSONStorage(() => guardedLocalStorage),
-      version: 2,
+      version: 3,
       // Every value is checked rather than cast: each is read during the first
       // render, so a hand-edited or half-written record has to degrade to the
-      // default instead of throwing. Version 1 carried only the two tab maps.
+      // default instead of throwing. Version 1 carried only the two tab
+      // maps, version 2 no wall layout.
       migrate: (persisted) => migrateUiPrefs(persisted) as UiPrefsState,
     },
   ),
@@ -88,7 +97,7 @@ export const useUiPrefsStore = create<UiPrefsState>()(
 
 type PersistedUiPrefs = Pick<
   UiPrefsState,
-  "dashboardView" | "pinnedNodeIds" | "collapsedPanels" | "lastTabByNode" | "lastAgentPanelByNode"
+  "dashboardView" | "wallLayout" | "pinnedNodeIds" | "collapsedPanels" | "lastTabByNode" | "lastAgentPanelByNode"
 >;
 
 function record(value: unknown): Record<string, unknown> {
@@ -106,6 +115,7 @@ function migrateUiPrefs(persisted: unknown): PersistedUiPrefs {
   const collapsed = record(prev.collapsedPanels);
   return {
     dashboardView: DASHBOARD_VIEWS.find((v) => v === prev.dashboardView) ?? "grid",
+    wallLayout: WALL_LAYOUTS.find((l) => l === prev.wallLayout) ?? "auto",
     pinnedNodeIds: Array.isArray(prev.pinnedNodeIds)
       ? prev.pinnedNodeIds.filter((id): id is string => typeof id === "string")
       : [],

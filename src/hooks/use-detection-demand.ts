@@ -20,6 +20,7 @@ import {
   type DetectionDemandStatus,
   type VisionDemandKind,
 } from "@/lib/agent/detection-demand";
+import { useWatchDetections } from "@/hooks/use-watch-detections";
 import { isDemoMode } from "@/lib/utils";
 
 function subscribeVisibility(onChange: () => void): () => void {
@@ -38,8 +39,11 @@ export function useDetectionDemand(
     () => document.visibilityState !== "hidden",
     () => false,
   );
-  const holding = enabled && visible && !!droneId && !!cameraId && !isDemoMode();
+  const showing = enabled && visible && !!droneId && !!cameraId;
+  const holding = showing && !isDemoMode();
   const [status, setStatus] = useState<DetectionDemandStatus | null>(null);
+  // Counted in demo mode too: the simulated fleet feeds only watched drones.
+  useWatchDetections(showing && kind === "detection" ? droneId : null);
 
   useEffect(() => {
     if (!holding || !droneId || !cameraId) return;

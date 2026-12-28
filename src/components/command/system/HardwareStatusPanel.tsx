@@ -122,7 +122,9 @@ function InstallChips({ status }: { status: AgentStatus }) {
         <LinkChip>
           {!compute.npu_available
             ? t("npuNone")
-            : t("npu", { tops: compute.npu_tops, runtime: (compute.npu_runtime ?? "").toUpperCase() }).trim()}
+            : compute.npu_tops <= 0
+              ? t("npuUnrated")
+              : t("npu", { tops: compute.npu_tops, runtime: (compute.npu_runtime ?? "").toUpperCase() }).trim()}
         </LinkChip>
       )}
       {source && (

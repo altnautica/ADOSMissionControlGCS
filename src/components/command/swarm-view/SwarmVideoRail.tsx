@@ -5,34 +5,24 @@
  * @description Band five, and deliberately the smallest: this is a state board
  * first and a video wall second.
  *
- * The hero pane is `VideoFeedCard`, unchanged — the same singleton WebRTC
- * surface the Fly view drives. The rail does NOT open a second per-drone video
- * budget. The round-robin one already exists on the fleet grid and is governed
- * by Pin, and standing up a competing set of sessions here would make Hero and
- * Pin fight over the same scarce thing while pretending to be independent
- * primitives. So the strip below carries each slot's chrome and its controls,
- * and the aircraft the operator is connected to carries the picture.
- *
- * Hero is not Pin. Pin is personal, multi-select and costs no airtime; Hero is
- * exclusive and re-allocates the radio, demoting the previous holder to 1 fps.
- * They get separate verbs, separate icons and separate handlers — and what the
- * strip lights up is the beacon's own hero bit, so a demotion that failed reads
- * as two lit crosshairs rather than as an assumption.
+ * The pane is `VideoFeedCard`, unchanged: the same singleton WebRTC surface the
+ * Fly view drives, showing the drone this session is connected to. The rail
+ * does not open a second set of per-drone sessions beside the fleet grid's. The
+ * strip below carries each slot's state, its Focus and the way to open it.
  *
  * @license GPL-3.0-only
  */
 
-import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { Crosshair, Expand, Video } from "lucide-react";
+import { Expand, Video } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { formatCommandAge } from "@/hooks/use-command-agent-fleet";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { StatusDot } from "@/components/ui/status-dot";
 import { VideoFeedCard } from "@/components/command/shared/VideoFeedCard";
 import type { SwarmBeaconRow } from "@/stores/swarm-beacon-store";
+import { SwarmFocusToggle } from "./SwarmFocusToggle";
 import {
   SWARM_SEVERITY_LEVEL,
   SWARM_SEVERITY_SHAPE,
@@ -40,34 +30,20 @@ import {
   swarmRowName,
   type SwarmSlotRow,
 } from "./swarm-rows";
+import type { SwarmFocus } from "./use-swarm-focus";
 import { useSwarmSlotRows } from "./use-swarm-slot-rows";
-import type { FleetHero } from "./use-fleet-hero";
 
 export interface SwarmVideoRailProps {
   rows: readonly SwarmBeaconRow[];
   nodesBySlot: ReadonlyMap<number, FleetNodeEntry>;
   onOpenAgent: (deviceId: string) => void;
-  /** The one hero request state `SwarmView` shares with the table. */
-  hero: FleetHero;
+  /** The drones in focus, shared with the table. */
+  focus: SwarmFocus;
 }
 
-export function SwarmVideoRail({
-  rows,
-  nodesBySlot,
-  onOpenAgent,
-  hero,
-}: SwarmVideoRailProps) {
+export function SwarmVideoRail({ rows, nodesBySlot, onOpenAgent, focus }: SwarmVideoRailProps) {
   const t = useTranslations("swarmView.video");
-  const tHero = useTranslations("swarmView.hero");
-  const connectedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
-
   const slotRows = useSwarmSlotRows(rows, nodesBySlot);
-  const heroRow = useMemo(
-    () => slotRows.find((row) => row.beacon?.hero) ?? null,
-    [slotRows],
-  );
-  const heroDeviceId = heroRow ? swarmRowDeviceId(heroRow) : null;
-  const showingHero = heroDeviceId !== null && heroDeviceId === connectedDeviceId;
 
   return (
     <section className="rounded-lg border border-border-default bg-bg-secondary">
@@ -76,27 +52,7 @@ export function SwarmVideoRail({
           <Video size={13} className="text-text-tertiary" />
           {t("title")}
         </div>
-        <span className="text-2xs text-text-tertiary">
-          {heroRow
-            ? t("heroIs", {
-                name: swarmRowName(heroRow, `#${heroRow.slot}`),
-                slot: heroRow.slot,
-              })
-            : t("noHero")}
-        </span>
-        {heroRow && !showingHero && heroDeviceId && (
-          // The pane below shows whichever drone this browser is connected to.
-          // Saying so — and offering the switch — is the honest alternative to
-          // labelling someone else's picture "hero".
-          <button
-            type="button"
-            onClick={() => onOpenAgent(heroDeviceId)}
-            className="flex h-6 items-center gap-1 rounded-md bg-bg-tertiary px-1.5 text-2xs text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-          >
-            <Expand size={11} />
-            {t("connectToHero")}
-          </button>
-        )}
+        <span className="text-2xs text-text-tertiary">{t("inFocus", { count: focus.held.size })}</span>
       </div>
 
       <div className="p-3">
@@ -106,30 +62,12 @@ export function SwarmVideoRail({
         <div className="mx-auto aspect-video h-[300px] max-w-full overflow-hidden rounded-md">
           <VideoFeedCard chrome="bare" />
         </div>
-        {!showingHero && (
-          <p className="mt-1 text-2xs text-text-tertiary">
-            {heroRow ? t("showingConnected") : t("pickHeroHint")}
-          </p>
-        )}
+        <p className="mt-1 text-2xs text-text-tertiary">{t("showingConnected")}</p>
 
         {slotRows.length > 0 && (
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
             {slotRows.map((row) => (
-              <SwarmThumbnailTile
-                key={row.slot}
-                row={row}
-                pending={
-                  hero.pendingDeviceId !== null &&
-                  hero.pendingDeviceId === swarmRowDeviceId(row)
-                }
-                heroUnavailable={hero.unavailable}
-                onMakeHero={hero.makeHero}
-                onOpenAgent={onOpenAgent}
-                makeLabel={tHero("make")}
-                currentLabel={tHero("current")}
-                unavailableLabel={tHero("unavailable")}
-                openLabel={t("open")}
-              />
+              <SwarmThumbnailTile key={row.slot} row={row} focus={focus} onOpenAgent={onOpenAgent} openLabel={t("open")} />
             ))}
           </div>
         )}
@@ -139,41 +77,29 @@ export function SwarmVideoRail({
 }
 
 /**
- * One slot's tile. The chrome is the fleet grid's — same rounded card, same
- * liveness dot, same `opacity-0 group-hover:opacity-100` action reveal — so the
- * Make Hero control feels native to a surface the operator already knows. What
- * it is NOT is a pin: different icon, different verb, different handler.
+ * One slot's tile. The chrome is the fleet grid's: same rounded card, same
+ * liveness dot, same `opacity-0 group-hover:opacity-100` action reveal.
  */
 function SwarmThumbnailTile({
   row,
-  pending,
-  heroUnavailable,
-  onMakeHero,
+  focus,
   onOpenAgent,
-  makeLabel,
-  currentLabel,
-  unavailableLabel,
   openLabel,
 }: {
   row: SwarmSlotRow;
-  pending: boolean;
-  heroUnavailable: boolean;
-  onMakeHero: (deviceId: string) => void;
+  focus: SwarmFocus;
   onOpenAgent: (deviceId: string) => void;
-  makeLabel: string;
-  currentLabel: string;
-  unavailableLabel: string;
   openLabel: string;
 }) {
   const deviceId = swarmRowDeviceId(row);
-  const isHero = row.beacon?.hero ?? false;
+  const inFocus = deviceId !== null && focus.held.has(deviceId);
   const name = swarmRowName(row, `#${row.slot}`);
 
   return (
     <article
       className={cn(
         "group relative w-[170px] shrink-0 overflow-hidden rounded-lg border bg-bg-primary transition-colors",
-        isHero
+        inFocus
           ? "border-accent-primary"
           : "border-border-default hover:border-accent-primary/50",
         row.beacon ? "" : "opacity-60",
@@ -200,28 +126,7 @@ function SwarmThumbnailTile({
         </span>
 
         <div className="flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
-          <button
-            type="button"
-            onClick={() => deviceId && onMakeHero(deviceId)}
-            disabled={isHero || pending || heroUnavailable || deviceId === null}
-            aria-pressed={isHero}
-            title={
-              isHero
-                ? currentLabel
-                : heroUnavailable || deviceId === null
-                  ? unavailableLabel
-                  : makeLabel
-            }
-            className={cn(
-              "rounded p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
-              isHero
-                ? "bg-accent-primary/20 text-accent-primary"
-                : "bg-scrim/55 text-text-secondary hover:text-text-primary disabled:opacity-40",
-            )}
-          >
-            <Crosshair size={12} className={pending ? "animate-pulse" : undefined} />
-            <span className="sr-only">{isHero ? currentLabel : makeLabel}</span>
-          </button>
+          <SwarmFocusToggle deviceId={deviceId} focus={focus} />
           <button
             type="button"
             onClick={() => deviceId && onOpenAgent(deviceId)}

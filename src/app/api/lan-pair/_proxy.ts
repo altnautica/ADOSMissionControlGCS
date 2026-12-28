@@ -223,7 +223,7 @@ export interface AgentCall {
   target: AgentTarget;
   /** Absolute upstream path, composed server-side from fixed parts. */
   path: string;
-  method: "GET" | "POST" | "PUT";
+  method: "GET" | "POST" | "PUT" | "DELETE";
   timeoutMs: number;
   apiKey?: string;
   /** Serialised as the JSON request body when defined. */

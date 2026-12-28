@@ -61,12 +61,3 @@ export function slotRowFor(
 ): FleetSlotRow | null {
   return byGround[groundDeviceId]?.slots.find((r) => r.device_id === droneDeviceId) ?? null;
 }
-
-/** The MAVLink system ids two or more of a station's slots share. */
-export function conflictingSystemIds(slots: readonly FleetSlotRow[]): number[] {
-  const ids = new Set<number>();
-  for (const row of slots) {
-    if (row.system_id_conflict && row.fc_system_id !== null) ids.add(row.fc_system_id);
-  }
-  return [...ids].sort((a, b) => a - b);
-}

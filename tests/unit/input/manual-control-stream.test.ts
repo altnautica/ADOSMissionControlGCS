@@ -35,11 +35,8 @@ vi.mock('@/stores/drone-manager', () => ({
   },
 }));
 
-import {
-  acquireGamepadPolling,
-  startManualControlStream,
-  stopManualControlStream,
-} from '@/lib/input/gamepad-poller';
+import { acquireGamepadPolling } from '@/lib/input/gamepad-poller';
+import { startManualControlStream, stopManualControlStream } from '@/lib/input/manual-control-stream';
 import { useInputStore } from '@/stores/input-store';
 import { useDroneStore } from '@/stores/drone-store';
 

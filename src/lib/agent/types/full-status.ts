@@ -195,8 +195,11 @@ export interface LanStatusFull extends StatusFull, SnakeFcLiveness {
 export interface FcIdentityVerdictWire {
   version?: number;
   enabled?: boolean;
-  /** `disabled` | `in_sync` | `deferred_armed` | `written` | `error`. */
+  /** `disabled` | `in_sync` | `deferred_armed` | `waiting` | `written` | `error` |
+   * `restart_waiting` | `restarting` | `restart_failed`. */
   outcome?: string;
+  /** The outcome in the agent's words; null when there is nothing to know. */
+  note?: string | null;
   wanted_system_id?: number | null;
   current_system_id?: number | null;
   at_ms?: number;
