@@ -6,6 +6,30 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+This release covers six days of work, 23 to 29 December 2026. Three threads run
+through it.
+
+The first is many drones behind one ground station. The Grid view is now a video
+wall that plays every drone on screen, and any of them can be enlarged in full
+quality. A Links page shows how each drone is connected, one join file adds a
+whole fleet, and drones can use your own Wi-Fi router instead of the station's
+hotspot.
+
+The second is commands that do what the screen says. Fly here on PX4 sends the
+right height over high ground, an old mode change can no longer undo a Return,
+and the centre of the stick means stop on a rover. Stop swarm stops every drone
+with one press and lists which ones confirmed it. A frozen picture or a lost
+link says so.
+
+The third is the pages themselves. Each page of a node now fits the space it
+has, so text and buttons stay inside their cards in a laptop window. Drawings,
+setup steps and demo data follow the vehicle, and each motor shows the signal of
+its own output.
+
+The fleet, radio and stick changes were checked against simulators and stand-in
+drones, not on hardware. Take the propellers off for the first test after the
+update.
+
 ### Added
 
 - **Video wall.** The Grid view plays every drone on screen; the limit of four is gone. Choose Auto, 1+7, 3x3, 4x4 or 6x4. Tiles keep their places: pinned first, then fleet order.
@@ -23,20 +47,23 @@ the project follows [Semantic Versioning](https://semver.org/).
 - The demo's ground station carries 12 drones, on two hotspots and a Wi-Fi router.
 - **Diagnose video.** A button on the video card and the flight display asks the node which stage the video stops at, from the camera to the ground station's video server, and says what to check. It also draws the radio's signal and packet loss over the last five minutes. This used to take a terminal on the drone.
 - **Stop swarm.** One press, in every Dashboard view and in the cockpit of a drone that holds a slot, stops the swarm and pauses every drone. It then lists each slot as stopped or not confirmed, with the reason. The stop holds until you press **Resume swarm**.
-- **Resume swarm.** Drones the operator took control of go back to the swarm only when you press this on the Swarm page.
+- **Resume swarm.** Drones the operator took control of go back to the swarm only when you press this, for the selected drones on the Swarm page or for all of them in the list that **Stop swarm** opens.
 - A return for several drones shows the height each one comes back at, and names the drones that share a home and a return height, because nothing keeps them apart on the way back.
 - The Swarm settings page has the return heights by slot.
 - The Swarm settings page has the swarm mode, and asks before one that moves the aircraft.
+- **Radio groups.** Each radio adapter on a ground station's Radio page has a **Radio group** choice beside its role. It applies when the radio services restart.
 
 ### Changed
 
-- The Swarm view's hero drone is now the drone in focus.
+- **Hero** in the Swarm view is now **Focus**, and several drones can have it at once.
+- **Drones that share a MAVLink system ID can be flown.** Commands to them were blocked until one got another ID. Each one is now controlled separately, and a notice says that other programs using that ID are refused.
+- Picking another target while the drone follows one asks first.
 - When a drone changes from Wi-Fi to radio or its quality changes, the new picture takes over on its first frame.
-- The access point card edits each hotspot adapter, shows warnings and changes that wait for a drone to be disarmed, and says when joined drones will need a new join file.
+- The access point card edits each hotspot adapter, shows warnings and changes that wait until every drone is disarmed, and says when joined drones will need a new join file.
 - Drone counts leave out ground stations and other nodes.
-- The camera card says when a camera is not calibrated. Follow-Me and the AR overlay need its field of view and mount pitch.
+- The camera card says when a camera is not calibrated. Follow-Me and the AR overlay need its field of view and mount pitch, and Follow-Me does not start without them.
 - **Follow this device keeps its distance.** The drone flies to a point at least 10 m from you, on the side it comes from, instead of to your own position. It needs a location accurate to 10 m (before, 50 m), and stops when the ground is less than 8 m below or its height is not known.
-- **The desktop app always starts on port 4000.** Your nodes, missions, logs and signing keys are stored for that port. When it was taken, the app opened on another port with nothing in it. It now names what holds the port and offers **Retry** and **Quit**.
+- **The desktop app always starts on port 4000.** Your nodes, missions, logs and signing keys are stored for that port. When it was taken, the app opened on another port with nothing in it. It now says whether another copy of the app or another program holds the port, and offers **Retry** and **Quit**.
 - A take-off goes through ADOS Pilot only on a vehicle the pilot flies. On PX4 the flight controller flies it.
 - Several drones commanded at once give one summary that names each drone that did not take the command, with its reason.
 - Reversing a plan with jumps is refused, because a jump has no reversed counterpart.
@@ -99,6 +126,13 @@ the project follows [Semantic Versioning](https://semver.org/).
 - The fence and return drawings show a submarine under water, with the floor as its limit.
 - Nodes and Swarm keep the important columns in view when the window is narrow.
 - The track map shows a drone that has not moved yet.
+
+### Notes
+
+- **Update ground stations and their drones to Drone Agent 0.129.2 or later with this version.** An older ground station does not send the list of drones the app needs, so drones behind it get no flight link, no sticks and may have no video.
+- **Set the field of view and mount pitch** of every camera that Follow-Me or the AR overlay uses.
+- **Desktop app:** free port 4000 before you start it. A self-hosted copy on the same computer uses that port by default.
+- The Drone Agent's release notes list what else changes when you update a node.
 
 ## [0.70.0] - 2026-12-23
 
