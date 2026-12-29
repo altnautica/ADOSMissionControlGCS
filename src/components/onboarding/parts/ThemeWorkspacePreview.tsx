@@ -74,7 +74,7 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
           ))}
         </aside>
 
-        <main className="p-3">
+        <div className="p-3">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold" style={{ color: colors.text }}>{t("workspace.flightOverview")}</h4>
             <span
@@ -148,7 +148,7 @@ export function ThemeWorkspacePreview({ theme }: ThemeWorkspacePreviewProps) {
               {t("workspace.openPlanner")}
             </button>
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );
