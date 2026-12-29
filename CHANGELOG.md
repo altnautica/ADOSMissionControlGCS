@@ -6,6 +6,8 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.71.1] - 2026-12-29
+
 This release repairs two flight actions on vehicles that ADOS Pilot does not
 fly. Update before you fly an ArduPilot plane, a VTOL or a PX4 vehicle with
 Mission Control.
