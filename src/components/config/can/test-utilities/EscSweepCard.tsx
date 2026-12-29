@@ -146,7 +146,7 @@ export function EscSweepCard({ client }: EscSweepCardProps = {}) {
   return (
     <>
       <Card title={t("title")}>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 gap-2 @min-[560px]:grid-cols-5">
           <Input
             label={t("channel")}
             type="number"
@@ -199,7 +199,6 @@ export function EscSweepCard({ client }: EscSweepCardProps = {}) {
           {running ? (
             <Button
               variant="danger"
-              size="sm"
               icon={<Square size={12} />}
               onClick={stop}
               data-testid="esc-sweep-stop"
@@ -209,7 +208,6 @@ export function EscSweepCard({ client }: EscSweepCardProps = {}) {
           ) : (
             <Button
               variant="danger"
-              size="sm"
               icon={<Zap size={12} />}
               onClick={() => setConfirmOpen(true)}
               disabled={!client || isHardBlocked}

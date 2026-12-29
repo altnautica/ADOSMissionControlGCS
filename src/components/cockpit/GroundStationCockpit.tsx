@@ -75,7 +75,7 @@ export function GroundStationCockpit({ groundDeviceId }: GroundStationCockpitPro
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <Radio size={28} className="text-text-tertiary" aria-hidden="true" />
         <p className="text-sm font-medium text-text-primary">{specString("cockpit.no_carried.title")}</p>
-        <p className="max-w-sm text-xs text-text-secondary">{specString("cockpit.no_carried.message")}</p>
+        <p className="max-w-md text-xs text-text-secondary">{specString("cockpit.no_carried.message")}</p>
         <Button
           variant="secondary"
           size="sm"
@@ -92,7 +92,7 @@ export function GroundStationCockpit({ groundDeviceId }: GroundStationCockpitPro
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       <Gamepad2 size={28} className="text-accent-primary" aria-hidden="true" />
       <p className="text-sm font-medium text-text-primary">{specString("cockpit.carried.title", { name })}</p>
-      <p className="max-w-sm text-xs text-text-secondary">{specString("cockpit.carried.message")}</p>
+      <p className="max-w-md text-xs text-text-secondary">{specString("cockpit.carried.message")}</p>
       <Button
         variant="primary"
         size="sm"

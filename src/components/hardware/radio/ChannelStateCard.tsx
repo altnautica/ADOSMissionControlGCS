@@ -98,7 +98,7 @@ export function ChannelStateCard({
         )}
       </div>
 
-      <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+      <div className="grid gap-x-6 @min-[480px]:grid-cols-2">
         {homeChannel != null && <StatRow label={t("homeChannel")} value={`CH ${homeChannel}`} />}
         <StatRow label={t("currentChannel")} value={channelText(channel, freqMhz)} />
         {band != null && <StatRow text label={t("band")} value={bandLabel(t, band)} />}

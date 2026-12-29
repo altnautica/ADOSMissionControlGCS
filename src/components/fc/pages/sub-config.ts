@@ -6,6 +6,7 @@
  */
 
 import dynamic from "next/dynamic";
+import { thrustersOf } from "@/components/fc/visuals/airframe-geometry";
 import type { FcPageSpec } from "@/components/fc/workbench/page-spec";
 import { fields, numbered } from "./fields";
 
@@ -20,7 +21,8 @@ export const subPage: FcPageSpec = {
   groups: [
     {
       id: "thrusters", title: "thrusterDirections", help: "thrusterDirectionsHelp",
-      fields: numbered(1, 12, (n) => [{ param: `MOT_${n}_DIRECTION`, label: `thruster${n}` }]),
+      // A frame whose layout is not known keeps them all.
+      fields: numbered(1, 12, (n) => [{ param: `MOT_${n}_DIRECTION`, label: `thruster${n}`, showWhen: (v) => n <= (thrustersOf(v).length || 12) }]),
     },
     { id: "coupling", title: "thrusterCoupling", fields: fields("MOT_FV_CPLNG_K") },
     {

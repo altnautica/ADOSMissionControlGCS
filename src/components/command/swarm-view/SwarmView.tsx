@@ -40,6 +40,7 @@ import { Page } from "@/components/ui/page";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { useNodeCommandLane } from "@/components/command/nodes-view/use-node-command-lane";
 import { useClockTick } from "@/lib/agent/freshness";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useClockStore } from "@/stores/clock-store";
 import {
   useSwarmBeaconStore,
@@ -76,6 +77,14 @@ export function SwarmView({
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [activeFilter, setActiveFilter] = useState<SwarmSeverityId | null>(null);
   const focus = useSwarmFocus();
+  const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
+  // A ground station counts: its picture is the drone it receives.
+  const connected =
+    fleetNodes.find(
+      (node) =>
+        node.deviceId === attachedDeviceId &&
+        (node.profile === "drone" || node.profile === "ground-station"),
+    ) ?? null;
   useFleetMembersWatch();
   const lastAnswerMs = useSwarmBeaconStore((s) => s.lastUpdatedMs);
   useClockTick();
@@ -221,6 +230,7 @@ export function SwarmView({
         <SwarmVideoRail
           rows={rows}
           nodesBySlot={nodesBySlot}
+          connected={connected}
           onOpenAgent={onOpenAgent}
           focus={focus}
         />

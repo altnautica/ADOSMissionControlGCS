@@ -9,9 +9,12 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
+import { silhouetteOf } from "./airframe-geometry";
 import { useOptionName } from "./use-option-name";
 import { live, show, useLive, write } from "./live";
 import type { FcValues, FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
+import { VehicleAbove } from "./vehicle-outlines";
 import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
 
 const R = 92;
@@ -57,6 +60,7 @@ export function AttitudeVisual({ values }: FcVisualProps) {
   });
 
   const { label: mounted, yaw } = boardMounting(values, optionName);
+  const shape = silhouetteOf(values, useVehicle().vehicleClass);
 
   return (
     <VisualFrame label={t("label")} note={note}>
@@ -87,11 +91,10 @@ export function AttitudeVisual({ values }: FcVisualProps) {
         </g>
       ))}
       <g transform="translate(318 126)">
-        <path d="M0 -84q14 10 14 30v88q0 12 -14 12t-14 -12v-88q0 -20 14 -30z" className="fill-bg-tertiary stroke-border-strong" />
-        <path d="M-52 -8h104" className="stroke-border-strong" strokeWidth={8} strokeLinecap="round" />
+        <g className="fill-bg-tertiary stroke-border-strong"><VehicleAbove shape={shape} /></g>
         <g transform={`rotate(${yaw ?? 0})`} className={yaw === null ? "opacity-50" : undefined}>
-          <rect x={-20} y={-20} width={40} height={40} rx={5} className="fill-accent-primary/25 stroke-accent-primary" strokeWidth={1.5} />
-          {yaw !== null && <path d="M0 12V-10M-6 -4l6 -8l6 8" className="fill-none stroke-accent-primary" strokeWidth={2.5} strokeLinecap="round" />}
+          <rect x={-16} y={-16} width={32} height={32} rx={4} className="fill-accent-primary/25 stroke-accent-primary" strokeWidth={1.5} />
+          {yaw !== null && <path d="M0 10V-8M-5 -3l5 -7l5 7" className="fill-none stroke-accent-primary" strokeWidth={2.5} strokeLinecap="round" />}
         </g>
       </g>
       <Label x={318} y={252} tone="ink" size={13} bold>{mounted ?? "—"}</Label>

@@ -77,7 +77,7 @@ export function SettingsSectionCard({ panel, section, rows, rowState, plain, wid
       )}
       {open && (
         <div id={bodyId}>
-          {description && <p className="mb-1.5 max-w-prose text-xs text-text-secondary">{description}</p>}
+          {description && <p className="mb-1.5 text-xs text-text-secondary">{description}</p>}
           {section.presets && (
             <div className="flex flex-wrap gap-1.5 pb-2 pt-0.5" role="group" aria-label={t("presets")}>
               {section.presets.map((preset) => {

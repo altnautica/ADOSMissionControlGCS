@@ -69,6 +69,16 @@ describe("CanConfigPage", () => {
     ]);
   });
 
+  it("opens and closes the debug drawer from the title row", () => {
+    withDrone();
+    renderWithIntl(<CanConfigPage />);
+    expect(screen.queryByTestId("debug-drawer")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Debug" }));
+    expect(screen.getByTestId("debug-drawer")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
+    expect(screen.queryByTestId("debug-drawer")).toBeNull();
+  });
+
   it("switches to the node browser tab on click", () => {
     withDrone();
     renderWithIntl(<CanConfigPage />);

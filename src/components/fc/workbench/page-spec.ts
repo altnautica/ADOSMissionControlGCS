@@ -101,8 +101,10 @@ export interface FcTableSpec {
   row: string;
   /** Added to the number in the name, where names count from 0. */
   offset?: number;
-  /** In order: the `col` part of a name and the `fcFields.*` key of its heading. */
-  columns: readonly { col: string; label: string }[];
+  /** In order: the `col` part of a name and the `fcFields.*` key of its heading. A `wide` one holds the long names; the other lists make room for it. */
+  columns: readonly { col: string; label: string; wide?: true }[];
+  /** Needs the full page width, though it has few columns. */
+  wide?: true;
   /** Rows in use; the ones after them are left out. */
   rows?: (v: FcValues) => number | undefined;
 }
@@ -137,6 +139,8 @@ export interface FcPageSpec {
   groups: FcGroupSpec[];
   /** Without one the controls take the full width. */
   visual?: ComponentType<FcVisualProps> | ComponentType;
+  /** Whether there is anything to draw with these values; without one the drawing always shows. */
+  visualWhen?: (v: FcValues) => boolean;
   /** What the page does besides editing parameters: cards under the fields. */
   tools?: ComponentType<FcToolsProps> | ComponentType<FcVisualProps & FcActionsProps> | ComponentType<FcVisualProps> | ComponentType;
   /** Right end of the title row, for what decides which settings these are: a profile. */

@@ -143,7 +143,7 @@ export function MixerPage() {
           {servos.length > 0 && (
             <div className="overflow-x-auto">
               <table className={TABLE}>
-                <thead><tr><th className="w-16 min-w-16">{t("servo")}</th><th>{t("input")}</th><th className="w-16 min-w-16">{t("weight")}</th><th className="w-16 min-w-16">{t("speed")}</th><th>{t("condition")}</th><th className="w-8" /></tr></thead>
+                <thead><tr><th className="w-16 min-w-16">{t("servo")}</th><th>{t("input")}</th><th className="w-18 min-w-18 whitespace-nowrap">{t("weight")}</th><th className="w-16 min-w-16">{t("speed")}</th><th>{t("condition")}</th><th className="w-8" /></tr></thead>
                 <tbody>
                   {servos.map((rule, i) => (
                     <tr key={i}>

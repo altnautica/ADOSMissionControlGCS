@@ -16,8 +16,8 @@ import { Label, VisualFrame } from "./VisualFrame";
 const WINDOW_MS = 60_000;
 const X = 40;
 const W = 340;
-const TOP = 46;
-const TALL = 170;
+const TOP = 54;
+const TALL = 164;
 const FULL = 254;
 const LINES = [
   { key: "rssi", tone: "stroke-accent-primary", dash: undefined },
@@ -47,13 +47,13 @@ export function LinkVisual() {
   return (
     <VisualFrame label={t("label")} note={note}>
       <rect x={X} y={TOP} width={W} height={TALL} rx={6} className="fill-bg-tertiary/60" />
-      {[0, 0.5, 1].map((k) => <Label key={k} x={X - 6} y={TOP + TALL * (1 - k)} anchor="end" size={10}>{Math.round(FULL * k)}</Label>)}
+      {[0, 0.5, 1].map((k) => <Label key={k} x={X - 6} y={TOP + TALL * (1 - k)} anchor="end">{Math.round(FULL * k)}</Label>)}
       {LINES.map(({ key, tone, dash }, i) => (
         <g key={key}>
           <path ref={(el) => { paths.current[i] = el; }} className={`fill-none ${tone}`} strokeWidth={2} strokeDasharray={dash} strokeLinejoin="round" />
-          <path d={`M${X + i * 86} 14h16`} className={tone} strokeWidth={3} strokeDasharray={dash} />
-          <Label x={X + 22 + i * 86} y={14} anchor="start" size={10}>{t(key)}</Label>
-          <Label x={X + 22 + i * 86} y={31} anchor="start" size={13} tone="ink" bold textRef={(el) => { numbers.current[i] = el; }} />
+          <path d={`M${16 + i * 94} 14h16`} className={tone} strokeWidth={3} strokeDasharray={dash} />
+          <Label x={16 + i * 94} y={32} anchor="start">{t(key)}</Label>
+          <Label x={38 + i * 94} y={14} anchor="start" size={13} tone="ink" bold textRef={(el) => { numbers.current[i] = el; }} />
         </g>
       ))}
       <Label x={X + W} y={TOP + TALL + 16} anchor="end">{t("window")}</Label>

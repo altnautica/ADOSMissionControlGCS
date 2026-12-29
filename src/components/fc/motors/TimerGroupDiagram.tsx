@@ -15,6 +15,7 @@ import {
   getBoardProfileByName, getBoardProfileListGrouped, getOutputProtocol, UNKNOWN_BOARD,
   type BoardProfile, type TimerGroupConflict,
 } from "@/lib/board-profiles";
+import { readableOption } from "@/lib/fc/option-words";
 import type { VehicleClass } from "@/lib/protocol/types";
 import { getServoFunctionLabel } from "@/lib/servo-functions";
 import { cn } from "@/lib/utils";
@@ -57,15 +58,16 @@ export function TimerGroupDiagram({ board, functions, motPwmType, vehicleClass, 
             return (
               <div key={outputs.join()} className={cn("rounded-md bg-bg-tertiary/50 px-2.5 py-2", clash && "ring-1 ring-status-error")}>
                 <p className={cn("mb-1 text-2xs", clash ? "text-status-error" : "text-text-tertiary")}>{t("group", { n: i + 1 })}</p>
-                <ul className="flex gap-3">
+                <ul className="flex flex-wrap gap-x-3 gap-y-2">
                   {outputs.map((n) => {
                     const fn = functions.get(n);
                     const used = fn !== undefined && fn !== 0;
                     const note = board.outputNotes[n];
+                    const name = fn === undefined ? "—" : used ? readableOption(getServoFunctionLabel(fn)) : t("unused");
                     return (
-                      <li key={n} className="flex w-16 flex-col" title={note}>
+                      <li key={n} className="flex w-20 flex-col" title={note ? `${name} · ${note}` : name}>
                         <span className="font-mono text-xs text-text-primary">{n}{note && " *"}</span>
-                        <span className="truncate text-2xs text-text-secondary">{fn === undefined ? "—" : used ? getServoFunctionLabel(fn) : t("unused")}</span>
+                        <span className="break-words text-2xs text-text-secondary">{name}</span>
                         <span className="text-2xs text-text-tertiary">{used ? getOutputProtocol(fn, motPwmType, vehicleClass) : "\u00a0"}</span>
                       </li>
                     );

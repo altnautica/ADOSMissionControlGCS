@@ -3,8 +3,8 @@
 /**
  * @module fc/px4/Px4AutotunePage
  * @description On a drone whose agent runs the setup engine, autotune is that
- * engine's step and the pilot holds position through it. On a direct link the
- * page is the parameters that start the tune.
+ * engine's step and the pilot holds position through it. On a direct link, or
+ * a vehicle the engine refuses, the page is the parameters that start the tune.
  * @license GPL-3.0-only
  */
 
@@ -23,7 +23,8 @@ const NOTHING_STAGED: ReadonlySet<string> = new Set();
 export function Px4AutotunePage() {
   const t = useTranslations("fcPages");
   const setup = useAgentFcSetup(useDroneManager((s) => s.selectedDroneId));
-  if (!setup || !findStep(setup.status, "air", "autotune")) return <FcWorkbenchPage spec={px4AutotunePage} />;
+  const refused = setup?.status?.wizards.find((w) => w.id === "air")?.blockers.includes("setup.blocker.unsupported_firmware");
+  if (!setup || !findStep(setup.status, "air", "autotune") || refused) return <FcWorkbenchPage spec={px4AutotunePage} />;
   return (
     <FcPage
       id={px4AutotunePage.id}

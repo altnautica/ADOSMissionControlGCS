@@ -1000,6 +1000,7 @@
     "video": {
       "title": "Vídeo",
       "showingConnected": "Se muestra el dron al que está conectada esta sesión.",
+      "openADrone": "Abre un dron para ver su vídeo",
       "open": "Abrir",
       "inFocus": "{count, plural, =0 {Ningún dron en foco} one {# dron en foco} other {# drones en foco}}"
     },
@@ -7881,8 +7882,8 @@
       "neverHeard": "nunca recibido",
       "heardSecondsAgo": "recibido hace {seconds} s",
       "heardMinutesAgo": "recibido hace {minutes} min",
-      "authorityFull": "Este nodo terrestre está emparejado en este navegador, por lo que los comandos y la configuración de este dron pasan por su canal proxy de retransmisión.",
-      "authorityNotPaired": "Este nodo terrestre no está emparejado en este navegador, por lo que no se puede enviar nada a este dron a través de él. Empareje el nodo terrestre para comunicarse con el dron.",
+      "authorityFull": "Este nodo terrestre está emparejado en este navegador, por lo que los comandos y la configuración de estos drones pasan por su canal proxy de retransmisión.",
+      "authorityNotPaired": "Este nodo terrestre no está emparejado en este navegador, por lo que no se puede enviar nada a estos drones a través de él. Empareje el nodo terrestre para comunicarse con ellos.",
       "select": {
         "take": "Traer aquí los controles de la estación",
         "current": "Controles de la estación",
@@ -8912,12 +8913,6 @@
     "errorTitle": "No se pudieron cargar las cámaras",
     "saveError": "No se pudieron guardar las cámaras",
     "restarting": "Reiniciando el video…",
-    "groups": {
-      "assigned": "Asignadas",
-      "discovered": "Detectadas",
-      "plugin": "Gestionadas por extensión",
-      "offline": "Sin conexión"
-    },
     "groupHint": {
       "assigned": "Transmitiendo al pipeline.",
       "discovered": "Detectadas, pero aún sin asignar.",
@@ -9219,6 +9214,8 @@
     "rfComplianceNote": "Usted es responsable del cumplimiento normativo de RF en su región de operación. La potencia de transmisión y la banda están limitadas por el hardware, no por la región, salvo que se fije una región.",
     "relayBadge": "Retransmisión: {role}",
     "relayRoleNone": "Ninguno",
+    "relayRoleRepeater": "Repetidor",
+    "relayRoleAgentLastMile": "Último salto hasta el agente",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10308,7 +10305,7 @@
     "lookAtHelp": "El gimbal sigue apuntando ahí mientras el vehículo se mueve.",
     "center": "Centrar",
     "angleRefused": "El gimbal rechazó el ángulo",
-    "modeNow": "Modo actual",
+    "modeToSet": "Modo a establecer",
     "mode": {
       "retract": "Retraído",
       "neutral": "Neutral",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "Permitir prueba de motores",
       "motor": "Motor",
       "removePropellersBeforeTestingMotors": "Retira las hélices antes de probar los motores. Asegúrate de que el dron esté sujeto.",
+      "liftWheelsBeforeTestingMotors": "Levanta las ruedas del suelo antes de probar los motores.",
+      "confirmWheelsLifted": "Confirmo que las ruedas no tocan el suelo",
       "throttleLabel": "Acelerador: {value}% (máx. {max}%)",
       "durationLabel": "Duración: {value} s",
       "startTest": "Iniciar prueba",
@@ -11844,7 +11843,8 @@
       "from": "desde {m}",
       "to": "hasta {m}",
       "now": "Medido ahora",
-      "notDown": "No apunta abajo"
+      "notDown": "No apunta abajo",
+      "outOfRange": "Fuera de rango"
     },
     "radar": {
       "traffic": "Tráfico aéreo cercano",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "Terreno cubierto por dos fotos seguidas",
       "height": "a {m} m",
+      "exampleHeight": "ejemplo, a {m} m",
       "covers": "Una foto cubre {m} m",
       "noLens": "Ángulo del lente sin configurar",
       "noDistance": "Sin foto por distancia",
@@ -12701,6 +12702,7 @@
     },
     "track": "Trayectoria",
     "noTrack": "Esperando una posición",
+    "noMovement": "Aún sin movimiento",
     "trackSize": "{distance}, hasta {height} m",
     "diagnosticsHelp": "El enlace tal como lo ve esta aplicación. Copie o guarde el informe para adjuntarlo al problema que reporte.",
     "copyReport": "Copiar el informe",

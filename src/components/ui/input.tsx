@@ -29,7 +29,7 @@ export function Input({ label, error, unit, className, id, ...props }: InputProp
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
           className={cn(
-            "w-full h-8 px-2 rounded-md bg-bg-tertiary border text-ui text-text-primary placeholder:text-text-tertiary",
+            "w-full h-8 px-2 rounded-md bg-bg-tertiary border text-ui text-text-primary placeholder-shown:text-ellipsis placeholder:text-text-tertiary",
             props.type === "number" && "font-mono tabular-nums",
             "focus:outline-none focus:border-accent-primary transition-colors duration-press focus-ring",
             error ? "border-status-error" : "border-border-default",

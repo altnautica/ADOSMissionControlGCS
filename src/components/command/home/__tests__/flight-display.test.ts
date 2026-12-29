@@ -55,6 +55,14 @@ describe("flight display", () => {
     expect(texts).toContain("ARMED");
   });
 
+  it("leaves out a heading mark the heading box would half cover", () => {
+    useTelemetryStore.getState().pushVfr({ timestamp: NOW, airspeed: 0, groundspeed: 0, heading: 56, throttle: 0, alt: 0, climb: 0 });
+    const { texts } = paint();
+    expect(texts).toContain("056");
+    expect(texts).toContain("75");
+    expect(texts).not.toContain("60");
+  });
+
   it("goes dark once the vehicle is silent", () => {
     vi.setSystemTime(NOW + 10_000);
     const { texts, sky } = paint();

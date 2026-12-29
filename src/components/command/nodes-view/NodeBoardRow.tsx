@@ -32,9 +32,10 @@ import { FlightModeCell } from "./FlightModeCell";
 import { RelayModeCell } from "./RelayModeCell";
 import { NodeActionsMenu } from "./NodeActionsMenu";
 import { useNodeSkills } from "./use-node-skills";
+import { BOARD_ROW, STICKY_CELL } from "./cell-primitives";
 import { fcReading, readingFreshness } from "@/lib/nodes/fc-reading";
 
-const CELL = "px-2 py-2 align-middle";
+const CELL = "px-1.5 py-2 align-middle";
 
 /** Liveness maps to the shared health vocabulary; stale is its own step. */
 const LIVENESS_LEVEL: Record<string, StatusLevel> = {
@@ -78,8 +79,10 @@ export function NodeBoardRow({
   return (
     <tr
       className={cn(
-        "border-b border-border-default/60 last:border-b-0 hover:bg-bg-tertiary/40",
-        selected && "bg-accent-primary/5",
+        BOARD_ROW,
+        selected
+          ? "[--row-tint:color-mix(in_oklab,var(--color-accent-primary)_5%,transparent)]"
+          : "[--row-tint:transparent]",
       )}
     >
       <td className={CELL}>
@@ -95,12 +98,6 @@ export function NodeBoardRow({
         <NodeIdentityCell node={node} depth={depth} onOpen={onOpen} />
       </td>
       <td className={CELL}>
-        <ReachCell node={node} reach={reach} liveness={summary.liveness} />
-      </td>
-      <td className={CELL}>
-        <LinkCell radio={summary.radio} freshness={freshness} />
-      </td>
-      <td className={CELL}>
         <BatteryCell telemetry={summary.telemetry} reading={fcReading(summary)} />
       </td>
       <td className={CELL}>
@@ -110,6 +107,12 @@ export function NodeBoardRow({
           skills={skills}
           nodeName={node.name}
         />
+      </td>
+      <td className={CELL}>
+        <ReachCell node={node} reach={reach} liveness={summary.liveness} />
+      </td>
+      <td className={CELL}>
+        <LinkCell radio={summary.radio} freshness={freshness} />
       </td>
       <td className={CELL}>
         <RelayModeCell node={node} reach={reach} />
@@ -126,7 +129,7 @@ export function NodeBoardRow({
           </span>
         </span>
       </td>
-      <td className={`${CELL} text-right`}>
+      <td className={cn(CELL, STICKY_CELL, "text-right")}>
         <NodeActionsMenu node={node} skills={skills} onOpen={onOpen} />
       </td>
     </tr>

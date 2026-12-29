@@ -25,7 +25,7 @@ export function CalibrationSteps({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ open, setOpen }), [open]);
   return (
     <OpenStepContext.Provider value={value}>
-      <div className="flex flex-col gap-2">{children}</div>
+      <div className="flex flex-col gap-3">{children}</div>
     </OpenStepContext.Provider>
   );
 }

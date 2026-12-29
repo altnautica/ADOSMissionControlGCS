@@ -161,7 +161,7 @@ export function LoraRegionCard({
       ) : null}
 
       <div className="mt-3">
-        <Button size="sm" variant="ghost" onClick={onToggleSettings} aria-expanded={settingsOpen}>
+        <Button size="sm" variant="ghost" className="-ml-2.5" onClick={onToggleSettings} aria-expanded={settingsOpen}>
           {t("channel.settings")}
         </Button>
         {settingsOpen ? <LoraChannelForm channel={channel} writeLock={writeLock} /> : null}

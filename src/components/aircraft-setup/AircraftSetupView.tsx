@@ -37,7 +37,7 @@ import { BUTTON } from "./StepCard";
 /** The narrowest wizard (px) that gets the side stepper beside the guided
  *  step: a 15 rem stepper plus a step card with room for its pictures and
  *  its fields side by side. Narrower gets the "Step k of n" bar. */
-export const STEPPER_MIN_PX = 1000;
+export const STEPPER_MIN_PX = 930;
 
 /** Whether the element is at least `minPx` wide; false until measured (and
  *  where nothing measures, as in a server render or a test). */

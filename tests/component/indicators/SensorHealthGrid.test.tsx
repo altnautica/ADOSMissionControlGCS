@@ -12,16 +12,20 @@ vi.mock('@/components/ui/tooltip', () => ({
 const GYRO = 1 << 0;
 const ACCEL = 1 << 1;
 const BARO = 1 << 3;
+const MOTORS = 1 << 15;
+const RECEIVER = 1 << 16;
+const BATTERY = 1 << 25;
+const PREARM = 1 << 28;
 
 /** Gyro and accel healthy; baro present and enabled but unhealthy; no GPS. */
-function pushSysStatus(): void {
+function pushSysStatus(others = { present: 0, healthy: 0 }): void {
   act(() => {
     useTelemetryStore.getState().pushSysStatus({
       timestamp: Date.now(),
       cpuLoad: 100,
-      sensorsPresent: GYRO | ACCEL | BARO,
-      sensorsEnabled: GYRO | ACCEL | BARO,
-      sensorsHealthy: GYRO | ACCEL,
+      sensorsPresent: GYRO | ACCEL | BARO | others.present,
+      sensorsEnabled: GYRO | ACCEL | BARO | others.present,
+      sensorsHealthy: GYRO | ACCEL | others.healthy,
       batteryRemaining: -1,
       dropRateComm: 0,
       errorsComm: 0,
@@ -47,6 +51,20 @@ describe('SensorHealthGrid', () => {
     expect(screen.getByText('Accelerometer')).toBeDefined();
     expect(screen.getByText('Barometer')).toBeDefined();
     expect(screen.queryByText('GPS')).toBeNull();
+  });
+
+  it('counts sensors only, and still lists every other part that is faulty', () => {
+    pushSysStatus({ present: MOTORS | RECEIVER | BATTERY | PREARM, healthy: 0 });
+    const { rerender } = renderWithIntl(<SensorHealthGrid />);
+    for (const part of ['Motor outputs', 'RC receiver', 'Battery', 'Pre-arm check']) {
+      expect(screen.getByText(part).className).toContain('text-status-error');
+    }
+    rerender(<SensorHealthGrid compact />);
+    expect(screen.getByText('2/3')).toBeDefined();
+    pushSysStatus({ present: MOTORS | BATTERY, healthy: MOTORS });
+    rerender(<SensorHealthGrid />);
+    expect(screen.queryByText('Motor outputs')).toBeNull();
+    expect(screen.getByText('Battery')).toBeDefined();
   });
 
   it('renders all sensors when showAll=true', () => {

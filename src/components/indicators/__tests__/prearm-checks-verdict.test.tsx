@@ -105,6 +105,26 @@ describe("PreArmChecks verdict", () => {
     expect(container.textContent).toContain(ALL_PASSED);
   });
 
+  it("shows the FC's live pre-arm verdict before any check was run", () => {
+    const fc = mountProtocol("mavlink", async () => ({ success: true, resultCode: 0, message: "Accepted" }));
+    const report = (sensorsHealthy: number) => act(() => {
+      useTelemetryStore.getState().pushSysStatus({
+        timestamp: Date.now(), cpuLoad: 100, sensorsPresent: PREARM_BIT, sensorsEnabled: PREARM_BIT, sensorsHealthy,
+        batteryRemaining: -1, dropRateComm: 0, errorsComm: 0,
+      });
+      vi.advanceTimersByTime(100);
+    });
+    const { container } = renderWithIntl(<PreArmChecks />);
+    expect(container.textContent).toContain("Not checked yet");
+    report(0);
+    expect(container.textContent).toContain("The flight controller reports pre-arm failures");
+    act(() => fc.emitStatusText("PreArm: Compass not calibrated"));
+    expect(container.textContent).toContain("Compass not calibrated");
+    report(PREARM_BIT);
+    expect(container.textContent).toContain(ALL_PASSED);
+    expect(container.textContent).not.toContain("Compass not calibrated");
+  });
+
   it("shows a denied or unacknowledged MAVLink request as a failure", async () => {
     mountProtocol("mavlink", async () => ({ success: false, resultCode: 4, message: "Command denied" }));
     const { container } = renderWithIntl(<PreArmChecks />);

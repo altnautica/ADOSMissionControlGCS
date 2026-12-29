@@ -16,7 +16,7 @@ import type { FcValues } from "./types";
 export function VisualFrame({ label, width = 400, height = 300, note, interactive, children, className }: {
   /** Names the drawing and says what it reads now. */
   label: string;
-  /** Drawing units; text at 11 stays readable at the narrowest page. */
+  /** Drawing units; a drawing beside the settings is shown at about 0.9 of them. */
   width?: number;
   height?: number;
   /** Marks the element shown while nothing live moves the drawing. */
@@ -50,8 +50,8 @@ export function VisualFrame({ label, width = 400, height = 300, note, interactiv
   );
 }
 
-/** Text in a drawing. The size is in drawing units. */
-export function Label({ x, y, children, anchor = "middle", tone = "muted", size = 11, bold, textRef }: {
+/** Text in a drawing. The size is in drawing units; the default comes out at 11 px or more beside the settings. */
+export function Label({ x, y, children, anchor = "middle", tone = "muted", size = 12.5, bold, outlined, textRef }: {
   x: number;
   y: number;
   children?: ReactNode;
@@ -59,6 +59,8 @@ export function Label({ x, y, children, anchor = "middle", tone = "muted", size 
   tone?: "ink" | "muted" | "accent" | "warn" | "crit" | "good";
   size?: number;
   bold?: boolean;
+  /** Edged in the card's colour, wide enough to close the gap between two words, for text that stands on a line. */
+  outlined?: boolean;
   textRef?: Ref<SVGTextElement>;
 }) {
   // Readings are set in the mono face so they do not jitter; names are not.
@@ -72,7 +74,10 @@ export function Label({ x, y, children, anchor = "middle", tone = "muted", size 
       dominantBaseline="central"
       fontSize={size}
       fontWeight={bold ? 600 : undefined}
-      className={cn(FILL[tone], reading && "font-mono")}
+      paintOrder={outlined ? "stroke" : undefined}
+      strokeWidth={outlined ? 8 : undefined}
+      strokeLinejoin={outlined ? "round" : undefined}
+      className={cn(FILL[tone], outlined && "stroke-bg-secondary", reading && "font-mono")}
     >
       {children}
     </text>

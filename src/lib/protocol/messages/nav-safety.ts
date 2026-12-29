@@ -18,11 +18,20 @@ export interface ServoOutputRawMsg {
   servo6: number;
   servo7: number;
   servo8: number;
+  servo9: number;
+  servo10: number;
+  servo11: number;
+  servo12: number;
+  servo13: number;
+  servo14: number;
+  servo15: number;
+  servo16: number;
   port: number;
 }
 
 /**
- * Decode SERVO_OUTPUT_RAW (msg ID 36).
+ * Decode SERVO_OUTPUT_RAW (msg ID 36). Outputs 9 to 16 are extension fields:
+ * 0 from a sender that leaves them out.
  *
  * | Offset | Type   | Field      |
  * |--------|--------|------------|
@@ -36,6 +45,7 @@ export interface ServoOutputRawMsg {
  * | 16     | uint16 | servo7_raw |
  * | 18     | uint16 | servo8_raw |
  * | 20     | uint8  | port       |
+ * | 21     | uint16 | servo9_raw, then servo10_raw to servo16_raw at every second byte |
  */
 export function decodeServoOutputRaw(dv: DataView): ServoOutputRawMsg {
   return {
@@ -48,6 +58,14 @@ export function decodeServoOutputRaw(dv: DataView): ServoOutputRawMsg {
     servo6: dv.getUint16(14, true),
     servo7: dv.getUint16(16, true),
     servo8: dv.getUint16(18, true),
+    servo9: dv.getUint16(21, true),
+    servo10: dv.getUint16(23, true),
+    servo11: dv.getUint16(25, true),
+    servo12: dv.getUint16(27, true),
+    servo13: dv.getUint16(29, true),
+    servo14: dv.getUint16(31, true),
+    servo15: dv.getUint16(33, true),
+    servo16: dv.getUint16(35, true),
     port: dv.getUint8(20),
   };
 }

@@ -191,7 +191,8 @@ describe("drone-manager multi-link lifecycle", () => {
 describe("vehicle identity after connect (GC-16)", () => {
   it("stamps the AUTOPILOT_VERSION board id onto the reconnect identity", async () => {
     const c = await controlledProtocol();
-    useDroneManager.getState().addDrone("fc:a", "A", c.protocol, testTransport(), c.vehicleInfo, {
+    // A link that has not heard AUTOPILOT_VERSION yet.
+    useDroneManager.getState().addDrone("fc:a", "A", c.protocol, testTransport(), { ...c.vehicleInfo, boardId: undefined }, {
       type: "websocket",
       url: "ws://192.168.1.50:5760",
     });

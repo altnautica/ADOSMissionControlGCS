@@ -15,7 +15,7 @@
  */
 
 import { useTranslations } from "next-intl";
-import { Plane } from "lucide-react";
+import { NodeGlyph } from "@/components/command/nodes/node-glyph";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { fleetFieldsEqual, selectFleet, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useDroneManager } from "@/stores/drone-manager";
@@ -24,14 +24,15 @@ import { useClockStore } from "@/stores/clock-store";
 import { useClockTick } from "@/lib/agent/freshness";
 import { carriedDrones } from "@/lib/agent/relayed-peers";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
+import { agentEffProfile } from "@/lib/nodes/node-profile";
 import { useFleetMembersStore } from "@/stores/ground-station/fleet-members-store";
 import { useUiStore } from "@/stores/ui-store";
 import { Page } from "@/components/ui/page";
 import { StatusDot } from "@/components/ui/status-dot";
 import { SelectDroneButton } from "./SelectDroneButton";
 
-/** Carried-drone rows only resolve a peer to its node id and name. */
-const CARRIED_FLEET_EQUAL = fleetFieldsEqual(["name", "directDeviceId"]);
+/** Carried-drone rows only resolve a peer to its node id, name and kind. */
+const CARRIED_FLEET_EQUAL = fleetFieldsEqual(["name", "directDeviceId", "profile", "frameType"]);
 
 /** Beyond this, a peer decode is history rather than a live link. */
 const HEARD_FRESH_MS = 60_000;
@@ -88,6 +89,11 @@ export function CarriedDronesTab({
         </>
       }
     >
+      {peers.length > 0 && (
+        <p className="mb-3 text-xs text-text-secondary">
+          {groundPairedLocally ? t("authorityFull") : t("authorityNotPaired")}
+        </p>
+      )}
       {peers.length === 0 ? (
         <p className="text-xs text-text-tertiary">{t("none")}</p>
       ) : (
@@ -106,7 +112,12 @@ export function CarriedDronesTab({
                 className="rounded-lg border border-border-default bg-bg-secondary p-3"
               >
                 <div className="flex items-center gap-2">
-                  <Plane size={14} className="text-text-tertiary shrink-0" />
+                  <NodeGlyph
+                    profile={agentEffProfile(row?.profile)}
+                    frameType={row?.frameType}
+                    size={14}
+                    className="shrink-0"
+                  />
                   <button
                     type="button"
                     onClick={() => {
@@ -141,11 +152,6 @@ export function CarriedDronesTab({
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-2xs text-text-secondary">
-                  {groundPairedLocally
-                    ? t("authorityFull")
-                    : t("authorityNotPaired")}
-                </p>
               </li>
             );
           })}

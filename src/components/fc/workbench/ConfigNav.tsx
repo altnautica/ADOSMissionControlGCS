@@ -111,7 +111,7 @@ function NavItem({ label, icon: Icon, selectable, active, unsaved, flagged, onCl
       )}
     >
       <Icon size={14} className={cn("shrink-0", active ? "text-accent-primary" : "text-text-tertiary")} aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 leading-tight break-words">{label}</span>
       {flagged && <TriangleAlert size={12} className="shrink-0 text-status-warning" aria-label={t("needsAttention")} />}
       {unsaved && <span role="img" aria-label={t("unsaved")} className="size-1.5 shrink-0 rounded-full bg-accent-primary" />}
     </button>

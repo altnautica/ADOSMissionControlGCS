@@ -105,7 +105,7 @@ export function MissionPlanIdentityBanner({ droneId, className }: { droneId: str
         type="button"
         onClick={load}
         disabled={loading}
-        className="rounded bg-accent-primary/20 px-2 py-1 font-semibold text-accent-primary hover:bg-accent-primary/30 disabled:opacity-50"
+        className="shrink-0 whitespace-nowrap rounded bg-accent-primary/20 px-2 py-1 font-semibold text-accent-primary hover:bg-accent-primary/30 disabled:opacity-50"
       >
         {loading ? t("loading") : t("load")}
       </button>

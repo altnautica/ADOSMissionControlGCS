@@ -1000,6 +1000,7 @@
     "video": {
       "title": "视频",
       "showingConnected": "正在显示此会话所连接的无人机。",
+      "openADrone": "打开一架无人机以查看其视频",
       "open": "打开",
       "inFocus": "{count, plural, =0 {没有聚焦的无人机} other {# 架无人机聚焦中}}"
     },
@@ -7881,8 +7882,8 @@
       "neverHeard": "从未收到",
       "heardSecondsAgo": "{seconds} 秒前收到",
       "heardMinutesAgo": "{minutes} 分钟前收到",
-      "authorityFull": "此地面节点已在此浏览器上配对，因此发给此无人机的命令和配置会经由它的中继代理通道传送。",
-      "authorityNotPaired": "此地面节点未在此浏览器上配对，因此无法通过它向此无人机发送任何内容。配对该地面节点后才能连通无人机。",
+      "authorityFull": "此地面节点已在此浏览器上配对，因此发给这些无人机的命令和配置会经由它的中继代理通道传送。",
+      "authorityNotPaired": "此地面节点未在此浏览器上配对，因此无法通过它向这些无人机发送任何内容。配对该地面节点后才能连通它们。",
       "select": {
         "take": "将地面站控制切换到此机",
         "current": "地面站控制对象",
@@ -8912,12 +8913,6 @@
     "errorTitle": "无法加载相机",
     "saveError": "无法保存相机",
     "restarting": "正在重新启动视频…",
-    "groups": {
-      "assigned": "已分配",
-      "discovered": "已发现",
-      "plugin": "由扩展管理",
-      "offline": "离线"
-    },
     "groupHint": {
       "assigned": "正在向视频管线传输视频流。",
       "discovered": "已检测到，但尚未分配。",
@@ -9219,6 +9214,8 @@
     "rfComplianceNote": "您有责任确保在运行区域内符合射频法规。除非已固定区域，否则发射功率和频段仅受硬件限制，不受区域限制。",
     "relayBadge": "中继：{role}",
     "relayRoleNone": "无",
+    "relayRoleRepeater": "中继器",
+    "relayRoleAgentLastMile": "到代理的最后一跳",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10308,7 +10305,7 @@
     "lookAtHelp": "载具移动时，云台持续指向该处。",
     "center": "回中",
     "angleRefused": "云台已拒绝该角度",
-    "modeNow": "当前模式",
+    "modeToSet": "要设置的模式",
     "mode": {
       "retract": "收起",
       "neutral": "中位",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "允许电机测试",
       "motor": "电机",
       "removePropellersBeforeTestingMotors": "测试电机前请拆下螺旋桨，并确保无人机已固定。",
+      "liftWheelsBeforeTestingMotors": "测试电机前请将车轮抬离地面。",
+      "confirmWheelsLifted": "我确认车轮已离开地面",
       "throttleLabel": "油门：{value}%（最大 {max}%）",
       "durationLabel": "时长：{value} 秒",
       "startTest": "开始测试",
@@ -11844,7 +11843,8 @@
       "from": "从 {m}",
       "to": "至 {m}",
       "now": "当前测量值",
-      "notDown": "未朝下"
+      "notDown": "未朝下",
+      "outOfRange": "超出量程"
     },
     "radar": {
       "traffic": "附近空中交通",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "连续两张照片覆盖的地面",
       "height": "高度 {m} m",
+      "exampleHeight": "示例，高度 {m} m",
       "covers": "一张照片覆盖 {m} m",
       "noLens": "未设置镜头视角",
       "noDistance": "不按距离拍照",
@@ -12701,6 +12702,7 @@
     },
     "track": "航迹",
     "noTrack": "正在等待位置",
+    "noMovement": "尚无移动",
     "trackSize": "{distance}，最高 {height} m",
     "diagnosticsHelp": "本应用所见的链路状况。报告问题时，可复制或保存此报告作为附件。",
     "copyReport": "复制报告",

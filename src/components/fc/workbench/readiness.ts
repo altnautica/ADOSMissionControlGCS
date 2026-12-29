@@ -8,8 +8,9 @@
 
 import type { VehicleInfo } from "@/lib/protocol/types";
 import type { DecodeArmingFlagsResult } from "@/lib/protocol/msp/inav-arming-flags";
-import type { SensorInfo } from "@/lib/sensor-health";
-import type { BatteryData, RcData } from "@/lib/types";
+import { findArduPilotBoard } from "@/lib/boards/ardupilot-boards";
+import { isSensor, sensorCounts, type SensorInfo } from "@/lib/sensor-health";
+import type { BatteryData, GpsData, RcData } from "@/lib/types";
 import { knownRemainingPct } from "@/lib/battery";
 import { px4AirframeName } from "../frame/px4-airframes";
 import { firmwareFamily } from "./vehicle-gate";
@@ -45,6 +46,7 @@ export interface ReadinessInput {
   params: ReadonlyMap<string, number> | null;
   /** Fresh readings only; null or undefined when nothing current arrived. */
   sensors: readonly SensorInfo[] | null;
+  gps: GpsData | undefined;
   rc: RcData | undefined;
   battery: BatteryData | undefined;
   /** Outputs with a pulse right now. */
@@ -55,14 +57,6 @@ export interface ReadinessInput {
   /** The last pre-arm failures it reported, oldest first. */
   prearm: readonly string[];
 }
-
-/** Bits that say something other than how a sensor is doing. */
-const NOT_A_SENSOR: Record<string, true> = {
-  angular_rate_control: true, attitude_stabilization: true, yaw_position: true, z_altitude_control: true,
-  xy_position_control: true, motor_outputs: true, rc_receiver: true, geofence: true, terrain: true,
-  reverse_motor: true, logging: true, battery: true, pre_arm_check: true, obstacle_avoidance: true,
-  propulsion: true, extension: true, satcom: true,
-};
 
 const MODE_SLOTS = 6;
 
@@ -92,7 +86,7 @@ function assignedOutputs(params: ReadonlyMap<string, number>): number | null {
 }
 
 export function setupReadiness(input: ReadinessInput): Readiness[] {
-  const { info, params, sensors, rc, battery, liveOutputs, flightMode, arming, prearm } = input;
+  const { info, params, sensors, gps, rc, battery, liveOutputs, flightMode, arming, prearm } = input;
   const family = firmwareFamily(info.firmwareType);
   const param = (...names: string[]): [string, number] | null => {
     for (const name of names) {
@@ -123,15 +117,17 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
     pages: ["frame", "bf-motors", "inav-mixer-profile", "outputs"],
   };
 
-  const present = sensors?.filter((s) => s.present && !NOT_A_SENSOR[s.name]) ?? null;
+  const present = sensors?.filter((s) => s.present && isSensor(s)) ?? null;
+  const counts = present && sensorCounts(present);
   const faults = present?.filter((s) => s.status === "error") ?? [];
   const sensorCard: Readiness = {
     id: "sensors",
     state: faults.length > 0 ? "attention" : present && present.length > 0 ? "ready" : "unknown",
     ...(faults.length > 0 ? { issue: "sensorFault", detail: faults.map((s) => s.label).join(", ") } : {}),
     facts: [
-      { label: "healthy", value: present && `${present.filter((s) => s.healthy).length} / ${present.length}` },
-      { label: "gps", value: healthWord(bit("gps")) },
+      { label: "healthy", value: counts && `${counts.healthy} / ${counts.present}` },
+      // A link without a system status still says what its receiver sees.
+      { label: "gps", value: sensors === null && gps ? (gps.fixType >= 3 ? "3d" : gps.fixType === 2 ? "2d" : "none") : healthWord(bit("gps")) },
       { label: "compass", value: healthWord(bit("mag_3d")) },
     ],
     pages: faults.length > 0 ? ["health", "sensors", "calibrate"] : ["sensors", "calibrate", "health"],
@@ -212,18 +208,21 @@ export function setupReadiness(input: ReadinessInput): Readiness[] {
   const used = params && assignedOutputs(params);
   const outputs: Readiness = {
     id: "outputs",
-    state: used === null ? "unknown" : used > 0 ? "ready" : "attention",
+    // An MSP board names no functions; what it can say is that outputs have a signal.
+    state: used === null ? (msp && liveOutputs ? "ready" : "unknown") : used > 0 ? "ready" : "attention",
     ...(used === 0 ? { issue: "noOutputs" } : {}),
     facts: [...(msp ? [] : [{ label: "assigned", value: used }]), { label: "liveOutputs", value: liveOutputs }],
     pages: ["outputs", "bf-motors", "inav-output-mapping"],
   };
 
+  // 0 is a board the firmware could not name.
+  const boardId = info.boardId || null;
   const firmware: Readiness = {
     id: "firmware",
     state: info.firmwareVersionString ? "ready" : "unknown",
     facts: [
       { label: "version", value: info.firmwareVersionString || null },
-      { label: "board", value: info.boardTargetName ?? info.boardId ?? null },
+      { label: "board", value: info.boardTargetName ?? (boardId && (findArduPilotBoard(boardId)?.displayName ?? boardId)) },
     ],
     pages: ["firmware", "diagnostics"],
   };

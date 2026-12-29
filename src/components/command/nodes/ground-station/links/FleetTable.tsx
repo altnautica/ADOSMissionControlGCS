@@ -45,13 +45,18 @@ const TIER_CHOICES = ["grid", "low", "thumb"] as const satisfies readonly VideoT
 
 const COLUMNS = ["drone", "link", "signal", "speed", "loss", "tier", "video", "boxes", "lastSeen"] as const;
 const NUMERIC: ReadonlySet<string> = new Set(["signal", "speed", "loss", "video", "boxes"]);
+/** Closer together on a narrow page, so that every column fits. */
+const CELL = "px-2 @max-[840px]:px-1";
+/** Where the table still scrolls sideways, the actions stay in reach. */
+const ACTIONS = "@max-[840px]:sticky @max-[840px]:right-0 @max-[840px]:bg-bg-secondary";
 
 function Cell({ value, tone = "default", numeric = false }: { value: ReactNode; tone?: StatTone; numeric?: boolean }) {
   const missing = value === null;
   return (
     <td
       className={cn(
-        "px-2 py-1.5 whitespace-nowrap",
+        "py-1.5 whitespace-nowrap",
+        CELL,
         numeric && "text-right font-mono tabular-nums",
         missing ? TONE.muted : (TONE[tone] ?? "text-text-secondary"),
       )}
@@ -162,8 +167,8 @@ function Row({ member, fleet, ctx, operations }: {
 
   return (
     <tr className="border-b border-border-default last:border-b-0 hover:bg-bg-tertiary/40">
-      <td className="px-2 py-1.5 whitespace-nowrap">
-        <span className="mr-2 inline-block w-5 text-right font-mono text-text-tertiary tabular-nums">{member.slot}</span>
+      <td className={cn("py-1.5 whitespace-nowrap", CELL)}>
+        <span className="mr-2 inline-block w-5 text-right font-mono text-text-tertiary tabular-nums @max-[840px]:mr-1">{member.slot}</span>
         <button
           type="button"
           className="cursor-pointer font-medium text-text-primary hover:text-accent-primary hover:underline focus-ring"
@@ -194,10 +199,10 @@ function Row({ member, fleet, ctx, operations }: {
             <button
               type="button"
               aria-label={t("tierOf", { name, tier: tVideo(TIER_LABEL[tier]) })}
-              className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-text-secondary hover:bg-bg-tertiary hover:text-text-primary focus-ring"
+              className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 whitespace-nowrap text-text-secondary hover:bg-bg-tertiary hover:text-text-primary focus-ring"
             >
               {tVideo(TIER_LABEL[tier])}
-              <ChevronDown size={12} aria-hidden />
+              <ChevronDown size={12} className="shrink-0" aria-hidden />
             </button>
           }
           items={[
@@ -214,7 +219,7 @@ function Row({ member, fleet, ctx, operations }: {
       <Cell numeric value={kbps === null ? null : reading(kbps / 1000, "Mbps", 1)} />
       <Cell numeric value={reading(member.detections_hz, "Hz")} />
       <Cell value={heardAt === null ? null : ageLabel(heardAt, now, tHeard)} />
-      <td className="px-2 py-1">
+      <td className={cn("py-1", CELL, ACTIONS)}>
         <div className="flex items-center justify-end gap-1">
           <FocusToggle member={member} ctx={ctx} disabled={unlinked} />
           <DropdownMenu
@@ -280,12 +285,12 @@ export function FleetTable({ fleet, ctx, operations }: {
               <th
                 key={column}
                 scope="col"
-                className={cn("px-2 py-1.5 font-medium whitespace-nowrap", NUMERIC.has(column) ? "text-right" : "text-left")}
+                className={cn("py-1.5 font-medium whitespace-nowrap", CELL, NUMERIC.has(column) ? "text-right" : "text-left")}
               >
                 {t(`column.${column}`)}
               </th>
             ))}
-            <th scope="col" className="px-2 py-1.5 text-right font-medium">
+            <th scope="col" className={cn("py-1.5 text-right font-medium", CELL, ACTIONS)}>
               {t("column.actions")}
             </th>
           </tr>

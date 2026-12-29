@@ -261,7 +261,7 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
             node's agent connection and must survive the toggle. */}
         <div
           className={cn(
-            "flex flex-col border-b border-border-default bg-bg-secondary flex-shrink-0",
+            "@container flex flex-col border-b border-border-default bg-bg-secondary flex-shrink-0",
             immersiveMode && "hidden",
           )}
         >

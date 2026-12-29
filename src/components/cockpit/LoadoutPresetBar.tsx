@@ -85,7 +85,7 @@ export function LoadoutPresetBar() {
               }}
               aria-label={t("renameLabel")}
               autoFocus
-              className="h-8 w-full border border-border-default bg-bg-tertiary px-2 text-xs text-text-primary focus:outline-none focus:border-accent-primary"
+              className="h-7 w-full border border-border-default bg-bg-tertiary px-2 text-xs text-text-primary focus:outline-none focus:border-accent-primary"
             />
             <Button
               variant="ghost"
@@ -108,6 +108,7 @@ export function LoadoutPresetBar() {
             value={activeLoadoutId}
             onChange={setActiveLoadout}
             options={options}
+            compact
           />
         )}
       </div>

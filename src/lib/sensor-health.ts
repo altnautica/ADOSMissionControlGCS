@@ -85,6 +85,17 @@ export function decodeSensorHealth(masks: SensorBitmasks): SensorInfo[] {
   });
 }
 
+/** Bits that say something other than how a sensor is doing. */
+const NOT_A_SENSOR: Record<string, true> = {
+  angular_rate_control: true, attitude_stabilization: true, yaw_position: true, z_altitude_control: true,
+  xy_position_control: true, motor_outputs: true, rc_receiver: true, geofence: true, terrain: true,
+  reverse_motor: true, logging: true, battery: true, pre_arm_check: true, obstacle_avoidance: true,
+  propulsion: true, extension: true, satcom: true,
+};
+
+/** Whether a bit is about a sensor, rather than about another part, a function or a verdict. */
+export const isSensor = ({ name }: SensorInfo): boolean => !NOT_A_SENSOR[name];
+
 /** Healthy and present counts over decoded sensors. */
 export function sensorCounts(sensors: readonly SensorInfo[]): { healthy: number; present: number } {
   let healthy = 0;

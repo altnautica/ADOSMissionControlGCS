@@ -107,6 +107,7 @@ export const ParameterRow = memo(function ParameterRow({
   };
 
   const range = meta?.range ? `${formatParamNumber(meta.range.min)} .. ${formatParamNumber(meta.range.max)}` : undefined;
+  const shown = param.text ?? formatParamDisplayValue(value, meta);
   const cell = "min-w-0 px-3";
   return (
     <div
@@ -120,7 +121,7 @@ export const ParameterRow = memo(function ParameterRow({
         focused ? "bg-accent-primary/15 outline outline-1 outline-accent-primary"
           : edited ? "bg-status-warning/5"
           : unstored ? "bg-status-serious/8"
-          : nonDefault && "border-l-2 border-l-accent-primary bg-accent-primary/5",
+          : nonDefault && "shadow-[inset_2px_0_0] shadow-accent-primary bg-accent-primary/5",
       )}
       style={{ transform: `translateY(${start}px)`, gridTemplateColumns: template }}
     >
@@ -130,7 +131,7 @@ export const ParameterRow = memo(function ParameterRow({
         <div role="rowheader" className={cn("truncate font-mono", cell, nonDefault && !edited ? "text-accent-primary" : "text-text-primary")}>
           <div className="flex items-center gap-1">
             <ParamTooltip meta={meta} docUrl={getParamDocUrlFromContext(name, docContext)} docsLinkLabel={docsLinkLabel}>
-              <span className="cursor-default">{name}</span>
+              <span className="min-w-0 cursor-default truncate" title={name}>{name}</span>
             </ParamTooltip>
             {readOnly && <Lock size={10} role="img" aria-label={t("readOnly")} className="shrink-0 text-text-tertiary" />}
           </div>
@@ -167,7 +168,7 @@ export const ParameterRow = memo(function ParameterRow({
                 type="button"
                 onClick={open}
                 aria-disabled={readOnly || undefined}
-                title={readOnly ? t("readOnly") : note?.text ?? (unstored && !edited ? tRow("ramOnlyNotFlashed") : undefined)}
+                title={readOnly ? `${shown} · ${t("readOnly")}` : note?.text ?? (unstored && !edited ? tRow("ramOnlyNotFlashed") : shown)}
                 className={cn(
                   "flex h-6 min-w-0 flex-1 items-center gap-1 rounded-sm px-1.5 text-left font-mono transition-colors focus-ring",
                   readOnly ? "cursor-not-allowed text-text-tertiary" : "cursor-pointer hover:bg-bg-tertiary",
@@ -177,7 +178,7 @@ export const ParameterRow = memo(function ParameterRow({
                     : unstored ? "border border-status-serious/40 text-status-serious" : "text-text-primary"),
                 )}
               >
-                <span className="truncate">{param.text ?? formatParamDisplayValue(value, meta)}</span>
+                <span className="truncate">{shown}</span>
                 {note && <span aria-hidden className="text-2xs">!</span>}
                 {unstored && !edited && <HardDrive size={10} aria-hidden className="shrink-0 text-status-serious" />}
               </button>
@@ -220,7 +221,7 @@ export const ParameterRow = memo(function ParameterRow({
       {vis.range && (
         <div role="cell" data-testid="param-range-cell" className="min-w-0 truncate px-3 font-mono whitespace-nowrap text-text-tertiary" title={range}>{range ?? "—"}</div>
       )}
-      {vis.units && <div role="cell" className="px-3 text-text-tertiary">{meta?.units || "—"}</div>}
+      {vis.units && <div role="cell" className={cn("truncate text-text-tertiary", cell)} title={meta?.units}>{meta?.units || "—"}</div>}
       {vis.type && <div role="cell" className="px-3 font-mono text-text-tertiary">{MAV_PARAM_TYPE_LABELS[param.type] ?? `T${param.type}`}</div>}
     </div>
   );

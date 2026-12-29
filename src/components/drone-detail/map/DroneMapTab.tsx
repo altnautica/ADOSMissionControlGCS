@@ -93,7 +93,7 @@ export function DroneMapTab({ droneId }: DroneMapTabProps) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-auto p-4">
+    <div className="@container flex h-full min-h-0 flex-col gap-3 overflow-auto p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-medium text-text-primary">{t("title")}</h2>
         <SegmentedControl
@@ -107,12 +107,14 @@ export function DroneMapTab({ droneId }: DroneMapTabProps) {
           ]}
         />
       </div>
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[20rem_1fr]">
-        <MapStatusCard
-          view={mapStatusView(entry, now, source)}
-          poseHealth={pose?.health ?? null}
-          stream={worldSource}
-        />
+      <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(360px,1fr)] gap-3 @min-[680px]:grid-cols-[20rem_1fr] @min-[680px]:grid-rows-1">
+        <div className="self-start">
+          <MapStatusCard
+            view={mapStatusView(entry, now, source)}
+            poseHealth={pose?.health ?? null}
+            stream={worldSource}
+          />
+        </div>
         <section
           className="relative min-h-[360px] overflow-hidden rounded border border-border-default bg-media"
           aria-label={t("liveMap")}

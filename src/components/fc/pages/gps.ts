@@ -26,10 +26,10 @@ export const gpsPage: FcPageSpec = {
       id: "receivers", title: "receivers", help: "constellationsHelp",
       fields: numbered(1, 2, (n) => ["TYPE", "GNSS_MODE", "RATE_MS", "MB_TYPE"].map((c) => `GPS${n}_${c}`)),
       table: {
-        parse: /^GPS(?<row>\d)_(?<col>TYPE|GNSS_MODE|RATE_MS|MB_TYPE)$/, row: "receiverN",
+        parse: /^GPS(?<row>\d)_(?<col>TYPE|GNSS_MODE|RATE_MS|MB_TYPE)$/, row: "receiverN", wide: true,
         columns: [
           { col: "TYPE", label: "sensorModel" }, { col: "GNSS_MODE", label: "constellations" },
-          { col: "RATE_MS", label: "updateInterval" }, { col: "MB_TYPE", label: "headingBase" },
+          { col: "RATE_MS", label: "updateInterval" }, { col: "MB_TYPE", label: "headingBase", wide: true },
         ],
       },
     },

@@ -1,7 +1,8 @@
 /**
  * @module fc/osd/displayport-osd-stale.test
  * @description The OSD preview only says "live" while frames keep arriving;
- * the last grid of a stopped stream is labelled stale.
+ * the last grid of a stopped stream is labelled stale. Every character is
+ * drawn in the cell the vehicle put it in.
  * @license GPL-3.0-only
  */
 
@@ -42,5 +43,15 @@ describe("DisplayPortPage status", () => {
     render(<DisplayPortPage />);
     expect(screen.queryByText("Live")).toBeNull();
     expect(screen.getByText("Stopped")).toBeTruthy();
+  });
+
+  it("draws each character in its own cell, whatever is left of it", () => {
+    useDisplayPortStore.setState({ lastFrameAt: NOW - 500, cols: 10, rows: 2, lines: ["", "  A   B C"] });
+    const { container } = render(<DisplayPortPage />);
+    const x = Object.fromEntries([...container.querySelectorAll("svg text")].map((el) => [el.textContent, Number(el.getAttribute("x"))]));
+    const cell = (x.C - x.B) / 2;
+    expect(cell).toBeGreaterThan(0);
+    expect(x.B - x.A).toBeCloseTo(4 * cell);
+    expect(x.A).toBeGreaterThan(2 * cell);
   });
 });

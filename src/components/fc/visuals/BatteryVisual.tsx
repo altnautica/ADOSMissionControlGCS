@@ -143,7 +143,7 @@ function Mark({ x, text, name, tone, anchor }: { x: number | null; text: string;
   return (
     <g>
       <line x1={x} x2={x} y1={TOP} y2={anchor === "middle" ? y - 6 : y + 20} className={stroke} strokeWidth={1.5} strokeDasharray="3 3" />
-      <Label x={at} y={y + 2} anchor={anchor} tone={tone} size={12} bold>{text}</Label>
+      <Label x={at} y={y + 2} anchor={anchor} tone={tone} bold>{text}</Label>
       <Label x={at} y={y + 17} anchor={anchor}>{name}</Label>
     </g>
   );

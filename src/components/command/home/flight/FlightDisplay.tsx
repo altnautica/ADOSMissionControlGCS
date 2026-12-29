@@ -139,7 +139,7 @@ export function FlightDisplay({ droneId, profile, hasVideo }: {
         // Mounted while the horizon covers it, so the picture is there at once
         // when it starts or the operator asks for it.
         <div className={cn("absolute inset-x-0 bottom-[var(--strip-bottom,0px)] top-[var(--strip-top,0px)]", !picture && "invisible")}>
-          <VideoFeedCard droneId={droneId} chrome="bare" />
+          <VideoFeedCard droneId={droneId} chrome="bare" caption={false} />
         </div>
       )}
       <canvas

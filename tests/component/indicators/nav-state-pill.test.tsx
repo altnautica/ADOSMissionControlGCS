@@ -71,6 +71,12 @@ describe("NavStatePill", () => {
     expect(screen.getByRole("status").textContent).toBe("LAND_IN_PROGRESS/LAND");
   });
 
+  it("shows nothing while navigation is off", () => {
+    useTelemetryStore.getState().setNavStatus(0, 0, 0);
+    const { container } = render(<NavStatePill />);
+    expect(container.textContent).toBe("");
+  });
+
   it("hides a nav status that has stopped arriving", () => {
     useTelemetryStore.getState().setNavStatus(2, 2, 0);
     useTelemetryStore.setState({ navStatusUpdated: Date.now() - TELEMETRY_STALE_MS - 1 });

@@ -165,15 +165,15 @@ describe("filed and flagged cards", () => {
       { id: "firmware", ok: false, severity: "warn", msg: "Firmware not detected", fix: { kind: "setup_step", step: "frame" } },
       { id: "flow", ok: true, severity: "warn", msg: "fine", fix: { kind: "setup_step", step: "accel" } },
     ]);
-    expect(flags.get("ados_profile")).toBe("MAV_GCS_SYSID 255 → 1");
+    expect(flags.get("ados_profile")).toBe("1 setting to change");
     expect(flags.get("frame")).toBe("Firmware not detected");
     expect(flags.has("accel")).toBe(false);
     const w = wizard("done", [step("frame", "done"), step("ados_profile", "done")]);
     const cards = wizardCards(w, flags);
     const safety = cards.find((c) => c.id === "safety")!;
     expect(safety.state).toBe("attention");
-    expect(safety.flag).toBe("MAV_GCS_SYSID 255 → 1");
-    expect(cardSummary(safety)).toBe("MAV_GCS_SYSID 255 → 1");
+    expect(safety.flag).toBe("1 setting to change");
+    expect(cardSummary(safety)).toBe("1 setting to change");
     expect(cardTarget(safety, flags).step).toBe("ados_profile");
   });
 

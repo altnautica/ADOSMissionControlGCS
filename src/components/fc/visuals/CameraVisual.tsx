@@ -3,15 +3,19 @@
 /**
  * @module fc/visuals/CameraVisual
  * @description Two photos in a row from the side: the ground each one covers
- * at the height flown now, and how much they share.
+ * at the height flown now, and how much they share. A vehicle that does not
+ * fly has no height to work that out from: its camera shows the angle it sees.
  * @license GPL-3.0-only
  */
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { footprint } from "@/components/fc/gimbal/photo-footprint";
+import { silhouetteOf, type Silhouette } from "./airframe-geometry";
 import { live, show, useLive, write } from "./live";
-import type { FcVisualProps } from "./types";
+import type { FcValues, FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
+import { VehicleAbove, VehicleFront } from "./vehicle-outlines";
 import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
 
 const GROUND = 226;
@@ -22,7 +26,53 @@ const WIDE = 340;
 const EXAMPLE_HEIGHT = 50;
 const AIRBORNE = 2;
 
+const NOT_FLYING: readonly Silhouette[] = ["rover", "boat", "sub"];
+
 export function CameraVisual({ values }: FcVisualProps) {
+  const shape = silhouetteOf(values, useVehicle().vehicleClass);
+  return NOT_FLYING.includes(shape) ? <AngleView values={values} shape={shape} /> : <FootprintView values={values} shape={shape} />;
+}
+
+interface ViewProps {
+  values: FcValues;
+  shape: Silhouette;
+}
+
+/** Metres between photos, or 0 when distance does not fire them. */
+function photoDistance(values: FcValues): number {
+  const timed = [1, 2].includes(values.get("TRIG_MODE") ?? 0);
+  return timed ? 0 : firstOf(values, "CAM1_TRIGG_DIST", "TRIG_DISTANCE")?.value ?? 0;
+}
+
+const CAMERA_Y = 134;
+const SIGHT = 106;
+
+/** The vehicle from above with the angle its camera sees ahead. */
+function AngleView({ values, shape }: ViewProps) {
+  const t = useTranslations("fcVisuals.camera");
+  const tGroup = useTranslations("fcGroups");
+  const fov = values.get("CAM1_HFOV") || values.get("CAM1_VFOV") || null;
+  const distance = photoDistance(values);
+  const half = (Math.min(fov ?? 0, 350) / 2) * (Math.PI / 180);
+  const x = Math.sin(half) * SIGHT;
+  const y = CAMERA_Y - Math.cos(half) * SIGHT;
+  return (
+    <VisualFrame label={`${tGroup("lens")}: ${shown(fov, "°")}`}>
+      <g transform="translate(200 196)" className="fill-bg-tertiary stroke-border-strong"><VehicleAbove shape={shape} /></g>
+      {fov !== null && (
+        <>
+          <path d={`M200 ${CAMERA_Y}L${200 - x} ${y}A${SIGHT} ${SIGHT} 0 ${fov > 180 ? 1 : 0} 1 ${200 + x} ${y}z`} className="fill-accent-primary/15 stroke-accent-primary" strokeWidth={1.5} strokeLinejoin="round" />
+          <Label x={200} y={58} tone="ink" size={14} bold>{shown(fov, "°")}</Label>
+        </>
+      )}
+      <circle cx={200} cy={CAMERA_Y} r={5} className="fill-text-primary" />
+      {fov === null && <Label x={200} y={60}>{t("noLens")}</Label>}
+      <Label x={200} y={286}>{distance === 0 ? t("noDistance") : t("every", { m: shown(distance, "", 1) })}</Label>
+    </VisualFrame>
+  );
+}
+
+function FootprintView({ values, shape }: ViewProps) {
   const t = useTranslations("fcVisuals.camera");
   const first = useRef<SVGPathElement>(null);
   const second = useRef<SVGGElement>(null);
@@ -36,14 +86,13 @@ export function CameraVisual({ values }: FcVisualProps) {
 
   // 0 is ArduPilot's "not set".
   const fov = values.get("CAM1_VFOV") || values.get("CAM1_HFOV") || null;
-  const every = firstOf(values, "CAM1_TRIGG_DIST", "TRIG_DISTANCE")?.value ?? 0;
-  const timed = [1, 2].includes(values.get("TRIG_MODE") ?? 0);
-  const distance = timed ? 0 : every;
+  const distance = photoDistance(values);
 
   useLive(() => {
-    const height = live("position")?.relativeAlt ?? 0;
+    const position = live("position");
+    const height = position?.relativeAlt ?? 0;
     const flying = height > AIRBORNE;
-    if (note.current) note.current.hidden = flying;
+    if (note.current) note.current.hidden = position !== null;
     const h = flying ? height : EXAMPLE_HEIGHT;
     const covered = fov === null ? h : footprint(h, fov);
     // Both photos fit, and the vehicle never rises out of the drawing.
@@ -63,7 +112,7 @@ export function CameraVisual({ values }: FcVisualProps) {
     show(shared.current, overlap > 0);
     shared.current?.setAttribute("x", String(x + step - half));
     shared.current?.setAttribute("width", String(Math.max(0, 2 * half - step)));
-    write(from.current, t("height", { m: h.toFixed(0) }));
+    write(from.current, t(flying ? "height" : "exampleHeight", { m: h.toFixed(0) }));
     write(covers.current, fov === null ? t("noLens") : t("covers", { m: covered.toFixed(0) }));
     write(spacing.current, distance === 0
       ? t("noDistance")
@@ -78,12 +127,12 @@ export function CameraVisual({ values }: FcVisualProps) {
       </g>
       <path ref={first} className="fill-accent-primary/15 stroke-accent-primary" strokeWidth={1.5} strokeLinejoin="round" />
       <rect ref={shared} y={GROUND - 4} height={8} rx={3} className="fill-status-success" />
-      <g ref={craft} className="stroke-text-primary" strokeWidth={3} strokeLinecap="round">
-        <path d="M-16 0h32M-16 -5h-6h12M16 -5h6h-12" />
+      <g ref={craft} className="fill-text-primary stroke-text-primary">
+        <g transform="scale(0.5)"><VehicleFront shape={shape} /></g>
       </g>
       <Label x={392} y={14} anchor="end" textRef={from} />
       <Label x={200} y={250} size={13} tone="ink" textRef={covers} />
-      <Label x={200} y={272} size={12} textRef={spacing} />
+      <Label x={200} y={272} textRef={spacing} />
     </VisualFrame>
   );
 }

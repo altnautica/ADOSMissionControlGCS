@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
 import { Button } from "@/components/ui/button";
 import { LinkChip } from "./LinkChip";
+import { formatDate, formatTime } from "@/lib/utils";
 import type {
   LocalBindSession,
   PairStatusResponse,
@@ -180,7 +181,9 @@ export function PairingCard({
           {(fingerprint || pairedAt) && (
             <div>
               {fingerprint && <StatRow label={t("pairing.fingerprintLabel")} value={fingerprint} />}
-              {pairedAt && <StatRow label={t("pairing.pairedAtLabel")} value={pairedAt} />}
+              {pairedAt && (
+                <StatRow label={t("pairing.pairedAtLabel")} value={`${formatDate(pairedAt)} ${formatTime(pairedAt)}`} />
+              )}
             </div>
           )}
           <div className="flex flex-wrap gap-2 pt-1">

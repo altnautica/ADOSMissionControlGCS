@@ -93,7 +93,7 @@ export function LoadHistory({
   const label = t(series);
   const latest = values.at(-1);
   return (
-    <div className={cn("min-w-0 rounded-md bg-bg-tertiary/50 px-2.5 py-2", className)}>
+    <div className={cn("flex min-w-0 flex-col rounded-md bg-bg-tertiary/50 px-2.5 py-2", className)}>
       <div className="mb-1 flex items-center justify-between gap-2 text-2xs text-text-tertiary">
         <span className="truncate">{label}</span>
         <span className="font-mono tabular-nums">
@@ -103,7 +103,8 @@ export function LoadHistory({
       <Sparkline
         values={values}
         label={label}
-        className={cn("h-10", stale ? "text-text-tertiary" : series === "cpuHistory" ? "text-accent-primary" : "text-text-secondary")}
+        // Takes the height its card has left over.
+        className={cn("h-10 shrink-0 grow", stale ? "text-text-tertiary" : series === "cpuHistory" ? "text-accent-primary" : "text-text-secondary")}
       />
     </div>
   );

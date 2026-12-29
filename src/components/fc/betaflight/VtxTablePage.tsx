@@ -78,7 +78,7 @@ export function VtxTablePage() {
                     <td colSpan={4} /><th colSpan={channels} scope="colgroup">{t("channelFrequencies")}</th>
                   </tr>
                   <tr>
-                    <th className="w-6">#</th><th className="min-w-20">{t("bandName")}</th><th className="w-12">{t("bandLetter")}</th><th className="w-14">{t("factoryBand")}</th>
+                    <th className="w-6">#</th><th className="min-w-24">{t("bandName")}</th><th className="w-12">{t("bandLetter")}</th><th className="w-14">{t("factoryBand")}</th>
                     {Array.from({ length: channels }, (_, i) => <th key={i} className="min-w-10">{i + 1}</th>)}
                     <th className="w-8" />
                   </tr>

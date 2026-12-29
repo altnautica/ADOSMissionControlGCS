@@ -28,16 +28,13 @@ interface LineConfig {
  * Where the floating guidance menu docks over its host map.
  * - `top-left` (default): the historical position, used by maps whose top-right
  *   corner carries other controls.
- * - `top-right`: used by the mission planner, whose top-left corner is occupied
- *   by the GPS badge, the tool dock, and the overlay / download panels.
  * - `inline`: the host lays it out among its own controls.
  */
-export type GuidanceMenuPlacement = "top-left" | "top-right" | "inline";
+export type GuidanceMenuPlacement = "top-left" | "inline";
 
 const PLACEMENT_CLASS: Record<GuidanceMenuPlacement, string> = {
-  "top-left": "absolute top-16 left-3 z-[1000]",
-  "top-right": "absolute top-2 right-2 z-[1000]",
-  inline: "pointer-events-auto",
+  "top-left": "absolute top-16 left-3 z-[1000] max-w-[min(20rem,calc(100%-1rem))]",
+  inline: "pointer-events-auto max-w-[min(20rem,100%)]",
 };
 
 export function GuidanceSettingsMenu({
@@ -101,12 +98,8 @@ export function GuidanceSettingsMenu({
   }, [expanded, handleKeyDown]);
 
   return (
-    // The host picks the corner: the planner docks this top-right so the
-    // collapsed pill and its downward-expanding panel never overlap the
-    // left-edge tool dock or the overlay / download panels; other maps keep the
-    // historical top-left dock. max-w + the panel's own scroll keep a long
-    // expanded panel inside the map.
-    <div className={`${PLACEMENT_CLASS[placement]} max-w-[min(18rem,calc(100%-1rem))] overflow-hidden rounded-md border border-border-default bg-bg-secondary/90 shadow-popover backdrop-blur-md`}>
+    // The panel's own scroll keeps a long expanded panel inside the map.
+    <div className={`${PLACEMENT_CLASS[placement]} overflow-hidden rounded-md border border-border-default bg-bg-secondary/90 shadow-popover backdrop-blur-md`}>
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}

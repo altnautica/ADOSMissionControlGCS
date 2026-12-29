@@ -20,6 +20,8 @@ export interface Rotor {
   isServo: boolean;
   /** Which way a submarine's thruster pushes; `along` covers the angled ones. */
   thruster?: "vertical" | "sideways" | "along";
+  /** It drives the vehicle ahead, so from above its propeller is edge-on. */
+  pusher?: boolean;
 }
 
 export type Silhouette = "multirotor" | "plane" | "vtol" | "tailsitter" | "heli" | "rover" | "boat" | "sub";
@@ -92,7 +94,10 @@ export function rotorsOf(values: FcValues): Rotor[] {
     if (px === undefined || py === undefined) continue;
     // PX4 gives a counter-clockwise rotor a positive moment coefficient.
     const km = values.get(`CA_ROTOR${i}_KM`);
-    rotors.push({ number: i + 1, x: py, y: px, spin: km === undefined || km === 0 ? null : km > 0 ? "CCW" : "CW", isServo: false });
+    // PX4's thrust axis points up (z of -1) unless it is set otherwise.
+    const ahead = values.get(`CA_ROTOR${i}_AX`) ?? 0;
+    const up = Math.abs(values.get(`CA_ROTOR${i}_AZ`) ?? -1);
+    rotors.push({ number: i + 1, x: py, y: px, spin: km === undefined || km === 0 ? null : km > 0 ? "CCW" : "CW", isServo: false, pusher: ahead > up });
   }
   return rotors.length > 0 ? normalise(rotors) : [];
 }
@@ -105,6 +110,23 @@ const MAV_HELICOPTER = 4;
 /** A helicopter by its own report or by its frame class: it has a swashplate where others have motors. */
 export function isHelicopter(vehicleType: number | null | undefined, params: Pick<FcValues, "get"> | null): boolean {
   return vehicleType === MAV_HELICOPTER || HELI_CLASSES.includes(params?.get("FRAME_CLASS") ?? -1);
+}
+
+/** A plane's one motor, whose place its firmware does not report: drawn as the usual nose propeller. */
+export const NOSE_MOTOR: Rotor = { number: 1, x: 0, y: 1.12, spin: null, isServo: false, pusher: true };
+
+/**
+ * The vehicle has motors, and nothing it reports says where they are.
+ * `reported` counts the motors in the live output of a firmware that names
+ * neither a frame nor rotor positions.
+ */
+export function motorsUnplaced(values: FcValues, vehicleClass: string | null, reported = 0): boolean {
+  if (vehicleClass === "rover") return false;
+  if (vehicleClass === "sub") return values.has("FRAME_CONFIG") && thrustersOf(values).length === 0;
+  const frameClass = values.get("FRAME_CLASS") ?? values.get("Q_FRAME_CLASS") ?? 0;
+  if (HELI_CLASSES.includes(frameClass)) return false;
+  const some = [frameClass, values.get("BF_MIXER"), values.get("CA_ROTOR_COUNT"), reported].some((n) => (n ?? 0) > 0);
+  return some && rotorsOf(values).length === 0;
 }
 
 export function silhouetteOf(values: FcValues, vehicleClass: string | null): Silhouette {

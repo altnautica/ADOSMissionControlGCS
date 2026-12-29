@@ -57,7 +57,9 @@ export function handleServoOutput(payload: DataView, callbacks: ServoOutputCallb
       timestamp: Date.now(),
       port: data.port,
       servos: [data.servo1, data.servo2, data.servo3, data.servo4,
-               data.servo5, data.servo6, data.servo7, data.servo8],
+               data.servo5, data.servo6, data.servo7, data.servo8,
+               data.servo9, data.servo10, data.servo11, data.servo12,
+               data.servo13, data.servo14, data.servo15, data.servo16],
     })
   }
 }

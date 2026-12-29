@@ -7,8 +7,9 @@
  * (`POST /api/v1/fc-setup/{wizard}/steps/{step}/run`) instead of sending
  * MAVLink, and the step then renders from the setup stream like it does in the
  * aircraft setup wizard. With no agent setup engine (a direct-serial FC, an
- * agent without the engine, or a step this FC's wizard does not have) it
- * renders `children`, the panel's own MAVLink path, unchanged.
+ * agent without the engine, a step this FC's wizard does not have, or a
+ * vehicle the engine refuses to set up) it renders `children`, the panel's
+ * own MAVLink path, unchanged.
  * @license GPL-3.0-only
  */
 
@@ -46,7 +47,8 @@ export function AgentSetupStep({
   const t = useTranslations("calibration");
   const { isHardBlocked } = useArmedLock();
   const current = setup ? findStep(setup.status, wizard, step) : null;
-  if (!setup || !current) return <>{children}</>;
+  const refused = setup?.status?.wizards.find((w) => w.id === wizard)?.blockers.includes("setup.blocker.unsupported_firmware");
+  if (!setup || !current || refused) return <>{children}</>;
 
   // Running or waiting on the operator: the engine drives the step and its own actions show.
   const active = current.state === "running" || current.state === "waiting_user";
@@ -55,36 +57,41 @@ export function AgentSetupStep({
   const runLabel = specString(current.state === "pending" ? "setup.action.start" : "setup.action.run_again");
 
   const card = (
-    <div className="space-y-2" data-testid={`agent-setup-${wizard}-${step}`} data-agent-routed="true">
-      <div className="flex items-center gap-2 text-2xs text-text-tertiary">
-        <Cpu size={12} aria-hidden />
-        <span>{specString("setup.wizard.entry.settings")}</span>
-      </div>
+    <div data-testid={`agent-setup-${wizard}-${step}`} data-agent-routed="true">
       <StepCard
         step={current}
         busy={setup.busy !== null}
         error={setup.requestError}
         onAction={(s, id, args) => void setup.action(s, id, args)}
+        compact
+        bare={title !== undefined}
+        footer={
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {!active && (
+              <Button
+                variant="primary"
+                icon={<Play size={12} />}
+                loading={setup.busy === runKey}
+                disabled={setup.busy !== null || armedLocked}
+                title={armedLocked ? specString("setup.err.armed") : undefined}
+                onClick={() => void setup.runStep(wizard, step)}
+                data-testid={`agent-setup-run-${step}`}
+              >
+                {runLabel}
+              </Button>
+            )}
+            {!active && armedLocked && (
+              <p className="text-xs text-status-warning" data-testid={`agent-setup-armed-${step}`}>
+                {specString("setup.err.armed")}
+              </p>
+            )}
+            <span className="ml-auto flex items-center gap-1.5 text-2xs text-text-tertiary">
+              <Cpu size={12} aria-hidden />
+              {specString("setup.wizard.entry.settings")}
+            </span>
+          </div>
+        }
       />
-      {!active && (
-        <Button
-          variant="primary"
-          size="sm"
-          icon={<Play size={12} />}
-          loading={setup.busy === runKey}
-          disabled={setup.busy !== null || armedLocked}
-          title={armedLocked ? specString("setup.err.armed") : undefined}
-          onClick={() => void setup.runStep(wizard, step)}
-          data-testid={`agent-setup-run-${step}`}
-        >
-          {runLabel}
-        </Button>
-      )}
-      {!active && armedLocked && (
-        <p className="text-xs text-status-warning" data-testid={`agent-setup-armed-${step}`}>
-          {specString("setup.err.armed")}
-        </p>
-      )}
     </div>
   );
   if (!title) return card;

@@ -29,14 +29,18 @@ import { diagnosticsReport } from "./report";
 const TABS = { timeline: EventTimeline, rates: MessageRatePanel, frames: FrameInspector, queue: CommandQueuePanel, buffers: RingBufferPanel, perf: PerformancePanel };
 type DiagTab = keyof typeof TABS;
 const TAB_IDS = Object.keys(TABS) as DiagTab[];
+/** Only MAVLink frames are logged, so an MSP link has nothing to show in these. */
+const MSP_TAB_IDS = TAB_IDS.filter((id) => id !== "rates" && id !== "frames");
 
 export function DiagnosticsPage() {
   const t = useTranslations("fcLive");
   const tNav = useTranslations("fcNav");
   const { toast } = useToast();
-  const [tab, setTab] = useState<DiagTab>("timeline");
+  const [picked, setTab] = useState<DiagTab>("timeline");
   const clear = useDiagnosticsStore((s) => s.clear);
   const protocol = useDroneManager(selectSelectedProtocol);
+  const tabIds = protocol?.facets.msp ? MSP_TAB_IDS : TAB_IDS;
+  const tab = tabIds.includes(picked) ? picked : "timeline";
 
   // While this page is mounted the adapter logs every frame into the store.
   useEffect(() => useDiagnosticsStore.getState().subscribeDiagnostics(), []);
@@ -76,7 +80,7 @@ export function DiagnosticsPage() {
       }
     >
       <FillPage>
-        <Tabs label={tNav("diagnostics")} activeTab={tab} onChange={(id) => setTab(id as DiagTab)} tabs={TAB_IDS.map((id) => ({ id, label: t(`tab.${id}`) }))} />
+        <Tabs label={tNav("diagnostics")} activeTab={tab} onChange={(id) => setTab(id as DiagTab)} tabs={tabIds.map((id) => ({ id, label: t(`tab.${id}`) }))} />
         <View />
       </FillPage>
     </FcPage>

@@ -45,6 +45,15 @@ describe("aircraft setup overview", () => {
     expect(screen.getByTestId("setup-card-ados").getAttribute("data-state")).toBe("optional");
   });
 
+  it("opens no step and counts no progress on a vehicle that is never supported", async () => {
+    render(<Harness transport={demoSetupTransport("mike-13")} />, { wrapper: IntlWrapper });
+    expect((await screen.findByTestId("setup-blocked")).textContent).toContain(setupText("setup.blocker.unsupported_firmware"));
+    const cards = screen.getAllByTestId(/^setup-card-/);
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card).toHaveProperty("disabled", true);
+    expect(screen.queryByTestId("setup-progress")).toBeNull();
+  });
+
   it("Continue setup resumes the run into the guided frame step", async () => {
     const demo = demoSetupTransport("overview-test");
     const posts: string[] = [];
@@ -57,7 +66,7 @@ describe("aircraft setup overview", () => {
     const card = screen.getByTestId("setup-step-card");
     expect(card.getAttribute("data-step")).toBe("frame");
     const picker = within(card).getByTestId("setup-input-frame_class");
-    expect(picker.querySelectorAll("img")).toHaveLength(3);
+    expect(within(picker).getAllByRole("button").map((b) => b.textContent)).toEqual(["Quad", "Hexa", "Octa"]);
     expect(within(card).getByText("S")).toBeTruthy();
     fireEvent.click(within(picker).getByText("Hexa"));
     fireEvent.click(within(card).getByTestId("setup-action-apply"));

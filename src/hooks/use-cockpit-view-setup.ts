@@ -21,6 +21,7 @@ import { useFlightInputSurface } from "@/hooks/use-skill-input";
 import { useCockpitInput } from "@/hooks/use-cockpit-input";
 import { useVideoStreams } from "@/hooks/use-video-streams";
 import { useDemoMode } from "@/hooks/use-demo-mode";
+import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { acquireGamepadPolling } from "@/lib/input/gamepad-poller";
 import { startManualControlStream, stopManualControlStream } from "@/lib/input/manual-control-stream";
 import { useSkillConfirmStore } from "@/stores/skill-confirm-store";
@@ -61,14 +62,17 @@ export function useCockpitViewSetup(
   }, [containerRef]);
 
   // Demo-mode synthetic detections: feed the vision-detections store so the
-  // video overlay + follow-me journey light up with no agent attached.
+  // video overlay + follow-me journey light up with no agent attached. A drone
+  // without an onboard computer detects nothing.
   useEffect(() => {
     if (!demo || !droneId) return;
     let active = true;
     let stream: { start: (id: string) => void; stop: () => void } | undefined;
-    // Demo-only module: loaded on demand so it never ships in a real session.
-    import("@/mock/mock-detections").then((mod) => {
+    // Demo-only modules: loaded on demand so they never ship in a real session.
+    Promise.all([import("@/mock/mock-detections"), import("@/mock/drones")]).then(([mod, { DEMO_DRONES }]) => {
       if (!active) return;
+      const deviceId = deviceIdFromNodeId(droneId);
+      if (DEMO_DRONES.some((d) => d.id === deviceId && d.hasAgent === false)) return;
       stream = mod.mockDetectionStream;
       stream.start(droneId);
     });

@@ -230,7 +230,7 @@ export function VideoLinkPanel({ agent }: { agent: NodeDirectAgent }) {
             />
           </>
         ) : (
-          <div className="py-1 sm:col-span-2" data-testid="video-config-error">
+          <div className="py-1 @min-[420px]:col-span-2" data-testid="video-config-error">
             <div className="text-xs text-status-error">{tq("configError")}</div>
             <div className="text-2xs break-words text-text-secondary">{config.configError ?? "—"}</div>
           </div>

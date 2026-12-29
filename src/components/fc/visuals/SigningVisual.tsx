@@ -42,7 +42,7 @@ export function SigningVisual({ browserSigns, nodeSigns, fingerprint }: {
       <Sender y={212} name={t("node")} signs={nodeSigns === true} note={says(nodeSigns)} />
       <rect x={262} y={100} width={124} height={100} rx={12} className="fill-bg-tertiary stroke-border-strong" strokeWidth={1.5} />
       <Label x={324} y={140} size={13} tone="ink">{t("vehicle")}</Label>
-      <Label x={324} y={164} size={11}>{browserSigns && fingerprint ? t("key", { id: fingerprint.slice(0, 8) }) : t("noKey")}</Label>
+      <Label x={324} y={164}>{browserSigns && fingerprint ? t("key", { id: fingerprint.slice(0, 8) }) : t("noKey")}</Label>
     </VisualFrame>
   );
 }

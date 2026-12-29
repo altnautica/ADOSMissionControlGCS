@@ -47,7 +47,7 @@ export function RssiSparkline({ ring, rev, label }: RssiSparklineProps) {
       width={WIDTH}
       height={HEIGHT}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      className="shrink-0 text-accent-primary"
+      className="shrink-0 self-center text-accent-primary"
       data-samples={ring?.length ?? 0}
     >
       {points ? (

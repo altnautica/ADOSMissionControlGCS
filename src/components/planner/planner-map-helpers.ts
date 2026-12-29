@@ -7,7 +7,9 @@
 
 import L from "leaflet";
 import { MAP_COLORS } from "@/lib/map-constants";
-import type { PlannerTool } from "@/lib/types";
+import type { PlannerTool, Waypoint } from "@/lib/types";
+import { haversineDistance } from "@/lib/geo/distance";
+import { bearing } from "@/lib/telemetry-utils";
 import type { PlannerMode } from "@/lib/planner-mode";
 import { datumPatternFor } from "@/lib/planner-mode";
 
@@ -74,6 +76,44 @@ export function makeSegmentLabel(text: string): L.DivIcon {
   }
   segmentLabelCache.set(text, icon);
   return icon;
+}
+
+interface LegLabel {
+  key: string;
+  position: [number, number];
+  label: string;
+}
+
+/** Labels are hidden below this zoom, and on a leg shorter than this on screen. */
+const LEG_LABEL_MIN_ZOOM = 14;
+const LEG_LABEL_MIN_PX = 100;
+
+/**
+ * The distance and bearing label of each leg that has room for one at `zoom`,
+ * at the leg's midpoint. In plan order, a label that would lie on one already
+ * kept, or on any leg's insert handle, is left out.
+ */
+export function legLabels(waypoints: readonly Waypoint[], zoom: number, formatDistance: (m: number) => string): LegLabel[] {
+  if (zoom < LEG_LABEL_MIN_ZOOM) return [];
+  const pixel = (lat: number, lon: number) => L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lon), zoom);
+  const legs = waypoints.slice(1).map((to, i) => {
+    const from = waypoints[i];
+    const position: [number, number] = [(from.lat + to.lat) / 2, (from.lon + to.lon) / 2];
+    return { from, to, position, mid: pixel(...position) };
+  });
+  // The insert handles, 16 px across, on every midpoint.
+  const taken = legs.map(({ mid }) => L.bounds([mid.x - 8, mid.y - 8], [mid.x + 8, mid.y + 8]));
+  const labels: LegLabel[] = [];
+  for (const { from, to, position, mid } of legs) {
+    if (pixel(from.lat, from.lon).distanceTo(pixel(to.lat, to.lon)) < LEG_LABEL_MIN_PX) continue;
+    // Where makeSegmentLabel's icon lies.
+    const box = L.bounds([mid.x - 40, mid.y + 8], [mid.x + 40, mid.y + 24]);
+    if (taken.some((b) => b.overlaps(box))) continue;
+    taken.push(box);
+    const distance = formatDistance(haversineDistance(from.lat, from.lon, to.lat, to.lon));
+    labels.push({ key: `seg-${from.id}-${to.id}`, position, label: `${distance} ${Math.round(bearing(from.lat, from.lon, to.lat, to.lon))}°` });
+  }
+  return labels;
 }
 
 const rallyIconCache = new Map<number, L.DivIcon>();

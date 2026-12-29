@@ -4,13 +4,14 @@
  * @module drone-detail/cameras/CameraManagerTab
  * @description The "Cameras" node-detail surface: declare what each camera on
  * this node is (mount, purpose, primary stream), assign discovered devices, and
- * add network cameras. Reads the reconciled roster from the agent, groups it by
- * state (Assigned / Discovered / Plugin-managed / Offline), and persists edits
- * as a whole declared-leg-list write. Roster reads/writes ride the direct LAN
- * client of THIS node only (the config proxy does not forward them): the tab
- * resolves its transport through `useNodeDirectAgent`, so the attached agent
- * of another node is never read or written, and it renders read-only whenever
- * this node has no client path — which includes cloud mode.
+ * add network cameras. Reads the reconciled roster from the agent, shows it as
+ * one grid ordered by state (assigned, discovered, extension-managed, offline),
+ * and persists edits as a whole declared-leg-list write. Roster reads/writes
+ * ride the direct LAN client of THIS node only (the config proxy does not
+ * forward them): the tab resolves its transport through `useNodeDirectAgent`,
+ * so the attached agent of another node is never read or written, and it
+ * renders read-only whenever this node has no client path — which includes
+ * cloud mode.
  * @license GPL-3.0-only
  */
 
@@ -48,15 +49,8 @@ import { AddIpCameraDialog } from "./AddIpCameraDialog";
 /** ~3 s pipeline restart window after a write (matches the agent's restart). */
 const RESTART_MS = 3000;
 
-const GROUPS: ReadonlyArray<{
-  key: string;
-  match: RosterCamera["state"];
-}> = [
-  { key: "assigned", match: "assigned" },
-  { key: "discovered", match: "discovered_unassigned" },
-  { key: "plugin", match: "plugin_owned" },
-  { key: "offline", match: "offline" },
-];
+/** The order the cameras are shown in. */
+const GROUPS: readonly RosterCamera["state"][] = ["assigned", "discovered_unassigned", "plugin_owned", "offline"];
 
 export function CameraManagerTab({ droneId }: { droneId: string }) {
   const t = useTranslations("cameras");
@@ -244,17 +238,7 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
     ? (roster.find((c) => c.id === editing) ?? null)
     : null;
 
-  // One pass over the roster into per-state buckets instead of a fresh filter
-  // per group on every render.
-  const byState = useMemo(() => {
-    const buckets = new Map<RosterCamera["state"], RosterCamera[]>();
-    for (const c of roster) {
-      const list = buckets.get(c.state);
-      if (list) list.push(c);
-      else buckets.set(c.state, [c]);
-    }
-    return buckets;
-  }, [roster]);
+  const ordered = useMemo(() => GROUPS.flatMap((s) => roster.filter((c) => c.state === s)), [roster]);
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -306,8 +290,7 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
         </div>
       </header>
 
-      <div className="flex-1 space-y-6 overflow-y-auto p-4">
-
+      <div className="@container flex-1 space-y-6 overflow-y-auto p-4">
         {error ? (
           <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-xs text-status-error">
             <p className="font-medium">{t("errorTitle")}</p>
@@ -329,35 +312,19 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
             <p className="text-sm text-text-primary">{t("empty")}</p>
           </div>
         ) : (
-          GROUPS.map(({ key, match }) => {
-            const cams = byState.get(match) ?? [];
-            if (cams.length === 0) return null;
-            return (
-              <section key={key} className="space-y-2">
-                <div className="flex items-baseline gap-2">
-                  <h3 className="text-sm font-semibold text-text-secondary">
-                    {t(`groups.${key}`)}
-                  </h3>
-                  <span className="text-2xs text-text-tertiary">
-                    {t(`groupHint.${key}`)}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {cams.map((cam) => (
-                    <CameraCard
-                      key={cam.id}
-                      camera={cam}
-                      whepUrl={whepFor(cam)}
-                      readOnly={readOnly}
-                      onEdit={setEditing}
-                      onToggle={onToggle}
-                      onRemove={onRemove}
-                    />
-                  ))}
-                </div>
-              </section>
-            );
-          })
+          <div className="grid grid-cols-1 gap-3 @min-[560px]:grid-cols-2 @min-[840px]:grid-cols-3">
+            {ordered.map((cam) => (
+              <CameraCard
+                key={cam.id}
+                camera={cam}
+                whepUrl={whepFor(cam)}
+                readOnly={readOnly}
+                onEdit={setEditing}
+                onToggle={onToggle}
+                onRemove={onRemove}
+              />
+            ))}
+          </div>
         )}
       </div>
 

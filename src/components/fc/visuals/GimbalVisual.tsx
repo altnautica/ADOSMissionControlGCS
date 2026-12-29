@@ -60,7 +60,7 @@ export function GimbalVisual({ values }: FcVisualProps) {
             <circle r={5} className="fill-text-primary" />
             <Label x={0} y={R + 22} tone="ink" size={16} bold textRef={(el) => { numbers.current[i] = el; }} />
             <Label x={0} y={R + 40}>{t(axis.key)}</Label>
-            <Label x={0} y={R + 56} size={10}>{limits ? `${limits.min}° … ${limits.max}°` : t("noLimits")}</Label>
+            <Label x={0} y={R + 56}>{limits ? `${limits.min}° … ${limits.max}°` : t("noLimits")}</Label>
           </g>
         );
       })}

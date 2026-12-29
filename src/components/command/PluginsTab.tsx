@@ -74,7 +74,7 @@ export function PluginsTab({ ctx }: { ctx: SurfaceContext }) {
           <h2 className="truncate text-sm font-semibold text-text-primary">
             {t("titleForDrone", { drone: droneName })}
           </h2>
-          <p className="truncate text-xs text-text-tertiary">
+          <p className="text-xs text-text-tertiary">
             {t("subtitle")}
           </p>
         </div>

@@ -48,22 +48,22 @@ export function TransitionVisual({ values }: FcVisualProps) {
       <path d={`M${X} ${TOP}H${from}L${to} ${bottom}`} className="fill-none stroke-accent-primary" strokeWidth={2.5} />
       <path d={`M${from} ${bottom}L${to} ${TOP}H${X + W}`} className="fill-none stroke-status-success" strokeWidth={2.5} />
       <line x1={X} x2={X + W} y1={bottom} y2={bottom} className="stroke-border-strong" />
-      <Label x={X} y={TOP - 12} anchor="start" tone="accent" size={12}>{t("lift")}</Label>
-      <Label x={X + W} y={TOP - 12} anchor="end" tone="good" size={12}>{t("wing")}</Label>
+      <Label x={X} y={TOP - 12} anchor="start" tone="accent">{t("lift")}</Label>
+      <Label x={X + W} y={TOP - 12} anchor="end" tone="good">{t("wing")}</Label>
       {blend !== null && blend > 0 && (
         <>
           <line x1={from} x2={from} y1={TOP} y2={bottom + 8} className="stroke-text-tertiary" strokeDasharray="3 3" />
-          <Label x={from} y={bottom + 18} tone="ink" size={12}>{shown(blend, "", 1)}</Label>
+          <Label x={from} y={bottom + 18} tone="ink">{shown(blend, "", 1)}</Label>
         </>
       )}
       {done !== null && (
         <>
           <line x1={to} x2={to} y1={TOP} y2={bottom + 8} className="stroke-text-tertiary" strokeDasharray="3 3" />
-          <Label x={to} y={bottom + 18} tone="ink" size={12}>{shown(done, "", 1)}</Label>
+          <Label x={to} y={bottom + 18} tone="ink">{shown(done, "", 1)}</Label>
         </>
       )}
       <Label x={X + W} y={bottom + 18} anchor="end">{t("airspeed")}</Label>
-      <line ref={needle} y1={TOP - 6} y2={bottom + 6} className="stroke-text-primary" strokeWidth={3} strokeLinecap="round" style={{ display: "none" }} />
+      <line ref={needle} y1={TOP} y2={bottom + 6} className="stroke-text-primary" strokeWidth={3} strokeLinecap="round" style={{ display: "none" }} />
       <Label x={X} y={20} anchor="start" tone="ink" size={18} bold textRef={now} />
       <Label x={X + W} y={20} anchor="end">{t("time", { s: time })}</Label>
       <Label x={X} y={bottom + 46} anchor="start">{t("caption")}</Label>

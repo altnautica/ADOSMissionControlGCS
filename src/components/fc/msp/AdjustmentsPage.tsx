@@ -67,7 +67,7 @@ export function AdjustmentsPage() {
       id="adjustments"
       title={tPage("adjustments")}
       help={tPage("adjustmentsHelp")}
-      visual={<AuxTracksVisual ranges={rows.map(({ r, slot }) => ({ id: String(slot), aux: r.auxChannelIndex, from: r.rangeStart, to: r.rangeEnd, label: name(r) }))} />}
+      visual={rows.length > 0 && <AuxTracksVisual ranges={rows.map(({ r, slot }) => ({ id: String(slot), aux: r.auxChannelIndex, from: r.rangeStart, to: r.rangeEnd, label: name(r) }))} />}
       {...page}
     >
       <div className="flex flex-col gap-3">

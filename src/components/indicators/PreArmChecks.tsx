@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useDroneManager } from "@/stores/drone-manager";
-import { useTelemetryStore } from "@/stores/telemetry-store";
+import { useClockStore } from "@/stores/clock-store";
+import { currentArming } from "@/components/fc/workbench/use-setup-readiness";
 import { useSensorHealth } from "@/hooks/use-sensor-health";
-import { decodeSensorHealth } from "@/lib/sensor-health";
-import { freshOnly } from "@/lib/telemetry/freshness";
+import { useClockTick } from "@/lib/agent/freshness";
 import { cn, formatErrorMessage } from "@/lib/utils";
 import { Check, X, AlertTriangle, RefreshCw, CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -70,10 +70,11 @@ const PREARM_FAILURE_PREFIX = /^(PreArm|Arm|Preflight Fail|Arming denied):\s*/;
 /** How long MAVLink failures are collected after the FC accepts the request. */
 const STATUSTEXT_WINDOW_MS = 3000;
 
+const failureRow = (text: string): PreArmMessage => ({ text, advice: findAdvice(text), quickFix: findQuickFix(text) });
+
 /** Append a failure row unless the same text is already listed. */
 function appendFailure(prev: PreArmMessage[], text: string): PreArmMessage[] {
-  if (prev.some((f) => f.text === text)) return prev;
-  return [...prev, { text, advice: findAdvice(text), quickFix: findQuickFix(text) }];
+  return prev.some((f) => f.text === text) ? prev : [...prev, failureRow(text)];
 }
 
 /**
@@ -82,12 +83,13 @@ function appendFailure(prev: PreArmMessage[], text: string): PreArmMessage[] {
  * "All passed" needs evidence: over MSP the arming-disable word the protocol
  * decodes, over MAVLink the FC's fresh SYS_STATUS pre-arm bit. A refused or
  * failed request is itself a failure. When the FC sends no verdict and no
- * failures, the panel says exactly that instead of claiming a pass.
+ * failures, the panel says exactly that instead of claiming a pass. A verdict
+ * the FC reports all along shows before the button was ever pressed.
  */
 export function PreArmChecks({ className }: { className?: string }) {
   const t = useTranslations("preArm");
   const protocol = useDroneManager.getState().getSelectedProtocol();
-  const { healthyCount, presentCount: totalPresent } = useSensorHealth();
+  const { sensors, healthyCount, presentCount: totalPresent } = useSensorHealth();
   const [failures, setFailures] = useState<PreArmMessage[]>([]);
   const [checking, setChecking] = useState(false);
   const [lastChecked, setLastChecked] = useState<number | null>(null);
@@ -128,18 +130,10 @@ export function PreArmChecks({ className }: { className?: string }) {
         return;
       }
       // MAVLink: the FC accepted the request; failures follow on STATUSTEXT
-      // and the verdict is the SYS_STATUS pre-arm bit.
+      // and the verdict is the live SYS_STATUS pre-arm bit.
       const windowClosed = Promise.withResolvers<void>();
       setTimeout(windowClosed.resolve, STATUSTEXT_WINDOW_MS);
       await windowClosed.promise;
-      const sysStatus = freshOnly(useTelemetryStore.getState().sysStatus.latest(), Date.now());
-      const prearm = sysStatus
-        ? decodeSensorHealth(sysStatus).find((s) => s.name === "pre_arm_check")
-        : undefined;
-      if (prearm) {
-        if (prearm.healthy) setVerdictPass(true);
-        else if (prearm.present) addFailure(t("fcReportsFailures"));
-      }
     } catch (err) {
       addFailure(formatErrorMessage(err));
     } finally {
@@ -148,9 +142,19 @@ export function PreArmChecks({ className }: { className?: string }) {
     }
   }
 
-  const finished = lastChecked !== null && !checking && failures.length === 0;
-  const allClear = finished && verdictPass;
-  const unconfirmed = finished && !verdictPass;
+  useClockTick();
+  const now = useClockStore((s) => s.now);
+  const arming = currentArming(protocol?.getVehicleInfo?.()?.firmwareType, now);
+  const bit = sensors?.find((s) => s.name === "pre_arm_check" && s.present);
+  /** The FC's verdict now, asked for or not; null when it sends none. */
+  const live = arming ? arming.okToArm : bit ? bit.healthy : null;
+  // It counts over failures named earlier, but not over the answer to a check.
+  const named = live === true && lastChecked === null && !checking ? [] : failures;
+  const unnamed = live === false && !checking && named.length === 0;
+  const rows = !unnamed ? named : arming?.blockers.length ? arming.blockers.map(failureRow) : [failureRow(t("fcReportsFailures"))];
+  const settled = !checking && rows.length === 0;
+  const allClear = settled && (live ?? verdictPass);
+  const unconfirmed = settled && !allClear && lastChecked !== null;
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -159,9 +163,11 @@ export function PreArmChecks({ className }: { className?: string }) {
         <h3 className="flex-1 text-ui font-medium text-text-primary">
           {t("title")}
         </h3>
-        <span className="text-xs text-text-tertiary tabular-nums">
-          {t("sensors")}: {healthyCount}/{totalPresent}
-        </span>
+        {totalPresent > 0 && (
+          <span className="text-xs text-text-tertiary tabular-nums">
+            {t("sensors")}: {healthyCount}/{totalPresent}
+          </span>
+        )}
         <Button size="sm" onClick={runCheck} disabled={checking || !protocol}>
           <RefreshCw size={12} className={checking ? "animate-spin" : ""} />
           {checking ? t("checking") : t("runCheck")}
@@ -189,11 +195,11 @@ export function PreArmChecks({ className }: { className?: string }) {
         </div>
       )}
 
-      {failures.length > 0 && (
+      {rows.length > 0 && (
         <div className="space-y-1">
           {/* Bulk trim fix when 2+ RC neutral failures */}
           {(() => {
-            const rcFailures = failures.filter(f => f.quickFix?.type === "rc-set-trim");
+            const rcFailures = rows.filter(f => f.quickFix?.type === "rc-set-trim");
             if (rcFailures.length >= 2) {
               return (
                 <BulkTrimFix
@@ -204,7 +210,7 @@ export function PreArmChecks({ className }: { className?: string }) {
             }
             return null;
           })()}
-          {failures.map((failure, i) => (
+          {rows.map((failure, i) => (
             <div key={i}>
               <div className="flex items-start gap-1.5 text-xs">
                 <X size={12} className="text-status-error shrink-0 mt-0.5" />
@@ -227,7 +233,7 @@ export function PreArmChecks({ className }: { className?: string }) {
         </div>
       )}
 
-      {!lastChecked && !checking && (
+      {settled && !allClear && !unconfirmed && (
         <div className="text-xs text-text-tertiary">
           {t("clickToRun")}
         </div>

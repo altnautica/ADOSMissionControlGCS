@@ -9,7 +9,7 @@
 
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { TextCell } from "@/components/fc/msp/TextCell";
 import { FcPage, FcGroups } from "@/components/fc/workbench/FcPage";
 import { NumberCell, Row, replaceAt } from "@/components/fc/workbench/controls";
 import { accepted, countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
@@ -72,8 +72,7 @@ export function TempSensorsPage() {
                   {celsius !== null && <span className="absolute -inset-y-1 w-1 -translate-x-1/2 rounded-full bg-text-primary" style={{ left: `${at(celsius)}%` }} />}
                 </div>
                 <Row label={t("sensorName")} help={t("sensorNameHelp")} changed={sensor.label !== saved[sensor.index]?.label}>
-                  <Input aria-label={t("sensorNameOf", { n: sensor.index + 1 })} value={sensor.label} maxLength={NAME_LENGTH} disabled={page.loading}
-                    onChange={(e) => change(sensor.index, { label: e.target.value.replace(/[^\x20-\x7e]/g, "").toUpperCase() })} />
+                  <TextCell label={t("sensorNameOf", { n: sensor.index + 1 })} value={sensor.label} length={NAME_LENGTH} upper disabled={page.loading} onChange={(label) => change(sensor.index, { label })} />
                 </Row>
                 {([["alarmMin", "alarmBelow"], ["alarmMax", "alarmAbove"]] as const).map(([key, label]) => (
                   <Row key={key} label={t(label)} changed={sensor[key] !== saved[sensor.index]?.[key]}>

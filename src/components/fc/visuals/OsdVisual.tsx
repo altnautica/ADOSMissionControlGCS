@@ -16,6 +16,8 @@ import { VisualFrame } from "./VisualFrame";
 
 const W = 400;
 const H = 300;
+/** Room between the edge of the picture and its first and last characters. */
+const EDGE = 8;
 
 export interface OsdText {
   id: string;
@@ -27,13 +29,13 @@ export interface OsdText {
 
 /** Text on a `cols` by `rows` grid, scaled to fill the frame. */
 export function OsdPicture({ label, cols, rows, items }: { label: string; cols: number; rows: number; items: readonly OsdText[] }) {
-  const cw = W / cols;
-  const ch = H / rows;
+  const cw = (W - 2 * EDGE) / cols;
+  const ch = (H - 2 * EDGE) / rows;
   return (
     <VisualFrame label={label}>
-      <rect width={W} height={H} rx={6} className="fill-media" />
+      <rect x={1} y={1} width={W - 2} height={H - 2} rx={6} className="fill-media stroke-border-strong" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
       {items.map((item) => (
-        <text key={item.id} x={item.col * cw} y={(item.row + 0.5) * ch} dominantBaseline="central" fontSize={Math.min(ch * 0.72, cw * 1.6)} className="fill-on-media font-mono">
+        <text key={item.id} x={EDGE + item.col * cw} y={EDGE + (item.row + 0.5) * ch} dominantBaseline="central" fontSize={Math.min(ch * 0.72, cw * 1.6)} className="fill-on-media font-mono">
           {item.text}
         </text>
       ))}
@@ -116,7 +118,7 @@ export function OsdVisual({ values }: FcVisualProps) {
   });
   return (
     <VisualFrame label={t("label")} note={note}>
-      <rect width={W} height={H} rx={6} className="fill-media" />
+      <rect x={1} y={1} width={W - 2} height={H - 2} rx={6} className="fill-media stroke-border-strong" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
       <g ref={horizon} className="stroke-on-media/70" strokeWidth={2}>
         <path d="M130 150h48M222 150h48" />
         <path d="M150 120h22M228 120h22M150 180h22M228 180h22" strokeDasharray="4 3" strokeWidth={1.2} />

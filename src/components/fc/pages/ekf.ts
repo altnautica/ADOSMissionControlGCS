@@ -29,7 +29,7 @@ export const ekfPage: FcPageSpec = {
     {
       id: "sources", title: "sourceSets", help: "sourceSetsHelp",
       fields: numbered(1, 3, (n) => AXES.map(({ col }) => `EK3_SRC${n}_${col}`)),
-      table: { parse: /^EK3_SRC(?<row>\d)_(?<col>\w+)$/, row: "sourceSetN", columns: AXES },
+      table: { parse: /^EK3_SRC(?<row>\d)_(?<col>\w+)$/, row: "sourceSetN", columns: AXES, wide: true },
     },
   ],
 };

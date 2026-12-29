@@ -103,7 +103,6 @@ export function GpsFixSnapshotCard({ client }: GpsFixSnapshotCardProps = {}) {
         </div>
         <Button
           variant="secondary"
-          size="sm"
           icon={<MapPin size={12} />}
           onClick={handleCapture}
           disabled={!client || parsedNodeId == null || capturing}
@@ -112,7 +111,7 @@ export function GpsFixSnapshotCard({ client }: GpsFixSnapshotCardProps = {}) {
           {t("button")}
         </Button>
       </div>
-      <div className="mt-2 text-2xs font-mono">
+      <div className="mt-2 text-2xs">
         {error ? (
           <span className="text-status-error" data-testid="gps-fix-error">
             {error}
@@ -153,7 +152,7 @@ function FixDisplay({ fix }: { fix: GnssFix2 }) {
         ? "text-status-warning"
         : "text-status-error";
   return (
-    <span className={tone} data-testid="gps-fix-result">
+    <span className={`font-mono ${tone}`} data-testid="gps-fix-result">
       {statusLabel}
       <span className="text-text-tertiary ml-2">
         {t("sats")}: {fix.satsUsed} · {t("pdop")}: {pdop} ·{" "}

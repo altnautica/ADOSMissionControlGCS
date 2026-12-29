@@ -98,14 +98,14 @@ export function Stat({
       <div className={cn("flex gap-1.5 text-2xs text-text-tertiary", wrapValue ? "items-start" : "items-center")}>
         {Icon && <Icon size={12} className="shrink-0" aria-hidden />}
         <span className={wrapValue ? "min-w-0 break-words" : "truncate"}>{label}</span>
-        {help && typeof label === "string" && <HelpTip subject={label}>{help}</HelpTip>}
+        {help && typeof label === "string" && <HelpTip subject={label} className="-my-1 self-center">{help}</HelpTip>}
         {level && <StatusDot status={level} size="xs" className="ml-auto" />}
       </div>
       <div
         className={cn(
           toneClass(reading),
           wrapValue
-            ? "line-clamp-2 text-sm leading-tight font-medium break-words"
+            ? "text-sm leading-tight font-medium break-words"
             : cn("truncate font-mono font-semibold tabular-nums", surface === "card" ? "text-lg" : "text-sm"),
         )}
       >
@@ -139,7 +139,7 @@ export function StatRow({
         <span className="flex max-w-[60%] min-w-0 shrink-0 items-baseline gap-1.5 text-text-secondary">
           {Icon && <Icon size={12} className="shrink-0 self-center text-text-tertiary" aria-hidden />}
           <span className="min-w-0 break-words">{label}</span>
-          {help && typeof label === "string" && <HelpTip subject={label}>{help}</HelpTip>}
+          {help && typeof label === "string" && <HelpTip subject={label} className="-my-1 self-center">{help}</HelpTip>}
         </span>
         <span
           className={cn("min-w-0 text-right break-words", !text && "font-mono tabular-nums", toneClass(reading))}

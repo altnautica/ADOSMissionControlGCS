@@ -53,7 +53,7 @@ export function MissionWarningBanner({ waypoints }: { waypoints: Waypoint[] }) {
       />
       <div role="status" className="min-w-0 flex-1 text-xs" title={detail}>
         <p className="font-medium text-text-primary">{summary}</p>
-        <p className="truncate text-text-secondary">{detail}</p>
+        <p className="line-clamp-2 text-text-secondary">{detail}</p>
       </div>
       <Button variant="ghost" size="sm" className="shrink-0" onClick={() => router.push("/plan")}>
         {tSim("editPlan")}

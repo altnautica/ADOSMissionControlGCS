@@ -14,9 +14,16 @@ import accelLeft from "@/lib/cockpit-spec/setup-images/accel_left.svg";
 import accelLevel from "@/lib/cockpit-spec/setup-images/accel_level.svg";
 import accelNoseDown from "@/lib/cockpit-spec/setup-images/accel_nose_down.svg";
 import accelNoseUp from "@/lib/cockpit-spec/setup-images/accel_nose_up.svg";
+import accelPlaneBack from "@/lib/cockpit-spec/setup-images/accel_plane_back.svg";
+import accelPlaneLeft from "@/lib/cockpit-spec/setup-images/accel_plane_left.svg";
+import accelPlaneLevel from "@/lib/cockpit-spec/setup-images/accel_plane_level.svg";
+import accelPlaneNoseDown from "@/lib/cockpit-spec/setup-images/accel_plane_nose_down.svg";
+import accelPlaneNoseUp from "@/lib/cockpit-spec/setup-images/accel_plane_nose_up.svg";
+import accelPlaneRight from "@/lib/cockpit-spec/setup-images/accel_plane_right.svg";
 import accelRight from "@/lib/cockpit-spec/setup-images/accel_right.svg";
 import airspeedCover from "@/lib/cockpit-spec/setup-images/airspeed_cover.svg";
 import compassRotate from "@/lib/cockpit-spec/setup-images/compass_rotate.svg";
+import compassRotatePlane from "@/lib/cockpit-spec/setup-images/compass_rotate_plane.svg";
 import levelPlane from "@/lib/cockpit-spec/setup-images/level_plane.svg";
 import motorOrderHexaPlus from "@/lib/cockpit-spec/setup-images/motor_order_hexa_plus.svg";
 import motorOrderHexaX from "@/lib/cockpit-spec/setup-images/motor_order_hexa_x.svg";
@@ -40,9 +47,16 @@ export const SETUP_IMAGES: Readonly<Record<string, ImageImport>> = {
   accel_level: accelLevel,
   accel_nose_down: accelNoseDown,
   accel_nose_up: accelNoseUp,
+  accel_plane_back: accelPlaneBack,
+  accel_plane_left: accelPlaneLeft,
+  accel_plane_level: accelPlaneLevel,
+  accel_plane_nose_down: accelPlaneNoseDown,
+  accel_plane_nose_up: accelPlaneNoseUp,
+  accel_plane_right: accelPlaneRight,
   accel_right: accelRight,
   airspeed_cover: airspeedCover,
   compass_rotate: compassRotate,
+  compass_rotate_plane: compassRotatePlane,
   level_plane: levelPlane,
   motor_order_hexa_plus: motorOrderHexaPlus,
   motor_order_hexa_x: motorOrderHexaX,

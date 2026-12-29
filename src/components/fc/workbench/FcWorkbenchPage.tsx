@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { guardLeave } from "@/stores/dirty-panels-store";
 import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
 import { changesParamList } from "@/stores/param-list-cache";
-import { FcGroups, FcPage, FIELD_GRID, NothingHere } from "./FcPage";
+import { FcGroups, FcPage, FIELD_GRID, NothingHere, WhileLoading } from "./FcPage";
 import { ArmedFields } from "./ArmedFields";
 import { FieldRow } from "./FieldRow";
 import { FieldTable } from "./FieldTable";
@@ -150,8 +150,8 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
 
   const problem = blockingProblem(problems, model.dirty);
   const inColumns = visible.filter((g) => !g.spec.table && !g.spec.body);
-  const wide = visible.filter((g) => (g.spec.table || g.spec.body) && !isManyColumned(g.spec));
-  const widest = visible.filter((g) => isManyColumned(g.spec));
+  const wide = visible.filter((g) => (g.spec.table || g.spec.body) && !needsPageWidth(g.spec));
+  const widest = visible.filter((g) => needsPageWidth(g.spec));
   const card = (g: (typeof visible)[number]) => (
     <GroupCard key={g.spec.id} page={spec.id} group={g.spec} fields={g.fields} waiting={g.waiting} model={model} />
   );
@@ -159,6 +159,7 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
   const listFailed = finds && vehicleParams.status === "failed";
   const error = model.error ?? (listFailed ? t("listIncomplete") : null);
   const Visual = spec.visual;
+  const draws = Visual && visible.length > 0 && (!spec.visualWhen || spec.visualWhen(model.values));
   const Tools = spec.tools;
   const Actions = spec.actions;
   const content = useFocusedField(spec.id, model.hasLoaded && !listing);
@@ -182,14 +183,14 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
       loading={model.loading || listing || vehicleParams.refreshing}
       error={error}
       onRefresh={refresh}
-      visual={Visual && visible.length > 0 ? <Visual values={model.values} dirty={model.dirty} set={model.set} /> : undefined}
+      visual={draws ? <Visual values={model.values} dirty={model.dirty} set={model.set} /> : undefined}
       below={widest.length > 0 ? widest.map(card) : undefined}
       changes={{ count: model.dirty.size, items, save: model.save, discard: model.discard, saving: model.saving, blocked: problem ? tPage(problem.key, problem.values) : undefined }}
     >
-      <div ref={content} className="contents">
-        {metadataFailed && <p role="status" className="mb-2 text-xs text-status-warning">{tParameters("metadataFailed")}</p>}
+      <div ref={content} className="flex min-w-0 flex-1 flex-col gap-3">
+        {metadataFailed && <p role="status" className="text-xs text-status-warning">{tParameters("metadataFailed")}</p>}
         {offersMore && (
-          <div role="status" className="mb-3 flex items-center gap-2 rounded-md bg-accent-primary/10 px-3 py-1.5 text-xs text-text-secondary">
+          <div role="status" className="flex items-center gap-2 rounded-md bg-accent-primary/10 px-3 py-1.5 text-xs text-text-secondary">
             <span className="mr-auto min-w-0">{t("otherSettingsNow")}</span>
             <Button variant="secondary" size="sm" onClick={refresh}>{t("readThem")}</Button>
           </div>
@@ -199,21 +200,17 @@ function PageView({ spec, groups, metadataFailed, vehicleParams, finds, vehicle,
         ) : (
           <>
             {inColumns.length > 0 && <FcGroups count={inColumns.length}>{inColumns.map(card)}</FcGroups>}
-            {wide.length > 0 && <div className="mb-3 flex flex-col gap-3">{wide.map(card)}</div>}
+            {wide.map(card)}
+            {Tools && <Tools values={model.values} dirty={model.dirty} set={model.set} settledAt={model.settledAt} reload={reload} />}
           </>
-        )}
-        {Tools && visible.length > 0 && (
-          <div className="flex flex-col gap-3">
-            <Tools values={model.values} dirty={model.dirty} set={model.set} settledAt={model.settledAt} reload={reload} />
-          </div>
         )}
       </div>
     </FcPage>
   );
 }
 
-/** Beside a drawing there is room for a table of about five columns. */
-const isManyColumned = (group: PageGroup["spec"]) => (group.table?.columns.length ?? 0) > 5;
+/** Beside a drawing there is room for a table of about five columns, fewer when they hold long names. */
+const needsPageWidth = ({ table }: PageGroup["spec"]) => table !== undefined && (table.wide === true || table.columns.length > 5);
 
 function GroupCard({ page, group, fields, waiting, model }: {
   page: string;
@@ -233,7 +230,7 @@ function GroupCard({ page, group, fields, waiting, model }: {
   if (Body || group.table) {
     return (
       <Card title={tGroup(group.title)} help={group.help && tGroup(group.help)} className="h-auto">
-        {Body && <Body values={model.values} dirty={model.dirty} set={model.set} />}
+        {Body && <WhileLoading><Body values={model.values} dirty={model.dirty} set={model.set} /></WhileLoading>}
         {group.table && <ArmedFields fields={fields}><FieldTable table={group.table} fields={fields} model={model} /></ArmedFields>}
       </Card>
     );
@@ -245,11 +242,13 @@ function GroupCard({ page, group, fields, waiting, model }: {
   const basic = folds ? fields.filter((f) => !f.advanced) : fields;
   const open = opened || advanced.some((f) => model.dirty.has(f.param) || f.param === target);
   const rows = (list: PageField[]) => list.map((f) => <FieldRow key={f.param} field={f} model={model} />);
+  // A slider takes the whole row; the card's other controls stay in line with it.
+  const grid = fields.some((f) => f.kind === "slider") ? "flex flex-col" : FIELD_GRID;
 
   return (
     <Card title={tGroup(group.title)} help={group.help && tGroup(group.help)} className="h-auto">
       <ArmedFields fields={open ? fields : basic}>
-        <div className={FIELD_GRID}>
+        <div className={grid}>
           {rows(basic)}
           {waiting && ["w-1/2", "w-2/3", "w-2/5", "w-3/5"].map((width) => (
             <div key={width} className="flex min-h-9 items-center justify-between gap-6">
@@ -272,7 +271,7 @@ function GroupCard({ page, group, fields, waiting, model }: {
               <ChevronDown size={14} className={cn("transition-transform duration-press", !open && "-rotate-90")} aria-hidden />
               {t("advanced", { count: advanced.length })}
             </button>
-            {open && <div className={FIELD_GRID}>{rows(advanced)}</div>}
+            {open && <div className={grid}>{rows(advanced)}</div>}
           </>
         )}
       </ArmedFields>

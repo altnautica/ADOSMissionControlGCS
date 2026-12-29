@@ -42,7 +42,7 @@ export const FAILSAFE_TRIGGERS: readonly TriggerSpec[] = [
     action: ["FS_ACTION", "FS_THR_ENABLE", "NAV_RCL_ACT", "FS_SHORT_ACTN", "failsafe_procedure", "BF_FS_PROCEDURE"],
     // THR_FAILSAFE 2 ignores the dead receiver and takes no action.
     enable: { THR_FAILSAFE: [0, 2], FS_THR_ENABLE: [0] },
-    after: [["COM_RC_LOSS_T", "s", 1], ["RC_FS_TIMEOUT", "s", 1], ["FS_THR_VALUE", "µs"], ["THR_FS_VALUE", "µs"], ["failsafe_delay", "s", 1, 0.1], ["BF_FS_DELAY", "s", 1, 0.1]],
+    after: [["COM_RC_LOSS_T", "s", 1], ["FS_TIMEOUT", "s", 1], ["RC_FS_TIMEOUT", "s", 1], ["FS_THR_VALUE", "µs"], ["THR_FS_VALUE", "µs"], ["failsafe_delay", "s", 1, 0.1], ["BF_FS_DELAY", "s", 1, 0.1]],
     // 3 disables Plane's short action and is "none" on iNav; Betaflight has no off.
     off: { FS_SHORT_ACTN: [3], failsafe_procedure: [3], BF_FS_PROCEDURE: [], NAV_RCL_ACT: [] },
   },
@@ -146,7 +146,7 @@ export function FailsafeVisual({ values, dirty }: FcVisualProps) {
             data-trigger={row.id}
             data-off={row.off || undefined}
             className={cn(
-              "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)] items-center gap-2 rounded-lg border px-3 py-1.5",
+              "grid grid-cols-[minmax(0,1.2fr)_auto_minmax(0,1.2fr)] items-center gap-2 rounded-lg border px-3 py-1.5",
               dirty.has(row.param) ? "border-accent-primary" : "border-border-default",
             )}
           >
@@ -155,14 +155,14 @@ export function FailsafeVisual({ values, dirty }: FcVisualProps) {
               <span className="min-w-0">
                 <span className="block truncate text-xs text-text-primary">{t(`trigger.${row.id}`)}</span>
                 {row.after && (row.id === "position"
-                  ? <span className="block text-2xs text-text-tertiary">{t("errorAbove", { value: row.after })}</span>
+                  ? <span className="block text-balance text-2xs text-text-tertiary">{t("errorAbove", { value: row.after })}</span>
                   : <span className="block font-mono text-2xs text-text-tertiary">{row.after}</span>)}
               </span>
             </span>
             <ArrowRight size={14} className={cn("shrink-0", row.off ? "text-text-tertiary/40" : "text-text-tertiary")} aria-hidden />
             <span className={cn("flex min-w-0 items-center gap-2 text-xs", row.off ? "text-status-warning" : outcome === "stop" ? "text-status-error" : "text-text-primary")}>
               <Outcome size={16} className="shrink-0" aria-hidden />
-              <span className="line-clamp-2" title={label}>{row.off ? t("off") : label}</span>
+              <span className="line-clamp-4" title={label}>{row.off ? t("off") : label}</span>
             </span>
           </li>
         );

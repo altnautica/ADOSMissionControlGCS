@@ -1000,6 +1000,7 @@
     "video": {
       "title": "영상",
       "showingConnected": "이 세션이 연결된 드론을 표시하고 있습니다.",
+      "openADrone": "영상을 보려면 드론을 여세요",
       "open": "열기",
       "inFocus": "{count, plural, =0 {포커스 중인 드론 없음} other {드론 #대 포커스 중}}"
     },
@@ -7881,8 +7882,8 @@
       "neverHeard": "수신된 적 없음",
       "heardSecondsAgo": "{seconds}초 전 수신",
       "heardMinutesAgo": "{minutes}분 전 수신",
-      "authorityFull": "이 지상 노드는 이 브라우저에 페어링되어 있으므로, 이 드론의 명령과 구성은 해당 노드의 중계 프록시 경로로 전달됩니다.",
-      "authorityNotPaired": "이 지상 노드는 이 브라우저에 페어링되어 있지 않아, 이 노드를 통해 이 드론에 아무것도 보낼 수 없습니다. 드론에 연결하려면 지상 노드를 페어링하세요.",
+      "authorityFull": "이 지상 노드는 이 브라우저에 페어링되어 있으므로, 이 드론들의 명령과 구성은 해당 노드의 중계 프록시 경로로 전달됩니다.",
+      "authorityNotPaired": "이 지상 노드는 이 브라우저에 페어링되어 있지 않아, 이 노드를 통해 이 드론들에 아무것도 보낼 수 없습니다. 연결하려면 지상 노드를 페어링하세요.",
       "select": {
         "take": "지상국 조종을 이 드론으로 전환",
         "current": "지상국 조종 대상",
@@ -8912,12 +8913,6 @@
     "errorTitle": "카메라를 불러올 수 없음",
     "saveError": "카메라를 저장할 수 없음",
     "restarting": "비디오 재시작 중…",
-    "groups": {
-      "assigned": "할당됨",
-      "discovered": "발견됨",
-      "plugin": "확장 기능 관리",
-      "offline": "오프라인"
-    },
     "groupHint": {
       "assigned": "파이프라인으로 스트리밍 중입니다.",
       "discovered": "감지되었지만 아직 할당되지 않았습니다.",
@@ -9219,6 +9214,8 @@
     "rfComplianceNote": "운용 지역의 RF 규정 준수 책임은 사용자에게 있습니다. 지역을 고정하지 않으면 송신 출력과 대역은 지역 규정이 아니라 하드웨어 한계로만 제한됩니다.",
     "relayBadge": "중계: {role}",
     "relayRoleNone": "없음",
+    "relayRoleRepeater": "리피터",
+    "relayRoleAgentLastMile": "에이전트까지의 마지막 홉",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10308,7 +10305,7 @@
     "lookAtHelp": "기체가 움직이는 동안에도 짐벌이 계속 그곳을 향합니다.",
     "center": "중앙",
     "angleRefused": "짐벌이 각도를 거부했습니다",
-    "modeNow": "현재 모드",
+    "modeToSet": "설정할 모드",
     "mode": {
       "retract": "접힘",
       "neutral": "중립",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "모터 테스트 허용",
       "motor": "모터",
       "removePropellersBeforeTestingMotors": "모터 테스트 전에 프로펠러를 제거하세요. 드론이 고정되어 있는지 확인하세요.",
+      "liftWheelsBeforeTestingMotors": "모터 테스트 전에 바퀴를 지면에서 들어 올리세요.",
+      "confirmWheelsLifted": "바퀴가 지면에서 떨어져 있음을 확인합니다",
       "throttleLabel": "스로틀: {value}% (최대 {max}%)",
       "durationLabel": "시간: {value}초",
       "startTest": "테스트 시작",
@@ -11844,7 +11843,8 @@
       "from": "최소 {m}",
       "to": "최대 {m}",
       "now": "현재 측정값",
-      "notDown": "아래쪽을 향하지 않음"
+      "notDown": "아래쪽을 향하지 않음",
+      "outOfRange": "범위 벗어남"
     },
     "radar": {
       "traffic": "주변 항공 교통",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "연속된 사진 두 장이 담는 지면",
       "height": "높이 {m} m",
+      "exampleHeight": "예: 고도 {m} m",
       "covers": "사진 한 장에 {m} m",
       "noLens": "렌즈 화각 미설정",
       "noDistance": "거리 기준 촬영 없음",
@@ -12701,6 +12702,7 @@
     },
     "track": "궤적",
     "noTrack": "위치를 기다리는 중",
+    "noMovement": "아직 움직임 없음",
     "trackSize": "{distance}, 최대 {height} m",
     "diagnosticsHelp": "이 앱에서 본 링크 상태입니다. 문제를 신고할 때 보고서를 복사하거나 저장해 첨부하세요.",
     "copyReport": "보고서 복사",

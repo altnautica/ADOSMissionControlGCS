@@ -32,7 +32,8 @@ export function cumulativeGroundDistances(waypoints: Waypoint[]): number[] {
 }
 
 /**
- * Padded altitude range across the given altitudes, floored at 0.
+ * Padded altitude range across the given altitudes. It starts no lower than 0
+ * unless an altitude itself is below 0 (a flight below home height).
  * Padding is 15% of the span, with a 5 metre minimum so a flat profile still
  * renders with vertical room. Returns a default 0..100 range when empty.
  */
@@ -41,7 +42,7 @@ export function altitudeRange(altitudes: number[]): AltitudeRange {
   const min = Math.min(...altitudes);
   const max = Math.max(...altitudes);
   const pad = Math.max((max - min) * 0.15, 5);
-  return { minAlt: Math.max(0, min - pad), maxAlt: max + pad };
+  return { minAlt: min < 0 ? min - pad : Math.max(0, min - pad), maxAlt: max + pad };
 }
 
 /**

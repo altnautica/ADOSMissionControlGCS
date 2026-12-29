@@ -14,12 +14,12 @@ import {
   AlertTriangle,
   BatteryMedium,
   Bot,
+  Box,
   Compass,
   Fan,
   Gamepad2,
   Info,
   PlaneTakeoff,
-  Plane,
   ShieldCheck,
   SlidersHorizontal,
   type LucideIcon,
@@ -31,7 +31,7 @@ import type { Wizard } from "@/lib/fc-setup/types";
 import { cn } from "@/lib/utils";
 
 const CARD_ICONS: Record<string, LucideIcon> = {
-  frame: Plane,
+  frame: Box,
   sensors: Compass,
   radio: Gamepad2,
   outputs: Fan,
@@ -87,21 +87,25 @@ export function SetupOverview({ wizard, busy, running, flags, lockNote, blockers
   const viewOnly = primary.kind === "continue";
   // Blockers stop a start, never the way into a run already going.
   const blocked = blockers.length > 0 && !viewOnly;
+  // The engine never sets this vehicle up: no step to open, no progress to count.
+  const unsupported = blocked && blockers.includes("setup.blocker.unsupported_firmware");
   const locked = lockNote !== null && !viewOnly;
   const pct = total ? Math.round((done / total) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-4" data-testid="setup-overview">
       <div className="flex flex-col gap-2">
-        <p className="max-w-2xl text-sm text-text-secondary">{setupText(`setup.wizard.${wizard.id}.body`)}</p>
-        <div className="flex items-center gap-3">
-          <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="h-2 max-w-md flex-1 overflow-hidden rounded-full bg-bg-tertiary">
-            <div className="h-full rounded-full bg-accent-primary transition-[width]" style={{ width: `${pct}%` }} />
+        <p className="max-w-3xl text-sm text-text-secondary">{setupText(`setup.wizard.${wizard.id}.body`)}</p>
+        {!unsupported && (
+          <div className="flex items-center gap-3">
+            <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="h-2 max-w-md flex-1 overflow-hidden rounded-full bg-bg-tertiary">
+              <div className="h-full rounded-full bg-accent-primary transition-[width]" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="text-sm font-medium tabular-nums text-text-primary" data-testid="setup-progress">
+              {setupText("setup.overview.progress", { done, total })}
+            </span>
           </div>
-          <span className="text-sm font-medium tabular-nums text-text-primary" data-testid="setup-progress">
-            {setupText("setup.overview.progress", { done, total })}
-          </span>
-        </div>
+        )}
       </div>
 
       {wizard.state === "interrupted" && !running && (
@@ -137,7 +141,7 @@ export function SetupOverview({ wizard, busy, running, flags, lockNote, blockers
             disabled={busy || locked || (!wizard.available && !viewOnly)}
             title={locked ? lockNote : undefined}
             onClick={onPrimary}
-            className="inline-flex min-h-14 min-w-56 items-center justify-center rounded-md bg-accent-primary px-8 text-base font-semibold text-white hover:bg-accent-primary/90 disabled:opacity-40"
+            className="inline-flex min-h-14 min-w-56 items-center justify-center rounded-md bg-accent-primary px-8 text-base font-semibold text-accent-foreground hover:bg-accent-primary-hover disabled:opacity-50"
             data-testid="setup-start"
             data-kind={primary.kind}
           >
@@ -149,7 +153,7 @@ export function SetupOverview({ wizard, busy, running, flags, lockNote, blockers
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
         {cards.map((card) => (
           <li key={card.id}>
-            <ComponentCard card={card} disabled={busy || (locked && !viewOnly)} onOpen={() => onCard(card)} />
+            <ComponentCard card={card} disabled={busy || locked || unsupported} onOpen={() => onCard(card)} />
           </li>
         ))}
       </ul>
@@ -166,9 +170,8 @@ function ComponentCard({ card, disabled, onOpen }: { card: SetupCard; disabled: 
       disabled={disabled}
       onClick={onOpen}
       data-testid={`setup-card-${card.id}`}
-      title={card.flag ?? undefined}
       data-state={card.state}
-      className={cn("flex h-full min-h-28 w-full flex-col gap-2 rounded-lg border bg-bg-secondary p-3 text-left hover:bg-bg-tertiary disabled:opacity-60", CARD_BORDER[card.state])}
+      className={cn("flex h-full min-h-28 w-full flex-col gap-2 rounded-lg border bg-bg-secondary p-3 text-left enabled:hover:bg-bg-tertiary disabled:opacity-60", CARD_BORDER[card.state])}
     >
       <span className="flex items-center gap-2">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent-primary/10 text-accent-primary">
@@ -188,10 +191,10 @@ function ComponentCard({ card, disabled, onOpen }: { card: SetupCard; disabled: 
           ))}
         </span>
       )}
-      {summary && !card.flag && <span className="truncate text-sm text-text-secondary">{summary}</span>}
+      {summary && !card.flag && <span className="text-sm text-text-secondary">{summary}</span>}
       {/* What the flight controller says is wrong, on a line of its own. */}
       {card.flag && (
-        <span className="line-clamp-2 break-words font-mono text-xs text-status-error" data-testid="setup-card-flag">
+        <span className="text-xs text-status-error" data-testid="setup-card-flag">
           {card.flag}
         </span>
       )}

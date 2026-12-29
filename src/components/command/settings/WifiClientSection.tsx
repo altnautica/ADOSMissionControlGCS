@@ -111,7 +111,7 @@ export function WifiClientSection({
             </ul>
           )}
           <form
-            className="mt-auto flex flex-wrap items-end gap-2"
+            className="flex flex-wrap items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               void doJoin(false);

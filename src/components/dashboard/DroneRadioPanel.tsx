@@ -24,6 +24,7 @@ import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { WifiPowersaveCard } from "@/components/hardware/network/WifiPowersaveCard";
 import { BROWNOUT_TX_FLOOR_DBM, DEFAULT_TX_MAX_DBM } from "@/components/hardware/radio/constants";
 import { linkStateReach } from "@/lib/nodes/radio-reach";
+import { useNodeDisplayName } from "@/lib/nodes/reach-provenance";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import { LinkHealthCard } from "@/components/hardware/radio/LinkHealthCard";
 import { LinkTuning } from "@/components/hardware/radio/LinkTuning";
@@ -34,7 +35,7 @@ import { Card } from "@/components/ui/card";
 import { Page } from "@/components/ui/page";
 import { StatRow } from "@/components/ui/stat";
 import type { RadioState, SetTxPowerResult } from "@/lib/api/ground-station/types";
-import { cn } from "@/lib/utils";
+import { cn, formatDate, formatTime } from "@/lib/utils";
 
 interface DroneRadioPanelProps {
   droneId: string;
@@ -167,13 +168,14 @@ export function DroneRadioPanel({ droneId, nodeDeviceId }: DroneRadioPanelProps)
 function DronePairingTile({ radio }: { radio: RadioState }) {
   const t = useTranslations("hardware.radio");
   const paired = radio.paired === true;
+  const peer = useNodeDisplayName(radio.pairedWithDeviceId) ?? radio.pairedWithDeviceId;
   const autoArmed = !paired && radio.autoPairEnabled === true;
   return (
     <Card title={t("pairing.title")}>
       <div className="mb-1">
         <LinkChip tone={paired ? "success" : autoArmed ? "muted" : "warning"}>
           {paired
-            ? t("pairing.statusPaired", { peer: radio.pairedWithDeviceId ?? t("pairing.selfDevice") })
+            ? t("pairing.statusPaired", { peer: peer ?? t("pairing.selfDevice") })
             : autoArmed
               ? t("pairing.statusAutoArmed")
               : t("pairing.statusUnpaired")}
@@ -182,7 +184,12 @@ function DronePairingTile({ radio }: { radio: RadioState }) {
       {radio.publicKeyFingerprint && (
         <StatRow label={t("pairing.fingerprintLabel")} value={radio.publicKeyFingerprint} />
       )}
-      {radio.pairedAt && <StatRow label={t("pairing.pairedAtLabel")} value={radio.pairedAt} />}
+      {radio.pairedAt && (
+        <StatRow
+          label={t("pairing.pairedAtLabel")}
+          value={`${formatDate(radio.pairedAt)} ${formatTime(radio.pairedAt)}`}
+        />
+      )}
       {autoArmed && <p className="text-xs text-text-secondary">{t("pairing.armedDescription")}</p>}
     </Card>
   );

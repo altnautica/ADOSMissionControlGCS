@@ -18,7 +18,7 @@ vi.mock("@/components/indicators/GpsSkyView", () => ({ GpsSkyView: () => null })
 vi.mock("@/components/indicators/PreArmChecks", () => ({ PreArmChecks: () => null }));
 
 vi.mock("@/components/fc/visuals/AttitudeVisual", () => ({ AttitudeVisual: () => null }));
-vi.mock("@/hooks/use-panel-params", () => ({ usePanelParams: () => ({ params: new Map() }) }));
+vi.mock("@/components/fc/workbench/use-vehicle-params", () => ({ useVehicleParams: () => ({ values: null }) }));
 vi.mock("@/hooks/use-panel-scroll", () => ({ usePanelScroll: () => ({ current: null }) }));
 vi.mock("@/hooks/use-armed-lock", () => ({ useArmedLock: () => ({ isArmed: false, lockMessage: "" }) }));
 

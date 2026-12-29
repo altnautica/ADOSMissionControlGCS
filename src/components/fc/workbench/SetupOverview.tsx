@@ -15,13 +15,15 @@ import { Battery, Box, Compass, Cpu, HardDrive, Radio, Shield, SlidersHorizontal
 import { visiblePages } from "@/components/fc/pages";
 import { Card } from "@/components/ui/card";
 import { StatRow } from "@/components/ui/stat";
+import { useBoardId } from "@/hooks/use-board-id";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { readableOption } from "@/lib/fc/option-words";
 import { optionLabel } from "@/lib/protocol/param-display";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { cn } from "@/lib/utils";
 import { guardLeave } from "@/stores/dirty-panels-store";
-import { FcPage } from "./FcPage";
+import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
+import { FcPage, WhileLoading } from "./FcPage";
 import { useFcNavStore } from "./nav-store";
 import type { Readiness, ReadinessFact, ReadinessId, ReadinessState } from "./readiness";
 import { bindParam } from "./resolve-page";
@@ -41,12 +43,17 @@ const WORDS: Record<string, true> = {
   copter: true, plane: true, vtol: true, rover: true, sub: true,
 };
 
+/** A satellite fix, in the words of its drawing. */
+const FIXES: Record<string, true> = { none: true, "2d": true, "3d": true };
+
 const NOTHING_STAGED: ReadonlySet<string> = new Set();
 
 export function SetupOverview() {
   const t = useTranslations("fcSetup");
   const vehicle = useGateVehicle();
   const { values: params, status, retry } = useVehicleParams();
+  // Asks the vehicle for its board; the answer reaches the cards with the vehicle's identity.
+  useBoardId(useDroneManager(selectSelectedProtocol));
   const cards = useSetupReadiness(params);
   const metadata = useParamMetadataMap();
   const pages = useMemo(() => visiblePages(vehicle), [vehicle]);
@@ -70,12 +77,12 @@ export function SetupOverview() {
       error={status === "failed" ? t("listIncomplete") : null}
       onRefresh={status === "failed" ? retry : undefined}
     >
-      <div className="grid flex-1 content-start gap-3 @min-[440px]:grid-cols-2 @min-[840px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] @min-[840px]:grid-rows-4 @min-[840px]:content-stretch">
+      <div className="grid content-start gap-3 @min-[440px]:grid-cols-2 @min-[840px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card
           className="min-h-[300px] @min-[440px]:col-span-2 @min-[840px]:col-span-1 @min-[840px]:col-start-2 @min-[840px]:row-span-4 @min-[840px]:row-start-1"
           bodyClassName="grid"
         >
-          <AirframeVisual values={values} dirty={NOTHING_STAGED} set={noEdit} />
+          <WhileLoading><AirframeVisual values={values} dirty={NOTHING_STAGED} set={noEdit} /></WhileLoading>
         </Card>
         {cards.map((card, i) => {
           const target = card.pages.find((id) => pages.some((p) => p.id === id));
@@ -104,8 +111,10 @@ function ReadinessCard({ card, metadata, className, onOpen }: {
   onOpen: (() => void) | undefined;
 }) {
   const t = useTranslations("fcSetup");
+  const tFix = useTranslations("fcVisuals.gps.fix");
   const show = ({ value, option }: ReadinessFact) => {
     if (typeof value === "string" && WORDS[value]) return t(`values.${value}`);
+    if (typeof value === "string" && FIXES[value]) return tFix(value);
     if (option && typeof value === "number") {
       const label = optionLabel(metadata.get(option)?.values, value);
       return label === undefined ? value : readableOption(label);
@@ -123,7 +132,7 @@ function ReadinessCard({ card, metadata, className, onOpen }: {
         <StatRow
           key={fact.label}
           label={t(`facts.${fact.label}`)}
-          value={fact.value === null ? t("notReported") : <FactValue>{show(fact)}</FactValue>}
+          value={fact.value === null ? t("notReported") : show(fact)}
           unit={fact.value === null ? undefined : fact.unit}
           tone={fact.value === null ? "muted" : "default"}
           text={fact.value === null || typeof show(fact) === "string"}
@@ -131,11 +140,6 @@ function ReadinessCard({ card, metadata, className, onOpen }: {
       ))}
     </Card>
   );
-}
-
-/** Firmware names some options with a sentence; the full text is in the title. */
-function FactValue({ children }: { children: string | number | null }) {
-  return <span className="inline-block max-w-[20ch] truncate align-bottom" title={String(children)}>{children}</span>;
 }
 
 const CHIP: Record<ReadinessState, { dot: string; text: string }> = {

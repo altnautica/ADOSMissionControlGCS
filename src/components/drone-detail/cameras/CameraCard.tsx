@@ -45,6 +45,14 @@ const ORIENTATION_ICON: Record<string, LucideIcon> = {
   custom: Compass,
 };
 
+/** The sentence that explains each state, by its key in `cameras.groupHint`. */
+const STATE_HINT: Record<RosterCamera["state"], string> = {
+  assigned: "assigned",
+  discovered_unassigned: "discovered",
+  plugin_owned: "plugin",
+  offline: "offline",
+};
+
 export interface CameraCardProps {
   camera: RosterCamera;
   /** Resolved WHEP URL for a live preview, or null when none is known. */
@@ -90,7 +98,7 @@ function CameraCardBase({
         {whepUrl ? (
           <CameraThumbnail whepUrl={whepUrl} className="absolute inset-0" />
         ) : null}
-        <div className="absolute left-2 top-2 flex items-center gap-1.5">
+        <div className="absolute left-2 top-2" title={t(`groupHint.${STATE_HINT[camera.state]}`)}>
           <StateBadge state={camera.state} label={t(`state.${camera.state}`)} />
         </div>
         {camera.live === true ? (

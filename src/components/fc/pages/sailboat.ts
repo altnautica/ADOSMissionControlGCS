@@ -16,6 +16,7 @@ export const sailboatPage: FcPageSpec = {
   title: "sailboat",
   help: "sailboatHelp",
   visual: WindRadarVisual,
+  visualWhen: (v) => (v.get("SAIL_ENABLE") ?? 0) > 0,
   search: ["sail", "wind vane", "tack", "heel"],
   groups: [
     { id: "sail", title: "sail", fields: fields("SAIL_ENABLE", "SAIL_ANGLE_MIN", "SAIL_ANGLE_MAX", "SAIL_ANGLE_IDEAL", "SAIL_HEEL_MAX") },

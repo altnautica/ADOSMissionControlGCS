@@ -165,7 +165,7 @@ function AdapterCard({ adapter, rings, rev, onSetRole }: AdapterCardProps) {
                 key={i}
                 label={chainLabel}
                 value={
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex items-baseline gap-2">
                     <RssiSparkline ring={rings?.[i]} rev={rev} label={t("rssiHistory", { iface: adapter.iface, chain: chainLabel })} />
                     {reading(v, "dBm") ?? NO_VALUE}
                   </span>

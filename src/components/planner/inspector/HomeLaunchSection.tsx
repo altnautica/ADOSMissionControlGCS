@@ -62,7 +62,7 @@ export function HomeLaunchSection() {
         }>
         {plannedHome ? (
           <div className="flex min-w-0 flex-col py-1" data-testid="planned-home">
-            <span className="truncate font-mono text-xs text-text-primary">
+            <span className="font-mono text-xs break-words text-text-primary">
               {formatCursorCoord(plannedHome.lat, plannedHome.lon, coordFormat)}
             </span>
             <span className="text-2xs text-text-tertiary">

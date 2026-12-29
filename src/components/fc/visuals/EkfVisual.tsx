@@ -48,12 +48,12 @@ export function EkfVisual({ values, dirty }: FcVisualProps) {
   });
   const sets = [1, 2, 3].filter((n) => values.get(`EK3_SRC${n}_POSXY`) !== undefined);
   return (
-    <div className="my-auto flex w-full flex-col gap-3">
+    <div className="m-auto flex w-full max-w-md flex-col gap-3">
       {sets.length > 0 && (
         <table className="w-full table-fixed border-separate border-spacing-x-1 border-spacing-y-0.5 text-2xs">
           <thead>
             <tr>
-              <th className="w-1/4" />
+              <th className="w-24" />
               {sets.map((n) => <th key={n} className="font-medium text-text-tertiary">{t("set", { n })}</th>)}
             </tr>
           </thead>
@@ -108,7 +108,7 @@ export function EkfVisual({ values, dirty }: FcVisualProps) {
       <div role="group" aria-label={t("health")} className="flex flex-col gap-1">
         {HEALTH.map((key, i) => (
           <div key={key} className="flex items-center gap-2 text-2xs">
-            <span className="w-1/4 text-right text-text-tertiary">{t(`check.${key}`)}</span>
+            <span className="w-24 shrink-0 text-right text-text-tertiary">{t(`check.${key}`)}</span>
             <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-bg-tertiary">
               <span
                 ref={(el) => { bars.current[i] = el; }}

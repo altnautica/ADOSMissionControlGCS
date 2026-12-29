@@ -73,7 +73,7 @@ function DecodedFramesView() {
   );
 
   return (
-    <div className="space-y-3 p-3">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-4 text-2xs text-text-tertiary">
           <span>{t("framesPerSecond")} <span className="font-mono text-text-primary">{counters.fps}</span></span>
@@ -101,7 +101,7 @@ function DecodedFramesView() {
       ) : (
         <Card padding={false}>
           <div className="overflow-x-auto max-h-[480px]">
-            <table className="w-full text-xs">
+            <table className="w-full whitespace-nowrap text-xs">
               <thead className="sticky top-0 bg-bg-tertiary border-b border-border-default text-text-tertiary">
                 <tr>
                   <th className="text-left py-1.5 px-3 font-medium">{t("column.time")}</th>

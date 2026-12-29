@@ -86,6 +86,17 @@ function channelSourceLabel(src: string | null, t: T): string | null {
   return src;
 }
 
+/** Relay-role label, verbatim for an unknown role. A lane that names no role
+ * relays nothing. */
+function relayRoleLabel(role: string | null, t: T): string {
+  if (role == null) return t("relayRoleNone");
+  const n = role.toLowerCase();
+  if (n === "none") return t("relayRoleNone");
+  if (n === "repeater") return t("relayRoleRepeater");
+  if (n === "agent_last_mile") return t("relayRoleAgentLastMile");
+  return role;
+}
+
 /** Pilot-in-command arbiter label. `unavailable` reads "Arbiter unavailable"
  * honestly; a named holder reads "Held by <holder>"; null (the heartbeat
  * projection drops pic) reads "Not reported", never a fabricated holder. */
@@ -174,7 +185,7 @@ export function RcElrsLinkTab({
             <LinkChip tone={meta.tone}>{t(`state.${meta.key}`)}</LinkChip>
             {showUnverifiedChip && <LinkChip tone="warning">{t("rfUnverifiedBadge")}</LinkChip>}
             {mode && <LinkChip>{mode}</LinkChip>}
-            {crsf.relayRole && <LinkChip>{t("relayBadge", { role: crsf.relayRole })}</LinkChip>}
+            {crsf.relayRole && <LinkChip>{t("relayBadge", { role: relayRoleLabel(crsf.relayRole, t) })}</LinkChip>}
           </div>
 
           {/* Safety caveats are always visible text, never behind a help icon. */}
@@ -195,7 +206,7 @@ export function RcElrsLinkTab({
             </div>
           )}
 
-          <div className="grid gap-x-6 @min-[420px]:grid-cols-2">
+          <div className="grid gap-x-6 @min-[480px]:grid-cols-2">
             <StatRow label={t("stats.rssi")} value={reading(crsf.rssiDbm, "dBm")} tone={toneBelow(crsf.rssiDbm, -60, -85)} />
             <StatRow label={t("stats.snr")} value={reading(crsf.snrDb, "dB")} />
             <StatRow label={t("stats.lqUplink")} value={reading(crsf.lqUplink, "%")} tone={toneBelow(crsf.lqUplink, 90, 70)} />
@@ -211,7 +222,7 @@ export function RcElrsLinkTab({
             <StatRow label={t("stats.rxFrames")} value={reading(crsf.rxFramesPerS, "/s")} />
             <StatRow text label={t("stats.channelSource")} value={channelSourceLabel(crsf.channelSource, t)} />
             <StatRow text label={t("stats.pic")} value={picLabel(crsf.pic, t)} />
-            <StatRow text label={t("stats.relayRole")} value={crsf.relayRole ?? t("relayRoleNone")} />
+            <StatRow text label={t("stats.relayRole")} value={relayRoleLabel(crsf.relayRole, t)} />
           </div>
 
           {/* Transmit power and band are hardware-bounded, not region-gated,

@@ -71,7 +71,7 @@ export function ReceiverTools({ values, reload }: FcVisualProps & FcActionsProps
   }
 
   return (
-    <div className="@container mb-3">
+    <div className="@container">
       <div className="grid gap-3 @min-[760px]:grid-cols-2">
         <Card title={tr("sticksNow")} help={tr("sticksNowHelp")}>
           <StatRow

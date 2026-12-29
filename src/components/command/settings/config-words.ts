@@ -15,7 +15,7 @@ const WORDS: Readonly<Record<string, string>> = {
   mac: "MAC", mavlink: "MAVLink", mcp: "MCP", mcs: "MCS", mdns: "mDNS", mtu: "MTU", nic: "NIC", oled: "OLED", pps: "PPS",
   rc: "RC", rf: "RF", rssi: "RSSI", rtcm: "RTCM", rtk: "RTK", rtl: "RTL", snr: "SNR", spi: "SPI", ssid: "SSID",
   tcp: "TCP", tls: "TLS", tx: "TX", rx: "RX", udp: "UDP", ui: "UI", url: "URL", usb: "USB", uvc: "UVC",
-  vio: "VIO", wfb: "WFB", wifi: "Wi-Fi", ws: "WebSocket", agl: "AGL", cca: "CCA", csi: "CSI", dfs: "DFS", erp: "ERP",
+  vio: "VIO", wfb: "WFB", wifi: "Wi-Fi", ws: "WebSocket", websocket: "WebSocket", agl: "AGL", cca: "CCA", csi: "CSI", dfs: "DFS", erp: "ERP",
   ados: "ADOS", sei: "SEI", whep: "WHEP", urls: "URLs",
   // Short forms, written out.
   addr: "address", alt: "altitude", bw: "bandwidth", conf: "confidence", cr: "coding rate", dir: "folder",

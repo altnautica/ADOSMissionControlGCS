@@ -72,7 +72,7 @@ export function ParametersPanel() {
   } = useParameterEdits();
   const [filter, setFilter] = useState("");
   const debouncedFilter = useDebouncedValue(filter, 150);
-  const [category, setCategory] = useState<string | null>(null);
+  const [picked, setCategory] = useState<string | null>(null);
   const [showModifiedOnly, setShowModifiedOnly] = useState(false);
   const [showNonDefault, setShowNonDefault] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
@@ -143,6 +143,9 @@ export function ParametersPanel() {
     for (const p of parameters) { const cat = getCategory(p.name); map.set(cat, (map.get(cat) || 0) + 1); }
     return Array.from(map.entries()).sort(([a], [b]) => collator.compare(a, b));
   }, [parameters]);
+
+  // Another vehicle may not have the one picked, or have no list to leave it by.
+  const category = categories.length > 1 && categories.some(([name]) => name === picked) ? picked : null;
 
   const filteredParams = useMemo(() => {
     let result = parameters;
@@ -224,7 +227,7 @@ export function ParametersPanel() {
             </EmptyNote>
           ) : (
             <div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border-default bg-bg-secondary">
-              {parameters.length > 0 && (
+              {categories.length > 1 && (
                 <nav aria-label={t("categories")} className="flex w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border-default p-1.5">
                   {[[null, parameters.length] as const, ...categories].map(([name, count]) => (
                     <button

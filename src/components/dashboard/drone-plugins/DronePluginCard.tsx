@@ -102,8 +102,8 @@ export function DronePluginCard({ install, className }: DronePluginCardProps) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium text-text-primary">
+          <div className="flex flex-wrap items-center gap-x-2">
+            <span className="min-w-0 break-words text-sm font-medium text-text-primary">
               {install.name}
             </span>
             <span className="text-xs text-text-tertiary">

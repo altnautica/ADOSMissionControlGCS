@@ -45,9 +45,11 @@ interface VideoFeedCardProps {
    * whatever holds it, with no border, radius or height of its own.
    */
   chrome?: "card" | "bare";
+  /** False where something drawn over the picture would lie on the demo feed's name. */
+  caption?: boolean;
 }
 
-export function VideoFeedCard({ className, droneId, downlink = false, chrome = "card" }: VideoFeedCardProps) {
+export function VideoFeedCard({ className, droneId, downlink = false, chrome = "card", caption = true }: VideoFeedCardProps) {
   const tq = useTranslations("command.videoFeedCard");
   const isStreaming = useVideoStore((s) => s.isStreaming);
   const videoRecording = useVideoStore((s) => s.videoRecording);
@@ -189,7 +191,7 @@ export function VideoFeedCard({ className, droneId, downlink = false, chrome = "
             !hasVideo && (bridging ? "opacity-40" : "hidden")
           )}
         />
-        {demoFeed && droneId && <CockpitDemoStream droneId={droneId} />}
+        {demoFeed && droneId && <CockpitDemoStream droneId={droneId} caption={caption} />}
 
         {/* Interactive transport switcher (always rendered, not gated on
             hasVideo so users can pin a mode before video starts). Surfaces

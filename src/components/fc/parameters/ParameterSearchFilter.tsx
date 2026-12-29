@@ -141,10 +141,12 @@ export function ParameterSearchFilter({
             {tr("resetToDefault")}
           </Button>
         )}
-        <Button variant="ghost" size="sm" icon={<RotateCcw size={14} />} onClick={onRevert} disabled={modifiedCount === 0} title={tr("discardAllUnsavedChangesDoes")}>{tr("revert")}</Button>
-        <Button variant="primary" size="sm" icon={<PenLine size={14} />} onClick={onSave} disabled={modifiedCount === 0 || loading} loading={saving} title={tShared("writeToFcHint")}>
-          {tShared("writeToFcCount", { n: modifiedCount })}
-        </Button>
+        <div className="ml-auto flex shrink-0 gap-2">
+          <Button variant="ghost" size="sm" icon={<RotateCcw size={14} />} onClick={onRevert} disabled={modifiedCount === 0} title={tr("discardAllUnsavedChangesDoes")}>{tr("revert")}</Button>
+          <Button variant="primary" size="sm" icon={<PenLine size={14} />} onClick={onSave} disabled={modifiedCount === 0 || loading} loading={saving} title={tShared("writeToFcHint")}>
+            {tShared("writeToFcCount", { n: modifiedCount })}
+          </Button>
+        </div>
       </div>
 
       {loading && (

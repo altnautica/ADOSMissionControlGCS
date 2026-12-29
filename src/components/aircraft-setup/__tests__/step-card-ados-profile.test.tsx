@@ -44,6 +44,14 @@ describe("StepCard: ADOS safety profile", () => {
     expect(guid?.nextElementSibling?.textContent).toBe("1");
   });
 
+  it("counts only the values that differ, and still lists the others", async () => {
+    const step = await rerunStep(demoSetupTransport("echo-5"), "ground", "ados_profile");
+    render(<StepCard step={step} busy={false} error={null} onAction={() => {}} />);
+    const table = screen.getByTestId("setup-params");
+    expect(table.querySelector("summary")?.textContent).toBe(`${setupText("setup.overview.changes")}(3)`);
+    expect(table.querySelectorAll("dt")).toHaveLength(6);
+  });
+
   it("shows no table for a step that writes nothing", async () => {
     const step = await rerunStep(demoSetupTransport("profile-test"), "ground", "battery");
     render(<StepCard step={step} busy={false} error={null} onAction={() => {}} />);

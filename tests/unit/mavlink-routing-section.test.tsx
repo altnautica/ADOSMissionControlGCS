@@ -108,7 +108,7 @@ describe("MavlinkRoutingSection config surface", () => {
     expect(screen.getByText("Serial / USB")).toBeTruthy();
     expect(screen.getByText("/dev/ttyACM0")).toBeTruthy();
     expect(screen.getByText("115200")).toBeTruthy();
-    expect(screen.getByText("websocket")).toBeTruthy();
+    expect(screen.getByText("WebSocket")).toBeTruthy();
     expect(screen.getByText("0.0.0.0:8765 · enabled")).toBeTruthy();
   });
 

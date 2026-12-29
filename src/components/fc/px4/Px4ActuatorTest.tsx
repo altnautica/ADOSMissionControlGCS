@@ -97,7 +97,7 @@ export function Px4ActuatorTest() {
   const disabled = !connected || isHardBlocked || busy || !propsRemoved;
 
   return (
-    <Card title={tr("title")} help={tr("testExplain", { seconds: TEST_TIMEOUT_S })} className="mb-3 h-auto">
+    <Card title={tr("title")} help={tr("testExplain", { seconds: TEST_TIMEOUT_S })} className="h-auto">
       <p className="mb-2 flex gap-2 rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
         <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden />
         {tr("removePropellers")}

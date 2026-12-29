@@ -9,8 +9,9 @@
 
 import { useMemo } from "react";
 import { useClockTick } from "@/lib/agent/freshness";
-import { decodeArmingFlags } from "@/lib/protocol/msp/inav-arming-flags";
+import { decodeArmingFlags, type DecodeArmingFlagsResult } from "@/lib/protocol/msp/inav-arming-flags";
 import { decodeBetaflightArmingFlags } from "@/lib/protocol/msp/betaflight-arming-flags";
+import type { FirmwareType } from "@/lib/protocol/types";
 import { decodeSensorHealth } from "@/lib/sensor-health";
 import { freshOnly, isFresh } from "@/lib/telemetry/freshness";
 import { useClockStore } from "@/stores/clock-store";
@@ -22,6 +23,14 @@ import { liveOutputs } from "../visuals/live";
 import { setupReadiness, type Readiness } from "./readiness";
 
 const NONE: Readiness[] = [];
+
+/** What an MSP flight controller says about arming; null while it says nothing current. */
+export function currentArming(firmware: FirmwareType | undefined, now: number): DecodeArmingFlagsResult | null {
+  const { armingFlags, armingFlagCount, armingFlagsUpdatedAt } = useTelemetryStore.getState();
+  if (armingFlags === null || !isFresh(armingFlagsUpdatedAt, now)) return null;
+  if (firmware === "betaflight") return decodeBetaflightArmingFlags(armingFlags, armingFlagCount ?? undefined);
+  return firmware === "inav" ? decodeArmingFlags(armingFlags) : null;
+}
 
 export function useSetupReadiness(params: ReadonlyMap<string, number> | null): Readiness[] {
   useClockTick();
@@ -35,21 +44,17 @@ export function useSetupReadiness(params: ReadonlyMap<string, number> | null): R
     const sys = freshOnly(telemetry.sysStatus.latest(), now);
     // Each bank of outputs is a message of its own; the newest alone may be the unused one.
     const banks = [0, 1].map(liveOutputs).filter((bank) => bank !== null);
-    const { armingFlags, armingFlagCount, armingFlagsUpdatedAt } = telemetry;
-    const flags = armingFlags !== null && isFresh(armingFlagsUpdatedAt, now) ? armingFlags : null;
     const mode = useDroneStore.getState().flightMode;
     return setupReadiness({
       info,
       params,
       sensors: sys ? decodeSensorHealth(sys) : null,
+      gps: freshOnly(telemetry.gps.latest(), now) ?? undefined,
       rc: freshOnly(telemetry.rc.latest(), now) ?? undefined,
       battery: freshOnly(telemetry.battery.latest(), now) ?? undefined,
       liveOutputs: banks.length > 0 ? banks.flatMap((bank) => bank.servos).filter((us) => us > 0).length : null,
       flightMode: mode === "UNKNOWN" ? null : mode,
-      arming: flags === null ? null
-        : info.firmwareType === "betaflight" ? decodeBetaflightArmingFlags(flags, armingFlagCount ?? undefined)
-        : info.firmwareType === "inav" ? decodeArmingFlags(flags)
-        : null,
+      arming: currentArming(info.firmwareType, now),
       prearm: usePrearmBufferStore.getState().peek(drone.id),
     });
   }, [drone, connected, params, now]);

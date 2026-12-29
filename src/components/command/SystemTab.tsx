@@ -22,7 +22,7 @@ import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { NodeAgentStatus, NodeServices } from "./overview/node-agent-cards";
 import { OverviewGrid } from "./overview/OverviewGrid";
-import { SYSTEM_LAYOUT, overviewRows, type SystemCard } from "./overview/overview-rows";
+import { overviewRows, type SystemCard } from "./overview/overview-rows";
 import { agentGateFallback } from "./shared/agent-gate-fallback";
 import { BoardPinoutView } from "./shared/BoardPinoutView";
 import { ComputeMetricsCard } from "./shared/ComputeMetricsCard";
@@ -120,13 +120,12 @@ export function SystemTab({
     fleetNetwork: () => <FleetNetworkPanel nodeDeviceId={nodeDeviceId} />,
     adapterStability: () => <AdapterStabilityCard nodeDeviceId={nodeDeviceId} />,
   };
-  const ids = SYSTEM_LAYOUT.flat(2).filter((id) => present[id]);
 
   return (
     <Page variant="wide">
       <StaleBanner />
       <ConfigErrorPanel />
-      <OverviewGrid rows={overviewRows(SYSTEM_LAYOUT, new Set(ids))} cards={cards} />
+      <OverviewGrid rows={overviewRows(present)} cards={cards} />
       <PluginHardwarePanels />
     </Page>
   );

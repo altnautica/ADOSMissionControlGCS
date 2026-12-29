@@ -98,7 +98,7 @@ export function rateAxes(values: FcValues): RateAxis[] {
   ];
 }
 
-const BOX: PlotBox = { x: 48, y: 26, w: 336, h: 220 };
+const BOX: PlotBox = { x: 48, y: 42, w: 336, h: 208 };
 const TONE = { roll: "stroke-accent-primary", pitch: "stroke-status-success", yaw: "stroke-status-warning" };
 const DOT = { roll: "fill-accent-primary", pitch: "fill-status-success", yaw: "fill-status-warning" };
 
@@ -124,6 +124,12 @@ export function RateCurves({ axes, values }: { axes: readonly RateAxis[]; values
       write(numbers.current[i], `${Math.round(a.rate(x))}°/s`);
     });
   });
+  const paths = axes.map((a) => curvePath(BOX, domain, a.rate));
+  /** Dashes for a curve that runs exactly over earlier ones, so that each of them shows in the gaps. */
+  const dashes = (i: number) => {
+    const under = paths.slice(0, i).filter((path) => path === paths[i]).length;
+    return under === 0 ? undefined : `${24 - 8 * under} ${8 * under}`;
+  };
   return (
     <VisualFrame label={t("label", { max: Math.round(top) })} note={note}>
       {ticks(domain.y).map((v) => {
@@ -131,18 +137,18 @@ export function RateCurves({ axes, values }: { axes: readonly RateAxis[]; values
         return (
           <g key={v}>
             <line x1={BOX.x} x2={BOX.x + BOX.w} y1={y} y2={y} className={v === 0 ? "stroke-border-strong" : "stroke-border-default"} />
-            <Label x={BOX.x - 6} y={y} anchor="end" size={10}>{v}</Label>
+            <Label x={BOX.x - 6} y={y} anchor="end">{v}</Label>
           </g>
         );
       })}
       <line x1={BOX.x + BOX.w / 2} x2={BOX.x + BOX.w / 2} y1={BOX.y} y2={BOX.y + BOX.h} className="stroke-border-strong" />
       {axes.map((a, i) => (
         <g key={a.axis}>
-          <path d={curvePath(BOX, domain, a.rate)} className={`fill-none ${TONE[a.axis]}`} strokeWidth={2.5} />
+          <path d={paths[i]} className={`fill-none ${TONE[a.axis]}`} strokeWidth={2.5} strokeDasharray={dashes(i)} />
           <circle ref={(el) => { dots.current[i] = el; }} r={6} className={DOT[a.axis]} style={{ display: "none" }} />
           <path d={`M${BOX.x + i * 112} 11h14`} className={TONE[a.axis]} strokeWidth={3} />
           <Label x={BOX.x + 20 + i * 112} y={11} anchor="start">{t(a.axis)}</Label>
-          <Label x={BOX.x + 60 + i * 112} y={11} anchor="start" tone="ink" textRef={(el) => { numbers.current[i] = el; }} />
+          <Label x={BOX.x + 20 + i * 112} y={27} anchor="start" tone="ink" textRef={(el) => { numbers.current[i] = el; }} />
         </g>
       ))}
       <Label x={BOX.x + BOX.w} y={BOX.y + BOX.h + 16} anchor="end">{t("stick")}</Label>

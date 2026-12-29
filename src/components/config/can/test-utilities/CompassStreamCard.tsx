@@ -163,7 +163,6 @@ export function CompassStreamCard({ client }: CompassStreamCardProps = {}) {
         </div>
         <Button
           variant="secondary"
-          size="sm"
           icon={<Compass size={12} />}
           onClick={handleCapture}
           disabled={
@@ -175,7 +174,6 @@ export function CompassStreamCard({ client }: CompassStreamCardProps = {}) {
         </Button>
         <Button
           variant="ghost"
-          size="sm"
           icon={<Gauge size={12} />}
           onClick={exportCsv}
           disabled={sampleCount === 0}
@@ -192,10 +190,12 @@ export function CompassStreamCard({ client }: CompassStreamCardProps = {}) {
           </span>
         )}
       </div>
-      <div className="mt-3" data-testid="compass-plot">
-        <CompassPlot plot={plot} />
-      </div>
-      <div className="mt-1 text-2xs text-text-tertiary font-mono">
+      {plot.x.length >= 2 && (
+        <div className="mt-3" data-testid="compass-plot">
+          <CompassPlot plot={plot} />
+        </div>
+      )}
+      <div className="mt-2 text-2xs text-text-tertiary">
         {sampleCount} {t("samples")}
       </div>
     </Card>
@@ -277,15 +277,6 @@ export function decimateMag(
 }
 
 function CompassPlot({ plot }: { plot: MagPlot }) {
-  if (plot.x.length < 2) {
-    return (
-      <svg
-        width={PLOT_WIDTH}
-        height={PLOT_HEIGHT}
-        className="bg-bg-secondary rounded"
-      />
-    );
-  }
   const span = plot.max - plot.min || 1;
   const toPoints = (pts: Array<[number, number]>): string =>
     pts

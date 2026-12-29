@@ -53,6 +53,8 @@
     "onboarding",
     "panelCommit",
     "parameters",
+    "planner.actions.cmd",
+    "planner.navCommand",
     "planner.send",
     "plannerIo",
     "plugins",

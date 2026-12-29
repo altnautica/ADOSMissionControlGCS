@@ -113,6 +113,7 @@ export function EquipmentRegistryEditor() {
           </span>
           <div className="flex items-center gap-2 flex-wrap">
             <Select
+              compact
               ariaLabel={t("typeLabel")}
               value={typeFilter}
               onChange={setTypeFilter}

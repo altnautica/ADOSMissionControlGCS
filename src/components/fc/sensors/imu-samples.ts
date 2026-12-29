@@ -4,9 +4,10 @@
  * @license GPL-3.0-only
  */
 
-import type { ScaledImuCallback } from "@/lib/protocol/types/callbacks";
+import type { RawImuCallback, ScaledImuCallback } from "@/lib/protocol/types/callbacks";
+import type { FirmwareType } from "@/lib/protocol/types";
 
-/** One reading: deg/s, m/s² and milligauss. */
+/** One reading: deg/s, m/s² and milligauss, or the units `mspImuUnits` names. */
 export interface ImuSample {
   timestamp: number;
   xgyro: number;
@@ -34,6 +35,31 @@ export function imuSampleFromScaled(d: Parameters<ScaledImuCallback>[0]): ImuSam
     xacc: d.xacc * MG_TO_MS2,
     yacc: d.yacc * MG_TO_MS2,
     zacc: d.zacc * MG_TO_MS2,
+    xmag: d.xmag,
+    ymag: d.ymag,
+    zmag: d.zmag,
+  };
+}
+
+/** iNav sends acceleration as 1/512 of standard gravity. */
+const INAV_ACC_TO_MS2 = STANDARD_GRAVITY / 512;
+
+/** What an MSP link sends in other units than a scaled one: sensor counts, whose size depends on the chip. */
+export function mspImuUnits(firmware: FirmwareType): { gyro?: string; accel?: string; mag?: string } {
+  return firmware === "inav" ? { mag: "LSB" } : { accel: "LSB", mag: "LSB" };
+}
+
+/** MSP_RAW_IMU: rate in deg/s on both firmwares, the compass in counts, acceleration in counts on Betaflight. */
+export function imuSampleFromMsp(d: Parameters<RawImuCallback>[0], firmware: FirmwareType): ImuSample {
+  const acc = firmware === "inav" ? INAV_ACC_TO_MS2 : 1;
+  return {
+    timestamp: d.timestamp,
+    xgyro: d.xgyro,
+    ygyro: d.ygyro,
+    zgyro: d.zgyro,
+    xacc: d.xacc * acc,
+    yacc: d.yacc * acc,
+    zacc: d.zacc * acc,
     xmag: d.xmag,
     ymag: d.ymag,
     zmag: d.zmag,

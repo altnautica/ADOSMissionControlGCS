@@ -45,6 +45,10 @@ the project follows [Semantic Versioning](https://semver.org/).
 - The Fleet Network panel shows the radio peers a node really hears, with signal, role, channel and age.
 - A setting the node stored but could not apply says so, with the reason.
 - Rotating a signing key gives the new one to a node that signs its own messages.
+- **Aircraft setup** has the whole page, with the list of steps beside the current one. Results read in words ("Frame class: Quad"), and a card says how many settings it would change instead of listing part of their names.
+- The CAN pages open their debug drawer with a **Debug** button in the title row. The tab that hung over the page edge is gone.
+- Setup hides what a vehicle does not have: the lift-motor chart on a plane without lift motors, balancing gains on an ordinary rover, thrusters beyond the frame's number.
+- Each demo vehicle has the setup steps, flight modes, outputs and extensions of its own kind.
 
 ### Fixed
 
@@ -74,6 +78,27 @@ the project follows [Semantic Versioning](https://semver.org/).
 - Mesh role changes, Bluetooth pairing, Wi-Fi scans and video settings wait as long as the node may need.
 - The demo boat and submarine are on the water and the rover is on the trail, at ground height and without a take-off in their missions.
 - **Weather lookups.** The server asks the METAR service at most once every 10 minutes per station and answers only its own pages. Other programs could use a public copy as a free weather proxy, at the cost of the server's standing with that service. A copy opened over plain HTTP under its own host name needs that name in `ADOS_LOCAL_ROUTE_HOSTS` to keep weather in flight records.
+- **Pages no longer run out of their cards.** Everything inside a node's page follows the space beside the fleet list and the menus, not the width of the window. In a laptop window the Frame step of Aircraft setup lost its text and its Apply button, and the CAN bus monitor could not be read.
+- **Motor signals on the airframe drawing.** Each motor shows the output it is assigned to. On a VTOL, and on any vehicle with motors on other outputs, the rings showed the signal of a control surface. Outputs 9 to 16 show their signal too.
+- **Aircraft setup names the motor that spins.** The motor check marked and asked about the motor's place in the test order, which on most frames is another motor.
+- Drawings show the vehicle they belong to: board mounting, distance sensor, camera and geofence drew a quadcopter or a plane whatever was connected. A PX4 pusher motor is drawn as one.
+- A distance outside the sensor's range reads "Out of range" instead of sitting at the end of the scale.
+- The failsafe drawing shows a rover's and a boat's own radio-loss time, the PID drawing only the loops the vehicle has, and the motor test asks a rover for its wheels to be off the ground.
+- **Maps on the iNav pages** show every zone, safe home and waypoint when they arrive, and leave the view alone once you have moved it.
+- Health check on Betaflight and iNav shows the real board mounting and no estimator, which those boards do not have.
+- The flight bar moves an item to the Menu when a reading grows. "Ext nav" was cut in a small window.
+- The Swarm map draws again, its video panel asks for a drone instead of reporting a failure, and the row menus of Swarm and Nodes stay in reach in a narrow window.
+- Setting lists show longer option names, switches leave their label the row, tables with long names use the full page, and long names that are still cut have the full text on hover.
+- The altitude chart in Simulate shows heights below home. The line used to leave the chart.
+- Parameters: columns no longer overlap in a narrow window, and **Discard** and **Write** stay together.
+- Setup overview, Health check and Arming give the same answer about the sensors and the pre-arm check.
+- The port on the Network page shows all its digits. 14550 read 1455 in a narrow window.
+- The goggles picture places every item in the cell the flight controller will use.
+- Sensor graphs on Betaflight and iNav draw the board's own readings instead of waiting for messages it never sends.
+- **Set up this aircraft** no longer appears on a vehicle the guided setup does not support. Its setup page says so, and its cards cannot be opened.
+- The fence and return drawings show a submarine under water, with the floor as its limit.
+- Nodes and Swarm keep the important columns in view when the window is narrow.
+- The track map shows a drone that has not moved yet.
 
 ## [0.70.0] - 2026-12-23
 

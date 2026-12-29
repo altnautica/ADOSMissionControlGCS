@@ -36,6 +36,8 @@ const LO = 800;
 const HI = 2200;
 const TOP = 30;
 const TALL = 200;
+/** Room for "Output 10" under a bar. */
+const WIDEST_SLOT = 66;
 
 const y = (us: number) => TOP + TALL * (1 - clamp01((us - LO) / (HI - LO)));
 
@@ -61,6 +63,34 @@ export function outputSource({ n, bank }: Pick<OutputMarks, "n" | "bank">): { po
   return { port: Math.floor((n - 1) / PER_MESSAGE), index: (n - 1) % PER_MESSAGE };
 }
 
+/** PX4's function number of motor 1; the others count on from it. */
+const PX4_MOTOR_1 = 101;
+
+/**
+ * Where the vehicle reports a motor's signal: the output the motor is assigned
+ * to, or null when it has none, or none that is reported. The motor's own
+ * number is its output only on a vehicle that has no output functions.
+ */
+export function motorSource(values: FcValues, motor: number): { port: number; index: number } | null {
+  // SERVOn_FUNCTION: motors 1 to 8 are 33 to 40, motors 9 to 12 are 82 to 85.
+  const servoFunction = motor <= 8 ? 32 + motor : 73 + motor;
+  let assignable = false;
+  for (let n = 1; n <= MOST_OUTPUTS; n++) {
+    const fn = values.get(`SERVO${n}_FUNCTION`);
+    if (fn === servoFunction) return outputSource({ n });
+    assignable ||= fn !== undefined;
+  }
+  if (assignable) return null;
+  for (const { bank, prefix } of PX4_BANKS) {
+    for (let n = 1; n <= MOST_OUTPUTS; n++) {
+      const fn = values.get(`${prefix}_FUNC${n}`);
+      if (fn === PX4_MOTOR_1 + motor - 1) return outputSource({ n, bank });
+      assignable ||= fn !== undefined;
+    }
+  }
+  return assignable ? null : outputSource({ n: motor });
+}
+
 /** The bars alone, for a page that knows its outputs from elsewhere. */
 export function OutputBarsDrawing({ outputs, reported = true, none }: {
   outputs: readonly OutputMarks[];
@@ -73,9 +103,14 @@ export function OutputBarsDrawing({ outputs, reported = true, none }: {
   const nothing = none ?? t("none");
   const bars = useRef<({ bar: SVGRectElement | null; value: SVGTextElement | null } | undefined)[]>([]);
   const note = useRef<HTMLSpanElement>(null);
-  const slot = Math.min(56, 360 / Math.max(outputs.length, 1));
+  // The bars share the width right of the axis numbers.
+  const slot = Math.min(WIDEST_SLOT, 356 / Math.max(outputs.length, 1));
   const width = Math.min(26, slot * 0.55);
-  const left = 200 - (slot * outputs.length) / 2 + slot / 2;
+  const left = 215 - (slot * (outputs.length - 1)) / 2;
+  /** Too narrow for every number, and for pulses even on two lines. */
+  const crowded = slot < 16;
+  const twoLines = !crowded && slot < 34;
+  const below = TOP + TALL + (twoLines ? 46 : 30);
   const banks = [...new Set(outputs.map((o) => o.bank))];
   /** Every group numbers from 1; only the main one alone needs no name. */
   const named = banks.some((bank) => bank !== undefined && bank !== "main");
@@ -105,20 +140,20 @@ export function OutputBarsDrawing({ outputs, reported = true, none }: {
   if (outputs.length === 0) {
     return (
       <VisualFrame label={nothing}>
-        <Label x={200} y={150} size={12}>{nothing}</Label>
+        <Label x={200} y={150}>{nothing}</Label>
       </VisualFrame>
     );
   }
   return (
-    <VisualFrame label={t("label", { count: outputs.length })} note={note} height={named ? 300 : 284}>
+    <VisualFrame label={t("label", { count: outputs.length })} note={note} height={below + (named ? 40 : 24)}>
       {[1000, 1500, 2000].map((us) => (
         <g key={us}>
-          <line x1={24} x2={390} y1={y(us)} y2={y(us)} className="stroke-border-default" strokeDasharray="2 4" />
-          <Label x={2} y={y(us)} anchor="start" size={9}>{us}</Label>
+          <line x1={36} x2={394} y1={y(us)} y2={y(us)} className="stroke-border-default" strokeDasharray="2 4" />
+          <Label x={2} y={y(us)} anchor="start">{us}</Label>
         </g>
       ))}
       {outputs.map((o, i) => {
-        const x = left + i * slot + 8;
+        const x = left + i * slot;
         return (
           <g key={`${o.bank ?? ""}${o.n}`}>
             <rect x={x - width / 2} y={TOP} width={width} height={TALL} rx={4} className="fill-bg-tertiary" />
@@ -130,17 +165,17 @@ export function OutputBarsDrawing({ outputs, reported = true, none }: {
             )}
             {o.trim !== undefined && <path d={`M${x + width / 2 + 1} ${y(o.trim)}l6 -4v8z`} className="fill-status-warning" />}
             {/* With a few outputs there is room to say what the number is. */}
-            <Label x={x} y={TOP + TALL + 14} tone="ink" size={slot < 18 ? 8 : 11} bold>{slot >= 56 ? t("output", { n: o.n }) : o.n}</Label>
-            {slot >= 26 && <Label x={x} y={TOP + TALL + 29} size={9} textRef={bind(i, "value")} />}
+            {!(crowded && i % 2) && <Label x={x} y={TOP + TALL + 14} tone="ink" bold>{slot >= WIDEST_SLOT ? t("output", { n: o.n }) : o.n}</Label>}
+            {!crowded && <Label x={x} y={twoLines && i % 2 === 0 ? below - 16 : below} textRef={bind(i, "value")} />}
           </g>
         );
       })}
       {named && banks.map((bank) => {
         const first = outputs.findIndex((o) => o.bank === bank);
         const count = outputs.filter((o) => o.bank === bank).length;
-        return bank && <Label key={bank} x={left + (first + (count - 1) / 2) * slot + 8} y={TOP + TALL + 46} size={10}>{t(`bank.${bank}`)}</Label>;
+        return bank && <Label key={bank} x={left + (first + (count - 1) / 2) * slot} y={below + 17}>{t(`bank.${bank}`)}</Label>;
       })}
-      <Label x={24} y={12} anchor="start" size={10}>{t("legend")}</Label>
+      <Label x={36} y={12} anchor="start">{t("legend")}</Label>
     </VisualFrame>
   );
 }

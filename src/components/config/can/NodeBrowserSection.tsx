@@ -168,7 +168,7 @@ export function NodeBrowserSection({ onSelectNode }: NodeBrowserSectionProps = {
   const now = Date.now();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-medium text-text-primary">{t("title")}</h3>

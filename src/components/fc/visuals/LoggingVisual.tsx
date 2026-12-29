@@ -45,7 +45,7 @@ function LoggingDrawing({ recording: { span, rule }, places }: {
         return (
           <g key={name} className={on ? undefined : "opacity-50"}>
             <rect x={x - wide / 2 + 5} y={184} width={wide - 10} height={72} rx={8} className={on ? "fill-accent-primary/15 stroke-accent-primary" : "fill-bg-tertiary/60 stroke-border-strong"} />
-            <Label x={x} y={210} size={12} tone="ink">{name}</Label>
+            <Label x={x} y={210} tone="ink">{name}</Label>
             <Label x={x} y={232}>{on ? (detail ?? t("on")) : t("off")}</Label>
           </g>
         );

@@ -5,7 +5,7 @@
  * @description Top-level CAN configuration page composer.
  *
  * The bus status and the session on top, then one section at a time from a
- * tab strip, and a collapsible debug drawer pinned to the right edge.
+ * tab strip, and a debug drawer opened from the title row.
  *
  * Bus setup, Node browser and Bus monitor work from parameters and the
  * frames the FC forwards. Per-node params, Diagnostics and Test utilities
@@ -17,7 +17,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Info } from "lucide-react";
+import { Activity, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DroneChoice } from "@/components/config/DroneChoice";
 import { Tabs, tabButtonId } from "@/components/ui/tabs";
@@ -60,6 +60,7 @@ export function CanConfigPage() {
   // The firmware can resolve after mount; never land PX4 on a hidden section.
   const activeSection: SectionId = isPx4 && selectedSection === "busSetup" ? "nodeBrowser" : selectedSection;
   const [selectedNodeIdForParams, setSelectedNodeIdForParams] = useState<number | null>(null);
+  const [debugOpen, setDebugOpen] = useState(false);
 
   const setsUpBus = hasDrone && !isPx4;
   const setup = useBusSetup(setsUpBus);
@@ -91,13 +92,18 @@ export function CanConfigPage() {
       id="can"
       title={t("title")}
       help={t("subtitle")}
+      actions={
+        <Button variant="secondary" icon={<Activity size={14} aria-hidden />} aria-expanded={debugOpen} onClick={() => setDebugOpen(!debugOpen)} data-testid="debug-drawer-toggle-open">
+          {t("debug.title")}
+        </Button>
+      }
       loading={model.loading}
       error={model.error}
       onRefresh={setsUpBus ? model.refresh : undefined}
       changes={{ count: model.dirty.size, items, save: model.save, discard: model.discard, saving: model.saving }}
     >
       <div className="flex flex-col gap-3">
-        <CanStatusBanner values={model.values} />
+        <CanStatusBanner values={model.values} sessionOpen={sessionState.status === "open"} />
         {isPx4 && (
           <p className="flex items-center gap-2 rounded-md bg-bg-tertiary/50 px-3 py-2 text-xs text-text-secondary">
             <Info size={14} className="shrink-0 text-text-tertiary" aria-hidden />
@@ -144,8 +150,8 @@ export function CanConfigPage() {
           {activeSection === "testUtilities" && <TestUtilitiesSection client={client} transport={transport} />}
         </div>
       </div>
-      {/* Closed by default; the state ribbon only shows while an update is mid-flight. */}
-      <DebugDrawer mode="config" />
+      {/* The state ribbon only shows while an update is mid-flight. */}
+      <DebugDrawer mode="config" open={debugOpen} onOpenChange={setDebugOpen} />
     </FcPage>
   );
 }

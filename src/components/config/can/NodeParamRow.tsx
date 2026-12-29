@@ -128,7 +128,7 @@ export function NodeParamRow({ entry, disabled, onChange }: NodeParamRowProps) {
       <td className="py-1 px-2 font-mono text-2xs text-text-primary whitespace-nowrap">
         {entry.name}
       </td>
-      <td className="py-1 px-2 align-middle">{input}</td>
+      <td className="min-w-28 py-1 px-2 align-middle">{input}</td>
       <td className="py-1 px-2 font-mono text-2xs text-text-tertiary">
         {valueTypeLabel(v)}
       </td>

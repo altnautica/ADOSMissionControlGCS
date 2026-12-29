@@ -9,9 +9,8 @@
 
 import { Fragment, useId } from "react";
 import { useTranslations } from "next-intl";
-import { HelpTip } from "@/components/ui/help-tip";
 import { cn } from "@/lib/utils";
-import { FieldControl, noteClass, useFieldLock, useFieldNote, type FieldNote } from "./FieldRow";
+import { FieldControl, noteClass, TippedLabel, useFieldLock, useFieldNote, type FieldNote } from "./FieldRow";
 import { useLockReasonId } from "./ArmedFields";
 import { FieldInfo } from "./FieldInfo";
 import type { PageModel } from "./page-model";
@@ -32,19 +31,19 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
     const sample = [...rows.values()].find((cells) => cells.has(column.col))?.get(column.col);
     return sample ? [{ ...column, sample }] : [];
   });
+  const widths = columns.some((column) => column.wide) ? SHARED : WIDTH;
   return (
     <div className="overflow-x-auto">
-      <table className={cn("w-full", columns.length < 3 && "max-w-lg", "border-separate border-spacing-x-1.5 border-spacing-y-0 text-ui")}>
+      <table className="w-full border-separate border-spacing-x-1.5 border-spacing-y-0 text-ui">
         <thead>
           <tr className="text-left text-2xs text-text-tertiary">
             <td />
             {columns.map(({ col, label, sample }) => (
               <th key={col} scope="col" className="pb-1 align-bottom font-medium">
                 {/* In the flow of the words, so a narrow column wraps before the table outgrows its card. */}
-                <span>
-                  {t(label)}{sample.unit && <span className="font-normal"> ({sample.unit})</span>}{" "}
-                  <HelpTip subject={t(label)} className="align-[-3px]"><FieldInfo name={sample.param} metadata={model.metadata} field={sample} /></HelpTip>
-                </span>
+                <TippedLabel subject={t(label)} tip={<FieldInfo name={sample.param} metadata={model.metadata} field={sample} />}>
+                  {t(label)}{sample.unit && <span className="font-normal"> ({sample.unit})</span>}
+                </TippedLabel>
               </th>
             ))}
           </tr>
@@ -62,11 +61,11 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
               <Fragment key={n}>
                 <tr>
                   <th scope="row" className="h-9 w-px pr-2 text-left font-normal whitespace-nowrap text-text-secondary">{t(table.row, { n })}</th>
-                  {columns.map(({ col }) => {
+                  {columns.map(({ col, wide }) => {
                     const field = cells.get(col);
                     return (
-                      <td key={col} className={cn(field && WIDTH[field.kind])}>
-                        {field && <Cell field={field} model={model} note={notes.get(col) ?? null} describedBy={notes.has(col) ? noteId : undefined} />}
+                      <td key={col} className={cn(field && (wide ? "w-56 min-w-32" : widths[field.kind]))}>
+                        {field && <Cell field={field} model={model} longNames={wide || table.wide} note={notes.get(col) ?? null} describedBy={notes.has(col) ? noteId : undefined} />}
                       </td>
                     );
                   })}
@@ -89,9 +88,11 @@ export function FieldTable({ table, fields, model }: { table: FcTableSpec; field
 }
 
 /** A list of names gets twice the room of a number. */
-const WIDTH = { number: "w-24 min-w-12", slider: "w-24 min-w-12", toggle: "w-14", enum: "w-48 min-w-24", bitmask: "w-48 min-w-24" } as const;
+const WIDTH = { number: "w-24 min-w-12", slider: "w-24 min-w-12", toggle: "w-14", enum: "w-48 min-w-22", bitmask: "w-48 min-w-22" } as const;
+/** Beside a `wide` column the other lists are short words. */
+const SHARED = { ...WIDTH, enum: "w-24 min-w-22", bitmask: "w-24 min-w-22" } as const;
 
-function Cell({ field, model, note, describedBy }: { field: PageField; model: PageModel; note: FieldNote | null; describedBy: string | undefined }) {
+function Cell({ field, model, longNames, note, describedBy }: { field: PageField; model: PageModel; longNames: boolean | undefined; note: FieldNote | null; describedBy: string | undefined }) {
   const t = useTranslations("fcWorkbench");
   const { locked, reason } = useFieldLock(field);
   const reasonId = useLockReasonId();
@@ -101,7 +102,7 @@ function Cell({ field, model, note, describedBy }: { field: PageField; model: Pa
     <div
       data-param={field.param}
       title={reason ?? (before === undefined ? undefined : t("was", { value: field.format(before) }))}
-      className={cn("flex items-center rounded-md", (field.kind === "enum" || field.kind === "bitmask") && "min-w-24 [contain:inline-size]", changed && "ring-1 ring-accent-primary")}
+      className={cn("flex items-center rounded-md", (field.kind === "enum" || field.kind === "bitmask") && cn("[contain:inline-size]", longNames ? "min-w-28" : "min-w-22"), changed && "ring-1 ring-accent-primary")}
     >
       <FieldControl field={field.kind === "slider" ? { ...field, kind: "number" } : field} model={model} locked={locked} note={note} describedBy={describedBy ?? (reason && reasonId)} />
     </div>

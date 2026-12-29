@@ -35,6 +35,7 @@ import { NodeEmptyState } from "@/components/command/nodes/NodeEmptyState";
 import { LinkChip } from "@/components/hardware/radio/LinkChip";
 import type { RadioDiagTone } from "@/components/hardware/radio/labels";
 import { reading } from "@/lib/reading";
+import { cn } from "@/lib/utils";
 
 const POLL_INTERVAL_MS = 2000;
 
@@ -76,7 +77,7 @@ export function GnssLaneView({ gnss, writeLock, onApplyBase }: GnssLaneViewProps
         {gnss.receivers.length === 0 ? (
           <p className="text-xs text-text-tertiary">{t("receivers.none")}</p>
         ) : (
-          <div className="grid gap-3 @min-[700px]:grid-cols-2">
+          <div className={cn("grid gap-3", gnss.receivers.length > 1 && "@min-[700px]:grid-cols-2")}>
             {gnss.receivers.map((r) => {
               const fix = FIX_META[r.fix] ?? { key: "none", tone: "muted" as RadioDiagTone };
               return (
@@ -113,33 +114,34 @@ export function GnssLaneView({ gnss, writeLock, onApplyBase }: GnssLaneViewProps
           writeLock={writeLock}
           onApply={onApplyBase}
         />
-        <Card title={t("corrections.title")} icon={Send}>
-          {rtcm && (rtcm.targets > 0 || rtcm.msgs_per_s > 0) ? (
-            <div>
-              <StatRow
-                label={t("corrections.msgsPerS")}
-                value={t("corrections.msgsPerSValue", { rate: rtcm.msgs_per_s.toFixed(1) })}
-              />
-              <StatRow label={t("corrections.bytes")} value={formatBytes(rtcm.bytes_total)} />
-              <StatRow label={t("corrections.targets")} value={reading(rtcm.targets)} />
-            </div>
-          ) : (
-            <p className="text-xs text-text-tertiary">{t("corrections.none")}</p>
-          )}
-        </Card>
+        <div className="flex flex-col gap-3 [&>*]:h-auto">
+          <Card title={t("corrections.title")} icon={Send}>
+            {rtcm && (rtcm.targets > 0 || rtcm.msgs_per_s > 0) ? (
+              <div>
+                <StatRow
+                  label={t("corrections.msgsPerS")}
+                  value={t("corrections.msgsPerSValue", { rate: rtcm.msgs_per_s.toFixed(1) })}
+                />
+                <StatRow label={t("corrections.bytes")} value={formatBytes(rtcm.bytes_total)} />
+                <StatRow label={t("corrections.targets")} value={reading(rtcm.targets)} />
+              </div>
+            ) : (
+              <p className="text-xs text-text-tertiary">{t("corrections.none")}</p>
+            )}
+          </Card>
+          <Card className="@container" title={t("heading.title")} icon={Compass}>
+            {heading?.available ? (
+              <div className="grid gap-x-6 @min-[520px]:grid-cols-3">
+                <StatRow label={t("heading.deg")} value={reading(heading.deg, "°", 1)} />
+                <StatRow label={t("heading.accuracy")} value={reading(heading.accuracy_deg, "°", 1)} />
+                <StatRow label={t("heading.baseline")} value={reading(heading.baseline_m, "m", 2)} />
+              </div>
+            ) : (
+              <p className="text-xs text-text-tertiary">{t("heading.notAvailable")}</p>
+            )}
+          </Card>
+        </div>
       </CardPairs>
-
-      <Card className="@container" title={t("heading.title")} icon={Compass}>
-        {heading?.available ? (
-          <div className="grid gap-x-6 @min-[520px]:grid-cols-3">
-            <StatRow label={t("heading.deg")} value={reading(heading.deg, "°", 1)} />
-            <StatRow label={t("heading.accuracy")} value={reading(heading.accuracy_deg, "°", 1)} />
-            <StatRow label={t("heading.baseline")} value={reading(heading.baseline_m, "m", 2)} />
-          </div>
-        ) : (
-          <p className="text-xs text-text-tertiary">{t("heading.notAvailable")}</p>
-        )}
-      </Card>
     </div>
   );
 }

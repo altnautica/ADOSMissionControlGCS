@@ -57,9 +57,8 @@ export function PwmRangeSlider({ name, start, end, onChange, activePwm, disabled
   };
   return (
     <div className={cn("min-w-0 flex-1", disabled && "opacity-50")}>
-      <div className="flex justify-between font-mono text-2xs tabular-nums text-text-secondary">
-        <span>{stepToPwm(start)}</span>
-        <span>{stepToPwm(end)} µs</span>
+      <div className="text-right font-mono text-2xs tabular-nums text-text-secondary">
+        {`${stepToPwm(start)}–${stepToPwm(end)} µs`}
       </div>
       <div
         ref={track}

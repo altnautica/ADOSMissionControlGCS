@@ -136,10 +136,17 @@ export function MavlinkInspectorPage() {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder={t("filterExample")}
-            className="h-8 w-32 rounded-md border border-border-default bg-bg-tertiary px-2 text-xs text-text-primary focus-ring placeholder:text-text-tertiary @min-[700px]:w-52"
+            className="h-8 w-52 rounded-md border border-border-default bg-bg-tertiary px-2 text-xs text-text-primary focus-ring placeholder:text-text-tertiary"
           />
-          <Button variant="ghost" size="sm" aria-pressed={paused} icon={paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />} onClick={() => setPaused(!paused)}>
-            {paused ? t("resume") : t("pause")}
+          <Button
+            variant="ghost"
+            aria-label={paused ? t("resume") : t("pause")}
+            title={paused ? t("resume") : t("pause")}
+            aria-pressed={paused}
+            icon={paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
+            onClick={() => setPaused(!paused)}
+          >
+            <span className="hidden @min-[700px]:inline">{paused ? t("resume") : t("pause")}</span>
           </Button>
           <Button variant="ghost" size="icon" aria-label={t("saveFrames")} title={t("saveFrames")} disabled={messages.length === 0} onClick={save}><Download size={14} aria-hidden /></Button>
           <Button
@@ -187,11 +194,14 @@ export function MavlinkInspectorPage() {
             reading.current = false;
           }}
         >
-          <div className="flex min-h-full min-w-[46rem] flex-col">
-            <div className={cn(COLUMNS, "sticky top-0 z-10 bg-bg-tertiary py-1.5 font-medium text-text-tertiary")}>
-              <span>{t("time")}</span><span className="text-right">{t("id")}</span><span>{t("name")}</span><span className="text-right">{t("system")}</span>
-              <span className="text-right">{t("component")}</span><span className="text-right">{t("sequence")}</span><span className="text-right">{t("length")}</span><span>{t("payload")}</span>
-            </div>
+          <div className={cn("flex min-h-full flex-col", messages.length > 0 && "min-w-[46rem]")}>
+            {/* Without rows the head would still widen the box and push the note off centre. */}
+            {messages.length > 0 && (
+              <div className={cn(COLUMNS, "sticky top-0 z-10 bg-bg-tertiary py-1.5 font-medium text-text-tertiary")}>
+                <span>{t("time")}</span><span className="text-right">{t("id")}</span><span>{t("name")}</span><span className="text-right">{t("system")}</span>
+                <span className="text-right">{t("component")}</span><span className="text-right">{t("sequence")}</span><span className="text-right">{t("length")}</span><span>{t("payload")}</span>
+              </div>
+            )}
             {messages.length === 0 && (
               <EmptyNote action={filter && <Button variant="secondary" onClick={() => setFilter("")}>{t("showAll")}</Button>}>
                 {filter ? t("noFrameMatches") : paused ? t("framesPaused") : t("noFrames")}

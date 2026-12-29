@@ -16,7 +16,7 @@ const COPTER = {
 } as VehicleInfo;
 
 const SILENT: ReadinessInput = {
-  info: COPTER, params: null, sensors: null, rc: undefined, battery: undefined, liveOutputs: null, flightMode: null, arming: null, prearm: [],
+  info: COPTER, params: null, sensors: null, gps: undefined, rc: undefined, battery: undefined, liveOutputs: null, flightMode: null, arming: null, prearm: [],
 };
 
 const GYRO = 1 << 0;
@@ -63,12 +63,20 @@ describe("setupReadiness", () => {
     expect(card("sensors", { sensors: sensors(GYRO, 0) })).toMatchObject({ state: "attention", detail: "Gyroscope" });
     expect(card("radio", { sensors: sensors(GYRO | RECEIVER, GYRO) }).state).toBe("attention");
     expect(card("sensors", { sensors: sensors(PREARM, PREARM) }).state).toBe("unknown");
+    expect(card("sensors", { sensors: sensors(GYRO | RECEIVER | PREARM, GYRO) }).facts[0].value).toBe("1 / 1");
+  });
+
+  it("sends the operator to a page for a silent receiver and a failed pre-arm check", () => {
+    const cards = setupReadiness({ ...SILENT, sensors: sensors(GYRO | RECEIVER | PREARM, GYRO) });
+    expect(flaggedPages(cards, [{ id: "health" }, { id: "receiver" }])).toEqual(new Set(["health", "receiver"]));
   });
 
   it("asks a Betaflight or iNav board for nothing it cannot report", () => {
     const labels = (id: string) => card(id, { info: { ...COPTER, firmwareType: "betaflight" }, flightMode: "ACRO", liveOutputs: 4, params: new Map([["BF_FS_PROCEDURE", 0]]) });
     expect(labels("modes")).toMatchObject({ state: "ready", facts: [{ label: "currentMode", value: "ACRO" }] });
     expect(labels("outputs").facts).toEqual([{ label: "liveOutputs", value: 4 }]);
+    expect(labels("outputs").state).toBe("ready");
+    expect(card("outputs", { info: { ...COPTER, firmwareType: "inav" }, liveOutputs: 0, params: new Map() }).state).toBe("unknown");
     expect(labels("safety").facts.map((f) => f.label)).not.toContain("lowBattery");
     expect(labels("safety").facts).toContainEqual(expect.objectContaining({ label: "radioLoss", value: 0, option: "BF_FS_PROCEDURE" }));
   });
@@ -77,6 +85,13 @@ describe("setupReadiness", () => {
     const frame = (id: number) => card("airframe", { info: { ...COPTER, firmwareType: "px4" }, params: new Map([["SYS_AUTOSTART", id]]) }).facts.find((f) => f.label === "frame")?.value;
     expect(frame(4001)).toBe("Generic Quadrotor X");
     expect(frame(99999)).toBe(99999);
+  });
+
+  it("names the flight controller board, and shows the number of one it does not know", () => {
+    const board = (boardId?: number) => card("firmware", { info: { ...COPTER, boardId } }).facts.find((f) => f.label === "board")?.value;
+    expect(board(50)).toMatch(/[a-z]/i);
+    expect(board(64999)).toBe(64999);
+    expect(board(0)).toBeNull();
   });
 
   it("marks the page that deals with each problem, among those the vehicle has", () => {

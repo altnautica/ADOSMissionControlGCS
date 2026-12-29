@@ -20,6 +20,7 @@ import { useCanMonitorStore } from "@/stores/can-monitor-store";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { useClockTick } from "@/lib/agent/freshness";
+import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { getCanIdHint } from "@/lib/can/known-ids";
@@ -63,6 +64,7 @@ export function CanMonitorPanel() {
   const totalFrames = useCanMonitorStore((s) => s.totalFrames);
   const fps = useCanMonitorStore((s) => s.framesPerSecond);
   const lastTallyAt = useCanMonitorStore((s) => s._lastTallyAt);
+  const sinceTally = useCanMonitorStore((s) => s._countSinceTally);
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const { toast } = useToast();
   const t = useTranslations("fcToasts.can");
@@ -76,9 +78,12 @@ export function CanMonitorPanel() {
 
   // The rate is recomputed only when a frame arrives; once frames stop, the
   // last rate would stay on screen forever. Re-evaluate on the shared clock
-  // and show 0 after two seconds without a tally.
+  // and show 0 after two seconds without a tally. Until the first full second
+  // is counted there is no rate to show.
   useClockTick();
-  const liveFps = Date.now() - lastTallyAt > 2000 ? 0 : fps;
+  const silent = Date.now() - lastTallyAt > 2000;
+  const counted = enabled && (silent || totalFrames > sinceTally);
+  const liveFps = !counted ? "—" : silent ? 0 : fps;
 
   // ArduPilot emits CAN_FRAME only while a GCS has forwarding enabled on a
   // bus, so Start asks the FC for it and Capturing is shown only after the
@@ -191,24 +196,21 @@ export function CanMonitorPanel() {
   }, [idCounts, version]);
 
   const demo = isDemoMode();
+  const showNodes = demo && nodeSummaries.length > 0;
+  const hasSide = showNodes || topIds.length > 0;
 
   return (
-    <div className="p-4 max-w-5xl space-y-4">
+    <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-text-primary">{tl("canBusMonitor")}</h2>
         <div className="flex items-center gap-2">
-          <button
-            onClick={clear}
-            disabled={!enabled || totalFrames === 0}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs border border-border-default rounded hover:border-status-error hover:text-status-error text-text-secondary transition-colors disabled:opacity-30"
-            title={tl("clearFrames")}
-          >
-            <Trash2 size={12} />
+          <Button variant="secondary" size="sm" icon={<Trash2 size={12} />} onClick={clear} disabled={!enabled || totalFrames === 0} title={tl("clearFrames")}>
             {tl("clear")}
-          </button>
+          </Button>
           {!demo && (
             <div className="w-24">
               <Select
+                compact
                 value={bus}
                 onChange={setBus}
                 disabled={enabled || starting}
@@ -216,19 +218,16 @@ export function CanMonitorPanel() {
               />
             </div>
           )}
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Power size={12} />}
             onClick={toggleCapture}
             disabled={starting}
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1 text-xs rounded transition-colors disabled:opacity-50",
-              enabled
-                ? "bg-status-success/20 text-status-success hover:bg-status-success/30"
-                : "bg-bg-tertiary text-text-secondary hover:bg-bg-secondary",
-            )}
+            className={cn(enabled && "border-transparent! bg-status-success/20! text-status-success!")}
           >
-            <Power size={12} />
             {tl(enabled ? "stop" : starting ? "starting" : "start")}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -257,11 +256,11 @@ export function CanMonitorPanel() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
-        {/* Left column: Nodes + Top IDs */}
-        <div className="lg:col-span-1 space-y-3">
+      <div className={cn("grid grid-cols-1 gap-3", hasSide && "@min-[900px]:grid-cols-[260px_minmax(0,1fr)]")}>
+        {/* Nodes and top IDs: side by side above the table, stacked beside it */}
+        {hasSide && <div className="grid content-start gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))]">
           {/* Detected nodes — demo mode shows the simulated bus topology */}
-          {demo && nodeSummaries.length > 0 && (
+          {showNodes && (
             <div className="border border-border-default rounded-lg p-3 bg-bg-secondary">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-2 flex items-center gap-1.5">
                 <Cpu size={11} />
@@ -274,7 +273,7 @@ export function CanMonitorPanel() {
                     className="flex items-start justify-between gap-2 pb-2 border-b border-border-default last:border-b-0 last:pb-0"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs text-text-primary truncate">{node.name}</p>
+                      <p className="text-xs text-text-primary break-words">{node.name}</p>
                       <p className="text-2xs text-text-tertiary font-mono">
                         {tl("nodeLine", { id: node.nodeId, category: node.category })}
                       </p>
@@ -312,21 +311,21 @@ export function CanMonitorPanel() {
               </div>
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Right column: Frames table */}
-        <div className="lg:col-span-3 border border-border-default rounded-lg bg-bg-secondary overflow-hidden">
+        <div className="min-w-0 border border-border-default rounded-lg bg-bg-secondary overflow-hidden">
           <div className="px-3 py-2 border-b border-border-default">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
               {recentFrames.length > 0 ? tl("recentFramesCount", { count: recentFrames.length }) : tl("recentFrames")}
             </h3>
           </div>
           {!enabled ? (
-            <div className="text-center py-12">
+            <div className="text-center px-4 py-12">
               <p className="text-xs text-text-tertiary">{tl("clickStartToBeginCapturing")}</p>
             </div>
           ) : recentFrames.length === 0 ? (
-            <div className="text-center py-12">
+            <div className="text-center px-4 py-12">
               <p className="text-xs text-text-tertiary">{tl("waitingForCANFrames")}</p>
               <p className="text-2xs text-text-tertiary mt-1">
                 {tl("needsDriver")}
@@ -334,7 +333,7 @@ export function CanMonitorPanel() {
             </div>
           ) : (
             <div className="overflow-x-auto max-h-[480px]">
-              <table className="w-full text-xs">
+              <table className="w-full whitespace-nowrap text-xs">
                 <thead className="sticky top-0 bg-bg-secondary">
                   <tr className="border-b border-border-default text-text-tertiary">
                     <th className="text-left py-1.5 px-3 font-medium">{tl("time")}</th>

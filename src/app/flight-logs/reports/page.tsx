@@ -82,13 +82,11 @@ export default function ReportsPage() {
           <Card state="empty" emptyText={t("reportsNoFlights")} className="h-48" />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 @min-[900px]:grid-cols-4">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
               <Stat label={tr("totalFlights")} value={kpis.totalFlights} />
               <Stat label={tr("totalHours")} value={kpis.totalHours.toFixed(1)} unit="h" />
               <Stat label={tr("totalDistance")} value={distance.value} unit={distance.unit} />
               <Stat label={tr("avgBattery")} value={kpis.avgBatteryUsed?.toFixed(0)} unit="%" />
-            </div>
-            <div className="grid grid-cols-3 gap-3">
               <Stat label={tr("avgDuration")} value={kpis.avgDurationMin?.toFixed(1)} unit="min" />
               <Stat label={tr("avgDistance")} value={avgDistance.value} unit={avgDistance.unit} />
               <Stat label={tr("avgMaxAlt")} value={avgMaxAlt.value} unit={avgMaxAlt.unit} />

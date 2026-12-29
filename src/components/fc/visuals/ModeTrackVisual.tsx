@@ -56,12 +56,12 @@ export function ModeTrack({ ranges, channel }: { ranges: readonly ModeRange[]; c
           className="group"
         >
           <rect x={X - 12} y={y(r.from) + 1} width={24} height={Math.max(2, y(r.to) - y(r.from) - 2)} rx={4} className="fill-border-strong group-data-[on=true]:fill-accent-primary" />
-          <rect x={X + 22} y={y(r.from) + 3} width={280} height={Math.max(2, y(r.to) - y(r.from) - 6)} rx={6} className="fill-bg-tertiary/60 stroke-transparent group-data-[on=true]:fill-accent-primary/15 group-data-[on=true]:stroke-accent-primary" />
+          <rect x={X + 22} y={y(r.from) + 1} width={280} height={Math.max(2, y(r.to) - y(r.from) - 2)} rx={6} className="fill-bg-tertiary/60 stroke-transparent group-data-[on=true]:fill-accent-primary/15 group-data-[on=true]:stroke-accent-primary" />
           <Label x={X + 34} y={(y(r.from) + y(r.to)) / 2} anchor="start" tone="ink" size={13} bold>{r.label}</Label>
-          <Label x={X - 20} y={y(r.from)} anchor="end" size={9}>{r.from}</Label>
+          <Label x={X - 20} y={y(r.from)} anchor="end">{r.from}</Label>
         </g>
       ))}
-      <Label x={X - 20} y={y(2000)} anchor="end" size={9}>2000</Label>
+      <Label x={X - 20} y={y(2000)} anchor="end">2000</Label>
       <g ref={needle} style={{ display: "none" }}>
         <path d={`M${X - 16} 0h32`} className="stroke-text-primary" strokeWidth={3} strokeLinecap="round" />
       </g>

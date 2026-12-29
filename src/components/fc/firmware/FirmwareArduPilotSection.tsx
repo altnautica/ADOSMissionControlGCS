@@ -107,7 +107,7 @@ export function FirmwareArduPilotSection({
           <Zap size={14} />
           {tr("firmwareVersion")}
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-2">
           <Select
             label={tr("vehicleType")}
             value={selectedVehicleType}

@@ -90,7 +90,7 @@ export function FirmwareApPeriphFirmwareCard({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-2">
         <div className="space-y-1">
           <label className="text-2xs text-text-tertiary flex items-center gap-1.5">
             <HardDrive size={10} />

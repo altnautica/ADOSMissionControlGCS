@@ -23,9 +23,11 @@ import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
 import { XYZ_COLORS } from "@/lib/theme/chart-palette";
 import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
 import { useTelemetryStore } from "@/stores/telemetry-store";
-import { imuSampleFromScaled, type ImuSample } from "./imu-samples";
+import { imuSampleFromMsp, imuSampleFromScaled, mspImuUnits, type ImuSample } from "./imu-samples";
 
-const SOURCES = ["gyro", "accel", "mag", "vibration", "ekf"] as const;
+/** All that Betaflight and iNav (MSP links) have: no vibration, no estimator. */
+const MSP_SOURCES = ["gyro", "accel", "mag"] as const;
+const SOURCES = [...MSP_SOURCES, "vibration", "ekf"] as const;
 type Source = (typeof SOURCES)[number];
 /** Sources drawn from the IMU stream, one chart per axis. */
 const IMU = {
@@ -47,7 +49,9 @@ export function SensorGraphsPage() {
   const tNav = useTranslations("fcNav");
   const protocol = useDroneManager(selectSelectedProtocol);
   const { supports } = useFirmwareCapabilities();
-  const [source, setSource] = useState<Source>("gyro");
+  const sources: readonly Source[] = protocol?.facets.msp ? MSP_SOURCES : SOURCES;
+  const [picked, setSource] = useState<Source>("gyro");
+  const source = sources.includes(picked) ? picked : "gyro";
   const [seconds, setSeconds] = useState(15);
   const [frozen, setFrozen] = useState(false);
   const [imu, setImu] = useState(0);
@@ -56,16 +60,20 @@ export function SensorGraphsPage() {
   // One series per IMU (SCALED_IMU, _IMU2, _IMU3): each has its own bias, so
   // mixing them draws a saw-tooth that reads as vibration.
   const samples = useRef(new Map<number, ImuSample[]>());
+  const mspFirmware = protocol?.facets.msp && protocol.getVehicleInfo()?.firmwareType;
   useEffect(() => {
     const byImu = new Map<number, ImuSample[]>();
     samples.current = byImu;
-    return protocol?.onScaledImu?.((data) => {
-      const series = byImu.get(data.imu) ?? [];
-      byImu.set(data.imu, series);
-      series.push(imuSampleFromScaled(data));
+    const keep = (id: number, sample: ImuSample) => {
+      const series = byImu.get(id) ?? [];
+      byImu.set(id, series);
+      series.push(sample);
       if (series.length > MAX_SAMPLES) series.splice(0, series.length - MAX_SAMPLES);
-    });
-  }, [protocol]);
+    };
+    // MAVLink's RAW_IMU repeats the first scaled one, so only MSP links use the raw feed.
+    if (mspFirmware) return protocol?.onRawImu?.((data) => keep(0, imuSampleFromMsp(data, mspFirmware)));
+    return protocol?.onScaledImu?.((data) => keep(data.imu, imuSampleFromScaled(data)));
+  }, [protocol, mspFirmware]);
 
   // Frozen keeps the moment drawn; samples go on arriving behind it.
   useEffect(() => {
@@ -86,8 +94,10 @@ export function SensorGraphsPage() {
       return { charts: readings.length < 2 ? [] : [[line("x", "vibrationX"), line("y", "vibrationY"), line("z", "vibrationZ")]], imus: [] };
     }
     const series = shown(samples.current.get(found.includes(imu) ? imu : found[0]) ?? [], (s) => s.timestamp);
-    if (series.length >= 2) {
-      const { axes } = IMU[source];
+    const { axes } = IMU[source];
+    // A board without the sensor fills its fields with zeros; only a rate can really be zero on every axis.
+    const measured = source === "gyro" || series.some((s) => AXES.some((axis) => s[axes[axis]] !== 0));
+    if (series.length >= 2 && measured) {
       return {
         imus: found,
         charts: AXES.map((axis) => [{ label: axis.toUpperCase(), color: XYZ_COLORS[axis], data: series.map((s): LivePoint => ({ t: s.timestamp, v: s[axes[axis]] })) }]),
@@ -128,7 +138,7 @@ export function SensorGraphsPage() {
       }
     >
       <div className="flex flex-1 flex-col gap-3">
-        <SegmentedControl ariaLabel={t("whichSensor")} value={source} options={SOURCES.map((value) => ({ value, label: t(`source.${value}`) }))} onChange={setSource} className="self-start" />
+        <SegmentedControl ariaLabel={t("whichSensor")} value={source} options={sources.map((value) => ({ value, label: t(`source.${value}`) }))} onChange={setSource} className="self-start" />
         {source === "ekf" ? (
           <Card title={t("source.ekf")} className="h-auto flex-1"><EkfStatusBars /></Card>
         ) : charts.length === 0 ? (
@@ -141,7 +151,7 @@ export function SensorGraphsPage() {
               <div key={series[0].label} className="flex min-h-32 flex-1 flex-col rounded-lg border border-border-default bg-bg-secondary p-3">
                 <LiveChart
                   series={series}
-                  unit={source === "vibration" ? "m/s²" : IMU[source].unit}
+                  unit={source === "vibration" ? "m/s²" : (mspFirmware ? mspImuUnits(mspFirmware)[source] : undefined) ?? IMU[source].unit}
                   min={source === "vibration" ? 0 : undefined}
                   marks={source === "vibration" ? VIBRATION_MARKS : undefined}
                 />

@@ -8,11 +8,10 @@
  */
 
 import { useTranslations } from "next-intl";
+import { liveOutputs } from "@/components/fc/visuals/live";
 import { Card } from "@/components/ui/card";
 import { useClockTick } from "@/lib/agent/freshness";
-import { isFresh } from "@/lib/telemetry/freshness";
 import { useThrottledTelemetryVersion } from "@/hooks/use-throttled-telemetry-version";
-import { useTelemetryStore } from "@/stores/telemetry-store";
 
 const MIN_US = 1000;
 const MAX_US = 2000;
@@ -21,10 +20,9 @@ export function OutputBars() {
   const t = useTranslations("nodeHome.outputs");
   useThrottledTelemetryVersion();
   useClockTick();
-  const latest = useTelemetryStore.getState().servoOutput.latest();
-  const live = latest && isFresh(latest.timestamp, Date.now()) ? latest : undefined;
+  // The first bank only: the numbers below count from its first output.
   // An output the controller does not drive reports 0.
-  const driven = (live?.servos ?? []).map((us, i) => ({ us, n: i + 1 })).filter((o) => o.us > 0);
+  const driven = (liveOutputs(0)?.servos ?? []).map((us, i) => ({ us, n: i + 1 })).filter((o) => o.us > 0);
   return (
     <Card title={t("title")} state={driven.length === 0 ? "empty" : "ready"} emptyText={t("empty")}>
       <ul className="flex flex-col gap-1.5">

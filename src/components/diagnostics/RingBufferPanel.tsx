@@ -76,7 +76,7 @@ export function RingBufferPanel() {
   return (
     <div className={LIST_BOX}>
       <table className={LIST_TABLE}>
-        <thead><tr><th>{t("buffer")}</th><th className="text-right!">{t("held")}</th><th className="text-right!">{t("room")}</th><th className="w-1/2">{t("fill")}</th></tr></thead>
+        <thead><tr><th>{t("buffer")}</th><th className="text-right! whitespace-nowrap">{t("held")}</th><th className="text-right! whitespace-nowrap">{t("room")}</th><th className="w-1/2">{t("fill")}</th></tr></thead>
         <tbody>
           {sorted.map(({ name, length, capacity, fillPct }) => (
             <tr key={name}>

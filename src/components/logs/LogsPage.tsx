@@ -22,7 +22,7 @@ import { summarizeDataflashOffThread, type DataflashSummary } from "@/lib/datafl
 import { selectSelectedDrone, useDroneManager } from "@/stores/drone-manager";
 import { FlightCharts } from "./FlightCharts";
 
-const GpsTrackMap = dynamic(() => import("./GpsTrackMap").then((m) => m.GpsTrackMap), { ssr: false });
+const GpsTrackMap = dynamic(() => import("./GpsTrackMap").then((m) => m.GpsTrackMap), { ssr: false, loading: () => <Card state="loading" /> });
 
 /** Web tools that read the log each firmware writes. */
 const ARDUPILOT = [

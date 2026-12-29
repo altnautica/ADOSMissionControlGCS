@@ -64,11 +64,11 @@ export function GpsVisual({ values }: FcVisualProps) {
         {antennas.map((a) => (
           <g key={a.n} transform={`translate(${Math.max(-1, Math.min(1, a.x / REACH_M)) * 60} ${-Math.max(-1, Math.min(1, a.y / REACH_M)) * 66})`}>
             <circle r={11} className="fill-accent-primary/25 stroke-accent-primary" strokeWidth={1.5} />
-            <Label x={0} y={1} tone="ink" size={11} bold>{a.n}</Label>
+            <Label x={0} y={1} tone="ink" bold>{a.n}</Label>
           </g>
         ))}
       </g>
-      <Label x={300} y={226} tone="ink" size={12}>
+      <Label x={300} y={226} tone="ink">
         {t("offset", { x: (antennas[0].y * 100).toFixed(0), y: (antennas[0].x * 100).toFixed(0) })}
       </Label>
       <Label x={300} y={246}>{t("antenna")}</Label>

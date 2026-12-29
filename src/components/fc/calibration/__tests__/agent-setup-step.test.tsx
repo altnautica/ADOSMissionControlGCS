@@ -3,7 +3,8 @@
  *
  * A calibration panel on an agent-connected drone runs its step through the
  * setup engine's single-step route; with no engine (direct-serial FC) or a
- * step the FC's wizard does not have, the MAVLink panel renders unchanged.
+ * step the FC's wizard does not have, or a vehicle the engine refuses, the
+ * MAVLink panel renders unchanged.
  */
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -11,7 +12,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
 
 import { AgentSetupStep } from "../AgentSetupStep";
-import { useFcSetup } from "@/lib/fc-setup/use-fc-setup";
+import { fetchSetupStatus } from "@/lib/fc-setup/client";
+import { useFcSetup, type FcSetupController } from "@/lib/fc-setup/use-fc-setup";
 import { demoSetupTransport, resetDemoSetup } from "@/mock/mock-fc-setup";
 import { useDroneStore } from "@/stores/drone-store";
 
@@ -60,6 +62,20 @@ describe("AgentSetupStep", () => {
     await screen.findByTestId("agent-setup-run-accel");
     expect(screen.queryByTestId("mavlink-accel")).toBeNull();
     expect(screen.getByTestId("mavlink-no_such_step")).toBeTruthy();
+  });
+
+  it("keeps the MAVLink panel for a vehicle the engine refuses to set up", async () => {
+    const status = await fetchSetupStatus(transport);
+    for (const w of status.wizards) w.blockers = ["setup.blocker.unsupported_firmware"];
+    render(
+      <IntlWrapper>
+        <AgentSetupStep setup={{ status, busy: null } as FcSetupController} wizard="ground" step="accel">
+          <div data-testid="mavlink-accel" />
+        </AgentSetupStep>
+      </IntlWrapper>,
+    );
+    expect(screen.getByTestId("mavlink-accel")).toBeTruthy();
+    expect(screen.queryByTestId("agent-setup-run-accel")).toBeNull();
   });
 
   it("runs the step through the agent route instead of MAVLink", async () => {

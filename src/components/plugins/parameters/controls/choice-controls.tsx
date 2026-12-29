@@ -103,7 +103,7 @@ function OptionGrid({ props, columns, render }: {
           disabled={props.disabled}
           onClick={() => pick(String(option.value))}
           className={cn(
-            "focus-ring min-w-0 rounded-md border p-2 text-left transition-colors duration-press",
+            "focus-ring flex min-w-0 flex-col items-stretch justify-start rounded-md border p-2 text-left transition-colors duration-press",
             i === at ? "border-accent-primary bg-accent-primary/10" : "border-border-default hover:border-border-strong",
             props.disabled ? "cursor-not-allowed" : "cursor-pointer",
           )}

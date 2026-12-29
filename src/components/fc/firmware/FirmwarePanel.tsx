@@ -110,7 +110,7 @@ export function FirmwarePanel() {
           firmwareType={fw.drone?.vehicleInfo.firmwareType}
         />
 
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="@container flex min-w-0 flex-col gap-3">
           {/* Flight-controller stacks: stepped Connect -> Select -> Confirm -> Flash wizard */}
           {isFc && <FirmwareFcWizard fw={fw} />}
 

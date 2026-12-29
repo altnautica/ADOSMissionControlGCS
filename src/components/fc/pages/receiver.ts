@@ -42,7 +42,7 @@ export const receiverPage: FcPageSpec = {
       fields: numbered(1, 16, (n) => ["OPTION", "MIN", "TRIM", "MAX", "DZ", "REVERSED"].map((c) => `RC${n}_${c}`)),
       table: {
         parse: /^RC(?<row>\d+)_(?<col>[A-Z]+)$/, row: "channelN",
-        columns: [{ col: "OPTION", label: "switchFunction" }, ...channelColumns, { col: "REVERSED", label: "reversed" }],
+        columns: [{ col: "OPTION", label: "switchFunction", wide: true }, ...channelColumns, { col: "REVERSED", label: "reversed" }],
       },
     },
 

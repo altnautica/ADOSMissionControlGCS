@@ -133,7 +133,7 @@ export function DiagnosticsSection({ client = null }: DiagnosticsSectionProps) {
   }, [expanded]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Card title={t("title")}>
         <div className="grid grid-cols-3 gap-3">
           <Gauge label={t("framesPerSec")} value={String(counters.fps)} testId="diagnostics-fps" />

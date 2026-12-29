@@ -88,26 +88,31 @@ export function LiveChart({ series, unit = "", digits = 1, min, max, marks = [],
             <span className="font-mono text-xs tabular-nums text-text-primary">{named(line.data.at(-1)?.v)}</span>
           </span>
         ))}
-        {drawn && <span className="ml-auto tabular-nums">{t("seconds", { s: Math.round(drawn.seconds) })}</span>}
       </div>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-md bg-bg-tertiary/50">
-        {drawn ? (
-          <>
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={series.map((line) => `${line.label} ${named(line.data.at(-1)?.v)}`).join(", ")} className="absolute inset-0 h-full w-full">
-              {marks.filter(({ value }) => value >= drawn.low && value <= drawn.high).map(({ value, tone }) => (
-                <path key={value} d={`M0 ${drawn.y(value)}H${W}`} stroke={tone ? TONES[tone] : CHART_GRID} strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
-              ))}
-              {drawn.paths.map((path, i) => (
-                <path key={series[i].label} d={path} fill="none" stroke={series[i].color} strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-              ))}
-            </svg>
-            <span className="absolute left-1.5 top-0.5 font-mono text-2xs text-text-tertiary">{drawn.high.toFixed(digits)}</span>
-            <span className="absolute bottom-0.5 left-1.5 font-mono text-2xs text-text-tertiary">{drawn.low.toFixed(digits)}</span>
-          </>
-        ) : (
-          <span className="absolute inset-0 grid place-items-center text-xs text-text-tertiary">{t("waiting")}</span>
-        )}
-      </div>
+      {drawn ? (
+        <div className="flex min-h-0 flex-1 gap-1.5">
+          <div className="flex min-w-9 flex-col justify-between pb-4 text-right font-mono text-2xs tabular-nums text-text-tertiary">
+            <span>{drawn.high.toFixed(digits)}</span>
+            <span>{drawn.low.toFixed(digits)}</span>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-md bg-bg-tertiary/50">
+              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={series.map((line) => `${line.label} ${named(line.data.at(-1)?.v)}`).join(", ")} className="absolute inset-0 h-full w-full">
+                {marks.filter(({ value }) => value >= drawn.low && value <= drawn.high).map(({ value, tone }) => (
+                  <path key={value} d={`M0 ${drawn.y(value)}H${W}`} stroke={tone ? TONES[tone] : CHART_GRID} strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
+                ))}
+                {drawn.paths.map((path, i) => (
+                  <path key={series[i].label} d={path} fill="none" stroke={series[i].color} strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                ))}
+              </svg>
+            </div>
+            {/* The time the plot spans, on a line of its own so that it covers no data. */}
+            <span className="h-4 shrink-0 text-2xs leading-4 tabular-nums text-text-tertiary">{t("seconds", { s: Math.round(drawn.seconds) })}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="grid min-h-0 flex-1 place-items-center rounded-md bg-bg-tertiary/50 text-xs text-text-tertiary">{t("waiting")}</div>
+      )}
     </div>
   );
 }

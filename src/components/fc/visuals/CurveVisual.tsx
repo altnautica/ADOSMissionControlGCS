@@ -19,7 +19,8 @@ import { Label, VisualFrame, firstOf } from "./VisualFrame";
 export interface PlotCurve {
   id: string;
   f: (x: number) => number;
-  tone?: "accent" | "muted" | "warn";
+  tone?: "accent" | "muted" | "ink" | "warn";
+  dashed?: boolean;
   /** Named in a key above the plot. */
   name?: string;
 }
@@ -30,8 +31,10 @@ export interface PlotMark {
   tone?: "ink" | "warn" | "crit";
 }
 
-const BOX: PlotBox = { x: 44, y: 22, w: 340, h: 218 };
-const STROKE = { accent: "stroke-accent-primary", muted: "stroke-text-tertiary", warn: "stroke-status-warning" };
+const BOX: PlotBox = { x: 44, y: 46, w: 340, h: 196 };
+/** Room for the name of a curve in the key above the plot. */
+const KEY_STEP = 128;
+const STROKE = { accent: "stroke-accent-primary", muted: "stroke-text-tertiary", ink: "stroke-text-primary", warn: "stroke-status-warning" };
 const MARK = { ink: "stroke-text-secondary", warn: "stroke-status-warning", crit: "stroke-status-error" };
 
 export function CurvePlot({ label, domain, xLabel, yLabel, curves, marks = [], livePoint }: {
@@ -56,6 +59,7 @@ export function CurvePlot({ label, domain, xLabel, yLabel, curves, marks = [], l
       dot.current?.setAttribute("transform", `translate(${px} ${py})`);
     }
   });
+  const placed = marks.flatMap((m, i) => (m.x < domain.x[0] || m.x > domain.x[1] ? [] : [{ ...m, i, at: project(BOX, domain, m.x, 0)[0] }]));
   return (
     <VisualFrame label={label} note={livePoint ? note : undefined}>
       {ticks(domain.y).map((v) => {
@@ -63,39 +67,39 @@ export function CurvePlot({ label, domain, xLabel, yLabel, curves, marks = [], l
         return (
           <g key={`y${v}`}>
             <line x1={BOX.x} x2={BOX.x + BOX.w} y1={y} y2={y} className="stroke-border-default" />
-            <Label x={BOX.x - 6} y={y} anchor="end" size={10}>{v}</Label>
+            <Label x={BOX.x - 12} y={y} anchor="end">{v}</Label>
           </g>
         );
       })}
       {ticks(domain.x, 5).map((v) => {
         const [x] = project(BOX, domain, v, domain.y[0]);
-        return <Label key={`x${v}`} x={x} y={BOX.y + BOX.h + 12} size={10}>{v}</Label>;
+        return <Label key={`x${v}`} x={x} y={BOX.y + BOX.h + 16}>{v}</Label>;
       })}
       <path d={`M${BOX.x} ${BOX.y}V${BOX.y + BOX.h}H${BOX.x + BOX.w}`} className="fill-none stroke-border-strong" />
-      {marks.map((m, i) => {
-        if (m.x < domain.x[0] || m.x > domain.x[1]) return null;
-        const [x] = project(BOX, domain, m.x, 0);
-        const right = x > BOX.x + BOX.w * 0.7;
+      {placed.map(({ label: name, tone = "ink", i, at }) => (
+        <line key={`${name}${i}`} x1={at} x2={at} y1={BOX.y} y2={BOX.y + BOX.h} className={MARK[tone]} strokeDasharray="4 4" />
+      ))}
+      {curves.map((c) => (
+        <path key={c.id} d={curvePath(BOX, domain, c.f)} className={`fill-none ${STROKE[c.tone ?? "accent"]}`} strokeWidth={2.5} strokeLinejoin="round" strokeDasharray={c.dashed ? "6 5" : undefined} />
+      ))}
+      {placed.map(({ label: name, tone = "ink", i, at }) => {
+        // Curves rise to the right, so names there stand at the foot of the plot.
+        const right = at > BOX.x + BOX.w * 0.7;
+        const down = 10 + (i % 3) * 15;
         return (
-          <g key={`${m.label}${i}`}>
-            <line x1={x} x2={x} y1={BOX.y} y2={BOX.y + BOX.h} className={MARK[m.tone ?? "ink"]} strokeDasharray="4 4" />
-            <Label x={x + (right ? -5 : 5)} y={BOX.y + 8 + (i % 3) * 14} anchor={right ? "end" : "start"} tone={m.tone ?? "ink"} size={10}>{m.label}</Label>
-          </g>
+          <Label key={`${name}${i}`} x={at + (right ? -5 : 5)} y={right ? BOX.y + BOX.h - down : BOX.y + down} anchor={right ? "end" : "start"} tone={tone} outlined>{name}</Label>
         );
       })}
-      {curves.map((c) => (
-        <path key={c.id} d={curvePath(BOX, domain, c.f)} className={`fill-none ${STROKE[c.tone ?? "accent"]}`} strokeWidth={2.5} strokeLinejoin="round" />
-      ))}
       <g ref={dot} style={{ display: "none" }}>
         <circle r={9} className="fill-text-primary/20" />
         <circle r={4.5} className="fill-text-primary" />
       </g>
-      <Label x={BOX.x + BOX.w / 2} y={BOX.y + BOX.h + 32}>{xLabel}</Label>
-      <Label x={BOX.x} y={9} anchor="start">{yLabel}</Label>
-      {curves.filter((c) => c.name).toReversed().map((c, i) => (
-        <g key={c.id} transform={`translate(${BOX.x + BOX.w - 88 * (i + 1)} 9)`}>
-          <path d="M0 0h14" className={STROKE[c.tone ?? "accent"]} strokeWidth={3} />
-          <Label x={19} y={0} anchor="start" size={10}>{c.name}</Label>
+      <Label x={BOX.x + BOX.w / 2} y={BOX.y + BOX.h + 34}>{xLabel}</Label>
+      <Label x={BOX.x} y={BOX.y - 14} anchor="start">{yLabel}</Label>
+      {curves.filter((c) => c.name).map((c, i) => (
+        <g key={c.id} transform={`translate(${8 + KEY_STEP * i} 9)`}>
+          <path d="M0 0h14" className={STROKE[c.tone ?? "accent"]} strokeWidth={3} strokeDasharray={c.dashed ? "4 3" : undefined} />
+          <Label x={19} y={0} anchor="start">{c.name}</Label>
         </g>
       ))}
     </VisualFrame>

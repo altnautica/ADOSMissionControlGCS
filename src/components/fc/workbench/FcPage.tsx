@@ -82,21 +82,22 @@ export function FcPage({ id, title, help, actions, visual, children, below, load
             {refresh && <Button variant="secondary" size="sm" onClick={refresh}>{t("retry")}</Button>}
           </div>
         )}
-        {absent ? <NothingHere /> : visual ? (
-          <div className={cn("grid content-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]", !below && "flex-1")}>
-            <div className="min-w-0">
-              {/* A drawing needs the height for its text; a list (`data-list`) is as tall as its rows. */}
-              <Card
-                className="h-auto! max-h-[420px] min-h-[320px] has-[[data-list]]:min-h-0 @min-[980px]:sticky @min-[980px]:top-4 @min-[980px]:aspect-[4/3] @min-[980px]:max-h-[70dvh] @min-[980px]:w-full @min-[980px]:has-[[data-list]]:aspect-auto"
-                bodyClassName="grid overflow-hidden @min-[980px]:overflow-y-auto"
-              >
-                {visual}
-              </Card>
-            </div>
-            <div className="@container min-w-0">{children}</div>
+        {absent ? <NothingHere /> : (
+          <div className={visual ? cn("grid content-start gap-3 @min-[980px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]", !below && "flex-1") : "flex flex-1 flex-col"}>
+            {visual && (
+              <div className="min-w-0">
+                {/* A drawing needs the height for its text; a list (`data-list`) is as tall as its rows. */}
+                <Card
+                  className="h-auto! max-h-[420px] min-h-[320px] has-[[data-list]]:min-h-0 @min-[980px]:sticky @min-[980px]:top-4 @min-[980px]:aspect-[4/3] @min-[980px]:max-h-[70dvh] @min-[980px]:w-full @min-[980px]:has-[[data-list]]:aspect-auto"
+                  bodyClassName="grid overflow-hidden @min-[980px]:overflow-y-auto"
+                >
+                  <WhileLoading>{visual}</WhileLoading>
+                </Card>
+              </div>
+            )}
+            {/* The same element with and without a drawing, so the controls keep focus and state when an edit brings it. */}
+            <div className={cn("@container min-w-0", !visual && "flex flex-1 flex-col")}>{children}</div>
           </div>
-        ) : (
-          <div className="@container flex min-w-0 flex-1 flex-col">{children}</div>
         )}
         {below && !absent && <div className="flex flex-col gap-3">{below}</div>}
       </div>
@@ -131,11 +132,22 @@ const COLUMNS = [
  */
 export function FcGroups({ count, children }: { count: number; children: ReactNode }) {
   // Padding, not a margin: a margin at the foot of a column is dropped, and
-  // the card there would touch whatever comes under the columns.
+  // columns of unequal cards would lose their gap. The last one is taken back,
+  // so the gap under the group is its parent's.
   return (
-    <div className={cn("columns-1 gap-3", COLUMNS[Math.min(count, 3) - 1])}>
-      {Children.toArray(children).map((card, i) => <div key={i} className="break-inside-avoid pb-3">{card}</div>)}
+    <div className={cn("-mb-3 columns-1 gap-3", COLUMNS[Math.min(count, 3) - 1])}>
+      {Children.toArray(children).map((card, i) => <div key={i} className="break-inside-avoid pb-3 empty:hidden">{card}</div>)}
     </div>
+  );
+}
+
+/** A soft block in place of a drawing or a card's content until its code is there. */
+export function WhileLoading({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {children}
+      <div aria-hidden className="hidden min-h-24 animate-pulse rounded-md bg-bg-tertiary/50 only:block" />
+    </>
   );
 }
 

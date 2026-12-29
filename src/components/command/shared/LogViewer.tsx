@@ -331,6 +331,7 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
   return (
     <Card
       title={t("logs")}
+      className="@container"
       padding={false}
       trailing={
         <>
@@ -341,7 +342,7 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
             </span>
           ) : (
             snapshotAt !== null && (
-              <span className="hidden text-2xs text-text-tertiary sm:inline">
+              <span className="hidden text-2xs text-text-tertiary @min-[520px]:inline">
                 {t("logsSnapshotAge", { age: getFreshness(snapshotAt).label })}
               </span>
             )
@@ -426,8 +427,10 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
                 >
                   <span className="text-text-tertiary shrink-0">{formatLogTime(entry.timestamp)}</span>
                   <span className={cn("shrink-0 w-[52px] uppercase", levelColors[entry.level])}>{entry.level}</span>
-                  <span className="text-text-tertiary shrink-0">[{entry.service}]</span>
-                  <span className="text-text-secondary">{entry.message}</span>
+                  {/* One run of text, so a long message wraps under the name. */}
+                  <span className="min-w-0 break-words text-text-secondary">
+                    <span className="text-text-tertiary">[{entry.service}]</span> {entry.message}
+                  </span>
                 </div>
               );
             })}

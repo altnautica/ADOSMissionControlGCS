@@ -20,7 +20,7 @@ export function RadioStatusCard() {
     return percent === null ? null : Math.round(percent);
   };
   return (
-    <Card title={t("title")} help={t("help")} state={radio ? "ready" : "empty"} emptyText={t("none")} className="mb-3 h-auto" bodyClassName="@container">
+    <Card title={t("title")} help={t("help")} state={radio ? "ready" : "empty"} emptyText={t("none")} className="h-auto" bodyClassName="@container">
       {radio && (
         <div className="grid gap-x-8 @min-[480px]:grid-cols-2 @min-[900px]:grid-cols-4">
           <StatRow label={t("signalHere")} value={share(radio.rssi)} unit="%" />

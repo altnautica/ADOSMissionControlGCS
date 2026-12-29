@@ -195,19 +195,22 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
       <CardPairs>
         <AccessPointCard ap={ap} lastError={fleetRouter.restarting ? null : lastError} onSave={saveAp} />
 
-        {fleetRouter.supported && <FleetRouterCard router={fleetRouter.router} onSave={saveRouter} />}
+        {/* Short cards beside a tall one: stacked, each at its own height. */}
+        <div className="flex flex-col gap-3 [&>*]:h-auto">
+          {fleetRouter.supported && <FleetRouterCard router={fleetRouter.router} onSave={saveRouter} />}
 
-        <WifiClientCard
-          wifiClient={network?.wifi_client}
-          onScan={() => setScanOpen(true)}
-          onLeave={() => setLeaveWifiConfirmOpen(true)}
-        />
+          <WifiClientCard
+            wifiClient={network?.wifi_client}
+            onScan={() => setScanOpen(true)}
+            onLeave={() => setLeaveWifiConfirmOpen(true)}
+          />
 
-        <EthernetSection
-          ethernet={network?.ethernet}
-          ethernetConfig={ethernetConfig}
-          onConfigure={() => setEthernetOpen(true)}
-        />
+          <EthernetSection
+            ethernet={network?.ethernet}
+            ethernetConfig={ethernetConfig}
+            onConfigure={() => setEthernetOpen(true)}
+          />
+        </div>
 
         <CellularSection modem={modem} onOpenSettings={() => openAgentPage("cellular")} />
 

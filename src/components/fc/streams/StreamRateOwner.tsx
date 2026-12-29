@@ -17,7 +17,7 @@ export function StreamRateOwner() {
   const managed = useSettingsStore((s) => s.gcsManagesTelemetryRates);
   const setManaged = useSettingsStore((s) => s.setGcsManagesTelemetryRates);
   return (
-    <Card title={t("title")} help={t("help")} className="mb-3 h-auto">
+    <Card title={t("title")} help={t("help")} className="h-auto">
       <Toggle label={t("managed")} checked={managed} onChange={setManaged} />
     </Card>
   );

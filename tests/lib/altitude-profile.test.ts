@@ -59,7 +59,13 @@ describe("altitudeRange", () => {
     expect(maxAlt).toBe(165);
   });
 
-  it("floors the minimum at zero", () => {
+  it("covers heights below zero", () => {
+    // span = 100, pad = 15
+    expect(altitudeRange([-60, 40])).toEqual({ minAlt: -75, maxAlt: 55 });
+    expect(altitudeRange([-20, -20])).toEqual({ minAlt: -25, maxAlt: -15 });
+  });
+
+  it("starts at zero when only the padding goes below it", () => {
     const { minAlt } = altitudeRange([5, 10]);
     expect(minAlt).toBe(0);
   });

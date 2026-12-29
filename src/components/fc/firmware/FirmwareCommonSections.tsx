@@ -78,12 +78,12 @@ export function FirmwareStackSelector({
   const t = useTranslations("flashTool.ados");
   const connected = firmwareType && firmwareFamily(firmwareType);
   return (
-    <div className="rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
+    <div className="@container rounded-lg border border-border-default bg-bg-secondary p-3 space-y-3">
       <h2 className="text-ui font-medium text-text-primary">{tm("firmwareStack")}</h2>
       <div
         role="radiogroup"
         aria-label={t("a11y.stackGroupLabel")}
-        className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2"
+        className="grid grid-cols-2 gap-2 @min-[560px]:grid-cols-3"
       >
         {ol(FIRMWARE_STACKS).map(({ id, label, labelKey }) => {
           const isActive = firmwareStack === id;

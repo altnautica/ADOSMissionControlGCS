@@ -116,7 +116,7 @@ export function SpeedRampVisual({ values }: FcVisualProps) {
         return (
           <g key={v}>
             <line x1={BOX.x} x2={BOX.x + BOX.w} y1={y} y2={y} className="stroke-border-default" />
-            <Label x={BOX.x - 6} y={y} anchor="end" size={10}>{v}</Label>
+            <Label x={BOX.x - 6} y={y} anchor="end">{v}</Label>
           </g>
         );
       })}
@@ -131,7 +131,7 @@ export function SpeedRampVisual({ values }: FcVisualProps) {
       {leg(end - stop, stop, "stop")}
       <line ref={line} x1={BOX.x} x2={BOX.x + BOX.w} className="stroke-text-primary" strokeWidth={1.5} strokeDasharray="6 4" style={{ display: "none" }} />
       <Label x={BOX.x} y={14} anchor="start">{t("unit")}</Label>
-      <Label x={BOX.x + BOX.w - 62} y={14} anchor="end">{t("now")}</Label>
+      <Label x={BOX.x + BOX.w - 68} y={14} anchor="end">{t("now")}</Label>
       <Label x={BOX.x + BOX.w} y={14} anchor="end" tone="ink" textRef={now} />
     </VisualFrame>
   );

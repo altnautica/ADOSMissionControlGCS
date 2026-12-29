@@ -78,14 +78,14 @@ describe("a spec page over parameters", () => {
     const before = field.value;
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 
-    fireEvent.change(field, { target: { value: "13.2" } });
+    fireEvent.change(field, { target: { value: "22.4" } });
     expect(row("BATT_LOW_VOLT")).toHaveTextContent(`was ${before} V`);
     expect(screen.getByText("1 change")).toBeInTheDocument();
     await press("Review");
-    expect(within(screen.getByRole("list", { name: "Review" })).getByText("13.2 V")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Review" })).getByText("22.4 V")).toBeInTheDocument();
 
     await press("Save");
-    expect(write.mock.calls).toEqual([["BATT_LOW_VOLT", 13.2]]);
+    expect(write.mock.calls).toEqual([["BATT_LOW_VOLT", 22.4]]);
     // ArduPilot stored the value itself, so nothing is left to do.
     await waitFor(() => expect(row("BATT_LOW_VOLT")).not.toHaveTextContent("was"));
     expect(screen.queryByRole("button", { name: "Write to flash" })).toBeNull();

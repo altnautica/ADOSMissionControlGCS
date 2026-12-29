@@ -248,7 +248,7 @@ export function FrameLogPanel() {
           placeholder={t("filterByNode")}
           value={filters.node}
           onChange={(e) => setFilters((f) => ({ ...f, node: e.target.value }))}
-          className="px-2 py-1 text-2xs bg-bg-tertiary border border-border-default rounded w-24 text-text-primary"
+          className="h-6 px-2 text-2xs bg-bg-tertiary border border-border-default rounded w-24 text-text-primary"
           aria-label={t("filterByNode")}
         />
         <KindChips
@@ -275,7 +275,7 @@ export function FrameLogPanel() {
         </label>
       </div>
 
-      <div className="grid grid-cols-[60px_24px_90px_140px_50px_1fr] gap-x-2 px-2 py-1 text-2xs font-semibold text-text-tertiary border-b border-border-default">
+      <div className="grid grid-cols-[56px_24px_72px_minmax(0,1fr)_32px_minmax(0,1fr)] gap-x-2 px-2 py-1 text-2xs font-semibold text-text-tertiary border-b border-border-default">
         <span>{t("column.time")}</span>
         <span>{t("column.dir")}</span>
         <span>{t("column.canId")}</span>
@@ -314,7 +314,7 @@ export function FrameLogPanel() {
                   <button
                     onClick={() => setExpanded(isOpen ? null : fr)}
                     className={cn(
-                      "grid grid-cols-[60px_24px_90px_140px_50px_1fr] gap-x-2 px-2 py-1 text-2xs font-mono w-full text-left hover:bg-bg-tertiary border-b border-border-default",
+                      "grid grid-cols-[56px_24px_72px_minmax(0,1fr)_32px_minmax(0,1fr)] gap-x-2 px-2 py-1 text-2xs font-mono w-full text-left hover:bg-bg-tertiary border-b border-border-default",
                       fr.error && "text-status-error",
                       !fr.error && fr.decoded.kind === "service" && "text-accent-primary",
                       !fr.error && fr.decoded.kind === "anonymous" && "text-status-warning",
@@ -363,7 +363,7 @@ function KindChips({
           key={o}
           onClick={() => onChange(o)}
           className={cn(
-            "px-1.5 py-0.5 rounded text-2xs border",
+            "h-6 px-1.5 rounded text-2xs border",
             value === o
               ? "border-accent-primary text-accent-primary bg-accent-primary/10"
               : "border-border-default text-text-tertiary hover:bg-bg-tertiary",
@@ -393,7 +393,7 @@ function DirChips({
           key={o}
           onClick={() => onChange(o)}
           className={cn(
-            "px-1.5 py-0.5 rounded text-2xs border",
+            "h-6 px-1.5 rounded text-2xs border",
             value === o
               ? "border-accent-primary text-accent-primary bg-accent-primary/10"
               : "border-border-default text-text-tertiary hover:bg-bg-tertiary",

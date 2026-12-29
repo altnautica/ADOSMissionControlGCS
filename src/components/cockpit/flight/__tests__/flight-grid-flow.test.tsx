@@ -13,6 +13,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { FlightFlowOverlays } from "@/components/cockpit/v2/FlightFlowOverlays";
 import { BannerColumn } from "../BannerColumn";
 import { parsePilotState } from "@/lib/hud/cockpit-frames";
+import { DrawOpBuffer, layoutSectorArc } from "@/lib/hud/layer-layout";
 import { demoPilotWire } from "@/mock/mock-pilot";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { FlightGridContext } from "../flight-context";
@@ -51,15 +52,34 @@ describe("flow overlay column", () => {
 });
 
 describe("no-video placeholder", () => {
-  it("starts below the centre marks (a 200 px box) on a full picture", () => {
-    expect(placeholderTop(800)).toBe(400 + PLACEHOLDER_DROP_PX);
-    expect(placeholderTop(800)).toBeGreaterThan(400 + 100);
+  it("stays right below the centre marks (a 200 px box) when the obstacle arc leaves room", () => {
+    expect(placeholderTop({ w: 1920, h: 1080 })).toBe(540 + PLACEHOLDER_DROP_PX);
   });
+
+  // The embedded screen at 1512, 1280 and 1100 px windows.
+  for (const [w, h] of [[1184, 854], [952, 672], [772, 604]]) {
+    it(`is below the centre marks and clear of the obstacle arc on a ${w} × ${h} picture`, () => {
+      const pictureH = (w * 9) / 16;
+      const ops = new DrawOpBuffer();
+      const rect = { x: 0, y: (h - pictureH) / 2, w, h: pictureH };
+      layoutSectorArc(new Array(72).fill(3), rect, { maxM: 8, nearM: 1 }, ops);
+      const top = placeholderTop({ w, h });
+      expect(top).toBeGreaterThan(h / 2 + 100);
+      // The 64 px icon box starts below the readout and every arc point over it.
+      const over: number[] = [];
+      for (const op of ops.ops.slice(0, ops.n)) {
+        if (op.kind === "chip") over.push(op.y + 10);
+        else for (let i = 0; i < op.n; i++) if (Math.abs(op.pts[2 * i] - w / 2) <= 32) over.push(op.pts[2 * i + 1] + 2.5);
+      }
+      expect(over.length).toBeGreaterThan(1);
+      expect(top).toBeGreaterThan(Math.max(...over));
+    });
+  }
 
   it("stays inside a short portrait picture", () => {
     const h = 232;
-    expect(placeholderTop(h)).toBeGreaterThan(h / 2);
-    expect(placeholderTop(h)).toBeLessThanOrEqual(h - 96);
+    expect(placeholderTop({ w: 412, h })).toBeGreaterThan(h / 2);
+    expect(placeholderTop({ w: 412, h })).toBeLessThanOrEqual(h - 96);
   });
 
   it("is set on the main picture's frame, not on the card in the Map view", () => {
@@ -68,7 +88,7 @@ describe("no-video placeholder", () => {
       <FlightGridContext.Provider value={grid}><FlightVideoFrame droneId="ph" view="pilot">{null}</FlightVideoFrame></FlightGridContext.Provider>,
     );
     const frame = () => container.querySelector(".fs-video") as HTMLElement;
-    expect(frame().style.getPropertyValue("--fs-ph-top")).toBe(`${placeholderTop(videoRect("pilot", grid).h)}px`);
+    expect(frame().style.getPropertyValue("--fs-ph-top")).toBe(`${placeholderTop(videoRect("pilot", grid))}px`);
     rerender(<FlightGridContext.Provider value={grid}><FlightVideoFrame droneId="ph" view="map">{null}</FlightVideoFrame></FlightGridContext.Provider>);
     expect(frame().style.getPropertyValue("--fs-ph-top")).toBe("");
   });

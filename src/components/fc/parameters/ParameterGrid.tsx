@@ -41,6 +41,20 @@ interface ParameterGridProps {
 
 const ROW_HEIGHT = 32;
 
+/** Every column in order: the least it needs in pixels, and its share of what is left.
+ *  The ones shown by default fit beside the category list of a 1280 px window. */
+const COLUMNS: readonly { key?: keyof ParamColumnVisibility; min: number; grow?: number }[] = [
+  { min: 28 }, // The star.
+  { key: "index", min: 54 },
+  { key: "name", min: 210, grow: 2 },
+  { key: "description", min: 120, grow: 1.5 },
+  { key: "value", min: 140, grow: 2 },
+  { key: "options", min: 124, grow: 1.5 },
+  { key: "range", min: 124, grow: 1 },
+  { key: "units", min: 60, grow: 0.5 },
+  { key: "type", min: 72, grow: 0.5 },
+];
+
 const HEADER_CLASS = "px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-text-tertiary";
 
 export function ParameterGrid({ parameters, modified, onModify, onUnstage, firmware = null, filter, showModifiedOnly, metadata, defaults = null, columnVisibility, docContext = null, docsLinkLabel, focusParam = null, focusRequest = 0 }: ParameterGridProps) {
@@ -61,17 +75,13 @@ export function ParameterGrid({ parameters, modified, onModify, onUnstage, firmw
 
   const vis = columnVisibility;
 
-  const gridCols = useMemo(() => [
-    "28px",                                          // star/favorite
-    vis.index && "50px",                             // #
-    vis.name && "minmax(120px, 2fr)",                // Name
-    vis.description && "minmax(100px, 1.5fr)",       // Description
-    vis.value && "minmax(160px, 2fr)",               // Value
-    vis.options && "minmax(140px, 1.5fr)",           // Options
-    vis.range && "minmax(140px, 1fr)",               // Range
-    vis.units && "minmax(50px, 0.5fr)",              // Units
-    vis.type && "minmax(60px, 0.5fr)",               // Type
-  ].filter(Boolean).join(" "), [vis.index, vis.name, vis.description, vis.value, vis.options, vis.range, vis.units, vis.type]);
+  const { template, minWidth } = useMemo(() => {
+    const shown = COLUMNS.filter(({ key }) => !key || vis[key]);
+    return {
+      template: shown.map(({ min, grow }) => (grow ? `minmax(${min}px, ${grow}fr)` : `${min}px`)).join(" "),
+      minWidth: shown.reduce((sum, { min }) => sum + min, 0),
+    };
+  }, [vis]);
 
   // Per-metadata search haystack (name + humanName + description + all enum /
   // bitmask labels), built once per metadata load so a keystroke is one
@@ -120,11 +130,11 @@ export function ParameterGrid({ parameters, modified, onModify, onUnstage, firmw
 
   return (
     <div ref={parentRef} role="table" aria-label={t("title")} aria-rowcount={filtered.length + 1} className="flex-1 overflow-auto">
-      <div className="min-w-[600px] text-xs">
+      <div className="text-xs" style={{ minWidth }}>
         <div
           role="row"
           className="sticky top-0 z-10 grid items-center border-b border-border-default bg-bg-secondary"
-          style={{ gridTemplateColumns: gridCols }}
+          style={{ gridTemplateColumns: template }}
         >
           <div role="columnheader" aria-label={t("favouriteColumn")} />
           {vis.index && header("#")}
@@ -157,7 +167,7 @@ export function ParameterGrid({ parameters, modified, onModify, onUnstage, firmw
                   favourite={isFavourite(param.name)}
                   focused={param.name === focusParam}
                   columns={vis}
-                  template={gridCols}
+                  template={template}
                   start={virtualRow.start}
                   rowIndex={virtualRow.index + 2}
                   docContext={docContext}

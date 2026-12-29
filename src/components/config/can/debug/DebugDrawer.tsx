@@ -2,26 +2,21 @@
 
 /**
  * @module DebugDrawer
- * @description Right-side collapsible debug drawer for the DroneCAN flash
- * page and the CAN configuration page. Composes the state-machine ribbon,
- * frame log, byte counter, RPC trace, node status timeline and bus health
- * gauges.
+ * @description Right-side debug drawer for the DroneCAN flash page and the
+ * CAN configuration page. Composes the state-machine ribbon, frame log, byte
+ * counter, RPC trace, node status timeline and bus health gauges. The page
+ * holds the open state and the button that opens it.
  *
  * Behavior:
- *  - mode="flash"  → state ribbon always rendered; drawer opens by default.
+ *  - mode="flash"  → state ribbon always rendered.
  *  - mode="config" → state ribbon hidden unless an OTA is mid-flight (state
- *                    not IDLE); drawer closed by default.
- *
- * The drawer is uncontrolled by default but can be controlled by parent
- * components via `open` + `onOpenChange` props.
+ *                    not IDLE).
  *
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronRight, ChevronLeft, Activity } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ChevronRight, Activity } from "lucide-react";
 import { useClockTick } from "@/lib/agent/freshness";
 import { useDroneCanFlashStore, useDroneCanBusStore } from "@/stores/dronecan";
 import { StateMachineRibbon } from "./StateMachineRibbon";
@@ -37,30 +32,14 @@ export interface DebugDrawerProps {
    * the ribbon unless an OTA is in progress.
    */
   mode: "flash" | "config";
-  /** Controlled open state. When omitted the drawer manages its own state. */
-  open?: boolean;
-  /** Controlled open-change callback. */
-  onOpenChange?: (next: boolean) => void;
-  /** Optional className passthrough for the outer aside element. */
-  className?: string;
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
 }
 
 const LIVE_WINDOW_MS = 2_000;
 
-export function DebugDrawer({
-  mode,
-  open: openProp,
-  onOpenChange,
-  className,
-}: DebugDrawerProps) {
+export function DebugDrawer({ mode, open, onOpenChange }: DebugDrawerProps) {
   const t = useTranslations("canConfig.debug");
-  const defaultOpen = mode === "flash";
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const open = openProp ?? internalOpen;
-  const setOpen = (next: boolean) => {
-    setInternalOpen(next);
-    onOpenChange?.(next);
-  };
 
   const flashState = useDroneCanFlashStore((s) => s.state);
   const lastFrameAt = useDroneCanBusStore((s) => s.lastFrameAt);
@@ -74,31 +53,11 @@ export function DebugDrawer({
   // "live" = a CAN frame arrived within the last LIVE_WINDOW_MS.
   const live = lastFrameAt !== null && Date.now() - lastFrameAt < LIVE_WINDOW_MS;
 
-  if (!open) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        className={cn(
-          "fixed right-0 top-1/3 z-30 flex flex-col items-center gap-1 px-1.5 py-3 bg-bg-secondary border border-r-0 border-border-default rounded-l text-text-secondary hover:text-text-primary",
-          className,
-        )}
-        aria-label={t("title")}
-        data-testid="debug-drawer-toggle-open"
-      >
-        <ChevronLeft size={14} />
-        <span className="vertical-writing text-2xs font-semibold [writing-mode:vertical-rl]">
-          {t("title")}
-        </span>
-      </button>
-    );
-  }
+  if (!open) return null;
 
   return (
     <aside
-      className={cn(
-        "fixed right-0 top-0 bottom-0 z-30 w-[420px] max-w-[90vw] bg-bg-secondary border-l border-border-default flex flex-col shadow-2xl",
-        className,
-      )}
+      className="fixed right-0 top-0 bottom-0 z-30 w-[420px] max-w-[90vw] bg-bg-secondary border-l border-border-default flex flex-col shadow-2xl"
       data-testid="debug-drawer"
       data-mode={mode}
     >
@@ -119,7 +78,7 @@ export function DebugDrawer({
           )}
         </div>
         <button
-          onClick={() => setOpen(false)}
+          onClick={() => onOpenChange(false)}
           className="flex items-center gap-1 px-2 py-1 text-2xs border border-border-default rounded hover:bg-bg-tertiary text-text-secondary"
           aria-label={t("collapse")}
           data-testid="debug-drawer-toggle-close"

@@ -95,7 +95,7 @@ export function RelayStreamsList({ graph }: { graph: MeshGraph }) {
     stream.live ? "live" : stream.worst;
 
   return (
-    <div className="min-w-0 sm:flex-1 @min-[1400px]:flex-none">
+    <div className="min-w-0 @min-[640px]:w-72 @min-[640px]:shrink-0 @min-[1400px]:w-auto">
       <h3 className="mb-1.5 flex items-center gap-1.5 text-2xs text-text-tertiary">
         <Waypoints size={12} aria-hidden />
         {t("heading")}

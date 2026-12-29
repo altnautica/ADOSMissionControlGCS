@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { useFirmwareState } from "./useFirmwareState";
 import { FirmwarePreflightGate } from "./FirmwarePreflightGate";
@@ -182,13 +183,10 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
               <p className="text-2xs text-text-tertiary font-mono">{fw.flashMessage}</p>
             </div>
           )}
-          <div className="flex items-center justify-between gap-3">
-            <button
-              onClick={() => setStep("select")}
-              className="rounded-md flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
-            >
-              <ChevronLeft size={14} /> {t("back")}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button variant="secondary" icon={<ChevronLeft size={14} />} onClick={() => setStep("select")}>
+              {t("back")}
+            </Button>
             <FirmwareBackupRestore
               protocol={fw.drone?.protocol ?? null}
               selectedDroneId={fw.selectedDroneId}
@@ -240,18 +238,12 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
                 {tk("postFlashSaved", { count: fw.paramBackup.params.length, createdAt: fw.paramBackup.createdAt })}
               </p>
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => setRestoreOpen(true)}
-                  className="rounded-md px-3 py-2 text-xs border border-accent-primary/50 text-accent-primary hover:bg-accent-primary/10 cursor-pointer transition-colors"
-                >
+                <Button variant="secondary" onClick={() => setRestoreOpen(true)}>
                   {tk("postFlashRestore", { count: fw.paramBackup.params.length })}
-                </button>
-                <button
-                  onClick={fw.dismissParamBackup}
-                  className="rounded-md px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
-                >
+                </Button>
+                <Button variant="ghost" onClick={fw.dismissParamBackup}>
                   {tk("dismiss")}
-                </button>
+                </Button>
               </div>
               <ParamRestoreDialog
                 open={restoreOpen}
@@ -266,12 +258,9 @@ export function FirmwareFcWizard({ fw }: { fw: FirmwareState }) {
           )}
           <FirmwareDebugPanel isFlashing={fw.isFlashing} defaultOpen={fw.isFlashing || errored} />
           {!fw.isFlashing && (
-            <button
-              onClick={() => setStep("connect")}
-              className="rounded-md flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
-            >
-              <RotateCcw size={14} /> {t("startOver")}
-            </button>
+            <Button variant="secondary" icon={<RotateCcw size={14} />} onClick={() => setStep("connect")}>
+              {t("startOver")}
+            </Button>
           )}
         </div>
       )}
@@ -291,22 +280,15 @@ function NavRow({
   return (
     <div className="flex items-center justify-between gap-3">
       {onBack ? (
-        <button
-          onClick={onBack}
-          className="rounded-md flex items-center gap-1 px-3 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
-        >
-          <ChevronLeft size={14} /> {backLabel}
-        </button>
+        <Button variant="secondary" icon={<ChevronLeft size={14} />} onClick={onBack}>
+          {backLabel}
+        </Button>
       ) : (
         <span />
       )}
-      <button
-        onClick={onNext}
-        disabled={nextDisabled}
-        className="rounded-md flex items-center gap-1 px-4 py-2 text-xs font-semibold bg-accent-primary text-accent-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:bg-accent-primary/80 cursor-pointer transition-colors"
-      >
+      <Button onClick={onNext} disabled={nextDisabled}>
         {nextLabel} <ChevronRight size={14} />
-      </button>
+      </Button>
     </div>
   );
 }

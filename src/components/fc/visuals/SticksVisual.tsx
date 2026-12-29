@@ -17,10 +17,12 @@ import { Label, VisualFrame, firstOf } from "./VisualFrame";
 const CHANNELS = 16;
 const BOX = 104;
 
+/** MSP_RC reports the sticks after the receiver map: roll, pitch, yaw, throttle. */
+const mapped = (firmware: string | null) => firmware === "betaflight" || firmware === "inav";
+
 /** 1-based channel numbers of the four stick axes. */
 export function stickChannels(values: FcValues, firmware: string | null): { roll: number; pitch: number; throttle: number; yaw: number } {
-  // MSP_RC reports the sticks after the receiver map: roll, pitch, yaw, throttle.
-  const msp = firmware === "betaflight" || firmware === "inav";
+  const msp = mapped(firmware);
   const ch = (fallback: number, ...names: string[]) => firstOf(values, ...names)?.value || fallback;
   return {
     roll: ch(1, "RCMAP_ROLL", "RC_MAP_ROLL"),
@@ -79,30 +81,31 @@ export function SticksVisual({ values }: FcVisualProps) {
   });
 
   return (
-    <VisualFrame label={t("label")} note={note} height={330}>
+    <VisualFrame label={t("label")} note={note}>
       {([[104, left, "yaw", "throttle"], [296, right, "roll", "pitch"]] as const).map(([x, dot, across, up]) => (
-        <g key={across} transform={`translate(${x} 72)`}>
+        <g key={across} transform={`translate(${x} 62)`}>
           <rect x={-60} y={-60} width={120} height={120} rx={14} className="fill-bg-tertiary stroke-border-strong" />
           <path d="M-52 0H52M0 -52V52" className="stroke-border-strong" strokeDasharray="2 4" />
           <circle ref={dot} r={11} className="fill-accent-primary" style={{ display: "none" }} />
-          <Label x={0} y={72} size={10}>{t("axes", { across: t(across), up: t(up), a: map[across], b: map[up] })}</Label>
+          {/* The numbers there are the firmware's order, not the inputs of the receiver map. */}
+          <Label x={0} y={71}>{mapped(firmware) ? `${t(across)} · ${t(up)}` : t("axes", { across: t(across), up: t(up), a: map[across], b: map[up] })}</Label>
         </g>
       ))}
       {Array.from({ length: CHANNELS }, (_, i) => {
         const n = i + 1;
         const x = i < CHANNELS / 2 ? 28 : 224;
-        const y = 168 + (i % (CHANNELS / 2)) * 20;
+        const y = 150 + (i % (CHANNELS / 2)) * 18;
         const min = firstOf(values, `RC${n}_MIN`)?.value;
         const max = firstOf(values, `RC${n}_MAX`)?.value;
         return (
           <g key={n}>
-            <Label x={x - 6} y={y + 5} anchor="end" size={10}>{n}</Label>
+            <Label x={x - 6} y={y + 5} anchor="end">{n}</Label>
             <rect x={x} y={y} width={128} height={10} rx={3} className="fill-bg-tertiary" />
             <rect ref={(el) => { bars.current[i] = el; }} x={x} y={y} height={10} rx={3} className="fill-accent-primary/80" style={{ display: "none" }} />
             {[min, max].map((us, k) =>
               us === undefined ? null : <line key={k} x1={x + pulse01(us) * 128} x2={x + pulse01(us) * 128} y1={y - 2} y2={y + 12} className="stroke-text-primary" strokeWidth={1.5} />,
             )}
-            <Label x={x + 134} y={y + 5} anchor="start" size={10} textRef={(el) => { numbers.current[i] = el; }} />
+            <Label x={x + 134} y={y + 5} anchor="start" textRef={(el) => { numbers.current[i] = el; }} />
           </g>
         );
       })}

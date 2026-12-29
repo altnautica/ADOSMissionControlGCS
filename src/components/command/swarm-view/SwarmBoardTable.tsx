@@ -22,6 +22,8 @@ import { useTranslations } from "next-intl";
 
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import type { NodeCommandSinkOptions } from "@/lib/nodes/command-sink";
+import { cn } from "@/lib/utils";
+import { STICKY_CELL } from "@/components/command/nodes-view/cell-primitives";
 import type { SwarmBeaconRow } from "@/stores/swarm-beacon-store";
 import {
   matchesSeverityFilter,
@@ -33,7 +35,7 @@ import type { SwarmFocus } from "./use-swarm-focus";
 import { SwarmBoardRow } from "./SwarmBoardRow";
 
 const HEAD_CELL =
-  "px-2 py-2 text-left text-2xs font-semibold text-text-tertiary";
+  "px-2 py-2 text-left text-2xs font-semibold whitespace-nowrap text-text-tertiary";
 
 /** Column order, as translation keys. Each maps to one cell in the row. */
 const COLUMNS = [
@@ -41,11 +43,11 @@ const COLUMNS = [
   "columnName",
   "columnConditions",
   "columnPrecedence",
-  "columnFormation",
-  "columnTask",
   "columnBattery",
   "columnRssi",
   "columnBeaconAge",
+  "columnFormation",
+  "columnTask",
   "columnFocus",
   "columnActions",
 ] as const;
@@ -100,7 +102,7 @@ export function SwarmBoardTable({
 
   return (
     <div className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-border-default bg-bg-secondary">
-      <table className="w-full min-w-[1120px] border-collapse text-xs">
+      <table className="w-full min-w-[1120px] border-collapse text-xs [&_:is(th,td):nth-last-child(2)]:pr-4!">
         <caption className="sr-only">{t("caption")}</caption>
         <thead>
           <tr className="border-b border-border-default">
@@ -115,7 +117,11 @@ export function SwarmBoardTable({
               />
             </th>
             {COLUMNS.map((column) => (
-              <th key={column} scope="col" className={HEAD_CELL}>
+              <th
+                key={column}
+                scope="col"
+                className={cn(HEAD_CELL, column === "columnActions" && STICKY_CELL)}
+              >
                 {t(column)}
               </th>
             ))}

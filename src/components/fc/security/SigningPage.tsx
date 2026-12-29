@@ -90,7 +90,11 @@ export function SigningPage() {
         )}
         <InboundSigningSection />
       </FcGroups>
-      {supported && holdsKey && <SigningDebugSection droneId={droneId} />}
+      {supported && holdsKey && (
+        <div className="mt-3">
+          <SigningDebugSection droneId={droneId} />
+        </div>
+      )}
 
       <ConfirmDialog
         open={asked !== null}

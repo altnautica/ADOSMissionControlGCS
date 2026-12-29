@@ -96,9 +96,9 @@ export function MeshGatewaysTable() {
         <thead>
           <tr className="text-2xs text-text-tertiary">
             <th scope="col" className="px-3 py-1.5 font-medium text-left">{t("colGateway")}</th>
-            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colUp")}</th>
-            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colDown")}</th>
-            <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colTq")}</th>
+            <th scope="col" className="px-2 py-1.5 font-medium text-right">{t("colUp")}</th>
+            <th scope="col" className="px-2 py-1.5 font-medium text-right">{t("colDown")}</th>
+            <th scope="col" className="px-2 py-1.5 font-medium text-right">{t("colTq")}</th>
             <th scope="col" className="px-3 py-1.5 font-medium text-right">{t("colAction")}</th>
           </tr>
         </thead>
@@ -121,15 +121,15 @@ export function MeshGatewaysTable() {
               >
                 <th scope="row" className="px-3 py-1.5 text-left font-mono text-text-primary">
                   {gw.mac}
-                  {isSelected && <span className="ml-1.5 text-2xs text-accent-primary">{t("selected")}</span>}
+                  {isSelected && <span className="block text-2xs whitespace-nowrap text-accent-primary">{t("selected")}</span>}
                 </th>
-                <td className="px-3 py-1.5 text-right font-mono text-text-secondary">
+                <td className="px-2 py-1.5 text-right font-mono whitespace-nowrap text-text-secondary">
                   {gw.class_up_kbps} kbps
                 </td>
-                <td className="px-3 py-1.5 text-right font-mono text-text-secondary">
+                <td className="px-2 py-1.5 text-right font-mono whitespace-nowrap text-text-secondary">
                   {gw.class_down_kbps} kbps
                 </td>
-                <td className="px-3 py-1.5 text-right font-mono text-text-primary">{gw.tq}</td>
+                <td className="px-2 py-1.5 text-right font-mono text-text-primary">{gw.tq}</td>
                 <td className="px-3 py-1.5 text-right">
                   <Button
                     size="sm"

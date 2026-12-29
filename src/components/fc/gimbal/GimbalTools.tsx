@@ -86,7 +86,7 @@ export function GimbalTools({ values }: FcVisualProps) {
         {camera && (
           <div className="mt-3 flex items-end gap-2">
             <div className="min-w-0 flex-1">
-              <Select label={t("modeNow")} options={MODES.map((name, code) => ({ value: String(code), label: t(`mode.${name}`) }))} value={mode} onChange={setMode} />
+              <Select label={t("modeToSet")} options={MODES.map((name, code) => ({ value: String(code), label: t(`mode.${name}`) }))} value={mode} onChange={setMode} />
             </div>
             <Button variant="secondary" loading={busy === "mode"} onClick={() => void send("mode", camera.setGimbalMode(Number(mode)), t("modeSet"), t("modeRefused"))}>
               {t("setMode")}

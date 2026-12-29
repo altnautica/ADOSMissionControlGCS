@@ -14,12 +14,13 @@ import { ChevronRight, FileClock } from "lucide-react";
 import { HoldButton } from "@/components/cockpit/v2/HoldButton";
 import { firmwareLabel, resultRows, revertText, snapshotTime } from "@/lib/fc-setup/overview";
 import { revertRunning } from "@/lib/fc-setup/parse";
-import { formatValue, setupLabel, setupText } from "@/lib/fc-setup/strings";
+import { setupText } from "@/lib/fc-setup/strings";
 import { HOLD_CONFIRM_MS, type SetupReport, type SetupRevert, type SetupSnapshot, type Wizard } from "@/lib/fc-setup/types";
 import type { FcSetupController } from "@/lib/fc-setup/use-fc-setup";
 import { cn } from "@/lib/utils";
 
 import { BUTTON } from "./StepCard";
+import { ValueRows } from "./StepValues";
 
 /** A snapshot as the operator reads it: its date and time, else its name. */
 function snapshotDate(s: SetupSnapshot): string {
@@ -70,7 +71,10 @@ export function ReportCard({ report, wizards, setup }: { report: SetupReport; wi
   const titles: Record<string, string> = {};
   for (const w of wizards) for (const s of w.steps) titles[s.step] = setupText(s.title_key, s.args);
   const steps = Object.entries(report.steps)
-    .map(([id, values]): [string, Array<[string, unknown]>] => [id, resultRows(values)])
+    .map(([id, values]): [string, Array<[string, unknown]>] => [
+      id,
+      resultRows(values).map(([k, v]) => [k, k === "vehicle_class" && typeof v === "string" ? t(`vehicleClass.${v}`) : v]),
+    ])
     .filter(([, rows]) => rows.length > 0);
   const meta: Array<[string, string | null]> = [
     [t("report.date"), report.date ? new Date(report.date).toLocaleString() : null],
@@ -97,14 +101,7 @@ export function ReportCard({ report, wizards, setup }: { report: SetupReport; wi
             {steps.map(([stepId, rows]) => (
               <div key={stepId} className="rounded-md border border-border-default bg-bg-tertiary/40 px-3 py-2">
                 <h4 className="mb-1 text-sm font-semibold text-text-primary">{titles[stepId] ?? stepId}</h4>
-                <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 text-xs">
-                  {rows.map(([k, v]) => (
-                    <div key={k} className="contents">
-                      <dt className="truncate text-text-secondary">{setupLabel("result", k)}</dt>
-                      <dd className="text-right font-mono tabular-nums text-text-primary">{formatValue(v)}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <ValueRows group="result" rows={rows} compact />
               </div>
             ))}
           </div>

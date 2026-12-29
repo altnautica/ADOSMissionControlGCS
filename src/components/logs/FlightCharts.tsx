@@ -16,6 +16,7 @@ import { useVehicle } from "@/components/fc/visuals/use-vehicle";
 import { useVehicleParams } from "@/components/fc/workbench/use-vehicle-params";
 import { useRingStamp } from "@/hooks/use-telemetry-latest";
 import { SERIES_COLORS, XYZ_COLORS } from "@/lib/theme/chart-palette";
+import { selectSelectedProtocol, useDroneManager } from "@/stores/drone-manager";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 
 /** m/s²: where vibration starts to disturb the estimate, and where it spoils it. */
@@ -25,25 +26,34 @@ const STICKS = ["roll", "pitch", "throttle", "yaw"] as const;
 export function FlightCharts() {
   const t = useTranslations("fcLive");
   const position = useTelemetryStore((s) => s.position);
+  const vfr = useTelemetryStore((s) => s.vfr);
   const battery = useTelemetryStore((s) => s.battery);
   const vibration = useTelemetryStore((s) => s.vibration);
   const rc = useTelemetryStore((s) => s.rc);
   // The rings mutate in place; each stamp is what changes with a new sample.
   const positionAt = useRingStamp("position");
+  const vfrAt = useRingStamp("vfr");
   const batteryAt = useRingStamp("battery");
   const vibrationAt = useRingStamp("vibration");
   const rcAt = useRingStamp("rc");
   const { firmware } = useVehicle();
+  // Betaflight and iNav (MSP links) send no vibration levels.
+  const msp = useDroneManager(selectSelectedProtocol)?.facets.msp;
   const { values: params } = useVehicleParams();
 
-  const [height, climb] = useMemo((): LiveSeries[][] => {
+  const height = useMemo((): LiveSeries[] => {
     void positionAt;
-    const all = position.toArray();
-    return [
-      [{ label: t("height"), color: SERIES_COLORS[0], data: all.map((p) => ({ t: p.timestamp, v: p.relativeAlt ?? null })) }],
-      [{ label: t("climb"), color: SERIES_COLORS[1], data: all.map((p) => ({ t: p.timestamp, v: p.climbRate ?? null })) }],
-    ];
+    return [{ label: t("height"), color: SERIES_COLORS[0], data: position.toArray().map((p) => ({ t: p.timestamp, v: p.relativeAlt ?? null })) }];
   }, [position, positionAt, t]);
+  const climb = useMemo((): LiveSeries[] => {
+    void positionAt;
+    void vfrAt;
+    // An MSP position carries no vertical speed; its climb comes with the height.
+    const data = position.latest()?.climbRate !== undefined
+      ? position.toArray().map((p) => ({ t: p.timestamp, v: p.climbRate ?? null }))
+      : vfr.toArray().map((s) => ({ t: s.timestamp, v: s.climb ?? null }));
+    return [{ label: t("climb"), color: SERIES_COLORS[1], data }];
+  }, [position, positionAt, vfr, vfrAt, t]);
   const [voltage, current] = useMemo((): LiveSeries[][] => {
     void batteryAt;
     const all = battery.toArray();
@@ -78,7 +88,7 @@ export function FlightCharts() {
         <LiveChart series={voltage} unit="V" />
         <LiveChart series={current} unit="A" className="mt-2" />
       </Card>
-      <Card title={t("source.vibration")}><LiveChart series={shaking} unit="m/s²" min={0} marks={VIBRATION_MARKS} /></Card>
+      {!msp && <Card title={t("source.vibration")}><LiveChart series={shaking} unit="m/s²" min={0} marks={VIBRATION_MARKS} /></Card>}
       <Card title={t("sticks")}><LiveChart series={sticks} unit="µs" digits={0} min={1000} max={2000} marks={[{ value: 1500 }]} /></Card>
     </>
   );

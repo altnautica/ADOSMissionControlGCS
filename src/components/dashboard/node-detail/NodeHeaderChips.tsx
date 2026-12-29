@@ -70,7 +70,8 @@ export function NodeIdentityChips({ profile, displayName, reachedVia, isConnecte
   });
   return (
     <>
-      <Badge>{brand.typeBadge}</Badge>
+      {/* A narrow header drops the type where the hop needs the room. */}
+      <Badge className={brand.subBadge && "@max-[920px]:hidden!"}>{brand.typeBadge}</Badge>
       {brand.subBadge && <Badge variant="info">{brand.subBadge}</Badge>}
       <StateChip level={brand.statusLevel} title={brand.statusSubject} testId="node-reach-chip">
         {brand.statusLine}
@@ -145,7 +146,8 @@ export function NodeBatteryChip({ droneId }: { droneId: string }) {
 /**
  * Leads to the aircraft setup wizard while this flight controller's ground
  * setup is not done. Only on the ground, and only where an agent's setup
- * engine reports it: a direct-serial controller has none.
+ * engine reports it and sets this vehicle up: a direct-serial controller has
+ * no engine. A narrow header shows the icon alone.
  */
 export function AircraftSetupChip({ droneId }: { droneId: string }) {
   const profile = useNodeRegistryStore((s) => s.nodes[droneId]?.presence?.profile ?? null);
@@ -153,18 +155,22 @@ export function AircraftSetupChip({ droneId }: { droneId: string }) {
   const onGround = useShellModalsAllowed();
   const ground = setup?.status?.wizards.find((w) => w.id === "ground") ?? null;
   if (!setup?.status?.uid || !ground || ground.state === "done" || !onGround) return null;
+  if (ground.blockers.includes("setup.blocker.unsupported_firmware")) return null;
   if (profile && !showsFcSurfaces(profile, true)) return null;
+  const label = specString("setup.banner.title");
   return (
     <Link
       href={`${AIRCRAFT_SETUP_HREF}?drone=${encodeURIComponent(droneId)}`}
       data-testid="aircraft-setup-chip"
+      aria-label={label}
+      title={label}
       className={cn(
         CHIP,
         "bg-accent-primary/15 text-accent-primary transition-colors duration-press hover:bg-accent-primary/25 focus-ring",
       )}
     >
       <Wrench size={12} aria-hidden />
-      {specString("setup.banner.title")}
+      <span className="@max-[920px]:hidden">{label}</span>
     </Link>
   );
 }

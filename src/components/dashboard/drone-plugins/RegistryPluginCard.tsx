@@ -308,7 +308,7 @@ export function RegistryPluginCard({
           </div>
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h4 className="truncate text-sm font-medium text-text-primary">
+              <h4 className="min-w-0 break-words text-sm font-medium text-text-primary">
                 {plugin.name}
               </h4>
               <span className="text-xs text-text-tertiary">

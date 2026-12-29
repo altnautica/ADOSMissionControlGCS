@@ -1,7 +1,7 @@
 /**
  * @module NavStatePill
  * @description Compact pill showing the iNav navigation state and active action.
- * Renders only when the selected drone firmware is iNav and nav state data is available.
+ * Renders only while an iNav drone reports that navigation is flying it.
  * @license GPL-3.0-only
  */
 "use client";
@@ -34,7 +34,8 @@ export function NavStatePill() {
   // A stale MSP_NAV_STATUS says nothing about what navigation is doing now.
   if (!isFresh(updatedAt, Date.now())) return null;
 
-  const isActive = navState > 0 || (navMode !== null && navMode > 0);
+  // Navigation is off: a chip that only says "NONE" tells the operator nothing.
+  if (navState === 0 && !navMode) return null;
   const showAction = navAction !== null && navAction > 0;
 
   const modeLabel = navMode !== null ? inavNavModeLabel(navMode) : null;
@@ -53,13 +54,9 @@ export function NavStatePill() {
       <div
         role="status"
         aria-label={`iNav navigation state: ${tooltipText}`}
-        className={
-        "flex items-center gap-1 px-2 py-0.5 text-2xs font-mono border " +
-        (isActive
-          ? "bg-accent-primary/10 border-accent-primary/30 text-accent-primary"
-          : "bg-bg-tertiary border-border-default text-text-secondary")
-      }>
-        <span>{stateLabel}</span>
+        className="flex items-center gap-1 border border-accent-primary/30 bg-accent-primary/10 px-2 py-0.5 font-mono text-2xs text-accent-primary"
+      >
+        <span>{navState === 0 ? modeLabel : stateLabel}</span>
         {showAction && (
           <>
             <span className="text-text-tertiary">/</span>

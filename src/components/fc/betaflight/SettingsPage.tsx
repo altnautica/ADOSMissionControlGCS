@@ -129,7 +129,7 @@ function VehicleSettings() {
         blocked: isArmed ? lockMessage : refused.length > 0 ? t("outOfRange", { names: refused.join(", ") }) : undefined,
       }}
     >
-      <Card className="mb-3 h-auto">
+      <Card className="mb-3 h-auto!">
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-xs text-text-secondary">{t(restartsItself ? "readSettingsRestarts" : "readSettingsBlocksArming")}</p>
           <Button variant={saved.size > 0 ? "secondary" : "primary"} size="sm" disabled={busy !== null || isHardBlocked} title={hardBlockMessage || undefined}

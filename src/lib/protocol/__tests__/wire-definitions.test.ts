@@ -93,7 +93,7 @@ const pascal = (name: string) => name.toLowerCase().split("_").map((w) => w[0].t
 
 /** Decoded keys that are not the camelCase wire name, per message. */
 const KEY_ALIASES: Record<string, Record<string, string>> = {
-  SERVO_OUTPUT_RAW: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`servo${i + 1}`, `servo${i + 1}_raw`])),
+  SERVO_OUTPUT_RAW: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`servo${i + 1}`, `servo${i + 1}_raw`])),
   FENCE_POINT: { lon: "lng" },
   HOME_POSITION: { lat: "latitude", lon: "longitude", alt: "altitude" },
   GPS_GLOBAL_ORIGIN: { lat: "latitude", lon: "longitude", alt: "altitude" },

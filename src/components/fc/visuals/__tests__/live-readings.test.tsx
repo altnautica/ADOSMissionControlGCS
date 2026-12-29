@@ -4,28 +4,81 @@
  * range the sensor itself reports.
  * @license GPL-3.0-only
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { mountLimits } from "../../gimbal/mount-limits";
 import { silhouetteOf } from "../airframe-geometry";
+import { AirframeVisual } from "../AirframeVisual";
 import { packMarks } from "../BatteryVisual";
+import { CameraVisual } from "../CameraVisual";
 import { failsafeRows } from "../FailsafeVisual";
+import { FenceVisual } from "../FenceVisual";
 import { liveOutputs } from "../live";
-import { outputMarks, outputSource } from "../OutputsVisual";
+import { motorSource, outputMarks, outputSource } from "../OutputsVisual";
 import { trafficAround } from "../RadarVisual";
 import { RangeVisual } from "../RangeVisual";
 import { rateAxes } from "../RateCurveVisual";
+import { ReturnVisual } from "../ReturnVisual";
 import { stickPositions } from "../SticksVisual";
 
 const params = (entries: Record<string, number>) => new Map(Object.entries(entries));
 
+const vehicle = vi.hoisted((): { firmware: string | null; vehicleClass: string | null } => ({ firmware: null, vehicleClass: null }));
+vi.mock("../use-vehicle", () => ({ useVehicle: () => vehicle }));
+
+const flyAt = (relativeAlt: number) =>
+  useTelemetryStore.getState().position.push({ timestamp: Date.now(), lat: 12.9, lon: 77.6, alt: 900, relativeAlt, heading: 0, groundSpeed: 0, airSpeed: 0, climbRate: 0 });
+
 afterEach(() => {
   cleanup();
-  const { servoOutput, distanceSensor } = useTelemetryStore.getState();
+  Object.assign(vehicle, { firmware: null, vehicleClass: null });
+  const { servoOutput, distanceSensor, position } = useTelemetryStore.getState();
+  position.clear();
   servoOutput.clear();
   distanceSensor.clear();
+});
+
+describe("motor signals", () => {
+  /** A quadplane: surfaces and throttle on outputs 1 to 4, lift motors on 5 to 8. */
+  const VTOL = {
+    Q_ENABLE: 1, Q_FRAME_CLASS: 1, Q_FRAME_TYPE: 1,
+    SERVO1_FUNCTION: 4, SERVO2_FUNCTION: 19, SERVO3_FUNCTION: 70, SERVO4_FUNCTION: 21,
+    SERVO5_FUNCTION: 33, SERVO6_FUNCTION: 34, SERVO7_FUNCTION: 35, SERVO8_FUNCTION: 36,
+  };
+  /** How full the ring of each motor is, by motor number; null while it shows no signal. */
+  const rings = () => Object.fromEntries([1, 2, 3, 4].map((n) => {
+    const ring = screen.getByText(String(n)).parentElement!.querySelector<SVGCircleElement>("circle[stroke-dasharray]")!;
+    const round = Number(ring.getAttribute("stroke-dasharray"));
+    return [n, ring.style.display === "none" ? null : Math.round((1 - Number(ring.style.strokeDashoffset) / round) * 100)];
+  }));
+  const draw = (values: Record<string, number>, servos: number[]) => {
+    useTelemetryStore.getState().servoOutput.push({ timestamp: Date.now(), port: 0, servos });
+    renderWithIntl(<AirframeVisual values={params(values)} dirty={new Set()} set={() => {}} />);
+  };
+
+  it("fills each lift motor's ring from the output it is assigned to", async () => {
+    draw(VTOL, [1500, 1500, 1500, 1500, 1200, 1300, 1400, 1600]);
+    await waitFor(() => expect(rings()).toEqual({ 1: 20, 2: 30, 3: 40, 4: 60 }));
+  });
+
+  it("never shows an aileron's signal on motor 1", async () => {
+    draw({ ...VTOL, SERVO5_FUNCTION: 0 }, [1500, 1500, 1500, 1500, 1200, 1300, 0, 1600]);
+    await waitFor(() => expect(rings()).toEqual({ 1: null, 2: 30, 3: null, 4: 60 }));
+  });
+
+  it("follows motors 9 to 12, and PX4's own output functions", () => {
+    expect(motorSource(params({ SERVO1_FUNCTION: 4, SERVO17_FUNCTION: 82, SERVO3_FUNCTION: 85 }), 9)).toEqual({ port: 1, index: 0 });
+    expect(motorSource(params({ SERVO1_FUNCTION: 4, SERVO3_FUNCTION: 85 }), 12)).toEqual({ port: 0, index: 2 });
+    expect(motorSource(params({ PWM_MAIN_FUNC1: 201, PWM_AUX_FUNC2: 101 }), 1)).toEqual({ port: 1, index: 1 });
+    expect(motorSource(params({ PWM_MAIN_FUNC1: 201, UAVCAN_EC_FUNC1: 101 }), 1)).toBeNull();
+  });
+
+  it("counts by motor number only where outputs have no functions", () => {
+    expect(motorSource(params({ BF_MIXER: 3 }), 2)).toEqual({ port: 0, index: 1 });
+    expect(motorSource(params({ SERVO1_FUNCTION: 0 }), 1)).toBeNull();
+  });
 });
 
 describe("outputs", () => {
@@ -98,6 +151,59 @@ describe("mount limits", () => {
     expect(mountLimits(params({ ...px4, MNT_MODE_OUT: 0 }), "pitch")).toEqual({ min: -90, max: 30 });
     expect(mountLimits(params({ ...px4, MNT_MODE_OUT: 0 }), "yaw")).toEqual({ min: -100, max: 100 });
     expect(mountLimits(params({ ...px4, MNT_MODE_OUT: 2 }), "pitch")).toBeNull();
+  });
+});
+
+describe("a plane whose firmware names no frame", () => {
+  const draw = (servos: number[]) => {
+    Object.assign(vehicle, { firmware: "inav", vehicleClass: "plane" });
+    useTelemetryStore.getState().servoOutput.push({ timestamp: Date.now(), port: 0, servos });
+    renderWithIntl(<AirframeVisual values={params({})} dirty={new Set()} set={() => {}} />);
+  };
+
+  it("has a nose propeller for its one motor", async () => {
+    draw([1000, 0, 0, 0]);
+    expect(await screen.findByRole("img", { name: /1 motor$/ })).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("says that the places of two motors are not known", async () => {
+    draw([1000, 1000, 0, 0]);
+    expect((await screen.findByRole("status")).textContent).toMatch(/not known/);
+  });
+});
+
+describe("drawings that follow the height", () => {
+  const props = { dirty: new Set<string>(), set: () => {} };
+
+  it("marks the camera's example height as one, without denying the live position", async () => {
+    flyAt(0);
+    renderWithIntl(<CameraVisual values={params({ CAM1_VFOV: 44 })} {...props} />);
+    await screen.findByText("example, at 50 m");
+    expect(screen.getByText("No live data").hidden).toBe(true);
+  });
+
+  it("claims no height for the camera of a vehicle that does not fly", () => {
+    vehicle.vehicleClass = "sub";
+    renderWithIntl(<CameraVisual values={params({ CAM1_HFOV: 62, CAM1_TRIGG_DIST: 15 })} {...props} />);
+    expect(screen.getByText("62°")).toBeTruthy();
+    expect(screen.getByText("A photo every 15.0 m")).toBeTruthy();
+    expect(screen.queryByText(/at \d+ m/)).toBeNull();
+  });
+
+  it("puts a submarine's depth limit under the water, and no ceiling in the air", () => {
+    vehicle.vehicleClass = "sub";
+    renderWithIntl(<FenceVisual values={params({ FENCE_TYPE: 9, FENCE_ALT_MAX: 100, FENCE_ALT_MIN: -10 })} {...props} />);
+    const y = (text: string) => Number(screen.getByText(text).getAttribute("y"));
+    expect(y("Floor -10 m")).toBeGreaterThan(y("Water"));
+    expect(screen.queryByText(/Ceiling/)).toBeNull();
+  });
+
+  it("puts the vehicle above the way home when it is higher and will descend to it", async () => {
+    flyAt(120);
+    renderWithIntl(<ReturnVisual values={params({ RTL_ALTITUDE: 100, AIRSPEED_CRUISE: 22, LAND_FLARE_ALT: 3 })} {...props} />);
+    const now = await screen.findByText("Now");
+    expect(Number(now.getAttribute("y"))).toBeLessThan(Number(screen.getByText("back to home").getAttribute("y")));
   });
 });
 

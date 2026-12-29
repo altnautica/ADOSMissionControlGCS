@@ -96,7 +96,7 @@ export function Meter({
           style={{ transform: `scaleX(${clamped / 100})` }}
         />
       </div>
-      {detail && <p className="mt-1 truncate text-2xs text-text-tertiary tabular-nums">{detail}</p>}
+      {detail && <p className="mt-1 text-2xs break-words text-text-tertiary tabular-nums">{detail}</p>}
     </div>
   );
 }

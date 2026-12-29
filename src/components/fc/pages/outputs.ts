@@ -51,7 +51,7 @@ export const outputsPage: FcPageSpec = {
         parse: /^SERVO(?<row>\d+)_(?<col>\w+)$/,
         row: "outputN",
         columns: [
-          { col: "FUNCTION", label: "function" }, { col: "MIN", label: "minimum" }, { col: "TRIM", label: "trim" },
+          { col: "FUNCTION", label: "function", wide: true }, { col: "MIN", label: "minimum" }, { col: "TRIM", label: "trim" },
           { col: "MAX", label: "maximum" }, { col: "REVERSED", label: "reversed" },
         ],
       },
@@ -66,7 +66,7 @@ const bank = (id: string, title: string, prefix: string, channels: number, limit
   table: {
     parse: new RegExp(`^${prefix}_(?<col>[A-Z]+)(?<row>\\d+)$`),
     row: "outputN",
-    columns: [{ col: "FUNC", label: "function" }, ...limits],
+    columns: [{ col: "FUNC", label: "function", wide: true }, ...limits],
   },
 });
 

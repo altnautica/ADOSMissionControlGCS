@@ -192,6 +192,9 @@ function drawHeading(pen: Pen, heading: number | null) {
   ctx.fillStyle = p.box;
   ctx.fillRect(0, 0, w, height);
   const cx = w / 2;
+  const box = 38 * s;
+  // A label nearer than this would stick out from behind the heading box.
+  const clear = box / 2 + 10 * s;
   if (heading !== null) {
     const perDeg = w / 110;
     ctx.save();
@@ -202,8 +205,10 @@ function drawHeading(pen: Pen, heading: number | null) {
       const at = ((deg % 360) + 360) % 360;
       const x = cx + (deg - heading) * perDeg;
       const name = CARDINAL[at];
-      if (name) text(pen, name, x, height * 0.45, 11, p.ink, "center", true);
-      else if (at % 15 === 0) text(pen, String(at), x, height * 0.45, 9, p.muted);
+      if (Math.abs(x - cx) >= clear) {
+        if (name) text(pen, name, x, height * 0.45, 11, p.ink, "center", true);
+        else if (at % 15 === 0) text(pen, String(at), x, height * 0.45, 9, p.muted);
+      }
       ctx.beginPath();
       line(ctx, x, height - (at % 15 === 0 ? 5 : 3) * s, x, height);
       ctx.strokeStyle = p.muted;
@@ -212,7 +217,6 @@ function drawHeading(pen: Pen, heading: number | null) {
     }
     ctx.restore();
   }
-  const box = 38 * s;
   ctx.fillStyle = "#000";
   ctx.fillRect(cx - box / 2, 0, box, height);
   ctx.strokeStyle = p.accent;
@@ -259,8 +263,8 @@ function drawTape(pen: Pen, { side, value, span, step, digits, unit, floor }: Ta
       ctx.strokeStyle = p.muted;
       ctx.lineWidth = s;
       ctx.stroke();
-      // A label cut in half by the end of the tape is left out.
-      if (major && Math.abs(y - cy) < tall / 2 - 7 * s) text(pen, String(v), edge + inward * 13 * s, y, 10, p.muted, side === "left" ? "right" : "left");
+      // A label cut in half by the end of the tape, or on its unit, is left out.
+      if (major && y > top + 7 * s && y < top + tall - 16 * s) text(pen, String(v), edge + inward * 13 * s, y, 10, p.muted, side === "left" ? "right" : "left");
     }
     ctx.restore();
   }
@@ -279,7 +283,8 @@ function drawTape(pen: Pen, { side, value, span, step, digits, unit, floor }: Ta
   ctx.lineWidth = s;
   ctx.stroke();
   text(pen, value === null ? NO_DATA_GLYPH : value.toFixed(digits), x + width / 2, cy, 13, p.ink, "center", true);
-  text(pen, unit, x + width / 2, top - 8 * s, 9, p.muted);
+  // Inside the tape: the picture's own buttons cover the space above it.
+  text(pen, unit, x + width / 2, top + tall - 7 * s, 9, p.muted);
 }
 
 const LAMP_COLOR = (p: FlightDisplayPalette, l: Lamp) =>

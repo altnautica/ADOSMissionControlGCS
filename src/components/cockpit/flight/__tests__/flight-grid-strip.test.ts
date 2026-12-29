@@ -124,6 +124,14 @@ describe("follow strip", () => {
     }
   });
 
+  it("puts the heading readout directly under the top bar on a low picture only", () => {
+    const low = gridAt(772, 632);
+    const lowPic = videoRect("pilot", low);
+    expect(lowPic.y + centreHeadingTop(lowPic, low) - bottom(low.zones.top_bar!)).toBeLessThanOrEqual(8);
+    const high = gridAt(1920, 1080);
+    expect(centreHeadingTop(videoRect("pilot", high), high)).toBe(1080 / 2 - 132);
+  });
+
   it("leaves the bottom zones where they are when the strip opens", () => {
     const off = gridAt(1280, 800).zones;
     const on = gridAt(1280, 800, { following: true }).zones;

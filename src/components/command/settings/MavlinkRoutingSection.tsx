@@ -21,6 +21,7 @@ import { Card } from "@/components/ui/card";
 import { CardPairs } from "@/components/command/nodes/CardPairs";
 import { formatLogTime } from "../shared/LogViewer";
 import { ConfigNumberField, ConfigReadonlyRow, ReadoutRow } from "./ConfigFields";
+import { configLabel } from "./config-words";
 import { useSettingsForm } from "./SettingsForm";
 import { readConfigPath } from "./use-node-config";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
@@ -176,7 +177,7 @@ export function MavlinkRoutingSection({ nodeDeviceId }: SectionProps) {
           {endpoints?.map((e, idx) => (
             <ReadoutRow
               key={`${e.type ?? "endpoint"}-${e.port ?? idx}`}
-              label={e.type ?? t("endpointFallbackType")}
+              label={e.type ? configLabel(e.type) : t("endpointFallbackType")}
               value={`${e.host ?? "?"}:${e.port ?? "?"} · ${
                 e.enabled ? t("endpointEnabled") : t("endpointDisabled")
               }`}

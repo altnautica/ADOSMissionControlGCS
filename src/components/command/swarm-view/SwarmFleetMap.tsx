@@ -107,13 +107,16 @@ export function SwarmFleetMap({
         <p className="m-auto py-10 text-center text-xs text-text-tertiary">{t("noPositions")}</p>
       ) : (
         <>
-          <div className="min-h-[320px] flex-1 overflow-hidden rounded-md">
-            <SwarmFleetMapInner
-              rows={positioned}
-              selected={highlighted}
-              onSelectSlots={onSelectSlots}
-              selectMode={selectMode}
-            />
+          {/* The map fills its parent, and a minimum height alone gives it none. */}
+          <div className="relative min-h-[320px] flex-1 overflow-hidden rounded-md">
+            <div className="absolute inset-0">
+              <SwarmFleetMapInner
+                rows={positioned}
+                selected={highlighted}
+                onSelectSlots={onSelectSlots}
+                selectMode={selectMode}
+              />
+            </div>
           </div>
           <p className="mt-2 text-2xs text-text-tertiary">{selectMode ? t("marqueeHint") : t("panHint")}</p>
         </>

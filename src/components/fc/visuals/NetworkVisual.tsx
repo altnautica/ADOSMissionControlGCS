@@ -21,11 +21,12 @@ export function NetworkVisual({ values, dirty }: FcVisualProps) {
     if (type === undefined) return [];
     const protocol = values.get(at("PROTOCOL"));
     const ip = [0, 1, 2, 3].map((i) => values.get(at(`IP${i}`)));
-    const target = ip.includes(undefined) ? "" : ip.join(".");
+    // Without the port number, which the table has: a line that long would shrink the whole drawing.
+    const target = ip.includes(undefined) ? undefined : ip.join(".");
     return [{
       id: `NET${n}`,
       use: type === 0 ? null : protocol === undefined ? t("on") : (metadata.get(at("PROTOCOL"))?.values?.get(protocol) ?? String(protocol)),
-      detail: type === 0 ? undefined : `${target}:${values.get(at("PORT")) ?? "—"}`,
+      detail: type === 0 ? undefined : target,
       changed: dirty.has(at("TYPE")) || dirty.has(at("PROTOCOL")),
     }];
   });

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plug, Send } from "lucide-react";
+import { Activity, Plug, Send } from "lucide-react";
 import {
   ApPeriphManifest,
   EMBEDDED_BOARD_LIST,
@@ -13,6 +13,7 @@ import { useDroneCanNodeStore } from "@/stores/dronecan/node-store";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useSlcanModeStore } from "@/stores/slcan-mode-store";
+import { Button } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/utils";
 import { FirmwareApPeriphNodeTable } from "./FirmwareApPeriphNodeTable";
 import { FirmwareApPeriphFirmwareCard } from "./FirmwareApPeriphFirmwareCard";
@@ -42,6 +43,8 @@ export function FirmwareApPeriphSection({
   onFlash,
 }: Props) {
   const t = useTranslations("flashTool.apPeriph");
+  const tDebug = useTranslations("canConfig.debug");
+  const [debugOpen, setDebugOpen] = useState(true);
   const demo = isDemoMode();
 
   // Connection state — in demo mode, treat SLCAN as active so the UI
@@ -198,6 +201,7 @@ export function FirmwareApPeriphSection({
 
   const handleFlashClick = () => {
     if (!flashEnabled || selectedNodeId == null) return;
+    setDebugOpen(true);
     onFlash({
       targetNodeId: selectedNodeId,
       board: selectedBoard,
@@ -332,8 +336,15 @@ export function FirmwareApPeriphSection({
         </div>
       )}
 
-      {/* Debug drawer — only mounted while a flash is mid-flight. */}
-      {flashInFlight && <DebugDrawer mode="flash" />}
+      {/* Debug drawer — only offered while a flash is mid-flight. */}
+      {flashInFlight && (
+        <>
+          <Button variant="secondary" className="self-start" icon={<Activity size={14} aria-hidden />} aria-expanded={debugOpen} onClick={() => setDebugOpen(!debugOpen)} data-testid="debug-drawer-toggle-open">
+            {tDebug("title")}
+          </Button>
+          <DebugDrawer mode="flash" open={debugOpen} onOpenChange={setDebugOpen} />
+        </>
+      )}
     </>
   );
 }

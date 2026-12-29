@@ -112,7 +112,7 @@ export const HOME_VIEWS: readonly HomeView[] = [
     when: (c) => c.agent,
     render: (c) => (
       <div className="@container p-3">
-        <div className="grid gap-3 @min-[560px]:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 [&>*]:min-w-0 @min-[560px]:grid-cols-2">
           <NodeAgentStatus profile={c.ctx.drone.profile ?? "unknown"} />
           <ComputeMetricsCard />
           <div className="@min-[560px]:col-span-2">

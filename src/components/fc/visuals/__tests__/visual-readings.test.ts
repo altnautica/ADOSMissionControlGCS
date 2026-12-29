@@ -4,7 +4,7 @@
  * @license GPL-3.0-only
  */
 import { describe, expect, it } from "vitest";
-import { rotorsOf, silhouetteOf, thrustersOf } from "../airframe-geometry";
+import { motorsUnplaced, rotorsOf, silhouetteOf, thrustersOf } from "../airframe-geometry";
 import { packMarks } from "../BatteryVisual";
 import { failsafeRows, outcomeOf } from "../FailsafeVisual";
 import { fenceLimits } from "../FenceVisual";
@@ -116,6 +116,18 @@ describe("airframe", () => {
     expect(rotor).toMatchObject({ x: 0, y: 1, spin: "CW" });
   });
 
+  it("tells a PX4 pusher from a lift rotor by its thrust axis", () => {
+    const at = (n: number, px: number, axis: Record<string, number>) => ({ [`CA_ROTOR${n}_PX`]: px, [`CA_ROTOR${n}_PY`]: 0, ...axis });
+    const rotors = rotorsOf(params({
+      CA_ROTOR_COUNT: 4,
+      ...at(0, 0.2, { CA_ROTOR0_AX: 0, CA_ROTOR0_AZ: -1 }),
+      ...at(1, -0.2, { CA_ROTOR1_AX: 1, CA_ROTOR1_AZ: 0 }),
+      ...at(2, 0.1, { CA_ROTOR2_AX: 0.2, CA_ROTOR2_AZ: -0.98 }),
+      ...at(3, 0.1, {}),
+    }));
+    expect(rotors.map((r) => [r.number, r.pusher])).toEqual([[1, false], [2, true], [3, false], [4, false]]);
+  });
+
   it("puts a submarine's thrusters on the side ArduSub's motor matrix gives them", () => {
     const side = (frame: number, n: number) => {
       const found = thrustersOf(params({ FRAME_CONFIG: frame })).find((r) => r.number === n)!;
@@ -129,6 +141,19 @@ describe("airframe", () => {
     // Frames the matrix does not place are not drawn at a guess.
     expect(thrustersOf(params({ FRAME_CONFIG: 3 }))).toEqual([]);
     expect(thrustersOf(params({ FRAME_CONFIG: 7 }))).toEqual([]);
+  });
+
+  it("says that motors have no known place, and only for a vehicle that has motors", () => {
+    expect(motorsUnplaced(params({ FRAME_CLASS: 1, FRAME_TYPE: 1 }), "copter")).toBe(false);
+    expect(motorsUnplaced(params({ FRAME_CLASS: 99 }), "copter")).toBe(true);
+    expect(motorsUnplaced(params({ FRAME_CLASS: 6 }), "copter")).toBe(false);
+    expect(motorsUnplaced(params({ FRAME_CLASS: 0 }), "copter")).toBe(false);
+    expect(motorsUnplaced(params({ FRAME_CLASS: 1 }), "rover")).toBe(false);
+    expect(motorsUnplaced(params({ FRAME_CONFIG: 1 }), "sub")).toBe(false);
+    expect(motorsUnplaced(params({ FRAME_CONFIG: 3 }), "sub")).toBe(true);
+    expect(motorsUnplaced(params({ BF_MIXER: 1 }), "copter")).toBe(true);
+    expect(motorsUnplaced(params({}), "plane")).toBe(false);
+    expect(motorsUnplaced(params({}), "plane", 2)).toBe(true);
   });
 
   it("tells a tailsitter from other winged vehicles", () => {
@@ -149,6 +174,19 @@ describe("return profile", () => {
       expect(returnProfile(params({ ...quadplane, Q_RTL_MODE: mode }))).toMatchObject({ height: 100, slowBelow: 3, hover: false });
     }
     expect(returnProfile(params({ ...quadplane, Q_RTL_MODE: 3 }))).toMatchObject({ height: 15, slowBelow: 6, cruise: 5, hover: true });
+  });
+
+  it("brings a PX4 VTOL back on its wing and down on its lift motors", () => {
+    const px4 = { RTL_RETURN_ALT: 30, MPC_XY_CRUISE: 5, FW_AIRSPD_TRIM: 15, MPC_LAND_ALT2: 5, MPC_LAND_SPEED: 0.7 };
+    expect(returnProfile(params({ ...px4, VT_TYPE: 2 }), "vtol")).toMatchObject({ hover: true, cruise: 15, slowBelow: 5, touchdown: 0.7 });
+    expect(returnProfile(params(px4), "copter")).toMatchObject({ hover: false, cruise: 5 });
+  });
+
+  it("reads an iNav plane's flare height, which a multirotor stores but does not use", () => {
+    const inav = { nav_rth_altitude: 5000, nav_fw_land_flare_alt: 150, nav_land_slowdown_minalt: 500 };
+    expect(returnProfile(params(inav), "plane").slowBelow).toBe(1.5);
+    expect(returnProfile(params(inav), "copter").slowBelow).toBe(5);
+    expect(returnProfile(params({ ...inav, nav_fw_land_flare_alt: undefined as unknown as number }), "plane").slowBelow).toBe(5);
   });
 
   it("converts iNav centimetres", () => {

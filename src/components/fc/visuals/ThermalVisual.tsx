@@ -40,7 +40,7 @@ export function ThermalVisual({ values }: FcVisualProps) {
       ))}
       {rows.map((r, i) => (
         <g key={r.id} transform={`translate(0 ${18 + i * ROW})`}>
-          <Label x={X - 8} y={8} anchor="end" tone={r.on ? "ink" : "muted"} size={11}>{r.name}</Label>
+          <Label x={X - 8} y={8} anchor="end" tone={r.on ? "ink" : "muted"}>{r.name}</Label>
           <rect x={x(r.from)} width={Math.max(2, x(r.to) - x(r.from))} height={16} rx={5} className={r.on ? "fill-accent-primary" : "fill-border-strong"} />
           {r.reference !== undefined && <path d={`M${x(r.reference)} -2v20`} className="stroke-text-primary" strokeWidth={2} />}
           <title>{`${shown(r.from, "°C")} – ${shown(r.to, "°C")}`}</title>

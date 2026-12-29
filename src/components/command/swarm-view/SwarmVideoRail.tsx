@@ -36,12 +36,14 @@ import { useSwarmSlotRows } from "./use-swarm-slot-rows";
 export interface SwarmVideoRailProps {
   rows: readonly SwarmBeaconRow[];
   nodesBySlot: ReadonlyMap<number, FleetNodeEntry>;
+  /** The drone, or the ground station relaying one, this session is connected to. */
+  connected: FleetNodeEntry | null;
   onOpenAgent: (deviceId: string) => void;
   /** The drones in focus, shared with the table. */
   focus: SwarmFocus;
 }
 
-export function SwarmVideoRail({ rows, nodesBySlot, onOpenAgent, focus }: SwarmVideoRailProps) {
+export function SwarmVideoRail({ rows, nodesBySlot, connected, onOpenAgent, focus }: SwarmVideoRailProps) {
   const t = useTranslations("swarmView.video");
   const slotRows = useSwarmSlotRows(rows, nodesBySlot);
 
@@ -56,13 +58,23 @@ export function SwarmVideoRail({ rows, nodesBySlot, onOpenAgent, focus }: SwarmV
       </div>
 
       <div className="p-3">
-        {/* Height-clamped on purpose: this is a state board first and a video
-            wall second. The width follows the picture's shape, so the clamp
-            never cuts the picture. */}
-        <div className="mx-auto aspect-video h-[300px] max-w-full overflow-hidden rounded-md">
-          <VideoFeedCard chrome="bare" />
-        </div>
-        <p className="mt-1 text-2xs text-text-tertiary">{t("showingConnected")}</p>
+        {connected ? (
+          <>
+            {/* Height-clamped on purpose: this is a state board first and a video
+                wall second. The width follows the picture's shape, so the clamp
+                never cuts the picture. */}
+            <div className="mx-auto aspect-video h-[300px] max-w-full overflow-hidden rounded-md">
+              <VideoFeedCard
+                droneId={connected._id}
+                downlink={connected.profile === "ground-station"}
+                chrome="bare"
+              />
+            </div>
+            <p className="mt-1 text-2xs text-text-tertiary">{t("showingConnected")}</p>
+          </>
+        ) : (
+          <p className="py-6 text-center text-xs text-text-tertiary">{t("openADrone")}</p>
+        )}
 
         {slotRows.length > 0 && (
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1">

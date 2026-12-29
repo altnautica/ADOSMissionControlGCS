@@ -15,11 +15,15 @@ vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
 const connect = (firmwareType: FirmwareType) => {
   const vehicleInfo = { firmwareType, vehicleClass: "copter", vehicleType: 2 };
-  const protocol = { isConnected: false, facets: {}, getVehicleInfo: () => vehicleInfo };
+  const facets = firmwareType === "betaflight" || firmwareType === "inav" ? { msp: {} } : {};
+  const protocol = { isConnected: false, facets, getVehicleInfo: () => vehicleInfo };
   useDroneManager.setState({ selectedDroneId: "d1", drones: new Map([["d1", { id: "d1", name: "D1", protocol, vehicleInfo }]]) } as never);
 };
 
-beforeEach(() => useTelemetryStore.getState().rc.clear());
+beforeEach(() => {
+  const { rc, position, vfr } = useTelemetryStore.getState();
+  for (const ring of [rc, position, vfr]) ring.clear();
+});
 afterEach(() => {
   cleanup();
   useDroneManager.setState({ selectedDroneId: null, drones: new Map() });
@@ -43,5 +47,15 @@ describe("LogsPage", () => {
     const said = (label: string) => screen.getByText(label, { selector: "span" }).parentElement?.textContent;
     expect(said("Throttle")).toContain(String(throttle));
     expect(said("Yaw")).toContain(String(yaw));
+  });
+
+  it("takes iNav's climb rate from the height message and asks for no vibration", () => {
+    connect("inav");
+    const { position, vfr } = useTelemetryStore.getState();
+    position.push({ timestamp: Date.now(), lat: 1, lon: 2, alt: 60, relativeAlt: 40, heading: 0, groundSpeed: 5 });
+    vfr.push({ timestamp: Date.now(), alt: 40, climb: 1.5 });
+    renderWithIntl(<LogsPage />);
+    expect(screen.getByRole("group", { name: "Climb rate" })).toHaveTextContent("1.5");
+    expect(screen.queryByRole("group", { name: "Vibration" })).toBeNull();
   });
 });

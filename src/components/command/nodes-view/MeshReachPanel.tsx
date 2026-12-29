@@ -49,7 +49,7 @@ export function MeshReachPanel({
       onToggle={() => togglePanel("meshMap")}
       toggleLabel={open ? t("collapse") : t("expand")}
       className="@min-[1400px]:w-[344px]"
-      bodyClassName="flex flex-1 flex-col gap-3 @max-[1399px]:sm:flex-row"
+      bodyClassName="flex flex-1 flex-col gap-3 @min-[640px]:flex-row @min-[1400px]:flex-col"
     >
       <MeshReachMap graph={graph} />
       <RelayStreamsList graph={graph} />

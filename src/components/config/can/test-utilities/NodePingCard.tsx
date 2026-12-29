@@ -83,7 +83,6 @@ export function NodePingCard({ client }: NodePingCardProps) {
         </div>
         <Button
           variant="secondary"
-          size="sm"
           icon={<Activity size={12} />}
           onClick={handlePing}
           disabled={nodeId == null || !client || busy}
@@ -91,7 +90,7 @@ export function NodePingCard({ client }: NodePingCardProps) {
         >
           {t("button")}
         </Button>
-        <div className="flex-1 min-w-[200px] text-2xs font-mono">
+        <div className="flex min-h-8 min-w-[200px] flex-1 items-center text-2xs font-mono">
           {lastError ? (
             <span className="text-status-error" data-testid="ping-error">
               ✖ {lastError}

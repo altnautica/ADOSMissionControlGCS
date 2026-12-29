@@ -28,7 +28,8 @@ interface AltitudeProfileProps {
 /** Drawn at the panel's own width, so a label's size is its size on screen. */
 const CHART_WIDTH = 296;
 const CHART_HEIGHT = 96;
-const PAD_LEFT = 44;
+/** Holds a label of seven characters ("-1234 m", "-450 ft"). */
+const PAD_LEFT = 54;
 const PAD_RIGHT = 4;
 const PAD_TOP = 6;
 const PAD_BOTTOM = 18;

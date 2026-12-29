@@ -95,7 +95,7 @@ function StationLinks({ groundDeviceId, ctx }: { groundDeviceId: string; ctx: Re
           )}
           <Counts summary={doc.summary} />
           {(doc.hotspots.length > 0 || doc.router || doc.radio_groups.length > 0) && (
-            <div className="grid gap-3 @min-[640px]:grid-cols-2 @min-[1200px]:grid-cols-4">
+            <div className="flex flex-wrap gap-3 [&>*]:h-auto [&>*]:grow [&>*]:basis-80">
               {doc.hotspots.map((h) => (
                 <HotspotCard
                   key={h.id}

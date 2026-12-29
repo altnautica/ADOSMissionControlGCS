@@ -65,8 +65,8 @@ export function GlidePolarVisual({ values }: FcVisualProps) {
       yLabel={t("sink")}
       curves={[
         ...(trigger === undefined ? [] : [{ id: "trigger", f: () => trigger, tone: "warn" as const, name: t("trigger") }]),
-        { id: "turn", f: (v) => sink(v, bank), tone: "muted", name: t("turning") },
         { id: "straight", f: (v) => sink(v, 0), name: t("straight") },
+        { id: "turn", f: (v) => sink(v, bank), tone: "ink", dashed: true, name: t("turning") },
       ]}
       marks={marks}
       livePoint={() => {

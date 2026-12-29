@@ -1000,6 +1000,7 @@
     "video": {
       "title": "Vídeo",
       "showingConnected": "Mostrando o drone ao qual esta sessão está conectada.",
+      "openADrone": "Abra um drone para ver o vídeo dele",
       "open": "Abrir",
       "inFocus": "{count, plural, =0 {Nenhum drone em foco} one {# drone em foco} other {# drones em foco}}"
     },
@@ -7881,8 +7882,8 @@
       "neverHeard": "nunca ouvido",
       "heardSecondsAgo": "ouvido há {seconds}s",
       "heardMinutesAgo": "ouvido há {minutes}min",
-      "authorityFull": "Este nó de solo está pareado neste navegador, então os comandos e a configuração deste drone passam pelo canal de proxy do retransmissor.",
-      "authorityNotPaired": "Este nó de solo não está pareado neste navegador, então nada pode ser enviado a este drone por meio dele. Pareie o nó de solo para alcançar o drone.",
+      "authorityFull": "Este nó de solo está pareado neste navegador, então os comandos e a configuração destes drones passam pelo canal de proxy do retransmissor.",
+      "authorityNotPaired": "Este nó de solo não está pareado neste navegador, então nada pode ser enviado a estes drones por meio dele. Pareie o nó de solo para alcançá-los.",
       "select": {
         "take": "Trazer os controles da estação para cá",
         "current": "Controles da estação",
@@ -8912,12 +8913,6 @@
     "errorTitle": "Não foi possível carregar as câmeras",
     "saveError": "Não foi possível salvar as câmeras",
     "restarting": "Reiniciando o vídeo…",
-    "groups": {
-      "assigned": "Atribuídas",
-      "discovered": "Descobertas",
-      "plugin": "Gerenciadas por extensão",
-      "offline": "Offline"
-    },
     "groupHint": {
       "assigned": "Transmitindo para o pipeline.",
       "discovered": "Detectadas, mas ainda não atribuídas.",
@@ -9219,6 +9214,8 @@
     "rfComplianceNote": "Você é responsável pela conformidade de RF na sua região de operação. A potência de transmissão e a banda são limitadas pelo hardware, não pela região, a menos que uma região esteja fixada.",
     "relayBadge": "Retransmissor: {role}",
     "relayRoleNone": "Nenhum",
+    "relayRoleRepeater": "Repetidor",
+    "relayRoleAgentLastMile": "Último salto até o agente",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10308,7 +10305,7 @@
     "lookAtHelp": "O gimbal continua apontando para lá enquanto o veículo se move.",
     "center": "Centralizar",
     "angleRefused": "O gimbal recusou o ângulo",
-    "modeNow": "Modo atual",
+    "modeToSet": "Modo a definir",
     "mode": {
       "retract": "Recolhido",
       "neutral": "Neutro",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "Permitir teste de motor",
       "motor": "Motor",
       "removePropellersBeforeTestingMotors": "Remova as hélices antes de testar os motores. Certifique-se de que o drone está preso.",
+      "liftWheelsBeforeTestingMotors": "Levante as rodas do chão antes de testar os motores.",
+      "confirmWheelsLifted": "Confirmo que as rodas não tocam o chão",
       "throttleLabel": "Acelerador: {value}% (máx. {max}%)",
       "durationLabel": "Duração: {value} s",
       "startTest": "Iniciar teste",
@@ -11844,7 +11843,8 @@
       "from": "de {m}",
       "to": "até {m}",
       "now": "Medido agora",
-      "notDown": "Não aponta para baixo"
+      "notDown": "Não aponta para baixo",
+      "outOfRange": "Fora do alcance"
     },
     "radar": {
       "traffic": "Tráfego aéreo próximo",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "Solo coberto por duas fotos seguidas",
       "height": "a {m} m",
+      "exampleHeight": "exemplo, a {m} m",
       "covers": "Uma foto cobre {m} m",
       "noLens": "O ângulo da lente não está definido",
       "noDistance": "Sem foto por distância",
@@ -12701,6 +12702,7 @@
     },
     "track": "Trajeto",
     "noTrack": "Aguardando uma posição",
+    "noMovement": "Ainda sem movimento",
     "trackSize": "{distance}, até {height} m",
     "diagnosticsHelp": "O link como este aplicativo o vê. Copie ou salve o relatório para anexá-lo ao problema que você está relatando.",
     "copyReport": "Copiar o relatório",

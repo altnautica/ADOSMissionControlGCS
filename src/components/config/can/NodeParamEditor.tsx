@@ -322,7 +322,7 @@ export function NodeParamEditor({ nodeId, client, onClose }: NodeParamEditorProp
               onChange={(e) => setNewNodeIdStr(e.target.value)}
               onWheel={blurOnWheel}
               placeholder={`1..${MAX_ASSIGNABLE_NODE_ID}`}
-              className="px-2 py-1 text-xs font-mono bg-bg-tertiary border border-border-default rounded w-24 text-text-primary"
+              className="h-7 px-2 text-xs font-mono bg-bg-tertiary border border-border-default rounded-md w-24 text-text-primary"
               aria-label={tQuick("newNodeIdLabel")}
             />
             <Button variant="secondary" size="sm" onClick={requestChangeId} disabled={!client || busy || isHardBlocked} title={blockedTitle}>

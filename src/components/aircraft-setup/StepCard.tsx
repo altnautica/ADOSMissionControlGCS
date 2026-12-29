@@ -13,20 +13,20 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, CheckCircle2, ChevronRight, CircleDashed, Gamepad2, Loader2, MinusCircle, Navigation, ShieldCheck, TriangleAlert, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDashed, Gamepad2, Loader2, MinusCircle, Navigation, ShieldCheck, TriangleAlert, XCircle } from "lucide-react";
 
 import { HoldButton } from "@/components/cockpit/v2/HoldButton";
-import { usePageFields } from "@/components/fc/workbench/use-page-fields";
-import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { isCancelled, resultRows } from "@/lib/fc-setup/overview";
 import { inputArgs, liveRows, outputQuestion } from "@/lib/fc-setup/parse";
-import { formatValue, hasSetupText, motorOrderMarkup, paramNote, setupImageUrl, setupLabel, setupRefusalText, setupText } from "@/lib/fc-setup/strings";
-import { HOLD_CONFIRM_MS, type ActionStyle, type ParamRow, type SetupAction, type SetupStep, type SetupValue, type StepInput } from "@/lib/fc-setup/types";
+import { motorOrderMarkup, setupImageUrl, setupRefusalText, setupText } from "@/lib/fc-setup/strings";
+import { HOLD_CONFIRM_MS, type ActionStyle, type SetupAction, type SetupStep, type SetupValue, type StepInput } from "@/lib/fc-setup/types";
 import { cn } from "@/lib/utils";
 
 import { InputField } from "./StepInputs";
+import { ParamTable, ValueTable } from "./StepValues";
+import { useSvgText } from "./use-svg-text";
 
 /** The step id whose actions render as the "Meet ADOS Pilot" screen. */
 export const ADOS_INTRO_STEP = "ados_intro";
@@ -35,13 +35,20 @@ export const ADOS_INTRO_STEP = "ados_intro";
 export const USE_ADOS_NO_RC = "use_ados_no_rc";
 
 const STYLE_CLASS: Record<ActionStyle, string> = {
-  primary: "bg-accent-primary text-white hover:bg-accent-primary/90",
+  primary: "bg-accent-primary text-accent-foreground hover:bg-accent-primary-hover",
   secondary: "border border-border-default text-text-primary hover:bg-bg-tertiary",
   danger: "bg-status-error text-white hover:bg-status-error/90",
 };
 
+const BUTTON_SHAPE = "inline-flex items-center justify-center gap-2 rounded-md disabled:opacity-50";
+/** `large` is the one main action of a guided step; `compact` matches the buttons of the configuration pages. */
+const BUTTON_SIZE = {
+  large: "min-h-14 px-6 text-base font-semibold",
+  normal: "min-h-12 px-4 text-sm font-semibold",
+  compact: "min-h-8 px-3 text-xs font-medium",
+};
 /** The shape every Aircraft setup button shares. */
-export const BUTTON = "inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-40";
+export const BUTTON = cn(BUTTON_SHAPE, BUTTON_SIZE.normal);
 
 /** The step-state icon, coloured by state. An operator-cancelled step reads
  *  as cancelled, neutral, not failed. */
@@ -64,6 +71,7 @@ export function StepStateIcon({ step }: { step: SetupStep }) {
   }
 }
 
+/** The percentage is written inside only where the ring has room for "100%". */
 export function ProgressRing({ value, size = 56 }: { value: number | null; size?: number }) {
   const r = size / 2 - 4;
   const c = 2 * Math.PI * r;
@@ -83,7 +91,7 @@ export function ProgressRing({ value, size = 56 }: { value: number | null; size?
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
         className={p === null ? "origin-center animate-spin" : undefined}
       />
-      {p !== null && (
+      {p !== null && size >= 56 && (
         <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-current text-2xs font-semibold tabular-nums">
           {Math.round(p * 100)}%
         </text>
@@ -97,19 +105,22 @@ export function SetupActionButton({
   step,
   disabled,
   onFire,
+  size = "normal",
   className,
 }: {
   action: SetupAction;
   step: SetupStep;
   disabled: boolean;
   onFire: (id: string) => void;
+  size?: keyof typeof BUTTON_SIZE;
   className?: string;
 }) {
   const t = useTranslations("aircraftSetup");
   const label = setupText(action.label_key, step.args);
+  const look = cn(BUTTON_SHAPE, BUTTON_SIZE[size], STYLE_CLASS[action.style], className);
   if (action.confirm === "none") {
     return (
-      <button type="button" disabled={disabled} onClick={() => onFire(action.id)} className={cn(BUTTON, STYLE_CLASS[action.style], className)} data-testid={`setup-action-${action.id}`}>
+      <button type="button" disabled={disabled} onClick={() => onFire(action.id)} className={look} data-testid={`setup-action-${action.id}`}>
         {label}
       </button>
     );
@@ -121,7 +132,7 @@ export function SetupActionButton({
       onFire={() => onFire(action.id)}
       disabled={disabled}
       title={propsOff ? t("holdTo", { action: label }) : setupText("setup.confirm.hold")}
-      className={cn(BUTTON, STYLE_CLASS[action.style], className)}
+      className={look}
       data-testid={`setup-action-${action.id}`}
     >
       {propsOff ? setupText("setup.confirm.hold_props_off") : label}
@@ -135,6 +146,12 @@ export interface StepCardProps {
   busy: boolean;
   error: string | null;
   onAction: (step: SetupStep, actionId: string, args?: Record<string, SetupValue>) => void;
+  /** Inside a configuration page: its text and control sizes instead of the guided screen's. */
+  compact?: boolean;
+  /** Inside a panel that already draws the frame, the title and the state: only the content. */
+  bare?: boolean;
+  /** Last in the card, under the step's own actions. */
+  footer?: ReactNode;
 }
 
 /** A step's actions split into the one primary (the first primary-styled
@@ -153,26 +170,43 @@ function drivesMotors(step: SetupStep): boolean {
   return step.step === "outputs" && (step.image?.startsWith("motor_order_") === true || step.actions.some((a) => a.confirm === "hold_props_off"));
 }
 
-/** The larger primary button of a guided step. */
-const PRIMARY_LARGE = "min-h-14 min-w-48 px-6 text-base";
+const GUIDED = {
+  card: "gap-4 p-4",
+  title: "text-xl font-semibold",
+  body: "text-base text-text-primary",
+  text: "text-sm",
+  question: "text-lg font-semibold",
+  picture: "max-w-md",
+};
+const COMPACT: typeof GUIDED = {
+  card: "gap-2 p-3",
+  title: "text-ui font-medium",
+  body: "text-xs text-text-secondary",
+  text: "text-xs",
+  question: "text-ui font-medium",
+  picture: "max-w-xs",
+};
 
 /** One setup step as a guided screen: a large picture (the pose, the frame
  *  layout, or the motor-order diagram with the motor under test marked), a
  *  progress ring, one sentence on what to do now, the outputs question, the
  *  inputs, then one primary action with any others smaller beside it. What
  *  the step writes sits in a closed "What this changes" disclosure. */
-export function StepCard({ step, busy, error, onAction }: StepCardProps) {
+export function StepCard({ step, busy, error, onAction, compact = false, bare = false, footer }: StepCardProps) {
   const t = useTranslations("aircraftSetup");
   const [edits, setEdits] = useState<Record<string, SetupValue>>({});
   const args = step.inputs.length ? inputArgs(step.inputs, edits) : undefined;
   const fire = (id: string) => onAction(step, id, args);
   const question = outputQuestion(step);
-  const motorSvg = useMotorDiagram(question?.kind === "motor" ? step.image : null, question?.index ?? 0);
+  // The motor-order picture with the motor under test marked; the plain picture shows until it is in.
+  const motorKey = question?.kind === "motor" && step.image?.startsWith("motor_order_") ? step.image : null;
+  const motorSvg = motorOrderMarkup(useSvgText(setupImageUrl(motorKey)), question?.index ?? 0);
 
   if (step.step === ADOS_INTRO_STEP) {
     return <MeetAdosPilot step={step} busy={busy} error={error} onFire={fire} />;
   }
 
+  const look = compact ? COMPACT : GUIDED;
   const title = setupText(step.title_key, step.args);
   // A step whose inputs carry pictures (the frame layouts, the wing types):
   // the picture picker is the visual, so the step's own picture is not drawn.
@@ -184,16 +218,16 @@ export function StepCard({ step, busy, error, onAction }: StepCardProps) {
   const result = resultRows(step.result);
   const { primary, secondary } = splitActions(step);
   const input = (i: StepInput) => (
-    <InputField key={i.name} input={i} value={i.name in edits ? edits[i.name] : i.value} onChange={(v) => setEdits((e) => ({ ...e, [i.name]: v }))} />
+    <InputField key={i.name} input={i} compact={compact} value={i.name in edits ? edits[i.name] : i.value} onChange={(v) => setEdits((e) => ({ ...e, [i.name]: v }))} />
   );
 
   // What to do now: the sentence, the question, the fields, then the action.
   const doNow = (
-    <div className="flex min-w-0 flex-col gap-4">
-      {step.body_key && <p className="whitespace-pre-line text-base text-text-primary">{setupText(step.body_key, step.args)}</p>}
+    <div className={cn("flex min-w-0 flex-col", compact ? "gap-3" : "gap-4")}>
+      {step.body_key && <p className={cn("whitespace-pre-line", look.body)}>{setupText(step.body_key, step.args)}</p>}
 
       {question && (
-        <p className="rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-lg font-semibold text-text-primary" data-testid="setup-question">
+        <p className={cn("rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-text-primary", look.question)} data-testid="setup-question">
           {setupText(question.question_key, { ...step.args, n: question.index, index: question.index, kind: question.kind })}
         </p>
       )}
@@ -203,11 +237,11 @@ export function StepCard({ step, busy, error, onAction }: StepCardProps) {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">{fields.map(input)}</div>
       )}
 
-      {live.length > 0 && <ValueTable title={t("live")} group="live" rows={live} args={step.args} />}
+      {live.length > 0 && <ValueTable title={t("live")} group="live" rows={live} args={step.args} compact={compact} />}
 
       {/* An operator cancel already reads on the state badge, neutral. */}
       {step.blockers.length > 0 && !isCancelled(step) && (
-        <ul className="flex flex-col gap-1 rounded-md border border-status-error/40 bg-status-error/10 px-3 py-2 text-sm text-status-error">
+        <ul className={cn("flex flex-col gap-1 rounded-md border border-status-error/40 bg-status-error/10 px-3 py-2 text-status-error", look.text)}>
           {step.blockers.map((b) => (
             <li key={b} className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -217,16 +251,16 @@ export function StepCard({ step, busy, error, onAction }: StepCardProps) {
         </ul>
       )}
 
-      {result.length > 0 && <ValueTable title={t("result")} group="result" rows={result} args={step.args} ok />}
+      {result.length > 0 && <ValueTable title={t("result")} group="result" rows={result} args={step.args} compact={compact} ok />}
 
       {error && (
-        <p className="text-sm text-status-error" role="alert">
+        <p className={cn("text-status-error", look.text)} role="alert">
           {error}
         </p>
       )}
 
       {drivesMotors(step) && step.actions.length > 0 && (
-        <p data-testid="setup-props-off" className="flex items-center gap-2 rounded-md border border-status-error/50 bg-status-error/10 px-3 py-2 text-sm font-semibold text-status-error">
+        <p data-testid="setup-props-off" className={cn("flex items-center gap-2 rounded-md border border-status-error/50 bg-status-error/10 px-3 py-2 font-semibold text-status-error", look.text)}>
           <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden />
           {setupText("setup.overview.props_off")}
         </p>
@@ -235,84 +269,72 @@ export function StepCard({ step, busy, error, onAction }: StepCardProps) {
       {step.actions.length > 0 && (
         <div className="flex flex-wrap items-center gap-3" data-testid="setup-actions">
           {primary.map((a) => (
-            <SetupActionButton key={a.id} action={a} step={step} disabled={busy} onFire={fire} className={PRIMARY_LARGE} />
+            <SetupActionButton key={a.id} action={a} step={step} disabled={busy} onFire={fire} size={compact ? "compact" : "large"} className={compact ? undefined : "min-w-48"} />
           ))}
           {secondary.map((a) => (
-            <SetupActionButton key={a.id} action={a} step={step} disabled={busy} onFire={fire} />
+            <SetupActionButton key={a.id} action={a} step={step} disabled={busy} onFire={fire} size={compact ? "compact" : "normal"} />
           ))}
         </div>
       )}
 
-      {step.params.length > 0 && <ParamTable step={step.step} rows={step.params} />}
+      {step.params.length > 0 && <ParamTable step={step.step} rows={step.params} compact={compact} />}
     </div>
   );
 
-  return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-secondary p-4" data-testid="setup-step-card" data-step={step.step} data-state={step.state}>
-      <header className="flex items-start justify-between gap-2">
-        <h2 className="text-xl font-semibold text-text-primary">{title}</h2>
-        <StepStateBadge step={step} />
-      </header>
+  const pictures =
+    pickers.length > 0 ? (
+      <div className={cn("flex min-w-0 flex-col", compact ? "gap-3" : "gap-4")} data-testid="setup-pickers">
+        {pickers.map(input)}
+      </div>
+    ) : image || motorSvg ? (
+      <div className="flex min-w-0 flex-wrap items-center justify-center gap-4">
+        {motorSvg ? (
+          <div
+            role="img"
+            aria-label={title}
+            data-testid="setup-motor-diagram"
+            className={cn("aspect-[8/5] w-full rounded-md bg-black/80 p-2 [&>svg]:h-full [&>svg]:w-full", look.picture)}
+            // The spec's own motor-order picture, with one motor recoloured.
+            dangerouslySetInnerHTML={{ __html: motorSvg }}
+          />
+        ) : (
+          image && (
+            // The spec draws these as light line art for a dark surface, all 320x200.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={image} alt={title} className={cn("aspect-[8/5] w-full rounded-md bg-black/80 object-contain p-2", look.picture)} />
+          )
+        )}
+        {showRing && <ProgressRing value={step.progress} size={compact ? 72 : 112} />}
+      </div>
+    ) : null;
 
-      {(image || motorSvg || showRing) && (
-        <div className="flex flex-wrap items-center justify-center gap-6">
-          {motorSvg ? (
-            <div
-              role="img"
-              aria-label={title}
-              data-testid="setup-motor-diagram"
-              className="w-full max-w-md rounded-md bg-black/80 p-2 [&>svg]:h-auto [&>svg]:w-full"
-              // The spec's own motor-order picture, with one motor recoloured.
-              dangerouslySetInnerHTML={{ __html: motorSvg }}
-            />
-          ) : (
-            image && (
-              // The spec draws these as light line art for a dark surface.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={image} alt={title} className="max-h-72 w-full max-w-md rounded-md bg-black/80 object-contain p-2" />
-            )
-          )}
-          {showRing && <ProgressRing value={step.progress} size={image || motorSvg ? 112 : 72} />}
-        </div>
+  return (
+    <section className={cn("@container flex flex-col", bare ? "gap-3" : cn("rounded-lg border border-border-default bg-bg-secondary", look.card))} data-testid="setup-step-card" data-step={step.step} data-state={step.state}>
+      {!bare && (
+        <header className="flex items-start justify-between gap-2">
+          <h2 className={cn("min-w-0 text-text-primary", look.title)}>{title}</h2>
+          <StepStateBadge step={step} />
+        </header>
       )}
 
-      {pickers.length > 0 ? (
-        // The picture pickers (frame class and type, wing) sit left of what to
-        // do on a wide screen, one row of tiles each; narrow, they stack above it.
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 shrink-0 flex-col gap-4" data-testid="setup-pickers">
-            {pickers.map(input)}
-          </div>
-          <div className="min-w-0 lg:min-w-[18rem] lg:flex-1">{doNow}</div>
+      {pictures ? (
+        <div className={cn("grid grid-cols-1 items-start @min-[640px]:grid-cols-[minmax(0,26rem)_minmax(14rem,1fr)]", compact ? "gap-3" : "gap-5")}>
+          {pictures}
+          {doNow}
         </div>
       ) : (
-        doNow
+        <>
+          {showRing && (
+            <div className="flex justify-center">
+              <ProgressRing value={step.progress} size={72} />
+            </div>
+          )}
+          {doNow}
+        </>
       )}
+      {footer}
     </section>
   );
-}
-
-/** The motor-order picture's markup with motor `n` marked, read from the
- *  bundled file; null until it loads, or when `key` has no motor `n`. */
-function useMotorDiagram(key: string | null, n: number): string | null {
-  const url = key?.startsWith("motor_order_") ? setupImageUrl(key) : null;
-  const [svg, setSvg] = useState<{ url: string; text: string } | null>(null);
-  useEffect(() => {
-    if (!url) return;
-    let live = true;
-    fetch(url)
-      .then((r) => (r.ok ? r.text() : null))
-      .then((text) => {
-        if (live && text) setSvg({ url, text });
-      })
-      .catch(() => {
-        // The plain picture stays.
-      });
-    return () => {
-      live = false;
-    };
-  }, [url]);
-  return url && svg?.url === url ? motorOrderMarkup(svg.text, n) : null;
 }
 
 /** The 1 s confirmation shown over a step that just finished, before the
@@ -323,78 +345,6 @@ export function StepDoneBanner({ step }: { step: SetupStep }) {
       <CheckCircle2 className="h-5 w-5" aria-hidden />
       {setupText("setup.overview.step_done", { title: setupText(step.title_key, step.args) })}
     </p>
-  );
-}
-
-/** The parameters a step will write, closed under "What this changes", each
- *  named and valued as the configuration pages do, with its parameter name in
- *  small type, what it is for when the spec says (the obstacle backstop rows),
- *  and the FC's current value → the new one when the engine read it. A row the
- *  FC already holds reads dim. */
-function ParamTable({ step, rows }: { step: string; rows: ParamRow[] }) {
-  const heading = `setup.${step}.params`;
-  const fieldOf = usePageFields(useParamMetadataMap());
-  return (
-    <details className="group rounded-md border border-border-default bg-bg-tertiary/40" data-testid="setup-params">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-text-primary">
-        <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden />
-        {setupText("setup.overview.changes")}
-        <span className="font-normal text-text-tertiary">({rows.length})</span>
-      </summary>
-      <div className="px-3 pb-3">
-        {hasSetupText(heading) && <h3 className="mb-1 text-2xs font-semibold text-text-tertiary">{setupText(heading)}</h3>}
-        <dl className="grid grid-cols-[minmax(0,1fr)_minmax(auto,45%)] gap-x-4 gap-y-1 text-sm">
-          {rows.map((r) => {
-            const note = paramNote(step, r.name);
-            const have = r.have ?? null;
-            const same = have !== null && have === r.value;
-            const field = fieldOf({ param: r.name }, have ?? undefined);
-            const shown = (v: SetupValue) => (typeof v === "number" ? field.format(v) : formatValue(v));
-            return (
-              <div key={r.name} className={cn("contents", same && "[&>*]:opacity-50")} data-same={same || undefined}>
-                <dt className="min-w-0 text-text-secondary">
-                  {field.label !== r.name && <span className="mr-2 text-text-primary">{field.label}</span>}
-                  <span className={cn("font-mono", field.label === r.name ? "text-text-primary" : "break-all text-2xs text-text-tertiary")}>{r.name}</span>
-                  {note && <span className="block text-xs">{note}</span>}
-                </dt>
-                <dd className="text-right tabular-nums text-text-primary">
-                  {have !== null && !same && <span className="text-text-tertiary">{shown(have)} → </span>}
-                  {shown(r.value)}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      </div>
-    </details>
-  );
-}
-
-function ValueTable({
-  title,
-  group,
-  rows,
-  args,
-  ok,
-}: {
-  title: string;
-  group: "live" | "result";
-  rows: Array<[string, unknown]>;
-  args: Record<string, SetupValue>;
-  ok?: boolean;
-}) {
-  return (
-    <div className={cn("rounded-md border px-3 py-2", ok ? "border-status-success/40 bg-status-success/5" : "border-border-default bg-bg-tertiary/40")}>
-      <h3 className="mb-1 text-2xs font-semibold text-text-tertiary">{title}</h3>
-      <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 text-sm">
-        {rows.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="truncate text-text-secondary">{setupLabel(group, k, args)}</dt>
-            <dd className="text-right font-mono tabular-nums text-text-primary">{formatValue(v)}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
   );
 }
 
@@ -457,7 +407,7 @@ function MeetAdosPilot({ step, busy, error, onFire }: { step: SetupStep; busy: b
       )}
       <div className="flex flex-col gap-2">
         {ordered.map((a) => (
-          <SetupActionButton key={a.id} action={a} step={step} disabled={busy} onFire={onFire} className={a.style === "primary" ? "min-h-14 text-base" : undefined} />
+          <SetupActionButton key={a.id} action={a} step={step} disabled={busy} onFire={onFire} size={a.style === "primary" ? "large" : "normal"} />
         ))}
       </div>
     </section>

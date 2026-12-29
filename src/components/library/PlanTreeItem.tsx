@@ -52,7 +52,10 @@ export function PlanTreeItem({ plan, isActive, isDirty, onSelect, onSave, onPlan
           aria-current={isActive || undefined}
           className={cn(
             "flex w-full cursor-pointer flex-col rounded-md py-1.5 pl-2 text-left transition-colors duration-press focus-ring",
-            canSave ? "pr-16" : "pr-9",
+            // Room for the buttons only while they show (ROW_ACTIONS).
+            canSave
+              ? "pr-2 group-hover:pr-16 group-focus-within:pr-16 pointer-coarse:pr-16"
+              : "pr-2 group-hover:pr-9 group-focus-within:pr-9 pointer-coarse:pr-9",
             isActive ? "bg-accent-primary/10" : "hover:bg-bg-tertiary",
           )}
         >
@@ -65,7 +68,7 @@ export function PlanTreeItem({ plan, isActive, isDirty, onSelect, onSave, onPlan
                 className="size-1.5 shrink-0 rounded-full bg-status-warning"
               />
             )}
-            <span className="truncate text-xs font-medium text-text-primary">{plan.name}</span>
+            <span title={plan.name} className="truncate text-xs font-medium text-text-primary">{plan.name}</span>
           </span>
           <span className="truncate text-2xs text-text-tertiary tabular-nums">
             {[t("waypointCount", { count: plan.waypoints.length }), distance > 0 && fmt.distance(distance), timeAgo(plan.updatedAt)]

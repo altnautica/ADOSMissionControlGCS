@@ -128,6 +128,7 @@ export const SERVO_FUNCTION_GROUPS: ServoFunctionGroup[] = [
       { value: 28, label: "Gripper" },
       { value: 29, label: "LandingGear" },
       { value: 88, label: "Winch" },
+      { value: 89, label: "Main Sail" },
       { value: 133, label: "WinchClutch" },
     ],
   },

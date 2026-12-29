@@ -18,6 +18,7 @@ export const vtolPage: FcPageSpec = {
   title: "vtol",
   help: "vtolHelp",
   visual: TransitionVisual,
+  visualWhen: lifts,
   search: ["quadplane", "transition", "tiltrotor", "tailsitter", "assist"],
   groups: [
     { id: "enable", title: "liftMotors", fields: fields("Q_ENABLE") },

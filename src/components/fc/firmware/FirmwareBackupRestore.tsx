@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Download, Upload, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { downloadBlob } from "@/lib/download";
@@ -90,35 +91,29 @@ export function FirmwareBackupRestore({
   }, [isHardBlocked, hardBlockMessage, toast, t]);
 
   return (
-    <div className="flex items-center gap-3">
-      <button
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        icon={<Zap size={14} />}
         onClick={onFlash}
         disabled={!allChecked || isFlashing || blockedReason !== null || (!serialSupported && !usbSupported)}
         title={blockedReason ?? undefined}
-        className="rounded-md flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-accent-primary text-accent-foreground disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer hover:bg-accent-primary/80 transition-colors"
       >
-        <Zap size={14} />
         {isFlashing ? tk("flashing") : tk("flashFirmware")}
-      </button>
+      </Button>
 
-      <button
-        onClick={handleBackupParams}
-        disabled={!selectedDroneId || isFlashing}
-        className="rounded-md flex items-center gap-2 px-4 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-      >
-        <Download size={14} />
+      <Button variant="secondary" icon={<Download size={14} />} onClick={handleBackupParams} disabled={!selectedDroneId || isFlashing}>
         {tk("backupParameters")}
-      </button>
+      </Button>
 
-      <button
+      <Button
+        variant="secondary"
+        icon={<Upload size={14} />}
         onClick={handleRestoreParams}
         disabled={!selectedDroneId || isFlashing || isHardBlocked}
         title={isHardBlocked ? hardBlockMessage : undefined}
-        className="rounded-md flex items-center gap-2 px-4 py-2 text-xs border border-border-default text-text-secondary hover:text-text-primary hover:bg-bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
       >
-        <Upload size={14} />
         {tk("restoreParameters")}
-      </button>
+      </Button>
 
       <ParamRestoreDialog
         open={restore !== null}

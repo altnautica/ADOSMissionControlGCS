@@ -29,7 +29,7 @@ import { StatusDot } from "@/components/ui/status-dot";
 import { NodeIdentityCell } from "@/components/command/nodes-view/NodeIdentityCell";
 import { NodeActionsMenu } from "@/components/command/nodes-view/NodeActionsMenu";
 import { useNodeSkills } from "@/components/command/nodes-view/use-node-skills";
-import { UnknownValue } from "@/components/command/nodes-view/cell-primitives";
+import { BOARD_ROW, STICKY_CELL, UnknownValue } from "@/components/command/nodes-view/cell-primitives";
 import {
   SWARM_SEVERITY_LEVEL,
   SWARM_SEVERITY_SHAPE,
@@ -75,11 +75,14 @@ export function SwarmBoardRow({
   return (
     <tr
       className={cn(
-        "border-b border-border-default/60 last:border-b-0 hover:bg-bg-tertiary/40",
-        selected && "bg-accent-primary/5",
+        BOARD_ROW,
         // A row with nothing behind it is the loudest exception on the board;
         // the tint is a second channel beside the severity dot, not the only one.
-        row.severity === "noBeacon" && "bg-status-serious/5",
+        row.severity === "noBeacon"
+          ? "[--row-tint:color-mix(in_oklab,var(--color-status-serious)_5%,transparent)]"
+          : selected
+            ? "[--row-tint:color-mix(in_oklab,var(--color-accent-primary)_5%,transparent)]"
+            : "[--row-tint:transparent]",
       )}
     >
       <td className={CELL}>
@@ -125,6 +128,15 @@ export function SwarmBoardRow({
         <PrecedenceCell row={row} freshness={freshness} />
       </td>
       <td className={CELL}>
+        <BatteryCell row={row} />
+      </td>
+      <td className={CELL}>
+        <RssiCell row={row} freshness={freshness} />
+      </td>
+      <td className={CELL}>
+        <BeaconAgeCell row={row} />
+      </td>
+      <td className={CELL}>
         {/* The swarm beacon is 20 bytes and carries neither the formation role
             nor the assigned task, so the bus cannot report either one here.
             Rendered as an explained blank rather than omitted, so the column
@@ -135,21 +147,12 @@ export function SwarmBoardRow({
       <td className={CELL}>
         <UnknownValue title={t("pendingSwarmRuntime")} />
       </td>
-      <td className={CELL}>
-        <BatteryCell row={row} />
-      </td>
-      <td className={CELL}>
-        <RssiCell row={row} freshness={freshness} />
-      </td>
-      <td className={CELL}>
-        <BeaconAgeCell row={row} />
-      </td>
 
       <td className={CELL}>
         <SwarmFocusToggle deviceId={deviceId} focus={focus} />
       </td>
 
-      <td className={`${CELL} text-right`}>
+      <td className={cn(CELL, STICKY_CELL, "text-right")}>
         {row.node ? (
           <SwarmRowActions
             node={row.node}

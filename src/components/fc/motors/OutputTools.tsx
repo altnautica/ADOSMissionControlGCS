@@ -74,7 +74,7 @@ export function OutputTools({ values }: FcVisualProps) {
   const list = (outputs: readonly number[]) => outputs.join(", ");
 
   return (
-    <div className="@container mb-3 flex flex-col gap-3">
+    <div className="@container flex flex-col gap-3">
       {conflicts.map((c) => (
         <p key={c.groupIndex} role="alert" className="flex gap-2 rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
           <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden />

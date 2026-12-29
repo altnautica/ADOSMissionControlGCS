@@ -72,7 +72,7 @@ export function AddressBox({ label, address, kind = IPV4, param, onAddress }: { 
         aria-label={label}
         inputMode={kind === IPV4 ? "decimal" : undefined}
         placeholder={kind.placeholder}
-        className="font-mono"
+        className="h-7! text-xs! font-mono"
         value={draft}
         disabled={address === null}
         error={refused && draft !== address ? t("notAnAddress", { example: kind.example }) : undefined}
@@ -156,15 +156,15 @@ export function NetworkPorts({ values, set }: FcVisualProps) {
             return (
               <tr key={n}>
                 <th scope="row" className="whitespace-nowrap">{name}</th>
-                <td className="min-w-32" data-param={`NET_P${n}_TYPE`}>
+                <td className="min-w-28" data-param={`NET_P${n}_TYPE`}>
                   <SelectCell label={`${name} ${t("connection")}`} value={type} options={options(`NET_P${n}_TYPE`)} onChange={(v) => set(`NET_P${n}_TYPE`, v)} />
                 </td>
                 {/* A port that is switched off has only its type until the vehicle restarts. */}
-                <td className="min-w-32" data-param={`NET_P${n}_PROTOCOL`}>
+                <td className="min-w-28" data-param={`NET_P${n}_PROTOCOL`}>
                   {protocol !== undefined && <SelectCell label={`${name} ${t("protocol")}`} value={protocol} options={options(`NET_P${n}_PROTOCOL`)} onChange={(v) => set(`NET_P${n}_PROTOCOL`, v)} />}
                 </td>
                 <td>{readAddress(values, `NET_P${n}_IP`) !== null && <AddressInput label={`${name} ${t("address")}`} base={`NET_P${n}_IP`} values={values} set={set} />}</td>
-                <td className="w-24" data-param={`NET_P${n}_PORT`}>
+                <td className="w-24 min-w-18" data-param={`NET_P${n}_PORT`}>
                   {port !== undefined && <NumberCell label={`${name} ${t("portNumber")}`} min={0} max={65535} value={port} onChange={(v) => set(`NET_P${n}_PORT`, v)} />}
                 </td>
               </tr>

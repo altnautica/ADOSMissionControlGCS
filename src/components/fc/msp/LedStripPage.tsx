@@ -13,7 +13,7 @@ import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NumberCell, Row, SelectCell, TABLE, optionsFrom, replaceAt } from "@/components/fc/workbench/controls";
-import { FcGroups, FcPage } from "@/components/fc/workbench/FcPage";
+import { FcPage } from "@/components/fc/workbench/FcPage";
 import { accepted, countRows, mspOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
 import { FeatureOffNotice } from "@/components/fc/inav/FeatureOffNotice";
 import { INAV_FEATURE } from "@/components/fc/inav/inav-features";
@@ -181,18 +181,16 @@ export function LedStripPage() {
           </Card>
         )}
         {modes.length > 0 && (
-          <FcGroups count={1}>
-            <Card title={t("specialColors")} className="h-auto">
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-x-8">
-                {specials.map((name, i) => <Row key={name} label={name}>{colorCell(name, modeNames.length, i)}</Row>)}
-                {auxMode !== undefined && auxChannel !== undefined && (
-                  <Row label={t("ledAux")} help={t("ledAuxHelp")}>
-                    <NumberCell label={t("ledAux")} value={auxChannel} min={0} max={17} disabled={locked} onChange={(v) => setModeColor(auxMode, 0, v)} />
-                  </Row>
-                )}
-              </div>
-            </Card>
-          </FcGroups>
+          <Card title={t("specialColors")} className="h-auto">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-x-8">
+              {specials.map((name, i) => <Row key={name} label={name}>{colorCell(name, modeNames.length, i)}</Row>)}
+              {auxMode !== undefined && auxChannel !== undefined && (
+                <Row label={t("ledAux")} help={t("ledAuxHelp")}>
+                  <NumberCell label={t("ledAux")} value={auxChannel} min={0} max={17} disabled={locked} onChange={(v) => setModeColor(auxMode, 0, v)} />
+                </Row>
+              )}
+            </div>
+          </Card>
         )}
       </div>
     </FcPage>

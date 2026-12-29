@@ -159,7 +159,7 @@ export function RpcTraceTable() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[60px_24px_140px_70px_60px_60px] gap-x-2 px-2 py-1 text-2xs font-semibold text-text-tertiary border-b border-border-default">
+      <div className="grid grid-cols-[56px_24px_minmax(0,1fr)_64px_52px_44px] gap-x-2 px-2 py-1 text-2xs font-semibold text-text-tertiary border-b border-border-default">
         <span>{tCol("time")}</span>
         <span>{tCol("dir")}</span>
         <span>{tCol("type")}</span>
@@ -198,7 +198,7 @@ export function RpcTraceTable() {
                   <button
                     onClick={() => onClickRow(ev)}
                     className={cn(
-                      "grid grid-cols-[60px_24px_140px_70px_60px_60px] gap-x-2 px-2 py-0.5 text-2xs font-mono w-full text-left hover:bg-bg-tertiary border-b border-border-default",
+                      "grid grid-cols-[56px_24px_minmax(0,1fr)_64px_52px_44px] gap-x-2 px-2 py-0.5 text-2xs font-mono w-full text-left hover:bg-bg-tertiary border-b border-border-default",
                       !ev.ok && "text-status-error",
                       ev.ok && ev.kind === "request" && "text-accent-primary",
                       ev.ok && ev.kind === "response" && "text-text-secondary",

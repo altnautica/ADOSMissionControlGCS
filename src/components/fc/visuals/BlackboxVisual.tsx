@@ -13,7 +13,7 @@ import { firstOf } from "./VisualFrame";
 
 export function BlackboxVisual({ values }: FcVisualProps) {
   return (
-    <div className="flex h-full flex-col justify-center">
+    <div data-list>
       <BlackboxStorage device={firstOf(values, "BF_BLACKBOX_DEVICE", "blackbox_device")?.value ?? 0} />
     </div>
   );

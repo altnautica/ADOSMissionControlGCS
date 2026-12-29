@@ -23,8 +23,9 @@ import { useFlightSheetStore } from "../flight-sheet";
 
 const DRONE = "topbar-overflow";
 
-/** Fake layout: the items row needs 100 px plus 60 px per movable item still on the bar. */
+/** Fake layout: the items row needs 100 px, what its texts grew by, and 60 px per movable item still on the bar. */
 let mainWidth = 300;
+let textGrowth = 0;
 const saved: Record<string, PropertyDescriptor | undefined> = {};
 
 function stubLayout(): void {
@@ -42,7 +43,7 @@ function stubLayout(): void {
     configurable: true,
     get(this: HTMLElement) {
       if (!this.classList.contains("fs-bar-items")) return 0;
-      return 100 + 60 * this.querySelectorAll("[data-item]").length;
+      return 100 + textGrowth + 60 * this.querySelectorAll("[data-item]").length;
     },
   });
 }
@@ -76,7 +77,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   restoreLayout();
+  vi.unstubAllGlobals();
   mainWidth = 300;
+  textGrowth = 0;
 });
 
 describe("top bar overflow order", () => {
@@ -155,5 +158,27 @@ describe("top bar overflow order", () => {
       text.nodeValue = `${text.nodeValue}`.replace(/\d/g, "7");
     });
     expect(bar().getAttribute("data-moved")).toBe("controller nav_source link_text");
+  });
+
+  it("moves an item when a text on the bar grows and both observers report it in one frame", async () => {
+    const resized: ResizeObserverCallback[] = [];
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(cb: ResizeObserverCallback) { resized.push(cb); }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    mount();
+    expect(bar().getAttribute("data-moved")).toBe("controller");
+    // 280 px of the 300 are taken; the longer state text needs 60 px more.
+    textGrowth = 60;
+    const chip = screen.getByTestId("flight-state-chip-text");
+    await act(async () => {
+      chip.firstChild!.nodeValue = "Mission to the next waypoint";
+      // The text's observer reports before the frame's layout, the row's after it.
+      await Promise.resolve();
+      for (const cb of resized) cb([], {} as ResizeObserver);
+    });
+    expect(bar().getAttribute("data-moved")).toBe("controller nav_source");
   });
 });

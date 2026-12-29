@@ -37,15 +37,24 @@ import { layoutMeshGraph, type Point } from "@/lib/nodes/mesh-layout";
 import { useElementSize } from "@/hooks/use-element-size";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
+import { spreadLabels, type MeshLabel } from "./mesh-labels";
 
-/** The drawing's width, and the square the nodes are laid out in. The bands
- * left and right of the square are the labels' room; its height is stretched to
- * the panel's, so a tall panel spreads the names apart. */
-const WIDTH = 320;
-const LAYOUT = 260;
+/** The drawing takes its panel's size, one unit to the pixel, within these. */
+const MIN_WIDTH = 320;
 const MIN_HEIGHT = 250;
 const MAX_HEIGHT = 520;
+/** Room for a name left and right of the nodes, and above and below them. */
+const LABEL_ROOM = 120;
+const EDGE = 20;
+const MIN_RADIUS_X = 90;
+/** The nodes' ellipse is at most this many times wider than it is high. */
+const MAX_STRETCH = 2.5;
+/** The square `layoutMeshGraph` works in, and the radius of its outer ring. */
+const LAYOUT = 260;
+const LAYOUT_RADIUS = 90;
 const LABEL_PX = 11;
+/** Two names on one side are this far apart, which also clears a node's ring. */
+const LABEL_GAP = 14;
 /** Mean advance of one label character, for cutting a name at the edge. */
 const CHAR_PX = 5.9;
 
@@ -98,16 +107,26 @@ function ReachDrawing({ graph, nodeCount }: { graph: MeshGraph; nodeCount: numbe
   const reducedMotion = usePrefersReducedMotion();
   const boxRef = useRef<HTMLDivElement>(null);
   const size = useElementSize(boxRef);
+  const width = Math.max(MIN_WIDTH, size?.w ?? 0);
   const height = size?.w
-    ? Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.round((WIDTH * size.h) / size.w)))
+    ? Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.round((width * size.h) / size.w)))
     : MIN_HEIGHT;
-  const positions = useMemo(() => {
-    const dx = (WIDTH - LAYOUT) / 2;
-    const stretch = height / LAYOUT;
-    return new Map(
-      [...layoutMeshGraph(graph, LAYOUT)].map(([id, p]) => [id, { x: p.x + dx, y: p.y * stretch }]),
-    );
-  }, [graph, height]);
+  const { positions, labelY } = useMemo(() => {
+    const ry = height / 2 - EDGE;
+    const rx = Math.max(MIN_RADIUS_X, Math.min(width / 2 - LABEL_ROOM, ry * MAX_STRETCH));
+    const at = new Map<string, Point>();
+    const labels: MeshLabel[] = [];
+    for (const [id, p] of layoutMeshGraph(graph, LAYOUT)) {
+      const x = width / 2 + ((p.x - LAYOUT / 2) / LAYOUT_RADIUS) * rx;
+      const y = height / 2 + ((p.y - LAYOUT / 2) / LAYOUT_RADIUS) * ry;
+      at.set(id, { x, y });
+      if (id !== MESH_GCS_ID) labels.push({ id, side: x >= width / 2 ? "right" : "left", y });
+    }
+    return {
+      positions: at,
+      labelY: spreadLabels(labels, { gap: LABEL_GAP, min: LABEL_PX / 2, max: height - LABEL_PX / 2 }),
+    };
+  }, [graph, width, height]);
 
   // The bearers actually present, in a stable order — the legend advertises only
   // what the graph draws, never a bearer with no edge (no fabricated reading).
@@ -129,10 +148,10 @@ function ReachDrawing({ graph, nodeCount }: { graph: MeshGraph; nodeCount: numbe
   });
 
   return (
-    <div className="flex min-h-[250px] min-w-0 flex-1 flex-col">
+    <div className="flex min-h-[290px] min-w-0 flex-1 flex-col">
       <div ref={boxRef} className="relative min-h-0 w-full flex-1">
         <svg
-          viewBox={`0 0 ${WIDTH} ${height}`}
+          viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={summary}
           className="absolute inset-0 h-full w-full"
@@ -154,6 +173,8 @@ function ReachDrawing({ graph, nodeCount }: { graph: MeshGraph; nodeCount: numbe
                 key={vertex.id}
                 vertex={vertex}
                 at={positions.get(vertex.id)}
+                labelY={labelY.get(vertex.id)}
+                width={width}
               />
             ))}
           </g>
@@ -219,25 +240,33 @@ function EdgeLine({
 function VertexDot({
   vertex,
   at,
+  labelY = at?.y,
+  width,
 }: {
   vertex: MeshVertex;
   at: Point | undefined;
+  /** The name's own height, where a neighbour's name moved it off the node's. */
+  labelY?: number;
+  /** The drawing's width. */
+  width: number;
 }) {
   const t = useTranslations("nodesView.meshMap");
-  if (!at) return null;
+  if (!at || labelY === undefined) return null;
   const isGcs = vertex.kind === "gcs";
   const isOffView = vertex.kind === "offview";
-  const r = isGcs ? 9 : isOffView ? 5 : 6;
+  // The GCS circle holds its own name: lines come in from every side, and the
+  // filled circle covers them.
+  const r = isGcs ? 17 : isOffView ? 5 : 6;
   // An off-view parent is drawn dashed and dim: it names where a relay reaches
   // without pretending to be a present, live fleet node (no fabricated reading).
   const offViewLabel = vertex.name
     ? t("offViewNode", { name: vertex.name })
     : t("offViewRelay");
   const label = isGcs ? "GCS" : isOffView ? offViewLabel : vertex.name;
-  // A name reads outward from its node, and is cut where the panel ends.
-  const outward = at.x >= WIDTH / 2;
-  const labelX = at.x + (outward ? r + 3 : -(r + 3));
-  const room = Math.max(3, Math.floor((outward ? WIDTH - labelX : labelX) / CHAR_PX));
+  // A name reads outward from its node, and is cut only where the panel ends.
+  const outward = at.x >= width / 2;
+  const labelX = isGcs ? at.x : at.x + (outward ? r + 3 : -(r + 3));
+  const room = Math.max(3, Math.floor((outward ? width - labelX : labelX) / CHAR_PX));
   return (
     <g>
       <circle
@@ -253,11 +282,15 @@ function VertexDot({
       <title>{label}</title>
       <text
         x={labelX}
-        y={at.y + 4}
-        textAnchor={outward ? "start" : "end"}
+        y={labelY + 4}
+        textAnchor={isGcs ? "middle" : outward ? "start" : "end"}
         fontSize={LABEL_PX}
         fill={isGcs ? "var(--color-text-primary)" : "var(--color-text-secondary)"}
         opacity={isOffView ? 0.7 : 1}
+        // Lines pass behind the words.
+        paintOrder="stroke"
+        stroke="var(--color-bg-secondary)"
+        strokeWidth={3}
       >
         {label.length > room ? `${label.slice(0, room - 1)}…` : label}
       </text>

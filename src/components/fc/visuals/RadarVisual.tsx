@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { isFresh } from "@/lib/telemetry/freshness";
@@ -26,16 +26,19 @@ const polar = (deg: number, r: number) => {
   return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
 };
 
-function Rings({ reach, unit }: { reach: number; unit: string }) {
+/** The rings, what is drawn on them in `children`, and the distance of each ring readable above both. */
+function Rings({ reach, unit, children }: { reach: number; unit: string; children?: ReactNode }) {
+  const rings = [1 / 3, 2 / 3, 1];
   return (
     <>
-      {[1 / 3, 2 / 3, 1].map((k) => (
-        <g key={k}>
-          <circle r={R * k} className="fill-none stroke-border-strong" strokeDasharray={k === 1 ? undefined : "3 5"} />
-          <Label x={4} y={-R * k + 9} anchor="start" size={9}>{`${Number((reach * k).toFixed(reach < 10 ? 1 : 0))} ${unit}`}</Label>
-        </g>
+      {rings.map((k) => (
+        <circle key={k} r={R * k} className="fill-none stroke-border-strong" strokeDasharray={k === 1 ? undefined : "3 5"} />
       ))}
       <path d={`M0 ${-R}V${R}M${-R} 0H${R}`} className="stroke-border-default" />
+      {children}
+      {rings.map((k) => (
+        <Label key={k} x={0} y={-R * k} outlined>{`${Number((reach * k).toFixed(reach < 10 ? 1 : 0))} ${unit}`}</Label>
+      ))}
       <path d="M0 -11l8 20l-8 -5l-8 5z" className="fill-accent-primary" />
     </>
   );
@@ -131,8 +134,9 @@ export function ObstacleRadarVisual({ values }: FcVisualProps) {
   return (
     <VisualFrame label={t("obstacles")} note={note}>
       <g transform="translate(200 138)">
-        <Rings reach={reach} unit="m" />
-        {margin !== null && <circle r={Math.min(1, margin / reach) * R} className="fill-status-warning/15 stroke-status-warning" strokeDasharray="4 3" />}
+        <Rings reach={reach} unit="m">
+          {margin !== null && <circle r={Math.min(1, margin / reach) * R} className="fill-status-warning/15 stroke-status-warning" strokeDasharray="4 3" />}
+        </Rings>
         <path ref={area} className="fill-none stroke-status-error" strokeWidth={6} strokeLinecap="round" />
       </g>
       <Label x={200} y={276} tone="ink" size={13} textRef={nearest} />

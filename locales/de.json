@@ -1000,6 +1000,7 @@
     "video": {
       "title": "Video",
       "showingConnected": "Gezeigt wird die Drohne, mit der diese Sitzung verbunden ist.",
+      "openADrone": "Öffne eine Drohne, um ihr Video zu sehen",
       "open": "Öffnen",
       "inFocus": "{count, plural, =0 {Keine Drohne im Fokus} one {# Drohne im Fokus} other {# Drohnen im Fokus}}"
     },
@@ -7881,8 +7882,8 @@
       "neverHeard": "nie gehört",
       "heardSecondsAgo": "vor {seconds} s gehört",
       "heardMinutesAgo": "vor {minutes} min gehört",
-      "authorityFull": "Dieser Bodenknoten ist in diesem Browser gekoppelt. Befehle und Konfiguration für diese Drohne laufen daher über seinen Relais-Proxy.",
-      "authorityNotPaired": "Dieser Bodenknoten ist in diesem Browser nicht gekoppelt, daher kann über ihn nichts an diese Drohne gesendet werden. Koppeln Sie den Bodenknoten, um die Drohne zu erreichen.",
+      "authorityFull": "Dieser Bodenknoten ist in diesem Browser gekoppelt. Befehle und Konfiguration für diese Drohnen laufen daher über seinen Relais-Proxy.",
+      "authorityNotPaired": "Dieser Bodenknoten ist in diesem Browser nicht gekoppelt, daher kann über ihn nichts an diese Drohnen gesendet werden. Koppeln Sie den Bodenknoten, um sie zu erreichen.",
       "select": {
         "take": "Stationssteuerung hierher legen",
         "current": "Stationssteuerung",
@@ -8912,12 +8913,6 @@
     "errorTitle": "Kameras konnten nicht geladen werden",
     "saveError": "Kameras konnten nicht gespeichert werden",
     "restarting": "Video wird neu gestartet…",
-    "groups": {
-      "assigned": "Zugewiesen",
-      "discovered": "Erkannt",
-      "plugin": "Von Erweiterung verwaltet",
-      "offline": "Offline"
-    },
     "groupHint": {
       "assigned": "Streamt an die Pipeline.",
       "discovered": "Erkannt, aber noch nicht zugewiesen.",
@@ -9219,6 +9214,8 @@
     "rfComplianceNote": "Sie sind für die Einhaltung der Funkvorschriften in Ihrer Einsatzregion verantwortlich. Sendeleistung und Frequenzband sind durch die Hardware begrenzt, nicht durch die Region, sofern keine Region fest eingestellt ist.",
     "relayBadge": "Relais: {role}",
     "relayRoleNone": "Keine",
+    "relayRoleRepeater": "Repeater",
+    "relayRoleAgentLastMile": "Letzte Strecke zum Agenten",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10308,7 +10305,7 @@
     "lookAtHelp": "Der Gimbal zeigt weiter dorthin, während sich das Fahrzeug bewegt.",
     "center": "Zentrieren",
     "angleRefused": "Der Gimbal hat den Winkel abgelehnt",
-    "modeNow": "Aktueller Modus",
+    "modeToSet": "Modus wählen",
     "mode": {
       "retract": "Eingefahren",
       "neutral": "Neutral",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "Motortest erlauben",
       "motor": "Motor",
       "removePropellersBeforeTestingMotors": "Propeller vor dem Motortest entfernen. Drohne sichern.",
+      "liftWheelsBeforeTestingMotors": "Räder vor dem Motortest vom Boden abheben.",
+      "confirmWheelsLifted": "Ich bestätige, dass die Räder keinen Bodenkontakt haben",
       "throttleLabel": "Gas: {value}% (max. {max}%)",
       "durationLabel": "Dauer: {value} s",
       "startTest": "Test starten",
@@ -11844,7 +11843,8 @@
       "from": "von {m}",
       "to": "bis {m}",
       "now": "Aktuell gemessen",
-      "notDown": "Nicht nach unten"
+      "notDown": "Nicht nach unten",
+      "outOfRange": "Außerhalb des Bereichs"
     },
     "radar": {
       "traffic": "Luftverkehr in der Nähe",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "Bodenabdeckung von zwei Fotos in Folge",
       "height": "bei {m} m",
+      "exampleHeight": "Beispiel: in {m} m Höhe",
       "covers": "Ein Foto deckt {m} m ab",
       "noLens": "Objektivwinkel ist nicht eingestellt",
       "noDistance": "Kein Foto nach Strecke",
@@ -12701,6 +12702,7 @@
     },
     "track": "Flugspur",
     "noTrack": "Warten auf eine Position",
+    "noMovement": "Noch keine Bewegung",
     "trackSize": "{distance}, bis zu {height} m",
     "diagnosticsHelp": "Die Verbindung aus Sicht dieser App. Kopieren oder speichern Sie den Bericht, um ihn einer Problemmeldung beizufügen.",
     "copyReport": "Bericht kopieren",

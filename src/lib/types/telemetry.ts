@@ -129,7 +129,7 @@ export interface VibrationData {
 export interface ServoOutputData {
   timestamp: number;
   port: number;
-  servos: number[];  // up to 8 PWM values
+  servos: number[];  // up to 16 PWM values; 0 for an output that is not driven
 }
 
 // ── Wind ────────────────────────────────────────────────────

@@ -35,6 +35,8 @@ const ACTIONS: Record<string, string> = {
 export function INavMissionPage() {
   const t = useTranslations("fcTables");
   const tPage = useTranslations("fcPages");
+  const tNav = useTranslations("planner.navCommand");
+  const tAction = useTranslations("planner.actions.cmd");
   const router = useRouter();
   const protocol = useDroneManager(selectSelectedProtocol);
   const waypoints = useMissionStore((s) => s.waypoints);
@@ -54,11 +56,13 @@ export function INavMissionPage() {
   useLinkRead(readFromVehicle, waypoints.length === 0);
 
   // Every waypoint and every action attached to one is an iNav waypoint.
-  const items = waypoints.flatMap((wp) => [
-    wp.command ?? "WAYPOINT",
-    ...(wp.actions ?? []).map((action) => (action.command === "RAW" ? `MAV_CMD ${action.rawCommand}` : action.command)),
+  const known = (command: string, name: () => string) =>
+    (ACTIONS[command] ? t(`missionAction.${ACTIONS[command]}`) : t("missionAction.unsupported", { command: name() }));
+  const items = waypoints.flatMap(({ command = "WAYPOINT", actions = [] }) => [
+    known(command, () => tNav(command)),
+    ...actions.map((action) => known(action.command, () => (action.command === "RAW" ? `MAV_CMD ${action.rawCommand}` : tAction(action.command)))),
   ]);
-  const counts = Map.groupBy(items, (command) => (ACTIONS[command] ? t(`missionAction.${ACTIONS[command]}`) : t("missionAction.unsupported", { command })));
+  const counts = Map.groupBy(items, (label) => label);
   const placed = waypoints.filter((wp) => wp.lat !== 0 || wp.lon !== 0);
   return (
     <FcPage

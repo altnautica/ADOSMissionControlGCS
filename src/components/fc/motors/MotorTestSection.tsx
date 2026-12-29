@@ -16,6 +16,8 @@ import type { MotorTestPlan, MotorTestTarget } from "./motor-test-plan";
 export const MOTOR_TEST_MAX_THROTTLE = 20;
 /** After a test ends, how long until the vehicle has said that it is disarmed again: two heartbeats and a slow link. */
 const DISARM_REPORT_MS = 3000;
+/** MAV_TYPE_SURFACE_BOAT: the same firmware as a rover, with a propeller in place of wheels. */
+const SURFACE_BOAT = 11;
 
 interface MotorTestSectionProps {
   protocol: DroneProtocol | null;
@@ -124,11 +126,12 @@ export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlo
       </Card>
     );
   }
+  const onWheels = plan.kind === "drives" && protocol?.getVehicleInfo()?.vehicleType !== SURFACE_BOAT;
   return (
     <Card title={tr("motorTest")} className="h-auto">
       <p className="mb-2 flex gap-2 rounded-md bg-status-error/10 px-3 py-2 text-xs text-status-error">
         <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden />
-        {tr("removePropellersBeforeTestingMotors")}
+        {tr(onWheels ? "liftWheelsBeforeTestingMotors" : "removePropellersBeforeTestingMotors")}
       </p>
       <Toggle label={tr("enableMotorTestSafetyMaster")} checked={motorTestEnabled} onChange={setMotorTestEnabled} disabled={isHardBlocked} />
       {isHardBlocked && !armedByTest && <p className="mt-2 text-xs text-status-warning">{hardBlockMessage}</p>}
@@ -136,7 +139,7 @@ export function MotorTestSection({ protocol, plan, frameWaits = false, isHardBlo
         <div className="mt-2 flex flex-col gap-2">
           <label className="flex items-center gap-2 text-ui text-text-primary">
             <input type="checkbox" className="accent-accent-primary" checked={propsOff} onChange={(e) => setPropsOff(e.target.checked)} />
-            {tBf("iConfirmAllPropellersHave")}
+            {onWheels ? tr("confirmWheelsLifted") : tBf("iConfirmAllPropellersHave")}
           </label>
           <Select
             label={tr("motor")}

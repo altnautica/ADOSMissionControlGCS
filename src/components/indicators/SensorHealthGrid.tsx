@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useSensorHealth } from "@/hooks/use-sensor-health";
+import { isSensor } from "@/lib/sensor-health";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
@@ -18,10 +19,10 @@ const STATUS_CONFIG = {
 
 /**
  * The one sensor-health view, decoded from the selected drone's SYS_STATUS
- * (MAV_SYS_STATUS_SENSOR bitmasks). Present sensors only by default,
- * expandable to all; `compact` is a count plus one dot per sensor. A
- * SYS_STATUS that stopped arriving renders as no data, never as the last
- * sensor verdicts.
+ * (MAV_SYS_STATUS_SENSOR bitmasks). By default the present sensors and any
+ * other part that is not healthy, expandable to all; `compact` is a count of
+ * the sensors plus one dot per entry. A SYS_STATUS that stopped arriving
+ * renders as no data, never as the last sensor verdicts.
  */
 export function SensorHealthGrid({
   showAll = false,
@@ -61,7 +62,7 @@ export function SensorHealthGrid({
     );
   }
 
-  const displayed = sensors ? (showAll ? sensors : sensors.filter((s) => s.present)) : [];
+  const displayed = sensors ? (showAll ? sensors : sensors.filter((s) => s.present && (isSensor(s) || !s.healthy))) : [];
 
   if (displayed.length === 0) {
     return (

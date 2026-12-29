@@ -211,14 +211,16 @@ html[data-power="low"] .ados-cockpit.flight-screen :is(.glass-panel, .glass-pill
 /* A portrait or compact bar has room for the essentials only: the battery
    shows its percentage and the short time to the reserve (no gauge), the
    pill only its icon (the list opens on a tap). At the last overflow stage
-   on any bar the pill gives way before the chip text, which may then
-   ellipsize, so nothing in the bar is clipped mid-glyph. */
+   on any bar the chip's dim facts go first (a warning among them stays), then
+   the pill gives way, then the chip text may ellipsize, so nothing in the bar
+   is clipped mid-glyph. The chip's accessible name keeps every fact. */
 .ados-cockpit:is([data-grid="compact"], [data-grid="portrait"]) .fs-bar .fs-batt .fs-gauge { display: none; }
 .ados-cockpit:is([data-grid="compact"], [data-grid="portrait"]) .fs-bar .fs-pill-text { display: none; }
 .ados-cockpit:is([data-grid="compact"], [data-grid="portrait"]) .fs-bar :is(.fs-chip-wrap, .fs-chip, .fs-chip-text),
 .ados-cockpit .fs-bar[data-overflow="full"] :is(.fs-chip-wrap, .fs-chip, .fs-chip-text) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ados-cockpit:is([data-grid="compact"], [data-grid="portrait"]) .fs-bar .fs-chip-sub { flex-shrink: 100; }
 .ados-cockpit .fs-bar[data-overflow="full"] .fs-pill-wrap { flex-shrink: 100; }
+.ados-cockpit .fs-bar[data-overflow="full"] .fs-chip-sub > :not([data-severity]) { display: none; }
 
 /* bottom-left card */
 .ados-cockpit .fs-card { position: absolute; z-index: 25; overflow: hidden; touch-action: pan-y; border-radius: var(--fs-radius); }

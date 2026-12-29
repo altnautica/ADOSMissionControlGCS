@@ -125,7 +125,7 @@ export function McpSidebar() {
             ) : (
               <ShieldQuestion size={12} className="shrink-0 text-status-warning" />
             )}
-            <span className="flex-1 truncate">{plugin.name}</span>
+            <span className="flex-1 truncate" title={plugin.name}>{plugin.name}</span>
             {plugin.tools.length > 0 ? (
               <span className="text-2xs tabular-nums text-text-tertiary">{plugin.tools.length}</span>
             ) : null}

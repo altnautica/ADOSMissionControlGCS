@@ -1000,6 +1000,7 @@
     "video": {
       "title": "Vidéo",
       "showingConnected": "Affiche le drone auquel cette session est connectée.",
+      "openADrone": "Ouvrez un drone pour voir sa vidéo",
       "open": "Ouvrir",
       "inFocus": "{count, plural, =0 {Aucun drone en focus} one {# drone en focus} other {# drones en focus}}"
     },
@@ -7881,8 +7882,8 @@
       "neverHeard": "jamais reçu",
       "heardSecondsAgo": "reçu il y a {seconds} s",
       "heardMinutesAgo": "reçu il y a {minutes} min",
-      "authorityFull": "Ce nœud sol est appairé sur ce navigateur : les commandes et la configuration de ce drone passent donc par sa voie de relais proxy.",
-      "authorityNotPaired": "Ce nœud au sol n’est pas appairé sur ce navigateur : rien ne peut être envoyé à ce drone par son intermédiaire. Appairez le nœud au sol pour joindre le drone.",
+      "authorityFull": "Ce nœud sol est appairé sur ce navigateur : les commandes et la configuration de ces drones passent donc par sa voie de relais proxy.",
+      "authorityNotPaired": "Ce nœud au sol n’est pas appairé sur ce navigateur : rien ne peut être envoyé à ces drones par son intermédiaire. Appairez le nœud au sol pour les joindre.",
       "select": {
         "take": "Placer ici les commandes de la station",
         "current": "Commandes de la station",
@@ -8912,12 +8913,6 @@
     "errorTitle": "Impossible de charger les caméras",
     "saveError": "Impossible d’enregistrer les caméras",
     "restarting": "Relance de la vidéo…",
-    "groups": {
-      "assigned": "Affectées",
-      "discovered": "Découvertes",
-      "plugin": "Gérées par une extension",
-      "offline": "Hors ligne"
-    },
     "groupHint": {
       "assigned": "Diffusion vers le pipeline.",
       "discovered": "Détectées, mais pas encore affectées.",
@@ -9219,6 +9214,8 @@
     "rfComplianceNote": "Vous êtes responsable de la conformité RF dans votre région d’utilisation. La puissance d’émission et la bande sont limitées par le matériel, et non par la région, sauf si une région est imposée.",
     "relayBadge": "Relais : {role}",
     "relayRoleNone": "Aucun",
+    "relayRoleRepeater": "Répéteur",
+    "relayRoleAgentLastMile": "Dernier saut vers l'agent",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10308,7 +10305,7 @@
     "lookAtHelp": "La nacelle reste pointée vers ce lieu pendant que le véhicule se déplace.",
     "center": "Centrer",
     "angleRefused": "La nacelle a refusé l’angle",
-    "modeNow": "Mode actuel",
+    "modeToSet": "Mode à appliquer",
     "mode": {
       "retract": "Rétractée",
       "neutral": "Neutre",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "Autoriser le test moteur",
       "motor": "Moteur",
       "removePropellersBeforeTestingMotors": "Retirez les hélices avant de tester les moteurs. Assurez-vous que le drone est bien fixé.",
+      "liftWheelsBeforeTestingMotors": "Soulevez les roues du sol avant de tester les moteurs.",
+      "confirmWheelsLifted": "Je confirme que les roues ne touchent pas le sol",
       "throttleLabel": "Gaz : {value} % (max {max} %)",
       "durationLabel": "Durée : {value} s",
       "startTest": "Démarrer le test",
@@ -11844,7 +11843,8 @@
       "from": "de {m}",
       "to": "à {m}",
       "now": "Mesure actuelle",
-      "notDown": "Non dirigé vers le bas"
+      "notDown": "Non dirigé vers le bas",
+      "outOfRange": "Hors de portée"
     },
     "radar": {
       "traffic": "Trafic aérien à proximité",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "Sol couvert par deux photos successives",
       "height": "à {m} m",
+      "exampleHeight": "exemple, à {m} m",
       "covers": "Une photo couvre {m} m",
       "noLens": "L’angle de l’objectif n’est pas défini",
       "noDistance": "Pas de photo par distance",
@@ -12701,6 +12702,7 @@
     },
     "track": "Trajectoire",
     "noTrack": "En attente d’une position",
+    "noMovement": "Aucun déplacement pour l'instant",
     "trackSize": "{distance}, jusqu’à {height} m",
     "diagnosticsHelp": "La liaison vue par cette application. Copiez ou enregistrez le rapport pour le joindre à un problème que vous signalez.",
     "copyReport": "Copier le rapport",

@@ -54,14 +54,16 @@ export function AvgBatteryCard() {
         badWhen="low"
         warn={thresholds.warningPct}
         crit={thresholds.criticalPct}
-        className="my-1"
         label={t("avgBattery.average")}
         value={averagePct}
       />
       <StatRow label={t("avgBattery.average")} value={`${averageVoltage.toFixed(1)}V`} />
       <StatRow
         label={t("avgBattery.lowestLabel", { name: lowestName })}
-        value={`${Math.round(lowest.remaining)}% / ${lowest.voltage.toFixed(1)}V`}
+        value={`${Math.round(lowest.remaining)}%`}
+        hint={`${lowest.voltage.toFixed(1)}V`}
+        // The value is short, so the drone's name may take the width.
+        className="[&>div>span:first-child]:max-w-[80%]"
         tone={lowestBand === "critical" ? "error" : lowestBand === "warning" ? "warning" : "default"}
       />
       <StatRow

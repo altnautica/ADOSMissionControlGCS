@@ -20,8 +20,9 @@ vi.mock("@/components/diagnostics/PerformancePanel", () => ({ PerformancePanel: 
 
 afterEach(() => selectTestProtocol(null));
 
-function fakeLink() {
+function fakeLink(facets: object = {}) {
   const link = {
+    facets,
     diagnosticsEnabled: false,
     setDiagnosticsEnabled(enabled: boolean) {
       link.diagnosticsEnabled = enabled;
@@ -55,5 +56,17 @@ describe("DiagnosticsPage frame logging", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /events/i }));
     expect(late.diagnosticsEnabled).toBe(false);
+  });
+
+  it("leaves the Frames tab when an MSP link, which logs no frames, is selected", () => {
+    selectTestProtocol(fakeLink(), {}, "d1");
+    render(<DiagnosticsPage />);
+    fireEvent.click(screen.getByRole("tab", { name: /frames/i }));
+
+    const msp = fakeLink({ msp: {} });
+    act(() => selectTestProtocol(msp, {}, "d2"));
+    expect(screen.queryByRole("tab", { name: /frames|rates/i })).toBeNull();
+    expect(screen.getByRole("tab", { name: /events/i })).toHaveAttribute("aria-selected", "true");
+    expect(msp.diagnosticsEnabled).toBe(false);
   });
 });

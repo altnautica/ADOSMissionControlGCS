@@ -49,8 +49,9 @@ function FitBounds({ positions }: { positions: [number, number][] }) {
   }, [map]);
 
   useEffect(() => {
-    if (userMoved.current || positions.length < 2) return;
-    map.fitBounds(L.latLngBounds(positions), { padding: [20, 20], maxZoom: 18, animate: false });
+    if (userMoved.current || positions.length === 0) return;
+    if (positions.length === 1) map.setView(positions[0], 17, { animate: false });
+    else map.fitBounds(L.latLngBounds(positions), { padding: [20, 20], maxZoom: 18, animate: false });
   }, [map, positions]);
 
   return null;
@@ -68,11 +69,13 @@ export function GpsTrackMap() {
   return (
     <Card
       title={t("track")}
-      state={positions.length < 2 ? "empty" : "ready"}
+      state={startPos ? "ready" : "empty"}
       emptyText={t("noTrack")}
-      trailing={positions.length > 1 && (
+      trailing={startPos && (
         <span className="text-2xs tabular-nums text-text-tertiary">
-          {t("trackSize", { distance: totalDist >= 1000 ? `${(totalDist / 1000).toFixed(2)} km` : `${totalDist.toFixed(0)} m`, height: maxAlt.toFixed(0) })}
+          {endPos
+            ? t("trackSize", { distance: totalDist >= 1000 ? `${(totalDist / 1000).toFixed(2)} km` : `${totalDist.toFixed(0)} m`, height: maxAlt.toFixed(0) })
+            : t("noMovement")}
         </span>
       )}
     >

@@ -64,7 +64,8 @@ function splitIdentifier(word: string): string | null {
 }
 
 export function readableOption(label: string): string {
-  const text = label.trim().replace(/([a-z])\((?=[A-Z])/g, "$1 (");
+  // "Motor(s)" is one word.
+  const text = label.trim().replace(/(\S)\((?!s\))/g, "$1 (");
   if (text in LABELS) return LABELS[text];
   // ADS-B size classes: the longest and the widest an aircraft in it may be.
   const size = /^L(\d+)(P5)?W(\d+)(P5)?$/.exec(text);

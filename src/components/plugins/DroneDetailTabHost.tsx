@@ -247,6 +247,8 @@ export function DroneDetailTabBody({
         contributions={activeSlot}
         className={cn(
           "flex flex-col",
+          // The settings below have the same width cap, so both end at one edge.
+          hasParameters && "w-full max-w-[1120px]",
           // Alone, the plugin's page owns the panel. Above settings the panel
           // scrolls: an inline page is as tall as its content, an iframe has no
           // height of its own (150 px by default) and takes a readable one.
@@ -266,7 +268,8 @@ export function DroneDetailTabBody({
             pluginId={active.pluginId}
             parameters={active.parameters}
             sections={active.sections}
-            className="p-4"
+            // The inset extension pages give themselves, so the cards line up.
+            className="p-3.5"
           />
         </div>
       )}

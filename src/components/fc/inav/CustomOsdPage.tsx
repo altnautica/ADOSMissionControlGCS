@@ -9,7 +9,7 @@
 
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { TextCell } from "@/components/fc/msp/TextCell";
 import { NumberCell, SelectCell, TABLE, optionsFrom, replaceAt } from "@/components/fc/workbench/controls";
 import { FcPage } from "@/components/fc/workbench/FcPage";
 import { accepted, countRows, inavOf, useDraftPage } from "@/components/fc/workbench/use-draft-page";
@@ -89,11 +89,9 @@ export function CustomOsdPage() {
             <tbody>
               {elements.map((element, i) => (
                 <tr key={element.index}>
-                  <td className="align-top! pt-2 font-mono text-text-tertiary">{i + 1}</td>
+                  <td className="align-top! pt-1.5 font-mono text-text-tertiary">{i + 1}</td>
                   <td className="min-w-32 align-top!">
-                    <Input aria-label={`${t("text")} ${i + 1}`} value={element.text} maxLength={info.textLength} disabled={locked}
-                      // The character generator has ASCII only.
-                      onChange={(e) => change(i, withText(element, e.target.value.replace(/[^\x20-\x7e]/g, "")))} />
+                    <TextCell label={`${t("text")} ${i + 1}`} value={element.text} length={info.textLength} disabled={locked} onChange={(text) => change(i, withText(element, text))} />
                   </td>
                   <td>
                     {element.parts.map((part, p) => (

@@ -146,17 +146,19 @@ export function bottomRowLabels(grid: FlightGrid): BottomRowLabels {
 /** The heading readout's top above the picture centre (`.fs-centre-hdg`). */
 export const CENTRE_HEADING_RISE_PX = 132;
 const CENTRE_HEADING_GAP_PX = 4;
+/** On a picture lower than this the heading leaves the middle, where it would
+ * print over the labels of what the camera sees. */
+const LOW_PICTURE_H = 720;
 
 /**
  * The heading readout's top inside the picture box `pic`, in pixels. It sits
  * {@link CENTRE_HEADING_RISE_PX} above the picture centre, but never under the
- * top bar or the follow strip: in portrait the picture is a short 16:9 strip
- * just below them.
+ * top bar or the follow strip; on a low picture it sits directly below them.
  */
 export function centreHeadingTop(pic: Rect, grid: FlightGrid): number {
   const chrome = Math.max(edgeBottom(grid.zones.top_bar), edgeBottom(grid.zones.follow_strip));
-  const below = chrome > 0 ? chrome + CENTRE_HEADING_GAP_PX - pic.y : CENTRE_HEADING_GAP_PX;
-  return Math.max(pic.h / 2 - CENTRE_HEADING_RISE_PX, below, CENTRE_HEADING_GAP_PX);
+  const below = Math.max(chrome > 0 ? chrome + CENTRE_HEADING_GAP_PX - pic.y : 0, CENTRE_HEADING_GAP_PX);
+  return pic.h < LOW_PICTURE_H ? below : Math.max(pic.h / 2 - CENTRE_HEADING_RISE_PX, below);
 }
 
 /** How far below the picture centre the no-video placeholder starts: below

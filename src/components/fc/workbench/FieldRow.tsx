@@ -8,7 +8,7 @@
  * @license GPL-3.0-only
  */
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ListChecks } from "lucide-react";
 import { BitmaskEditor } from "@/components/ui/bitmask-editor";
@@ -58,6 +58,22 @@ export function useFieldNote(model: PageModel): (field: PageField) => FieldNote 
   };
 }
 
+/** A label with its info icon. The label keeps the icon's room after its last word, so the icon never starts a line of its own. */
+export function TippedLabel({ subject, tip, className, children }: { subject: string; tip: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <>
+      <span className="pr-5"><span className={className}>{children}</span></span>
+      <HelpTip subject={subject} className="-ml-4 align-[-3px]">{tip}</HelpTip>
+    </>
+  );
+}
+
+/** A list starts where a number does and grows to the left for a longer name. */
+const LIST_WIDTH = "w-auto min-w-[clamp(8rem,40%,13rem)] max-w-[70%]";
+const CONTROL_WIDTH = {
+  number: "w-[40%] min-w-32 max-w-52", slider: "w-[55%] min-w-32 max-w-96", toggle: "min-w-9", enum: LIST_WIDTH, bitmask: LIST_WIDTH,
+} as const;
+
 export function FieldRow({ field, model }: { field: PageField; model: PageModel }) {
   const t = useTranslations("fcWorkbench");
   const { locked, reason } = useFieldLock(field);
@@ -75,17 +91,16 @@ export function FieldRow({ field, model }: { field: PageField; model: PageModel 
       data-param={param}
       className={cn("flex min-h-9 flex-wrap items-center gap-x-2 rounded-md py-1", field.kind === "slider" && "col-span-full")}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className="min-w-0 text-ui leading-tight text-text-secondary">
-          {changed && <span aria-hidden className="mr-1.5 inline-block size-1.5 rounded-full bg-accent-primary align-middle" />}
-          <span className={cn(changed && "text-text-primary")}>{label}</span>
-          {before !== undefined && (
-            <span className="block text-2xs text-text-tertiary">{t("was", { value: field.format(before) })}</span>
-          )}
-        </span>
-        <HelpTip subject={label}><FieldInfo name={param} metadata={model.metadata} field={field} /></HelpTip>
-      </div>
-      <div className={cn("flex min-w-32 shrink-0 items-center gap-2", field.kind === "slider" ? "w-[55%] max-w-96" : "w-[46%] max-w-52")}>
+      <span className="min-w-0 flex-1 text-ui leading-tight break-words text-text-secondary">
+        {changed && <span aria-hidden className="mr-1.5 inline-block size-1.5 rounded-full bg-accent-primary align-middle" />}
+        <TippedLabel subject={label} className={cn(changed && "text-text-primary")} tip={<FieldInfo name={param} metadata={model.metadata} field={field} />}>
+          {label}
+        </TippedLabel>
+        {before !== undefined && (
+          <span className="block text-2xs text-text-tertiary">{t("was", { value: field.format(before) })}</span>
+        )}
+      </span>
+      <div className={cn("flex shrink-0 items-center gap-2", CONTROL_WIDTH[field.kind])}>
         <FieldControl field={field} model={model} locked={locked} note={note} describedBy={note ? noteId : reason && reasonId} />
         {/* Kept without a unit too, so the numbers of a card line up. */}
         {numeric && <span className="w-12 shrink-0 truncate text-2xs text-text-tertiary" title={unit}>{unit}</span>}
@@ -105,6 +120,7 @@ export function FieldControl({ field, model, locked, note, describedBy }: {
   describedBy?: string;
 }) {
   const t = useTranslations("fcWorkbench");
+  const tParameters = useTranslations("parameters");
   const [editingBits, setEditingBits] = useState(false);
   const { param, label, kind, meta, values: options, bitmask, scale, step, onValue } = field;
   const value = model.values.get(param);
@@ -140,7 +156,7 @@ export function FieldControl({ field, model, locked, note, describedBy }: {
     }
     case "bitmask": {
       const { set: on, unknownBits } = decodeBitmaskFlags(value, bitmask!);
-      const names = [...on, ...unknownBits.map((bit) => `bit ${bit}`)];
+      const names = [...on, ...unknownBits.map((bit) => tParameters("unknownBit", { bit }))];
       return (
         <>
           <button type="button" data-bitmask disabled={locked} aria-label={label} aria-describedby={describedBy} title={names.join(", ") || undefined}

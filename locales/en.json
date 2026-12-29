@@ -1000,6 +1000,7 @@
     "video": {
       "title": "Video",
       "showingConnected": "Showing the drone this session is connected to.",
+      "openADrone": "Open a drone to see its video",
       "open": "Open",
       "inFocus": "{count, plural, =0 {No drone in focus} one {# drone in focus} other {# drones in focus}}"
     },
@@ -7930,8 +7931,8 @@
       "neverHeard": "never heard",
       "heardSecondsAgo": "heard {seconds}s ago",
       "heardMinutesAgo": "heard {minutes}m ago",
-      "authorityFull": "This ground node is paired on this browser, so commands and configuration for this drone route through its relay-proxy lane.",
-      "authorityNotPaired": "This ground node is not paired on this browser, so nothing can be sent to this drone through it. Pair the ground node to reach the drone.",
+      "authorityFull": "This ground node is paired on this browser, so commands and configuration for these drones route through its relay-proxy lane.",
+      "authorityNotPaired": "This ground node is not paired on this browser, so nothing can be sent to these drones through it. Pair the ground node to reach them.",
       "select": {
         "take": "Put station controls here",
         "current": "Station controls",
@@ -8957,12 +8958,6 @@
     "errorTitle": "Couldn’t load cameras",
     "saveError": "Couldn’t save cameras",
     "restarting": "Restarting video…",
-    "groups": {
-      "assigned": "Assigned",
-      "discovered": "Discovered",
-      "plugin": "Extension-managed",
-      "offline": "Offline"
-    },
     "groupHint": {
       "assigned": "Streaming to the pipeline.",
       "discovered": "Detected but not yet assigned.",
@@ -9534,6 +9529,8 @@
     "rfComplianceNote": "You are responsible for RF compliance in your operating region. Transmit power and band are bounded by the hardware, not region-gated, unless a region is pinned.",
     "relayBadge": "Relay: {role}",
     "relayRoleNone": "None",
+    "relayRoleRepeater": "Repeater",
+    "relayRoleAgentLastMile": "Last hop to the agent",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10303,7 +10300,7 @@
     "yaw": "Yaw",
     "center": "Center",
     "angleRefused": "The gimbal refused the angle",
-    "modeNow": "Mode now",
+    "modeToSet": "Mode to set",
     "mode": {
       "retract": "Retracted",
       "neutral": "Neutral",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "Allow motor test",
       "motor": "Motor",
       "removePropellersBeforeTestingMotors": "Remove propellers before testing motors. Ensure drone is secured.",
+      "liftWheelsBeforeTestingMotors": "Lift the wheels off the ground before testing the motors.",
+      "confirmWheelsLifted": "I confirm the wheels are off the ground",
       "throttleLabel": "Throttle: {value}% (max {max}%)",
       "durationLabel": "Duration: {value} s",
       "startTest": "Start test",
@@ -11844,7 +11843,8 @@
       "from": "from {m}",
       "to": "to {m}",
       "now": "Measured now",
-      "notDown": "Not facing down"
+      "notDown": "Not facing down",
+      "outOfRange": "Out of range"
     },
     "radar": {
       "traffic": "Nearby air traffic",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "Ground covered by two photos in a row",
       "height": "at {m} m",
+      "exampleHeight": "example, at {m} m",
       "covers": "One photo covers {m} m",
       "noLens": "The angle of the lens is not set",
       "noDistance": "No photo by distance",
@@ -12701,6 +12702,7 @@
     },
     "track": "Track",
     "noTrack": "Waiting for a position",
+    "noMovement": "No movement yet",
     "trackSize": "{distance}, up to {height} m",
     "diagnosticsHelp": "The link as this app sees it. Copy or save the report to attach it to a problem you are reporting.",
     "copyReport": "Copy the report",

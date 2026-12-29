@@ -161,6 +161,8 @@ html[data-power="low"] .tgt-layer .tgt-ghost,
 /* The round chip carries the map and its expand button only. */
 .ados-cockpit .mmap .mmap-chip-expand { position: absolute; left: 50%; bottom: 6px; z-index: 1002; transform: translateX(-50%); }
 .ados-cockpit .fs-card[data-chip="true"] .lfmap :is(.lfmap-head, .lfmap-scale) { display: none; }
+/* In the card the scale stands above the page dots. */
+.ados-cockpit .fs-card .lfmap .lfmap-scale { bottom: 34px; }
 /* The card's 24 px corner buttons keep a 48 px hit area (spec touch_target.min). */
 .ados-cockpit .mmap .mmap-hit { position: relative; }
 .ados-cockpit .mmap .mmap-hit::after { content: ""; position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; }

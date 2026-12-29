@@ -42,8 +42,9 @@ export function DisplayPortPage() {
         </span>
       }
     >
-      <div className={cn("relative mx-auto aspect-[4/3] max-h-[78dvh] w-full max-w-5xl", status === "stale" && "opacity-50")}>
-        <OsdPicture label={t("gogglePicture")} cols={cols} rows={rows} items={lines.flatMap((text, row) => (text.trim() ? [{ id: String(row), col: 0, row, text }] : []))} />
+      <div className={cn("relative mx-auto aspect-[4/3] w-full max-w-[min(64rem,104dvh)]", status === "stale" && "opacity-50")}>
+        {/* One text per character: the font is narrower than a cell, so words drawn whole would drift off the grid. */}
+        <OsdPicture label={t("gogglePicture")} cols={cols} rows={rows} items={lines.flatMap((line, row) => [...line.matchAll(/\S/g)].map(({ 0: text, index: col }) => ({ id: `${row}:${col}`, col, row, text })))} />
         {status === "waiting" && <p className="absolute inset-0 grid place-items-center text-ui text-on-media/80">{t("noPicture")}</p>}
       </div>
     </FcPage>

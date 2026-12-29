@@ -40,8 +40,10 @@ export function SystemResourceGauges() {
       state={resources === null ? "loading" : stale ? "stale" : "ready"}
       bodyClassName="gap-3"
     >
-      <ResourceMeters resources={resources} stale={stale} />
-      <div className="mt-auto grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3">
+        <ResourceMeters resources={resources} stale={stale} />
+      </div>
+      <div className="grid flex-1 grid-cols-2 gap-2">
         <LoadHistory series="cpuHistory" stale={stale} />
         <LoadHistory series="memoryHistory" stale={stale} />
       </div>

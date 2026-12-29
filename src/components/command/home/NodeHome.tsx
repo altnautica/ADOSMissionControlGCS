@@ -151,7 +151,7 @@ export function NodeHome({ ctx }: { ctx: SurfaceContext }) {
                 activeTab={tabId(panel.id)}
                 onChange={(id) => update(home.profile, { panel: id.slice(TAB_PREFIX.length) })}
                 label={t("panels")}
-                className="flex-wrap px-1"
+                className="flex-wrap px-1 [&>button]:px-2 [&>button]:text-xs"
               />
               <div
                 id="node-home-tabpanel"

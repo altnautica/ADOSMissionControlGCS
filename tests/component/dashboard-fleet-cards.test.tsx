@@ -77,9 +77,10 @@ describe("AvgBatteryCard", () => {
       ],
     });
     renderWithIntl(<AvgBatteryCard />);
-    expect(screen.getByText("12%")).toBeTruthy();
+    // The average and the lowest pack are the same one here.
+    expect(screen.getAllByText("12%")).toHaveLength(2);
     expect(screen.getByText("Lowest: Arducopter")).toBeTruthy();
-    expect(screen.getByText("12% / 14.2V")).toBeTruthy();
+    expect(screen.getAllByText("14.2V")).toHaveLength(2);
     expect(screen.getByText("1 reporting")).toBeTruthy();
     expect(screen.getByText("1 low")).toBeTruthy();
     expect(screen.queryByText(/-1%/)).toBeNull();

@@ -54,11 +54,26 @@ export function mapPlacement(main: boolean, grid: FlightGrid): CSSProperties {
 /** The placeholder's height: the 64 px icon box, its gap and one text line. */
 const PLACEHOLDER_H_PX = 96;
 
-/** The no-video placeholder's top inside a picture `h` tall: below the
- * centre marks, but never so low that its icon and text leave the picture
- * (a short portrait strip). */
-export function placeholderTop(h: number): number {
-  return Math.round(Math.max(0, Math.min(h / 2 + PLACEHOLDER_DROP_PX, h - PLACEHOLDER_H_PX)));
+/** The obstacle layer's bottom-centre arc (`layoutSectorArc`): its radius as a
+ * share of the letterboxed picture's height, its centre above the picture's
+ * bottom edge, and the height of the distance written over it. */
+const ARC_RADIUS_FRAC = 0.16;
+const ARC_RISE_PX = 12;
+const ARC_READOUT_PX = 26;
+/** Clears the arc's stroke where it curves down beside the 64 px icon box. */
+const ARC_CLEARANCE_PX = 14;
+
+/** The no-video placeholder's top inside a picture frame `w` × `h`: below the
+ * centre marks and clear of the obstacle arc, inside it when the room above
+ * its readout is too short, but never so low that its icon and text leave the
+ * picture (a short portrait strip). */
+export function placeholderTop({ w, h }: { w: number; h: number }): number {
+  const pictureH = Math.min(h, (w * 9) / 16);
+  const arcTop = (h + pictureH) / 2 - ARC_RISE_PX - pictureH * ARC_RADIUS_FRAC;
+  const underMarks = h / 2 + PLACEHOLDER_DROP_PX;
+  const top =
+    underMarks + PLACEHOLDER_H_PX <= arcTop - ARC_READOUT_PX ? underMarks : Math.max(underMarks, arcTop + ARC_CLEARANCE_PX);
+  return Math.round(Math.max(0, Math.min(top, h - PLACEHOLDER_H_PX)));
 }
 
 /**
@@ -83,7 +98,7 @@ export function FlightVideoFrame({
   const pic = videoRect(view, grid);
   const style = {
     ...videoPlacement(view, grid),
-    ...(map ? {} : { "--fs-ph-top": `${placeholderTop(pic.h)}px` }),
+    ...(map ? {} : { "--fs-ph-top": `${placeholderTop(pic)}px` }),
   } as CSSProperties;
   return (
     <div

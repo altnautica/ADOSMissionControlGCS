@@ -13,7 +13,6 @@ import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { getMotorLayout } from "@/lib/motor-layouts";
 import { AirframeVisual } from "./AirframeVisual";
-import { HELI_CLASSES } from "./airframe-geometry";
 import type { FcVisualProps } from "./types";
 import { useVehicle } from "./use-vehicle";
 import { firstOf } from "./VisualFrame";
@@ -33,11 +32,6 @@ export function FrameVisual(props: FcVisualProps) {
   return (
     <div className="relative grid min-h-0">
       {solid && layout ? <MotorDiagram3D layout={layout} /> : <AirframeVisual {...props} />}
-      {frameClass !== undefined && frameClass > 0 && !layout && !HELI_CLASSES.includes(frameClass) && (
-        <p role="status" className="absolute inset-x-0 bottom-0 rounded-md bg-bg-tertiary/80 px-2 py-1.5 text-center text-xs text-text-secondary">
-          {t("noLayout")}
-        </p>
-      )}
       {layout && (
         <Button variant="secondary" size="sm" className="absolute top-0 right-0" aria-pressed={solid} onClick={() => setSolid((on) => !on)}>
           {solid ? t("flat") : t("solid")}

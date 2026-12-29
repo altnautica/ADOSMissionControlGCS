@@ -77,10 +77,10 @@ function RuleBar({
 
 function RuleRow({ label, meter, detail, chip }: { label: string; meter?: ReactNode; detail: string; chip?: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-[minmax(0,10rem)_1fr] items-center gap-x-3 gap-y-1 border-b border-border-default py-2 last:border-b-0 @min-[700px]:grid-cols-[minmax(0,12rem)_1fr_auto_auto]">
+    <div role="group" aria-label={label} className="grid grid-cols-[minmax(0,10rem)_1fr] items-center gap-x-3 gap-y-1 border-b border-border-default py-2 last:border-b-0 @min-[700px]:col-span-full @min-[700px]:grid-cols-subgrid">
       <span className="truncate text-xs text-text-secondary">{label}</span>
       <div className="min-w-0">{meter}</div>
-      <span className="font-mono text-2xs tabular-nums text-text-primary">{detail}</span>
+      <span className="font-mono text-2xs tabular-nums text-text-primary @min-[700px]:text-right">{detail}</span>
       <span className="justify-self-end">{chip}</span>
     </div>
   );
@@ -189,7 +189,10 @@ export function LoraGovernorMeters({ status, now }: LoraGovernorMetersProps) {
       {rules.length === 0 ? (
         <p className="text-xs text-text-tertiary">{t("none")}</p>
       ) : (
-        <div>{rules.map((rule, i) => <RuleMeter key={`${rule.kind}-${i}`} rule={rule} index={i} />)}</div>
+        // The rules share their columns, so every bar ends at the same place.
+        <div className="grid gap-x-3 @min-[700px]:grid-cols-[minmax(0,12rem)_1fr_auto_auto]">
+          {rules.map((rule, i) => <RuleMeter key={`${rule.kind}-${i}`} rule={rule} index={i} />)}
+        </div>
       )}
 
       <div className="mt-3 border-t border-border-default pt-3">

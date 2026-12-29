@@ -1000,6 +1000,7 @@
     "video": {
       "title": "Video",
       "showingConnected": "Menampilkan drone yang terhubung dengan sesi ini.",
+      "openADrone": "Buka drone untuk melihat videonya",
       "open": "Buka",
       "inFocus": "{count, plural, =0 {Tidak ada drone dalam fokus} other {# drone dalam fokus}}"
     },
@@ -7881,8 +7882,8 @@
       "neverHeard": "belum pernah terdengar",
       "heardSecondsAgo": "terdengar {seconds} dtk lalu",
       "heardMinutesAgo": "terdengar {minutes} mnt lalu",
-      "authorityFull": "Node ground ini dipasangkan di browser ini, jadi perintah dan konfigurasi untuk drone ini dikirim lewat jalur relay-proxy node tersebut.",
-      "authorityNotPaired": "Node ground ini tidak dipasangkan di browser ini, jadi tidak ada yang dapat dikirim ke drone ini melaluinya. Pasangkan node ground untuk menjangkau drone.",
+      "authorityFull": "Node ground ini dipasangkan di browser ini, jadi perintah dan konfigurasi untuk drone-drone ini dikirim lewat jalur relay-proxy node tersebut.",
+      "authorityNotPaired": "Node ground ini tidak dipasangkan di browser ini, jadi tidak ada yang dapat dikirim ke drone-drone ini melaluinya. Pasangkan node ground untuk menjangkaunya.",
       "select": {
         "take": "Arahkan kendali stasiun ke sini",
         "current": "Kendali stasiun",
@@ -8912,12 +8913,6 @@
     "errorTitle": "Tidak dapat memuat kamera",
     "saveError": "Tidak dapat menyimpan kamera",
     "restarting": "Memulai ulang video…",
-    "groups": {
-      "assigned": "Ditetapkan",
-      "discovered": "Ditemukan",
-      "plugin": "Dikelola ekstensi",
-      "offline": "Offline"
-    },
     "groupHint": {
       "assigned": "Melakukan stream ke pipeline.",
       "discovered": "Terdeteksi tetapi belum ditetapkan.",
@@ -9219,6 +9214,8 @@
     "rfComplianceNote": "Anda bertanggung jawab atas kepatuhan RF di wilayah operasi Anda. Daya pancar dan pita frekuensi dibatasi oleh perangkat keras, bukan oleh wilayah, kecuali jika wilayah ditetapkan.",
     "relayBadge": "Relai: {role}",
     "relayRoleNone": "Tidak ada",
+    "relayRoleRepeater": "Pengulang",
+    "relayRoleAgentLastMile": "Lompatan terakhir ke agen",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10308,7 +10305,7 @@
     "lookAtHelp": "Gimbal tetap mengarah ke sana saat wahana bergerak.",
     "center": "Tengahkan",
     "angleRefused": "Gimbal menolak sudut tersebut",
-    "modeNow": "Mode saat ini",
+    "modeToSet": "Mode yang diatur",
     "mode": {
       "retract": "Ditarik masuk",
       "neutral": "Netral",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "Izinkan uji motor",
       "motor": "Motor",
       "removePropellersBeforeTestingMotors": "Lepas baling-baling sebelum menguji motor. Pastikan drone terpasang aman.",
+      "liftWheelsBeforeTestingMotors": "Angkat roda dari tanah sebelum menguji motor.",
+      "confirmWheelsLifted": "Saya memastikan roda tidak menyentuh tanah",
       "throttleLabel": "Throttle: {value}% (maks {max}%)",
       "durationLabel": "Durasi: {value} dtk",
       "startTest": "Mulai uji",
@@ -11844,7 +11843,8 @@
       "from": "dari {m}",
       "to": "hingga {m}",
       "now": "Terukur kini",
-      "notDown": "Tak hadap ke bawah"
+      "notDown": "Tak hadap ke bawah",
+      "outOfRange": "Di luar rentang"
     },
     "radar": {
       "traffic": "Lalu lintas udara",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "Area darat yang tercakup dua foto berurutan",
       "height": "pada {m} m",
+      "exampleHeight": "contoh, pada {m} m",
       "covers": "Satu foto mencakup {m} m",
       "noLens": "Sudut lensa belum diatur",
       "noDistance": "Tanpa foto per jarak",
@@ -12701,6 +12702,7 @@
     },
     "track": "Lintasan",
     "noTrack": "Menunggu posisi",
+    "noMovement": "Belum ada gerakan",
     "trackSize": "{distance}, hingga {height} m",
     "diagnosticsHelp": "Tautan sebagaimana terlihat oleh aplikasi ini. Salin atau simpan laporan untuk dilampirkan pada masalah yang Anda laporkan.",
     "copyReport": "Salin laporan",

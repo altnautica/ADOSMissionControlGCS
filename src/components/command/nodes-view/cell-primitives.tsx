@@ -71,3 +71,14 @@ export function Chip({
 
 export const NEUTRAL_CHIP =
   "border-border-default bg-bg-tertiary text-text-secondary";
+
+/** A board row's background, from `--row-tint`: each row sets its own at rest,
+ * and the pointer replaces it. */
+export const BOARD_ROW =
+  "border-b border-border-default/60 bg-(--row-tint) last:border-b-0 hover:[--row-tint:color-mix(in_oklab,var(--color-bg-tertiary)_40%,transparent)]";
+
+/** A board's last column, held in view while the table scrolls under it: opaque,
+ * in its row's tint, with a line and a fade where the other cells disappear. */
+export const STICKY_CELL =
+  "sticky right-0 bg-bg-secondary bg-[linear-gradient(var(--row-tint),var(--row-tint))] shadow-[inset_1px_0_0_var(--color-border-default)] " +
+  "before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-4 before:bg-linear-to-l before:from-bg-secondary before:to-transparent";

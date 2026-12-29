@@ -177,7 +177,6 @@ export function ManualFrameInjectCard({
         </div>
         <Button
           variant="secondary"
-          size="sm"
           icon={<Send size={12} />}
           onClick={handleSend}
           disabled={!parsed || !transport || busy || isHardBlocked}
@@ -187,17 +186,17 @@ export function ManualFrameInjectCard({
           {t("button")}
         </Button>
       </div>
-      <div className="mt-2 text-2xs font-mono">
+      <div className="mt-2 text-2xs">
         {isHardBlocked ? (
           <span className="text-status-warning" data-testid="inject-armed">{hardBlockMessage}</span>
         ) : error ? (
           <span className="text-status-error">{error}</span>
         ) : echo === "seen" ? (
-          <span className="text-status-success" data-testid="inject-echo-seen">
+          <span className="font-mono text-status-success" data-testid="inject-echo-seen">
             {t("echoSeen", { ms: echoLatencyMs ?? 0 })}
           </span>
         ) : echo === "missed" ? (
-          <span className="text-status-warning" data-testid="inject-echo-missed">
+          <span className="font-mono text-status-warning" data-testid="inject-echo-missed">
             {t("echoMissed")}
           </span>
         ) : (

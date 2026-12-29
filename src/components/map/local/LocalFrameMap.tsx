@@ -221,7 +221,10 @@ export function LocalFrameMap({ droneId, className, headerExtra, compact = false
 
   return (
     <div ref={wrapRef} className={cn("lfmap", compact && "lfmap-compact", className)}>
-      {!compact && <MissionPlanIdentityBanner droneId={droneId} className="absolute left-1/2 top-2 z-[1001] -translate-x-1/2" />}
+      {!compact && (
+        // Below the title row, on the whole width of the map.
+        <MissionPlanIdentityBanner droneId={droneId} className="absolute inset-x-2 top-8 z-[1001] mx-auto w-fit rounded-md border border-border-default bg-bg-secondary/90" />
+      )}
       <canvas
         ref={canvasRef}
         className="lfmap-canvas"

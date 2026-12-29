@@ -1000,6 +1000,7 @@
     "video": {
       "title": "映像",
       "showingConnected": "このセッションが接続しているドローンを表示しています。",
+      "openADrone": "ドローンを開くと映像が表示されます",
       "open": "開く",
       "inFocus": "{count, plural, =0 {フォーカス中のドローンはありません} other {# 機がフォーカス中}}"
     },
@@ -7881,8 +7882,8 @@
       "neverHeard": "受信歴なし",
       "heardSecondsAgo": "{seconds}秒前に受信",
       "heardMinutesAgo": "{minutes}分前に受信",
-      "authorityFull": "この地上ノードはこのブラウザーとペアリングされているため、このドローンへのコマンドと設定は、ノードの中継プロキシ経路を通ります。",
-      "authorityNotPaired": "この地上ノードはこのブラウザーとペアリングされていないため、ノード経由でこのドローンには何も送信できません。ドローンと通信するには、地上ノードをペアリングしてください。",
+      "authorityFull": "この地上ノードはこのブラウザーとペアリングされているため、これらのドローンへのコマンドと設定は、ノードの中継プロキシ経路を通ります。",
+      "authorityNotPaired": "この地上ノードはこのブラウザーとペアリングされていないため、ノード経由でこれらのドローンには何も送信できません。通信するには、地上ノードをペアリングしてください。",
       "select": {
         "take": "局の操縦をこのドローンに切り替える",
         "current": "局の操縦対象",
@@ -8912,12 +8913,6 @@
     "errorTitle": "カメラを読み込めませんでした",
     "saveError": "カメラを保存できませんでした",
     "restarting": "映像をリスタート中…",
-    "groups": {
-      "assigned": "割り当て済み",
-      "discovered": "検出済み",
-      "plugin": "拡張機能が管理",
-      "offline": "オフライン"
-    },
     "groupHint": {
       "assigned": "パイプラインへストリーム配信中です。",
       "discovered": "検出済みですが、まだ割り当てられていません。",
@@ -9219,6 +9214,8 @@
     "rfComplianceNote": "運用地域のRF規制を順守する責任は使用者にあります。地域を固定していない限り、送信出力と周波数帯はハードウェアの範囲で制限されるだけで、地域による制限はかかりません。",
     "relayBadge": "中継：{role}",
     "relayRoleNone": "なし",
+    "relayRoleRepeater": "リピーター",
+    "relayRoleAgentLastMile": "エージェントまでの最終ホップ",
     "stats": {
       "rssi": "RSSI",
       "snr": "SNR",
@@ -10308,7 +10305,7 @@
     "lookAtHelp": "ビークルが移動しても、ジンバルはその地点を向き続けます。",
     "center": "センター",
     "angleRefused": "ジンバルが角度を拒否しました",
-    "modeNow": "現在のモード",
+    "modeToSet": "設定するモード",
     "mode": {
       "retract": "格納",
       "neutral": "ニュートラル",
@@ -10630,6 +10627,8 @@
       "enableMotorTestSafetyMaster": "モーターテストを許可",
       "motor": "モーター",
       "removePropellersBeforeTestingMotors": "モーターをテストする前にプロペラを外してください。ドローンが固定されていることを確認してください。",
+      "liftWheelsBeforeTestingMotors": "モーターをテストする前に車輪を地面から浮かせてください。",
+      "confirmWheelsLifted": "車輪が地面から浮いていることを確認しました",
       "throttleLabel": "スロットル: {value}%（最大 {max}%）",
       "durationLabel": "時間: {value} 秒",
       "startTest": "テストを開始",
@@ -11844,7 +11843,8 @@
       "from": "{m}から",
       "to": "{m}まで",
       "now": "現在の測定値",
-      "notDown": "下向きではない"
+      "notDown": "下向きではない",
+      "outOfRange": "範囲外"
     },
     "radar": {
       "traffic": "付近の航空交通",
@@ -11927,6 +11927,7 @@
     "camera": {
       "label": "連続する2枚の写真が写す地面の範囲",
       "height": "高さ {m} m",
+      "exampleHeight": "例：高度{m} m",
       "covers": "1枚の範囲 {m} m",
       "noLens": "レンズの画角が未設定",
       "noDistance": "距離による撮影なし",
@@ -12701,6 +12702,7 @@
     },
     "track": "航跡",
     "noTrack": "位置情報を待っています",
+    "noMovement": "まだ動きがありません",
     "trackSize": "{distance}、最大{height} m",
     "diagnosticsHelp": "このアプリから見たリンクの状態です。問題を報告するときは、レポートをコピーまたは保存して添付してください。",
     "copyReport": "レポートをコピー",

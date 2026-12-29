@@ -28,6 +28,7 @@ import { getFreshness, useFreshness } from "@/lib/agent/freshness";
 import { useNodeLastSeen } from "@/hooks/use-node-last-seen";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useToast } from "@/components/ui/toast";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useBlackBoxStore } from "@/stores/blackbox-store";
 import { useNodeDirectAgent } from "./settings/use-node-direct-agent";
@@ -261,22 +262,19 @@ export function BlackBoxTab({
             onChange={(v) => setFilters({ ...filters, level: v === "" ? undefined : v })}
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-2xs text-text-tertiary">{t("search")}</label>
-          <input
-            type="text"
+        <div className="w-[200px]">
+          <Input
+            id="black-box-search"
+            label={t("search")}
             value={filters.text ?? ""}
-            onChange={(e) =>
-              setFilters({ ...filters, text: e.target.value || undefined })
-            }
+            onChange={(e) => setFilters({ ...filters, text: e.target.value || undefined })}
             placeholder={t("searchPlaceholder")}
-            className="bg-bg-tertiary border border-border-default rounded px-2 py-1.5 text-xs text-text-primary placeholder:text-text-tertiary w-[200px] focus:outline-none focus:border-accent-primary"
           />
         </div>
       </div>
 
       {/* Body: charts + log table */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+      <div className="@container flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
         {connecting ? (
           <p className="text-xs text-text-tertiary text-center py-16">
             {t("connecting")}
@@ -301,7 +299,7 @@ export function BlackBoxTab({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 @min-[560px]:grid-cols-2">
               <HistoryChart
                 title={t("cpuHistory")}
                 points={cpuHistory}

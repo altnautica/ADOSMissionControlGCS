@@ -13,6 +13,8 @@ import type { INavServoMixerRule, MotorMixerRule } from "@/lib/protocol/types/in
 import { Label, VisualFrame } from "./VisualFrame";
 
 const REACH = 74;
+/** Between motors that all sit in the middle, as on a plane. */
+const ABREAST = 52;
 const SERVO_ROW = 26;
 
 /** A rule that lifts against a right roll sits on the right; one that lifts the nose sits behind. */
@@ -29,30 +31,36 @@ export function MixerVisual({ motors, servos, inverted, inputName }: {
   inputName: (source: number) => string;
 }) {
   const t = useTranslations("fcVisuals.mixer");
-  const top = motors.length > 0 ? 200 : 16;
+  const places = motors.map(motorPlace);
+  const central = places.every(({ x, y }) => x === 0 && y === 0);
+  const spots = places.map(({ x, y }, i) => (central ? { x: (i - (motors.length - 1) / 2) * ABREAST, y: 0 } : { x: x * REACH, y: y * REACH }));
   const inputs = [...new Set(servos.map((s) => s.inputSource))];
   const targets = [...new Set(servos.map((s) => s.targetChannel))].sort((a, b) => a - b);
   const rows = Math.max(inputs.length, targets.length);
-  const height = Math.max(240, top + rows * SERVO_ROW + 16);
+  const area = motors.length === 0 ? 16 : central ? 64 : 200;
+  const used = area + rows * SERVO_ROW + 16;
+  const height = Math.max(240, used);
+  const spare = (height - used) / 2;
+  const top = area + spare;
   const at = (index: number, count: number) => top + 14 + (index + (rows - count) / 2) * SERVO_ROW;
   return (
     <VisualFrame label={t("label", { motors: motors.length, servos: targets.length })} height={height}>
       {motors.length > 0 && (
-        <g transform="translate(200 100)">
-          <path d="M0 -96l6 10h-12z" className="fill-text-tertiary" />
+        <g transform={`translate(200 ${spare + (central ? 32 : 100)})`}>
+          {!central && (
+            <>
+              <path d="M0 -96l6 10h-12z" className="fill-text-tertiary" />
+              {spots.map(({ x, y }, i) => <line key={i} x2={x} y2={y} className="stroke-border-strong" strokeWidth={5} />)}
+              <rect x={-14} y={-20} width={28} height={40} rx={8} className="fill-bg-tertiary stroke-border-strong" />
+            </>
+          )}
           {motors.map((rule, i) => {
-            const { x, y } = motorPlace(rule);
-            return <line key={i} x2={x * REACH} y2={y * REACH} className="stroke-border-strong" strokeWidth={5} />;
-          })}
-          <rect x={-14} y={-20} width={28} height={40} rx={8} className="fill-bg-tertiary stroke-border-strong" />
-          {motors.map((rule, i) => {
-            const { x, y } = motorPlace(rule);
             const spin = rule.yaw === 0 ? null : (rule.yaw < 0) !== inverted ? "CW" : "CCW";
             return (
-              <g key={i} transform={`translate(${x * REACH} ${y * REACH})`}>
-                <circle r={20} className="fill-bg-secondary stroke-accent-primary" strokeWidth={1.5} />
-                <Label x={0} y={spin ? -3 : 0} tone="ink" size={14} bold>{i + 1}</Label>
-                {spin && <Label x={0} y={11} size={8}>{spin}</Label>}
+              <g key={i} transform={`translate(${spots[i].x} ${spots[i].y})`}>
+                <circle r={23} className="fill-bg-secondary stroke-accent-primary" strokeWidth={1.5} />
+                <Label x={0} y={spin ? -6 : 0} tone="ink" size={14} bold>{i + 1}</Label>
+                {spin && <Label x={0} y={9}>{spin}</Label>}
               </g>
             );
           })}
@@ -78,7 +86,7 @@ export function MixerVisual({ motors, servos, inverted, inputName }: {
       {targets.map((n, i) => (
         <Label key={n} x={288} y={at(i, targets.length)} anchor="start" tone="ink">{t("servo", { n })}</Label>
       ))}
-      {motors.length + servos.length === 0 && <Label x={200} y={120} size={12}>{t("none")}</Label>}
+      {motors.length + servos.length === 0 && <Label x={200} y={120}>{t("none")}</Label>}
     </VisualFrame>
   );
 }

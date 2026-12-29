@@ -174,34 +174,36 @@ export function ReachCell({
     : undefined;
 
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <Chip className={chipClass(primary)} title={primaryTitleText}>
-        <PrimaryIcon size={10} />
-        {chipLabel(primary, t)}
-        {primary.kind === "wfb" && (
-          <span aria-hidden="true" className="font-mono">
-            {WFB_MARK[primary.verification]}
+    <span className="flex flex-col items-start gap-1">
+      <span className="inline-flex items-center gap-1.5">
+        <Chip className={chipClass(primary)} title={primaryTitleText}>
+          <PrimaryIcon size={10} />
+          {chipLabel(primary, t)}
+          {primary.kind === "wfb" && (
+            <span aria-hidden="true" className="font-mono">
+              {WFB_MARK[primary.verification]}
+            </span>
+          )}
+          <span className="sr-only">{primaryTitleText}</span>
+        </Chip>
+        {showRssi && (
+          <span
+            className={cn(
+              "whitespace-nowrap font-mono text-2xs tabular-nums text-text-tertiary",
+              // A stale reading is dimmed so the number never reads as a live
+              // measurement (no fabricated reading), the same treatment the rest of the row's
+              // stale cells get.
+              staleClass(primary.verification === "stale" ? "stale" : "fresh"),
+            )}
+          >
+            {primary.rssiDbm} dBm
           </span>
         )}
-        <span className="sr-only">{primaryTitleText}</span>
-      </Chip>
-      {showRssi && (
-        <span
-          className={cn(
-            "whitespace-nowrap font-mono text-2xs tabular-nums text-text-tertiary",
-            // A stale reading is dimmed so the number never reads as a live
-            // measurement (no fabricated reading), the same treatment the rest of the row's
-            // stale cells get.
-            staleClass(primary.verification === "stale" ? "stale" : "fresh"),
-          )}
-        >
-          {primary.rssiDbm} dBm
-        </span>
-      )}
+      </span>
       {secondary && (
         <Chip className={NEUTRAL_CHIP} title={secondaryTitleText}>
           <CornerDownRight size={9} className="opacity-70" />
-          <span className="max-w-24 truncate py-px">+{chipLabel(secondary, t)}</span>
+          <span className="max-w-48 truncate py-px">+{chipLabel(secondary, t)}</span>
           <span className="sr-only">{secondaryTitleText}</span>
         </Chip>
       )}

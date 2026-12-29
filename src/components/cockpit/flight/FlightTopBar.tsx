@@ -85,7 +85,9 @@ function FlightTopBarInner({ droneId }: { droneId: string }) {
 
   // The items row is as wide as its content; the main slot is as wide as the
   // bar leaves it beside the end group. Move one more item into the Menu
-  // while the content does not fit.
+  // while the content does not fit. A verdict counts only for the stage it was
+  // measured at: applied on top of a restart queued in the same batch, it would
+  // cancel the restart out, and nothing would render or measure again.
   const measure = useCallback(() => {
     const el = barRef.current;
     const main = el?.querySelector<HTMLElement>(".fs-bar-main");
@@ -93,7 +95,9 @@ function FlightTopBarInner({ droneId }: { droneId: string }) {
     if (!el || !main || !items) return;
     const room = el.clientWidth;
     const overflowing = items.scrollWidth > main.clientWidth + 1;
+    const measuredAt = Number(el.dataset.overflowStage);
     setFit((f) => {
+      if (f.stage !== measuredAt) return f;
       if (room > f.room + 1 && f.stage > 0) return { room, stage: 0 };
       if (overflowing && f.stage < MAX_STAGE) return { room, stage: f.stage + 1 };
       return f.room === room ? f : { room, stage: f.stage };

@@ -32,14 +32,14 @@ function seed(fc: Partial<NodeEntry["fc"]>, profile = "drone") {
   });
 }
 
-function setup(ground: WizardState): SetupStatus {
+function setup(ground: WizardState, blockers: string[] = []): SetupStatus {
   return {
     uid: "fc-1",
     firmware: "ArduCopter",
     firmware_version: "4.5.7",
     vehicle_class: "multirotor",
     running: null,
-    wizards: [{ id: "ground", state: ground, available: true, blockers: [], completed_at: null, steps: [] }],
+    wizards: [{ id: "ground", state: ground, available: blockers.length === 0, blockers, completed_at: null, steps: [] }],
     report: null,
     revert: null,
   };
@@ -102,5 +102,15 @@ describe("AircraftSetupChip", () => {
     seed({ armState: "disarmed" }, "workstation");
     view.rerender(<AircraftSetupChip droneId={ID} />);
     expect(chip()).toBeNull();
+  });
+
+  it("stays away from a vehicle the setup engine never supports, but not from one it only waits on", () => {
+    seed({ armState: "disarmed" });
+    engine.status = setup("not_started", ["setup.blocker.unsupported_firmware"]);
+    const view = renderWithIntl(<AircraftSetupChip droneId={ID} />);
+    expect(chip()).toBeNull();
+    engine.status = setup("not_started", ["setup.blocker.detecting"]);
+    view.rerender(<AircraftSetupChip droneId={ID} />);
+    expect(chip()).not.toBeNull();
   });
 });

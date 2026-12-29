@@ -17,13 +17,15 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
+const onOpenChange = vi.fn();
+
 beforeEach(() => {
   useDroneCanFlashStore.getState().reset();
 });
 
 describe("DebugDrawer", () => {
   it("renders open in flash mode with ribbon visible", () => {
-    renderWithIntl(<DebugDrawer mode="flash" />);
+    renderWithIntl(<DebugDrawer mode="flash" open onOpenChange={onOpenChange} />);
     expect(screen.getByTestId("debug-drawer")).toBeDefined();
     expect(screen.getByTestId("debug-drawer-ribbon")).toBeDefined();
     expect(screen.getByTestId("debug-drawer-frame-log")).toBeDefined();
@@ -32,14 +34,8 @@ describe("DebugDrawer", () => {
     expect(screen.getByTestId("debug-drawer-bus-health-gauges")).toBeDefined();
   });
 
-  it("renders collapsed by default in config mode when IDLE", () => {
-    renderWithIntl(<DebugDrawer mode="config" />);
-    expect(screen.queryByTestId("debug-drawer")).toBeNull();
-    expect(screen.getByTestId("debug-drawer-toggle-open")).toBeDefined();
-  });
-
   it("hides ribbon in config mode when idle but opened", () => {
-    renderWithIntl(<DebugDrawer mode="config" open={true} />);
+    renderWithIntl(<DebugDrawer mode="config" open onOpenChange={onOpenChange} />);
     expect(screen.getByTestId("debug-drawer")).toBeDefined();
     expect(screen.queryByTestId("debug-drawer-ribbon")).toBeNull();
     // byte counter only shows when OTA is active
@@ -59,7 +55,7 @@ describe("DebugDrawer", () => {
       transitionLog: [],
       rpcTrace: [],
     });
-    renderWithIntl(<DebugDrawer mode="config" open={true} />);
+    renderWithIntl(<DebugDrawer mode="config" open onOpenChange={onOpenChange} />);
     expect(screen.getByTestId("debug-drawer-ribbon")).toBeDefined();
     expect(screen.getByTestId("debug-drawer-byte-counter")).toBeDefined();
   });
@@ -75,18 +71,18 @@ describe("DebugDrawer", () => {
 
   it("shows LIVE only while CAN frames are arriving", () => {
     useDroneCanBusStore.getState().clear();
-    const { unmount } = renderWithIntl(<DebugDrawer mode="config" open={true} />);
+    const { unmount } = renderWithIntl(<DebugDrawer mode="config" open onOpenChange={onOpenChange} />);
     // A cleared bus has bumped its version counter but carries no traffic.
     expect(screen.queryByTestId("debug-drawer-live")).toBeNull();
     unmount();
 
     useDroneCanBusStore.setState({ lastFrameAt: Date.now() - 500 });
-    const recent = renderWithIntl(<DebugDrawer mode="config" open={true} />);
+    const recent = renderWithIntl(<DebugDrawer mode="config" open onOpenChange={onOpenChange} />);
     expect(screen.getByTestId("debug-drawer-live")).toBeDefined();
     recent.unmount();
 
     useDroneCanBusStore.setState({ lastFrameAt: Date.now() - 10_000 });
-    renderWithIntl(<DebugDrawer mode="config" open={true} />);
+    renderWithIntl(<DebugDrawer mode="config" open onOpenChange={onOpenChange} />);
     expect(screen.queryByTestId("debug-drawer-live")).toBeNull();
   });
 });

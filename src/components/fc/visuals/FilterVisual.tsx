@@ -4,7 +4,7 @@
  * @module fc/visuals/FilterVisual
  * @description How much of each vibration frequency reaches the controller,
  * computed from the low-pass and notch settings, with the vibration the
- * vehicle measures beside it.
+ * vehicle measures beside it where its firmware reports that.
  * @license GPL-3.0-only
  */
 
@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { clamp01, live, show, useLive, write } from "./live";
 import { curvePath, lowPassGain, notchGain, project, ticks, toDb, type Domain, type PlotBox } from "./plot";
 import type { FcValues, FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
 import { Label, VisualFrame } from "./VisualFrame";
 
 export interface NotchSpec {
@@ -61,11 +62,16 @@ export function filterSpec(values: FcValues): FilterSpec {
   return { lowPass, notches };
 }
 
-const BOX: PlotBox = { x: 40, y: 22, w: 268, h: 218 };
+const BESIDE_BARS: PlotBox = { x: 40, y: 22, w: 268, h: 218 };
+const ALONE: PlotBox = { ...BESIDE_BARS, w: 340 };
 const VIBE_FULL = 60;
 
 export function FilterVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.filter");
+  const { firmware } = useVehicle();
+  // Betaflight and iNav have no message for it.
+  const measures = firmware !== "betaflight" && firmware !== "inav";
+  const BOX = measures ? BESIDE_BARS : ALONE;
   const { lowPass, notches } = filterSpec(values);
   const bars = useRef<(SVGRectElement | null)[]>([]);
   const numbers = useRef<(SVGTextElement | null)[]>([]);
@@ -93,23 +99,23 @@ export function FilterVisual({ values }: FcVisualProps) {
   });
 
   return (
-    <VisualFrame label={t("label", { lowPass: lowPass.join(", ") || "—", count: notches.length })} note={note}>
+    <VisualFrame label={t("label", { lowPass: lowPass.join(", ") || "—", count: notches.length })} note={measures ? note : undefined}>
       {ticks(domain.y).map((v) => {
         const [, y] = project(BOX, domain, 0, v);
         return (
           <g key={v}>
             <line x1={BOX.x} x2={BOX.x + BOX.w} y1={y} y2={y} className="stroke-border-default" />
-            <Label x={BOX.x - 5} y={y} anchor="end" size={10}>{v}</Label>
+            <Label x={BOX.x - 5} y={y} anchor="end">{v}</Label>
           </g>
         );
       })}
-      {ticks(domain.x).map((v) => <Label key={v} x={project(BOX, domain, v, 0)[0]} y={BOX.y + BOX.h + 12} size={10}>{v}</Label>)}
+      {ticks(domain.x).map((v) => <Label key={v} x={project(BOX, domain, v, 0)[0]} y={BOX.y + BOX.h + 14}>{v}</Label>)}
       <path d={`${curvePath(BOX, domain, gain)}V${BOX.y + BOX.h}H${BOX.x}z`} className="fill-accent-primary/15" />
       <path d={curvePath(BOX, domain, gain)} className="fill-none stroke-accent-primary" strokeWidth={2.5} strokeLinejoin="round" />
       <Label x={BOX.x} y={9} anchor="start">{t("passed")}</Label>
       <Label x={BOX.x + BOX.w} y={BOX.y + BOX.h + 32} anchor="end">{t("frequency")}</Label>
-      <Label x={358} y={9}>{t("vibration")}</Label>
-      {["X", "Y", "Z"].map((axis, i) => (
+      {measures && <Label x={396} y={9} anchor="end">{t("vibration")}</Label>}
+      {measures && ["X", "Y", "Z"].map((axis, i) => (
         <g key={axis}>
           <rect x={328 + i * 22} y={BOX.y} width={16} height={BOX.h} rx={3} className="fill-bg-tertiary" />
           <rect
@@ -120,8 +126,8 @@ export function FilterVisual({ values }: FcVisualProps) {
             className="fill-status-success data-[level=bad]:fill-status-error data-[level=warn]:fill-status-warning"
             style={{ display: "none" }}
           />
-          <Label x={336 + i * 22} y={BOX.y + BOX.h + 12} size={10}>{axis}</Label>
-          <Label x={336 + i * 22} y={BOX.y + BOX.h + 26} size={10} tone="ink" textRef={(el) => { numbers.current[i] = el; }} />
+          <Label x={336 + i * 22} y={BOX.y + BOX.h + 14}>{axis}</Label>
+          <Label x={336 + i * 22} y={BOX.y + BOX.h + 30} tone="ink" textRef={(el) => { numbers.current[i] = el; }} />
         </g>
       ))}
     </VisualFrame>

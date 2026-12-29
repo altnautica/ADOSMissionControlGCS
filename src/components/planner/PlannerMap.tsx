@@ -16,7 +16,6 @@ import { useUnitFormat } from "@/hooks/use-unit-format";
 import type { Waypoint, PlannerTool } from "@/lib/types";
 import type { RallyPoint } from "@/stores/rally-store";
 import type { DrawnPolygon, DrawnCircle, DrawnPolyline } from "@/lib/drawing/types";
-import { bearing } from "@/lib/telemetry-utils";
 import { MAP_COLORS } from "@/lib/map-constants";
 import { useInitialPlannerView } from "@/hooks/use-initial-planner-view";
 import { DrawingManager } from "@/lib/drawing/drawing-manager";
@@ -30,7 +29,7 @@ import { polygonArea } from "@/lib/drawing/geo-utils";
 import { randomId } from "@/lib/utils";
 import L from "leaflet";
 import {
-  makeWaypointIcon, makeSplineWaypointIcon, makeSegmentLabel, makeRallyIcon, makeMeasureLabel,
+  makeWaypointIcon, makeSplineWaypointIcon, makeSegmentLabel, makeRallyIcon, makeMeasureLabel, legLabels,
   DRAWING_TOOLS, PLACEMENT_TOOLS, TOOL_CURSORS, mapBannerDescriptor,
 } from "./planner-map-helpers";
 import { PlannerGpsBadge, PlannerGuidanceVectors } from "./PlannerLiveVehicle";
@@ -38,7 +37,6 @@ import { generateSplinePath } from "@/lib/spline-interpolation";
 import { withPlannerHistory } from "@/lib/planner-history";
 import { JumpArrowOverlay } from "./JumpArrowOverlay";
 import { FleetPluginSlot } from "@/components/plugins/FleetPluginSlot";
-import { haversineDistance } from "@/lib/geo/distance";
 import { CursorTracker } from "./map/CursorTracker";
 import { pickPlannedHome, useHomePickEscape } from "./map/planned-home";
 import { LegInsertHandles } from "./map/LegInsertHandles";
@@ -90,6 +88,7 @@ export function PlannerMap({
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
   const initialView = useInitialPlannerView();
   const [zoom, setZoom] = useState(initialView.zoom);
+  const [basemapSlot, setBasemapSlot] = useState<HTMLElement | null>(null);
   const drawingManagerRef = useRef<DrawingManager | null>(null);
   const drawingMode = useDrawingStore((s) => s.drawingMode);
   const setDrawingMode = useDrawingStore((s) => s.setDrawingMode);
@@ -257,7 +256,7 @@ export function PlannerMap({
       // right-click) never leaves a residual measurement rendered on the map.
       onCancel: () => { setDrawingMode(null); setActiveDrawingVertices([]); setMeasureLine(null); },
     });
-  }, [mapInstance, addPolygon, addCircle, setMeasureLine, setDrawingMode, setActiveDrawingVertices, onDrawingComplete]);
+  }, [mapInstance, addPolygon, addCircle, setMeasureLine, setDrawingMode, setActiveTool, setActiveDrawingVertices, onDrawingComplete]);
 
   useEffect(() => {
     const manager = drawingManagerRef.current;
@@ -334,7 +333,7 @@ export function PlannerMap({
     if (!mapInstance || fitRequestTs === 0 || waypoints.length === 0) return;
     const bounds = L.latLngBounds(waypoints.map((wp) => [wp.lat, wp.lon] as [number, number]));
     mapInstance.invalidateSize({ animate: false, pan: false });
-    mapInstance.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 }); clearFitRequest();
+    mapInstance.fitBounds(bounds, { paddingTopLeft: [90, 40], paddingBottomRight: [40, 40], maxZoom: 16 }); clearFitRequest(); // left: clear of the tool rail
     planFittedRef.current = true;
   }, [mapInstance, fitRequestTs, waypoints, clearFitRequest]);
 
@@ -347,15 +346,7 @@ export function PlannerMap({
   }, [mapInstance, panRequest, clearPanRequest]);
 
   const polylinePositions = useMemo(() => waypoints.map((wp) => [wp.lat, wp.lon] as [number, number]), [waypoints]);
-  const segments = useMemo(() => {
-    if (zoom < 14 || waypoints.length < 2) return [];
-    return waypoints.slice(1).map((wp, i) => {
-      const prev = waypoints[i];
-      const dist = haversineDistance(prev.lat, prev.lon, wp.lat, wp.lon);
-      const brg = bearing(prev.lat, prev.lon, wp.lat, wp.lon);
-      return { key: `seg-${prev.id}-${wp.id}`, position: [(prev.lat + wp.lat) / 2, (prev.lon + wp.lon) / 2] as [number, number], label: `${fmt.distance(dist)} ${Math.round(brg)}°` };
-    });
-  }, [waypoints, zoom, fmt]);
+  const segments = useMemo(() => legLabels(waypoints, zoom, fmt.distance), [waypoints, zoom, fmt]);
 
   // Generate spline curve path if any waypoints are SPLINE_WAYPOINT
   const hasSpline = waypoints.some((wp) => wp.command === "SPLINE_WAYPOINT");
@@ -418,12 +409,11 @@ export function PlannerMap({
   );
 
   return (
-    <div className="w-full h-full relative">
+    <div className="@container w-full h-full relative">
       {hasActivePlan && <PlannerGpsBadge />}
-      {hasActivePlan && <GuidanceSettingsMenu placement="top-right" />}
       <MapContainer center={viewCenter} zoom={viewZoom} className="w-full h-full bg-bg-primary" zoomControl={false}
         ref={(instance) => { if (instance) setMapInstance(instance); }}>
-        <TileLayerSwitcher showControls={hasActivePlan} />
+        <TileLayerSwitcher showControls={hasActivePlan} controlSlot={basemapSlot} />
         {hasActivePlan && <CursorTracker />}
         {hasActivePlan && <RasterOverlay />}
         {hasActivePlan && <CoverageOverlay />}
@@ -484,7 +474,7 @@ export function PlannerMap({
           It sits below the place search and the legend so a narrow map never
           stacks it under either. */}
       {hasActivePlan && banner && (
-        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-[1000] pointer-events-none">
+        <div className="absolute top-14 @max-[670px]:top-24 left-1/2 -translate-x-1/2 z-[1000] pointer-events-none">
           <div className={banner.tone === "subdued"
             ? "rounded-md bg-bg-secondary/90 border border-border-default px-3 py-1.5"
             : "rounded-md bg-bg-secondary/90 border border-accent-primary/30 px-3 py-1.5"}>
@@ -492,6 +482,17 @@ export function PlannerMap({
               ? "text-xs text-text-secondary"
               : "text-xs text-accent-primary"}>{banner.message}</span>
           </div>
+        </div>
+      )}
+
+      {/* The legend and the basemap button in the top right corner: the top
+          left one carries the GPS badge, the tool dock and the panels. A map
+          too narrow for the place search beside both puts the legend below the
+          button. Last, so what they open lies over the hint banner. */}
+      {hasActivePlan && (
+        <div className="absolute top-2 right-2 z-[1000] flex flex-col-reverse items-end gap-1.5 @min-[670px]:max-w-[calc(100%-18rem)] @min-[670px]:flex-row @min-[670px]:items-start">
+          <GuidanceSettingsMenu placement="inline" />
+          <div ref={setBasemapSlot} className="shrink-0" />
         </div>
       )}
     </div>

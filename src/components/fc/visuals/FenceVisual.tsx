@@ -4,14 +4,18 @@
  * @module fc/visuals/FenceVisual
  * @description The fence from the side and from above: floor, ceiling and
  * radius around home, with the vehicle where it is now. A limit that is
- * switched off is drawn faint.
+ * switched off is drawn faint. A submarine has the water surface at the top and
+ * its depth limit below.
  * @license GPL-3.0-only
  */
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
+import { silhouetteOf } from "./airframe-geometry";
 import { clamp01, live, show, useLive, write } from "./live";
 import type { FcValues, FcVisualProps } from "./types";
+import { useVehicle } from "./use-vehicle";
+import { VehicleAbove, VehicleFront } from "./vehicle-outlines";
 import { Label, VisualFrame, firstOf, shown } from "./VisualFrame";
 
 export interface FenceLimits {
@@ -42,20 +46,29 @@ export function fenceLimits(values: FcValues): FenceLimits {
 }
 
 const GROUND = 236;
+/** The water surface in a submarine's drawing. */
+const SURFACE = 46;
 const M_PER_DEG = 111_320;
 
 export function FenceVisual({ values }: FcVisualProps) {
   const t = useTranslations("fcVisuals.fence");
-  const { ceiling, floor, radius, polygon } = fenceLimits(values);
+  const shape = silhouetteOf(values, useVehicle().vehicleClass);
+  const tGroup = useTranslations("fcGroups");
+  const limits = fenceLimits(values);
+  const { floor, radius, polygon } = limits;
+  const sub = shape === "sub";
+  // A ceiling above the water limits nothing down here.
+  const ceiling = sub && limits.ceiling !== null && limits.ceiling >= 0 ? null : limits.ceiling;
   const off = firstOf(values, "FENCE_ENABLE")?.value === 0 || values.get("GF_ACTION") === 0;
   const side = useRef<SVGGElement>(null);
-  const plan = useRef<SVGCircleElement>(null);
+  const plan = useRef<SVGGElement>(null);
   const height = useRef<SVGTextElement>(null);
   const distance = useRef<SVGTextElement>(null);
   const note = useRef<HTMLSpanElement>(null);
-  const top = Math.max(ceiling ?? 0, floor ?? 0, 10) * 1.2;
+  const far = Math.max(...[ceiling ?? 0, floor ?? 0].map((m) => (sub ? -m : m)), 10) * 1.2;
   const reach = (radius ?? 100) * 1.25;
-  const yOf = (m: number) => GROUND - clamp01(m / top) * 190;
+  const yOf = (m: number) => (sub ? SURFACE + clamp01(-m / far) * 190 : GROUND - clamp01(m / far) * 190);
+  const top = ceiling === null ? (sub ? SURFACE : 30) : yOf(ceiling);
 
   useLive(() => {
     const p = live("position");
@@ -69,11 +82,10 @@ export function FenceVisual({ values }: FcVisualProps) {
     if (p && home) {
       const north = (p.lat - home.lat) * M_PER_DEG;
       const east = (p.lon - home.lon) * M_PER_DEG * Math.cos((home.lat * Math.PI) / 180);
-      const far = Math.hypot(north, east);
-      const k = (far > reach ? reach / far : 1) * (84 / reach);
-      plan.current?.setAttribute("cx", String(292 + east * k));
-      plan.current?.setAttribute("cy", String(136 - north * k));
-      write(distance.current, shown(far, "m"));
+      const away = Math.hypot(north, east);
+      const k = (away > reach ? reach / away : 1) * (84 / reach);
+      plan.current?.setAttribute("transform", `translate(${292 + east * k} ${136 - north * k}) rotate(${p.heading ?? 0}) scale(0.16)`);
+      write(distance.current, shown(away, "m"));
     } else write(distance.current, "—");
   });
 
@@ -84,7 +96,7 @@ export function FenceVisual({ values }: FcVisualProps) {
       note={note}
     >
       <g className={off ? "opacity-45" : undefined}>
-        <rect x={14} y={ceiling === null ? 30 : yOf(ceiling)} width={164} height={(floor === null ? GROUND : yOf(floor)) - (ceiling === null ? 30 : yOf(ceiling))} className="fill-accent-primary/10" />
+        <rect x={14} y={top} width={164} height={(floor === null ? GROUND : yOf(floor)) - top} className="fill-accent-primary/10" />
         {ceiling !== null && (
           <g>
             <line x1={14} x2={178} y1={yOf(ceiling)} y2={yOf(ceiling)} className="stroke-accent-primary" strokeWidth={2} />
@@ -100,12 +112,13 @@ export function FenceVisual({ values }: FcVisualProps) {
         <circle cx={292} cy={136} r={wall} className={radius === null ? "fill-none stroke-border-strong" : "fill-accent-primary/10 stroke-accent-primary"} strokeWidth={2} strokeDasharray={radius === null ? "4 5" : undefined} />
         <Label x={292} y={136 - wall - 12} tone="ink">{radius === null ? t("noRadius") : t("radius", { m: shown(radius, "m") })}</Label>
       </g>
-      <line x1={8} x2={184} y1={GROUND} y2={GROUND} className="stroke-text-tertiary" strokeWidth={2} />
+      <line x1={8} x2={184} y1={sub ? SURFACE : GROUND} y2={sub ? SURFACE : GROUND} className="stroke-text-tertiary" strokeWidth={2} />
+      {sub && <Label x={14} y={SURFACE - 11} anchor="start">{tGroup("water")}</Label>}
       <path d="M286 138l6 -7l6 7v6h-12z" className="fill-text-tertiary" />
-      <g ref={side} style={{ display: "none" }}>
-        <path d="M-12 0h24M0 -4v8" className="stroke-text-primary" strokeWidth={4} strokeLinecap="round" />
+      <g ref={side} className="fill-text-primary stroke-text-primary" style={{ display: "none" }}>
+        <g transform="scale(0.3)"><VehicleFront shape={shape} /></g>
       </g>
-      <circle ref={plan} r={5} className="fill-text-primary" style={{ display: "none" }} />
+      <g ref={plan} className="fill-text-primary stroke-text-primary" style={{ display: "none" }}><VehicleAbove shape={shape} /></g>
       <Label x={96} y={GROUND + 18}>{t("height")}</Label>
       <Label x={96} y={GROUND + 36} tone="ink" size={14} bold textRef={height} />
       <Label x={292} y={GROUND + 18}>{t("fromHome")}</Label>

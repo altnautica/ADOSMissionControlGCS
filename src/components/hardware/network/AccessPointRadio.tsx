@@ -63,7 +63,7 @@ export function AccessPointRadio({
   return (
     <section className="mt-3 border-t border-border-default pt-2">
       <header className="flex items-baseline justify-between gap-2 text-xs">
-        <h4 className="font-medium text-text-primary">{t("radio", { id: radio.id })}</h4>
+        <h4 className="font-medium text-text-primary">{t("radio", { id: radio.id.toUpperCase() })}</h4>
         <span className={cn("text-2xs", down ? "text-status-warning" : "text-text-tertiary")}>
           {radio.up
             ? [radio.iface, radio.clients && t("clients", { count: radio.clients.length })].filter(Boolean).join(" · ")
