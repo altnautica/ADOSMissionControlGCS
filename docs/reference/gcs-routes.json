@@ -74,6 +74,10 @@
       "dynamic": false
     },
     {
+      "path": "/popout/:deviceId",
+      "dynamic": true
+    },
+    {
       "path": "/simulate",
       "dynamic": false
     }
