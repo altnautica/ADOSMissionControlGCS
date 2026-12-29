@@ -1,8 +1,7 @@
 /**
  * @module mock/ground-station-fleet.test
- * @description The demo ground station carries 24 drones on two hotspots and a
- * router and
- * answers fleet calls the way a real one does: focus is limited and a displaced
+ * @description The demo ground station carries 12 drones on two hotspots and a
+ * router and answers fleet calls the way a real one does: focus is limited and a displaced
  * holder stays refused, an armed drone is never moved, and an invite brings a
  * removed drone back to its slot.
  * @license GPL-3.0-only
@@ -52,11 +51,11 @@ afterEach(() => {
 });
 
 describe("the demo fleet", () => {
-  it("is 24 drones on two hotspots and a router, a couple of them with a poor link", async () => {
+  it("is 12 drones on two hotspots and a router, a couple of them with a poor link", async () => {
     const { members, hotspots, router, summary } = await table();
-    expect(members.map((m) => m.slot)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
-    expect(new Set(members.map((m) => m.device_id)).size).toBe(24);
-    expect(summary).toMatchObject({ drones: 24, wifi: 24, focus_used: 0, focus_max: 4 });
+    expect(members.map((m) => m.slot)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect(new Set(members.map((m) => m.device_id)).size).toBe(12);
+    expect(summary).toMatchObject({ drones: 12, wifi: 12, focus_used: 0, focus_max: 4 });
     expect(hotspots.map((h) => h.channel)).toEqual([36, 149]);
     for (const h of hotspots) {
       expect(h.stations).toBe(members.filter((m) => m.ap_id === h.id).length);
@@ -65,11 +64,11 @@ describe("the demo fleet", () => {
       expect(h.busy_pct).toBeLessThan(70);
     }
     const onRouter = members.filter((m) => m.via_router);
-    expect(onRouter).toHaveLength(9);
+    expect(onRouter).toHaveLength(5);
     expect(onRouter.every((m) => m.bearer === "wifi" && m.ap_id === null && m.signal_dbm !== null)).toBe(true);
     expect(router).toMatchObject({ ssid: "Field", addr: "192.168.50.10", problem: null });
-    expect(router?.aps.map((ap) => [ap.drones, ap.down])).toEqual([[5, 0], [4, 1]]);
-    expect(onRouter.filter((m) => m.tier === "low")).toHaveLength(4);
+    expect(router?.aps.map((ap) => [ap.drones, ap.down])).toEqual([[3, 0], [2, 1]]);
+    expect(onRouter.filter((m) => m.tier === "low")).toHaveLength(2);
     expect(members.filter((m) => (m.retry_pct ?? 0) > 15).map((m) => m.device_id)).toEqual(["lima-12", "november-14"]);
     expect(members[2].video).toMatchObject({ grid_path: "d03-grid", main_path: "d03-main", main_kbps: null });
   });
@@ -122,7 +121,7 @@ describe("the demo fleet", () => {
   it("brings a removed drone back to its slot with a join file", async () => {
     const { slot } = await memberNow("kilo-11");
     await removeFleetMember(ctx, "kilo-11");
-    expect((await table()).members).toHaveLength(23);
+    expect((await table()).members).toHaveLength(11);
     const file = await mintFleetInvite(ctx, "hotspot");
     expect(file.gs_addr).toBe("192.168.4.1");
     expect(file.token).toMatch(/^[0-9a-f]{64}$/);

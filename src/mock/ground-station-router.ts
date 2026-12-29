@@ -1,7 +1,7 @@
 /**
  * @module mock/ground-station-router
  * @description The Wi-Fi routers of the demo ground stations, in memory. The
- * station that carries the fleet has one switched on, and nine of its drones
+ * station that carries the fleet has one switched on, and five of its drones
  * are on the two access points behind it; the other station has none set up. A
  * save answers as a real station does and never gives the passphrase back.
  * @license GPL-3.0-only

@@ -1,8 +1,9 @@
 /**
  * @module mock/ground-station-fleet
  * @description The demo ground station that hosts a fleet: two hotspots, a
- * router with two access points, 24 drones, nine of them on the router, and every fleet call answered in memory, so focus, tiers, moves,
- * rebalance, invites, renames and removals act on it as on a real station. A
+ * router with two access points, 12 drones, five of them on the router, and
+ * every fleet call answered in memory, so focus, tiers, moves, rebalance,
+ * invites, renames and removals act on it as on a real station. A
  * drone with a poor link does not answer its removal, so its slot is reserved.
  *
  * The drones are the demo swarm's, on the same slots, and their arm state is the
@@ -45,10 +46,10 @@ const HOTSPOTS = [
   { id: "b", iface: "wlan2", bssid: "02:00:00:00:0b:01", channel: 149 },
 ] as const;
 
-/** The drones from this slot on are on the router, the ones from the second slot
- * on at its second access point. */
-const ROUTER_FROM_SLOT = 16;
-const SECOND_AP_FROM_SLOT = 21;
+/** The drones that start on the router. */
+const ON_ROUTER: ReadonlySet<string> = new Set(["golf-7", "hotel-8", "india-9", "juliet-10", "kilo-11"]);
+/** The slots from this one on are at the router's second access point. */
+const SECOND_AP_FROM_SLOT = 8;
 
 const TIER_KBPS: Record<VideoTier, number> = { thumb: 50, low: 600, grid: 800, main: 800 };
 const MAIN_KBPS = 4000;
@@ -151,7 +152,7 @@ function readPolicy(): DemoPolicy {
 
 export class DemoFleetHost {
   private members = BEACON_SLOTS.map(({ slot, deviceId }) => {
-    const member = newMember(slot, deviceId, slot >= ROUTER_FROM_SLOT);
+    const member = newMember(slot, deviceId, ON_ROUTER.has(deviceId));
     if (MISPLACED.has(deviceId)) member.apId = homeAp(slot + 1);
     return member;
   });

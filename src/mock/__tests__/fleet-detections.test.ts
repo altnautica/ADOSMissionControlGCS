@@ -29,9 +29,9 @@ describe("demo boxes of the whole fleet", () => {
     vi.advanceTimersByTime(1000);
     expect(fed()).toEqual([]);
 
-    const release = watchDetections(["alpha-1", "zulu-26", VISION_OFF_DEMO_DRONE]);
+    const release = watchDetections(["alpha-1", "mike-13", VISION_OFF_DEMO_DRONE]);
     vi.advanceTimersByTime(1000);
-    expect(fed()).toEqual(["node:alpha-1", "node:zulu-26"]);
+    expect(fed()).toEqual(["node:alpha-1", "node:mike-13"]);
     const batch = useVisionDetectionsStore.getState().batches["node:alpha-1"];
     for (const { bbox } of batch.detections) {
       expect(bbox!.x).toBeGreaterThanOrEqual(0);

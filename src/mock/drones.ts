@@ -31,10 +31,9 @@ export interface DemoDroneConfig {
  * variants, ArduRover, ArduBoat (sailboat), ArduHeli, ArduSub, Betaflight and
  * iNav — each lighting up a different config panel set (the MSP flavors run
  * their FC through the agent as a byte-pipe). The `idle` ones sit disarmed on
- * the ground, so their configuration can be edited. The copters at the end fill
- * the ground station's fleet: with Bravo-02 left out, the companions are the 24
- * drones it carries. The workstation (compute) and ground-station
- * nodes are defined below.
+ * the ground, so their configuration can be edited. The companions are also the
+ * 12 drones the ground station carries. The workstation (compute) and
+ * ground-station nodes are defined below.
  */
 export const DEMO_DRONES: DemoDroneConfig[] = [
   {
@@ -107,66 +106,6 @@ export const DEMO_DRONES: DemoDroneConfig[] = [
     id: "november-14", name: "November-14", status: "idle", flightMode: "MANUAL",
     homeLat: 12.925, homeLon: 77.600, homeAlt: 0, batteryStart: 82, pathIndex: 4, healthScore: 90,
     hasAgent: true, firmware: "inav-plane",
-  },
-  {
-    id: "oscar-15", name: "Oscar-15", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.952, homeLon: 77.668, homeAlt: 0, batteryStart: 79, pathIndex: 0, healthScore: 94,
-    hasAgent: true,
-  },
-  {
-    id: "papa-16", name: "Papa-16", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.955, homeLon: 77.679, homeAlt: 0, batteryStart: 86, pathIndex: 1, healthScore: 95,
-    hasAgent: true, firmware: "px4",
-  },
-  {
-    id: "quebec-17", name: "Quebec-17", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.940, homeLon: 77.683, homeAlt: 0, batteryStart: 65, pathIndex: 2, healthScore: 91,
-    hasAgent: true,
-  },
-  {
-    id: "romeo-18", name: "Romeo-18", status: "idle", flightMode: "STABILIZE",
-    homeLat: 12.953, homeLon: 77.676, homeAlt: 0, batteryStart: 98, pathIndex: 1, healthScore: 97,
-    hasAgent: true,
-  },
-  {
-    id: "sierra-19", name: "Sierra-19", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.953, homeLon: 77.673, homeAlt: 0, batteryStart: 73, pathIndex: 0, healthScore: 92,
-    hasAgent: true,
-  },
-  {
-    id: "tango-20", name: "Tango-20", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.957, homeLon: 77.682, homeAlt: 0, batteryStart: 81, pathIndex: 1, healthScore: 93,
-    hasAgent: true,
-  },
-  {
-    id: "uniform-21", name: "Uniform-21", status: "idle", flightMode: "STABILIZE",
-    homeLat: 12.949, homeLon: 77.667, homeAlt: 0, batteryStart: 94, pathIndex: 0, healthScore: 96,
-    hasAgent: true,
-  },
-  {
-    id: "victor-22", name: "Victor-22", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.942, homeLon: 77.686, homeAlt: 0, batteryStart: 70, pathIndex: 2, healthScore: 90,
-    hasAgent: true, firmware: "px4",
-  },
-  {
-    id: "whiskey-23", name: "Whiskey-23", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.929, homeLon: 77.600, homeAlt: 0, batteryStart: 77, pathIndex: 3, healthScore: 94,
-    hasAgent: true,
-  },
-  {
-    id: "xray-24", name: "Xray-24", status: "idle", flightMode: "STABILIZE",
-    homeLat: 12.957, homeLon: 77.673, homeAlt: 0, batteryStart: 99, pathIndex: 1, healthScore: 98,
-    hasAgent: true,
-  },
-  {
-    id: "yankee-25", name: "Yankee-25", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.951, homeLon: 77.674, homeAlt: 0, batteryStart: 83, pathIndex: 0, healthScore: 93,
-    hasAgent: true,
-  },
-  {
-    id: "zulu-26", name: "Zulu-26", status: "in_mission", flightMode: "AUTO",
-    homeLat: 12.938, homeLon: 77.680, homeAlt: 0, batteryStart: 68, pathIndex: 2, healthScore: 92,
-    hasAgent: true,
   },
 ];
 

@@ -14,7 +14,7 @@ import { mockDetectionStream, VISION_OFF_DEMO_DRONE } from "./mock-detections";
 import { FRAME_HEIGHT, FRAME_WIDTH } from "./mock-hud-script";
 import { BEACON_SLOTS } from "./swarm-fleet";
 
-/** Five a second: half a real drone's rate, times up to 24 drones here. */
+/** Five a second: half a real drone's rate, times up to 12 drones here. */
 const TICK_MS = 200;
 /** How long one thing stays in a drone's view before another takes its place. */
 const SCENE_S = 90;

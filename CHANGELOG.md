@@ -20,7 +20,7 @@ the project follows [Semantic Versioning](https://semver.org/).
 - Detection boxes on every drone behind a ground station, over one connection.
 - Choose which drone a ground station's own controls follow.
 - `.hef` models for the Raspberry Pi AI HAT can be uploaded, and the Perception page tells an accelerator that is not running, and why, from a node that has none.
-- The demo has a 24-drone fleet on two hotspots.
+- The demo's ground station carries 12 drones, on two hotspots and a Wi-Fi router.
 - **Diagnose video.** A button on the video card and the flight display asks the node which stage the video stops at, from the camera to the ground station's video server, and says what to check. It also draws the radio's signal and packet loss over the last five minutes. This used to take a terminal on the drone.
 - **Stop swarm.** One press, in every Dashboard view and in the cockpit of a drone that holds a slot, stops the swarm and pauses every drone. It then lists each slot as stopped or not confirmed, with the reason. The stop holds until you press **Resume swarm**.
 - **Resume swarm.** Drones the operator took control of go back to the swarm only when you press this on the Swarm page.
