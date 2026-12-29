@@ -30,10 +30,11 @@ import type {
   VisionUploadMeta,
   VisionUploadResult,
 } from "@/lib/agent/vision-client";
+import { DEMO_DETECTOR } from "./agent/capabilities";
 
 const REGISTRY: VisionRegistryModel[] = [
   {
-    id: "yolov8n-coco-320",
+    id: DEMO_DETECTOR.id,
     name: "YOLOv8n COCO 320",
     description: "Lightweight 80-class detector, CPU-friendly.",
     task: "detection",
@@ -64,11 +65,12 @@ const REGISTRY: VisionRegistryModel[] = [
 
 const INSTALLED: VisionInstalledModel[] = [
   {
-    id: "yolov8n-coco-320",
-    filename: "yolov8n-coco-320.onnx",
+    id: DEMO_DETECTOR.id,
+    filename: `${DEMO_DETECTOR.id}.rknn`,
     sizeBytes: 6_200_000,
-    format: "onnx",
+    format: "rknn",
   },
+  { id: "osnet-reid", filename: "osnet-reid.onnx", sizeBytes: 2_900_000, format: "onnx" },
 ];
 
 const CUSTOM_SEED: VisionCustomModel[] = [
@@ -93,7 +95,7 @@ const CUSTOM_SEED: VisionCustomModel[] = [
 export class DemoVisionClient implements VisionClient {
   private installed = new Set(INSTALLED.map((m) => m.id));
   private custom: VisionCustomModel[] = CUSTOM_SEED.map((m) => ({ ...m }));
-  private active: string | null = "yolov8n-coco-320";
+  private active: string | null = DEMO_DETECTOR.id;
   private uploadSeq = 0;
 
   async listModels(): Promise<VisionModelsResponse> {
@@ -116,9 +118,9 @@ export class DemoVisionClient implements VisionClient {
       custom: this.custom.map((m) => ({ ...m })),
       active: this.active,
       cache: {
-        usedBytes: 12_100_000,
+        usedBytes: 15_000_000,
         maxBytes: 2_000_000_000,
-        usedMb: 12,
+        usedMb: 15,
         maxMb: 2000,
       },
     };
@@ -175,20 +177,20 @@ export class DemoVisionClient implements VisionClient {
   }
 
   async getEngineStatus(): Promise<EngineStatus> {
-    // The demo engine runs the streaming detector (`demo-yolov8n`, which the
+    // The demo engine runs the streaming detector (`DEMO_DETECTOR`, which the
     // mock detection feed publishes on) plus one loaded-but-idle re-id model,
     // so the hub shows both an active pipeline and a "loaded · idle" row.
     // Demo mode is mock by design (demo mode works offline), so it carries fps/latency + NPU
     // utilization to exercise the telemetry UI without a real agent.
     const models: EngineModel[] = [
       {
-        id: "demo-yolov8n",
+        id: DEMO_DETECTOR.id,
         kind: "detection",
         execution: "engine_run",
         backendLoaded: true,
         outputClasses: ["person", "car", "truck"],
-        fps: 27.4,
-        latencyMs: 18.2,
+        fps: DEMO_DETECTOR.fps,
+        latencyMs: DEMO_DETECTOR.latencyMs,
         isInferenceCapable: true,
       },
       {
@@ -203,7 +205,7 @@ export class DemoVisionClient implements VisionClient {
     return {
       known: true,
       models,
-      npuUtilizationPct: 41.5,
+      npuUtilizationPct: DEMO_DETECTOR.npuPct,
       modelCount: models.length,
       backend: "rknn",
       backendState: "ready",

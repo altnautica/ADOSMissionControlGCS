@@ -9,11 +9,14 @@
  */
 
 import { useNodeRegistryStore } from "@/stores/node-registry";
+import { DEMO_PACK_CELLS } from "./drones";
 import type { MockProtocol } from "./mock-protocol";
+import { withModeSwitch } from "./engine-rc";
+import { IDLE_OUTPUT_STATE, emitMockServoOutputs } from "./mock-servo-outputs";
 import { SENSOR_MASK } from "./engine-telemetry";
 import { mockEkfFlags } from "./mock-ekf-source";
 
-/** Sticks centred, throttle and the mode channel low. */
+/** Sticks centred, throttle and switches low. */
 const IDLE_RC = [1500, 1500, 1000, 1500, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500];
 const IDLE_RC_MSP = [1500, 1500, 1500, 1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500];
 
@@ -50,13 +53,14 @@ export function tickGroundedDrone(
   // A landed drone keeps reporting its pack and fix, so the take-off checks
   // read real values again after a Land instead of going stale.
   // An MSP board counts its cells.
-  if (battery) protocol.emitBattery({ ...battery, id: 0, ...(protocol.facets.msp && { cellCount: 6 }) });
+  if (battery) protocol.emitBattery({ ...battery, id: 0, ...(protocol.facets.msp && { cellCount: DEMO_PACK_CELLS }) });
   if (gps) protocol.emitGps(gps);
   protocol.emitVfr({ timestamp: now, airspeed: 0, groundspeed: 0, heading, throttle: 0, alt: position?.alt ?? 0, climb: 0 });
   // MSP links report the sticks as roll, pitch, yaw, throttle.
-  const channels = protocol.facets.msp ? IDLE_RC_MSP : IDLE_RC;
+  const channels = withModeSwitch(protocol, protocol.facets.msp ? IDLE_RC_MSP : IDLE_RC);
   protocol.emitRc({ timestamp: now, channels, rssi: 230 });
   protocol.setRcChannelValues(channels);
+  if (tickCount % 3 === 0) emitMockServoOutputs(protocol, now, IDLE_OUTPUT_STATE);
   if (tickCount % 5 === 0) {
     protocol.emitHeartbeat(protocol.flight.armed, protocol.flight.mode);
     // EXTENDED_SYS_STATE: MAV_LANDED_STATE_ON_GROUND.
@@ -67,11 +71,13 @@ export function tickGroundedDrone(
       batteryRemaining: Math.round(battery?.remaining ?? -1), dropRateComm: 0, errorsComm: 0,
     });
     // EKF_STATUS_REPORT: the estimator keeps running on the ground, so the
-    // navigation source stays reported after a Land.
-    protocol.emitEkf({
-      timestamp: now, velocityVariance: 0.01, posHorizVariance: 0.02, posVertVariance: 0.01,
-      compassVariance: 0.02, terrainAltVariance: 0.01, flags: mockEkfFlags(),
-    });
+    // navigation source stays reported after a Land. An MSP board sends none.
+    if (!protocol.facets.msp) {
+      protocol.emitEkf({
+        timestamp: now, velocityVariance: 0.01, posHorizVariance: 0.02, posVertVariance: 0.01,
+        compassVariance: 0.02, terrainAltVariance: 0.01, flags: mockEkfFlags(),
+      });
+    }
     // TERRAIN_REPORT with the vehicle on the ground: height above terrain 0.
     if (position) {
       protocol.emitTerrain({ timestamp: now, lat: position.lat, lon: position.lon, terrainHeight: position.alt, currentHeight: 0, spacing: 30, pending: 0, loaded: 4 });

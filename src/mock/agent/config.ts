@@ -100,15 +100,15 @@ function buildConfig(profile: NodeProfile): ConfigObject {
         fps: 30,
         width: 1920,
         height: 1080,
-        bitrate_kbps: 6000,
+        bitrate_kbps: 4000,
       },
       wfb: {
         fleet_id: 1,
         fleet_slot: profile === "ground-station" ? 0 : 3,
         channel: 149,
         band: "u-nii-3",
-        tx_power_dbm: 20,
-        mcs_index: 1,
+        tx_power_dbm: 15,
+        mcs_index: 3,
         wfb_link_preset: "balanced",
         auto_hop_enabled: true,
         adaptive_bitrate_enabled: true,
@@ -171,6 +171,13 @@ export function setMockConfigNode(node: { name: string; deviceId: string; profil
 export function mockConfigDeviceId(): string | null {
   const id = (mockConfig.agent as ConfigObject).device_id;
   return typeof id === "string" ? id : null;
+}
+
+/** The focused node's name, and the host name it answers to on a network. */
+export function mockConfigNodeNames(): { name: string; host: string } {
+  const set = (mockConfig.agent as ConfigObject).name;
+  const name = typeof set === "string" ? set : "Demo Drone";
+  return { name, host: name.toLowerCase().replace(/[^a-z0-9]+/g, "-") };
 }
 
 /** A deep clone of the current demo config. A fresh reference each call so the

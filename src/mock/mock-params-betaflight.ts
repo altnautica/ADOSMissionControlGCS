@@ -2,6 +2,7 @@
  * @license GPL-3.0-only
  */
 
+import { DEMO_PACK_MAH } from "./drones";
 import type { MockParam } from "./mock-param";
 
 /**
@@ -60,7 +61,7 @@ export const BETAFLIGHT_MOCK_PARAMS: MockParam[] = [
   { name: "BF_BATT_MIN_CELL", value: 330, type: 9 },
   { name: "BF_BATT_MAX_CELL", value: 430, type: 9 },
   { name: "BF_BATT_WARNING_CELL", value: 350, type: 9 },
-  { name: "BF_BATT_CAPACITY", value: 0, type: 9 },
+  { name: "BF_BATT_CAPACITY", value: DEMO_PACK_MAH.betaflight, type: 9 },
   // ── Features & arming ─────────────────────────────────
   { name: "BF_FEATURE_MASK", value: 0x10450488, type: 9 },
   { name: "BF_AUTO_DISARM_DELAY", value: 5, type: 9 },

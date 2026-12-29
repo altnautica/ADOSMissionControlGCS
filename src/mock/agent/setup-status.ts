@@ -8,6 +8,7 @@
  * @license GPL-3.0-only
  */
 
+import { DEMO_WIFI_IP } from "./wifi";
 import type {
   HardwareCheckStatus,
   SetupStatus,
@@ -17,19 +18,23 @@ export type MockProfile = "drone" | "ground_station";
 export type MockGroundRole = "direct" | "relay" | "receiver";
 
 export interface MockSetupContext {
+  deviceId: string;
+  name: string;
+  /** The node's host name, without a domain. */
+  host: string;
   profile: MockProfile;
   groundRole: MockGroundRole;
   profileConfirmed: boolean;
 }
 
 export function buildMockSetupStatus(ctx: MockSetupContext): SetupStatus {
-  const { profile, groundRole, profileConfirmed } = ctx;
+  const { deviceId, name, host, profile, groundRole, profileConfirmed } = ctx;
   const groundRoleField = profile === "ground_station" ? groundRole : "";
   const isDrone = profile === "drone";
   return {
     version: "0.10.1",
-    device_id: "demo-0001",
-    device_name: "Demo Drone",
+    device_id: deviceId,
+    device_name: name,
     profile,
     ground_role: groundRoleField,
     setup_complete: true,
@@ -39,7 +44,7 @@ export function buildMockSetupStatus(ctx: MockSetupContext): SetupStatus {
     setup_state: "configured",
     profile_source: "user",
     paired: true,
-    lan_host: "demo-drone.local",
+    lan_host: `${host}.local`,
     next_action: "Open Mission Control or revisit any setup step.",
     steps: [
       { id: "welcome", label: "Welcome", state: "complete", detail: "Device identity available", action_label: "", href: "" },
@@ -53,17 +58,18 @@ export function buildMockSetupStatus(ctx: MockSetupContext): SetupStatus {
       { id: "finish", label: "Finish", state: "complete", detail: "Open Mission Control when local telemetry or video is ready", action_label: "Open Mission Control", href: "" },
     ],
     access_urls: [
-      { id: "setup", kind: "setup", label: "Setup webapp", url: "http://demo-drone.local", source: "local", primary: true, role: "", codec: "" },
-      { id: "api", kind: "api", label: "Local API", url: "http://demo-drone.local/api", source: "local", primary: false, role: "", codec: "" },
+      { id: "setup", kind: "setup", label: "Setup webapp", url: `http://${host}.local`, source: "local", primary: true, role: "", codec: "" },
+      { id: "api", kind: "api", label: "Local API", url: `http://${host}.local/api`, source: "local", primary: false, role: "", codec: "" },
     ],
     network: {
-      hostname: "demo-drone",
-      mdns_host: "ados-demo-0001.local",
+      hostname: host,
+      mdns_host: `${host}.local`,
       api_port: 8080,
       hotspot_enabled: false,
       hotspot_ssid: "",
-      local_ips: ["192.168.4.1"],
-      ip_addresses: { wlan0: "192.168.4.1" },
+      // A drone's address on the Wi-Fi it joined; a station's on its own hotspot.
+      local_ips: [isDrone ? DEMO_WIFI_IP : "192.168.4.1"],
+      ip_addresses: isDrone ? { wlan0: DEMO_WIFI_IP } : { wlan1: "192.168.4.1" },
       rssi_dbm: null,
       uplink_kind: null,
       wifi_ssid: null,
@@ -72,7 +78,7 @@ export function buildMockSetupStatus(ctx: MockSetupContext): SetupStatus {
       connected: isDrone,
       port: isDrone ? "/dev/ttyAMA0" : null,
       baud: isDrone ? 921600 : null,
-      websocket_url: "ws://demo-drone.local:8765/",
+      websocket_url: `ws://${host}.local:8765/`,
       public_websocket_url: null,
       authenticated_websocket_path: null,
       authenticated_websocket_url: null,
@@ -80,7 +86,7 @@ export function buildMockSetupStatus(ctx: MockSetupContext): SetupStatus {
     },
     video: {
       state: "running",
-      whep_url: "http://demo-drone.local:8889/main/whep",
+      whep_url: `http://${host}.local:8889/main/whep`,
       public_whep_url: null,
       recording: false,
       encoder: null,

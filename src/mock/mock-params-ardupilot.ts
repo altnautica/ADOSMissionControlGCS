@@ -8,6 +8,7 @@
 import { ARDUPILOT_PERIPHERALS } from "./mock-params-ardupilot-peripherals";
 import { ARDUPILOT_FLIGHT } from "./mock-params-flight";
 import { ARDUPILOT_SETUP } from "./mock-params-setup";
+import { DEMO_PACK_MAH } from "./drones";
 import { mockParams } from "./mock-param";
 import { AP_TUNING } from "./mock-params-tuning";
 
@@ -199,7 +200,6 @@ export const ARDUPILOT_COMMON_PARAMS = mockParams({
   RC_PROTOCOLS: 1,
   RC_OPTIONS: 0,
   RC_OVERRIDE_TIME: 3,
-  RC_FS_TIMEOUT: 1,
 
   RCMAP_ROLL: 1,
   RCMAP_PITCH: 2,
@@ -306,14 +306,15 @@ export const ARDUPILOT_COMMON_PARAMS = mockParams({
   SERVO_RATE: 50,
 
   BATT_MONITOR: 4,
-  BATT_CAPACITY: 5200,
+  BATT_CAPACITY: DEMO_PACK_MAH.ardupilot,
   BATT_VOLT_PIN: 2,
   BATT_CURR_PIN: 3,
   BATT_VOLT_MULT: 10.1,
   BATT_AMP_PERVLT: 17,
-  BATT_ARM_VOLT: 10.5,
-  BATT_LOW_VOLT: 10.5,
-  BATT_CRT_VOLT: 9.6,
+  // 6 cells at 3.7, 3.6 and 3.5 V.
+  BATT_ARM_VOLT: 22.2,
+  BATT_LOW_VOLT: 21.6,
+  BATT_CRT_VOLT: 21,
   BATT_FS_VOLTSRC: 0,
   BATT_FS_LOW_ACT: 2, // RTL
   BATT_FS_CRT_ACT: 1, // Land

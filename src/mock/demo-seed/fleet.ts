@@ -7,7 +7,8 @@
 
 import { DEMO_LAN_NODE_IDS } from "@/lib/demo/demo-ids";
 import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
-import { MOCK_GS_RADIO } from "@/mock/agent/radio";
+import { DEMO_RADIO_PEER, MOCK_GS_RADIO } from "@/mock/agent/radio";
+import { demoFc } from "@/mock/agent/focused-vehicle";
 import { demoTelemetryOverride } from "@/mock/demo-node-commands";
 import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
@@ -16,6 +17,7 @@ import {
   DEMO_WORKSTATION,
   DEMO_GROUND_STATION,
   DEMO_GROUND_STATION_DIRECT,
+  demoPackVoltage,
   firmwareMeta,
   isSurfaceVehicle,
 } from "@/mock/drones";
@@ -168,7 +170,7 @@ const DRONE_TELEMETRY: Record<
           heading: (d.pathIndex * 47) % 360,
         },
         velocity: { groundspeed: speed },
-        battery: { voltage: 22.2 * (d.batteryStart / 100), remaining: d.batteryStart },
+        battery: { voltage: demoPackVoltage(d.batteryStart), remaining: d.batteryStart },
         gps: { fix_type: 3, satellites: 14 + (d.pathIndex % 5) },
       },
     ];
@@ -253,24 +255,29 @@ export function buildDemoStatus(
       // bridge (RelayedDroneBridge) treats the ground node as radio-up and
       // surfaces the funneled feed for the drones it relays (no fabricated reading).
       radio: MOCK_GS_RADIO,
-      // The WFB peers this ground node relays. alpha-1 is also cloud-paired,
+      // The WFB peer the fleet's ground node relays. It is also paired directly,
       // so it keeps its direct reach and shows the WFB path as a secondary
       // provenance chip (and a row on the ground station's carried-drones tab).
-      linkedPeers: [
-        {
-          deviceId: "alpha-1",
-          role: "drone",
-          rssiDbm: -55,
-          channel: 149,
-          seenAtUnix: Math.floor(now / 1000),
-        },
-      ],
+      // The other ground node carries no drone.
+      linkedPeers:
+        agent.deviceId === DEMO_GROUND_STATION_DIRECT.deviceId
+          ? [
+              {
+                deviceId: DEMO_RADIO_PEER,
+                role: "drone",
+                rssiDbm: -55,
+                channel: 149,
+                seenAtUnix: Math.floor(now / 1000),
+              },
+            ]
+          : [],
     };
   }
 
   // Drone. Only the companion-paired drone (board set) reports onboard-computer
   // metrics; an FC-only drone omits them so its tile stays honest + compact.
   const isCompanion = !!agent.board;
+  const pack = demoFc(agent.deviceId)?.battery;
   return {
     ...base,
     ...(isCompanion ? hostMetrics : {}),
@@ -284,11 +291,16 @@ export function buildDemoStatus(
       ? [
           { name: "ados-control", status: "running" },
           { name: "ados-mavlink", status: "running" },
-          { name: "ados-video", status: "stopped" },
+          { name: "ados-video", status: "running" },
         ]
       : [{ name: "ados-mavlink", status: "running" }],
     telemetry: {
       ...DRONE_TELEMETRY[agent.deviceId],
+      // The pack drains while the drone flies: send what it reads now, in whole
+      // percent as the vehicle reports it.
+      ...(pack
+        ? { battery: { voltage: pack.voltage, current: pack.current, remaining: Math.round(pack.remaining) } }
+        : {}),
       // Commands sent from a fleet surface land here, so a mode change or a
       // disarm made in demo shows up in the node's own telemetry rather than
       // being overwritten by the next tick.

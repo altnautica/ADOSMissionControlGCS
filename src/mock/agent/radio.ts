@@ -10,13 +10,20 @@
 import type { RadioBlock } from "@/lib/agent/agent-api.generated";
 import { normalizeRadioAdapters } from "@/lib/api/ground-station/radio-adapters";
 import type { CrsfState, ElrsModule, RadioAdapter } from "@/lib/api/ground-station/types";
+import { DEMO_GROUND_STATION_DIRECT } from "@/mock/drones";
 import drone from "./status-full-drone.generated.json";
 import groundStation from "./status-full-ground-station.generated.json";
+
+/** The drone the fleet's ground station is linked to over the long-range radio. */
+export const DEMO_RADIO_PEER = "alpha-1";
 
 /** Demo air-side radio: a US-domain link locked on its home channel (so it
  * reads "pinned"), transmitting with a proven path, an injection-capable
  * adapter, and a healthy diagnosis backed by a flowing received-frame count. */
-export const MOCK_RADIO = drone.radio as RadioBlock;
+export const MOCK_RADIO: RadioBlock = {
+  ...(drone.radio as RadioBlock),
+  pairedWithDeviceId: DEMO_GROUND_STATION_DIRECT.deviceId,
+};
 
 /** Demo CRSF / ExpressLRS control-lane snapshot so the RC / ELRS Link tab
  * renders a populated, honest lane in `npm run demo`: a healthy 900 MHz link
@@ -41,7 +48,7 @@ export const MOCK_CRSF: Partial<CrsfState> = {
   fcCommandDownGated: false,
   channelSource: "hid",
   pic: "claimed",
-  relayRole: "relay",
+  relayRole: "repeater",
 };
 
 /** The demo ground station's radio block: a decoding link over three adapters. */

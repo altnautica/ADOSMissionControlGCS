@@ -45,7 +45,7 @@ describe("demo Wi-Fi client", () => {
       ssid: "Field-Ops-5G",
       bssid: "02:00:00:5e:10:01",
       signal: 82,
-      ip: "192.168.7.1",
+      ip: "192.168.7.24",
       gateway: null,
       security: "WPA2",
     });
@@ -80,7 +80,7 @@ describe("demo Wi-Fi client", () => {
     expect(refused.error).toMatch(/Secrets were required/);
 
     const joined = await joinWifi(CTX, { ssid: "Survey-Van", passphrase: "demo-pass" });
-    expect(joined).toEqual({ joined: true, ip: "192.168.7.1", gateway: null, error: null });
+    expect(joined).toEqual({ joined: true, ip: "192.168.7.24", gateway: null, error: null });
     expect((await getWifiStatus(CTX)).ssid).toBe("Survey-Van");
     const saved = await getConfiguredWifi(CTX);
     expect(saved.find((p) => p.name === "Survey-Van")?.device).toBe("wlan0");

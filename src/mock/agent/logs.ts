@@ -8,6 +8,7 @@
  */
 
 import type { LogEntry } from "@/lib/agent/types";
+import { MOCK_RADIO } from "./radio";
 
 function generateMockLogs(): LogEntry[] {
   const now = new Date();
@@ -20,9 +21,9 @@ function generateMockLogs(): LogEntry[] {
     ["mavlink-proxy", "Heartbeat received: ArduCopter 4.5.7", "info"],
     ["mavlink-proxy", "Parameter sync complete: 1042 params", "info"],
     ["video-pipeline", "WFB-ng initializing on wlan1", "info"],
-    ["video-pipeline", "TX power: 29 dBm, channel: 165 (5825 MHz)", "info"],
+    ["video-pipeline", `TX power: ${MOCK_RADIO.txPowerDbm} dBm, channel: ${MOCK_RADIO.channel} (${MOCK_RADIO.freqMhz} MHz)`, "info"],
     ["video-pipeline", "Video pipeline active: 1280x720@30fps H.264", "info"],
-    ["remote-access", "Tailscale running, published at https://drone-1.example-tailnet.ts.net", "info"],
+    ["remote-access", "Tailscale running, published over HTTPS", "info"],
     ["suite-runtime", "Loading suite: Sentry — Security Patrol", "info"],
     ["suite-runtime", "Suite manifest validated, 3 sensors required", "info"],
     ["sensor-manager", "Discovered 5 sensors on I2C-1, UART-2, UART-3, SPI-0", "info"],
@@ -37,7 +38,7 @@ function generateMockLogs(): LogEntry[] {
     ["mavlink-proxy", "Vehicle armed", "info"],
     ["suite-runtime", "Mission started: patrol_grid_01", "info"],
     ["sensor-manager", "Rangefinder AGL: 50.2 m", "info"],
-    ["video-pipeline", "Stream bitrate: 4.2 Mbps, latency: 42ms", "info"],
+    ["video-pipeline", "Stream bitrate: 4.0 Mbps, latency: 42ms", "info"],
     ["mavlink-proxy", "Waypoint 3/12 reached", "info"],
     ["suite-runtime", "Sentry alert: motion detected sector B-4", "warning"],
     ["agent", "System temp: 45.2C (normal)", "info"],

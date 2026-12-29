@@ -66,14 +66,16 @@ describe("demo roster", () => {
       return found!;
     };
 
-    expect(row("echo-5").emergency).toBe(true);
+    expect(row("golf-7")).toMatchObject({ emergency: true, armed: true });
     expect(row("india-9").gps_ok).toBe(false);
-    expect(row("juliet-10").armed).toBe(false);
+    // Armed is the drone's own state: only those on a mission are.
+    const onMission = DEMO_DRONES.filter((d) => d.hasAgent && d.status === "in_mission").map((d) => d.id);
+    expect(payload.neighbors.filter((n) => n.armed).map((n) => n.device_id)).toEqual(onMission);
     expect(row("lima-12").age_ms).toBeGreaterThan(4000);
     expect(row("lima-12").rssi_dbm).toBe(-92);
     expect(row("november-14").rssi_dbm).toBe(-84);
 
-    expect(payload.neighbors.filter((n) => n.emergency).map((n) => n.device_id)).toEqual(["echo-5"]);
+    expect(payload.neighbors.filter((n) => n.emergency).map((n) => n.device_id)).toEqual(["golf-7"]);
     expect(payload.neighbors.filter((n) => n.rssi_dbm <= -80)).toHaveLength(2);
 
     // Every registered slot beacons: no silent slot for a drone the demo does not fly.

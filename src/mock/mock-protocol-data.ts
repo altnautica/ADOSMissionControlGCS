@@ -21,10 +21,14 @@ export const MOCK_FENCE_POLYGON: Array<{ idx: number; lat: number; lon: number }
   { idx: 4, lat: MOCK_HOME_LAT + 0.00056, lon: MOCK_HOME_LON - 0.00171 },
 ];
 
+/** Board ids the board profiles know: a SpeedyBee F405 Wing in the planes, a Pixhawk 6X in the rest. */
+const WING_BOARD = 1106;
+const VEHICLE_BOARD = 53;
+
 export const MOCK_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-copter", vehicleClass: "copter",
   firmwareVersionString: "ArduCopter V4.5.7", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 2,
+  autopilotType: 3, vehicleType: 2, boardId: VEHICLE_BOARD,
 };
 
 // Traditional helicopter: shares the "copter" class but reports MAV_TYPE
@@ -32,7 +36,7 @@ export const MOCK_VEHICLE_INFO: VehicleInfo = {
 export const HELI_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-copter", vehicleClass: "copter",
   firmwareVersionString: "ArduCopter V4.5.7 (Heli)", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 4,
+  autopilotType: 3, vehicleType: 4, boardId: VEHICLE_BOARD,
 };
 
 export const PX4_VEHICLE_INFO: VehicleInfo = {
@@ -50,13 +54,13 @@ export const PX4_VTOL_VEHICLE_INFO: VehicleInfo = {
 export const ARDUPLANE_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-plane", vehicleClass: "plane",
   firmwareVersionString: "ArduPlane V4.5.7", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 1,
+  autopilotType: 3, vehicleType: 1, boardId: WING_BOARD,
 };
 
 export const ARDUSUB_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-sub", vehicleClass: "sub",
   firmwareVersionString: "ArduSub V4.5.7", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 12,
+  autopilotType: 3, vehicleType: 12, boardId: VEHICLE_BOARD,
 };
 
 // QuadPlane / tailsitter / tiltrotor VTOLs all run ArduPlane firmware, so they
@@ -65,38 +69,38 @@ export const ARDUSUB_VEHICLE_INFO: VehicleInfo = {
 export const ARDUPLANE_VTOL_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-plane", vehicleClass: "plane",
   firmwareVersionString: "ArduPlane V4.5.7 (QuadPlane)", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 22,   // MAV_TYPE_VTOL_FIXEDROTOR
+  autopilotType: 3, vehicleType: 22, boardId: WING_BOARD,   // MAV_TYPE_VTOL_FIXEDROTOR
 };
 
 export const ARDUPLANE_TAILSITTER_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-plane", vehicleClass: "plane",
   firmwareVersionString: "ArduPlane V4.5.7 (Tailsitter)", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 23,   // MAV_TYPE_VTOL_TAILSITTER
+  autopilotType: 3, vehicleType: 23, boardId: WING_BOARD,   // MAV_TYPE_VTOL_TAILSITTER
 };
 
 export const ARDUPLANE_TILTROTOR_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-plane", vehicleClass: "plane",
   firmwareVersionString: "ArduPlane V4.5.7 (Tiltrotor)", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 21,   // MAV_TYPE_VTOL_TILTROTOR
+  autopilotType: 3, vehicleType: 21, boardId: WING_BOARD,   // MAV_TYPE_VTOL_TILTROTOR
 };
 
 export const ARDUROVER_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-rover", vehicleClass: "rover",
   firmwareVersionString: "ArduRover V4.5.7", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 10,   // MAV_TYPE_GROUND_ROVER
+  autopilotType: 3, vehicleType: 10, boardId: VEHICLE_BOARD,   // MAV_TYPE_GROUND_ROVER
 };
 
 export const ARDUBOAT_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "ardupilot-rover", vehicleClass: "rover",
   firmwareVersionString: "ArduRover V4.5.7 (Boat)", systemId: 1, componentId: 1,
-  autopilotType: 3, vehicleType: 11,   // MAV_TYPE_SURFACE_BOAT
+  autopilotType: 3, vehicleType: 11, boardId: VEHICLE_BOARD,   // MAV_TYPE_SURFACE_BOAT
 };
 
 export const BETAFLIGHT_VEHICLE_INFO: VehicleInfo = {
   firmwareType: "betaflight", vehicleClass: "copter",
   firmwareVersionString: "Betaflight 4.5.0 (MSP API 1.46)", systemId: 1, componentId: 1,
   autopilotType: 0, vehicleType: 2, mspApiVersion: { major: 1, minor: 46 },
-  hardwareUid: "3b0027001851343037363532",
+  boardTargetName: "KAKUTEF7MINIV3", hardwareUid: "3b0027001851343037363532",
 };
 
 export const INAV_FW_VEHICLE_INFO: VehicleInfo = {

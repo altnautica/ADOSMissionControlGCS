@@ -104,7 +104,7 @@ export const DEMO_DRONES: DemoDroneConfig[] = [
   },
   {
     id: "november-14", name: "November-14", status: "idle", flightMode: "MANUAL",
-    homeLat: 12.925, homeLon: 77.600, homeAlt: 0, batteryStart: 82, pathIndex: 4, healthScore: 90,
+    homeLat: 12.9185, homeLon: 77.5965, homeAlt: 0, batteryStart: 100, pathIndex: 4, healthScore: 90,
     hasAgent: true, firmware: "inav-plane",
   },
 ];
@@ -176,6 +176,24 @@ export function isSurfaceVehicle(fw: MockFirmware | undefined): boolean {
   return fw === "ardupilot-rover" || fw === "ardupilot-boat" || fw === "ardupilot-sub";
 }
 
+/** Cells in the pack every demo drone on the engine flies. */
+export const DEMO_PACK_CELLS = 6;
+
+/** That pack's voltage at a charge in percent: 3.3 V a cell empty, 4.2 V full. */
+export function demoPackVoltage(percent: number): number {
+  return DEMO_PACK_CELLS * (3.3 + 0.9 * (percent / 100));
+}
+
+/** The pack's capacity on each kind of vehicle, mAh: what its own capacity parameter holds. */
+export const DEMO_PACK_MAH = { ardupilot: 5200, rover: 10000, px4: 3300, betaflight: 2600, inav: 2200 } as const;
+
+/** The charge used from that pack at a remaining charge in percent, mAh. */
+export function demoPackUsedMah(fw: MockFirmware | undefined, percent: number): number {
+  const rover = fw === "ardupilot-rover" || fw === "ardupilot-boat";
+  const family = firmwareMeta(fw).fcFirmware as "ardupilot" | "px4" | "betaflight" | "inav";
+  return (DEMO_PACK_MAH[rover ? "rover" : family] * (100 - percent)) / 100;
+}
+
 /** Convert config to initial FleetDrone state. */
 export function configToFleetDrone(cfg: DemoDroneConfig): FleetDrone {
   const meta = firmwareMeta(cfg.firmware);
@@ -206,10 +224,10 @@ export function configToFleetDrone(cfg: DemoDroneConfig): FleetDrone {
     },
     battery: {
       timestamp: 1740600000000,
-      voltage: 22.2 * (cfg.batteryStart / 100),
+      voltage: demoPackVoltage(cfg.batteryStart),
       current: cfg.status === "in_mission" ? 12.5 : 0,
       remaining: cfg.batteryStart,
-      consumed: (100 - cfg.batteryStart) * 22,
+      consumed: demoPackUsedMah(cfg.firmware, cfg.batteryStart),
     },
     gps: {
       timestamp: 1740600000000,

@@ -30,6 +30,7 @@ import { usePlanLibraryStore } from "@/stores/plan-library-store";
 import { usePlanPoiStore } from "@/stores/plan-poi-store";
 import { usePlannerStore } from "@/stores/planner-store";
 import { useRallyStore } from "@/stores/rally-store";
+import type { DemoProtocol } from "./engine-protocol";
 import type { PathWaypoint } from "./flight-paths";
 import type { MockProtocol } from "./mock-protocol";
 
@@ -163,7 +164,7 @@ export class DemoMissionLoader {
   private loading = false;
 
   /** Call every tick with the selection; acts only when it changes. */
-  onSelection(selectedId: string | null, protocol: MockProtocol | null): Promise<void> | undefined {
+  onSelection(selectedId: string | null, protocol: DemoProtocol | null): Promise<void> | undefined {
     if (selectedId === this.lastSelected) return;
     this.lastSelected = selectedId;
     if (!selectedId || !protocol?.getCapabilities().supportsMissionDownload) return;

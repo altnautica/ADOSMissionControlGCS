@@ -57,12 +57,12 @@ export const ARDUPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, .
 
   ARMING_RUDDER: 2,
 
-  FLTMODE1: 0, // STABILIZE
-  FLTMODE2: 2, // ALT_HOLD
-  FLTMODE3: 5, // LOITER
-  FLTMODE4: 3, // AUTO
-  FLTMODE5: 6, // RTL
-  FLTMODE6: 9, // LAND
+  FLTMODE1: 0, // Manual
+  FLTMODE2: 2, // Stabilize
+  FLTMODE3: 5, // FBWA
+  FLTMODE4: 10, // Auto
+  FLTMODE5: 11, // RTL
+  FLTMODE6: 12, // Loiter
   FLTMODE_CH: 5,
 
   INITIAL_MODE: 0,
@@ -105,6 +105,10 @@ export const QUADPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPLANE_MOCK_PARAMS, ...
   SERVO7_FUNCTION: 35, // Motor3
   SERVO8_FUNCTION: 36, // Motor4
 
+  FLTMODE1: 17, // QStabilize
+  FLTMODE2: 19, // QLoiter
+  FLTMODE6: 21, // QRTL
+
   Q_ENABLE: 1,
   Q_FRAME_CLASS: 1, // 1 = Quad
   Q_FRAME_TYPE: 1, // 1 = X
@@ -123,22 +127,28 @@ export const QUADPLANE_MOCK_PARAMS: MockParam[] = [...ARDUPLANE_MOCK_PARAMS, ...
   Q_TILT_ENABLE: 0,
   Q_TRANS_DECEL: 2,
   Q_ASSIST_ALT: 0,
-  Q_TILT_MASK: 0,
-  Q_TILT_TYPE: 0,
-  Q_TILT_MAX: 45,
-  Q_TILT_RATE_UP: 40,
-  Q_TILT_RATE_DN: 0,
-  Q_TAILSIT_ANGLE: 45,
-  Q_TAILSIT_INPUT: 0,
-  Q_TAILSIT_MOTMX: 0,
   Q_A_ANGLE_MAX: 30,
   Q_M_PWM_TYPE: 0,
 })];
 
+/** Two motors and two elevons; it has no separate lift motors. */
 export const TAILSITTER_MOCK_PARAMS: MockParam[] = [...QUADPLANE_MOCK_PARAMS, ...mockParams({
+  SERVO1_FUNCTION: 77, // ElevonLeft
+  SERVO2_FUNCTION: 78, // ElevonRight
+  SERVO3_FUNCTION: 73, // ThrottleLeft
+  SERVO4_FUNCTION: 74, // ThrottleRight
+  SERVO4_TRIM: 1000,
+  SERVO5_FUNCTION: 0,
+  SERVO6_FUNCTION: 0,
+  SERVO7_FUNCTION: 0,
+  SERVO8_FUNCTION: 0,
+
   Q_FRAME_CLASS: 10, // 10 = Tailsitter
   Q_TAILSIT_ENABLE: 1,
+  Q_TAILSIT_ANGLE: 45,
   Q_TAILSIT_ANG_VT: 45,
+  Q_TAILSIT_INPUT: 0,
+  Q_TAILSIT_MOTMX: 0,
   Q_TAILSIT_VFGAIN: 0.2,
   Q_TAILSIT_VHGAIN: 0.8,
   Q_TAILSIT_VHPOW: 1,
@@ -148,8 +158,10 @@ export const TILTROTOR_MOCK_PARAMS: MockParam[] = [...QUADPLANE_MOCK_PARAMS, ...
   SERVO9_FUNCTION: 41, // TiltMotorsFront
 
   Q_TILT_ENABLE: 1,
-  Q_TILT_MASK: 3, // front two motors tilt
+  Q_TILT_MASK: 5, // motors 1 and 3, the front two of an X frame
   Q_TILT_TYPE: 2, // 2 = vectored yaw
+  Q_TILT_MAX: 45,
+  Q_TILT_RATE_UP: 40,
   Q_TILT_RATE_DN: 30,
   Q_TILT_YAW_ANGLE: 15,
   Q_TILT_FIX_ANGLE: 0,

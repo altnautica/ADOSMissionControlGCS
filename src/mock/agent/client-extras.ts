@@ -35,6 +35,7 @@ import { throwIfDemoAgentPollFails } from "../demo-link";
 import { parseAgentDiagnostics, type AgentDiagnostics } from "@/lib/agent/agent-diagnostics";
 import { DEMO_STATUS_EXTRAS } from "./status-extras";
 import type { LinkSample, VideoReport } from "@/lib/agent/video-diagnosis";
+import { MOCK_GS_RADIO } from "./radio";
 import { getMockLinkHistory, getMockVideoReport } from "./video-diagnosis";
 import {
   getMockTailscaleStatus,
@@ -53,8 +54,16 @@ const DEMO_VIDEO_CHECK_MS = 2000;
  * radio and encoder blocks, no adaptive controller, and the listener-side hop
  * snapshot whose `key_status` the radio tab shows. */
 export const DEMO_VIDEO_CONFIG = {
-  radio: { channel: 149, band: "u-nii-3", mcs_index: 1, fec_k: 8, fec_n: 12, tx_power_dbm: 20, preset: "balanced" },
-  encoder: { bitrate_kbps: 4000, width: 1280, height: 720, fps: 30, codec: "h264" },
+  radio: {
+    channel: MOCK_GS_RADIO.channel,
+    band: "u-nii-3",
+    mcs_index: MOCK_GS_RADIO.mcsIndex,
+    fec_k: 8,
+    fec_n: 12,
+    tx_power_dbm: MOCK_GS_RADIO.txPowerDbm,
+    preset: "balanced",
+  },
+  encoder: { bitrate_kbps: MOCK_GS_RADIO.bitrateKbps, width: 1280, height: 720, fps: 30, codec: "h264" },
   adaptive: { available: false },
   hopping: {
     enabled: true,

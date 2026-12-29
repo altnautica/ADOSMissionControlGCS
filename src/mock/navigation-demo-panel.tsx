@@ -2,10 +2,10 @@
  * @module mock/navigation-demo-panel
  * @description The demo rendition of the Navigation extension's Agent
  * page: the header with the Replay tour link and the companion pill, the
- * first-run tour, the fallback banner, then the Mode, Navigation feed,
- * Sensors, Estimator, Telemetry trends, Flow health, Pre-arm and ArduPilot
- * parameter cards, laid out and labelled as the extension's own GCS panel
- * renders them, fed by the demo health snapshot.
+ * tour that link opens, the fallback banner, then the Mode, Navigation feed,
+ * Sensors, Estimator, Telemetry trends, Flow health, Pre-arm and flight
+ * controller parameter cards, laid out and labelled as the extension's own GCS
+ * panel renders them, fed by the demo health snapshot.
  * Copy resolves through the host's plugin i18n with the extension's English
  * fallbacks, exactly as the extension resolves it. Mounted by
  * `DEMO_NAVIGATION_MODULE` inside the inline plugin host.
@@ -26,6 +26,7 @@ import {
   type NavigationHealth,
   type NavigationState,
 } from "./mock-navigation";
+import { focusedFcFirmware } from "./agent/focused-vehicle";
 import { TelemetryCharts, TourOrchestrator, type Translate } from "./navigation-demo-tour";
 
 const OK = "var(--status-success, #22C55E)";
@@ -84,8 +85,9 @@ const EXTNAV_HEALTH: Record<NavigationExtnavHealth, { symbol: string; word: stri
 };
 /** GPS_FIX_TYPE words. */
 const FIX_WORDS = ["No GPS", "No fix", "2D fix", "3D fix", "DGPS", "RTK float", "RTK fixed"];
+type ParamGroup = { title: string; rows: ReadonlyArray<[string, string]> };
 /** The ArduPilot parameter groups the extension's read-only card lists. */
-const ARDUPILOT_PARAMS: ReadonlyArray<{ title: string; rows: ReadonlyArray<[string, string]> }> = [
+const ARDUPILOT_PARAMS: ReadonlyArray<ParamGroup> = [
   { title: "Sensor drivers", rows: [["FLOW_TYPE", "Optical flow sensor backend (5 = MAVLink)."]] },
   {
     title: "EKF source sets",
@@ -109,6 +111,40 @@ const ARDUPILOT_PARAMS: ReadonlyArray<{ title: string; rows: ReadonlyArray<[stri
     ],
   },
 ];
+const PX4_PARAMS: ReadonlyArray<ParamGroup> = [
+  { title: "Optical flow", rows: [["SENS_FLOW_MAXR", "Maximum flow rate the sensor reports (rad/s)."]] },
+  { title: "Aid + height", rows: [["EKF2_HGT_REF", "Primary height source reference."]] },
+];
+const INAV_PARAMS: ReadonlyArray<ParamGroup> = [
+  {
+    title: "Optical flow source",
+    rows: [
+      ["opflow_hardware", "Optical flow driver. Set to MAVLINK to take the flow messages over the MAVLink serial port."],
+      ["opflow_scale", "Pixels-per-radian scale. Leave the default with the MAVLINK driver."],
+    ],
+  },
+  {
+    title: "Position hold + navigation",
+    rows: [
+      ["nav_use_optflow_for_poshold", "Set to ON. Holds position on the optical flow while GPS is unavailable."],
+      ["nav_extra_arming_safety", "When ON the flight controller refuses to arm until flow quality is healthy."],
+      ["nav_landing_speed", "Vertical speed during a landing."],
+    ],
+  },
+  {
+    title: "Rangefinder",
+    rows: [
+      ["rangefinder_hardware", "The wired driver, or MSP to relay a companion-side reading."],
+      ["nav_rangefinder_for_terrain", "Set to ON to follow the terrain."],
+    ],
+  },
+];
+/** The parameter card of each firmware the extension supports. */
+const PARAM_CARDS: Readonly<Record<string, { title: string; groups: ReadonlyArray<ParamGroup> }>> = {
+  ardupilot: { title: "ArduPilot vision parameters", groups: ARDUPILOT_PARAMS },
+  px4: { title: "PX4 vision parameters", groups: PX4_PARAMS },
+  inav: { title: "iNav optical-flow parameters", groups: INAV_PARAMS },
+};
 const CHECK_TITLES: Record<string, string> = {
   companion_active: "Companion process active",
   flow_quality: "Optical flow quality",
@@ -269,6 +305,8 @@ function NavigationDemoPanel({ host }: { host: InlineHostApi }) {
   const report = health.preArmReport;
   const sync = syncTone(health.cameraImuSyncOffsetMs, tr);
   const topology = health.rangefinderTopology;
+  const firmware = focusedFcFirmware();
+  const params = firmware === null ? undefined : PARAM_CARDS[firmware];
 
   return (
     <div
@@ -388,23 +426,25 @@ function NavigationDemoPanel({ host }: { host: InlineHostApi }) {
         </ul>
       </section>
 
-      <section style={card} data-testid="vn-ardupilot-params">
-        <h3 style={heading}>ArduPilot vision parameters</h3>
-        <p style={{ ...label, margin: 0 }}>Read-only summary. Edit in Mission Control&apos;s parameter editor.</p>
-        {ARDUPILOT_PARAMS.map((group) => (
-          <div key={group.title}>
-            <p style={{ ...label, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 0.375rem 0" }}>{group.title}</p>
-            <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", columnGap: "0.875rem", rowGap: "0.25rem", fontSize: "0.8125rem", margin: 0 }}>
-              {group.rows.map(([id, description]) => (
-                <div key={id} style={{ display: "contents" }}>
-                  <dt style={{ fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{id}</dt>
-                  <dd style={{ ...label, margin: 0 }}>{description}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ))}
-      </section>
+      {params && (
+        <section style={card} data-testid={`vn-${firmware}-params`}>
+          <h3 style={heading}>{params.title}</h3>
+          <p style={{ ...label, margin: 0 }}>Read-only summary. Edit in Mission Control&apos;s parameter editor.</p>
+          {params.groups.map((group) => (
+            <div key={group.title}>
+              <p style={{ ...label, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 0.375rem 0" }}>{group.title}</p>
+              <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", columnGap: "0.875rem", rowGap: "0.25rem", fontSize: "0.8125rem", margin: 0 }}>
+                {group.rows.map(([id, description]) => (
+                  <div key={id} style={{ display: "contents" }}>
+                    <dt style={{ fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{id}</dt>
+                    <dd style={{ ...label, margin: 0 }}>{description}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

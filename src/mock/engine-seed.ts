@@ -13,6 +13,8 @@ import {
   DEMO_WORKSTATION,
   DEMO_GROUND_STATION,
   DEMO_GROUND_STATION_DIRECT,
+  demoPackUsedMah,
+  demoPackVoltage,
   firmwareMeta,
   isSurfaceVehicle,
   type DemoDroneConfig,
@@ -157,10 +159,10 @@ function seedTelemetry(cfg: DemoDroneConfig, now: number): Partial<NodeFc> {
     },
     battery: {
       timestamp: now,
-      voltage: 22.2 * (cfg.batteryStart / 100),
+      voltage: demoPackVoltage(cfg.batteryStart),
       current: armed ? 12.5 : 0,
       remaining: cfg.batteryStart,
-      consumed: (100 - cfg.batteryStart) * 22,
+      consumed: demoPackUsedMah(cfg.firmware, cfg.batteryStart),
     },
     gps: {
       timestamp: now,

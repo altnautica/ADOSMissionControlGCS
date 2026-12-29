@@ -16,8 +16,9 @@ const POS_H_ABS = 16;
 const POS_V_ABS = 32;
 const POS_V_AGL = 64;
 const PRED_POS_H_REL = 256;
+const PRED_POS_H_ABS = 512;
 
-const HEALTHY = ATTITUDE | VEL_H | VEL_V | POS_H_REL | POS_H_ABS | POS_V_ABS | POS_V_AGL | PRED_POS_H_REL;
+const HEALTHY = ATTITUDE | VEL_H | VEL_V | POS_H_REL | POS_H_ABS | POS_V_ABS | POS_V_AGL | PRED_POS_H_REL | PRED_POS_H_ABS;
 
 let activeSet: 1 | 2 | 3 = 1;
 
@@ -30,7 +31,7 @@ export function setMockEkfSourceSet(set: 1 | 2 | 3): void {
 }
 
 /** Flags for a healthy estimator on `set`: optical flow carries no absolute
- * horizontal position, so set 2 drops POS_H_ABS. */
+ * horizontal position, so set 2 neither has one nor predicts one. */
 export function mockEkfFlags(set: 1 | 2 | 3 = activeSet): number {
-  return set === 2 ? HEALTHY & ~POS_H_ABS : HEALTHY;
+  return set === 2 ? HEALTHY & ~(POS_H_ABS | PRED_POS_H_ABS) : HEALTHY;
 }

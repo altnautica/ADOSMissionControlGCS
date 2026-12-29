@@ -1,10 +1,8 @@
 /**
  * @module mock/agent/client-signing
- * @description MAVLink signing answers for demo mode. Simulates an
- * ArduPilot FC with SIGNING_* params exposed: the mock returns
- * capability=supported so the SigningPanel renders all three initial
- * enrollment states (unsupported is unreachable from the default mock drone;
- * set a Betaflight mock drone to exercise that branch). `MockAgentClient`
+ * @description MAVLink signing answers for demo mode, for the focused node's
+ * flight controller: ArduPilot signs, the other firmwares give the agent's own
+ * reason why they do not and no signed frame is counted. `MockAgentClient`
  * extends this.
  * @license GPL-3.0-only
  */
@@ -15,7 +13,16 @@ import type {
   SigningCounters,
 } from "@/lib/agent/agent-api.generated";
 import { MockAgentClientExtras } from "./client-extras";
+import { focusedFcFirmware, focusedFcVersion } from "./focused-vehicle";
 import { delay, startTime } from "./utils";
+
+/** Each firmware family's name, and the agent's reason why it cannot sign. */
+const FIRMWARES: Readonly<Record<string, { name: string; reason: string }>> = {
+  ardupilot: { name: "ArduPilot", reason: "ok" },
+  px4: { name: "PX4", reason: "firmware_px4_no_persistent_store" },
+  betaflight: { name: "Betaflight", reason: "msp_protocol" },
+  inav: { name: "iNav", reason: "msp_protocol" },
+};
 
 export class MockAgentClientSigning extends MockAgentClientExtras {
   async getSigningCapability(): Promise<{
@@ -27,13 +34,16 @@ export class MockAgentClientSigning extends MockAgentClientExtras {
     agent_commands_unsigned_rejected_risk: boolean | null;
   }> {
     await delay(50);
+    const family = focusedFcFirmware();
+    const firmware = family === null ? undefined : FIRMWARES[family];
+    const supported = family === "ardupilot";
     return {
-      supported: true,
-      reason: "ok",
-      firmware_name: "ArduPilot",
-      firmware_version: "4.5.0",
-      signing_params_present: true,
-      agent_commands_unsigned_rejected_risk: false,
+      supported,
+      reason: firmware?.reason ?? "fc_not_connected",
+      firmware_name: firmware?.name ?? null,
+      firmware_version: focusedFcVersion(),
+      signing_params_present: supported,
+      agent_commands_unsigned_rejected_risk: supported ? false : null,
     };
   }
 
@@ -62,6 +72,9 @@ export class MockAgentClientSigning extends MockAgentClientExtras {
 
   async getSigningCounters(): Promise<SigningCounters> {
     await delay(40);
+    if (focusedFcFirmware() !== "ardupilot") {
+      return { observed: true, tx_signed_count: 0, rx_signed_count: 0, last_signed_rx_at: null };
+    }
     // Steady trickle so the debug view shows non-zero counters.
     const uptimeSec = (Date.now() - startTime) / 1000;
     return {

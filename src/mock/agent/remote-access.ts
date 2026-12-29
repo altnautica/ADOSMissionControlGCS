@@ -1,9 +1,10 @@
 /**
  * @module mock/agent/remote-access
- * @description The demo node's Tailscale state. It starts connected and
- * published over HTTPS on an example tailnet, and the install / connect /
- * publish / logout actions move it between the states the Remote access page
- * renders, so every card state is reachable in demo mode.
+ * @description The demo node's Tailscale state, under the focused node's own
+ * name. It starts connected and published over HTTPS on an example tailnet,
+ * and the install / connect / publish / logout actions move it between the
+ * states the Remote access page renders, so every card state is reachable in
+ * demo mode.
  * @license GPL-3.0-only
  */
 
@@ -11,71 +12,55 @@ import type {
   TailscaleConnectResult,
   TailscaleStatus,
 } from "@/lib/agent/agent-api.generated";
+import { mockConfigNodeNames } from "./config";
 
-const DEMO_DNS_NAME = "drone-1.example-tailnet.ts.net";
 const DEMO_TAILNET = "example-tailnet.ts.net";
-const DEMO_URL = `https://${DEMO_DNS_NAME}`;
 
-function connectedStatus(serveOn: boolean): TailscaleStatus {
+/** Whether the node is logged in to its tailnet, and publishes itself there. */
+let connected = true;
+let published = true;
+let installJob: TailscaleStatus["install_job"] = null;
+
+export function getMockTailscaleStatus(): TailscaleStatus {
+  const dnsName = `${mockConfigNodeNames().host}.${DEMO_TAILNET}`;
   return {
     schema: 1,
     installed: true,
     version: "1.90.0",
-    backend_state: "Running",
+    backend_state: connected ? "Running" : "NeedsLogin",
     auth_url: null,
-    dns_name: DEMO_DNS_NAME,
-    tailnet: DEMO_TAILNET,
-    ips: ["100.64.0.1", "fd7a:115c:a1e0::10"],
-    https_available: true,
-    serve: serveOn
-      ? { enabled: true, url: DEMO_URL, mode: "proxy-protocol" }
+    dns_name: connected ? dnsName : null,
+    tailnet: connected ? DEMO_TAILNET : null,
+    ips: connected ? ["100.64.0.1", "fd7a:115c:a1e0::10"] : [],
+    https_available: connected,
+    serve: connected && published
+      ? { enabled: true, url: `https://${dnsName}`, mode: "proxy-protocol" }
       : { enabled: false, url: null, mode: null },
-    install_job: null,
+    install_job: installJob,
     updated_at_ms: Date.now(),
   };
 }
 
-let state: TailscaleStatus = connectedStatus(true);
-
-function snapshot(): TailscaleStatus {
-  return { ...state, ips: [...state.ips], serve: { ...state.serve }, updated_at_ms: Date.now() };
-}
-
-export function getMockTailscaleStatus(): TailscaleStatus {
-  return snapshot();
-}
-
 export function mockInstallTailscale(): TailscaleStatus {
-  state = {
-    ...state,
-    installed: true,
-    version: "1.90.0",
-    backend_state: "NeedsLogin",
-    install_job: { state: "done", log_tail: ["Installation complete."] },
-  };
-  return snapshot();
+  connected = false;
+  installJob = { state: "done", log_tail: ["Installation complete."] };
+  return getMockTailscaleStatus();
 }
 
 /** The demo approves the login at once, so connect lands on Running. */
 export function mockConnectTailscale(): TailscaleConnectResult {
-  state = connectedStatus(false);
-  return { status: snapshot(), auth_url: null };
+  connected = true;
+  published = false;
+  installJob = null;
+  return { status: getMockTailscaleStatus(), auth_url: null };
 }
 
 export function mockSetTailscaleHttps(enabled: boolean): TailscaleStatus {
-  state = connectedStatus(enabled);
-  return snapshot();
+  published = enabled;
+  return getMockTailscaleStatus();
 }
 
 export function mockLogoutTailscale(): TailscaleStatus {
-  state = {
-    ...state,
-    backend_state: "NeedsLogin",
-    dns_name: null,
-    tailnet: null,
-    ips: [],
-    https_available: false,
-    serve: { enabled: false, url: null, mode: null },
-  };
-  return snapshot();
+  connected = false;
+  return getMockTailscaleStatus();
 }

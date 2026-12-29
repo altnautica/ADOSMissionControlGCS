@@ -6,6 +6,7 @@
  */
 
 import { AGENT_VERSION, DEMO_AGENTS } from "./fleet";
+import { refreshStationNetwork } from "./ground-station";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
@@ -25,7 +26,7 @@ function demoBoard(agent: DemoFleetAgent): AgentStatus["board"] {
     return {
       name: agent.name,
       model: "Apple Silicon",
-      tier: 3,
+      tier: 4,
       ram_mb: 65_536,
       cpu_cores: 12,
       vendor: "Apple",
@@ -96,7 +97,8 @@ function demoServices(agent: DemoFleetAgent): ServiceInfo[] {
         : [
             ["ados-control", "running"],
             ["ados-mavlink", "running"],
-            ["ados-video", "stopped"],
+            // The demo picture plays on every drone with an onboard computer.
+            ["ados-video", "running"],
           ];
   return names.map(([name, status], i) => ({
     name,
@@ -109,16 +111,17 @@ function demoServices(agent: DemoFleetAgent): ServiceInfo[] {
   }));
 }
 
-function demoResources(): SystemResources {
-  const totalMb = 4096;
-  const usedMb = demoJitter(1500, 120);
+/** Load readings for a board with `totalMb` of memory. */
+function demoResources(totalMb: number): SystemResources {
+  const memoryPercent = demoJitter(38, 4);
+  const usedMb = (totalMb * memoryPercent) / 100;
   return {
     cpu_percent: demoJitter(30, 8),
-    memory_percent: demoJitter(38, 4),
+    memory_percent: memoryPercent,
     memory_used_mb: usedMb,
     memory_total_mb: totalMb,
-    memory_available_mb: Math.max(0, totalMb - usedMb),
-    memory_cache_mb: demoJitter(800, 60),
+    memory_available_mb: totalMb - usedMb,
+    memory_cache_mb: totalMb * demoJitter(0.2, 0.015),
     swap_total_mb: 2048,
     swap_used_mb: demoJitter(160, 30),
     swap_percent: demoJitter(8, 2),
@@ -140,7 +143,7 @@ function demoLogs(agent: DemoFleetAgent, now: number): LogEntry[] {
         : "ados-mavlink";
   const line =
     agent.profile === "workstation"
-      ? "plugin host ready, 0 extensions running"
+      ? "plugin host ready, 1 extension running"
       : agent.profile === "visor"
         ? "hub connected, imu 1000 Hz, clock locked sigma 0.40 ms"
       : agent.profile === "ground-station"
@@ -212,8 +215,9 @@ export function seedFocusedAgentSystem(now: number): void {
   // Point the mock node-config surface at the focused node, so its About page
   // names that node and its profile.
   setMockConfigNode({ name: agent.name, deviceId: agent.deviceId, profile: agent.profile ?? "drone" });
+  if (agent.profile === "ground-station") refreshStationNetwork(agent.deviceId);
   const status = demoAgentStatus(agent, now);
-  const resources = demoResources();
+  const resources = demoResources(status.board?.ram_mb ?? 4096);
   const services = demoServices(agent);
   const logs = demoLogs(agent, now);
   useAgentSystemStore.setState({

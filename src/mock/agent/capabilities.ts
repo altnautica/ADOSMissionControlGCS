@@ -1,7 +1,7 @@
 /**
  * @module mock/agent/capabilities
  * @description Mock capability snapshot used by the demo agent.
- * Reflects an active follow-target run on a tier-4 drone with a small
+ * Reflects an active follow-target run on a tier-3 drone with a small
  * person-detection model loaded on the NPU, plus a fully-populated
  * Navigation navigation block so demo-mode renders every Navigation
  * tab surface without hardware. Tests and screenshot fixtures can
@@ -153,6 +153,10 @@ export interface MockPerceptionOverride {
   sim?: boolean;
 }
 
+/** The detector every demo drone runs, at the rate its detection feed
+ * (`mock-detections`) publishes. */
+export const DEMO_DETECTOR = { id: "demo-yolov8n", fps: 10, latencyMs: 18.2, npuPct: 41.5 } as const;
+
 export function getMockCapabilities(
   mode: MockNavigationMode = "optical_flow",
   perception?: MockPerceptionOverride,
@@ -232,7 +236,7 @@ export function getMockCapabilities(
       powerContention: true,
       contentionPeer: "1-1.2",
     },
-    tier: 4,
+    tier: 3,
     cameras: [
       { name: "USB Camera", type: "usb", device: "/dev/video0", resolution: "1920x1080", fps: 30, streaming: true },
       { name: "CSI Downward", type: "csi", device: "/dev/video1", resolution: "1280x720", fps: 30, streaming: false },
@@ -249,7 +253,7 @@ export function getMockCapabilities(
       npu_available: true,
       npu_runtime: "rknn",
       npu_tops: 6.0,
-      npu_utilization_pct: jitter(68, 12),
+      npu_utilization_pct: DEMO_DETECTOR.npuPct,
       gpu_available: false,
     },
     // Perception execution tier: the demo drone has a 6 TOPS NPU, so it runs
@@ -270,9 +274,9 @@ export function getMockCapabilities(
       engine_state: "active",
       active_behavior: "follow_target",
       behavior_state: "tracking",
-      fps: jitter(18, 2),
-      inference_ms: jitter(55, 8),
-      model_loaded: "person_v1_small",
+      fps: DEMO_DETECTOR.fps,
+      inference_ms: DEMO_DETECTOR.latencyMs,
+      model_loaded: DEMO_DETECTOR.id,
       track_count: 2,
       target_locked: true,
       target_confidence: 0.94,
@@ -283,17 +287,17 @@ export function getMockCapabilities(
     // Live-detection summary mirror the cloud bridge forwards, so the demo's
     // Vision surfaces render the active-model / backend line too.
     visionSummary: {
-      activeModel: "person_v1_small",
+      activeModel: DEMO_DETECTOR.id,
       backend: "rknn",
-      detectionsPerSec: jitter(18, 2),
-      fps: jitter(18, 2),
+      detectionsPerSec: DEMO_DETECTOR.fps,
+      fps: DEMO_DETECTOR.fps,
     },
     models: {
       installed: [
-        { id: "person_v1", variant: "small", format: "rknn", size_mb: 12, loaded: true },
+        { id: DEMO_DETECTOR.id, variant: "nano", format: "rknn", size_mb: 6, loaded: true },
         { id: "depth_anything_v2_small", variant: "cpu_fp32_252x196", format: "onnx", size_mb: 94, loaded: true },
       ],
-      cache_used_mb: 106,
+      cache_used_mb: 100,
       cache_max_mb: 500,
       registry_url: "https://raw.githubusercontent.com/altnautica/ADOSMissionControlGCS/main/public/models/registry.json",
     },
@@ -386,8 +390,9 @@ export function getMockGroundStationCapabilities(): AgentCapabilities & {
           powersaveOn: false,
           reasserts: 1,
           lastReassert: "2026-07-04T10:15:00Z",
-          signalDbm: -52,
-          linkState: "connected",
+          // The station is wired and joins no Wi-Fi.
+          signalDbm: null,
+          linkState: "disconnected",
         },
       ],
     },

@@ -17,6 +17,7 @@ import YAML from "yaml";
 import type { InstallDetailRow } from "@/hooks/use-drone-plugin-contributions";
 import type { PluginSlotContribution } from "@/components/plugins/PluginHostProvider";
 import type { InlinePluginModule } from "@/lib/plugins/inline-host-types";
+import { parseNodeProfile, type NodeProfile } from "@/lib/nodes/node-profile";
 import { parseNodePageContributions } from "@/lib/plugins/contributions/node-pages";
 import { slotToCapability, type GcsContributeRow } from "@/lib/plugins/types";
 import {
@@ -35,8 +36,9 @@ type NodePageSlot = "node.agent.page" | "node.surface" | "node.home";
 const STAND_IN_MODULE: InlinePluginModule = {
   mount(root, host) {
     const card = document.createElement("div");
+    // In line with the settings cards the page shows below it.
     card.className =
-      "m-3 rounded border border-border-default bg-bg-secondary p-3 text-xs text-text-secondary";
+      "m-4 rounded-lg border border-border-default bg-bg-secondary p-3 text-xs text-text-secondary";
     card.textContent = `Demo stand-in: the ${host.plugin.id} "${host.plugin.panelId}" page renders here on a node with the extension installed. Demo mode loads no extension bundle.`;
     root.append(card);
     return () => card.remove();
@@ -58,6 +60,9 @@ const CAPTURE_MODULE: InlinePluginModule = {
  * once so a re-render hands the host the same bundle and a mounted page is
  * not rebuilt. */
 interface DemoExtensionPages {
+  source: DemoExtensionManifest;
+  /** The node profiles the extension runs on. */
+  targetProfiles: readonly NodeProfile[];
   installRow: InstallDetailRow;
   contributions: ReadonlyArray<{
     entry: GcsContributeRow;
@@ -68,8 +73,11 @@ interface DemoExtensionPages {
 function demoPages(source: DemoExtensionManifest, module: InlinePluginModule): DemoExtensionPages {
   const manifest = demoReleaseManifest(source);
   const pluginId = manifest.pluginId;
-  // The page blocks are read raw: the install parser keeps no node pages.
-  const raw = YAML.parse(source.manifestYaml) as { gcs?: { contributes?: unknown } };
+  // Read raw: the install parser keeps no node pages and no target profiles.
+  const raw = YAML.parse(source.manifestYaml) as {
+    agent?: { target_profiles?: string[] };
+    gcs?: { contributes?: unknown };
+  };
   const pages = parseNodePageContributions(raw.gcs?.contributes).map((row) => ({
     ...row,
     // The parser emits only these slots for this block.
@@ -77,6 +85,8 @@ function demoPages(source: DemoExtensionManifest, module: InlinePluginModule): D
     title: row.title ?? row.panelId,
   }));
   return {
+    source,
+    targetProfiles: (raw.agent?.target_profiles ?? ["drone"]).map(parseNodeProfile),
     installRow: {
       installId: pluginId,
       pluginId,

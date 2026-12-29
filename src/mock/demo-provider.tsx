@@ -28,7 +28,7 @@ import { seedGroundStationStore } from "@/mock/demo-seed/ground-station";
 import { seedVisorReadings } from "@/mock/demo-seed/visor";
 import { useNodeSensorsStore } from "@/stores/node-sensors-store";
 import { seedFocusedAgentSystem } from "@/mock/demo-seed/agent-system";
-import { focusDemoAgentNode, seedFocusedCapabilities } from "@/mock/demo-seed/agent-focus";
+import { focusDemoAgentNode, seedFocusedCapabilities, touchFocusedCapabilities } from "@/mock/demo-seed/agent-focus";
 import { startDemoFleetDetections } from "@/mock/fleet-detections";
 import { createDemoFleetStation } from "@/mock/ground-station-fleet";
 import { getDemoMcpPlugins } from "@/mock/mock-mcp-plugins";
@@ -156,6 +156,7 @@ export function DemoProvider() {
       // Re-seed the focused node's agent-system status/resources so the
       // Overview / Health / Logs tabs stay live.
       seedFocusedAgentSystem(now);
+      touchFocusedCapabilities(now);
       // The ground-station link card ages its radio reading on this stamp.
       useGroundStationStore.setState({ linkHealthAt: now });
     };

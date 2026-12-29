@@ -1,11 +1,11 @@
 /**
  * @module mock/navigation-demo-tour
  * @description The Navigation extension's telemetry trend charts and
- * first-run guided tour, as its GCS page renders them, for the demo stand-in
+ * guided tour, as its GCS page renders them, for the demo stand-in
  * in `navigation-demo-panel`. The charts keep a one-minute rolling history of
  * flow quality and the camera-IMU sync offset from each health refresh. The
- * tour walks the five cards in the extension's order, opens on the first
- * visit, and reopens from the header's "Replay tour" link.
+ * tour walks the five cards in the extension's order and opens from the
+ * header's "Replay tour" link only, so it never covers the page unasked.
  *
  * The extension's iframe pins its tour overlay to the iframe viewport. The
  * demo panel renders inline in the app, so the overlay is scoped to the tab
@@ -23,9 +23,6 @@ export type Translate = (key: string, fallback: string) => string;
 
 /** One minute of history at the panel's 1 Hz refresh. */
 export const CHART_BUFFER_LIMIT = 60;
-
-/** Records that the operator finished or skipped the tour once. */
-export const TOUR_PERSIST_KEY = "navigation-tour-seen";
 
 interface TourStepSpec {
   id: string;
@@ -133,7 +130,7 @@ function Sparkline({ label, unit, values, color, yMin, yMax, tr }: Series & { tr
           <span style={labelText}>{label}</span>
           <span style={valueText}>{tr("navigation.charts.noData", "no data")}</span>
         </div>
-        <svg width={w} height={h} style={{ display: "block" }} aria-hidden>
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" height={h} style={{ display: "block", width: "100%" }} aria-hidden>
           <line x1={0} x2={w} y1={h / 2} y2={h / 2} stroke={BORDER} strokeDasharray="2 2" />
         </svg>
       </div>
@@ -150,8 +147,8 @@ function Sparkline({ label, unit, values, color, yMin, yMax, tr }: Series & { tr
         <span style={labelText}>{label}</span>
         <span style={valueText}>{`${formatValue(last, unit)} ${unit}`}</span>
       </div>
-      <svg width={w} height={h} style={{ display: "block" }} aria-hidden>
-        <polyline points={points} fill="none" stroke={color} strokeWidth={1.5} />
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" height={h} style={{ display: "block", width: "100%" }} aria-hidden>
+        <polyline points={points} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
   );
@@ -194,54 +191,27 @@ export function TelemetryCharts({ health, tr }: { health: NavigationHealth; tr: 
   );
 }
 
-function tourSeen(): boolean {
-  try {
-    return window.localStorage.getItem(TOUR_PERSIST_KEY) === "true";
-  } catch {
-    // Storage refused (private mode): open the tour, as the extension does.
-    return false;
-  }
-}
-
 const btn: CSSProperties = { borderRadius: "0.375rem", cursor: "pointer", fontSize: "0.8125rem" };
 
-/** The extension's tour: opens on the first visit or on `replay`, scrolls each
- * step's card into view, and records completion on Skip or Finish. */
+/** The extension's tour, open while `replay` is on: it scrolls each step's card
+ * into view and closes on Skip or Finish. */
 export function TourOrchestrator({ replay, onClose, tr }: { replay: boolean; onClose: () => void; tr: Translate }) {
-  // Opens on the first visit, and again whenever `replay` turns on.
-  const [active, setActive] = useState(() => replay || !tourSeen());
   const [index, setIndex] = useState(0);
-  const [lastReplay, setLastReplay] = useState(replay);
-  if (replay !== lastReplay) {
-    setLastReplay(replay);
-    if (replay) {
-      setIndex(0);
-      setActive(true);
-    } else if (!tourSeen()) {
-      setActive(true);
-    }
-  }
 
   useEffect(() => {
-    if (!active) return;
+    if (!replay) return;
     const step = TOUR_STEPS[index];
     if (!step) return;
     const el = document.querySelector<HTMLElement>(`[data-testid="${step.targetTestId}"]`);
     if (el) revealInScroller(el, { behavior: "smooth" });
-  }, [active, index]);
+  }, [replay, index]);
 
   const close = useCallback(() => {
-    try {
-      window.localStorage.setItem(TOUR_PERSIST_KEY, "true");
-    } catch {
-      // Storage refused: the tour opens again next visit.
-    }
-    setActive(false);
     setIndex(0);
     onClose();
   }, [onClose]);
 
-  if (!active) return null;
+  if (!replay) return null;
   const step = TOUR_STEPS[Math.min(index, TOUR_STEPS.length - 1)];
   const isLast = index >= TOUR_STEPS.length - 1;
   return (

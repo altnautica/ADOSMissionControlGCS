@@ -12,6 +12,7 @@ import { createRoot } from "react-dom/client";
 
 import type { InlineHostApi } from "@/lib/plugins/inline-host-types";
 import { CaptureMonitorDemo } from "./capture-monitor-demo";
+import { DEMO_DRONES } from "./drones";
 
 /** Render the demo Capture surface under the inline host's root; the
  * returned disposer unmounts it. */
@@ -26,7 +27,10 @@ export function mountCaptureDemoPanel(root: HTMLElement, host: InlineHostApi): (
   container.style.flex = "1 1 auto";
   root.append(container);
   const reactRoot = createRoot(container);
-  reactRoot.render(<CaptureMonitorDemo tr={tr} />);
+  const { deviceId, profile } = host.node;
+  // Navigation's live map, and the Map tab with it, needs an onboard computer.
+  const mapTab = DEMO_DRONES.some((d) => d.id === deviceId && d.hasAgent);
+  reactRoot.render(<CaptureMonitorDemo tr={tr} drone={profile === "drone"} mapTab={mapTab} />);
   return () =>
     queueMicrotask(() => {
       reactRoot.unmount();

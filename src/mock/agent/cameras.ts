@@ -1,14 +1,18 @@
 /**
  * @module mock/agent/cameras
- * @description Demo camera roster so the Cameras management tab renders populated
- * under `npm run demo` with no hardware — one row per state group (assigned,
- * discovered, plugin-managed, offline). Mirrors the shape the agent's
- * `GET /api/video/roster` returns.
+ * @description The demo nodes' camera roster. A drone has one row per state
+ * group (assigned, discovered, plugin-managed, offline), so the Cameras
+ * management tab renders populated with no hardware; a Visor has the cameras
+ * its capabilities name, and a node without cameras has none. Mirrors the shape
+ * the agent's `GET /api/video/roster` returns.
  * @license GPL-3.0-only
  */
 // Exempt from 300 LOC soft rule: demo fixture data.
 
 import type { RosterCamera } from "@/lib/agent/camera-roster-types";
+import type { CameraCapability } from "@/lib/agent/feature-types";
+import { getMockCapabilities, getMockVisorCapabilities } from "./capabilities";
+import { getMockConfig } from "./config";
 
 const MOCK_CAMERA_ROSTER: RosterCamera[] = [
   {
@@ -27,7 +31,7 @@ const MOCK_CAMERA_ROSTER: RosterCamera[] = [
     height: 1080,
     fps: 30,
     codec: "h264",
-    bitrate_kbps: 6000,
+    bitrate_kbps: 4000,
     calibration: "pinhole:fx=1024,fy=1024,cx=960,cy=540",
     match: { usb: "046d:0825" },
     fov_deg: 78,
@@ -128,8 +132,45 @@ const MOCK_CAMERA_ROSTER: RosterCamera[] = [
   },
 ];
 
-/** A fresh copy of the demo roster (callers may mutate their copy). */
+/** The cameras the focused node's capabilities name. */
+export function getMockCameras(): CameraCapability[] {
+  const { profile } = getMockConfig().agent as { profile: string };
+  if (profile === "visor") return getMockVisorCapabilities().cameras;
+  return profile === "drone" ? getMockCapabilities().cameras : [];
+}
+
+/** A captured camera of the capability list as a roster row. */
+function captureRow(cam: CameraCapability): RosterCamera {
+  const [width, height] = cam.resolution.split("x").map(Number);
+  return {
+    id: cam.name,
+    name: cam.name,
+    source: cam.device ?? cam.name,
+    role: null,
+    purpose: ["mapping"],
+    orientation: "forward",
+    enabled: true,
+    owner: "operator",
+    state: "assigned",
+    live: true,
+    device_path: cam.device,
+    width,
+    height,
+    fps: cam.fps,
+    codec: null,
+    match: null,
+    fov_deg: null,
+    mount_pitch_deg: null,
+    capture: true,
+    format: "gray8",
+    trigger: "hub",
+  };
+}
+
+/** A fresh copy of the focused node's roster (callers may mutate their copy). */
 export function getMockCameraRoster(): RosterCamera[] {
+  const { profile } = getMockConfig().agent as { profile: string };
+  if (profile !== "drone") return getMockCameras().map(captureRow);
   return MOCK_CAMERA_ROSTER.map((c) => ({
     ...c,
     purpose: [...c.purpose],

@@ -74,7 +74,7 @@ describe("demo extension installs", () => {
 
 describe("demo Capture surface", () => {
   it("is a capture monitor with inert controls", () => {
-    const { container } = render(<CaptureMonitorDemo tr={(_key, fallback) => fallback} />);
+    const { container } = render(<CaptureMonitorDemo tr={(_key, fallback) => fallback} drone mapTab />);
     expect(container.querySelector("[data-testid='capture-capture']")).not.toBeNull();
     expect(container.querySelector("[data-testid='capture-stream']")).not.toBeNull();
     expect(container.querySelector("[data-testid='capture-reconstruction']")).not.toBeNull();

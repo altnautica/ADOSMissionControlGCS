@@ -65,6 +65,7 @@ export const INAV_VEHICLE_INFO: Omit<VehicleInfo, "vehicleClass" | "vehicleType"
   firmwareType: "inav",
   firmwareVersionString: "INAV 9.1.0 (MSP API 2.5)",
   systemId: 1, componentId: 1, autopilotType: 0,
+  boardTargetName: "MATEKF722WPX",
   hardwareUid: "2c0041000f51373038363233",
 };
 
@@ -219,26 +220,26 @@ export function seedMixerProfiles(vehicleClass: INavVehicleClass): INavMixer[] {
   return [profile, { ...profile, motorDirectionInverted: true }];
 }
 
-/** Timer output usage flags: 1 = motor, 2 = servo, 4 = LED, 8 = serial. */
-const OUTPUT_USAGE_MOTOR_SERVO = 0x03;
-const OUTPUT_USAGE_SERVO_LED = 0x06;
-const OUTPUT_USAGE_SERVO_SERIAL = 0x0a;
+/** iNav timerUsageFlag_e bits. The FC reports them after the timer's output
+ * mode is applied: AUTO leaves both, MOTORS and SERVOS keep their own. */
+const TIM_USE_MOTOR = 1 << 2;
+const TIM_USE_SERVO = 1 << 3;
 
 /** Eight outputs sharing four timers, the usual F7 stack layout. */
 export const OUTPUT_MAPPING_SEED: readonly INavOutputMappingExt2Entry[] = [
-  { timerId: 0, usageFlags: OUTPUT_USAGE_MOTOR_SERVO, specialLabels: 0 },
-  { timerId: 0, usageFlags: OUTPUT_USAGE_MOTOR_SERVO, specialLabels: 0 },
-  { timerId: 1, usageFlags: OUTPUT_USAGE_MOTOR_SERVO, specialLabels: 0 },
-  { timerId: 1, usageFlags: OUTPUT_USAGE_MOTOR_SERVO, specialLabels: 0 },
-  { timerId: 2, usageFlags: OUTPUT_USAGE_MOTOR_SERVO, specialLabels: 0 },
-  { timerId: 2, usageFlags: OUTPUT_USAGE_MOTOR_SERVO, specialLabels: 0 },
-  { timerId: 3, usageFlags: OUTPUT_USAGE_SERVO_LED, specialLabels: 0 },
-  { timerId: 3, usageFlags: OUTPUT_USAGE_SERVO_SERIAL, specialLabels: 0 },
+  { timerId: 0, usageFlags: TIM_USE_MOTOR, specialLabels: 0 },
+  { timerId: 0, usageFlags: TIM_USE_MOTOR, specialLabels: 0 },
+  { timerId: 1, usageFlags: TIM_USE_MOTOR, specialLabels: 0 },
+  { timerId: 1, usageFlags: TIM_USE_MOTOR, specialLabels: 0 },
+  { timerId: 2, usageFlags: TIM_USE_MOTOR | TIM_USE_SERVO, specialLabels: 0 },
+  { timerId: 2, usageFlags: TIM_USE_MOTOR | TIM_USE_SERVO, specialLabels: 0 },
+  { timerId: 3, usageFlags: TIM_USE_SERVO, specialLabels: 0 },
+  { timerId: 3, usageFlags: TIM_USE_SERVO, specialLabels: 0 },
 ];
 
 /**
  * iNav outputMode_e per timer: 0 = AUTO, 1 = MOTORS, 2 = SERVOS, 3 = LED.
- * Timers 0 and 1 carry the four motors, timer 3 the servo and LED pads.
+ * Timers 0 and 1 carry the motors, timer 3 the servos.
  */
 export const TIMER_OUTPUT_MODE_SEED: readonly INavTimerOutputModeEntry[] = [
   { timerId: 0, mode: 1 },

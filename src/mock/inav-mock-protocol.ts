@@ -96,9 +96,10 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
     if (config.geozones) this.geozones = config.geozones.map((z) => ({ ...z }));
     if (config.geozoneVertices) this.geozoneVertices = config.geozoneVertices.map((v) => ({ ...v }));
 
-    // Base position: just south-west of Bangalore (offset from main demo cluster)
-    this.baseLat = config.vehicleClass === "plane" ? 12.920 : 12.925;
-    this.baseLon = config.vehicleClass === "plane" ? 77.595 : 77.600;
+    // South-west of Bangalore. The plane parks inside its own geozone, clear of
+    // the other demo drones there, at its home in `drones.ts`.
+    this.baseLat = config.vehicleClass === "plane" ? 12.9185 : 12.925;
+    this.baseLon = config.vehicleClass === "plane" ? 77.5965 : 77.600;
     this.lat = this.baseLat;
     this.lon = this.baseLon;
   }
@@ -436,13 +437,16 @@ export class INavMockProtocol extends INavMockOsd implements DroneProtocol, MspF
         });
     E.emitVfr(this.cbs, { timestamp: ts, alt: relAlt, climb });
     E.emitRc(this.cbs, { timestamp: ts, channels: flying ? CRUISE_RC : IDLE_RC, rssi: 230 });
+    // MSP_MOTOR: eight slots, a pulse for each motor and 0 after the last.
+    const motors = Number(this.settingStore.get("motor_count")?.value ?? 0);
+    E.emitServoOutput(this.cbs, { timestamp: ts, port: 0, servos: Array.from({ length: 8 }, (_, i) => (i >= motors ? 0 : flying ? 1550 : 1000)) });
     const cellV = (16.8 * (this.battery / 100)) / 4;
     E.emitBattery(this.cbs, {
       id: 0,
       voltage: 16.8 * (this.battery / 100),
       current: flying ? 8 + Math.random() * 3 : 0.4,
       remaining: this.battery,
-      consumed: (100 - this.battery) * 14.7,
+      consumed: (Number(this.settingStore.get("battery_capacity")?.value ?? 0) * (100 - this.battery)) / 100,
       temperature: 31 + Math.random() * 5,
       cellVoltages: [cellV, cellV, cellV, cellV],
       timestamp: ts,

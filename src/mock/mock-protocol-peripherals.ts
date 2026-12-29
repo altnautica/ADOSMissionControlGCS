@@ -117,7 +117,9 @@ export abstract class MockProtocolPeripherals {
   private serialPorts: MspSerialPort[] = [
     { identifier: 20, functions: 1, mspBaudRate: 0, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // USB VCP: MSP
     { identifier: 51, functions: 1 << 16, mspBaudRate: 5, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART1: FrSky OSD (bit 16)
-    { identifier: 52, functions: 1 << 6, mspBaudRate: 0, gpsBaudRate: 5, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART2: Serial RX
+    { identifier: 52, functions: 1 << 6, mspBaudRate: 0, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART2: Serial RX
+    { identifier: 53, functions: 1 << 1, mspBaudRate: 0, gpsBaudRate: 5, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART3: GPS
+    { identifier: 54, functions: 1 << 11, mspBaudRate: 0, gpsBaudRate: 0, telemetryBaudRate: 0, blackboxBaudRate: 0 }, // UART4: SmartAudio
   ];
   async getSerialConfig(): Promise<MspSerialPort[]> { return this.serialPorts.map((p) => ({ ...p })); }
   async setSerialConfig(ports: MspSerialPort[]): Promise<CommandResult> {

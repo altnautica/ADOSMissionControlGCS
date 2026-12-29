@@ -68,6 +68,6 @@ describe("vision-off demo drone capabilities", () => {
   it("keeps the engine active on a demo drone whose stream is live", () => {
     const caps = seedFor("alpha-1");
     expect(caps.vision.engine_state).toBe("active");
-    expect(caps.visionSummary?.activeModel).toBe("person_v1_small");
+    expect(caps.visionSummary?.activeModel).toBe("demo-yolov8n");
   });
 });

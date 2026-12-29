@@ -9,7 +9,7 @@
  */
 
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { InlineHostApi } from "@/lib/plugins/inline-host-types";
 import {
@@ -18,7 +18,7 @@ import {
   NAVIGATION_HEALTH_KEYS,
   NAVIGATION_REFRESH_MS,
 } from "@/mock/mock-navigation";
-import { TOUR_PERSIST_KEY } from "@/mock/navigation-demo-tour";
+import { setMockConfigNode } from "@/mock/agent/config";
 
 describe("getMockNavigationHealth", () => {
   it("emits exactly the navigation block keys, in agent order", () => {
@@ -66,6 +66,7 @@ describe("DEMO_NAVIGATION_MODULE", () => {
   });
 
   it("renders the panel cards, Navigation feed and parameters included", async () => {
+    setMockConfigNode({ name: "Alpha-01", deviceId: "alpha-1", profile: "drone" });
     root = document.createElement("div");
     document.body.append(root);
     const host = {
@@ -137,7 +138,6 @@ describe("DEMO_NAVIGATION_MODULE trends and tour", () => {
     });
   };
 
-  beforeEach(() => window.localStorage.clear());
   afterEach(async () => {
     await act(async () => {
       dispose?.();
@@ -178,8 +178,18 @@ describe("DEMO_NAVIGATION_MODULE trends and tour", () => {
     expect(order.indexOf("vn-flow-health")).toBe(order.indexOf("vn-telemetry-charts") + 1);
   });
 
-  it("opens the five-step tour on the first visit and remembers it was finished", async () => {
+  it("shows an iNav vehicle its own parameters and no External Navigation", async () => {
+    setMockConfigNode({ name: "November-14", deviceId: "november-14", profile: "drone" });
+    const text = (await mount()).textContent ?? "";
+    expect(text).toContain("iNav optical-flow parameters");
+    expect(text).not.toContain("ArduPilot");
+    expect(text).not.toContain("External Navigation");
+  });
+
+  it("stays closed until Replay tour opens its five steps", async () => {
     const el = await mount();
+    expect(el.querySelector("[data-testid=vn-tour-overlay]")).toBeNull();
+    await click(el.querySelector("[data-testid=vn-tour-replay]"));
     const steps = ["mode-card", "sensors-card", "estimator-card", "telemetry-charts", "pre-arm"];
     for (const [i, id] of steps.entries()) {
       const step = el.querySelector(`[data-testid=vn-tour-step-${id}]`);
@@ -191,13 +201,10 @@ describe("DEMO_NAVIGATION_MODULE trends and tour", () => {
     expect(el.textContent).toContain("Pre-arm checklist");
     await click(el.querySelector("[data-testid=vn-tour-finish]"));
     expect(el.querySelector("[data-testid=vn-tour-overlay]")).toBeNull();
-    expect(window.localStorage.getItem(TOUR_PERSIST_KEY)).toBe("true");
   });
 
-  it("stays closed once seen, and Replay tour reopens it at step one", async () => {
-    window.localStorage.setItem(TOUR_PERSIST_KEY, "true");
+  it("starts at step one again after a skip", async () => {
     const el = await mount();
-    expect(el.querySelector("[data-testid=vn-tour-overlay]")).toBeNull();
     const replay = el.querySelector("[data-testid=vn-tour-replay]");
     expect(replay?.textContent).toBe("Replay tour");
     await click(replay);

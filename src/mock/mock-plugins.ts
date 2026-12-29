@@ -8,7 +8,8 @@
  * The fixtures intentionally include one enabled hybrid plugin per
  * demo drone plus one always-disabled critical plugin (the latter
  * exercises the "no plugin tab when disabled" code path in
- * `DroneDetailPanel`). Plugin tabs sort by manifest `order` then by
+ * `DroneDetailPanel`), and on every node with an agent the extensions whose
+ * pages it shows. Plugin tabs sort by manifest `order` then by
  * `pluginId` -- the same contract the production hook honours.
  *
  * Exempt from 300 LOC soft rule: pure data file.
@@ -22,6 +23,10 @@ import type {
   InstallDetailRow,
 } from "@/hooks/use-drone-plugin-contributions";
 import { DEMO_EXTENSION_PAGES } from "./mock-extension-pages";
+import { DEMO_AGENTS } from "./demo-seed/fleet";
+import { demoFcFirmware } from "./agent/focused-vehicle";
+import { deviceIdFromNodeId } from "@/lib/agent/node-id";
+import { useDroneManager } from "@/stores/drone-manager";
 import type { DroneTargetActionContribution } from "@/lib/skills/target-actions";
 import type {
   PluginInstallSummary,
@@ -144,14 +149,32 @@ const DEMO_PLUGIN_INSTALLS: DemoPluginInstall[] = [
   releaseInstall(GIMBAL, { installId: "demo-install-005", agentId: "delta-4", status: "running" }),
 ];
 
+/** Whether an extension with pages works on a node. Navigation needs a flight
+ * controller that takes its position; Betaflight takes none. */
+function worksOn(page: (typeof DEMO_EXTENSION_PAGES)[number], agentId: string | null): boolean {
+  return page.source !== NAVIGATION || demoFcFirmware(agentId) !== "betaflight";
+}
+
+/** The extensions whose pages a demo node shows, as running installs on it.
+ * A drone without an onboard computer runs none. */
+function pagedInstalls(agentId: string): DemoPluginInstall[] {
+  const node = DEMO_AGENTS.find((a) => a.deviceId === agentId && a.board);
+  if (!node) return [];
+  return DEMO_EXTENSION_PAGES.filter(
+    (p) => p.targetProfiles.includes(node.profile ?? "drone") && worksOn(p, agentId),
+  ).map((p) => releaseInstall(p.source, { installId: p.installRow.installId, agentId, status: "running" }));
+}
+
 /**
- * Mock install rows for a single demo drone, mapped to the shape the
- * per-drone list view expects. Empty array when no fixtures match.
+ * Mock install rows for a single demo node, mapped to the shape the
+ * per-drone list view expects: its own fixtures, then the paged extensions
+ * it does not already list.
  */
 export function getDemoDronePluginInstalls(
   agentId: string,
 ): DemoPluginInstall[] {
-  return DEMO_PLUGIN_INSTALLS.filter((p) => p.agentId === agentId);
+  const own = DEMO_PLUGIN_INSTALLS.filter((p) => p.agentId === agentId);
+  return [...own, ...pagedInstalls(agentId).filter((p) => own.every((o) => o.pluginId !== p.pluginId))];
 }
 
 /**
@@ -200,20 +223,11 @@ export function getDemoDronePluginContributions(
     }));
 }
 
-/** The settings of every running extension on a demo node: the drone's own
- * installs, and the extensions whose pages every demo node carries. */
+/** The settings of every running extension on a demo node. */
 export function getDemoPluginSettings(agentId: string): DronePluginParameters[] {
-  const installed = getDemoDronePluginInstalls(agentId)
+  return getDemoDronePluginInstalls(agentId)
     .filter((p) => p.status === "running" || p.status === "enabled")
     .map((p) => ({ installId: p.installId, pluginId: p.pluginId, title: p.name, parameters: p.parameters ?? [], sections: p.sections ?? [] }));
-  const paged = DEMO_EXTENSION_PAGES.map(({ installRow: r }) => ({
-    installId: r.installId,
-    pluginId: r.pluginId,
-    title: r.name,
-    parameters: r.gcsParameters ?? [],
-    sections: r.gcsSettings ?? [],
-  }));
-  return [...installed, ...paged];
 }
 
 /** The manifest each first-party demo install mirrors, by extension id. */
@@ -299,16 +313,18 @@ export interface DemoFleetSlotContribution {
  * does not paint the frame opaque. */
 export function demoBundleHtml(label: string, accent = "#38bdf8", transparent = false): string {
   const background = transparent ? "transparent" : "#0A0A0A";
-  // A map overlay keeps its card in the bottom-left corner, clear of the
-  // planner's tool rail (top-left), hint (top-centre) and coordinate widget
-  // (bottom-right), so it never covers the plan in the middle of the map.
+  const cardBackground = transparent ? "#0A0A0A" : `${accent}14`;
+  // A map overlay keeps its card at the left edge above the bottom row of map
+  // controls (coordinates, page dots), clear of the planner's tool rail
+  // (top-left) and hint (top-centre). It is solid, so the map never runs
+  // through its words.
   const placement = transparent
-    ? "align-items:flex-end;justify-content:flex-start;padding:0 0 12px 12px;box-sizing:border-box"
+    ? "align-items:flex-end;justify-content:flex-start;padding:0 0 56px 12px;box-sizing:border-box"
     : "align-items:center;justify-content:center";
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="dark light"><style>
 html,body{margin:0;height:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 body{display:flex;${placement};background:${background};color:#EDEDED}
-.card{border:1px solid ${accent}40;background:${accent}14;color:${accent};padding:8px 12px;font-size:12px;letter-spacing:.04em}
+.card{border:1px solid ${accent}40;background:${cardBackground};color:${accent};padding:8px 12px;font-size:12px;letter-spacing:.04em}
 </style></head><body><div class="card">${label}</div></body></html>`;
 }
 
@@ -410,10 +426,11 @@ export function getDemoFleetPluginContributions(): DemoFleetSlotContribution[] {
 /**
  * Demo install rows carrying node pages: the Capture, Reconstruct and
  * Navigation extensions' Agent pages and node surfaces, as their manifests
- * declare them. Read by
+ * declare them, for the node on screen. Read by
  * `useNodePluginPages` in demo mode; the demo contribution producer mounts the
  * bodies behind them.
  */
 export function getDemoNodePageInstallRows(): InstallDetailRow[] {
-  return DEMO_EXTENSION_PAGES.map((p) => p.installRow);
+  const agentId = deviceIdFromNodeId(useDroneManager.getState().selectedDroneId);
+  return DEMO_EXTENSION_PAGES.filter((p) => worksOn(p, agentId)).map((p) => p.installRow);
 }

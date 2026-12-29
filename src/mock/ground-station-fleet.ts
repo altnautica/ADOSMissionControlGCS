@@ -1,20 +1,19 @@
 /**
  * @module mock/ground-station-fleet
- * @description The demo ground station that hosts a fleet: two hotspots, a
- * router with two access points, 12 drones, five of them on the router, and
- * every fleet call answered in memory, so focus, tiers, moves, rebalance,
- * invites, renames and removals act on it as on a real station. A
- * drone with a poor link does not answer its removal, so its slot is reserved.
+ * @description The demo ground stations and the drones they carry, with every
+ * fleet call answered in memory, so focus, tiers, moves, rebalance, invites,
+ * renames and removals act on them as on a real station. A drone with a poor
+ * link does not answer its removal, so its slot is reserved.
  *
- * The drones are the demo swarm's, on the same slots, and their arm state is the
- * flight simulation's. A few are on the wrong hotspot, so Rebalance has work,
- * and two have a poor link. The other demo ground station hosts no hotspot and
- * answers as an agent without a fleet does.
+ * One station hosts the fleet: two hotspots, a router with two access points
+ * and 12 drones, five of them on the router. They are the demo swarm's, on the
+ * same slots, and their arm state is the flight simulation's. A few are on the
+ * wrong hotspot, so Rebalance has work, and two have a poor link. The other
+ * station carries no drone.
  * @license GPL-3.0-only
  */
 // Exempt from 300 LOC soft rule: one in-memory station, its state and its routes.
 
-import { knownRemainingPct } from "@/lib/battery";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import type {
   FleetInvite,
@@ -30,11 +29,10 @@ import type {
   VideoTier,
 } from "@/lib/api/ground-station/fleet-members";
 import type { FleetCall } from "@/lib/api/ground-station/fleet-request";
-import { resolveNodeId, useNodeRegistryStore } from "@/stores/node-registry";
-import { getMockConfig } from "./agent/config";
+import { armedNow, batteryNow, readPolicy } from "./ground-station-fleet-readings";
 import { CFG_BY_DEVICE_ID, BEACON_SLOTS } from "./swarm-fleet";
-import { DEMO_GROUND_STATION_DIRECT } from "./drones";
-import { DEMO_HOTSPOT_SSID, DEMO_ROUTER_APS, demoFleetRouter } from "./ground-station-router";
+import { DEMO_GROUND_STATION, DEMO_GROUND_STATION_DIRECT } from "./drones";
+import { DEMO_HOTSPOT_SSID, DEMO_ROUTER_APS, demoFleetRouter, demoRouterAt, type DemoRouter } from "./ground-station-router";
 import { VISION_OFF_DEMO_DRONE } from "./mock-detections";
 
 /** The demo station that carries the fleet. */
@@ -124,38 +122,18 @@ function newMember(slot: number, deviceId: string, viaRouter: boolean): DemoMemb
   };
 }
 
-/** What the simulated flight controller says; null before it has spoken. */
-function armedNow(deviceId: string): boolean | null {
-  const state = useNodeRegistryStore.getState().getEntry(resolveNodeId(deviceId))?.fc.armState;
-  return state === "armed" ? true : state === "disarmed" ? false : null;
-}
-
-/** The simulated battery's charge; null before it has spoken. */
-function batteryNow(deviceId: string): number | null {
-  return knownRemainingPct(useNodeRegistryStore.getState().getEntry(resolveNodeId(deviceId))?.fc.battery?.remaining);
-}
-
 /** A slow wave between -1 and 1, different for each slot. */
 const wave = (now: number, slot: number, periodS: number) => Math.sin(now / 1000 / periodS + slot * 1.7);
 
-/** The rules set on the station's Fleet video page. */
-interface DemoPolicy {
-  grid_tier: VideoTier;
-  max_focus: number;
-}
-
-function readPolicy(): DemoPolicy {
-  // The mock document's own block (see `agent/config`).
-  const { policy } = getMockConfig().fleet as { policy: DemoPolicy };
-  return policy;
+/** What one demo station is made of. */
+interface DemoStation {
+  deviceId: string;
+  router: DemoRouter;
+  roster: typeof BEACON_SLOTS;
 }
 
 export class DemoFleetHost {
-  private members = BEACON_SLOTS.map(({ slot, deviceId }) => {
-    const member = newMember(slot, deviceId, ON_ROUTER.has(deviceId));
-    if (MISPLACED.has(deviceId)) member.apId = homeAp(slot + 1);
-    return member;
-  });
+  private members: DemoMember[];
   /** Drones removed since the demo started, first out first. */
   private removed: DemoMember[] = [];
   private reserved: ReservedSlot[] = [];
@@ -163,6 +141,14 @@ export class DemoFleetHost {
   /** The drone the station's own controls are on. */
   private selected: string | null = null;
   private policy = readPolicy();
+
+  constructor(private readonly station: DemoStation) {
+    this.members = station.roster.map(({ slot, deviceId }) => {
+      const member = newMember(slot, deviceId, ON_ROUTER.has(deviceId));
+      if (MISPLACED.has(deviceId)) member.apId = homeAp(slot + 1);
+      return member;
+    });
+  }
 
   /** Answer one call to the station's fleet routes. */
   answer(call: FleetCall): unknown {
@@ -263,7 +249,12 @@ export class DemoFleetHost {
   }
 
   private stationsOn(apId: string): number {
-    return this.members.filter((m) => !m.viaRouter && m.apId === apId).length;
+    return this.hotspotSlots(apId).length;
+  }
+
+  /** The slots of the drones on one hotspot. */
+  hotspotSlots(apId: string): number[] {
+    return this.members.filter((m) => !m.viaRouter && m.apId === apId).map((m) => m.slot);
   }
 
   private move(member: DemoMember, apId: string): { moved: boolean; reason: string | null } {
@@ -323,7 +314,7 @@ export class DemoFleetHost {
   }
 
   private mint(network: InviteNetwork, hours: number, maxUses: number, now: number): JoinFile {
-    const router = demoFleetRouter.view();
+    const router = this.station.router.view();
     if (network === "router" && !router.addr) {
       throw refuse(409, "E_ROUTER_NOT_READY", router.problem ?? "The router is switched off.");
     }
@@ -334,7 +325,7 @@ export class DemoFleetHost {
       ssid: network === "router" ? router.ssid : DEMO_HOTSPOT_SSID,
       psk: "demo-passphrase",
       country: "IN",
-      gs_device_id: DEMO_FLEET_STATION_ID,
+      gs_device_id: this.station.deviceId,
       gs_addr: (network === "router" && router.addr) || "192.168.4.1",
       gs_key: DEMO_STATION_KEY,
       token: hex(crypto.getRandomValues(new Uint8Array(32))),
@@ -362,8 +353,8 @@ export class DemoFleetHost {
   private table(now: number): FleetMembers {
     const members = this.members.map((m) => this.row(m, now));
     const onRouter = this.members.filter((m) => m.viaRouter);
-    demoFleetRouter.joined = onRouter.length;
-    const router = demoFleetRouter.view();
+    this.station.router.joined = onRouter.length;
+    const router = this.station.router.view();
     return {
       v: 1,
       selected: this.members.some((m) => m.deviceId === this.selected) ? this.selected : null,
@@ -451,14 +442,27 @@ export class DemoFleetHost {
   }
 }
 
-/** The demo's stations: the fleet host answers, any other has no fleet. */
+let hosts = new Map<string, DemoFleetHost>();
+
+/** The slots of the drones on one hotspot of a demo station, now. */
+export function demoHotspotSlots(stationId: string, apId: string): number[] {
+  return hosts.get(stationId)?.hotspotSlots(apId) ?? [];
+}
+
+/** The demo's stations: the fleet's and the one without a drone. */
 export function createDemoFleetStation(): (baseUrl: string, call: FleetCall) => unknown {
   demoFleetRouter.reset();
-  const host = new DemoFleetHost();
+  const empty = DEMO_GROUND_STATION.deviceId;
+  hosts = new Map([
+    [
+      DEMO_FLEET_STATION_ID,
+      new DemoFleetHost({ deviceId: DEMO_FLEET_STATION_ID, router: demoFleetRouter, roster: BEACON_SLOTS }),
+    ],
+    [empty, new DemoFleetHost({ deviceId: empty, router: demoRouterAt(`mock://${empty}`), roster: [] })],
+  ]);
   return (baseUrl, call) => {
-    if (baseUrl !== `mock://${DEMO_FLEET_STATION_ID}`) {
-      throw refuse(404, "E_NOT_FOUND", "This ground station carries no fleet");
-    }
+    const host = hosts.get(baseUrl.replace("mock://", ""));
+    if (!host) throw refuse(404, "E_NOT_FOUND", "This ground station carries no fleet");
     return host.answer(call);
   };
 }

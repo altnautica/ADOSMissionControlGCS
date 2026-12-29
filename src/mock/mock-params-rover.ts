@@ -4,6 +4,7 @@
  * @license GPL-3.0-only
  */
 
+import { DEMO_PACK_MAH } from "./drones";
 import { mockParams, type MockParam } from "./mock-param";
 import { BOAT_FLIGHT, ROVER_FLIGHT } from "./mock-params-flight";
 import { ROVER_TUNING } from "./mock-params-tuning";
@@ -55,6 +56,7 @@ export const ROVER_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mo
   ATC_TURN_MAX_G: 0.6,
 
   MODE_CH: 8,
+  RC8_OPTION: 0, // the mode switch
   MODE1: 0, // Manual
   MODE2: 4, // Hold
   MODE3: 3, // Steering
@@ -62,9 +64,7 @@ export const ROVER_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mo
   MODE5: 11, // RTL
   MODE6: 15, // Guided
 
-  BATT_CAPACITY: 10000,
-  BATT_CRT_VOLT: 10,
-
+  BATT_CAPACITY: DEMO_PACK_MAH.rover,
 
   AHRS_ORIENTATION: 0,
 

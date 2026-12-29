@@ -13,6 +13,9 @@
  */
 
 import type { UnifiedFlightMode } from "@/lib/protocol/types";
+import { useDroneManager } from "@/stores/drone-manager";
+import { useMissionStore } from "@/stores/mission-store";
+import { useUploadReceiptsStore } from "@/stores/upload-receipts-store";
 import type { MockProtocol } from "./mock-protocol";
 import type { Json } from "./mock-pilot-wire";
 
@@ -275,7 +278,7 @@ export class DemoVehicleDriver {
       w.owner = "fc_mode";
     }
 
-    const progress = f.missionProgress;
+    const progress = planProgress(p) ?? f.missionProgress;
     const state = f.armed && f.mode === "AUTO" ? "active" : this.held;
     w.mission =
       state && progress
@@ -284,6 +287,24 @@ export class DemoVehicleDriver {
 
     return (prev !== null && prev !== f.mode) || (wasArmed === true && !f.armed);
   }
+}
+
+/**
+ * The selected vehicle's waypoint counted as the plan it holds counts it, as
+ * the Overview and the map do: a speed change is an item of the mission, not a
+ * waypoint. Null while the open plan is not this vehicle's. The plan's receipt
+ * takes the same total, so the two still read as one plan.
+ */
+function planProgress(p: MockProtocol): { seq: number; total: number } | null {
+  const { selectedDroneId, drones } = useDroneManager.getState();
+  const { currentWaypoint, waypoints } = useMissionStore.getState();
+  if (!selectedDroneId || drones.get(selectedDroneId)?.protocol !== p || currentWaypoint === null) return null;
+  const { receipts, record } = useUploadReceiptsStore.getState();
+  const receipt = receipts[selectedDroneId]?.mission;
+  if (!receipt) return null;
+  const total = waypoints.length + (receipt.homeSlot ? 1 : 0);
+  if (receipt.total !== total) record("mission", { ...receipt, total });
+  return { seq: currentWaypoint + 1, total: waypoints.length };
 }
 
 /** The FC's numeric custom mode for `mode`, or null when its firmware has none. */

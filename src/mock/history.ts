@@ -17,6 +17,7 @@
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { FlightRecord } from "@/lib/types";
 import type { TelemetryRecording } from "@/lib/telemetry-recorder";
+import { resolveNodeId } from "@/stores/node-registry";
 import {
   SCENARIOS,
   DEMO_SITES,
@@ -37,13 +38,12 @@ import {
  * Bump this whenever the seeder output changes. The History page resets
  * demo records in IndexedDB and re-seeds when the stored version differs.
  */
-export const DEMO_SEED_VERSION = 4;
+export const DEMO_SEED_VERSION = 5;
 
-// The demo fleet's two flight-controller drones (the workstation + ground
-// station carry no flight history). Records are attributed to these ids so the
-// History tab stays consistent with the paired fleet.
+// The two demo drones with a flight history, by the node id a recorded flight
+// carries and a drone's own Logs tab filters by.
 const DRONE_NAMES = ["Alpha-01", "Bravo-02"];
-const DRONE_IDS = ["alpha-1", "bravo-2"];
+const DRONE_IDS = ["alpha-1", "bravo-2"].map(resolveNodeId);
 
 interface SeedPlanRow {
   suite: MockScenarioKind;

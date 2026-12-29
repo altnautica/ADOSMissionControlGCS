@@ -105,7 +105,18 @@ export function seedFocusedCapabilities(): void {
   }
   const perception = demoPerceptionFor(agent);
   if (!perception) return;
-  useAgentCapabilitiesStore
-    .getState()
-    .setCapabilities(getMockCapabilities("optical_flow", perception), devId);
+  useAgentCapabilitiesStore.getState().setCapabilities(getMockCapabilities("optical_flow", perception), devId);
+}
+
+/** Restamp the focused node's capability reading, as a node that keeps
+ * answering does. The reading itself stays, so live UI state is not reverted. */
+export function touchFocusedCapabilities(now: number): void {
+  useAgentCapabilitiesStore.setState((s) => {
+    const held = s.focusedDeviceId ? s.byDevice[s.focusedDeviceId] : undefined;
+    if (!s.focusedDeviceId || !held) return s;
+    return {
+      receivedAt: now,
+      byDevice: { ...s.byDevice, [s.focusedDeviceId]: { ...held, receivedAt: now } },
+    };
+  });
 }

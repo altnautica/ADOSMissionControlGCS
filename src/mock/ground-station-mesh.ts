@@ -108,7 +108,7 @@ export function demoRelayStatus(now: number): WfbRelayStatus {
 export const DEMO_PENDING_RELAY: PairingPendingRequest = {
   device_id: "relay-node-05",
   received_at_ms: 0,
-  remote_ip: "192.168.4.1",
+  remote_ip: "192.168.4.23",
 };
 
 /** The mesh methods the Mesh & RX surface calls. */

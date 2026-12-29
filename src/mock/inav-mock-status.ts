@@ -28,11 +28,9 @@ export function emitINavStatus(cbs: CallbackStore, { flying, armed, lat, lon, no
   for (const cb of cbs.navStatusCallbacks) cb(modeCycle[cycleIdx], stateCycle[cycleIdx], actionCycle[cycleIdx]);
   // Arming flags: iNav's word carries ONLY the reasons arming is disabled,
   // and its enum starts at ARMED = 1<<2 — bits 0 and 1 are undefined and
-  // the firmware never sets them. So "ready to arm" is the empty word.
-  // While disarmed, every ~30 s raise NOT_LEVEL (bit 8) so the pre-arm
-  // checks show a blocker; while armed the word carries ARMED | WAS_EVER_ARMED.
-  const flags = armed ? 0x0000000c
-    : Math.floor(now / 30000) % 2 === 0 ? 0x00000000 : 0x00000100;
+  // the firmware never sets them. So "ready to arm" is the empty word, which
+  // the parked, level demo plane reports; armed it carries ARMED | WAS_EVER_ARMED.
+  const flags = armed ? 0x0c : 0;
   for (const cb of cbs.armingFlagsCallbacks) cb(flags, null);
   // One simulated ADS-B aircraft orbiting 2 km east of the aircraft, as the
   // FC's ADS-B receiver reports it, so the TrafficPill shows a live contact.

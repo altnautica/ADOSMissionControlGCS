@@ -23,7 +23,6 @@ import { PX4Handler } from "@/lib/protocol/firmware/px4";
 import { betaflightHandler } from "@/lib/protocol/firmware/betaflight";
 import { inavHandler } from "@/lib/protocol/firmware/inav";
 import { ParamAbsentError } from "@/lib/protocol/mavlink-adapter/params";
-import { decodeBoardId } from "@/lib/protocol/handlers/info-handlers";
 import type { MockParam } from "./mock-param";
 import { ARDUSUB_MOCK_PARAMS, HELI_MOCK_PARAMS, MOCK_PARAMS } from "./mock-params";
 import { ARDUPLANE_MOCK_PARAMS, QUADPLANE_MOCK_PARAMS, TAILSITTER_MOCK_PARAMS, TILTROTOR_MOCK_PARAMS } from "./mock-params-plane";
@@ -257,6 +256,8 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   }
   releaseManualControl(): void { this._lastManualControl = null; }
   setRcChannelValues(channels: number[]): void { this._rcChannelValues = channels; }
+  /** The channels last received, for a switch the engine leaves where it is. */
+  get rcChannelValues(): readonly number[] { return this._rcChannelValues; }
 
   /** Last stick frame handed to this mock, or null if none. */
   getLastManualControl(): ManualControlSample | null { return this._lastManualControl; }
@@ -300,6 +301,8 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
     if (!p) throw new ParamAbsentError(name);
     return { name, value: p.value, type: p.type, index: Array.from(this.params.keys()).indexOf(fwName), count: this.params.size };
   }
+  /** A held value by the firmware's own name, for the engine's own readings. */
+  peekParameter(name: string): number | undefined { return this.params.get(name)?.value; }
   async setParameter(name: string, value: number): Promise<CommandResult> {
     const fwName = this.handler.mapParameterName(name);
     const held = this.params.get(fwName);
@@ -428,14 +431,16 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   stopMockTelemetryTick(): void { for (const t of this.tickTimers) clearInterval(t); this.tickTimers = []; }
   async requestMessage(messageId: number): Promise<CommandResult> {
     if (messageId === 148) {
-      // SpeedyBee F405 Wing: ArduPilot sends its board id in the upper 16 bits of
-      // board_version. The id is decoded and stored exactly as the adapter does.
-      const boardVersion = (1106 << 16) >>> 0;
-      const boardId = decodeBoardId(boardVersion, this._vehicleInfo.firmwareType);
+      // ArduPilot sends its board id in the upper 16 bits of board_version.
+      const { boardId } = this._vehicleInfo;
+      const boardVersion = ((boardId ?? 0) << 16) >>> 0;
       const hardwareUid = `ab${this._vehicleInfo.systemId.toString(16).padStart(2, "0")}00112233445566778899`;
+      // FIRMWARE_VERSION_TYPE_OFFICIAL in the low byte, below major, minor and patch.
+      const [major, minor, patch] = (/\d+\.\d+\.\d+/.exec(this._vehicleInfo.firmwareVersionString)?.[0] ?? "0.0.0").split(".").map(Number);
+      const flightSwVersion = ((major << 24) | (minor << 16) | (patch << 8) | 0xff) >>> 0;
       setTimeout(() => {
-        this._vehicleInfo = { ...this._vehicleInfo, boardId, hardwareUid };
-        this.emitAutopilotVersion({ capabilities: 0xFF, flightSwVersion: 0x04050007, middlewareSwVersion: 0, osSwVersion: 0, boardVersion, boardId, hardwareUid });
+        this._vehicleInfo = { ...this._vehicleInfo, hardwareUid };
+        this.emitAutopilotVersion({ capabilities: 0xFF, flightSwVersion, middlewareSwVersion: 0, osSwVersion: 0, boardVersion, boardId, hardwareUid });
       }, 0);
     }
     return ok("Message requested");

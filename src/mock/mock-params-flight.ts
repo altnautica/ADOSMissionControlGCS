@@ -208,9 +208,9 @@ export const PX4_FLIGHT: Values = {
 
   PWM_MAIN_REV: 0,
   PWM_AUX_REV: 0,
-  UAVCAN_ENABLE: 0,
+  UAVCAN_ENABLE: 2, // Sensors, automatic
 
-  UXRCE_DDS_CFG: 102, // TELEM2
+  UXRCE_DDS_CFG: 103, // TELEM3
   UXRCE_DDS_DOM_ID: 0,
   UXRCE_DDS_NS_IDX: -1,
   UXRCE_DDS_KEY: 1,

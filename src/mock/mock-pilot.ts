@@ -59,6 +59,7 @@ import {
   type DemoRouteCheckState,
 } from "./mock-pilot-confined";
 import { DemoVehicleDriver } from "./mock-pilot-vehicle";
+import { demoReadiness } from "./mock-pilot-readiness";
 import { noRcReadiness, noRcRefusal, rcReceiverRefusal } from "./mock-pilot-no-rc";
 import { DemoLiftoff } from "./mock-pilot-liftoff";
 
@@ -166,6 +167,7 @@ export class MockPilot {
     this.framesFrozen = false;
     this.resumedSearch = false;
     const device = deviceIdFromNodeId(droneId) ?? droneId;
+    this.wire.readiness = demoReadiness(device);
     const cfg = DEMO_DRONES.find((d) => d.id === device);
     this.driver.reset(cfg ? { lat: cfg.homeLat, lon: cfg.homeLon } : null);
     setPilotSender((f) => this.receive(f), droneId);

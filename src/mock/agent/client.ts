@@ -27,12 +27,14 @@ import type {
   CameraLegInput,
   RosterCamera,
 } from "@/lib/agent/camera-roster-types";
+import { parseNodeProfile } from "@/lib/nodes/node-profile";
 import { delay, jitter, startTime } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
 import { MockAgentClientConfig } from "./client-config";
-import { MOCK_PERIPHERALS } from "./peripherals";
+import { getMockConfig, mockConfigDeviceId, mockConfigNodeNames } from "./config";
+import { mockPeripheralsFor } from "./peripherals";
 import { getMockCapabilities } from "./capabilities";
-import { getMockCameraRoster } from "./cameras";
+import { getMockCameraRoster, getMockCameras } from "./cameras";
 import { currentMockLogs, setMockLogOverride } from "./logs";
 import { buildMockBatteryHealth } from "./battery";
 import { MockLoggingService } from "./logging";
@@ -139,10 +141,10 @@ export class MockAgentClient extends MockAgentClientConfig {
 
   /** Live camera roster + the encoder's primary/secondary assignments, so the
    * demo cockpit stream switcher + the LcdCameraSwitch panel resolve cameras
-   * without hardware. Derived from the same mock capability roster. */
+   * without hardware. Derived from the focused node's own capabilities. */
   async listCameras() {
     await delay(50);
-    const cameras = getMockCapabilities().cameras.map((c) => ({
+    const cameras = getMockCameras().map((c) => ({
       name: c.name,
       type: c.type,
       device_path: c.device ?? c.name,
@@ -295,12 +297,17 @@ export class MockAgentClient extends MockAgentClientConfig {
 
   async getPeripherals(): Promise<PeripheralInfo[]> {
     await delay(60);
-    return MOCK_PERIPHERALS.map((p) => ({ ...p }));
+    return this.peripherals();
   }
 
   async scanPeripherals(): Promise<PeripheralInfo[]> {
     await delay(800);
-    return MOCK_PERIPHERALS.map((p) => ({ ...p }));
+    return this.peripherals();
+  }
+
+  private peripherals(): PeripheralInfo[] {
+    const { profile } = getMockConfig().agent as { profile: string };
+    return mockPeripheralsFor(parseNodeProfile(profile));
   }
 
   // ── Pairing ──────────────────────────────────────────────
@@ -360,8 +367,11 @@ export class MockAgentClient extends MockAgentClientConfig {
 
   async getSetupStatus(): Promise<SetupStatus> {
     await delay(40);
+    const { profile } = getMockConfig().agent as { profile: string };
     return buildMockSetupStatus({
-      profile: this._mockProfile,
+      deviceId: mockConfigDeviceId() ?? "demo-0001",
+      ...mockConfigNodeNames(),
+      profile: profile === "ground_station" ? "ground_station" : this._mockProfile,
       groundRole: this._mockGroundRole,
       profileConfirmed: this._mockProfileConfirmed,
     });

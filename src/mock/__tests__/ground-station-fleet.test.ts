@@ -30,6 +30,7 @@ import {
 import { setDemoFleetStation } from "@/lib/api/ground-station/fleet-request";
 import { createDemoFleetStation, DEMO_FLEET_STATION_ID } from "@/mock/ground-station-fleet";
 import { seedDemoNodes } from "@/mock/engine-seed";
+import { buildDemoStatus, DEMO_AGENTS } from "@/mock/demo-seed/fleet";
 import { DEMO_GROUND_STATION } from "@/mock/drones";
 import { fleetContext } from "@/stores/ground-station/fleet-members-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -73,8 +74,15 @@ describe("the demo fleet", () => {
     expect(members[2].video).toMatchObject({ grid_path: "d03-grid", main_path: "d03-main", main_kbps: null });
   });
 
-  it("is carried by one of the two stations only", async () => {
-    await expect(getFleetMembers(fleetContext(DEMO_GROUND_STATION.deviceId)!)).rejects.toMatchObject({ status: 404 });
+  it("is carried by one station; the other answers with an empty fleet", async () => {
+    const { members, summary, hotspots } = await getFleetMembers(fleetContext(DEMO_GROUND_STATION.deviceId)!);
+    expect(members).toEqual([]);
+    expect(summary).toMatchObject({ drones: 0, wifi: 0, rtl: 0 });
+    expect(hotspots.every((h) => h.stations === 0)).toBe(true);
+    const peers = (id: string) =>
+      buildDemoStatus(DEMO_AGENTS.find((a) => a.deviceId === id)!, 0, Date.now()).linkedPeers?.map((p) => p.deviceId);
+    expect(peers(DEMO_GROUND_STATION.deviceId)).toEqual([]);
+    expect(peers(DEMO_FLEET_STATION_ID)).toEqual(["alpha-1"]);
   });
 
   it("gives a fifth focus the place of the oldest, which stays refused until it lets go", async () => {

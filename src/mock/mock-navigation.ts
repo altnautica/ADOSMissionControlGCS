@@ -20,6 +20,8 @@
  */
 
 import type { InlinePluginModule } from "@/lib/plugins/inline-host-types";
+import { mockConfigDeviceId } from "./agent/config";
+import { demoFc, focusedFcFirmware } from "./agent/focused-vehicle";
 import { jitter } from "./agent/utils";
 
 /** Heartbeat cadence the panel refreshes its health snapshot at. */
@@ -105,6 +107,7 @@ const AVAILABLE_ESTIMATORS = ["external_nav", "off", "optical_flow", "optical_fl
 export function getMockNavigationHealth(): NavigationHealth {
   const flowQuality = Math.round(jitter(186, 10));
   const distanceM = Math.round(jitter(1.25, 0.04) * 100) / 100;
+  const firmware = focusedFcFirmware();
   return {
     opticalFlowSupported: true,
     rangefinderTopology: "companion",
@@ -114,7 +117,10 @@ export function getMockNavigationHealth(): NavigationHealth {
     flowDistanceM: distanceM,
     companionState: "active",
     mode: "optical_flow",
-    availableEstimators: [...AVAILABLE_ESTIMATORS],
+    // Only ArduPilot takes an external pose.
+    availableEstimators: AVAILABLE_ESTIMATORS.filter(
+      (id) => id !== "external_nav" || firmware === null || firmware === "ardupilot",
+    ),
     estimatorState: "converged",
     flowScaleSource: "rangefinder",
     imuSource: "mavlink-raw-imu",
@@ -159,18 +165,20 @@ export interface NavigationState {
 }
 
 /** `plugin.navigation.state` for the demo's optical-flow run: no external pose or obstacle
- * feed, so those fields are null, and no GPS (the reason to fly on flow). The
- * EKF source set is the flow set the operator switched to. */
+ * feed, so those fields are null, and the GPS fix the focused vehicle reports.
+ * The EKF source set is the flow set the operator switched to; only ArduPilot
+ * has source sets. */
 export function getMockNavigationState(): NavigationState {
+  const firmware = focusedFcFirmware();
   return {
     mode: "optical_flow",
-    active_set: 2,
+    active_set: firmware === null || firmware === "ardupilot" ? 2 : null,
     extnav_health: null,
     odom_rate_hz: null,
     last_reset_counter: null,
     obstacle_rate_hz: null,
     min_obstacle_m: null,
-    gps_fix: 0,
+    gps_fix: demoFc(mockConfigDeviceId())?.gps?.fixType ?? 0,
   };
 }
 

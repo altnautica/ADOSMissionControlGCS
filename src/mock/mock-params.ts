@@ -48,6 +48,7 @@ export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockPara
   PSC_NE_VEL_D: 0,
 
   RC_SPEED: 50,
+  RC_FS_TIMEOUT: 1,
 
   FS_THR_ENABLE: 1,
   FS_THR_VALUE: 975,
@@ -149,6 +150,12 @@ export const MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...mockPara
  * instead of motors, so it has no MOT_ one. */
 export const HELI_MOCK_PARAMS: MockParam[] = [...MOCK_PARAMS.filter((p) => !p.name.startsWith("MOT_")), ...mockParams({
   FRAME_CLASS: 6, // Heli
+  // Swashplate servos and tail on 1 to 4, centred; the rotor speed output on 8.
+  SERVO1_TRIM: 1500,
+  SERVO2_TRIM: 1500,
+  SERVO3_TRIM: 1500,
+  SERVO4_TRIM: 1500,
+  SERVO8_FUNCTION: 31, // HeliRSC
 
   H_SW_TYPE: 3,
   H_COL_MIN: 1250,
@@ -190,6 +197,11 @@ export const ARDUSUB_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...
   ...SUB_FLIGHT,
   ...SUB_TUNING,
   BATT_FS_CRT_ACT: 3, // Surface
+  // A thruster turns both ways, so it rests in the middle.
+  SERVO1_TRIM: 1500,
+  SERVO2_TRIM: 1500,
+  SERVO3_TRIM: 1500,
+  SERVO4_TRIM: 1500,
   ATC_RAT_RLL_P: 0.135,
   ATC_RAT_RLL_I: 0.135,
   ATC_RAT_RLL_D: 0.0036,
@@ -298,14 +310,16 @@ export const ARDUSUB_MOCK_PARAMS: MockParam[] = [...ARDUPILOT_COMMON_PARAMS, ...
   LOIT_ACC_MAX_M: 2.5,
   LOIT_BRK_ACC_M: 2.5,
 
-  FLTMODE1: 0, // STABILIZE
-  FLTMODE2: 2, // ALT_HOLD
-  FLTMODE3: 5, // LOITER
-  FLTMODE4: 3, // AUTO
-  FLTMODE5: 6, // RTL
-  FLTMODE6: 9, // LAND
+  FLTMODE1: 19, // Manual
+  FLTMODE2: 0, // Stabilize
+  FLTMODE3: 2, // AltHold
+  FLTMODE4: 16, // PosHold
+  FLTMODE5: 3, // Auto
+  FLTMODE6: 9, // Surface
   FLTMODE_CH: 5,
 
+  // The water's surface is above it: a floor, the circle and the zones, no ceiling.
+  FENCE_TYPE: 14,
   FENCE_ALT_MAX: 100, // meters
   FENCE_ALT_MIN: -10,
 

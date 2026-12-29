@@ -28,19 +28,24 @@ import { seedGroundStationLanes } from "./ground-station-lanes";
 import { INITIAL_MESH } from "@/stores/ground-station/initial-state";
 import { useDroneManager } from "@/stores/drone-manager";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
-import { DEMO_GROUND_STATION_DIRECT } from "@/mock/drones";
+import { DEMO_GROUND_STATION, DEMO_GROUND_STATION_DIRECT } from "@/mock/drones";
+import { DEMO_RADIO_PEER, MOCK_GS_RADIO } from "@/mock/agent/radio";
+import { mockWifiClient } from "@/mock/agent/wifi";
+import { demoHotspotSlots } from "@/mock/ground-station-fleet";
 import type { GroundStationRole } from "@/lib/api/ground-station/types";
 
-/** The role of the demo ground station in focus: the direct-role station when
- * it is selected, else the receiver. The demo shares one mesh client and one
+/** The demo ground station in focus: the direct-role station when it is
+ * selected, else the receiver. The demo shares one mesh client and one
  * ground-station store, so the seed follows the focused station. */
-function focusedDemoRole(): GroundStationRole {
-  const sel = useDroneManager.getState().selectedDroneId;
-  const dev = sel ? (deviceIdFromNodeId(sel) ?? sel) : null;
-  return dev === DEMO_GROUND_STATION_DIRECT.deviceId ? DEMO_GROUND_STATION_DIRECT.role : DEMO_GS_ROLE;
+function focusedStation(): { deviceId: string; role: GroundStationRole } {
+  const dev = deviceIdFromNodeId(useDroneManager.getState().selectedDroneId);
+  return dev === DEMO_GROUND_STATION_DIRECT.deviceId
+    ? DEMO_GROUND_STATION_DIRECT
+    : { deviceId: DEMO_GROUND_STATION.deviceId, role: DEMO_GS_ROLE };
 }
 
-function demoApRadio(id: string, iface: string, channel: number, clients: string[]): ApRadio {
+/** One hotspot radio with the drones its station's fleet has on it. */
+function demoApRadio(stationId: string, id: string, iface: string, channel: number): ApRadio {
   return {
     id,
     match: "",
@@ -52,38 +57,31 @@ function demoApRadio(id: string, iface: string, channel: number, clients: string
     max_stations: 13,
     up: true,
     error: null,
-    clients,
+    clients: demoHotspotSlots(stationId, id).map((slot) => `02:00:5e:10:20:${slot.toString(16).padStart(2, "0")}`),
   };
 }
 
-const DEMO_AP_CLIENT = "02:00:5e:10:20:30";
-
-/** The demo ground station's access point, on two adapters. */
-const DEMO_AP: ApView = {
-  enabled: true,
-  running: true,
-  ssid: DEMO_HOTSPOT_SSID,
-  gateway: "192.168.4.1",
-  connected_clients: [DEMO_AP_CLIENT],
-  radios: [demoApRadio("a", "wlan1", 36, [DEMO_AP_CLIENT]), demoApRadio("b", "wlan2", 149, [])],
-  client_uplink_active: false,
-  standing_down: false,
-  standdown_reason: "not_single_radio",
-  pending: null,
-  warnings: [],
-  wifi_phy_count: 2,
-};
+/** A demo ground station's access point, on two adapters. */
+function demoAp(stationId: string): ApView {
+  const radios = [demoApRadio(stationId, "a", "wlan1", 36), demoApRadio(stationId, "b", "wlan2", 149)];
+  return {
+    enabled: true,
+    running: true,
+    ssid: DEMO_HOTSPOT_SSID,
+    gateway: "192.168.4.1",
+    connected_clients: radios.flatMap((r) => r.clients ?? []),
+    radios,
+    client_uplink_active: false,
+    standing_down: false,
+    standdown_reason: "not_single_radio",
+    pending: null,
+    warnings: [],
+    wifi_phy_count: 2,
+  };
+}
 
 /** Its uplinks beside the access point. */
-const DEMO_NETWORK: NetworkStatus = {
-  ap: DEMO_AP,
-  wifi_client: {
-    available: true,
-    connected: false,
-    ssid: null,
-    rssi_dbm: null,
-    ip: null,
-  },
+const DEMO_UPLINKS: Omit<NetworkStatus, "ap" | "wifi_client"> = {
   ethernet: {
     available: true,
     link: true,
@@ -110,6 +108,18 @@ const DEMO_NETWORK: NetworkStatus = {
   priority: ["ethernet", "wifi", "modem"],
   share_uplink: false,
 };
+
+function demoNetwork(stationId: string): NetworkStatus {
+  return { ...DEMO_UPLINKS, ap: demoAp(stationId), wifi_client: mockWifiClient() };
+}
+
+/** Bring the focused station's network in line with its fleet and its Wi-Fi
+ * page, once one of them changed. */
+export function refreshStationNetwork(stationId: string): void {
+  const network = demoNetwork(stationId);
+  if (JSON.stringify(network) === JSON.stringify(useGroundStationStore.getState().network)) return;
+  useGroundStationStore.setState({ ap: network.ap, network });
+}
 
 /** Phone receivers waiting for approval on the demo ground station. The expiry
  * is a far-future constant: the demo has no agent to lapse it. */
@@ -139,8 +149,9 @@ export const DEMO_PHONE_INVITES: readonly PhoneInvite[] = [
  * slices are tagged with that client's origin (`meshFor`) so the surface
  * reads them as this node's own. */
 export function seedGroundStationStore(): void {
-  const role = focusedDemoRole();
+  const { deviceId, role } = focusedStation();
   const receiver = role === "receiver";
+  const network = demoNetwork(deviceId);
   demoGroundStationMesh.reset(role);
   setDemoMeshApi(demoGroundStationMesh as unknown as GroundStationApi);
   demoGroundStationPair.reset();
@@ -148,7 +159,7 @@ export function seedGroundStationStore(): void {
   demoGroundStationUplink.reset();
   setDemoFleetNetworks((baseUrl) => ({
     baseUrl,
-    getNetwork: async () => DEMO_NETWORK,
+    getNetwork: async () => demoNetwork(baseUrl.replace("mock://", "")),
     getFleetRouter: async () => demoRouterAt(baseUrl).view(),
     setFleetRouter: async (update) => demoRouterAt(baseUrl).put(update),
   }));
@@ -156,7 +167,7 @@ export function seedGroundStationStore(): void {
   useGroundStationStore.setState({
     meshFor: DEMO_MESH_BASE_URL,
     status: {
-      paired_drone: "alpha-1",
+      paired_drone: deviceId === DEMO_GROUND_STATION_DIRECT.deviceId ? DEMO_RADIO_PEER : null,
       profile: "ground_station",
       uplink_active: "ethernet",
       // The demo pair is healthy: its key was never re-armed.
@@ -164,16 +175,16 @@ export function seedGroundStationStore(): void {
     },
     statusFetchedAt: Date.now(),
     linkHealth: {
-      rssi_dbm: -58,
-      bitrate_mbps: 18.5,
-      fec_rec: 1240,
-      fec_lost: 9,
-      channel: 149,
+      rssi_dbm: MOCK_GS_RADIO.rssiDbm,
+      bitrate_mbps: (MOCK_GS_RADIO.bitrateKbps ?? 0) / 1000,
+      fec_rec: MOCK_GS_RADIO.fecRecovered ?? 0,
+      fec_lost: MOCK_GS_RADIO.fecLost ?? 0,
+      channel: MOCK_GS_RADIO.channel,
     },
     // WiFi access point + full uplink matrix (WiFi client / Ethernet / 4G) for
     // the Network tab's per-uplink sections.
-    ap: DEMO_AP,
-    network: DEMO_NETWORK,
+    ap: network.ap,
+    network,
     modem: {
       enabled: false,
       apn: "internet",

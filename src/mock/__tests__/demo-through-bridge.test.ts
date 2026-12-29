@@ -43,7 +43,8 @@ function flyTick(protocol: MockProtocol, lat: number) {
       gps: { timestamp: now, fixType: 3, satellites: 15, hdop: 0.9, lat, lon: 77.6, alt: 960 },
     },
     pos: { lat, lon: 77.6, alt: 40, heading: 90 },
-    roll: 4, pitch: -2, headingDelta: 1, battery: 81, speed: 8, climbRate: 0,
+    attitude: { roll: 4, pitch: -2, heading: 90, rollRate: 0, pitchRate: 0, yawRate: 0 },
+    battery: 81, speed: 8, climbRate: 0,
     pathIndex: 0, currentWaypointIdx: 0, missionSeq: 1, pathProgress: 0.5, segmentDistances: [100],
     statusMessageTick: 0, rcChannels: Array(16).fill(1500),
   });
@@ -88,7 +89,10 @@ describe("demo telemetry through the drone-manager bridge", () => {
     expect(shown.navMode).not.toBeNull();
     expect(shown.adsbVehicles.map((v) => v.callsign)).toEqual(["DEMO01"]);
     // The disarmed drone's own record holds its own word.
-    expect(useTelemetryStore.getState().byDrone.get("demo-a")?.status.armingFlags).not.toBe(0x0c);
+    // The parked, level plane has nothing against arming, and its one motor stands still.
+    const parked = useTelemetryStore.getState().byDrone.get("demo-a")!;
+    expect(parked.status.armingFlags).toBe(0);
+    expect(parked.rings.servoOutput.latest()?.servos).toEqual([1000, 0, 0, 0, 0, 0, 0, 0]);
 
     a.stopMockTelemetryTick();
     b.stopMockTelemetryTick();

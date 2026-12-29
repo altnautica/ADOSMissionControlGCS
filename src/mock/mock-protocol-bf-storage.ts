@@ -11,6 +11,7 @@ import type { CommandResult, MspOsdConfig, MspOsdGeneralConfig } from "@/lib/pro
 import type { BfProfileKind, BfProfiles, BfVtxTable, MspVtxTableBand, MspVtxTablePowerLevel } from "@/lib/protocol/types/betaflight";
 import type { SdCardSummary } from "@/lib/protocol/msp/msp-blackbox";
 import type { DisplayPortOp } from "@/lib/protocol/msp/decoders/config/displayport";
+import { DEMO_DRONES, demoPackVoltage } from "./drones";
 
 /** Demo VTX table: a four-level SmartAudio power table. */
 const DEMO_VTX_POWER_LEVELS: MspVtxTablePowerLevel[] = [
@@ -126,24 +127,22 @@ export class MockBfStorage {
 }
 
 /**
- * Push a demo DisplayPort OSD frame now and every 500 ms, as an FC streaming
- * its OSD does. Returns the interval so the owner can stop it.
+ * Push the demo board's DisplayPort OSD frame now and every 500 ms, as an FC
+ * streaming its OSD does: the drone on the ground at home, on its own pack.
+ * Returns the interval so the owner can stop it.
  */
 export function startMockDisplayPort(cb: (op: DisplayPortOp) => void): ReturnType<typeof setInterval> {
-  let t = 0;
+  const charge = DEMO_DRONES.find((d) => d.firmware === "betaflight")?.batteryStart ?? 100;
   const write = (row: number, col: number, text: string) =>
     cb({ kind: "writeString", row, col, attr: 0, fontPage: 0, blink: false, text });
   const emit = () => {
-    t++;
-    const alt = 100 + (t % 25);
-    const batt = (16.8 - (t % 60) * 0.02).toFixed(1);
     cb({ kind: "clear" });
     write(1, 8, "ADOS DEMO OSD");
-    write(4, 2, `ALT ${alt}m`);
-    write(4, 20, "SPD 12m/s");
-    write(6, 2, `BAT ${batt}V`);
+    write(4, 2, "ALT 0m");
+    write(4, 20, "SPD 0m/s");
+    write(6, 2, `BAT ${demoPackVoltage(charge).toFixed(1)}V`);
     write(6, 20, "SAT 17");
-    write(14, 9, "RTH 0.42km");
+    write(14, 9, "HOME 0m");
     cb({ kind: "draw" });
   };
   emit();

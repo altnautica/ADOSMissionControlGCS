@@ -37,7 +37,6 @@ import { getMockConfig } from "./agent/config";
 import {
   BEACON_SLOTS,
   CFG_BY_DEVICE_ID,
-  DISARMED_SLOT,
   EMERGENCY_SLOT,
   NO_GPS_SLOT,
   OFFLINE_SLOT,
@@ -174,6 +173,12 @@ function nedVelocity(pos: PositionData): { vx: number; vy: number; vz: number | 
   };
 }
 
+/** Whether a drone is armed, by its own flight controller. */
+function isArmed(deviceId: string): boolean {
+  const fc = useNodeRegistryStore.getState().getEntry(resolveNodeId(deviceId))?.fc;
+  return fc ? fc.armState === "armed" : CFG_BY_DEVICE_ID.get(deviceId)?.status === "in_mission";
+}
+
 /** One beaconing slot's wire row. Conditions are fixed by slot number (see
  * `swarm-fleet.ts`), not derived from `position`, so the exception set is
  * identical on every load regardless of where the simulation has flown. */
@@ -182,17 +187,16 @@ function buildNeighborRow(
   position: PositionData,
   nowMs: number,
   mode: SwarmCommandMode,
+  armed: boolean,
 ): Record<string, unknown> {
   const { slot, deviceId } = entry;
-  const armed = slot !== DISARMED_SLOT;
-  const emergency = slot === EMERGENCY_SLOT;
+  const emergency = armed && slot === EMERGENCY_SLOT;
   const gpsOk = slot !== NO_GPS_SLOT;
   // Guided reflects the FC's own mode, not the arbitration precedence below —
   // an armed, commanded member flies GUIDED whenever the operator has picked
   // anything but hold.
   const guided = armed && mode !== "hold";
-  const modePrecedence =
-    slot === EMERGENCY_SLOT ? "hard-separation" : slot === DISARMED_SLOT ? "hold" : mode;
+  const modePrecedence = emergency ? "hard-separation" : armed ? mode : "hold";
   const ageMs = slot === OFFLINE_SLOT ? 4200 : 120 + ((slot * 37) % 300);
   const rssiDbm = WEAK_RSSI_BY_SLOT[slot] ?? -45 - ((slot * 7) % 26);
   const { vx, vy, vz } = nedVelocity(position);
@@ -255,9 +259,12 @@ export function demoSwarmNeighborsPayload(nowMs: number): Record<string, unknown
     typeof swarm.default_spacing === "number" ? swarm.default_spacing : 25;
 
   const positions = resolvePositions(mode, formation, spacingM);
-  const neighbors = BEACON_SLOTS.map((slot) =>
-    buildNeighborRow(slot, positions.get(slot.slot)!, nowMs, mode),
-  );
+  const neighbors = BEACON_SLOTS.map((slot) => {
+    const armed = isArmed(slot.deviceId);
+    // A disarmed drone stays where it stands; the swarm moves only armed ones.
+    const position = armed ? positions.get(slot.slot)! : livePosition(slot.deviceId);
+    return buildNeighborRow(slot, position, nowMs, mode, armed);
+  });
 
   cumulativeBeaconsRx += BEACON_SLOTS.length;
   cumulativeStaleDropped += 1; // the OFFLINE_SLOT beacon is stale every call

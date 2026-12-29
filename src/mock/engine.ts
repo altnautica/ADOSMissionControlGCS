@@ -10,7 +10,7 @@
  * depend on getSelectedProtocol() returning a real protocol.
  */
 
-import { DEMO_DRONES, isSurfaceVehicle, type DemoDroneConfig } from "./drones";
+import { DEMO_DRONES, DEMO_PACK_CELLS, demoPackUsedMah, demoPackVoltage, isSurfaceVehicle, type DemoDroneConfig } from "./drones";
 import { FLIGHT_PATHS, interpolatePath } from "./flight-paths";
 import { generateAlert } from "./alerts";
 import { MockProtocol } from "./mock-protocol";
@@ -19,6 +19,8 @@ import { createDemoProtocol, type DemoProtocol } from "./engine-protocol";
 import { MockTransport } from "./mock-transport";
 import { BOOT_MESSAGES } from "./status-messages";
 import { emitSelectedDroneTelemetry } from "./engine-telemetry";
+import { cruisePitch, stepAttitude, type DemoAttitude } from "./engine-attitude";
+import { withModeSwitch } from "./engine-rc";
 import { tickGroundedDrone } from "./engine-grounded";
 import { seedDemoNodes } from "./engine-seed";
 import { DemoMissionLoader, holdsHomeSlot, missionSeqForTarget, pathMissionItems } from "./engine-mission";
@@ -51,13 +53,8 @@ interface DroneSimState {
   bootMessageIndex: number;
   statusMessageTick: number;
   segmentDistances: number[];
-  loopStartTick: number;
-  loopMaxAlt: number;
-  loopMaxSpeed: number;
-  loopDistance: number;
-  loopBatteryStart: number;
-  loopTrail: [number, number][];
-  loopCount: number;
+  /** How it is turned, banked and pitched; null until its first tick in the air. */
+  attitude: DemoAttitude | null;
   /** Whether an iNav mock's self-driven telemetry tick is currently running.
    * The tick emits the mock's own parked-or-drifting position, which would
    * fight the loop this engine flies it on in the registry, so it runs only
@@ -121,9 +118,7 @@ class MockFlightEngine {
         protocol,
         transport: new MockTransport(),
         bootMessageIndex: 0, statusMessageTick: 0, segmentDistances,
-        loopStartTick: 0, loopMaxAlt: 0, loopMaxSpeed: 0, loopDistance: 0,
-        loopBatteryStart: cfg.batteryStart, loopTrail: [], loopCount: 0,
-        inavTicking: false, missionSeqs, missionTotal, offPath: null,
+        inavTicking: false, missionSeqs, missionTotal, offPath: null, attitude: null,
       };
     });
   }
@@ -251,15 +246,12 @@ class MockFlightEngine {
     const selectedId = useDroneManager.getState().selectedDroneId;
     const now = Date.now();
 
-    // A newly selected flying drone's onboard mission goes into the planner
-    // through the download an operator runs (see engine-mission).
-    const selectedFlying = this.states.find(
+    // A newly selected drone's onboard mission goes into the planner through
+    // the download an operator runs (see engine-mission).
+    const selected = this.states.find(
       (s) => s.config.pathIndex >= 0 && nid(s.config.id) === selectedId,
-    )?.protocol;
-    void this.missionLoader.onSelection(
-      selectedId,
-      selectedFlying instanceof MockProtocol ? selectedFlying : null,
     );
+    void this.missionLoader.onSelection(selectedId, selected?.protocol ?? null);
 
     for (const state of this.states) {
       state.tickCount++;
@@ -301,11 +293,20 @@ class MockFlightEngine {
         continue;
       }
 
-      const wp = path[state.currentWaypointIdx];
-      const nextIdx = (state.currentWaypointIdx + 1) % path.length;
-      const nextWp = path[nextIdx];
-      const segmentDist = state.segmentDistances[state.currentWaypointIdx] ?? 0;
       const phase = flight ? demoFlightPhase(flight.mode) : "path";
+      const seconds = this.tickRate / 1000;
+      if (phase === "path") {
+        // Along the loop by the distance flown, past as many points as it covers.
+        const legM = (): number => state.segmentDistances[state.currentWaypointIdx];
+        let flownM = state.pathProgress * legM() + path[state.currentWaypointIdx].speed * seconds;
+        while (flownM >= legM()) {
+          flownM -= legM();
+          state.currentWaypointIdx = (state.currentWaypointIdx + 1) % path.length;
+        }
+        state.pathProgress = flownM / legM();
+      }
+      const wp = path[state.currentWaypointIdx];
+      const nextWp = path[(state.currentWaypointIdx + 1) % path.length];
 
       let pos: DemoFix;
       let speed = 0;
@@ -313,38 +314,17 @@ class MockFlightEngine {
       let arrivedHome = false;
       if (phase === "path") {
         state.offPath = null;
-        const stepDist = (wp.speed * this.tickRate) / 1000;
-        const progressStep = segmentDist > 0 ? stepDist / segmentDist : 0.01;
-        state.pathProgress += progressStep;
-
-        if (state.pathProgress >= 1) {
-          state.pathProgress = 0;
-
-          if (nextIdx === 0 && state.currentWaypointIdx > 0) {
-            // The curated seed in mock/history.ts is the demo History tab; the
-            // loop writes no flight records of its own.
-            state.loopCount++;
-            state.loopStartTick = state.tickCount;
-            state.loopMaxAlt = 0; state.loopMaxSpeed = 0; state.loopDistance = 0;
-            state.loopBatteryStart = state.battery; state.loopTrail = [];
-          }
-
-          state.loopDistance += state.segmentDistances[state.currentWaypointIdx] ?? 0;
-          state.currentWaypointIdx = nextIdx;
-        }
-
         pos = interpolatePath(wp, nextWp, state.pathProgress);
         speed = wp.speed;
         // Climb in m/s: the segment's height change over the time it takes to
         // fly at the waypoint's speed.
-        climbRate = segmentDist > 0 ? ((nextWp.alt - wp.alt) * wp.speed) / segmentDist : 0;
-        if (wp.speed > state.loopMaxSpeed) state.loopMaxSpeed = wp.speed;
+        climbRate = ((nextWp.alt - wp.alt) * wp.speed) / state.segmentDistances[state.currentWaypointIdx];
       } else {
         // Off the loop: hold where the vehicle is, or fly home. The loop
         // progress stays put, so AUTO carries on from the item it was on.
         const here = state.offPath ?? interpolatePath(wp, nextWp, state.pathProgress);
         if (phase === "return") {
-          const step = stepHome(here, path[0], (RETURN_SPEED_MPS * this.tickRate) / 1000);
+          const step = stepHome(here, path[0], RETURN_SPEED_MPS * seconds);
           state.offPath = step.fix;
           arrivedHome = step.arrived;
           speed = arrivedHome ? 0 : RETURN_SPEED_MPS;
@@ -356,28 +336,24 @@ class MockFlightEngine {
       const missionSeq = state.missionSeqs[(state.currentWaypointIdx + 1) % path.length];
       if (flight) flight.missionProgress = { seq: missionSeq, total: state.missionTotal };
 
-      if (pos.alt > state.loopMaxAlt) state.loopMaxAlt = pos.alt;
-      if (state.tickCount % 10 === 0) { state.loopTrail.push([pos.lat, pos.lon]); }
-
+      // A receiver's fix wanders; the position the vehicle estimates does not.
       const jitterLat = (Math.random() - 0.5) * 0.00002;
       const jitterLon = (Math.random() - 0.5) * 0.00002;
       state.battery = Math.max(5, state.battery - (0.044 * this.tickRate) / 1000);
 
-      const prevHeading =
-        registry.getEntry(nid(cfg.id))?.fc.position?.heading ?? pos.heading;
-      const headingDelta = pos.heading - prevHeading;
       // A vehicle on the ground or the water stays level and has no airspeed.
       const surface = isSurfaceVehicle(cfg.firmware);
-      const maxRoll = surface ? 5 : 30;
-      const roll = Math.max(-maxRoll, Math.min(maxRoll, headingDelta * 0.5));
-      const climbSign = phase === "path" ? Math.sign(nextWp.alt - wp.alt) : 0;
-      const pitch = surface || phase === "hold" ? 0 : climbSign > 0 ? -5 : climbSign < 0 ? 5 : -2;
+      const attitude = stepAttitude(state.attitude, {
+        course: pos.heading, bank: surface ? 5 : 25,
+        pitch: surface || phase === "hold" ? 0 : cruisePitch(cfg.firmware, climbRate),
+      }, seconds);
+      state.attitude = attitude;
 
       const droneUpdate: Partial<FleetDrone> = {
         lastHeartbeat: now,
         position: {
-          timestamp: now, lat: pos.lat + jitterLat, lon: pos.lon + jitterLon,
-          alt: DEMO_SITE_ELEVATION_M + pos.alt, relativeAlt: pos.alt, heading: pos.heading,
+          timestamp: now, lat: pos.lat, lon: pos.lon,
+          alt: DEMO_SITE_ELEVATION_M + pos.alt, relativeAlt: pos.alt, heading: attitude.heading,
           groundSpeed: speed, airSpeed: surface ? 0 : speed * 1.05,
           climbRate,
           // Velocity along the course, NED: the track the drone is flying.
@@ -386,13 +362,14 @@ class MockFlightEngine {
           vd: -climbRate,
         },
         battery: (() => {
-          const cellBase = (22.2 * (state.battery / 100)) / 6;
+          const voltage = demoPackVoltage(state.battery);
           return {
-            timestamp: now, voltage: 22.2 * (state.battery / 100),
-            current: 10 + Math.random() * 5, remaining: state.battery,
-            consumed: (100 - state.battery) * 22, temperature: 32 + Math.random() * 8,
-            cellVoltages: Array.from({ length: 6 }, (_, i) =>
-              cellBase + (i === 2 ? 0.04 : 0) + (Math.random() - 0.5) * 0.02),
+            timestamp: now, voltage,
+            // The vehicle reports whole percents.
+            current: 10 + Math.random() * 5, remaining: Math.round(state.battery),
+            consumed: demoPackUsedMah(cfg.firmware, state.battery), temperature: 32 + Math.random() * 8,
+            cellVoltages: Array.from({ length: DEMO_PACK_CELLS }, (_, i) =>
+              voltage / DEMO_PACK_CELLS + (i === 2 ? 0.04 : 0) + (Math.random() - 0.5) * 0.02),
           };
         })(),
         gps: {
@@ -416,21 +393,18 @@ class MockFlightEngine {
         // selected drone's protocol so the CAN Monitor panel lights up.
         mockCanBus.tick(state.protocol, now);
 
-        const modePhase = Math.floor(state.tickCount / 25) % 6;
-        const modePwmTable = [1000, 1295, 1425, 1555, 1685, 1875];
-        const ch5Pwm = modePwmTable[modePhase];
         const stickJitter = () => Math.round((Math.random() - 0.5) * 40);
-        const rcChannels = [
+        const rcChannels = withModeSwitch(state.protocol, [
           1500 + stickJitter(), 1538 + stickJitter(),
           // Throttle and yaw: both rest near the middle here, so either order reads the same.
           1500 + stickJitter(), 1500 + stickJitter(),
-          ch5Pwm, 1000, 1000, 1000,
+          1000, 1000, 1000, 1000,
           1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500,
-        ];
+        ]);
 
         state.statusMessageTick = emitSelectedDroneTelemetry({
           tickCount: state.tickCount, protocol: state.protocol,
-          droneUpdate, pos, roll, pitch, headingDelta, battery: state.battery, speed, climbRate,
+          droneUpdate, pos, attitude, battery: state.battery, speed, climbRate,
           pathIndex: cfg.pathIndex, currentWaypointIdx: state.currentWaypointIdx, missionSeq,
           pathProgress: state.pathProgress, segmentDistances: state.segmentDistances,
           statusMessageTick: state.statusMessageTick, rcChannels,
@@ -445,9 +419,10 @@ class MockFlightEngine {
       } else if (state.protocol instanceof MockProtocol) {
         // Every connected aircraft keeps its attitude current: the fleet grid
         // draws it. The rest of the stream follows the selection.
+        const { roll, pitch, heading, rollRate, pitchRate, yawRate } = attitude;
         state.protocol.emitAttitude({
-          timestamp: now, roll, pitch, yaw: pos.heading,
-          rollSpeed: 0, pitchSpeed: 0, yawSpeed: 0,
+          timestamp: now, roll, pitch, yaw: heading,
+          rollSpeed: rollRate, pitchSpeed: pitchRate, yawSpeed: yawRate,
         });
       }
 

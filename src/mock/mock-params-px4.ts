@@ -6,6 +6,7 @@
  * @license GPL-3.0-only
  */
 
+import { DEMO_PACK_MAH } from "./drones";
 import { mockParams, type MockParam } from "./mock-param";
 import { PX4_FLIGHT, PX4_WING_FLIGHT } from "./mock-params-flight";
 import { PX4_SETUP } from "./mock-params-setup";
@@ -202,14 +203,14 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   COM_QC_ACT: 0,
 
   BAT1_SOURCE: 0,
-  BAT1_CAPACITY: 3300,
+  BAT1_CAPACITY: DEMO_PACK_MAH.px4,
   BAT1_V_DIV: 18.1,
   BAT1_A_PER_V: 24,
   BAT_V_OFFS_CURR: 0,
   BAT_LOW_THR: 0.15,
   BAT_CRIT_THR: 0.07,
   BAT_EMERGEN_THR: 0.05,
-  BAT1_N_CELLS: 4,
+  BAT1_N_CELLS: 6,
   BAT1_R_INTERNAL: 0.005,
   BAT1_V_CHARGED: 4.05,
   BAT1_V_EMPTY: 3.6,
@@ -217,7 +218,7 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
 
   GF_ACTION: 1,
   GF_MAX_VER_DIST: 120,
-  GF_MAX_HOR_DIST: 500,
+  GF_MAX_HOR_DIST: 1500,
   GF_SOURCE: 0,
   GF_PREDICT: 0,
 
@@ -227,7 +228,7 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   MPC_ACC_HOR: 3,
   MPC_ACC_UP_MAX: 4,
   MPC_LAND_SPEED: 0.7,
-  MPC_XY_CRUISE: 5,
+  MPC_XY_CRUISE: 10,
   MPC_ACC_HOR_MAX: 5,
   MPC_ACC_DOWN_MAX: 3,
   MPC_JERK_AUTO: 4,
@@ -243,13 +244,13 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   MPC_Z_VEL_I_ACC: 2,
   MPC_Z_VEL_D_ACC: 0,
 
-  RTL_RETURN_ALT: 30,
+  RTL_RETURN_ALT: 80,
   RTL_TYPE: 0,
   RTL_DESCEND_ALT: 30,
   RTL_LAND_DELAY: 0,
   RTL_CONE_ANG: 45,
 
-  SENS_EN_MB12XX: 0,
+  SENS_EN_MB12XX: 1,
   SENS_EN_LL40LS: 0,
   SENS_EN_SF1XX: 0,
 
@@ -291,7 +292,7 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
 
   SER_TEL1_BAUD: 57600,
   SER_TEL2_BAUD: 921600,
-  SER_TEL3_BAUD: 57600,
+  SER_TEL3_BAUD: 921600,
   SER_GPS1_BAUD: 0,
   SER_GPS2_BAUD: 0,
   SER_EXT2_BAUD: 57600,
@@ -336,19 +337,19 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   CA_ROTOR3_AY: 0,
   CA_ROTOR3_AZ: -1,
   CA_ROTOR3_TILT: 0,
-  CA_SV_CS_COUNT: 2,
-  CA_SV_CS0_TYPE: 1,
-  CA_SV_CS0_TRQ_R: 0.5,
+  CA_SV_CS_COUNT: 0,
+  CA_SV_CS0_TYPE: 0,
+  CA_SV_CS0_TRQ_R: 0,
   CA_SV_CS0_TRQ_P: 0,
   CA_SV_CS0_TRQ_Y: 0,
   CA_SV_CS0_TRIM: 0,
-  CA_SV_CS1_TYPE: 2,
-  CA_SV_CS1_TRQ_R: -0.5,
+  CA_SV_CS1_TYPE: 0,
+  CA_SV_CS1_TRQ_R: 0,
   CA_SV_CS1_TRQ_P: 0,
   CA_SV_CS1_TRQ_Y: 0,
   CA_SV_CS1_TRIM: 0,
-  CA_SV_TL_COUNT: 1,
-  CA_SV_TL0_CT: 1,
+  CA_SV_TL_COUNT: 0,
+  CA_SV_TL0_CT: 0,
   CA_SV_TL0_MINA: 0,
   CA_SV_TL0_MAXA: 90,
   CA_SV_TL0_TD: 0,
@@ -397,11 +398,28 @@ export const PX4_MOCK_PARAMS: MockParam[] = mockParams({
   ...OUTPUTS,
 });
 
-/** A standard VTOL with a pusher: the transition group and the fixed-wing controllers. */
+/** A standard VTOL with a pusher and two ailerons: the transition group and the fixed-wing controllers. */
 export const PX4_VTOL_MOCK_PARAMS: MockParam[] = [...PX4_MOCK_PARAMS, ...mockParams({
   ...PX4_WING_TUNING,
   ...PX4_WING_FLIGHT,
   SYS_AUTOSTART: 13000, // Generic Standard VTOL
+  MAV_TYPE: 22, // VTOL with fixed rotors
+  CA_ROTOR_COUNT: 5,
+  // The pusher at the tail: its thrust points forward, along body X.
+  CA_ROTOR4_PX: -0.2,
+  CA_ROTOR4_AX: 1,
+  CA_ROTOR4_AZ: 0,
+  CA_ROTOR4_KM: 0,
+  CA_SV_CS_COUNT: 2,
+  CA_SV_CS0_TYPE: 1, // Left Aileron
+  CA_SV_CS0_TRQ_R: -0.5,
+  CA_SV_CS1_TYPE: 2, // Right Aileron
+  CA_SV_CS1_TRQ_R: 0.5,
+  PWM_MAIN_FUNC5: 105, // Motor 5
+  PWM_MAIN_FUNC6: 201, // Servo 1
+  PWM_MAIN_DIS6: 1500,
+  PWM_MAIN_FUNC7: 202, // Servo 2
+  PWM_MAIN_DIS7: 1500,
   VT_TYPE: 2, // standard VTOL
   CA_AIRFRAME: 2, // standard VTOL
   VT_FWD_THRUST_EN: 0,

@@ -50,17 +50,13 @@ export function slotOf(deviceId: string): number {
 
 /** Emergency bit set, precedence `hard-separation` — the separation layer
  * taking over IS what raises the emergency bit, so the two must agree or the
- * beacon would be incoherent. */
-export const EMERGENCY_ID = "echo-5";
+ * beacon would be incoherent. Only a drone in the air can be in it. */
+export const EMERGENCY_ID = "golf-7";
 export const EMERGENCY_SLOT = slotOf(EMERGENCY_ID);
 
 /** No GPS fix. */
 export const NO_GPS_ID = "india-9";
 export const NO_GPS_SLOT = slotOf(NO_GPS_ID);
-
-/** Disarmed, so it reads `nominal` rather than `armed`. */
-export const DISARMED_ID = "juliet-10";
-export const DISARMED_SLOT = slotOf(DISARMED_ID);
 
 /** Last beacon past the stale horizon, though this node (the ground station)
  * is itself still answering — exactly how a real receiver reports a drone it

@@ -11,6 +11,8 @@
 import { FLIGHT_PATHS } from "./flight-paths";
 import { generateStatusMessage } from "./status-messages";
 import type { MockProtocol } from "./mock-protocol";
+import type { DemoAttitude } from "./engine-attitude";
+import { emitMockServoOutputs } from "./mock-servo-outputs";
 import { mockEkfFlags } from "./mock-ekf-source";
 import type { FleetDrone } from "@/lib/types";
 
@@ -18,14 +20,17 @@ import type { FleetDrone } from "@/lib/types";
 export const SENSOR_MASK = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 5)
   | (1 << 15) | (1 << 16) | (1 << 21) | (1 << 25) | (1 << 28);
 
+/** The demo rangefinder's span (RNGFND1_MIN and RNGFND1_MAX) and its height above the ground on a landed vehicle, cm. */
+const RANGE_MIN_CM = 20;
+const RANGE_MAX_CM = 700;
+const RANGE_MOUNT_CM = 35;
+
 interface TelemetryTickContext {
   tickCount: number;
   protocol: MockProtocol;
   droneUpdate: Partial<FleetDrone>;
   pos: { lat: number; lon: number; alt: number; heading: number };
-  roll: number;
-  pitch: number;
-  headingDelta: number;
+  attitude: DemoAttitude;
   battery: number;
   /** Ground speed and climb rate this tick, m/s (zero while holding). */
   speed: number;
@@ -48,15 +53,14 @@ export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
   const path = FLIGHT_PATHS[ctx.pathIndex];
   const nextWp = path[(ctx.currentWaypointIdx + 1) % path.length];
 
-  ctx.protocol.emitAttitude({
-    timestamp: now,
-    roll: ctx.roll,
-    pitch: ctx.pitch,
-    yaw: ctx.pos.heading,
-    rollSpeed: ctx.roll * 0.1,
-    pitchSpeed: ctx.pitch * 0.05,
-    yawSpeed: ctx.headingDelta * 0.02,
-  });
+  // A gyro is never quite still, even at a steady angle.
+  const gyro = (rate: number): number => rate + (Math.random() - 0.5) * 0.02;
+  const { roll, pitch, heading } = ctx.attitude;
+  const rollSpeed = gyro(ctx.attitude.rollRate);
+  const pitchSpeed = gyro(ctx.attitude.pitchRate);
+  const yawSpeed = gyro(ctx.attitude.yawRate);
+
+  ctx.protocol.emitAttitude({ timestamp: now, roll, pitch, yaw: heading, rollSpeed, pitchSpeed, yawSpeed });
   ctx.protocol.emitPosition(ctx.droneUpdate.position!);
   if (ctx.tickCount % 3 === 0) ctx.protocol.emitBattery({ ...ctx.droneUpdate.battery!, id: 0 });
   ctx.protocol.emitGps(ctx.droneUpdate.gps!);
@@ -64,7 +68,7 @@ export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
     timestamp: now,
     airspeed: ctx.droneUpdate.position!.airSpeed,
     groundspeed: ctx.speed,
-    heading: ctx.pos.heading,
+    heading,
     throttle: 45 + Math.random() * 15,
     alt: ctx.pos.alt,
     climb: ctx.climbRate,
@@ -109,7 +113,8 @@ export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
   }
 
   // EKF at 1Hz
-  if (ctx.tickCount % 5 === 0) {
+  // An MSP board sends no estimator status.
+  if (ctx.tickCount % 5 === 0 && !ctx.protocol.facets.msp) {
     ctx.protocol.emitEkf({
       timestamp: now,
       velocityVariance: 0.01 + Math.random() * 0.03,
@@ -134,21 +139,8 @@ export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
 
   // Servo output at ~2Hz
   if (ctx.tickCount % 3 === 0) {
-    const throttle = 45 + Math.random() * 15;
-    const motorPwm = 1000 + Math.round(throttle * 10);
-    ctx.protocol.emitServoOutput({
-      timestamp: now, port: 0,
-      servos: [
-        motorPwm + Math.round((Math.random() - 0.5) * 20),
-        motorPwm + Math.round((Math.random() - 0.5) * 20),
-        motorPwm + Math.round((Math.random() - 0.5) * 20),
-        motorPwm + Math.round((Math.random() - 0.5) * 20),
-        0, 0, 0, 0,
-      ],
-    });
-    ctx.protocol.emitServoOutput({
-      timestamp: now, port: 1,
-      servos: [0, 0, 0, 0, 0, 0, 0, 0],
+    emitMockServoOutputs(ctx.protocol, now, {
+      throttle: 0.45 + Math.random() * 0.15, speed: ctx.speed, roll, pitch, turn: (ctx.attitude.yawRate * 180) / Math.PI,
     });
   }
 
@@ -188,14 +180,15 @@ export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
     ctx.protocol.emitScaledImu({
       timestamp: now,
       imu: 0,
-      xacc: Math.round((ctx.roll * 0.1 + (Math.random() - 0.5) * 2) * 100),
-      yacc: Math.round((ctx.pitch * 0.1 + (Math.random() - 0.5) * 2) * 100),
+      xacc: Math.round((roll * 0.1 + (Math.random() - 0.5) * 2) * 100),
+      yacc: Math.round((pitch * 0.1 + (Math.random() - 0.5) * 2) * 100),
       zacc: Math.round((-980 + (Math.random() - 0.5) * 5) * 1),
-      xgyro: Math.round(ctx.roll * 10 + (Math.random() - 0.5) * 50),
-      ygyro: Math.round(ctx.pitch * 5 + (Math.random() - 0.5) * 50),
-      zgyro: Math.round(ctx.headingDelta * 2 + (Math.random() - 0.5) * 30),
-      xmag: Math.round(200 + Math.sin(ctx.pos.heading * Math.PI / 180) * 150),
-      ymag: Math.round(50 + Math.cos(ctx.pos.heading * Math.PI / 180) * 150),
+      // Milliradians per second.
+      xgyro: Math.round(rollSpeed * 1000),
+      ygyro: Math.round(pitchSpeed * 1000),
+      zgyro: Math.round(yawSpeed * 1000),
+      xmag: Math.round(200 + Math.sin(heading * Math.PI / 180) * 150),
+      ymag: Math.round(50 + Math.cos(heading * Math.PI / 180) * 150),
       zmag: Math.round(400 + (Math.random() - 0.5) * 20),
     });
   }
@@ -221,10 +214,12 @@ export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
 
   // DistanceSensor at ~2Hz
   if (ctx.tickCount % 3 === 0) {
+    const heightCm = Math.round(ctx.pos.alt * 100 + RANGE_MOUNT_CM + (Math.random() - 0.5) * 20);
     ctx.protocol.emitDistanceSensor({
       timestamp: now,
-      currentDistance: Math.round(ctx.pos.alt * 100 + (Math.random() - 0.5) * 20),
-      minDistance: 2, maxDistance: 12000, orientation: 25, id: 0, covariance: 5,
+      // With the ground out of reach a range driver answers one metre past its maximum.
+      currentDistance: heightCm > RANGE_MAX_CM ? RANGE_MAX_CM + 100 : heightCm,
+      minDistance: RANGE_MIN_CM, maxDistance: RANGE_MAX_CM, orientation: 25, id: 0, covariance: 5,
     });
   }
 

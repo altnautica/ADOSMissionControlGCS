@@ -10,6 +10,9 @@
 
 import type { PluginConfig } from "@/lib/agent/agent-api.generated";
 import { pluginConfigKey, usePluginConfigCache } from "@/lib/plugins/config-cache";
+import { demoFcFirmware } from "./agent/focused-vehicle";
+
+const NAVIGATION_ID = "com.altnautica.navigation";
 
 const STORED: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   "com.altnautica.follow-me": {
@@ -31,7 +34,7 @@ const STORED: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     host: "192.168.144.25",
   },
   "com.altnautica.mavlink-gimbal-v2": { designate_camera: "auto", pitch_min_deg: -90, pitch_max_deg: 25 },
-  "com.altnautica.navigation": {
+  [NAVIGATION_ID]: {
     mode: "external_nav",
     active: true,
     "external_nav.gps_primary": true,
@@ -47,8 +50,17 @@ const STORED: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
 
 const UNREADABLE: Readonly<Record<string, true>> = { "com.altnautica.thermal-flir-lepton-usb": true };
 
+/** What Navigation stored for a drone that is not on ArduPilot: its flight
+ * controller, and optical flow, since only ArduPilot takes an external pose. */
+function navigationFirmware(deviceId: string): Record<string, unknown> {
+  const firmware = demoFcFirmware(deviceId);
+  if (firmware === null || firmware === "ardupilot") return {};
+  return { "firmware.type": firmware, mode: "optical_flow", "external_nav.gps_primary": false };
+}
+
 export async function readDemoExtensionConfig(deviceId: string, pluginId: string): Promise<PluginConfig> {
   if (Object.hasOwn(UNREADABLE, pluginId)) throw new TypeError("Failed to fetch");
   const written = usePluginConfigCache.getState().values[pluginConfigKey(deviceId, pluginId)];
-  return { plugin_id: pluginId, values: { ...STORED[pluginId], ...written } };
+  const own = pluginId === NAVIGATION_ID ? navigationFirmware(deviceId) : {};
+  return { plugin_id: pluginId, values: { ...STORED[pluginId], ...own, ...written } };
 }
