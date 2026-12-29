@@ -6,6 +6,8 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-12-29
+
 This release covers six days of work, 23 to 29 December 2026. Three threads run
 through it.
 
