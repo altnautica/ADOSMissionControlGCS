@@ -19,7 +19,10 @@ import { resolveDirectFcProtocol } from "@/lib/nodes/direct-fc-protocol";
 import { describeNodeReach } from "@/lib/nodes/node-reach";
 import { relayProxyBaseUrl, resolveRelayReach } from "@/lib/nodes/relay-reach";
 import { targetRoute } from "@/lib/nodes/target-reach";
+import type { CommandResult } from "@/lib/protocol/types";
 import { activate, buildSkillContextForNode } from "@/lib/skills";
+import { holdInPlace } from "@/lib/skills/builtins/pause";
+import { vehicleRefused } from "@/lib/skills/superseded";
 import type { SwarmMember } from "./swarm-members";
 
 /** How long a node has to answer. Past it the slot is not confirmed anyway. */
@@ -73,6 +76,14 @@ function agentFor(member: SwarmMember, options: NodeCommandSinkOptions): (Reques
   return { baseUrl: relayProxyBaseUrl(relay), apiKey: relay.apiKey, relay: true };
 }
 
+/** Put an armed drone whose flight controller refused the pause (it has none
+ *  inside a mission) into its holding mode. Null when nothing can carry it. */
+async function hold(node: SwarmMember["node"], options: NodeCommandSinkOptions): Promise<CommandResult | null> {
+  if (!node) return null;
+  const ctx = buildSkillContextForNode(node, options);
+  return ctx.protocol && ctx.armState === "armed" ? holdInPlace(ctx, ctx.protocol) : null;
+}
+
 /** The lanes to one swarm member. */
 export function memberLanes(member: SwarmMember, options: NodeCommandSinkOptions): SwarmLanes {
   const { deviceId, node } = member;
@@ -119,7 +130,8 @@ export function memberLanes(member: SwarmMember, options: NodeCommandSinkOptions
         SWARM_STOP_TIMEOUT_MS,
       );
       if (!sent.answered && fcPause) return fcPause();
-      return { ok: sent.result.success, message: sent.result.message };
+      const result = vehicleRefused(sent.result) ? ((await hold(node, options)) ?? sent.result) : sent.result;
+      return { ok: result.success, message: result.message };
     },
     handBack,
   };

@@ -1,16 +1,17 @@
 /**
  * Pause (brake) skill. On the ADOS pilot it brakes to a hold (and pauses an
- * FC mission). Without the pilot, an active mission is paused with
- * DO_PAUSE_CONTINUE, otherwise the vehicle holds in BRAKE where it has that
- * mode, else LOITER. One-shot,
- * armed-only, no confirm, and sent blind over a stale link (shared spec).
+ * FC mission). Without the pilot, an active mission is paused inside the
+ * mission where the firmware can (ArduCopter, iNav); every other vehicle, and
+ * one that refuses that pause, leaves the mission for its holding mode.
+ * One-shot, armed-only, no confirm, and sent blind over a stale link (shared
+ * spec).
  *
  * @module skills/builtins/pause
  * @license GPL-3.0-only
  */
 
 import type { Skill, SkillContext } from "../types";
-import type { CommandResult } from "@/lib/protocol/types";
+import type { CommandResult, UnifiedFlightMode } from "@/lib/protocol/types";
 import { useMissionStateStore } from "@/lib/mission/mission-state";
 import { refusalText } from "@/lib/hud/refusal";
 import {
@@ -23,7 +24,9 @@ import {
   viaPilot,
   withStaleLinkWarning,
 } from "./_shared";
-import { wasSuperseded } from "../superseded";
+import { vtolHovering } from "../flight-facts";
+import type { SkillProtocol } from "../skill-protocol";
+import { vehicleRefused, wasSuperseded } from "../superseded";
 
 export const pauseSkill: Skill = {
   id: "pause",
@@ -54,10 +57,33 @@ export const pauseSkill: Skill = {
   },
 };
 
-/** The flight-controller brake: pause an active mission, else hold. LOITER obeys
- *  the transmitter, and after a take-off from here its throttle stick is still
- *  at the bottom, which descends; BRAKE holds whatever the sticks say.
- *  Refused while the FC flies a failsafe: a mode change would cancel it. */
+/** Modes that stop a vehicle where it is, best first. BRAKE (ArduCopter) holds
+ *  whatever the sticks say; LOITER is PX4's Hold and a plane's circle, and
+ *  ArduSub's is POSHOLD. */
+const HOLD_MODES: readonly UnifiedFlightMode[] = ["BRAKE", "LOITER", "POSHOLD"];
+
+/** The holding mode of this vehicle, or null when its firmware has none. */
+function holdMode(ctx: SkillContext): UnifiedFlightMode | null {
+  // Nothing is known of the firmware: LOITER exists on all that can navigate.
+  if (ctx.availableModes.length === 0) return "LOITER";
+  // LOITER sends a hovering VTOL off on its wings, low over the ground. QLOITER
+  // keeps its place and follows the throttle stick.
+  if (ctx.availableModes.includes("QLOITER") && vtolHovering(ctx.droneId)) return "QLOITER";
+  return HOLD_MODES.find((mode) => ctx.availableModes.includes(mode)) ?? null;
+}
+
+/** Stop the vehicle where it is, in its holding mode. */
+export async function holdInPlace(ctx: SkillContext, path: SkillProtocol): Promise<CommandResult> {
+  const mode = holdMode(ctx);
+  if (mode === null) return { success: false, resultCode: -1, message: REASON.modeUnavailable };
+  const r = await path.setFlightMode(mode);
+  // A refused BRAKE is reported, never replaced by a mode that can descend.
+  if (mode !== "BRAKE" || r.success || wasSuperseded(r)) return r;
+  return { ...r, message: "skills.pause.brakeRefused" };
+}
+
+/** The flight-controller brake. Refused while the FC flies a failsafe: a pause
+ *  or a mode change would cancel it. */
 function fcPause(ctx: SkillContext): Promise<CommandResult> | undefined {
   const now = ctx.refresh?.() ?? ctx;
   if (inFailsafe(now)) {
@@ -65,13 +91,12 @@ function fcPause(ctx: SkillContext): Promise<CommandResult> | undefined {
   }
   const path = lastResortPath(ctx);
   if (!path) return undefined;
-  if (ctx.missionState === "active") {
-    return path.pauseMission().then((r) => {
-      if (r.success) useMissionStateStore.getState().observe(ctx.droneId, { apPause: true });
-      return r;
-    });
-  }
-  if (!now.availableModes.includes("BRAKE")) return path.setFlightMode("LOITER");
-  // A refused BRAKE is reported, never replaced by a mode that can descend.
-  return path.setFlightMode("BRAKE").then((r) => (r.success || wasSuperseded(r) ? r : { ...r, message: "skills.pause.brakeRefused" }));
+  return ctx.missionState === "active" ? pauseInMission(ctx, path) : holdInPlace(now, path);
+}
+
+/** Pause inside the mission; a vehicle that refuses leaves it to hold. */
+async function pauseInMission(ctx: SkillContext, path: SkillProtocol): Promise<CommandResult> {
+  const r = await path.pauseMission();
+  if (r.success) useMissionStateStore.getState().observe(ctx.droneId, { apPause: true });
+  return vehicleRefused(r) ? holdInPlace(ctx, path) : r;
 }

@@ -1,6 +1,6 @@
 /**
  * @module skills/flight-facts
- * @description Two facts the safety built-ins gate on, read the same way on
+ * @description What the safety built-ins gate on, read the same way on
  * every route:
  *
  * - **FC failsafe**: while the pilot's state is fresh, its own `fc_failsafe`
@@ -17,6 +17,7 @@
  *   controller's own landed state (EXTENDED_SYS_STATE) while that is fresh.
  *   Unknown when neither says: a height above home cannot tell a low hover
  *   from a landing spot above home.
+ * - **Hovering VTOL**: the flight controller's own VTOL state, same message.
  * @license GPL-3.0-only
  */
 
@@ -53,6 +54,10 @@ export const MAV_LANDED_STATE_ON_GROUND = 1;
 const MAV_LANDED_STATE_IN_AIR = 2;
 const MAV_LANDED_STATE_LANDING = 4;
 
+/** MAV_VTOL_STATE_TRANSITION_TO_MC, then MAV_VTOL_STATE_MC (hovering). */
+const MAV_VTOL_STATE_TRANSITION_TO_MC = 2;
+const MAV_VTOL_STATE_MC = 3;
+
 /** A mode the drone accepted from this ground station, when it was accepted,
  *  and when it was first seen flying it (null until then). */
 interface CommandedMode {
@@ -71,6 +76,9 @@ const commanded = new Map<string, CommandedMode>();
 
 /** The flight controller's last EXTENDED_SYS_STATE landed state per drone. */
 const fcLandedStates = new Map<string, { state: number; at: number }>();
+
+/** The flight controller's last EXTENDED_SYS_STATE VTOL state per drone. */
+const fcVtolStates = new Map<string, { state: number; at: number }>();
 
 /** The drone's commanded mode, or undefined when there is none or it went
  *  unseen for longer than {@link COMMANDED_MODE_UNSEEN_MS} (then forgotten). */
@@ -132,10 +140,25 @@ export function noteFcLandedState(droneId: string, landedState: number, at: numb
   fcLandedStates.set(droneId, { state: landedState, at });
 }
 
+/** Record the flight controller's EXTENDED_SYS_STATE VTOL state. */
+export function noteFcVtolState(droneId: string, vtolState: number, at: number = Date.now()): void {
+  fcVtolStates.set(droneId, { state: vtolState, at });
+}
+
+/** True while the flight controller reports a VTOL that hovers, or that is
+ *  slowing down to a hover. False on the wings, on any other vehicle, and when
+ *  nothing recent says. */
+export function vtolHovering(droneId: string, now: number = Date.now()): boolean {
+  const vtol = fcVtolStates.get(droneId);
+  if (!vtol || !isFresh(vtol.at, now)) return false;
+  return vtol.state === MAV_VTOL_STATE_TRANSITION_TO_MC || vtol.state === MAV_VTOL_STATE_MC;
+}
+
 /** Forget what is known of a drone that went away (removed or disconnected). */
 export function forgetDrone(droneId: string): void {
   commanded.delete(droneId);
   fcLandedStates.delete(droneId);
+  fcVtolStates.delete(droneId);
 }
 
 /** Forget every recorded mode (tests). */

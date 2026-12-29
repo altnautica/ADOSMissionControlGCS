@@ -193,15 +193,15 @@ export function makeSink(
     land: () => run("land"),
     takeoff: (altitude: number) => run("takeoff", [altitude]),
     // The confirmation lives at the dispatcher; the lane refuses to enqueue a
-    // flight termination it was not told was confirmed rather than trusting a
-    // caller that skipped the confirm.
+    // motor cut it was not told was confirmed rather than trusting a caller
+    // that skipped the confirm.
     killSwitch: (confirmed: boolean) =>
       confirmed
         ? run("killSwitch")
         : Promise.resolve({
             success: false,
             resultCode: -1,
-            message: "Flight termination requires explicit confirmation",
+            message: "The motor cut requires explicit confirmation",
           }),
     pauseMission: () => run("pauseMission"),
     resumeMission: () => run("resumeMission"),

@@ -17,7 +17,7 @@ import { useDroneStore } from "@/stores/drone-store";
 import { useFollowMeStore } from "@/stores/follow-me-store";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { setCooldownTick } from "./cooldown";
-import { forgetDrone, noteFcLandedState, observeFlightMode, vehicleLanded } from "./flight-facts";
+import { forgetDrone, noteFcLandedState, noteFcVtolState, observeFlightMode, vehicleLanded } from "./flight-facts";
 import { isSkillLinkFresh, useSkillRegistry } from "./registry";
 
 /** How often the FC heartbeat age is sampled for link freshness (ms). */
@@ -147,7 +147,10 @@ export function initSkillSubscriptions(): () => void {
     }
     for (const [id, drone] of drones) {
       if (droneSubs.has(id)) continue;
-      const unsubLanded = drone.protocol.onExtendedSysState?.((d) => noteFcLandedState(id, d.landedState, d.timestamp));
+      const unsubLanded = drone.protocol.onExtendedSysState?.((d) => {
+        noteFcLandedState(id, d.landedState, d.timestamp);
+        noteFcVtolState(id, d.vtolState, d.timestamp);
+      });
       const unsubBeat = drone.protocol.onHeartbeat?.((d) => {
         const mode = asFlightMode(d.mode);
         if (mode) observeFlightMode(id, mode);

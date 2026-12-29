@@ -3,7 +3,7 @@
  * @module protocol/mavlink-adapter-commands/flight
  */
 
-import type { CommandResult, UnifiedFlightMode, GuidedGotoOptions } from '../../types'
+import type { CommandResult, FirmwareType, UnifiedFlightMode, GuidedGotoOptions } from '../../types'
 import { encodeSetGpsGlobalOrigin } from '../../encoders'
 import type { CommandContext } from './context'
 import { MAV_FRAME_GLOBAL, MAV_FRAME_GLOBAL_RELATIVE_ALT_INT } from './context'
@@ -96,9 +96,16 @@ export function cmdTakeoff(ctx: CommandContext, altitude: number): Promise<Comma
   return ctx.sendCommandLong(22, [0, 0, 0, 0, 0, 0, altitude])
 }
 
+/** COMPONENT_ARM_DISARM param2 that disarms in flight too, on ArduPilot and PX4. */
+const FORCE_DISARM = 21196
+
 /**
- * MAV_CMD_DO_FLIGHTTERMINATION. Irreversible in flight: it cuts the outputs
- * and the airframe falls.
+ * The emergency motor cut: a forced disarm (MAV_CMD_COMPONENT_ARM_DISARM).
+ * The motors stop at once and an airborne vehicle falls.
+ *
+ * Not MAV_CMD_DO_FLIGHTTERMINATION: ArduPlane refuses that unless its advanced
+ * failsafe is set up, and PX4 answers it with a termination state that stays
+ * armed and takes no further command.
  *
  * The protocol layer will not guess whether an operator meant it, so the
  * confirmation is the CALLER's job and this signature makes that explicit
@@ -110,10 +117,10 @@ export function cmdKillSwitch(ctx: CommandContext, confirmed: boolean): Promise<
     return Promise.resolve({
       success: false,
       resultCode: -1,
-      message: 'Flight termination requires explicit confirmation',
+      message: 'The motor cut requires explicit confirmation',
     })
   }
-  return ctx.sendCommandLong(185, [1, 0, 0, 0, 0, 0, 0])
+  return ctx.sendCommandLong(400, [0, FORCE_DISARM, 0, 0, 0, 0, 0])
 }
 
 /** MAV_CMD_DO_REPOSITION (192) to a point `alt` metres above home. */
@@ -150,12 +157,37 @@ export function cmdGuidedGoto(
   )
 }
 
+/** Firmware that has no pause inside a mission: it flies on after DO_PAUSE_CONTINUE. */
+const NO_MISSION_PAUSE: Partial<Record<FirmwareType, true>> = {
+  'ardupilot-plane': true,
+  'ardupilot-rover': true,
+  'ardupilot-sub': true,
+  px4: true,
+}
+
+/**
+ * MAV_CMD_DO_PAUSE_CONTINUE (193). Among the autopilots only ArduCopter acts on
+ * it. For firmware known not to, the answer is given here without sending, so
+ * the caller changes the mode at once instead of waiting for the refusal.
+ */
+function pauseContinue(ctx: CommandContext, go: 0 | 1): Promise<CommandResult> {
+  const firmware = ctx.firmwareHandler?.firmwareType
+  if (firmware && NO_MISSION_PAUSE[firmware]) {
+    return Promise.resolve({
+      success: false,
+      resultCode: 3, // MAV_RESULT_UNSUPPORTED
+      message: `${firmware} has no pause inside a mission`,
+    })
+  }
+  return ctx.sendCommandLong(193, [go, 0, 0, 0, 0, 0, 0])
+}
+
 export function cmdPauseMission(ctx: CommandContext): Promise<CommandResult> {
-  return ctx.sendCommandLong(193, [0, 0, 0, 0, 0, 0, 0])
+  return pauseContinue(ctx, 0)
 }
 
 export function cmdResumeMission(ctx: CommandContext): Promise<CommandResult> {
-  return ctx.sendCommandLong(193, [1, 0, 0, 0, 0, 0, 0])
+  return pauseContinue(ctx, 1)
 }
 /**
  * MAV_CMD_DO_SET_HOME (179) as an ack-tracked COMMAND_INT, so the location

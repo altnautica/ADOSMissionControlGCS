@@ -12,3 +12,12 @@ import type { CommandResult } from "@/lib/protocol/types";
 export function wasSuperseded(result: CommandResult): boolean {
   return !result.success && result.message === "superseded";
 }
+
+/**
+ * True when the vehicle itself answered that it will not do it: a MAV_RESULT
+ * other than ACCEPTED (0). A command nobody answered, one that never left, and
+ * a refusal by the ADOS pilot carry no MAV_RESULT and read false.
+ */
+export function vehicleRefused(result: CommandResult): boolean {
+  return !result.success && result.resultCode > 0;
+}

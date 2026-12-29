@@ -6,6 +6,23 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+This release repairs two flight actions on vehicles that ADOS Pilot does not
+fly. Update before you fly an ArduPilot plane, a VTOL or a PX4 vehicle with
+Mission Control.
+
+### Fixed
+
+- **STOP cuts the motors on every ArduPilot and PX4 vehicle.** An ArduPilot plane or VTOL refused it unless its advanced failsafe was set up, and flew on. STOP is now a forced disarm, the command the agent and the Android app send. A PX4 vehicle now disarms; before, it stayed armed in its termination state.
+- **Pause stops a mission on every ArduPilot and PX4 vehicle.** Only ArduPilot copters pause inside a mission. ArduPilot planes and VTOLs and all PX4 vehicles flew on and the app said "Unsupported". They now change to their holding mode: a plane circles in LOITER, and PX4 uses its Hold mode. A submarine now holds in POSHOLD; before, Pause failed there.
+- **A hovering VTOL stays over its spot.** Pause uses QLOITER while an ArduPilot VTOL hovers, because LOITER sent it off on its wings close to the ground. QLOITER follows the throttle stick: with the stick down the VTOL descends and lands where it is.
+- A copter that refuses the pause inside its mission stops in BRAKE.
+- **Resume goes back into the mission** when the vehicle left it to hold.
+- **Stop swarm** holds planes and PX4 drones too.
+
+### Notes
+
+- After Pause on a rover or submarine, go on with **Flight modes**, **Auto**. Resume does not follow their missions yet.
+
 ## [0.71.0] - 2026-12-29
 
 This release covers six days of work, 23 to 29 December 2026. Three threads run

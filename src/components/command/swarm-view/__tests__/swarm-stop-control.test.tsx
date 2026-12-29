@@ -13,6 +13,7 @@ import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { STOP_CONFIRM_MS } from "@/lib/hud/swarm-stop";
 import { SWARM_STOP_TIMEOUT_MS } from "@/lib/swarm/stop-lanes";
+import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 import { useSwarmBeaconStore, type SwarmBeaconRow, type SwarmStopState } from "@/stores/swarm-beacon-store";
 import { useSwarmStopStore } from "@/stores/swarm-stop-store";
@@ -30,7 +31,9 @@ import { SwarmStopControl } from "../SwarmStopControl";
 const STATION = "station";
 const host = (id: string) => `http://${id}.local:8080`;
 
-type Answer = "never" | "refused" | Record<string, unknown>;
+type Body = { cmd?: string; args?: unknown[] };
+type Reply = "never" | "refused" | Record<string, unknown>;
+type Answer = Reply | ((body: Body) => Reply);
 /** What each node answers, by device id and path. */
 let answers: Record<string, Record<string, Answer>>;
 let calls: string[];
@@ -100,9 +103,10 @@ beforeEach(() => {
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const id = url.hostname.replace(".local", "");
-    const body = JSON.parse(String(init?.body ?? "{}")) as { cmd?: string };
-    calls.push(`${id} ${url.pathname}${body.cmd ? ` ${body.cmd}` : ""}`);
-    const answer = answers[id]?.[url.pathname];
+    const body = JSON.parse(String(init?.body ?? "{}")) as Body;
+    calls.push(`${id} ${url.pathname}${body.cmd ? ` ${[body.cmd, ...(body.args ?? [])].join(" ")}` : ""}`);
+    const given = answers[id]?.[url.pathname];
+    const answer = typeof given === "function" ? given(body) : given;
     if (answer === "never" || answer === undefined) {
       // The request deadline, on the test's clock.
       const { promise, reject } = Promise.withResolvers<Response>();
@@ -119,6 +123,7 @@ afterEach(() => {
   cleanup();
   useSwarmStopStore.setState({ run: null });
   useSwarmBeaconStore.getState().clear();
+  useCommandFleetStore.getState().clear();
   useLocalNodesStore.setState({ nodes: [] });
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -140,6 +145,24 @@ describe("Stop swarm", () => {
       "d3 /api/swarm/stop",
       `${STATION} /api/swarm/stop`,
     ]);
+  });
+
+  it.each([
+    { armed: true, sent: ["d1 /api/command pauseMission", "d1 /api/command mode LOITER"] },
+    // A drone that is not flying keeps the mode it has.
+    { armed: false, sent: ["d1 /api/command pauseMission"] },
+  ])("holds a drone whose autopilot has no pause inside a mission (armed: $armed)", async ({ armed, sent }) => {
+    h.nodes = [node(STATION, "Ground", "ground-station"), { ...node("d1", "Alpha"), fcFirmware: "ardupilot", frameType: "plane" }];
+    useCommandFleetStore.getState().upsertNodeStatuses([
+      { deviceId: "d1", telemetry: { armed, mode: "AUTO" }, fcConnected: true, updatedAt: Date.now() },
+    ]);
+    const ack = (result: number) => ({ status: "ok", ack: { observed: true, accepted: result === 0, result } });
+    answers.d1["/api/command"] = ({ cmd }) => ack(cmd === "pauseMission" ? 3 : 0);
+    renderWithIntl(<SwarmStopControl surface="dashboard" />);
+    press();
+    await later(0);
+    await later(0);
+    expect(calls.filter((c) => c.startsWith("d1 /api/command"))).toEqual(sent);
   });
 
   it("confirms the drones that stopped and names the silent one as not confirmed", async () => {

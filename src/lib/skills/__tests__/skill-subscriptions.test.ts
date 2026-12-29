@@ -15,7 +15,7 @@ import pilotFixture from "@/lib/cockpit/layers/fixtures/pilot-frame.json";
 import { parsePilotState } from "@/lib/hud/cockpit-frames";
 import { refusalText } from "@/lib/hud/refusal";
 import { initSkillSubscriptions, registerBuiltins, useSkillRegistry } from "@/lib/skills";
-import { vehicleLanded } from "../flight-facts";
+import { vehicleLanded, vtolHovering } from "../flight-facts";
 import type { ExtendedSysStateCallback, ProtocolCapabilities } from "@/lib/protocol/types";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
@@ -114,6 +114,17 @@ describe("skill states follow the vehicle", () => {
     landedCb!({ timestamp: Date.now(), vtolState: 0, landedState: 2 });
     vi.advanceTimersByTime(1000);
     expect(stateOf("disarm")).toEqual({ kind: "disabled", reason: refusalText("not_landed") });
+  });
+
+  it("read whether a VTOL hovers, for as long as the flight controller says so", () => {
+    landedCb!({ timestamp: Date.now(), vtolState: 3, landedState: 2 });
+    expect(vtolHovering(DRONE)).toBe(true);
+    landedCb!({ timestamp: Date.now(), vtolState: 4, landedState: 2 });
+    expect(vtolHovering(DRONE)).toBe(false);
+    landedCb!({ timestamp: Date.now(), vtolState: 2, landedState: 2 });
+    expect(vtolHovering(DRONE)).toBe(true);
+    vi.advanceTimersByTime(60_000);
+    expect(vtolHovering(DRONE)).toBe(false);
   });
 
   it("stop on teardown", () => {

@@ -283,7 +283,7 @@ const SENDERS: Array<[string, string, (ctx: cmds.CommandContext) => unknown]> = 
   ["cmdRebootToBootloader", "MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN", (c) => cmds.cmdRebootToBootloader(c)],
   ["cmdReboot", "MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN", (c) => cmds.cmdReboot(c)],
   ["cmdResetParametersToDefault", "MAV_CMD_PREFLIGHT_STORAGE", (c) => cmds.cmdResetParametersToDefault(c)],
-  ["cmdKillSwitch", "MAV_CMD_DO_FLIGHTTERMINATION", (c) => cmds.cmdKillSwitch(c, true)],
+  ["cmdKillSwitch", "MAV_CMD_COMPONENT_ARM_DISARM", (c) => cmds.cmdKillSwitch(c, true)],
   ["cmdGuidedGoto", "MAV_CMD_DO_REPOSITION", (c) => cmds.cmdGuidedGoto(c, 1, 2, 30)],
   ["cmdPauseMission", "MAV_CMD_DO_PAUSE_CONTINUE", (c) => cmds.cmdPauseMission(c)],
   ["cmdResumeMission", "MAV_CMD_DO_PAUSE_CONTINUE", (c) => cmds.cmdResumeMission(c)],

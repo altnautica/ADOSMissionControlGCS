@@ -2,7 +2,7 @@
  * Which pending commands a newer one replaces.
  *
  * A command that decides what the vehicle does next (its mode, a return, a
- * landing, a target, arming, termination) is obsolete once a later one is
+ * landing, a target, arming) is obsolete once a later one is
  * sent. An older one still waiting for its COMMAND_ACK must not be sent again
  * after that: the repeat would undo the newer command.
  *
@@ -21,7 +21,6 @@ const AUTHORITY_COMMANDS: ReadonlySet<number> = new Set([
   20, // NAV_RETURN_TO_LAUNCH
   21, // NAV_LAND
   22, // NAV_TAKEOFF
-  185, // DO_FLIGHTTERMINATION
   DO_REPOSITION,
   193, // DO_PAUSE_CONTINUE
   34, // DO_ORBIT

@@ -10,8 +10,10 @@
  *   implement it, so it is not gated; it needs the vehicle's real yaw.
  * - CompassMot rode PREFLIGHT_CALIBRATION param6, an ArduPilot-only slot, and
  *   had a second entry point that bypassed even the type switch.
- * - `killSwitch` is DO_FLIGHTTERMINATION: irreversible in flight. The protocol
- *   layer refuses unless the caller states the operator confirmed it.
+ * - `killSwitch` cuts the motors in flight. The protocol layer refuses unless
+ *   the caller states the operator confirmed it, and sends the forced disarm:
+ *   ArduPlane refuses DO_FLIGHTTERMINATION unless its advanced failsafe is set
+ *   up, so the emergency stop did nothing on a plane.
  * - `guidedGoto` was a raw transport write that reported success for reaching
  *   the socket, squeezed lat/lon through COMMAND_LONG float32 params, and
  *   sent yaw 0 (north) where the spec asks for NaN ("keep current yaw").
@@ -40,7 +42,7 @@ import type { CommandResult, FirmwareType } from "../types";
 
 const MAV_CMD = {
   PREFLIGHT_CALIBRATION: 241,
-  DO_FLIGHTTERMINATION: 185,
+  COMPONENT_ARM_DISARM: 400,
   DO_REPOSITION: 192,
   DO_ORBIT: 34,
   ARDUPILOT_ACCEPT_MAG_CAL: 42425,
@@ -185,7 +187,7 @@ describe("fixed-yaw compass calibration", () => {
   });
 });
 
-describe("flight termination requires a stated confirmation", () => {
+describe("the motor cut", () => {
   it("refuses and sends nothing when the caller did not confirm", async () => {
     const { ctx, longs } = ctxWith("ardupilot-copter");
     const result = await cmdKillSwitch(ctx, false);
@@ -194,13 +196,13 @@ describe("flight termination requires a stated confirmation", () => {
     expect(longs).toHaveLength(0);
   });
 
-  it("sends DO_FLIGHTTERMINATION with param1 = 1 once confirmed", async () => {
-    const { ctx, longs } = ctxWith("ardupilot-copter");
+  it.each([
+    "ardupilot-copter", "ardupilot-plane", "ardupilot-rover", "ardupilot-sub", "px4",
+  ] as const)("is a disarm forced in flight on %s once confirmed", async (firmware) => {
+    const { ctx, longs } = ctxWith(firmware);
     const result = await cmdKillSwitch(ctx, true);
     expect(result.success).toBe(true);
-    expect(longs).toHaveLength(1);
-    expect(longs[0].command).toBe(MAV_CMD.DO_FLIGHTTERMINATION);
-    expect(longs[0].params[0]).toBe(1);
+    expect(longs).toEqual([{ command: MAV_CMD.COMPONENT_ARM_DISARM, params: [0, 21196, 0, 0, 0, 0, 0] }]);
   });
 });
 
