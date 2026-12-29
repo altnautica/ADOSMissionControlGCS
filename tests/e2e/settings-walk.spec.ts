@@ -13,7 +13,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedSettings } from "./seed-settings";
 import {
-  change, connect, firstControl, namelessControls, outOfReach, pressTab, put, rawKeys, reading, refresh, save, settled, shiftedAreas, type ControlKind,
+  change, connect, firstControl, namelessControls, outOfReach, outsideBox, pressTab, put, rawKeys, reading, refresh, save, settled, shiftedAreas, type ControlKind,
 } from "./settings-page";
 
 declare global {
@@ -63,12 +63,18 @@ test.use({ actionTimeout: 10_000 });
 /** Everything wrong with the open page, so one run lists every fault. */
 async function inspect(page: Page, where: string): Promise<string[]> {
   const busy = await settled(page);
-  const found = [...problems.splice(0), ...busy.map((html) => `still loading: ${html}`)];
+  return [...busy.map((html) => `${where}: still loading: ${html}`), ...(await faultsOn(page, where))];
+}
+
+/** The faults of a page as it is now, for one that never comes to rest. */
+async function faultsOn(page: Page, where: string): Promise<string[]> {
+  const found = problems.splice(0);
   if (await page.getByText("Something went wrong").count()) found.push("the page crashed");
   found.push(...(await rawKeys(page)).map((key) => `raw key ${key}`));
   found.push(...(await namelessControls(page)).map((html) => `no name: ${html}`));
   found.push(...(await shiftedAreas(page)).map((area) => `shifted: ${area}`));
   found.push(...(await outOfReach(page)).map((what) => `cannot be scrolled to: ${what}`));
+  found.push(...(await outsideBox(page)).map((what) => `outside its box: ${what}`));
   return found.map((fault) => `${where}: ${fault}`);
 }
 
@@ -153,6 +159,40 @@ async function walkVehicle(page: Page, name: string | null): Promise<string[]> {
   return faults;
 }
 
+/** Plays the guided setup to its end, as an operator who agrees with every step, and looks at each. */
+async function playGuidedSetup(page: Page, name: string): Promise<{ steps: string[]; faults: string[] }> {
+  await page.getByRole("navigation", { name: "Flight controller" }).getByRole("button", { name: "Aircraft setup", exact: true }).click();
+  await page.getByTestId("setup-start").click();
+  const card = page.getByTestId("setup-step-card");
+  await expect(card).toBeVisible();
+  const steps: string[] = [];
+  const faults: string[] = [];
+  const looked = new Set<string>();
+  // The demo answers within a second; the compass turns for five.
+  const end = Date.now() + 240_000;
+  while (Date.now() < end && (await page.getByTestId("setup-guided").count())) {
+    const [step, state] = await card.evaluate((el: HTMLElement) => [el.dataset.step!, el.dataset.state!]).catch(() => ["", ""]);
+    if (step && steps.at(-1) !== step) steps.push(step);
+    if (step && !looked.has(`${step} ${state}`)) {
+      looked.add(`${step} ${state}`);
+      const where = `${name} / Aircraft setup / ${step} ${state}`;
+      const found = await (state === "waiting_user" ? inspect : faultsOn)(page, where);
+      log(where, Date.now(), found);
+      faults.push(...found);
+    }
+    const answer = card.locator("[data-testid^=setup-action-]:enabled").first();
+    if (state !== "waiting_user" || (await answer.count()) === 0) {
+      await page.waitForTimeout(200);
+      continue;
+    }
+    const held = /hold/i.test((await answer.getAttribute("title")) ?? "");
+    // The step may end on its own between reading it and pressing.
+    await answer.click({ delay: held ? 1_800 : 0, timeout: 5_000 }).catch(() => {});
+    await page.waitForTimeout(150);
+  }
+  return { steps, faults };
+}
+
 test("the app's settings", async ({ page }) => {
   await page.goto(LINK ? "/config" : "/config?demo=true", { waitUntil: "domcontentloaded" });
   const links = page.locator('main a[href^="/config"]');
@@ -183,6 +223,18 @@ if (LINK) {
       await openApp(page);
       expect(await openNode(page, name, "Setup")).toBe(true);
       expect(await walkVehicle(page, name)).toEqual([]);
+    });
+  }
+
+  for (const viewport of [{ width: 1512, height: 982 }, { width: 1280, height: 800 }]) {
+    test(`Echo-05: guided setup at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await openApp(page);
+      expect(await openNode(page, "Echo-05", "Setup")).toBe(true);
+      const { steps, faults } = await playGuidedSetup(page, "Echo-05");
+      expect(faults).toEqual([]);
+      expect(steps.at(-1)).toBe("ados_intro");
+      await expect(page.getByTestId("setup-guided")).toHaveCount(0);
     });
   }
 

@@ -109,6 +109,58 @@ export function outOfReach(page: Page): Promise<string[]> {
   });
 }
 
+/**
+ * Controls and words that run out of the side of the card around them, or that
+ * an area which hides its overflow cuts off. What scrolls sideways is fine, and
+ * so is text that ends in an ellipsis.
+ */
+export function outsideBox(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const TOLERANCE = 4;
+    const styles = new Map<Element, CSSStyleDeclaration>();
+    const styleOf = (el: Element) => styles.get(el) ?? styles.set(el, getComputedStyle(el)).get(el)!;
+    const lifted = (style: CSSStyleDeclaration) => style.position === "absolute" || style.position === "fixed";
+    const isCard = (style: CSSStyleDeclaration) => parseFloat(style.borderRightWidth) > 0 || !/^(transparent|rgba?\(.*, 0\)|.*\/ 0\))$/.test(style.backgroundColor);
+    /** The box `left` to `right` leaves, going up from `from`; null when it stays inside or can be scrolled to. */
+    const leaves = (from: Element | null, left: number, right: number): { box: Element; by: number } | null => {
+      let floats = false;
+      for (let box = from; box && box.tagName !== "BODY"; box = box.parentElement) {
+        const style = styleOf(box);
+        if (/auto|scroll/.test(style.overflowX)) return null;
+        const edge = box.getBoundingClientRect();
+        const hides = /hidden|clip/.test(style.overflowX);
+        // Cut on purpose, or rendered 1 px small for a screen reader.
+        if (hides && (style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none" || edge.width < 8 || edge.height < 8)) return null;
+        const by = Math.max(right - edge.right, edge.left - left);
+        if (by > TOLERANCE && style.display !== "inline" && (hides || (!floats && isCard(style)))) return { box, by };
+        floats ||= lifted(style);
+      }
+      return null;
+    };
+    const found: string[] = [];
+    for (const el of document.querySelectorAll("main *")) {
+      const control = el.matches("button, input, select, textarea, [role=switch], [role=combobox], [role=slider]");
+      const text = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+      if (!control && text.length === 0) continue;
+      if (el.closest("svg, canvas, .leaflet-container, .cesium-widget, [aria-hidden=true]") || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const range = document.createRange();
+      const rects = text.flatMap((node) => {
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].filter((rect) => rect.width > 1);
+      });
+      const own = el.getBoundingClientRect();
+      // Something laid over a card on purpose, such as a badge on its corner.
+      const out =
+        (rects.length > 0 && !lifted(styleOf(el)) && leaves(el, Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right)))) ||
+        (control && own.width > 1 && !lifted(styleOf(el)) && leaves(el.parentElement, own.left, own.right));
+      if (!out) continue;
+      const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 50) || el.tagName.toLowerCase();
+      found.push(`"${name}" ${Math.round(out.by)} px out of ${out.box.tagName.toLowerCase()}.${out.box.className.toString().slice(0, 60)}`);
+    }
+    return [...new Set(found)].slice(0, 5);
+  });
+}
+
 export async function pressTab(page: Page, times: number): Promise<void> {
   for (let i = 0; i < times; i++) await page.keyboard.press("Tab");
   // Focus on a fleet row opens its card, which would lie over the menu.
