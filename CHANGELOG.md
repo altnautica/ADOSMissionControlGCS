@@ -26,10 +26,6 @@ has, so text and buttons stay inside their cards in a laptop window. Drawings,
 setup steps and demo data follow the vehicle, and each motor shows the signal of
 its own output.
 
-The fleet, radio and stick changes were checked against simulators and stand-in
-drones, not on hardware. Take the propellers off for the first test after the
-update.
-
 ### Added
 
 - **Video wall.** The Grid view plays every drone on screen; the limit of four is gone. Choose Auto, 1+7, 3x3, 4x4 or 6x4. Tiles keep their places: pinned first, then fleet order.
