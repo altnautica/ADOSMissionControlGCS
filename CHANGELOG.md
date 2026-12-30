@@ -6,6 +6,18 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+This release goes with Drone Agent 0.129.5. Nothing changes in the app itself.
+Update the agent on every node: without ADOS Pilot, an older one does not pause
+a plane or a PX4 vehicle from the cockpit on the drone.
+
+### Changed
+
+- The data formats shared with the agent match Drone Agent 0.129.5.
+
+### Notes
+
+- With Drone Agent 0.129.5 on the vehicle, **Resume** works on rovers and submarines too. Connected straight to the flight controller, without an agent, go on with **Flight modes**, **Auto**.
+
 ## [0.71.1] - 2026-12-29
 
 This release repairs two flight actions on vehicles that ADOS Pilot does not
