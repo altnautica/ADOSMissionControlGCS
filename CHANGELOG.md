@@ -6,6 +6,8 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.71.2] - 2026-12-30
+
 This release goes with Drone Agent 0.129.5. Nothing changes in the app itself.
 Update the agent on every node: without ADOS Pilot, an older one does not pause
 a plane or a PX4 vehicle from the cockpit on the drone.
