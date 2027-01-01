@@ -28,11 +28,12 @@ export function buildFlight(
 
   const { frames, path, stats } = collectSliceFrames(log, slice);
 
-  // Battery used %: prefer start/end voltage delta projected onto a Li chemistry
-  // sag curve (not great), otherwise use the last RemPct.
+  // Battery used %: the drop in remaining percent over this flight, as for a live
+  // recording. A later flight on the same pack does not start at 100 %. A log
+  // without an estimate falls back to the voltage drop.
   let batteryUsed: number | undefined;
-  if (stats.lastBattRem !== undefined && stats.lastBattRem >= 0) {
-    batteryUsed = Math.max(0, Math.min(100, Math.round(100 - stats.lastBattRem)));
+  if (stats.firstBattRem !== undefined && stats.lastBattRem !== undefined) {
+    batteryUsed = Math.max(0, Math.min(100, Math.round(stats.firstBattRem - stats.lastBattRem)));
   } else if (stats.battStartV !== undefined && stats.battEndV !== undefined && stats.battStartV > stats.battEndV) {
     batteryUsed = Math.max(0, Math.min(100, Math.round(((stats.battStartV - stats.battEndV) / stats.battStartV) * 100)));
   }

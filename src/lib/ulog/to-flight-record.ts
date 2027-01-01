@@ -14,6 +14,7 @@ import type { TelemetryFrame } from "../telemetry-recorder";
 import type { FlightRecord } from "../types";
 import { haversineDistance } from "@/lib/geo/distance";
 import { decimatePath } from "@/lib/flight-lifecycle/decimate";
+import { knownRemainingPct } from "@/lib/battery";
 
 /** A local-position row within this much of a global fix is its velocity. */
 const LOCAL_JOIN_WINDOW_US = 500_000;
@@ -248,6 +249,8 @@ function buildRecordFromFrames(
   // Battery
   let battStart: number | undefined;
   let battEnd: number | undefined;
+  let battStartPct: number | undefined;
+  let battEndPct: number | undefined;
 
   for (const f of frames) {
     const d = f.data as Record<string, unknown>;
@@ -283,13 +286,23 @@ function buildRecordFromFrames(
         if (battStart === undefined) battStart = v;
         battEnd = v;
       }
+      const remaining = knownRemainingPct(d.remaining as number | undefined);
+      if (remaining !== null) {
+        if (battStartPct === undefined) battStartPct = remaining;
+        battEndPct = remaining;
+      }
     }
   }
 
   const avgSpeed = speedCount > 0 ? totalSpeed / speedCount : 0;
-  const batteryUsed = battStart !== undefined && battEnd !== undefined
-    ? Math.max(0, Math.round(((battStart - battEnd) / battStart) * 100))
-    : undefined;
+  // The drop in remaining percent, as for a live recording. Only a log whose
+  // battery never estimated it falls back to the voltage drop.
+  let batteryUsed: number | undefined;
+  if (battStartPct !== undefined && battEndPct !== undefined) {
+    batteryUsed = Math.max(0, Math.round(battStartPct - battEndPct));
+  } else if (battStart !== undefined && battEnd !== undefined) {
+    batteryUsed = Math.max(0, Math.round(((battStart - battEnd) / battStart) * 100));
+  }
 
   const cappedPath = decimatePath(path);
 

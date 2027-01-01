@@ -1,6 +1,7 @@
 import type { DataflashLog, DataflashRecord } from "../parser";
 import type { TelemetryFrame } from "@/lib/telemetry-recorder";
 import { haversineDistance } from "@/lib/geo/distance";
+import { knownRemainingPct } from "@/lib/battery";
 import { isFirstInstance, num, usToOffsetMs } from "./fields";
 import type { FlightSlice } from "./slices";
 
@@ -18,6 +19,8 @@ export interface SliceStats {
   battStartV?: number;
   battEndV?: number;
   firstFix?: [number, number];
+  /** First and last remaining percent the battery monitor estimated. */
+  firstBattRem?: number;
   lastBattRem?: number;
 }
 
@@ -152,7 +155,11 @@ export function collectSliceFrames(
     const rem = num(r, "RemPct") ?? num(r, "BatRem") ?? num(r, "Pct");
     if (stats.battStartV === undefined && volt !== undefined && volt > 0) stats.battStartV = volt;
     if (volt !== undefined && volt > 0) stats.battEndV = volt;
-    if (rem !== undefined) stats.lastBattRem = rem;
+    const remaining = knownRemainingPct(rem);
+    if (remaining !== null) {
+      stats.firstBattRem ??= remaining;
+      stats.lastBattRem = remaining;
+    }
     frames.push({
       offsetMs: usToOffsetMs(us!, slice.startUs),
       channel: "battery",
